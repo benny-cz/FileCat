@@ -2,6 +2,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Tests;
 using Child = FileCat.Core.Tests.ArchiveAssessmentClientTests.Child;
@@ -57,8 +58,8 @@ public sealed partial class UnixArchiveStorageTests
             Assert.True(update.State == JobState.Failed, update.State + ": " + issues);
             // The drive's own error, or (once the file system turned read-only after it) the read-only destination text.
             Assert.True(update.Issues.Any(issue => issue.Message == ArchiveWriteMessages.DriveError ||
-                issue.Message.Contains("is on a drive that is read-only now. Nothing was changed.", StringComparison.Ordinal)), issues);
-            Assert.DoesNotContain(update.Issues, issue => issue.Message.Contains("storage/permission control", StringComparison.Ordinal));
+                issue.Message.ToString().Contains("is on a drive that is read-only now. Nothing was changed.", StringComparison.Ordinal)), issues);
+            Assert.DoesNotContain(update.Issues, issue => issue.Message.ToString().Contains("storage/permission control", StringComparison.Ordinal));
             Assert.Equal(original, File.ReadAllBytes(target)); // Reads still work on the failing drive.
 
             Switch(control, "restore", ct); failing = false;
@@ -68,7 +69,7 @@ public sealed partial class UnixArchiveStorageTests
                 var facts = Assert.Single(JournalRecovery.ReadArchiveTransactions(interrupted.JournalPath).Transactions);
                 using var discard = new ArchiveTransactionDiscard(UnixArchiveDiscard.OpenRecovery(interrupted.JournalPath, facts.Nonce, ct));
                 Assert.True(discard.Execute(ct).IsResolved, issues);
-                discard.Finish("Recovery finished the discard once the drive worked again.");
+                discard.Finish(LocalizedText.Rendered("Recovery finished the discard once the drive worked again."));
             }
             Assert.True(new[] { "kept.tar" }.SequenceEqual(Directory.GetFileSystemEntries(folder).Select(Path.GetFileName)), issues);
             Assert.Empty(JournalRecovery.Scan(journals, keepFinished: 0, maxAge: TimeSpan.Zero));

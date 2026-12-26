@@ -1,10 +1,14 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 internal static partial class AnalysisPrivateNames
 {
+    [return: Technical]
     internal static string PendingReplacement(Guid catalog, Guid previous, Guid incoming, Guid operation) =>
         catalog != Guid.Empty && previous != Guid.Empty && incoming != Guid.Empty && incoming != previous && operation != Guid.Empty
-            ? $"replace-{catalog:N}-{previous:N}-{incoming:N}-{operation:N}.json" : throw new ArgumentException("Distinct generated replacement identities are required.");
+            ? $"replace-{catalog:N}-{previous:N}-{incoming:N}-{operation:N}.json" : throw Fault.New<ArgumentException>(AnalysisMsg.DistinctGeneratedReplacementIdentitiesRequiredText);
     internal static bool TryPendingReplacement(string name, out Guid catalog, out Guid previous, out Guid incoming, out Guid operation)
     {
         catalog = previous = incoming = operation = Guid.Empty;
@@ -16,8 +20,9 @@ internal static partial class AnalysisPrivateNames
     internal static bool IsPendingReplacement(string name) => TryPendingReplacement(name, out _, out _, out _, out _);
     internal static string ReplacementIncoming(Guid incoming, Guid operation) => ReplacementPayload("incoming-", incoming, operation);
     internal static string ReplacementPrevious(Guid previous, Guid operation) => ReplacementPayload("previous-", previous, operation);
-    private static string ReplacementPayload(string prefix, Guid inventory, Guid operation) => inventory != Guid.Empty && operation != Guid.Empty
-        ? $"{prefix}{inventory:N}-{operation:N}.payload" : throw new ArgumentException("Generated inventory and operation identities are required.");
+    [return: Technical]
+    private static string ReplacementPayload([Technical] string prefix, Guid inventory, Guid operation) => inventory != Guid.Empty && operation != Guid.Empty
+        ? $"{prefix}{inventory:N}-{operation:N}.payload" : throw Fault.New<ArgumentException>(AnalysisMsg.GeneratedInventoryOperationIdentitiesRequiredText);
     internal static bool IsReplacementPayload(string name)
     {
         if (name.Length != 82 || !(name.StartsWith("incoming-", StringComparison.Ordinal) || name.StartsWith("previous-", StringComparison.Ordinal)) || name[41] != '-' || !name.EndsWith(".payload", StringComparison.Ordinal)) return false;
@@ -33,7 +38,7 @@ internal static partial class AnalysisPrivateNames
     internal static void ReplacementTarget(string source, string destination)
     {
         ArgumentNullException.ThrowIfNull(source); ArgumentNullException.ThrowIfNull(destination);
-        if (!IsReplacementPayload(source)) throw new ArgumentException("The incoming object must have a generated private replacement name.");
+        if (!IsReplacementPayload(source)) throw Fault.New<ArgumentException>(AnalysisMsg.IncomingObjectMustHaveGeneratedPrivateText);
         AnalysisPrivateInventoryStore.ValidateName(destination);
     }
 }

@@ -1,0 +1,11 @@
+# Current-candidate CAB qualification composition
+
+The test-only [`CabCompositionProbe`](../../../eng/validation/cab-archive/CabCompositionProbe/Program.cs) at commit `c0ca82a25acd1cbdaeac7fd646318189aa561b35`, tree `b443e25d0fc8a6a726c9d461568ea479ea18e2c8`, invokes the actual `AppServices.QualificationBackends` and `AppServices.ProductionArchiveBackends` compositions. It requires the qualification composition to contain CAB and the other nine explicitly selected native writer formats; the production composition must contain its ten existing formats and no CAB. The probe hashes the App assembly it loaded and the packaged worker location supplied to it. This checks the qualification-only route before an owner listing decision.
+
+| RID | App assembly SHA-256 | Packaged worker SHA-256 | Report |
+|---|---|---|---|
+| `win-x64` | `980727b779a4dffe823e963d3eb1746f59fd13533dc32dd077632544ebf32980` | `993fc64169b87bfbb00c1cbc7916b60439acc4a018f77c3f1001d40135087784` | [Windows](runs/WP-X3-composition-c0ca-20261201/windows.json), SHA-256 `1568c804b935ae4a41c03ff5aa6725557895cd635c87bceb582ef5b640208f97` |
+| `linux-x64` | `3bb75ba191ea6ca10f1fc13094484d9d60b9dabe52c946676ba5653bc9c40df6` | `4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927` | [Linux](runs/WP-X3-composition-c0ca-20261201/linux.json), SHA-256 `9ff3deaad046d2b7b038032fd2909190d7e964641e5d968724537f9ea195baa0` |
+| `osx-arm64` | `d50916690fe1efe400e3088c7a9a2c3de7ffd078a74694e958255b7e1ed3c5cc` | `3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83` | [macOS](runs/WP-X3-composition-c0ca-20261201/macos.json), SHA-256 `9d5b133ebe961d199b27bac82e759af07a4339a4dd3886db3cd59680b9a1df36` |
+
+The Mac built the candidate source from a Git archive whose SHA-256 was `0ac839ed73a6e00451928c5d57d533a26f09b335ad167fb1bd868107af4ca2b7` on both hosts. Windows built the same checked-out candidate. The Ubuntu probe built candidate `c0ca82a25acd1cbdaeac7fd646318189aa561b35` after its source-1e2 package and native jobs passed. All three probes returned `result: passed` and the exact expected format sets. The Windows and Mac `/cab` pre-list bundles are assembled from real receipts in ignored local staging; their `/r2` bundles still await the shared-family input-equivalence review and affected legacy fuzz floors. The production CAB route remains unlisted.

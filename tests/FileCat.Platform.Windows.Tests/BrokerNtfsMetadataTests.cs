@@ -83,7 +83,7 @@ public sealed class BrokerNtfsMetadataTests
             var report = request.ReadResult();
             Assert.NotNull(report);
             Assert.Equal(ran, report.Consented);
-            if (declined) Assert.Equal(ElevationMessages.Declined, report.Refused);
+            Assert.Equal(ran ? RefusalKind.None : declined ? RefusalKind.Declined : RefusalKind.Refused, report.Kind);
             Assert.Equal(considered ? 1 : 0, prepare);
             Assert.Equal(considered ? 1 : 0, claimed);
             Assert.Equal(considered && scenario is not ("replayed" or "stopped-before-consent" or

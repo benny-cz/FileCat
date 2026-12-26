@@ -40,3 +40,4 @@ archives change only through archive jobs (ADR-07's staged rebuild), never throu
 writing amendment keeps that rule for every other format: a change is a typed archive job (add, replace, delete, rename,
 create folder, explicit move into the archive) that rebuilds and verifies the whole archive, the provider states the
 capability and its specific unavailable reason per location, and an unsupported pair is still refused with a sentence.
+CAB follows the same rule. It grants no create-directory capability, because the format has no directory entries.

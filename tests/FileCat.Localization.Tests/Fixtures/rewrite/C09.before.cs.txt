@@ -1,0 +1,14 @@
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C09
+{
+    static void Show(TextBlock block, string version, string algorithm)
+    {
+        block.Text = "Minimum SDK";
+        block.Text = "RGB with alpha";
+        block.Text = $"Minimum SDK {version}";
+        block.Text = "MSZIP";
+    }
+}

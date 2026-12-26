@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Platform.Windows",
+  "area": "Html",
+  "messages": {
+    "WebViewDidNotStart": {
+      "text": { "one": "WebView2 did not start within {seconds} second", "other": "WebView2 did not start within {seconds} seconds" },
+      "args": { "seconds": "count" },
+      "plural": "seconds",
+      "role": "error",
+      "note": "Follows “The page could not be shown: ”, so it has no period. WebView2: the part of Windows that shows web pages."
+    },
+    "PageNotLoaded": {
+      "text": "WebView2 could not load the page: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "Follows “The page could not be shown: ”. WebView2: the part of Windows that shows web pages. {cause}: what went wrong, a sentence of its own."
+    },
+    "PageNotLoadedAgain": {
+      "text": "WebView2 could not load the page again: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "Follows “The page could not be shown: ”. WebView2: the part of Windows that shows web pages. {cause}: what went wrong, a sentence of its own."
+    },
+    "PageProcessEnded": {
+      "text": "WebView2's page process ended ({reason})",
+      "args": { "reason": { "type": "code", "example": "RenderProcessExited" } },
+      "role": "error",
+      "note": "Follows “The page could not be shown: ”, so it has no period. Process: a running program. {reason}: the name that WebView2 gives to the cause."
+    },
+    "PageProcessEndedUnknown": {
+      "text": "WebView2's page process ended (unknown)",
+      "role": "error",
+      "note": "Follows “The page could not be shown: ”, so it has no period. Process: a running program. It is not known why it ended."
+    },
+    "PageWindowNotMade": {
+      "text": "The page view's window could not be made: error {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "Page view: the part of FileCat's window that shows a web page. {number}: the number of the error in Windows."
+    }
+  }
+}

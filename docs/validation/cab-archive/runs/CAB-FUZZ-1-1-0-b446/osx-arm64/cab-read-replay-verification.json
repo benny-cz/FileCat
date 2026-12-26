@@ -1,0 +1,50 @@
+{
+  "replay": "E:/FileCat/.tmp/release-1.1.0/agent-cab-fuzz-runs/replays/replay-b446-osx-arm64-cab-read.tar.gz",
+  "image": "cab-fuzz-candidate-b446",
+  "targets": 5,
+  "skipped": [],
+  "files": 5654,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "authenticode-signature",
+      "files": 1067,
+      "accepted": 309,
+      "refused": 758,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.3
+    },
+    {
+      "target": "cab-inspector",
+      "files": 1174,
+      "accepted": 1166,
+      "refused": 8,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "cab-lzx-tokens",
+      "files": 1005,
+      "accepted": 1004,
+      "refused": 1,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "cab-reader",
+      "files": 1417,
+      "accepted": 1376,
+      "refused": 41,
+      "rid": "osx-arm64",
+      "cpu_seconds": 5.7
+    },
+    {
+      "target": "cab-test",
+      "files": 991,
+      "accepted": 946,
+      "refused": 45,
+      "rid": "osx-arm64",
+      "cpu_seconds": 3.9
+    }
+  ]
+}

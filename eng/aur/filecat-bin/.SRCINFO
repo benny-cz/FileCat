@@ -1,0 +1,32 @@
+pkgbase = filecat-bin
+	pkgdesc = Keyboard-first two-panel file manager
+	pkgver = 1.1.0
+	pkgrel = 1
+	url = https://www.filecat.eu/
+	arch = x86_64
+	license = MIT
+	depends = glibc
+	depends = libgcc
+	depends = libstdc++
+	depends = libssl.so=3-64
+	depends = icu
+	depends = fontconfig
+	depends = libx11
+	depends = libice
+	depends = libsm
+	depends = hicolor-icon-theme
+	depends = systemd
+	optdepends = xdg-utils: open files and links with desktop applications
+	optdepends = libsecret: store remote connection credentials
+	optdepends = webkit2gtk-4.1: rendered HTML and Markdown previews
+	optdepends = udisks2: locate and access supported Linux devices for recovery
+	optdepends = noto-fonts-cjk: Chinese text
+	optdepends = noto-fonts: Hebrew text
+	provides = filecat=1.1.0
+	conflicts = filecat
+	options = !strip
+	options = !debug
+	source = https://www.filecat.eu/releases/1.1.0/FileCat-1.1.0-linux-x64.tar.gz
+	sha256sums = be56474bad3d1079d1f9ab13944615a782503cacc96cbf62b264a06862c7eca5
+
+pkgname = filecat-bin

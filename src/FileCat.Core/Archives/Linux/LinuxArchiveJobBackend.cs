@@ -1,4 +1,6 @@
 using FileCat.Core.Archives.Unix;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Linux;
 
@@ -12,13 +14,18 @@ internal static class LinuxArchiveJobBackend
 {
     internal static IArchiveJobBackend Create(ArchiveWriteFormat format, string executable, bool retainArtifacts = false)
     {
-        if (!Path.IsPathFullyQualified(executable)) throw new ArgumentException("An absolute application worker is required.", nameof(executable));
-        IArchiveWorkerProcess Start(Guid nonce, TimeSpan cpu, string role) => LinuxArchiveProcess.Start(executable, nonce, cpu, [role, nonce.ToString("D")]);
+        if (!Path.IsPathFullyQualified(executable)) throw Fault.Attach(new ArgumentException(ArchivesMsg.AbsoluteApplicationWorkerRequired, nameof(executable)), ArchivesMsg.AbsoluteApplicationWorkerRequiredText);
+        IArchiveWorkerProcess Start(Guid nonce, TimeSpan cpu, [Technical] string role) => LinuxArchiveProcess.Start(executable, nonce, cpu, [role, nonce.ToString("D")]);
         return UnixArchiveJobBackend.Create(format,
             (nonce, cpu) => Start(nonce, cpu, "archive-assess-v2"),
             (nonce, cpu) => Start(nonce, cpu, "archive-transform-v2"),
             (nonce, cpu) => Start(nonce, cpu, "archive-verify-v2"),
-            _ => !OperatingSystem.IsLinux() ? ArchiveJobAvailability.Unqualified
-                : LinuxArchiveIsolation.BundleProblem(executable) is { } problem ? new(false, problem) : ArchiveJobAvailability.Ready, retainArtifacts);
+            _ =>
+            {
+                if (!OperatingSystem.IsLinux()) return ArchiveJobAvailability.Unqualified;
+
+                var problem = LinuxArchiveIsolation.BundleProblem(executable) ?? LinuxArchiveIsolation.RuntimeProblem();
+                return problem is null ? ArchiveJobAvailability.Ready : new(false, problem);
+            }, retainArtifacts);
     }
 }

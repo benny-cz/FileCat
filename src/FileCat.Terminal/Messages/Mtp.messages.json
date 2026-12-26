@@ -1,0 +1,870 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Mtp",
+  "messages": {
+    "DeleteKeys": {
+      "fit": {
+        "review": ["{enter} Delete permanently  {f3} Complete path  {esc} Cancel", "{enter} Delete  {f3} Path  {esc} Cancel"],
+        "details": ["{enter} Delete permanently  {f3} Complete path  {esc} List", "{enter} Delete  {f3} Path  {esc} List"]
+      },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f3": { "type": "key", "chord": "F3" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that deletes a file from a phone or camera. Details: the complete path is on screen, and Escape goes back to the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteUnavailableKeys": {
+      "text": { "review": "Delete unavailable   {f3} Path   {esc} Cancel", "details": "Delete unavailable   {f3} Path   {esc} List" },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "f3": { "type": "key", "chord": "F3" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that deletes a file from a phone or camera while it cannot be deleted. Details: the complete path is on screen, and Escape goes back to the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameKeys": {
+      "fit": {
+        "review": ["{enter} Rename  {f3} Complete paths  {ctrlU} Clear  {esc} Cancel", "{enter} Rename  {f3} Paths  {esc} Cancel"],
+        "details": ["{enter} Rename  {f3} Complete paths  {ctrlU} Clear  {esc} List", "{enter} Rename  {f3} Paths  {esc} List"]
+      },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f3": { "type": "key", "chord": "F3" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that renames an item of a phone or camera. Clear empties the name typed so far. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "deferred": true
+    },
+    "RenameUnavailableKeys": {
+      "text": { "review": "Rename unavailable   {f3} Paths   {esc} Cancel", "details": "Rename unavailable   {f3} Paths   {esc} List" },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "f3": { "type": "key", "chord": "F3" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that renames an item of a phone or camera while it cannot be renamed. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "deferred": true
+    },
+    "UploadKeys": {
+      "fit": {
+        "review": ["{enter} Copy  {f9} Queue  {f3} Paths  {esc} Cancel", "{enter} Copy  {f9} Queue  {esc} Cancel"],
+        "details": ["{enter} Copy  {f9} Queue  {f3} Paths  {esc} List", "{enter} Copy  {f9} Queue  {esc} List"]
+      },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f9": { "type": "key", "chord": "F9" },
+        "f3": { "type": "key", "chord": "F3" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that copies files to a phone or camera. Queue starts the copy after the jobs before it. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "UploadKeysWithHiddenMarks": {
+      "fit": {
+        "review": ["{enter} Copy  {f9} Queue  {f3} Paths  {f4} Hidden  {esc} Cancel", "{enter} Copy  {f9} Queue  {f4} Hidden  {esc} Cancel"],
+        "details": ["{enter} Copy  {f9} Queue  {f3} Paths  {f4} Hidden  {esc} List", "{enter} Copy  {f9} Queue  {f4} Hidden  {esc} List"]
+      },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f9": { "type": "key", "chord": "F9" },
+        "f3": { "type": "key", "chord": "F3" },
+        "f4": { "type": "key", "chord": "F4" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that copies files to a phone or camera while the filter hides some marked files. Hidden adds or drops them. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "UploadUnavailableKeys": {
+      "text": { "review": "Copy unavailable   {esc} Cancel", "details": "Copy unavailable   {esc} List" },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that copies files to a phone or camera while nothing can be copied. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "UploadUnavailableKeysWithHiddenMarks": {
+      "text": { "review": "Copy unavailable   {f4} Hidden   {esc} Cancel", "details": "Copy unavailable   {f4} Hidden   {esc} List" },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "f4": { "type": "key", "chord": "F4" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The same while the filter hides some marked files. Hidden adds or drops them.",
+      "safety": true,
+      "deferred": true
+    },
+    "MtpTestInjectionRequiresFreshPrivate": {
+      "text": "MTP test injection requires a fresh private fixture.",
+      "role": "error",
+      "note": "For people who test FileCat: a test option was used outside of a test folder. MTP is the protocol by which phones and cameras are read.",
+      "deferred": true
+    },
+    "ReadingDeviceListingAgainNoFiles": {
+      "text": "Reading the device listing again; no files are changed.",
+      "role": "status",
+      "deferred": true
+    },
+    "DeviceChangesNeedReviewedMtpRoute": {
+      "text": "Device changes need a reviewed MTP route and a live-device test. {enter} browses; {f3} views read-only.",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "note": "For a key that would change something on a device in a way that FileCat does not offer. MTP is the protocol by which phones and cameras are read. {enter} opens a folder.",
+      "deferred": true
+    },
+    "ChooseAvailableDeviceFileReadOnly": {
+      "text": "Choose an available device file for the read-only viewer.",
+      "role": "status",
+      "deferred": true
+    },
+    "DeviceDidNotOpenThisFile": {
+      "text": "The device did not open this file.",
+      "role": "error",
+      "deferred": true
+    },
+    "OpeningThisDeviceFileReadOnly": {
+      "text": "Opening this device file read-only…",
+      "role": "status",
+      "deferred": true
+    },
+    "DeviceChangesNeedReviewedMtpRouteLive": {
+      "text": "Device changes need a reviewed MTP route and a live-device test. Open a storage before {f7}.",
+      "args": { "f7": { "type": "key", "chord": "F7" } },
+      "role": "status",
+      "note": "After the key for a new folder in the list of devices, where no folder can be created. MTP is the protocol by which phones and cameras are read. \"Storage\": the memory or a card of the device.",
+      "deferred": true
+    },
+    "EnterOneFolderName": {
+      "text": "Enter one folder name.",
+      "role": "status",
+      "note": "\"Enter\": type. Said when the name of the new folder is missing.",
+      "deferred": true
+    },
+    "UseOneDeviceFolderNameWithout": {
+      "text": "Use one device folder name without a slash.",
+      "role": "error",
+      "deferred": true
+    },
+    "FolderNameExceeds255Utf8": {
+      "text": "The folder name exceeds 255 UTF-8 bytes.",
+      "role": "error",
+      "deferred": true
+    },
+    "DeviceListingChangedEscRefreshReview": {
+      "text": "The device listing changed. {esc}, refresh and review it again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CreateOneFolderFolder": {
+      "text": "Create one folder on {folder}",
+      "args": { "folder": "path" },
+      "role": "title",
+      "deferred": true
+    },
+    "IdAcceptedF12ShowsDeviceFolder": {
+      "text": "{id} accepted - {f12} shows the device folder outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "OneLiteralFolderNameExistingDevice": {
+      "fit": ["One literal folder name. Existing device items stay where they are.", "One literal folder name; existing device items stay."],
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "NoDeviceTrashUndoJobChecks": {
+      "fit": [
+        "No device Trash or Undo. The job checks the reviewed folder ID before creating.",
+        "No device Trash or Undo; the folder ID is rechecked first."
+      ],
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingDeviceFolderIdentityWriteAccess": {
+      "text": "Checking the device folder identity and write access…",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyOneNewFolderOccupiedNames": {
+      "text": "Ready. One new folder; occupied names are refused.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterCreateDeviceCtrlUClearEsc": {
+      "fit": ["{enter} Create on device   {ctrlU} Clear   {esc} Cancel", "{enter} Create   {esc} Cancel"],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that creates a folder on a device. \"Clear\" empties the field.",
+      "cells": 59,
+      "deferred": true
+    },
+    "OpenStorageFocusOneDeviceFile": {
+      "text": "Open a storage and focus one device file before {f8}; the device list cannot be changed.",
+      "args": { "f8": { "type": "key", "chord": "F8" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SelectedDeviceFileChangedRefreshReview": {
+      "text": "The selected device file changed. Refresh and review it again.",
+      "role": "error",
+      "deferred": true
+    },
+    "DeviceListingSelectionChangedEscRefresh": {
+      "text": "Device listing or selection changed; {esc}, refresh, review.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "DeleteOneDeviceFilePermanently": {
+      "text": "Delete one device file permanently",
+      "role": "title",
+      "safety": true,
+      "deferred": true
+    },
+    "IdAcceptedF12ShowsPermanentDevice": {
+      "text": "{id} accepted - {f12} shows the permanent device deletion outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "safety": true,
+      "deferred": true
+    },
+    "F3ListUpDownScrollComplete": {
+      "text": "{f3} List  {up}/{down} Scroll complete evidence",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "up": { "type": "key", "chord": "Up" }, "down": { "type": "key", "chord": "Down" } },
+      "role": "hint",
+      "note": "\"Evidence\" is what FileCat has read about the file: its whole path and its numbers.",
+      "cells": 59,
+      "deferred": true
+    },
+    "F3CompletePathObjectIDs": {
+      "text": "{f3} Complete path and object IDs",
+      "args": { "f3": { "type": "key", "chord": "F3" } },
+      "role": "hint",
+      "note": "\"Object ID\": the number that the device gives a file or folder.",
+      "deferred": true
+    },
+    "SourceExactDeviceFile": {
+      "text": "SOURCE · exact device file",
+      "role": "label",
+      "note": "Heading above the whole path of the file on a device that will be deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileObjectIdSelected": {
+      "text": "FILE OBJECT ID · selected",
+      "role": "label",
+      "note": "Heading above the number that the device gives the file that will be deleted.",
+      "deferred": true
+    },
+    "ParentObjectIdReviewed": {
+      "text": "PARENT OBJECT ID · reviewed",
+      "role": "label",
+      "note": "Heading above the number that the device gives the folder in which the file is.",
+      "deferred": true
+    },
+    "Checking": {
+      "text": "checking…",
+      "role": "inspectorValue",
+      "note": "Stands in place of a number that FileCat still reads from the device.",
+      "deferred": true
+    },
+    "CheckingSelectedFileParentFolderId": {
+      "text": "Checking the selected file and parent folder ID…",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyObjectParentIDsCheckedAgain": {
+      "fit": ["Ready. Object and parent IDs are checked again before deletion.", "Ready. Object and parent IDs are rechecked before deletion."],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseOneAvailableFileFolderInside": {
+      "text": "Choose one available file or folder inside writable device storage for {f2} rename.",
+      "args": { "f2": { "type": "key", "chord": "F2" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SelectedDeviceItemChangedRefreshReview": {
+      "text": "The selected device item changed. Refresh and review it again.",
+      "role": "error",
+      "deferred": true
+    },
+    "EnterOneNewDeviceName": {
+      "text": "Enter one new device name.",
+      "role": "status",
+      "note": "\"Enter\": type. Said when the new name of the file or folder on a device is missing.",
+      "deferred": true
+    },
+    "EnterDifferentNameEscToKeep": {
+      "text": "Enter a different name, or {esc} to keep the original.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "\"Enter\": type. Said when the new name is the present one.",
+      "deferred": true
+    },
+    "UseOneDeviceNameWithoutSlash": {
+      "text": "Use one device name without a slash.",
+      "role": "error",
+      "deferred": true
+    },
+    "NameExceeds255Utf8Bytes": {
+      "text": "The name exceeds 255 UTF-8 bytes.",
+      "role": "error",
+      "deferred": true
+    },
+    "RenameOneItemFolder": {
+      "text": "Rename one item on {folder}",
+      "args": { "folder": "path" },
+      "role": "title",
+      "deferred": true
+    },
+    "IdAcceptedF12ShowsDeviceRename": {
+      "text": "{id} accepted - {f12} shows the device rename outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "F3ListUpDownScrollCompletePaths": {
+      "text": "{f3} List  {up}/{down} Scroll complete paths",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "up": { "type": "key", "chord": "Up" }, "down": { "type": "key", "chord": "Down" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "F3CompletePathsObjectId": {
+      "text": "{f3} Complete paths and object ID",
+      "args": { "f3": { "type": "key", "chord": "F3" } },
+      "role": "hint",
+      "note": "\"Object ID\": the number that the device gives a file or folder.",
+      "deferred": true
+    },
+    "SourceSelectedDeviceObject": {
+      "text": "SOURCE · selected device object",
+      "role": "label",
+      "note": "Heading above the whole path of the file or folder on a device that gets another name.",
+      "safety": true,
+      "deferred": true
+    },
+    "ObjectIdSelected": {
+      "text": "OBJECT ID · selected",
+      "role": "label",
+      "note": "Heading above the number that the device gives the file or folder that gets another name.",
+      "deferred": true
+    },
+    "DestinationProposedName": {
+      "text": "DESTINATION · proposed name",
+      "role": "label",
+      "note": "Heading above the whole path that the file or folder will have with its new name.",
+      "safety": true,
+      "deferred": true
+    },
+    "OccupiedNamesRefuseNoDeviceTrash": {
+      "fit": ["Occupied names refuse. No device Trash or Undo; original bytes stay.", "Occupied names refuse. No device Undo; bytes stay."],
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingItemItsParentFolderId": {
+      "text": "Checking the item and its parent folder ID…",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyObjectParentIDsCheckedAgainBefore": {
+      "fit": ["Ready. Object and parent IDs are checked again before rename.", "Ready. Object and parent IDs are rechecked before rename."],
+      "role": "status",
+      "deferred": true
+    },
+    "TargetDeviceUnchangedOpenStorageFolder": {
+      "text": "TARGET device unchanged: open a storage or folder there before {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyOrdinaryLocalFilesFoldersCan": {
+      "text": "Only ordinary local files and folders can be reviewed for device upload. Open them in ACTIVE.",
+      "role": "status",
+      "deferred": true
+    },
+    "FinishBothFolderListingsBeforeReviewing": {
+      "text": "Finish both folder listings before reviewing a device upload. Refresh a failed panel.",
+      "role": "status",
+      "deferred": true
+    },
+    "WaitLocalFilterSortToSettle": {
+      "text": "Wait for the local filter or sort to settle before reviewing the upload.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewAtMostLimitMarkedLocal": {
+      "text": "Review at most {limit} marked local roots at once; narrow the marks and retry.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "deferred": true
+    },
+    "MarkFocusLocalFileFolderTo": {
+      "text": "Mark or focus a local file or folder to upload.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoVisibleSourceRemainsF4Includes": {
+      "text": "No visible source remains. {f4} includes hidden marks.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ThisDeviceReviewAllows256Effective": {
+      "text": "This device review allows 256 effective roots. {f4} can exclude hidden marks.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ThisDeviceUploadExceedsLimitItem": {
+      "text": "This device upload exceeds the {limit}-item review limit. Narrow the selection.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "error",
+      "deferred": true
+    },
+    "OnlyOrdinaryLocalFilesFoldersCanUploaded": {
+      "text": "Only ordinary local files and folders can be uploaded. {f4} can exclude a hidden mark.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedLocalItemHasNoPath": {
+      "text": "A selected local item has no path.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedLocalRowChangedSinceListing": {
+      "text": "The selected local row changed since listing. Refresh and review it again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedLocalItemDisappearedWhileIts": {
+      "text": "The selected local item disappeared while its identity was checked.",
+      "role": "error",
+      "deferred": true
+    },
+    "SourceChangedHasNoStableIdentity": {
+      "text": "Source changed or has no stable identity. {esc}, refresh, retry.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "FolderChangedContainsUnsupportedLinkExceeds": {
+      "text": "The folder changed, contains an unsupported link, or exceeds the {limit}-item / {size} review limit. Narrow the tree and retry.",
+      "args": { "limit": { "type": "number", "style": "integer" }, "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedTreeEscapedItsReviewedSource": {
+      "text": "The selected tree escaped its reviewed source folder.",
+      "role": "error",
+      "deferred": true
+    },
+    "IdAcceptedF12ShowsDeviceCopy": {
+      "text": "{id} accepted - {f12} shows device copy and skipped-name outcomes.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job. Files whose name exists on the device were skipped.",
+      "deferred": true
+    },
+    "DestinationProposedDeviceItem": {
+      "text": "DESTINATION · proposed device item",
+      "role": "label",
+      "note": "Heading above the whole path that a copied file will have on the device.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoVisibleRootsF4IncludesHidden": {
+      "text": "No visible roots. {f4} includes hidden marks.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ItemsOffsetCountCount2UpDown": {
+      "text": "Items {first}-{last}/{total}   {up}/{down} Select   {f3} Full paths",
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "f3": { "type": "key", "chord": "F3" }
+      },
+      "role": "hint",
+      "note": "Which rows of the list are shown, and the keys there. {f3} shows the whole paths of the chosen row.",
+      "deferred": true
+    },
+    "FilesSkipFoldersMergeLocalKept": {
+      "text": "Files SKIP · folders MERGE · local kept · no Trash/Undo",
+      "role": "dialogBody",
+      "note": "On the page that copies files to a device. SKIP: a file whose name exists there is left out. MERGE: a folder whose name exists there gets the new files too. \"Local kept\": the files on this computer stay.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExistingNamesSkipLocalSourcesStay": {
+      "fit": ["Existing names SKIP. Local sources stay; no device Trash or Undo.", "Existing names SKIP · local kept · no Trash/Undo"],
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingLocalTreeBytesDeviceFolder": {
+      "text": "Checking local tree, bytes and device folder access…",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyReviewedPathsDeviceFolderRechecked": {
+      "fit": ["Ready. Reviewed paths and device folder are rechecked before upload.", "Ready. Paths and device folder are rechecked before upload."],
+      "role": "status",
+      "deferred": true
+    },
+    "CreateFolderTitle": {
+      "text": "DEVICE / CREATE FOLDER",
+      "role": "title",
+      "note": "Title of the page that creates a folder on a phone, a camera or another device.",
+      "deferred": true
+    },
+    "RenameTitle": {
+      "text": "DEVICE / RENAME ONE ITEM",
+      "role": "title",
+      "note": "Title of the page that renames a file or folder on a phone, a camera or another device.",
+      "deferred": true
+    },
+    "DeleteTitle": {
+      "text": "DEVICE / DELETE ONE FILE PERMANENTLY",
+      "role": "title",
+      "note": "Title of the page that asks before a file on a phone, a camera or another device is deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyToDeviceTitle": {
+      "text": "COPY / TO DEVICE",
+      "role": "title",
+      "note": "Title of the page that copies files of this computer to a phone, a camera or another device. The number of roots stands beside it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewedItemCount": {
+      "text": { "one": "{count} reviewed item", "other": "{count} reviewed items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Files and folders that FileCat has checked before they are copied, with those inside of folders.",
+      "deferred": true
+    },
+    "UploadSelected": {
+      "text": { "one": "Selected {roots} root · {items} · {size}.", "other": "Selected {roots} roots · {items} · {size}." },
+      "args": { "roots": "count", "items": { "type": "msg", "example": "12 reviewed items" }, "size": { "type": "size", "style": "binary" } },
+      "plural": "roots",
+      "role": "status",
+      "note": "What will be copied to the device. Roots: the files and folders that were chosen. {items}: how many files and folders that makes with those inside of folders. {size}: their size together.",
+      "deferred": true
+    },
+    "AllRootsVisible": {
+      "text": "All selected roots are visible.",
+      "role": "status",
+      "note": "On the page that copies files to a device: the panel's filter hides none of the chosen files and folders.",
+      "deferred": true
+    },
+    "UploadHiddenMarks": {
+      "text": {
+        "leftOut": { "one": "{f4} Hidden marks OUT · {count} hidden by filter", "other": "{f4} Hidden marks OUT · {count} hidden by filter" },
+        "included": { "one": "{f4} Hidden marks IN · {count} hidden by filter", "other": "{f4} Hidden marks IN · {count} hidden by filter" }
+      },
+      "args": {
+        "marks": { "type": "enum", "of": "FileCat.Terminal.HiddenMarks", "members": ["leftOut", "included"] },
+        "f4": { "type": "key", "chord": "F4" },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "marks",
+      "role": "status",
+      "note": "Marked files that the panel's filter hides now: whether they are copied too (\"IN\") or not (\"OUT\"), and how many there are. {f4} changes it.",
+      "deferred": true
+    },
+    "UploadFolderPosition": {
+      "text": "Folder {index}/{total} · reviewed membership",
+      "args": { "index": { "type": "number", "style": "integer" }, "total": { "type": "number", "style": "integer" } },
+      "role": "label",
+      "note": "Above the paths of a folder that will be copied: its place in the list. \"Reviewed membership\": FileCat has checked what is in the folder.",
+      "deferred": true
+    },
+    "UploadFilePosition": {
+      "text": { "one": "File {index}/{total} · {count} listed byte", "other": "File {index}/{total} · {count} listed bytes" },
+      "args": { "index": { "type": "number", "style": "integer" }, "total": { "type": "number", "style": "integer" }, "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Above the paths of a file that will be copied: its place in the list and its size as the panel showed it.",
+      "deferred": true
+    },
+    "SourceExactLocalFolder": {
+      "text": "SOURCE · exact local folder",
+      "role": "label",
+      "note": "Heading above the whole path of a folder on this computer that will be copied to a device.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceExactLocalFile": {
+      "text": "SOURCE · exact local file",
+      "role": "label",
+      "note": "Heading above the whole path of a file on this computer that will be copied to a device.",
+      "safety": true,
+      "deferred": true
+    },
+    "UploadPathsKeys": {
+      "fit": [
+        "Item {index}/{total}   {up}/{down} {pgUp}/{pgDn} Scroll   {left}/{right} Item   {f3} List",
+        "Item {index}/{total}  {up}/{down} Scroll  {left}/{right} Item  {f3} List",
+        "Item {index}/{total}  {up}/{down}  {left}/{right}  {f3} List"
+      ],
+      "args": {
+        "index": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "left": { "type": "key", "chord": "Left" },
+        "right": { "type": "key", "chord": "Right" },
+        "f3": { "type": "key", "chord": "F3" }
+      },
+      "role": "hint",
+      "note": "Which of the files is shown with its whole paths, and the keys there. {left}/{right}: the previous and the next file.",
+      "deferred": true
+    },
+    "CopyLocalRootsToFolder": {
+      "text": { "one": "Copy {count} local root to {folder}", "other": "Copy {count} local roots to {folder}" },
+      "args": { "count": "count", "folder": { "type": "path", "example": "Phone\\DCIM" } },
+      "plural": "count",
+      "role": "title",
+      "note": "Name of the job that copies files of this computer to a device. Roots: the files and folders that were chosen.",
+      "safety": true,
+      "deferred": true
+    },
+    "TargetUnchangedReason": {
+      "text": "TARGET device unchanged: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The device does not accept files." } },
+      "role": "status",
+      "note": "The other panel (TARGET) shows a device, and nothing was copied to it. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "TargetCannotReceive": {
+      "text": "TARGET device unchanged: this device cannot receive files.",
+      "role": "status",
+      "note": "The other panel (TARGET) shows a device, and nothing was copied to it.",
+      "deferred": true
+    },
+    "StorageCannotCreateFolders": {
+      "fit": [
+        "TARGET device unchanged: this storage cannot create folders for the selected tree.",
+        "This device storage cannot create folders; nothing changed."
+      ],
+      "role": "status",
+      "note": "The other panel (TARGET) shows a storage of a device. \"Tree\": a folder with everything in it.",
+      "deferred": true
+    },
+    "SelectionChanged": {
+      "text": "Folder, listing or selection changed; {esc}, refresh, review.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "The page that copies files to a device no longer matches the panels. {esc} leaves it; then read the panels again and open the page again.",
+      "deferred": true
+    },
+    "FolderCannotCreateSubfolders": {
+      "text": "This device folder cannot create subfolders.",
+      "role": "status",
+      "note": "In a folder of a phone, a camera or another device, after the key for a new folder.",
+      "deferred": true
+    },
+    "ReadBeforeNewFolder": {
+      "text": "Read the device folder completely before reviewing a new folder. Press {readAgain} to refresh.",
+      "args": { "readAgain": "key" },
+      "role": "status",
+      "note": "The panel has not read the whole folder of the device yet. {readAgain}: the key that reads it again.",
+      "deferred": true
+    },
+    "FinishBeforeRename": {
+      "text": "Finish the device listing before reviewing a rename. Press {readAgain} to refresh.",
+      "args": { "readAgain": "key" },
+      "role": "status",
+      "note": "The panel has not read the whole folder of the device yet. {readAgain}: the key that reads it again.",
+      "deferred": true
+    },
+    "FinishBeforeDeletion": {
+      "text": "Finish the device listing before reviewing deletion. Press {readAgain} to refresh.",
+      "args": { "readAgain": "key" },
+      "role": "status",
+      "note": "The panel has not read the whole folder of the device yet. {readAgain}: the key that reads it again.",
+      "deferred": true
+    },
+    "ChooseFileToDelete": {
+      "text": "Choose one available device file for {f8}. Device folder deletion needs a separate review.",
+      "args": { "f8": { "type": "key", "chord": "F8" } },
+      "role": "status",
+      "note": "{f8} deletes one file on a device; it does not delete folders there.",
+      "deferred": true
+    },
+    "NameField": {
+      "text": "Name",
+      "role": "inspectorLabel",
+      "note": "Label of the field for the name of a folder or file on a device; \" > \" follows it.",
+      "deferred": true
+    },
+    "FileLabel": {
+      "text": "File",
+      "role": "inspectorLabel",
+      "note": "Label before the path of the file on a device that will be deleted.",
+      "deferred": true
+    },
+    "IdUnavailable": {
+      "text": "unavailable",
+      "role": "inspectorValue",
+      "note": "Stands where the identification number that the device gives a file would be shown.",
+      "deferred": true
+    },
+    "ListedBytesNoUndo": {
+      "text": { "one": "{count} listed byte. No device Trash or Undo.", "other": "{count} listed bytes. No device Trash or Undo." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "On the page that deletes a file on a device: its size as the panel showed it. The device has no Trash, and the deletion cannot be undone.",
+      "safety": true,
+      "deferred": true
+    },
+    "PanelStartKeys": {
+      "text": "{f1} Help {enter} Browse {f3} View",
+      "args": { "f1": { "type": "key", "chord": "F1" }, "enter": { "type": "key", "chord": "Enter" }, "f3": { "type": "key", "chord": "F3" } },
+      "role": "hint",
+      "note": "The first keys of the last row while the panel shows a device. The keys that act there follow with one space between them.",
+      "deferred": true
+    },
+    "PanelEndKeys": {
+      "text": "{r} Refresh {c} Menu {f12} Ops {f10} Quit",
+      "args": {
+        "r": { "type": "key", "chord": "R" },
+        "c": { "type": "key", "chord": "C" },
+        "f12": { "type": "key", "chord": "F12" },
+        "f10": { "type": "key", "chord": "F10" }
+      },
+      "role": "hint",
+      "note": "The last keys of the last row while the panel shows a device. \"Ops\": short for \"Operations\", a page.",
+      "deferred": true
+    },
+    "PanelShortEndKeys": {
+      "text": "{r} Refresh {f10} Quit",
+      "args": { "r": { "type": "key", "chord": "R" }, "f10": { "type": "key", "chord": "F10" } },
+      "role": "hint",
+      "note": "The last keys of the last row while the panel shows a device, in a narrow window.",
+      "deferred": true
+    },
+    "PanelReadOnlyKeys": {
+      "text": "MTP READ ONLY {enter} Browse {f3} View {r} Refresh {f10} Quit",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f3": { "type": "key", "chord": "F3" },
+        "r": { "type": "key", "chord": "R" },
+        "f10": { "type": "key", "chord": "F10" }
+      },
+      "role": "hint",
+      "note": "The last row while the panel shows a device that cannot be changed, in a narrow window. MTP is the name of the protocol by which the device is read.",
+      "deferred": true
+    },
+    "PanelDeviceSign": {
+      "text": "MTP",
+      "role": "label",
+      "note": "The first word of the last row while the panel shows a device, in a narrow window: the name of the protocol by which the device is read.",
+      "deferred": true
+    },
+    "PanelRenameKey": {
+      "text": "{f2} Rename",
+      "args": { "f2": { "type": "key", "chord": "F2" } },
+      "role": "hint",
+      "note": "In the last row while the panel shows a device: renames the file or folder at the cursor.",
+      "deferred": true
+    },
+    "PanelCopyToLocalKey": {
+      "text": "{f5} Copy to local",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "hint",
+      "note": "In the last row while the panel shows a device: copies from the device to the folder of this computer in the other panel.",
+      "deferred": true
+    },
+    "PanelCopyKey": {
+      "text": "{f5} Copy",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "hint",
+      "note": "In the last row while the panel shows a device, in a narrow window: copies from the device to the folder of this computer in the other panel.",
+      "deferred": true
+    },
+    "PanelNewFolderKey": {
+      "text": "{f7} New folder",
+      "args": { "f7": { "type": "key", "chord": "F7" } },
+      "role": "hint",
+      "note": "In the last row while the panel shows a device: creates a folder there.",
+      "deferred": true
+    },
+    "PanelFolderKey": {
+      "text": "{f7} Folder",
+      "args": { "f7": { "type": "key", "chord": "F7" } },
+      "role": "hint",
+      "note": "In the last row while the panel shows a device, in a narrow window: creates a folder there.",
+      "deferred": true
+    },
+    "PanelDeleteFileKey": {
+      "text": "{f8} Delete file",
+      "args": { "f8": { "type": "key", "chord": "F8" } },
+      "role": "hint",
+      "note": "In the last row while the panel shows a device: deletes the file at the cursor.",
+      "deferred": true
+    },
+    "PanelDeleteKey": {
+      "text": "{f8} Delete",
+      "args": { "f8": { "type": "key", "chord": "F8" } },
+      "role": "hint",
+      "note": "In the last row while the panel shows a device, in a narrow window: deletes the file at the cursor.",
+      "deferred": true
+    }
+  }
+}

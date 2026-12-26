@@ -3,6 +3,9 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
+using FileCat.Interactions;
 using FileCat.App.Services;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.Jobs;
@@ -22,34 +25,46 @@ public sealed partial class MainViewModel
     /// <summary>Answers connection questions with this window's dialogs.</summary>
     private sealed class WindowInteraction(MainViewModel vm) : IRemoteInteraction
     {
+        public bool AsksNow => !vm.QuietConnect;
+
         public HostKeyDecision DecideHostKey(RemoteProfile profile, HostKeyCheck check) =>
-            OnUi(() => vm.DecideHostKeyAsync(profile, check), HostKeyDecision.Reject);
+            OnUi(new ProviderTrustRequest(ProviderTrustKind.SshHostKey, profile.Display, Changed: check.Status == HostKeyStatus.Changed),
+                () => vm.DecideHostKeyAsync(profile, check), HostKeyDecision.Reject);
 
         public SecretAnswer? AskSecret(RemoteProfile profile, SecretRequest request) =>
-            OnUi(() => vm.AskSecretAsync(profile, request), null);
+            OnUi(new ProviderSecretRequest(request.Passphrase ? ProviderSecretKind.SshKeyPassphrase : ProviderSecretKind.RemotePassword,
+                    profile.Display, Retry: request.Retry, CanSave: request.CanSave),
+                () => vm.AskSecretAsync(profile, request), null);
 
         public IReadOnlyList<string>? AnswerPrompts(RemoteProfile profile, string instruction, IReadOnlyList<(string Prompt, bool Echo)> prompts) =>
-            OnUi(() => vm.AnswerPromptsAsync(profile, instruction, prompts), null);
+            OnUi(new ProviderSecretRequest(ProviderSecretKind.KeyboardInteractive, profile.Display),
+                () => vm.AnswerPromptsAsync(profile, instruction, prompts), null);
 
         public HostKeyDecision DecideCertificate(RemoteProfile profile, FileCat.Remote.Ftp.CertificateCheck check) =>
-            OnUi(() => vm.DecideCertificateAsync(profile, check), HostKeyDecision.Reject);
+            OnUi(new ProviderTrustRequest(ProviderTrustKind.TlsCertificate, profile.Display,
+                    Changed: check.Status == FileCat.Remote.Ftp.CertificateStatus.Changed),
+                () => vm.DecideCertificateAsync(profile, check), HostKeyDecision.Reject);
 
-        public bool AllowUnencrypted(RemoteProfile profile) => OnUi(() => vm.AllowUnencryptedAsync(profile), false);
+        public bool AllowUnencrypted(RemoteProfile profile) =>
+            OnUi(new ProviderTrustRequest(ProviderTrustKind.UnencryptedFtp, profile.Display),
+                () => vm.AllowUnencryptedAsync(profile), false);
 
-        public void Inform(RemoteProfile profile, string message) => Dispatcher.UIThread.Post(() => vm.Notify(message, isError: true));
+        public void Inform(RemoteProfile profile, LocalizedText message) => Dispatcher.UIThread.Post(() => vm.Notify(message, isError: true));
 
-        private T OnUi<T>(Func<Task<T>> ask, T refused)
+        private T OnUi<T>(ProviderPromptRequest request, Func<Task<T>> ask, T refused)
         {
-            // Tabs restored at startup reconnect silently when they can, but never open questions nobody asked for.
-            if (vm.QuietConnect)
-                throw new PromptDeferredException("Not connected yet: FileCat asks for server keys and passwords only after you start working. Press Ctrl+R to connect.");
-            // Blocking the UI thread for its own dialog would hang it: such a request is refused (and is a bug).
-            if (Dispatcher.UIThread.CheckAccess())
+            // Tabs restored at startup never open questions nobody asked for. A stopped host or a question arriving
+            // on the UI thread cannot borrow that thread to wait for its own dialog.
+            var answer = ProviderPromptGate.Ask(request, !vm.QuietConnect, Dispatcher.UIThread.CheckAccess(),
+                () => !vm.Services.Io.IsStopped,
+                () => Dispatcher.UIThread.InvokeAsync(ask).GetAwaiter().GetResult(), refused);
+            if (answer.Disposition == ProviderPromptDisposition.Deferred)
+                throw Fault.New<PromptDeferredException>(SftpMsg.NotConnectedYetText());
+            if (!answer.Presented && Dispatcher.UIThread.CheckAccess())
             {
                 AppLog.Warn("A connection question was asked on the UI thread and refused.");
-                return refused;
             }
-            return Dispatcher.UIThread.InvokeAsync(ask).GetAwaiter().GetResult();
+            return answer.Value;
         }
     }
 
@@ -68,39 +83,40 @@ public sealed partial class MainViewModel
         // Tabs restored at start never ask: the user opens them again when they want to sign in.
         if (QuietConnect) return null;
         var user = new TextBox { MinWidth = 320, Text = Environment.UserName };
-        var domain = new TextBox { MinWidth = 320, PlaceholderText = "WORKGROUP (optional)" };
+        var domain = new TextBox { MinWidth = 320, PlaceholderText = SftpMsg.WorkgroupOptional("WORKGROUP") };
         var password = new TextBox { MinWidth = 320, PasswordChar = '•' };
-        Avalonia.Automation.AutomationProperties.SetName(user, "User name");
-        Avalonia.Automation.AutomationProperties.SetName(domain, "Domain or workgroup");
-        Avalonia.Automation.AutomationProperties.SetName(password, "Password");
+        Avalonia.Automation.AutomationProperties.SetName(user, SftpMsg.UserName);
+        Avalonia.Automation.AutomationProperties.SetName(domain, SftpMsg.DomainOrWorkgroup);
+        Avalonia.Automation.AutomationProperties.SetName(password, SftpMsg.Password);
         var body = new StackPanel { Spacing = 8 };
-        body.Children.Add(Para(share is null ? $"Sign in to {server}." : $"Sign in to “{share}” on {server}."));
+        body.Children.Add(Para(share is null ? SftpMsg.SignInToServer(server) : SftpMsg.SignInToShare(share, server)));
         body.Children.Add(Para(why, "muted"));
-        body.Children.Add(Para("User name"));
+        body.Children.Add(Para(SftpMsg.UserName));
         body.Children.Add(user);
-        body.Children.Add(Para("Domain or workgroup"));
+        body.Children.Add(Para(SftpMsg.DomainOrWorkgroup));
         body.Children.Add(domain);
-        body.Children.Add(Para("Password"));
+        body.Children.Add(Para(SftpMsg.Password));
         body.Children.Add(password);
-        var answer = await Dialogs.ShowCustomAsync("Sign in", body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Sign in", "ok", IsDefault: true)], password);
+        var answer = await Dialogs.ShowCustomAsync(SftpMsg.SignInTitle, body,
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(SftpMsg.SignIn, "ok", IsDefault: true)], password);
         if (answer as string != "ok" || string.IsNullOrWhiteSpace(user.Text)) return null;
         return new Core.Network.NetworkCredentials(user.Text.Trim(), string.IsNullOrWhiteSpace(domain.Text) ? null : domain.Text.Trim(), password.Text ?? "");
     }
 
     /// <summary>
     /// True from startup until the user's first key press, click, or command: connections that need a question fail
-    /// with a hint instead of asking.
+    /// with a hint instead of asking, and the system's password store is not asked to unlock.
     /// </summary>
     public bool QuietConnect { get; set; }
 
-    private static TextBlock Para(string text, params string[] classes)
+    private static TextBlock Para([DisplayText] string text, [Technical] string? style = null)
     {
         var t = new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 600 };
-        foreach (var c in classes) t.Classes.Add(c);
+        if (style is not null) t.Classes.Add(style);
         return t;
     }
 
+    // l10n: technical (names of font families)
     private static TextBlock Mono(string text) =>
         new() { Text = text, FontFamily = new FontFamily("Cascadia Mono,Consolas,Menlo,monospace"), TextWrapping = TextWrapping.Wrap, MaxWidth = 600 };
 
@@ -115,16 +131,16 @@ public sealed partial class MainViewModel
                 Spacing = 8,
                 Children =
                 {
-                    Para($"The key of {server} is not the one that was remembered. Someone may be intercepting the connection, or the server was reinstalled or reconfigured.", "error"),
-                    Para("Remembered" + (check.Source is { } src ? $" (in {src}):" : ":")),
+                    Para(SftpMsg.KeyChanged(server), "error"),
+                    Para(check.Source is { } src ? SftpMsg.RememberedKeyIn(PathValue.Local(src)) : SftpMsg.RememberedKey),
                     Mono(check.KnownFingerprint ?? "?"),
-                    Para($"Offered now ({type}):"),
+                    Para(SftpMsg.OfferedKey(type)),
                     Mono(check.Fingerprint),
-                    Para("Connect only if the server's administrator confirms the new key."),
+                    Para(SftpMsg.ConfirmNewKey),
                 },
             };
-            var answer = await Dialogs.ShowCustomAsync("Server key changed", body,
-                [new DialogButton("Cancel", "cancel", IsDefault: true, IsCancel: true), new DialogButton("Replace the remembered key and connect", "replace", IsDanger: true)]);
+            var answer = await Dialogs.ShowCustomAsync(SftpMsg.KeyChangedTitle, body,
+                [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsDefault: true, IsCancel: true), new DialogButton(SftpMsg.ReplaceKeyAndConnect, "replace", IsDanger: true)]);
             return answer as string == "replace" ? HostKeyDecision.AcceptAndRemember : HostKeyDecision.Reject;
         }
         var first = new StackPanel
@@ -133,16 +149,15 @@ public sealed partial class MainViewModel
             Children =
             {
                 Para(check.OtherTypesKnown
-                    ? $"FileCat knows a different type of key for {server}. The server now identifies itself with this {type} key:"
-                    : $"This is the first connection to {server}. The server identifies itself with this {type} key:"),
+                    ? SftpMsg.OtherKeyKnown(server, type) : SftpMsg.FirstConnection(server, type)),
                 Mono(check.Fingerprint),
-                Para("Compare it with the fingerprint from the server's administrator (ssh-keygen -lf on the server's public key). If they differ, cancel.", "muted"),
+                Para(SftpMsg.CompareFingerprint("ssh-keygen -lf"), "muted"),
             },
         };
-        var decision = await Dialogs.ShowCustomAsync("New server key", first,
+        var decision = await Dialogs.ShowCustomAsync(SftpMsg.NewKeyTitle, first,
         [
-            new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Connect once", "once"),
-            new DialogButton("Trust and connect", "trust", IsDefault: true),
+            new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(SftpMsg.ConnectOnce, "once"),
+            new DialogButton(SftpMsg.TrustAndConnect, "trust", IsDefault: true),
         ]);
         return (decision as string) switch
         {
@@ -161,24 +176,24 @@ public sealed partial class MainViewModel
         bool changed = check.Status == FileCat.Remote.Ftp.CertificateStatus.Changed;
         if (changed)
         {
-            body.Children.Add(Para($"The certificate of {server} is not the one you trusted. Someone may be intercepting the connection, or the server's certificate was replaced.", "error"));
-            body.Children.Add(Para("Trusted (SHA-256):"));
+            body.Children.Add(Para(SftpMsg.CertificateChanged(server), "error"));
+            body.Children.Add(Para(SftpMsg.TrustedFingerprint("SHA-256")));
             body.Children.Add(Mono(check.PinnedSha256 ?? "?"));
-            body.Children.Add(Para("Offered now (SHA-256):"));
+            body.Children.Add(Para(SftpMsg.OfferedFingerprint("SHA-256")));
         }
         else
         {
-            body.Children.Add(Para($"FileCat cannot verify the certificate of {server}:"));
-            foreach (var problem in c.Problems) body.Children.Add(Para("• " + problem));
-            body.Children.Add(Para("SHA-256 fingerprint:"));
+            body.Children.Add(Para(SftpMsg.CertificateNotVerified(server)));
+            foreach (var problem in c.Problems) body.Children.Add(Para(Fmt.Bullets([problem])));
+            body.Children.Add(Para(SftpMsg.CertificateFingerprint("SHA-256")));
         }
         body.Children.Add(Mono(c.Sha256));
-        body.Children.Add(Para($"Issued to {c.Subject} by {c.Issuer}, valid {c.NotBeforeUtc.ToLocalTime():d} to {c.NotAfterUtc.ToLocalTime():d}.", "muted"));
-        body.Children.Add(Para("Trust it only if the fingerprint matches what the server's administrator gives you.", "muted"));
-        var answer = await Dialogs.ShowCustomAsync(changed ? "Server certificate changed" : "Unverified server certificate", body,
+        body.Children.Add(Para(SftpMsg.CertificateFacts(c.Subject, c.Issuer, c.NotBeforeUtc.ToLocalTime(), c.NotAfterUtc.ToLocalTime()), "muted"));
+        body.Children.Add(Para(SftpMsg.TrustOnlyIfMatching, "muted"));
+        var answer = await Dialogs.ShowCustomAsync(changed ? SftpMsg.CertificateChangedTitle : SftpMsg.CertificateUnverifiedTitle, body,
         [
-            new DialogButton("Cancel", "cancel", IsDefault: true, IsCancel: true), new DialogButton("Connect once", "once"),
-            new DialogButton(changed ? "Trust the new certificate and connect" : "Trust this certificate", "trust", IsDanger: changed),
+            new DialogButton(DialogContractsMsg.Cancel, "cancel", IsDefault: true, IsCancel: true), new DialogButton(SftpMsg.ConnectOnce, "once"),
+            new DialogButton(changed ? SftpMsg.TrustNewCertificate : SftpMsg.TrustCertificate, "trust", IsDanger: changed),
         ]);
         return (answer as string) switch
         {
@@ -190,37 +205,50 @@ public sealed partial class MainViewModel
 
     /// <summary>Unencrypted FTP to a server typed as ftp://: an explicit choice, asked once per session.</summary>
     internal async Task<bool> AllowUnencryptedAsync(RemoteProfile profile) =>
-        await Dialogs.ConfirmAsync("Connect without encryption?",
-            $"FTP sends your password and files to {profile.Host} unencrypted: anyone on the network path can read or change them. " +
-            "If the server supports TLS, use an ftpes:// or ftps:// address instead.", "Connect unencrypted", danger: true);
+        await Dialogs.ConfirmAsync(SftpMsg.UnencryptedTitle, SftpMsg.UnencryptedWarning(profile.Host), SftpMsg.ConnectUnencrypted, danger: true);
+
+    /// <summary>
+    /// Where saved passwords go, named alike in the connection dialog and the password prompt (the prompt said "the system
+    /// keychain" on Linux, where the dialog had said "the desktop keyring").
+    /// </summary>
+    internal static SecretStoreKind SecretStoreOf(HostSystem host) => host switch
+    {
+        HostSystem.Windows => SecretStoreKind.PasswordStore,
+        HostSystem.MacOS => SecretStoreKind.Keychain,
+        _ => SecretStoreKind.DesktopKeyring,
+    };
 
     internal async Task<SecretAnswer?> AskSecretAsync(RemoteProfile profile, SecretRequest request)
     {
-        string what = request.Passphrase ? "Key passphrase" : "Password";
+        string what = request.Passphrase ? SftpMsg.KeyPassphrase : SftpMsg.Password;
         var box = new TextBox { PasswordChar = '•', MinWidth = 320 };
         Avalonia.Automation.AutomationProperties.SetName(box, what);
         var save = new CheckBox
         {
-            Content = OperatingSystem.IsWindows() ? "Save in Windows Credential Manager" : "Save in the system keychain",
+            Content = SftpMsg.SaveSecretIn(SecretStoreOf(Loc.Host)),
             IsChecked = profile.SaveSecret && !profile.Temporary,
             IsVisible = request.CanSave && !profile.Temporary,
         };
         var body = new StackPanel { Spacing = 8 };
         body.Children.Add(Para(request.Passphrase
-            ? $"The key file {Path.GetFileName(profile.KeyFile)} for {profile.Display} is protected by a passphrase."
-            : $"Sign in to {profile.Display}."));
-        if (request.Retry) body.Children.Add(Para(request.Passphrase ? "That passphrase did not open the key. Try again." : "The server did not accept that password. Try again.", "error"));
+            ? SftpMsg.KeyFileNeedsPassphrase(Path.GetFileName(profile.KeyFile) ?? "", profile.Display) : SftpMsg.SignInToServer(profile.Display)));
+        if (request.SavedProblem is { } problem)
+        {
+            body.Children.Add(Para(problem, "warning"));
+            Avalonia.Automation.AutomationProperties.SetHelpText(box, problem);
+        }
+        if (request.Retry) body.Children.Add(Para(request.Passphrase ? SftpMsg.PassphraseRefused : SftpMsg.PasswordRefused, "error"));
         body.Children.Add(box);
         body.Children.Add(save);
         var answer = await Dialogs.ShowCustomAsync(what, body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Connect", "ok", IsDefault: true)], box);
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(DialogContractsMsg.Connect, "ok", IsDefault: true)], box);
         return answer as string == "ok" ? new SecretAnswer(box.Text ?? "", save.IsVisible && save.IsChecked == true) : null;
     }
 
     internal async Task<IReadOnlyList<string>?> AnswerPromptsAsync(RemoteProfile profile, string instruction, IReadOnlyList<(string Prompt, bool Echo)> prompts)
     {
         var body = new StackPanel { Spacing = 8 };
-        body.Children.Add(Para(instruction.Trim().Length > 0 ? instruction.Trim() : $"{profile.Display} asks:"));
+        body.Children.Add(Para(instruction.Trim().Length > 0 ? instruction.Trim() : SftpMsg.ServerAsks(profile.Display)));
         var boxes = new List<TextBox>();
         foreach (var (prompt, echo) in prompts)
         {
@@ -230,8 +258,8 @@ public sealed partial class MainViewModel
             body.Children.Add(box);
             boxes.Add(box);
         }
-        var answer = await Dialogs.ShowCustomAsync($"Sign in to {profile.Host}", body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Continue", "ok", IsDefault: true)], boxes.FirstOrDefault());
+        var answer = await Dialogs.ShowCustomAsync(SftpMsg.SignInToTitle(profile.Host), body,
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(DialogContractsMsg.Continue, "ok", IsDefault: true)], boxes.FirstOrDefault());
         return answer as string == "ok" ? boxes.Select(b => b.Text ?? "").ToList() : null;
     }
 
@@ -248,17 +276,17 @@ public sealed partial class MainViewModel
             return;
         }
         var items = saved.Select(p => new ChoiceItem(p.Name.Length > 0 ? p.Name : p.Display,
-            $"{RemoteProtocols.Describe(p.Protocol)} · {p.Display}" + (p.InitialPath is { Length: > 0 } ip ? " · " + ip : ""))).ToList();
-        items.Add(new ChoiceItem("New connection…", "SFTP, FTPS, or FTP: server, user, and how to sign in"));
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions("Connect to a server", items)
+            Fmt.Parts(RemoteProtocols.Describe(p.Protocol), LocalizedText.Foreign(p.Display), p.InitialPath is { Length: > 0 } start ? LocalizedText.Foreign(start) : null))).ToList();
+        items.Add(new ChoiceItem(SftpMsg.NewConnectionEntry, SftpMsg.NewConnectionDetail));
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(SftpMsg.ConnectTitle, items)
         {
-            Hint = "Type to filter · Enter connects · Shift+Enter edits · Ctrl+Del removes",
+            Hint = SftpMsg.ConnectHint(),
             AllowDelete = true,
         });
         var removed = r.Deleted.Where(i => i < saved.Count).Select(i => saved[i]).ToList();
-        if (removed.Count > 0 && await Dialogs.ConfirmAsync("Remove connections",
-                $"Remove {Formatters.Plural(removed.Count, "saved connection", "saved connections")} ({string.Join(", ", removed.Select(p => p.Name))}) and any saved password? Remembered server keys stay.",
-                "Remove", danger: true))
+        if (removed.Count > 0 && await Dialogs.ConfirmAsync(SftpMsg.RemoveTitle, Fmt.Sentences(
+                    SftpMsg.RemoveQuestionText(removed.Count, Fmt.List(removed.Select(p => DialogText.WholeName(p.Name)), ListKind.Plain)), SftpMsg.ServerKeysStayText),
+                DialogContractsMsg.Remove, danger: true))
         {
             foreach (var p in removed)
             {
@@ -291,46 +319,45 @@ public sealed partial class MainViewModel
     /// <summary>New or edited connection. Changing where a saved password goes (server, port, user) forgets it.</summary>
     private async Task EditSftpConnectionAsync(RemoteProfile? existing, PanelViewModel? panel)
     {
-        TextBox Box(string? text, string name, double width = 260)
+        TextBox Box(string? text, string accessibleName, double width = 260)
         {
             var box = new TextBox { Text = text ?? "", MinWidth = width };
-            Avalonia.Automation.AutomationProperties.SetName(box, name);
+            Avalonia.Automation.AutomationProperties.SetName(box, accessibleName);
             return box;
         }
-        var name = Box(existing?.Name, "Connection name");
-        var host = Box(existing?.Host, "Server");
+        var name = Box(existing?.Name, SftpMsg.ConnectionName);
+        var host = Box(existing?.Host, SftpMsg.Server);
         string[] protocols = [RemoteProtocols.Sftp, RemoteProtocols.FtpExplicitTls, RemoteProtocols.FtpImplicitTls, RemoteProtocols.Ftp];
         var protocol = new ComboBox
         {
-            ItemsSource = new[] { "SFTP (SSH)", "FTPS: FTP with explicit TLS (usually port 21)", "FTPS: implicit TLS (usually port 990)", "FTP without encryption" },
+            ItemsSource = new[] { SftpMsg.ProtocolSftp, SftpMsg.ProtocolExplicitTls, SftpMsg.ProtocolImplicitTls, SftpMsg.ProtocolPlainFtp },
             MinWidth = 360,
             SelectedIndex = Math.Max(0, Array.IndexOf(protocols, existing?.Protocol ?? RemoteProtocols.Sftp)),
         };
-        Avalonia.Automation.AutomationProperties.SetName(protocol, "Protocol");
+        Avalonia.Automation.AutomationProperties.SetName(protocol, SftpMsg.Protocol);
         string Protocol() => protocols[Math.Max(0, protocol.SelectedIndex)];
-        var plainWarning = Para("FTP without encryption sends your password and files in the clear: anyone on the network path can read or change them. Prefer FTPS or SFTP.", "warning");
-        var port = Box((existing?.Port ?? 22).ToString(System.Globalization.CultureInfo.InvariantCulture), "Port", 70);
-        var user = Box(existing?.User ?? Environment.UserName, "User name", 160);
-        var auth = new ComboBox { ItemsSource = new[] { "Password", "Private key file", "Keyboard-interactive (codes, prompts)", "SSH agent (ssh-agent, Pageant, password managers)" }, MinWidth = 260 };
-        Avalonia.Automation.AutomationProperties.SetName(auth, "Sign in with");
+        var plainWarning = Para(SftpMsg.PlainFtpWarning, "warning");
+        var port = Box((existing?.Port ?? 22).ToString(System.Globalization.CultureInfo.InvariantCulture), SftpMsg.Port, 70);
+        var user = Box(existing?.User ?? Environment.UserName, SftpMsg.UserName, 160);
+        var auth = new ComboBox { ItemsSource = new[] { SftpMsg.Password, SftpMsg.AuthKeyFile, SftpMsg.AuthInteractive, SftpMsg.AuthAgent }, MinWidth = 260 };
+        Avalonia.Automation.AutomationProperties.SetName(auth, SftpMsg.SignInWith);
         auth.SelectedIndex = existing?.Auth switch { RemoteAuth.Key => 1, RemoteAuth.KeyboardInteractive => 2, RemoteAuth.Agent => 3, _ => 0 };
-        var keyFile = Box(existing?.KeyFile ?? DefaultKeyFile(), "Private key file", 360);
-        var browse = new Button { Content = "Browse…" };
+        var keyFile = Box(existing?.KeyFile ?? DefaultKeyFile(), SftpMsg.AuthKeyFile, 360);
+        var browse = new Button { Content = SftpMsg.Browse };
         var keyRow = new WrapPanel { ItemSpacing = 8, LineSpacing = 4, Children = { keyFile, browse } };
-        var folder = Box(existing?.InitialPath, "Start folder", 360);
-        folder.PlaceholderText = "Home folder";
+        var folder = Box(existing?.InitialPath, SftpMsg.StartFolder, 360);
+        folder.PlaceholderText = SftpMsg.HomeFolder;
         bool persistent = Services.Platform.Secrets.IsPersistent;
         var save = new CheckBox
         {
             Content = persistent
-                ? "Save the password or passphrase in " + (OperatingSystem.IsWindows() ? "Windows Credential Manager" : OperatingSystem.IsMacOS() ? "the macOS keychain" : "the desktop keyring")
-                : OperatingSystem.IsLinux() ? "Passwords are kept only until FileCat closes (no desktop keyring answered: GNOME Keyring or KWallet provide one)"
-                : "Passwords are kept only until FileCat closes (no system keychain is available)",
+                ? SftpMsg.SavePasswordIn(SecretStoreOf(Loc.Host))
+                : OperatingSystem.IsLinux() ? SftpMsg.NoDesktopKeyring : SftpMsg.NoSystemKeychain,
             IsChecked = persistent && existing?.SaveSecret == true,
             IsEnabled = persistent,
         };
         var problem = new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, Classes = { "error" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 600 };
-        var authRow = new StackPanel { Spacing = 2, Children = { new TextBlock { Text = "Sign in with:" }, auth } };
+        var authRow = new StackPanel { Spacing = 2, Children = { new TextBlock { Text = SftpMsg.SignInWithLabel }, auth } };
         void UpdateKey()
         {
             bool ftp = RemoteProtocols.IsFtp(Protocol());
@@ -344,6 +371,7 @@ public sealed partial class MainViewModel
         {
             // The port follows the protocol unless the user chose a different one.
             if (port.Text == RemoteProtocols.DefaultPort(previousProtocol).ToString(System.Globalization.CultureInfo.InvariantCulture))
+                // l10n: technical (a port number, as a person types it)
                 port.Text = RemoteProtocols.DefaultPort(Protocol()).ToString(System.Globalization.CultureInfo.InvariantCulture);
             previousProtocol = Protocol();
             UpdateKey();
@@ -352,16 +380,16 @@ public sealed partial class MainViewModel
         browse.Click += async (_, _) =>
         {
             if (View.TopLevel is not { } top) return;
-            var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Private key file", AllowMultiple = false });
+            var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = SftpMsg.AuthKeyFile, AllowMultiple = false });
             if (files.FirstOrDefault()?.TryGetLocalPath() is { } picked) keyFile.Text = picked;
         };
-        string? Validate()
+        LocalizedText? Validate()
         {
-            if (string.IsNullOrWhiteSpace(host.Text)) return "Enter the server's name or address.";
-            if (host.Text.Contains("://", StringComparison.Ordinal) || host.Text.Contains('/') || host.Text.Contains('@')) return "Enter only the server's name (without sftp:// or ftp://, user, or path).";
-            if (!int.TryParse(port.Text, out int p) || p is < 1 or > 65535) return "The port is a number from 1 to 65535.";
-            if (string.IsNullOrWhiteSpace(user.Text)) return "Enter the user name.";
-            if (!RemoteProtocols.IsFtp(Protocol()) && auth.SelectedIndex == 1 && !File.Exists(keyFile.Text)) return "The private key file does not exist.";
+            if (string.IsNullOrWhiteSpace(host.Text)) return SftpMsg.EnterServerText;
+            if (host.Text.Contains("://", StringComparison.Ordinal) || host.Text.Contains('/') || host.Text.Contains('@')) return SftpMsg.OnlyServerNameText;
+            if (!int.TryParse(port.Text, out int p) || p is < 1 or > ushort.MaxValue) return SftpMsg.PortRangeText(1, ushort.MaxValue);
+            if (string.IsNullOrWhiteSpace(user.Text)) return SftpMsg.EnterUserNameText;
+            if (!RemoteProtocols.IsFtp(Protocol()) && auth.SelectedIndex == 1 && !File.Exists(keyFile.Text)) return SftpMsg.KeyFileMissingText;
             return null;
         }
         void Refresh()
@@ -387,19 +415,19 @@ public sealed partial class MainViewModel
             Spacing = 8,
             Children =
             {
-                Row("Name (optional):", name),
-                Row("Protocol:", protocol),
+                Row(SftpMsg.NameLabel, name),
+                Row(SftpMsg.ProtocolLabel, protocol),
                 plainWarning,
-                new WrapPanel { ItemSpacing = 8, LineSpacing = 4, Children = { Row("Server:", host), Row("Port:", port), Row("User:", user) } },
+                new WrapPanel { ItemSpacing = 8, LineSpacing = 4, Children = { Row(SftpMsg.ServerLabel, host), Row(SftpMsg.PortLabel, port), Row(SftpMsg.UserLabel, user) } },
                 authRow,
                 keyRow,
-                Row("Start folder (optional):", folder),
+                Row(SftpMsg.StartFolderLabel, folder),
                 save,
                 problem,
             },
         };
-        var answer = await Dialogs.ShowCustomAsync(existing is null ? "New connection" : "Edit connection", body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Save", "save"), new DialogButton("Connect", "connect", IsDefault: true)], host,
+        var answer = await Dialogs.ShowCustomAsync(existing is null ? SftpMsg.NewConnectionTitle : SftpMsg.EditConnectionTitle, body,
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(DialogContractsMsg.Save, "save"), new DialogButton(DialogContractsMsg.Connect, "connect", IsDefault: true)], host,
             () => Validate() is null);
         if (answer as string is not ("save" or "connect") || Validate() is not null) return;
 
@@ -431,26 +459,27 @@ public sealed partial class MainViewModel
         Services.Sftp.Disconnect(profile.Id);
         Services.SaveSettings();
         if (answer as string == "connect") OpenSftp(profile, panel);
-        else Notify($"Saved the connection \"{profile.Name}\". Connect with Alt+F1 or Alt+F2.");
+        else Notify(SftpMsg.SavedText(profile.Name));
     }
 
     private static string? DefaultKeyFile()
     {
         string ssh = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
+        // l10n: technical (the names that ssh-keygen gives key files)
         return new[] { "id_ed25519", "id_ecdsa", "id_rsa" }.Select(n => Path.Combine(ssh, n)).FirstOrDefault(File.Exists);
     }
 
     // ---- Operations on a server ------------------------------------------------------------------------------
 
     /// <summary>Why a name cannot be used here, judged by the server's rules and the folder as listed.</summary>
-    private static string? ValidateRemoteName(TabViewModel tab, string name, string? current)
+    private static LocalizedText? ValidateRemoteName(TabViewModel tab, string name, string? current)
     {
-        if (name.Length == 0) return "The name cannot be empty.";
-        if (RemotePath.ProblemWithName(name) is not null) return "A name on a server cannot contain '/' or be \".\" or \"..\".";
+        if (name.Length == 0) return OperationsMsg.NameCannotBeEmptyText;
+        if (RemotePath.ProblemWithName(name) is not null) return SftpMsg.BadServerNameText;
         if (name == current) return null;
         for (int i = 0; i < tab.Listing.VisibleCount; i++)
         {
-            if (tab.Listing.GetVisible(i).Name == name) return "An item with this name exists here.";
+            if (tab.Listing.GetVisible(i).Name == name) return SftpMsg.NameExistsText;
         }
         return null;
     }
@@ -458,12 +487,12 @@ public sealed partial class MainViewModel
     private async Task RenameRemoteAsync(TabViewModel tab, Core.Resources.EntryData focused)
     {
         var item = tab.Listing.GetItemRef(tab.Listing.FocusedStoreIndex);
-        var newName = await View.RenameInlineAsync(new PromptOptions("Rename", $"New name for \"{Formatters.SafeName(focused.Name)}\":")
+        var newName = await View.RenameInlineAsync(new PromptOptions(OperationsMsg.RenameTitle, OperationsMsg.NewNameFor(focused.Name))
         {
             Text = focused.Name,
             SelectStem = !focused.IsContainer,
             Validate = n => ValidateRemoteName(tab, n, focused.Name),
-            ConfirmText = "Rename",
+            ConfirmText = DialogContractsMsg.Rename,
         });
         if (newName is null || newName == focused.Name) return;
         var job = Services.Jobs.Submit(new Core.Jobs.JobRequest { Kind = Core.Jobs.JobKind.Rename, Sources = [item], NewName = newName });
@@ -473,10 +502,10 @@ public sealed partial class MainViewModel
 
     private async Task CreateRemoteFolderAsync(TabViewModel tab, Location folder)
     {
-        var r = await Dialogs.PromptAsync(new PromptOptions("Create folder", "Folder name:")
+        var r = await Dialogs.PromptAsync(new PromptOptions(OperationsMsg.CreateFolderTitle, SftpMsg.FolderName)
         {
             Validate = n => ValidateRemoteName(tab, n.Trim(), null),
-            ConfirmText = "Create",
+            ConfirmText = DialogContractsMsg.Create,
         });
         if (r is null) return;
         var job = Services.Jobs.Submit(new Core.Jobs.JobRequest { Kind = Core.Jobs.JobKind.CreateDirectory, Destination = folder, NewName = r.Text.Trim() });
@@ -485,17 +514,17 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Servers have no Recycle Bin: F8 and Shift+F8 both delete permanently, after one explicit confirmation.</summary>
-    private async Task DeleteRemoteAsync(TabViewModel tab, IReadOnlyList<Core.Resources.ItemRef> items, string summary)
+    private async Task DeleteRemoteAsync(TabViewModel tab, IReadOnlyList<Core.Resources.ItemRef> items, LocalizedText summary)
     {
         // The server by its short name: a whole address is one long unbreakable word in wrapped dialog text.
         bool device = tab.Location!.Scheme == Core.Resources.Schemes.Mtp;
-        string server = device ? Services.Providers.For(tab.Location).GetDisplayName(tab.Location.WithPath(string.Empty))
-            : tab.Location.Session is { } id && Services.FindRemoteProfile(id) is { } profile ? profile.Display : "the server";
-        var names = items.Take(8).Select(i => "• " + Formatters.SafeName(i.Name)).ToList();
-        if (items.Count > 8) names.Add($"… and {items.Count - 8:N0} more");
-        if (!await Dialogs.ConfirmAsync("Delete permanently?",
-                $"{(device ? "Phones and cameras" : "Servers")} have no {RecycleText.BareDestination}. Delete {summary} permanently from {server}?\n" + string.Join("\n", names),
-                "Delete permanently", danger: true))
+        var server = device ? DialogText.WholeName(Services.Providers.For(tab.Location).GetDisplayName(tab.Location.WithPath(string.Empty)))
+            : tab.Location.Session is { } id && Services.FindRemoteProfile(id) is { } profile ? DialogText.WholeName(profile.Display) : SftpMsg.TheServerText;
+        if (!await Dialogs.ConfirmAsync(SftpMsg.DeleteTitle, Fmt.Lines(Fmt.Sentences(
+                    device ? SftpMsg.DevicesHaveNoBinText(RecycleText.Kind) : SftpMsg.ServersHaveNoBinText(RecycleText.Kind),
+                    SftpMsg.DeleteQuestionText(server, summary)),
+                DialogText.Names(items.Select(i => i.Name))),
+                DialogContractsMsg.DeletePermanently, danger: true))
             return;
         var job = Services.Jobs.Submit(new Core.Jobs.JobRequest { Kind = Core.Jobs.JobKind.Delete, Sources = items });
         Track(job, tab);
@@ -510,9 +539,7 @@ public sealed partial class MainViewModel
     /// Why an administrator window (Windows), or FileCat running as root, opens no SSH terminal: the terminal and ssh run
     /// configuration from the profile, which under sudo -E is the caller's (I655).
     /// </summary>
-    internal static string SshTerminalRefusal(bool windows) => windows
-        ? "Open the SSH terminal from an ordinary FileCat session; elevated sessions do not run user-profile SSH configuration."
-        : "Open the SSH terminal from FileCat started as your usual user; FileCat running as root does not run user-profile SSH or terminal configuration.";
+    internal static LocalizedText SshTerminalRefusal(bool windows) => windows ? SftpMsg.TerminalNotElevatedText : SftpMsg.TerminalNotRootText;
 
     private void OpenSshTerminal(Location location)
     {
@@ -524,15 +551,13 @@ public sealed partial class MainViewModel
         if (location.Session is not { } id || Services.FindRemoteProfile(id) is not { } profile) return;
         if (profile.IsFtp)
         {
-            Notify("FTP servers have no terminal: SSH terminals open on SFTP connections.");
+            Notify(SftpMsg.FtpHasNoTerminalText);
             return;
         }
         string? ssh = SystemSshClient.Find();
         if (ssh is null)
         {
-            Notify(OperatingSystem.IsWindows()
-                ? "The OpenSSH client (ssh) was not found. Add it in Windows Settings → System → Optional features, then try again."
-                : "The system OpenSSH client (ssh) was not found in the OS tool directories.", true);
+            Notify(OperatingSystem.IsWindows() ? SftpMsg.SshNotFoundWindowsText("ssh") : SftpMsg.SshNotFoundText("ssh"), true);
             return;
         }
         var args = new List<string> { "-t" };
@@ -540,6 +565,7 @@ public sealed partial class MainViewModel
         if (profile.Auth == RemoteAuth.Key && profile.KeyFile is { Length: > 0 } key) args.AddRange(["-i", key]);
         args.AddRange(["-l", profile.User, "--", profile.Host]);
         string folder = Services.SftpProvider.Resolve(location);
+        // l10n: technical (a command line for the server's shell)
         if (folder.StartsWith('/')) args.Add("cd " + Core.Tools.ShellQuoting.QuotePosix(folder) + " && exec \"${SHELL:-sh}\" -l");
         try
         {
@@ -558,7 +584,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
-            Notify("The SSH terminal could not be started: " + ex.Message, true);
+            Notify(SftpMsg.TerminalNotStartedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -567,10 +593,10 @@ public sealed partial class MainViewModel
     {
         if (ActiveTab?.Location is not { Scheme: Core.Resources.Schemes.Sftp, Session: { } id } || Services.FindRemoteProfile(id) is not { } profile)
         {
-            Notify("The active panel does not show an SFTP server.");
+            Notify(SftpMsg.NotAnSftpPanelText);
             return;
         }
         Services.Sftp.Disconnect(id);
-        Notify($"Disconnected from {profile.Display}. Refreshing a panel there connects again.");
+        Notify(SftpMsg.DisconnectedText(profile.Display));
     }
 }

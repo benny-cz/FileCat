@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -23,16 +25,16 @@ public sealed class AnalysisCapturedDatasetReport : AnalysisCapturedReport
 
     internal static async Task<AnalysisCapturedDatasetReport> CreateAsync(AnalysisDatasetLease source, DeviceIoScheduler io, AnalysisIoDevices devices,
         AnalysisMetric metric, AnalysisReportFormat format, AnalysisReportScope scope, AnalysisFilterRequest filter, ulong folder,
-        ImmutableArray<ulong> selected, string scopeLabel, AnalysisHierarchySort sort, bool descending, CancellationToken cancellation)
+        ImmutableArray<ulong> selected, LocalizedText? scopeLabel, AnalysisHierarchySort sort, bool descending, CancellationToken cancellation)
     {
-        ArgumentNullException.ThrowIfNull(filter); ArgumentNullException.ThrowIfNull(scopeLabel);
+        ArgumentNullException.ThrowIfNull(filter); scopeLabel ??= AnalysisMsg.CapturedLocationsText;
         if (!Enum.IsDefined(metric) || !Enum.IsDefined(format) || !Enum.IsDefined(scope) || !Enum.IsDefined(sort)) throw new ArgumentOutOfRangeException(nameof(scope));
-        if (scopeLabel.Length > AnalysisLimits.LocatorBytes) throw new InvalidDataException("The report scope label exceeds its bound.");
+        if (scopeLabel.ToString().Length > AnalysisLimits.LocatorBytes) throw Fault.New<InvalidDataException>(AnalysisMsg.ReportScopeLabelExceedsItsBoundText);
         if (selected.IsDefault) selected = [];
         if (selected.Length > AnalysisLimits.ReviewPaths || selected.Any(id => id == 0) || selected.Distinct().Count() != selected.Length)
-            throw new InvalidDataException("A report selection must contain at most 100,000 distinct captured real paths.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.ReportSelectionMustContainAtMostText(AnalysisLimits.ReviewPaths));
         if (scope == AnalysisReportScope.SelectedRows && format != AnalysisReportFormat.Csv && selected.Length > AnalysisLimits.ChartLeaves)
-            throw new InvalidOperationException("Use CSV to export every marked row, or select at most 5,000 rows for a human report.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.UseCsvToExportEveryMarkedText(AnalysisLimits.ChartLeaves));
         AnalysisDatasetLease? retained = await source.RetainAsync(cancellation).ConfigureAwait(false); AnalysisDatasetHierarchy? hierarchy = null;
         Exception? failure = null;
         try
@@ -41,10 +43,10 @@ public sealed class AnalysisCapturedDatasetReport : AnalysisCapturedReport
                 ? await retained.BuildHierarchyAsync(metric, filter, cancellation).ConfigureAwait(false)
                 : await retained.BuildHierarchyAsync(metric, cancellation).ConfigureAwait(false);
             if (scope != AnalysisReportScope.FilteredView)
-            { folder = 0; scopeLabel = scope == AnalysisReportScope.EntireResult ? "All captured locations" : "All captured locations; selected real paths"; }
+            { folder = 0; scopeLabel = scope == AnalysisReportScope.EntireResult ? AnalysisMsg.AllCapturedLocationsText : AnalysisMsg.AllCapturedLocationsSelectedPathsText; }
             if (scope == AnalysisReportScope.EntireResult && format != AnalysisReportFormat.Csv) { sort = AnalysisHierarchySort.Metric; descending = true; }
             var parent = folder == 0 ? null : await hierarchy.ReadAsync(folder, cancellation).ConfigureAwait(false);
-            if (parent is not null && (parent.Path.Kind != AnalysisKind.Directory || !parent.IsVisible)) throw new InvalidOperationException("Choose a visible captured folder for this report.");
+            if (parent is not null && (parent.Path.Kind != AnalysisKind.Directory || !parent.IsVisible)) throw Fault.New<InvalidOperationException>(AnalysisMsg.ChooseVisibleCapturedFolderThisReportText);
             ulong rows; bool limited = false;
             if (scope == AnalysisReportScope.SelectedRows) rows = (ulong)selected.Length;
             else if (scope == AnalysisReportScope.EntireResult && format == AnalysisReportFormat.Csv) rows = retained.Descriptor.Paths;
@@ -96,7 +98,7 @@ public sealed class AnalysisCapturedDatasetReport : AnalysisCapturedReport
                 while (offset < _source.Descriptor.Paths)
                 {
                     var page = await _hierarchy.ReadNamespaceRowsAsync(offset, cancellation: cancellation).ConfigureAwait(false);
-                    if (page.Rows.IsEmpty) throw new InvalidDataException("The captured report path page made no progress.");
+                    if (page.Rows.IsEmpty) throw Fault.New<InvalidDataException>(AnalysisMsg.CapturedReportPathPageMadeNoText);
                     foreach (var row in page.Rows)
                         yield return await RowAsync(row, lineage, cancellation).ConfigureAwait(false);
                     offset = page.NextOffset;
@@ -108,7 +110,7 @@ public sealed class AnalysisCapturedDatasetReport : AnalysisCapturedReport
                 while (written < Header.Rows)
                 {
                     var page = await _hierarchy.ReadChildrenAsync(_folder, _sort, offset, cancellation: cancellation, descending: _descending).ConfigureAwait(false);
-                    if (page.Rows.IsEmpty) throw new InvalidDataException("The captured folder report made no progress.");
+                    if (page.Rows.IsEmpty) throw Fault.New<InvalidDataException>(AnalysisMsg.CapturedFolderReportMadeNoProgressText);
                     foreach (var row in page.Rows)
                     {
                         if (written >= Header.Rows) yield break; written++;
@@ -120,10 +122,12 @@ public sealed class AnalysisCapturedDatasetReport : AnalysisCapturedReport
         }
         finally { lineage?.Clear(); }
     }
-    private async Task<AnalysisReportRow> RowAsync(AnalysisHierarchyRow row, AnalysisReportLineage? lineage, CancellationToken cancellation) =>
-        new(row.Path, lineage is not null ? await lineage.ResolveAsync(row.Path, cancellation).ConfigureAwait(false) : null,
-            row.Totals, row.Logical, row.NamespaceIncomplete, row.HasChargesElsewhere, row.IsFilterContext)
-            { HasUnmeasuredEvidence = row.HasUnmeasuredEvidence, HasUnmeasuredLogicalEvidence = row.HasUnmeasuredLogicalEvidence };
+    private async Task<AnalysisReportRow> RowAsync(AnalysisHierarchyRow row, AnalysisReportLineage? lineage, CancellationToken cancellation)
+    {
+        string? location = lineage is not null ? await lineage.ResolveAsync(row.Path, cancellation).ConfigureAwait(false) : null;
+        return new(row.Path, location, row.Totals, row.Logical, row.NamespaceIncomplete, row.HasChargesElsewhere, row.IsFilterContext)
+            { LocationTooLong = lineage is not null && location is null, HasUnmeasuredEvidence = row.HasUnmeasuredEvidence, HasUnmeasuredLogicalEvidence = row.HasUnmeasuredLogicalEvidence };
+    }
     protected override async ValueTask ReleaseAsync()
     {
         Exception? failure = null;
@@ -137,8 +141,9 @@ public sealed class AnalysisCapturedDatasetReport : AnalysisCapturedReport
 public sealed partial class AnalysisDatasetLease
 {
     /// <summary>Retains this exact revision and canonical accounting for a declared data-only report scope.</summary>
+    /// <param name="scopeLabel">What the report calls its scope; null for "Captured locations".</param>
     public Task<AnalysisCapturedDatasetReport> CaptureReportAsync(AnalysisMetric metric, AnalysisReportFormat format, AnalysisReportScope scope,
-        AnalysisFilterRequest filter, ulong folder = 0, ImmutableArray<ulong> selected = default, string scopeLabel = "Captured locations",
+        AnalysisFilterRequest filter, ulong folder = 0, ImmutableArray<ulong> selected = default, LocalizedText? scopeLabel = null,
         AnalysisHierarchySort sort = AnalysisHierarchySort.Metric, bool descending = true, CancellationToken cancellation = default) =>
         AnalysisCapturedDatasetReport.CreateAsync(this, _io, _device, metric, format, scope, filter, folder, selected, scopeLabel, sort, descending, cancellation);
 }

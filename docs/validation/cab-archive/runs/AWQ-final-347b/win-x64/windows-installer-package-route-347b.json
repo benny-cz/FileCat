@@ -1,0 +1,52 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-installer",
+  "rid": "win-x64",
+  "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+  "testedTree": "9b6f22470eca8a48c5a946103a33bfd1dafaacc4",
+  "sourcePacketSha256": "bf3e46179e46ba1826433ec67d3f7c58706f1b50c20454da9216470072b0917a",
+  "result": "passed",
+  "packageKind": "setup",
+  "portablePackageSha256": "46210f767fce98b80a04065f513611356201d4b369b8fba1a1f832e78999dea1",
+  "packageSha256": "e68019168dcbd918049b1a9596ad1f9cb6d04ff46d6d81005c2e304e65a21704",
+  "installedWorkerSha256": "04bbc80fc795397995e608befb9ef94c18ac62440f67f3ce4afc9c840f1cd1df",
+  "installedWorkerPath": "C:\\Program Files\\FileCat\\FileCat.exe",
+  "installedAppSha256": "42fc62a89e28ac31f92032a0251f55daf13b845c22834309fc53f676d13360f5",
+  "installedAppPath": "C:\\Program Files\\FileCat\\FileCat.dll",
+  "testAssemblySha256": "d2f1e17f01b9505f00c9239a910453cdad105d392ef493091c65cf22cfa9d1e5",
+  "originalTrxSha256": "a6fe16b6d3a1446468666a4317498e0efad063f93bb3d8d540dd0d72dd3f5b7d",
+  "testTrxSha256": "bc944740ad8a6dd317de67c4cae9fbe89032d1bf4a542b4929fca964acbdc917",
+  "testPassedCount": 13,
+  "selectionMatchesPortable": true,
+  "environmentSha256": "5ff76ff019a185ac199314ae037631c46244ce0c557326939660e4a1c99f2453",
+  "attempts": [
+    {
+      "selection": "13 package route cases",
+      "passed": 13,
+      "failed": 0,
+      "originalTrxSha256": "a6fe16b6d3a1446468666a4317498e0efad063f93bb3d8d540dd0d72dd3f5b7d"
+    }
+  ],
+  "sources": [
+    {
+      "file": "compiler-347b.json",
+      "sha256": "343c7e3d34d28778776a2e0aac6ec8ffd367f6a44a3658154503e8c9b755a392"
+    },
+    {
+      "file": "installer-win-x64-347b.json",
+      "sha256": "9bf9497e901100fe7bc0ed6681491cd6060ab2e7dca967cf0ab66229639be78f"
+    },
+    {
+      "file": "windows-installer-package-route-347b.trx",
+      "sha256": "bc944740ad8a6dd317de67c4cae9fbe89032d1bf4a542b4929fca964acbdc917"
+    },
+    {
+      "file": "windows-installer-environment-347b.json",
+      "sha256": "5ff76ff019a185ac199314ae037631c46244ce0c557326939660e4a1c99f2453"
+    },
+    {
+      "file": "windows-portable-package-route-347b.trx",
+      "sha256": "5c31bff2b652b258d3ee7f2c1814c5c4dacdd5ceb692a5a2063ad29780533476"
+    }
+  ]
+}

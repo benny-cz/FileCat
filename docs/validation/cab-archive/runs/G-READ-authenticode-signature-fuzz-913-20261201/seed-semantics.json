@@ -1,0 +1,28 @@
+{
+  "schema": "filecat-fuzz-authenticode-seed-semantics/1",
+  "target": "authenticode-signature",
+  "candidate": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+  "image": "cab-fuzz-913",
+  "transportSha256": "3b70bd4f484908eabd4a1b175183c8dd1d0247c656a6922a61528e673a3f3033",
+  "seedArchiveSha256": "8cdb53dac0a9932bb78dd057fea97b54adb72fc4b8520db267681f55bedbd308",
+  "byteIdentical": false,
+  "signatureOnlyDifferences": [
+    "signed-blob-pe.bin",
+    "signed-blob.bin",
+    "signed-cab.bin"
+  ],
+  "normalizedBodySha256": "e2980c6dae0c8c8fbb9fbff47fd35f0c700422a34f47d529991a8fa742d6177b",
+  "recorded": {
+    "cabSha256": "e4ad9b48c5253bcaa835a81ba334eea15a765244fc98beb3ed69afe7b2131a26",
+    "blobSha256": "2a160020136940751dc1dd0c22ccb56002982efe85eaa7eebe1bd9ec9b7b6e35",
+    "cabinetDigest": "c0a8127b525a84433ebc4a6ebf5254a69e408e4a30fa569d9603117b3125996d",
+    "derBytes": 1496
+  },
+  "generated": {
+    "cabSha256": "f20ed04076d634ecf1da38e31fe53dce2abcdd54e4fd701205fad9dcb06b392a",
+    "blobSha256": "8c2c981e258623b27a26f865a8adb59ff1d0b0c47923f9936d41b74fcda68ba1",
+    "cabinetDigest": "c0a8127b525a84433ebc4a6ebf5254a69e408e4a30fa569d9603117b3125996d",
+    "derBytes": 1494
+  },
+  "semanticMatch": true
+}

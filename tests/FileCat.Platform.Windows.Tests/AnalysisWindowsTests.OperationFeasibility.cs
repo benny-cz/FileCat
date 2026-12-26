@@ -1,6 +1,7 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Shell;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -27,7 +28,7 @@ public sealed partial class AnalysisWindowsTests
             {
                 Assert.NotNull(parent);
                 using var guard = OpenOrThrow(parent.LastHandle, "selected.bin", ReadAttributes | Delete | Synchronize,
-                    ShareRead, Open, NonDirectoryFile | OpenReparsePoint, "Open metadata-only feasibility guard");
+                    ShareRead, Open, NonDirectoryFile | OpenReparsePoint, LocalizedText.Rendered("Open metadata-only feasibility guard"));
                 Assert.Equal(bytes.Length, RandomAccess.GetLength(guard));
                 Assert.False(IsLink(guard)); Assert.False(IsDirectory(GetBasic(guard).FileAttributes));
                 Assert.Throws<IOException>(() => { using var writer = File.OpenHandle(selected, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete); });
@@ -66,12 +67,12 @@ public sealed partial class AnalysisWindowsTests
         using var fixture = new PrivateFixture(); string path = Path.Combine(fixture.Path, "chosen.bin"); File.WriteAllBytes(path, [1, 2]);
         using var parent = LocalIconFileLease.TryOpenDirectory(fixture.Path, LeaseLinks.Refuse, removable: true); Assert.NotNull(parent);
         using var guard = OpenOrThrow(parent.LastHandle, "chosen.bin", ReadAttributes | Delete | Synchronize,
-            ShareRead, Open, NonDirectoryFile | OpenReparsePoint, "Open metadata-only feasibility guard");
+            ShareRead, Open, NonDirectoryFile | OpenReparsePoint, LocalizedText.Rendered("Open metadata-only feasibility guard"));
         var before = GetBasic(guard);
         // Attribute-only access is outside Windows' ordinary read/write/delete sharing check. A bare
         // share-denying handle therefore cannot qualify coherent version evidence through commit.
         using var mutator = OpenOrThrow(parent.LastHandle, "chosen.bin", WriteAttributes | Synchronize,
-            ShareAll, Open, NonDirectoryFile | OpenReparsePoint, "Open attribute-only feasibility mutator");
+            ShareAll, Open, NonDirectoryFile | OpenReparsePoint, LocalizedText.Rendered("Open attribute-only feasibility mutator"));
         long changed = before.LastWriteTime - TimeSpan.TicksPerSecond * 10;
         SetBasic(mutator, new BasicInfo { LastWriteTime = changed });
         Assert.Equal(changed, GetBasic(guard).LastWriteTime);

@@ -7,20 +7,27 @@ using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using Avalonia.Threading;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
 internal static class AnalysisRecipeDialog
 {
+    /// <summary>Sizes as a person types them; the same in every language, because the filter's size syntax is.</summary>
+    [Technical] private const string SizeExample = "1GiB", SmallerSizeExample = "500MiB";
+    private const int LongestAge = 36_500;
+
     internal abstract record Choice
     {
         internal sealed record BuiltIn(AnalysisRecipeRequest Request) : Choice;
         internal sealed record Saved : Choice;
     }
 
-    private sealed record Location(string Id, string Label)
+    private sealed record Location(string Id, LocalizedText Label)
     {
         public override string ToString() => Label;
     }
@@ -32,61 +39,61 @@ internal static class AnalysisRecipeDialog
             .Select(root => new Location(root.Id, LocationLabel(root))).ToArray();
         if (locations.Length == 0)
         {
-            await dialogs.AlertAsync("Candidate recipes", "This analysis has no recorded locations available for a preview.");
+            await dialogs.AlertAsync(DiskUsageDialogsMsg.CandidateRecipes, DiskUsageDialogsMsg.NoLocationsForPreview);
             return null;
         }
-        var recipe = new ComboBox { ItemsSource = AnalysisRecipes.Definitions.Select(definition => definition.Title).ToArray(), SelectedIndex = 0 };
+        var recipe = new ComboBox { ItemsSource = AnalysisRecipes.Definitions.Select(definition => definition.Title.ToString()).ToArray(), SelectedIndex = 0 };
         var scope = new ListBox { ItemsSource = locations, SelectionMode = SelectionMode.Multiple, MaxHeight = 150,
             ItemTemplate = new FuncDataTemplate<Location>((location, _) => Text(location?.Label ?? "")) };
         ScrollViewer.SetHorizontalScrollBarVisibility(scope, ScrollBarVisibility.Disabled);
-        AutomationProperties.SetName(recipe, "Candidate recipe");
-        AutomationProperties.SetName(scope, "Locations for candidate preview");
-        var bytes = new TextBox { Text = "1GiB", MaxLength = 48 };
+        AutomationProperties.SetName(recipe, DiskUsageDialogsMsg.CandidateRecipe);
+        AutomationProperties.SetName(scope, DiskUsageDialogsMsg.LocationsForCandidatePreview);
+        var bytes = new TextBox { Text = SizeExample, MaxLength = 48 };
         var days = new TextBox { Text = "180", MaxLength = 5 };
-        AutomationProperties.SetName(bytes, "Minimum file size");
-        AutomationProperties.SetName(days, "Minimum modification age in days");
-        var thresholds = new StackPanel { Spacing = 4, Children = { Text("Minimum file size"), bytes, Text("Minimum modification age in days"), days } };
+        AutomationProperties.SetName(bytes, DiskUsageDialogsMsg.MinimumFileSize);
+        AutomationProperties.SetName(days, DiskUsageDialogsMsg.MinimumModificationAge);
+        var thresholds = new StackPanel { Spacing = 4, Children = { Text(DiskUsageDialogsMsg.MinimumFileSize), bytes, Text(DiskUsageDialogsMsg.MinimumModificationAge), days } };
         var rule = Text("");
         var validation = Text("");
         AutomationProperties.SetLiveSetting(validation, AutomationLiveSetting.Polite);
-        var body = new StackPanel { Spacing = 8, Children = { recipe, rule, Text("Choose captured locations"), scope, thresholds, validation } };
+        var body = new StackPanel { Spacing = 8, Children = { recipe, rule, Text(DiskUsageDialogsMsg.ChooseCapturedLocations), scope, thresholds, validation } };
         AnalysisRecipeRequest? request = null;
-        var preview = new Button { Content = "View candidates" };
+        var preview = new Button { Content = DiskUsageDialogsMsg.ViewCandidates };
         body.Children.Add(preview);
         void Update()
         {
             request = null;
-            string validationText = "";
+            LocalizedText? problem = null;
             if (recipe.SelectedIndex < 0)
             {
                 preview.IsEnabled = false;
                 return;
             }
             var definition = AnalysisRecipes.Definitions[recipe.SelectedIndex];
-            rule.Text = definition.Rule + " " + definition.Limitations;
+            rule.Text = Fmt.Sentences(definition.Rule, definition.Limitations);
             thresholds.IsVisible = definition.Recipe == AnalysisMetadataRecipe.OldLargeFiles;
             var selected = scope.SelectedItems!.Cast<Location>().ToArray();
             UInt128? minimumBytes = null;
             int? minimumDays = null;
             if (definition.Recipe == AnalysisMetadataRecipe.LargestFiles && metric == AnalysisMetric.Files)
-                validationText = "Choose a byte measure in the analysis to rank the largest files.";
+                problem = DiskUsageDialogsMsg.ChooseByteMeasureText;
             else if (selected.Length == 0)
-                validationText = "Choose at least one captured location.";
+                problem = DiskUsageDialogsMsg.ChooseCapturedLocationText;
             else if (definition.Recipe == AnalysisMetadataRecipe.DownloadsInstallers &&
                 (selected.Length != 1 || !roots.Any(root => root.Id == selected[0].Id && root.Kind == AnalysisKind.Directory)))
-                validationText = "Choose one captured folder to use as Downloads.";
+                problem = DiskUsageDialogsMsg.ChooseDownloadsFolderText;
             else if (thresholds.IsVisible)
             {
                 try { minimumBytes = AnalysisFilter.ParseBytes(bytes.Text?.Trim() ?? ""); }
-                catch (Exception error) when (error is FormatException or OverflowException) { validationText = "Enter a size such as 1GiB or 500MiB."; }
-                if (!int.TryParse(days.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int age) || age is < 1 or > 36_500)
-                    validationText = "Enter a whole number of days from 1 to 36,500.";
+                catch (Exception error) when (error is FormatException or OverflowException) { problem = DiskUsageDialogsMsg.EnterSizeSuchAsText(SizeExample, SmallerSizeExample); }
+                if (!int.TryParse(days.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int age) || age is < 1 or > LongestAge)
+                    problem = DiskUsageDialogsMsg.EnterWholeDaysText(1, LongestAge);
                 else minimumDays = age;
             }
-            if (validationText.Length == 0)
+            if (problem is null)
                 request = new(definition.Recipe, [.. selected.Select(location => location.Id)], minimumBytes, minimumDays);
-            validation.Text = validationText;
-            validation.IsVisible = validationText.Length != 0;
+            validation.Text = problem ?? LocalizedText.Empty;
+            validation.IsVisible = problem is not null;
             preview.IsEnabled = request is not null;
         }
         var closer = new DialogCloser();
@@ -98,9 +105,9 @@ internal static class AnalysisRecipeDialog
         Update();
         using var close = lifetime.Register(() => Dispatcher.UIThread.Post(() => closer.Close(null)));
         lifetime.ThrowIfCancellationRequested();
-        var actions = new List<DialogButton> { new("Close", false, IsDefault: true, IsCancel: true) };
-        if (hasPrivateStore) actions.Add(new("Saved recipes…", new Choice.Saved()));
-        return await dialogs.ShowCustomAsync("Candidate recipes", body, actions,
+        var actions = new List<DialogButton> { new(DialogContractsMsg.Close, false, IsDefault: true, IsCancel: true) };
+        if (hasPrivateStore) actions.Add(new(DiskUsageDialogsMsg.OpenSavedRecipes, new Choice.Saved()));
+        return await dialogs.ShowCustomAsync(DiskUsageDialogsMsg.CandidateRecipes, body, actions,
             initialFocus: recipe, closer: closer, resizable: true, behavior: new DialogBehavior { SizeKey = "analysis.recipes" }) as Choice;
     }
 
@@ -109,63 +116,41 @@ internal static class AnalysisRecipeDialog
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         var locations = roots.ToDictionary(root => root.Id, LocationLabel, StringComparer.Ordinal);
-        var shortLocations = preview.RootIds.Select((id, index) => (Id: id, Label: $"Location {index + 1:N0}"))
+        var shortLocations = preview.RootIds.Select((id, index) => (Id: id, Label: DiskUsageDialogsMsg.LocationNumberText(index + 1)))
             .ToDictionary(location => location.Id, location => location.Label, StringComparer.Ordinal);
         bool multipleLocations = preview.RootIds.Length > 1;
         var body = new StackPanel { Spacing = 8 };
-        var scope = preview.RootIds.Take(8).Select(id => multipleLocations ? shortLocations[id] + " — " + locations[id] : locations[id]);
-        body.Children.Add(Text("Captured locations — " + string.Join(", ", scope) +
-            (preview.RootIds.Length > 8 ? $" and {preview.RootIds.Length - 8:N0} more" : "")));
-        body.Children.Add(Text($"Observation {preview.Identity.ObservedUtc.ToLocalTime():g} · revision {preview.Identity.Revision:N0} · rule version {preview.Definition.Version:N0}."));
-        body.Children.Add(Text(preview.Definition.Rule + " " + preview.Definition.Limitations));
+        LocalizedText[] scope = [.. preview.RootIds.Take(8).Select(id => multipleLocations ? DiskUsageDialogsMsg.NumberedLocationText(shortLocations[id], locations[id]) : locations[id])];
+        int more = preview.RootIds.Length - scope.Length;
+        body.Children.Add(Text(DiskUsageDialogsMsg.CapturedLocations(Fmt.List(scope, more > 0 ? ListKind.And : ListKind.Plain, scope.Length, more))));
+        body.Children.Add(Text(DiskUsageDialogsMsg.RecipeObservation(preview.Identity.ObservedUtc.LocalDateTime,
+            preview.Identity.Revision, preview.Definition.Version)));
+        body.Children.Add(Text(Fmt.Sentences(preview.Definition.Rule, preview.Definition.Limitations)));
         if (preview.MinimumBytes is { } size && preview.MinimumAgeDays is { } age)
-            body.Children.Add(Text($"File size at least {DiskSpaceViewModel.Bytes(size)} and modified more than {age:N0} days before observation."));
+            body.Children.Add(Text(DiskUsageDialogsMsg.OldLargeThresholds(Counted(size), age)));
         if (preview.Coverage != NamespaceCoverage.CompleteUnderPolicy)
-            body.Children.Add(Text("Partial observations. Unobserved entries may change this preview."));
+            body.Children.Add(Text(DiskUsageDialogsMsg.PartialMayChangePreview));
         if (preview.CoverageNote is { } coverageNote)
             body.Children.Add(Text(coverageNote));
-        string measure = preview.Metric switch
-        {
-            AnalysisMetric.OnDisk => "recorded allocation",
-            AnalysisMetric.UniqueFileSize => "recorded size with verified identity",
-            AnalysisMetric.Files => "recorded file count",
-            _ => "recorded file size"
-        };
-        string summary = preview.Definition.Recipe switch
-        {
-            AnalysisMetadataRecipe.LargestFolders => $"{preview.Candidates:N0} {(preview.Candidates == 1 ? "ranked folder" : "ranked folders")} · {preview.Unknown:N0} unmeasured · {preview.Excluded:N0} excluded." +
-                (preview.Rows.IsEmpty ? "" : $" Showing {preview.Rows.Length:N0} by {measure}."),
-            AnalysisMetadataRecipe.AllocationDifference => $"{preview.Candidates:N0} file paths with measured differences · {preview.Unknown:N0} uncertain · {preview.Excluded:N0} excluded." +
-                (preview.Rows.IsEmpty ? "" : $" Showing {preview.Rows.Length:N0} ranked by absolute difference."),
-            AnalysisMetadataRecipe.ManySmallFiles => $"{preview.Candidates:N0} {(preview.Candidates == 1 ? "folder meets" : "folders meet")} the count threshold · " +
-                $"{preview.Unknown:N0} {(preview.Unknown == 1 ? "folder has" : "folders have")} uncertain counts near the threshold." +
-                (preview.Rows.IsEmpty ? "" : $" Showing {preview.Rows.Length:N0} ranked by observed small-file count."),
-            AnalysisMetadataRecipe.UnmeasuredLocations => $"{preview.Candidates:N0} captured issue records in scope." +
-                (preview.Rows.IsEmpty ? "" : $" Showing {preview.Rows.Length:N0} ordered by recorded state."),
-            AnalysisMetadataRecipe.LargeExtraData when preview.Rows.IsEmpty && preview.Unknown == 0 => "",
-            AnalysisMetadataRecipe.LargeExtraData => $"{preview.Candidates:N0} with reported extra allocation · {preview.Unknown:N0} unmeasured · {preview.Excluded:N0} excluded." +
-                (preview.Rows.IsEmpty ? "" : $" Showing {preview.Rows.Length:N0} ranked by reported extra allocation. Shared files can appear under more than one name."),
-            _ => $"{preview.Candidates:N0} {(preview.Candidates == 1 ? "candidate" : "candidates")} · {preview.Unknown:N0} uncertain · {preview.Excluded:N0} excluded. " +
-                (preview.Rows.IsEmpty ? "No definite candidates to show." : $"Showing {preview.Rows.Length:N0} ranked by {measure}. Shared files can appear under more than one name.")
-        };
-        if (summary.Length != 0) body.Children.Add(Text(summary));
+        var summary = Summary();
+        if (!summary.IsEmpty) body.Children.Add(Text(summary));
         var closer = new DialogCloser();
         var included = new HashSet<ulong>();
         bool includeRows = canStage && preview.Rows.Any(preview.CanInclude);
         if (preview.SupportsStaging && preview.Rows.Length != 0 && !canStage)
-            body.Children.Add(Text("Adding recipe candidates to the review basket requires a finished live analysis."));
+            body.Children.Add(Text(DiskUsageDialogsMsg.StagingNeedsLiveAnalysis));
         Task? inspection = null;
         if (preview.Rows.Length > 0)
         {
             var rows = new ListBox { MaxHeight = 270, MinHeight = 90, ItemTemplate = DialogLayout.WrappingListText,
-                ItemsSource = preview.Rows.Select(row => $"{row.DisplayName}\n" + RowEvidence(row)).ToArray() };
+                ItemsSource = RowTexts() };
             ScrollViewer.SetHorizontalScrollBarVisibility(rows, ScrollBarVisibility.Disabled);
-            AutomationProperties.SetName(rows, "Captured recipe candidates");
+            AutomationProperties.SetName(rows, DiskUsageDialogsMsg.CapturedRecipeCandidates);
             body.Children.Add(rows);
             var details = Text("");
             AutomationProperties.SetAutomationId(details, "Recorded candidate evidence");
             AutomationProperties.SetLiveSetting(details, AutomationLiveSetting.Polite);
-            var inspect = new Button { Content = "Inspect recorded candidate", IsEnabled = false };
+            var inspect = new Button { Content = DiskUsageDialogsMsg.InspectRecordedCandidate, IsEnabled = false };
             rows.SelectionChanged += (_, _) =>
             {
                 details.Text = "";
@@ -183,9 +168,9 @@ internal static class AnalysisRecipeDialog
 
             if (includeRows)
             {
-                var include = new Button { Content = "Include selected candidate" };
-                var exclude = new Button { Content = "Exclude selected candidate" };
-                var stage = new Button { Content = "Add included to review basket" };
+                var include = new Button { Content = DiskUsageDialogsMsg.IncludeSelectedCandidate };
+                var exclude = new Button { Content = DiskUsageDialogsMsg.ExcludeSelectedCandidate };
+                var stage = new Button { Content = DiskUsageDialogsMsg.AddIncludedToBasket };
                 var count = Text("");
                 AutomationProperties.SetLiveSetting(count, AutomationLiveSetting.Polite);
                 body.Children.Add(count);
@@ -208,8 +193,7 @@ internal static class AnalysisRecipeDialog
                     if (add) included.Add(id);
                     else included.Remove(id);
                     string evidence = details.Text ?? "";
-                    rows.ItemsSource = preview.Rows.Select(row => $"{row.DisplayName}\n" +
-                        (included.Contains(row.PathId) ? "Included for review · " : "") + RowEvidence(row)).ToArray();
+                    rows.ItemsSource = RowTexts();
                     rows.SelectedIndex = index;
                     details.Text = evidence;
                     UpdateInclusion();
@@ -223,7 +207,7 @@ internal static class AnalysisRecipeDialog
                     include.IsEnabled = eligible && !isIncluded;
                     exclude.IsEnabled = isIncluded;
                     stage.IsEnabled = included.Count != 0;
-                    count.Text = $"{included.Count:N0} included. FileCat checks live identity and protection before adding references.";
+                    count.Text = DiskUsageDialogsMsg.IncludedCandidates(included.Count);
                 }
             }
 
@@ -233,29 +217,31 @@ internal static class AnalysisRecipeDialog
                 var token = cancellation.Token;
                 try
                 {
-                    string described = candidate.PathId == 0 ? "Issue recorded for " + locations[candidate.RootId] :
-                        "Recorded path — " + await RecordedPathAsync(candidate.PathId, candidate.RootId, readPath, token);
-                    if (candidate.PathId != 0 && multipleLocations)
-                        described += "\nCaptured location — " + locations[candidate.RootId];
+                    var lines = new List<LocalizedText?>();
+                    if (candidate.PathId == 0) lines.Add(DiskUsageDialogsMsg.IssueRecordedForText(locations[candidate.RootId]));
+                    else
+                    {
+                        lines.Add(DiskUsageDialogsMsg.RecordedPathText(await PathAsync(candidate.PathId)));
+                        if (multipleLocations) lines.Add(DiskUsageDialogsMsg.CapturedLocationText(locations[candidate.RootId]));
+                    }
                     var finding = candidate.Finding;
-                    if (finding.ContextPath is { } context)
-                        described += "\nContext folder — " + await RecordedPathAsync(context, candidate.RootId, readPath, token);
-                    if (finding.MarkerPath is { } marker)
-                        described += "\nContext record — " + await RecordedPathAsync(marker, candidate.RootId, readPath, token);
-                    if (finding.AdditionalMarkerPath is { } second)
-                        described += "\nContext record — " + await RecordedPathAsync(second, candidate.RootId, readPath, token);
-                    if (!token.IsCancellationRequested && rows.SelectedIndex == index) details.Text = described;
+                    if (finding.ContextPath is { } context) lines.Add(DiskUsageDialogsMsg.ContextFolderText(await PathAsync(context)));
+                    if (finding.MarkerPath is { } marker) lines.Add(DiskUsageDialogsMsg.ContextRecordText(await PathAsync(marker)));
+                    if (finding.AdditionalMarkerPath is { } second) lines.Add(DiskUsageDialogsMsg.ContextRecordText(await PathAsync(second)));
+                    if (!token.IsCancellationRequested && rows.SelectedIndex == index) details.Text = Fmt.Lines([.. lines]);
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { }
                 catch (Exception error) when (error is IOException or InvalidOperationException or ArgumentException)
                 {
                     if (!token.IsCancellationRequested && rows.SelectedIndex == index)
-                        details.Text = "Recorded evidence unavailable. " + AnalysisNames.Display(error.Message, 240);
+                        details.Text = DiskUsageDialogsMsg.RecordedEvidenceUnavailable(ErrorText.ForPeople(error));
                 }
                 finally
                 {
                     if (!token.IsCancellationRequested) inspect.IsEnabled = rows.SelectedIndex >= 0;
                 }
+
+                async Task<PathValue> PathAsync(ulong id) => PathValue.Shown(await RecordedPathAsync(id, candidate.RootId, readPath, token));
             }
         }
         using var close = lifetime.Register(() => Dispatcher.UIThread.Post(() => closer.Close(null)));
@@ -263,7 +249,7 @@ internal static class AnalysisRecipeDialog
         try
         {
             var result = await dialogs.ShowCustomAsync(preview.Definition.Title, body,
-                [new DialogButton("Close preview", false, IsDefault: true, IsCancel: true)], closer: closer, resizable: true,
+                [new DialogButton(DiskUsageDialogsMsg.ClosePreview, false, IsDefault: true, IsCancel: true)], closer: closer, resizable: true,
                 behavior: new DialogBehavior { SizeKey = "analysis.recipe-preview" });
             return result is ImmutableArray<ulong> paths ? paths : [];
         }
@@ -273,25 +259,52 @@ internal static class AnalysisRecipeDialog
             if (inspection is not null) await inspection;
         }
 
-        string RowEvidence(AnalysisRecipeCandidate row)
-        {
-            var fields = new List<string>(4);
-            if (multipleLocations) fields.Add(shortLocations[row.RootId]);
-            if (row.PathId != 0) fields.Add($"Captured entry {row.PathId:N0}");
-            if (DetailAmount(row) is { } detail) fields.Add(detail);
-            if (row.Finding.Evidence is { } evidence) fields.Add(evidence);
-            return string.Join(" · ", fields);
-        }
+        string[] RowTexts() => [.. preview.Rows.Select(row => Fmt.Lines(row.DisplayName, RowEvidence(row)).ToString())];
 
-        string? DetailAmount(AnalysisRecipeCandidate row) => preview.Definition.Recipe switch
+        LocalizedText RowEvidence(AnalysisRecipeCandidate row) => Fmt.Parts(
+            included.Contains(row.PathId) ? DiskUsageDialogsMsg.IncludedForReviewText : null,
+            multipleLocations ? shortLocations[row.RootId] : null,
+            row.PathId != 0 ? DiskUsageServicesMsg.CapturedEntryText((long)row.PathId) : null,
+            DetailAmount(row), row.Finding.Evidence);
+
+        LocalizedText? DetailAmount(AnalysisRecipeCandidate row) => preview.Definition.Recipe switch
         {
             AnalysisMetadataRecipe.UnmeasuredLocations => null,
-            AnalysisMetadataRecipe.ManySmallFiles => row.RecordedBytes.Value is { } size ? "known single-link allocation " + DiskSpaceViewModel.Bytes(size) : null,
-            AnalysisMetadataRecipe.AllocationDifference => "difference " + DiskSpaceViewModel.Bytes(row.RecordedBytes.Value!.Value),
-            AnalysisMetadataRecipe.LargeExtraData => "extra allocation " + DiskSpaceViewModel.Bytes(row.RecordedBytes.Value!.Value),
-            AnalysisMetadataRecipe.LargestFolders when row.RecordedFilePaths is { } count => $"{count:N0} {(count == 1 ? "file path" : "file paths")}",
-            _ => row.RecordedBytes.Value is { } amount ? DiskSpaceViewModel.Bytes(amount) : "Size unavailable"
+            AnalysisMetadataRecipe.ManySmallFiles => row.RecordedBytes.Value is { } size ? DiskUsageDialogsMsg.KnownSingleLinkAllocationText(Counted(size)) : null,
+            AnalysisMetadataRecipe.AllocationDifference => DiskUsageDialogsMsg.DifferenceOfText(Counted(row.RecordedBytes.Value!.Value)),
+            AnalysisMetadataRecipe.LargeExtraData => DiskUsageDialogsMsg.ExtraAllocationOfText(Counted(row.RecordedBytes.Value!.Value)),
+            AnalysisMetadataRecipe.LargestFolders when row.RecordedFilePaths is { } count => DiskUsageChartMsg.FilePathsCountText(Counted(count)),
+            _ => row.RecordedBytes.Value is { } amount ? DiskSpaceViewModel.Bytes(amount) : DiskUsageDialogsMsg.SizeUnavailableText
         };
+
+        LocalizedText Summary()
+        {
+            long shown = preview.Rows.Length;
+            var unmeasured = DiskUsageDialogsMsg.UnmeasuredCountText(Counted(preview.Unknown));
+            var uncertain = DiskUsageDialogsMsg.UncertainCountText(Counted(preview.Unknown));
+            var excluded = DiskUsageDialogsMsg.ExcludedCountText(Counted(preview.Excluded));
+            long found = Counted(preview.Candidates);
+            return preview.Definition.Recipe switch
+            {
+                AnalysisMetadataRecipe.LargestFolders => Found([DiskUsageDialogsMsg.RankedFoldersText(found), unmeasured, excluded],
+                    DiskUsageDialogsMsg.ShowingByMeasureText(preview.Metric, shown)),
+                AnalysisMetadataRecipe.AllocationDifference => Found([DiskUsageDialogsMsg.MeasuredDifferencesText(found), uncertain, excluded],
+                    DiskUsageDialogsMsg.ShowingByDifferenceText(shown)),
+                AnalysisMetadataRecipe.ManySmallFiles => Found([DiskUsageDialogsMsg.FoldersMeetThresholdText(found), DiskUsageDialogsMsg.FoldersNearThresholdText(Counted(preview.Unknown))],
+                    DiskUsageDialogsMsg.ShowingBySmallFilesText(shown)),
+                AnalysisMetadataRecipe.UnmeasuredLocations => Found([DiskUsageDialogsMsg.IssueRecordsInScopeText(found)], DiskUsageDialogsMsg.ShowingByStateText(shown)),
+                AnalysisMetadataRecipe.LargeExtraData when preview.Rows.IsEmpty && preview.Unknown == 0 => LocalizedText.Empty,
+                AnalysisMetadataRecipe.LargeExtraData => Found([DiskUsageDialogsMsg.WithExtraAllocationText(found), unmeasured, excluded],
+                    DiskUsageDialogsMsg.ShowingByExtraAllocationText(shown), DiskUsageDialogsMsg.SharedFilesMoreNamesText),
+                _ when preview.Rows.IsEmpty => Fmt.Sentences(DiskUsageWindowMsg.AsSentenceText(Fmt.Parts(DiskUsageDialogsMsg.CandidatesCountText(found), uncertain, excluded)),
+                    DiskUsageDialogsMsg.NoDefiniteCandidatesText),
+                _ => Found([DiskUsageDialogsMsg.CandidatesCountText(found), uncertain, excluded],
+                    DiskUsageDialogsMsg.ShowingRankedByMeasureText(preview.Metric, shown), DiskUsageDialogsMsg.SharedFilesMoreNamesText)
+            };
+
+            LocalizedText Found(LocalizedText?[] counts, params LocalizedText?[] showing) => Fmt.Sentences(
+                [DiskUsageWindowMsg.AsSentenceText(Fmt.Parts(counts)), .. preview.Rows.IsEmpty ? [] : showing]);
+        }
     }
 
     internal static async Task<string> RecordedPathAsync(ulong id, string root, Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> readPath,
@@ -303,7 +316,7 @@ internal static class AnalysisRecipeDialog
         {
             cancellation.ThrowIfCancellationRequested();
             var path = await readPath(id, cancellation);
-            if (path.Id != id || path.RootId != root) throw new InvalidDataException("The candidate's recorded location is inconsistent.");
+            if (path.Id != id || path.RootId != root) throw Fault.New<InvalidDataException>(DiskUsageDialogsMsg.RecordedLocationInconsistentText);
             string name = AnalysisNames.DisplayName(path, 256);
             if (characters + name.Length > 800)
             {
@@ -315,12 +328,13 @@ internal static class AnalysisRecipeDialog
             if (path.ParentId == 0) return string.Join('/', segments);
             id = path.ParentId;
         }
-        throw new InvalidDataException("The candidate's recorded path exceeds the depth limit.");
+        throw Fault.New<InvalidDataException>(DiskUsageDialogsMsg.RecordedPathTooDeepText);
     }
 
     private static TextBlock Text(string value) => new() { Text = value, TextWrapping = TextWrapping.Wrap };
+    private static long Counted(UInt128 value) => (long)UInt128.Min(value, long.MaxValue);
 
-    internal static string LocationLabel(RootBinding root) => root.Label == root.DisplayLocator
-        ? AnalysisNames.Display(root.Label, 240)
-        : AnalysisNames.Display(root.Label, 120) + " · " + AnalysisNames.Display(root.DisplayLocator, 240, escapeTrailing: true);
+    internal static LocalizedText LocationLabel(RootBinding root) => root.Label == root.DisplayLocator
+        ? LocalizedText.Of(MessageArg.Name(root.Label, 240))
+        : Fmt.Parts(LocalizedText.Of(MessageArg.Name(root.Label, 120)), LocalizedText.Of(MessageArg.Path(PathValue.Shown(root.DisplayLocator), 240)));
 }

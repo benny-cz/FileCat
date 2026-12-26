@@ -3,6 +3,7 @@ using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -21,7 +22,7 @@ public sealed class ZipHostileNameExtractionTests : IDisposable
     private sealed class Sink(List<EntryData> list) : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries) { foreach (var e in entries) list.Add(e); }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]

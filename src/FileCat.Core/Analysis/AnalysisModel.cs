@@ -1,16 +1,33 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 // Inventory records are observations. None of these types authorizes a filesystem operation.
 public enum MeasurementState { Known, Pending, Unsupported, Excluded, Failed, Changed }
+public static class MeasurementStateText
+{
+    /// <summary>The state in words (L-03).</summary>
+    public static LocalizedText DisplayName(this MeasurementState state) => NamesMsg.MeasurementStateNameText(state);
+}
 public enum AnalysisKind { Directory, File, Link, Special, Unknown }
 public enum AnalysisMetric { FileSize, UniqueFileSize, OnDisk, Files }
 public enum AnalysisComponentPreset { Standard, DetailedAllocation }
 public enum AnalysisBoundaryKind { Mount, NavigationLink, CloudDirectory, SpecialEntry, UnverifiedRootOverlap, FolderExclusion }
 public enum AnalysisPhase { Ready, Scanning, Pausing, Paused, Refreshing, Finished, Stopped, Failed }
 public enum NamespaceCoverage { CompleteUnderPolicy, Partial, Unknown }
+public static class NamespaceCoverageText
+{
+    /// <summary>How much of its folders a scan has read, in words.</summary>
+    public static LocalizedText DisplayName(this NamespaceCoverage value) => NamesMsg.NamespaceCoverageNameText(value);
+}
 public enum AnalysisFreshness { Observed, PossiblyStale, SourceUnavailable, IdentityMismatch }
+public static class AnalysisFreshnessText
+{
+    /// <summary>Whether the facts of a scan still hold, in words.</summary>
+    public static LocalizedText DisplayName(this AnalysisFreshness value) => NamesMsg.AnalysisFreshnessNameText(value);
+}
 public enum AnalysisOrigin { LiveSession, OwnSavedInventory, ImportedInventory }
 public enum AnalysisPersistence { Temporary, SavingRevision, NamedSaved, RollingSaved, SaveFailed }
 [Flags]
@@ -29,7 +46,7 @@ public readonly record struct AnalysisMeasurement
     public static AnalysisMeasurement Known(UInt128 value) => new(MeasurementState.Known, value);
     public static AnalysisMeasurement Missing(MeasurementState state)
     {
-        if (state == MeasurementState.Known) throw new ArgumentException("A known measurement requires a value.", nameof(state));
+        if (state == MeasurementState.Known) throw Fault.Attach(new ArgumentException(AnalysisMsg.KnownMeasurementRequiresValue, nameof(state)), AnalysisMsg.KnownMeasurementRequiresValueText);
         return new(state, null);
     }
     // default(struct) is deliberately not a valid known measurement.
@@ -42,11 +59,12 @@ public sealed record SessionIdentity(Guid SessionId, long Epoch, long Revision, 
     public string TimeZoneId { get; init; } = TimeZoneInfo.Local.Id;
     public AnalysisHostProfileIdentity? HostProfileIdentity => AnalysisHostProfileIdentity.TryParse(HostProfile, out var identity) ? identity : null;
 }
-public sealed record RootBinding(string Id, string Scheme, string DisplayLocator, string CanonicalLocator,
+public sealed record RootBinding(string Id, [Technical] string Scheme, string DisplayLocator, string CanonicalLocator,
     string? SourceIdentity, IdentityAssurance Assurance, string Label)
 {
     public AnalysisKind Kind { get; init; } = AnalysisKind.Directory;
     public AnalysisNameRules NameRules { get; init; } = AnalysisNameRules.Provider;
+    [Technical]
     public string TraversalBoundary { get; init; } = "stay-on-source";
     public string? ConnectionIdentityReference { get; init; }
     public AnalysisRootDisposition Disposition { get; init; }
@@ -67,13 +85,14 @@ public sealed record AnalysisNode(ulong Id, string RootId, ulong ParentId, strin
 {
     public MeasurementState MetadataState { get; init; } = MeasurementState.Known;
     public bool IncludedByPolicy { get; init; } = true;
+    [Technical]
     public string NameEncoding { get; init; } = "utf8";
     public ImmutableArray<byte> RawName { get; init; } = [];
     public AnalysisObservationTimes? Times { get; init; }
     public ImmutableArray<string> IssueCodes { get; init; } = [];
     public string? ObservedIdentity { get; init; }
 }
-public sealed record StorageFact(string Id, string? ObjectId, ulong? DirectoryId, string ComponentId, string BasisId,
+public sealed record StorageFact([Technical] string Id, string? ObjectId, ulong? DirectoryId, [Technical] string ComponentId, string BasisId,
     AnalysisMeasurement Measurement, string Method, DateTimeOffset ObservedUtc,
     ImmutableArray<string> Includes, bool MayShareExtents = true);
 public sealed record AnalysisIssue(string Code, ulong? NodeId = null, MeasurementState State = MeasurementState.Failed)
@@ -109,11 +128,11 @@ public sealed record AnalysisSelection(Guid SessionId, long Epoch, long Revision
 {
     public ImmutableArray<string> ObjectIds { get; init; } = [];
     public AnalysisSelectionKind Kind { get; init; } = AnalysisSelectionKind.ExplicitPaths;
-    public string ScopeSummary { get; init; } = "";
-    public string FilterSummary { get; init; } = "";
+    public LocalizedText ScopeSummary { get; init; } = LocalizedText.Empty;
+    public LocalizedText FilterSummary { get; init; } = LocalizedText.Empty;
     public ulong ExactMemberCount => (ulong)NodeIds.Length;
 }
-public sealed record AnalysisCharge(ulong ParentId, string Label, UInt128 Value, ImmutableArray<ulong> Aliases,
+public sealed record AnalysisCharge(ulong ParentId, UInt128 Value, ImmutableArray<ulong> Aliases,
     bool Shared, bool IdentityUnverified, bool DirectorySelf = false);
 public sealed record AnalysisMissingCharge(MeasurementState State, ImmutableArray<ulong> Aliases, ulong? DirectoryId = null);
 public sealed record AnalysisTotals(UInt128 Known, UInt128 IdentityUnverified, ulong MatchingPaths,

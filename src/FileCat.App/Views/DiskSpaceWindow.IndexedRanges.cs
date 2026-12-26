@@ -5,7 +5,11 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Commands;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -49,7 +53,7 @@ public sealed partial class DiskSpaceWindow
         private void ConfigureIndexedRanges()
         {
             const KeyModifiers toggle = KeyModifiers.Control | KeyModifiers.Meta, allowed = toggle | KeyModifiers.Shift;
-            AutomationProperties.SetHelpText(_list, "Click focuses a row. Ctrl or Command-click toggles its real captured mark. Shift-click or Shift with arrows, Home, End or Page keys marks a captured range across pages. Accounting groups are not expanded; use Mark current members explicitly. The review basket stays separate.");
+            AutomationProperties.SetHelpText(_list, DiskUsageWindowMsg.RangeHelp(new KeyChord(OperatingSystem.IsMacOS() ? "Meta" : "Ctrl", KeyMods.None)));
             bool captured = false;
             _list.AddHandler(PointerReleasedEvent, (_, args) => { if (captured) { captured = false; args.Pointer.Capture(null); } }, RoutingStrategies.Bubble, handledEventsToo: true);
             _list.PointerCaptureLost += (_, _) => captured = false;
@@ -128,7 +132,7 @@ public sealed partial class DiskSpaceWindow
                         await MarkTableRangeAsync(request.Order, row, request.Position, request.Additive, cancel.Token);
                     }
                     catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
-                    catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = "The captured range was not applied. " + AnalysisNames.Display(error.Message, 500); }
+                    catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = DiskUsageWindowMsg.RangeNotApplied(ErrorText.ForPeople(error)); }
                     finally { if (ReferenceEquals(_rangeKeyCancel, cancel)) _rangeKeyCancel = null; }
                 }
             }
@@ -158,14 +162,14 @@ public sealed partial class DiskSpaceWindow
                     : await ((AnalysisDatasetExplorer)order.Owner).CaptureTableRangeAsync(order.Folder, Math.Min(anchor, target), Math.Max(anchor, target), SavedIndexedSort(order.Sort), order.Descending, cancel.Token);
                 cancel.Token.ThrowIfCancellationRequested(); if (_disposed || generation != _rangeGeneration) return;
                 var identity = _source.Descriptor.Identity; var selection = captured.Selection;
-                if (selection.SessionId != identity.SessionId || selection.Epoch != identity.Epoch || selection.Revision != identity.Revision) throw new InvalidOperationException("The table range belongs to another captured revision.");
+                if (selection.SessionId != identity.SessionId || selection.Epoch != identity.Epoch || selection.Revision != identity.Revision) throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.TableRangeBelongsToAnotherCapturedText);
                 _selection.MarkRangeCaptured(baseline, selection.NodeIds); _rangeAnchor = new(order, anchor); _rangeOwner = order; _rangeBaseline = baseline; _rangePublishedMarks = _selection.Marks;
-                _status.Text = $"Marked captured rows: {selection.NodeIds.Length:N0}. Existing marks outside this range are retained." +
-                    (captured.SyntheticRows == 0 ? "" : $" Accounting groups not expanded: {captured.SyntheticRows:N0}. Use Mark current members explicitly.");
+                _status.Text = Fmt.Sentences(DiskUsageWindowMsg.MarkedCapturedRowsText(selection.NodeIds.Length),
+                    captured.SyntheticRows == 0 ? null : DiskUsageWindowMsg.GroupsNotExpandedText((long)captured.SyntheticRows));
                 RefreshSelection();
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
-            catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = "The captured range was not applied. " + AnalysisNames.Display(error.Message, 500); }
+            catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = DiskUsageWindowMsg.RangeNotApplied(ErrorText.ForPeople(error)); }
             finally { if (ReferenceEquals(_tableRangeCancel, cancel)) _tableRangeCancel = null; }
         }
     }

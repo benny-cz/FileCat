@@ -14,6 +14,8 @@ using FileCat.App.ViewModels;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.App.Messages;
 
 namespace FileCat.App.Views;
 
@@ -37,12 +39,15 @@ public partial class OperationsView : UserControl
     public OperationsView()
     {
         InitializeComponent();
+        WireKeyboard();
+        AutomationProperties.SetHelpText(DrawerResizeHandle, MainWindowMsg.ResizeDrawerHelp());
+        AutomationProperties.SetHelpText(HistoryBoundary, MainWindowMsg.HistoryBoundaryHelp());
+        AutomationProperties.SetHelpText(DetailsScroll, MainWindowMsg.DetailsHelp());
+        AutomationProperties.SetHelpText(ReviewedReports, MainWindowMsg.ReviewedReportsHelp());
+        DescribeSpeedHistory(expanded: false);
+        ShowKeys();
+        AttachedToVisualTree += (_, _) => ShowKeys();
         ReviewedReports.AddHandler(KeyDownEvent, OnReviewedRecoveryKeyDown, RoutingStrategies.Tunnel);
-        // The details and actions under the interrupted list belong to the chosen operation, so the row with the keyboard is
-        // the chosen one. The list chooses a row only when its own arrow handling moves both; focus that reached a row any
-        // other way (Tab, a restored or realized row, programmatic focus) left one operation's actions under another's
-        // focus, as the Windows VM showed when Down moved the keyboard on and left the choice behind.
-        InterruptedChoices.AddHandler(GotFocusEvent, OnInterruptedChoiceFocused, RoutingStrategies.Bubble, handledEventsToo: true);
         DataContextChanged += (_, _) => ObserveCenter(Center);
         // While the selected recovery action can be stopped, Stop is kept in view when the recovery area's content or size
         // changes: the action starting, a status line wrapping, the window settling around the drawer.
@@ -115,6 +120,7 @@ public partial class OperationsView : UserControl
             _drawerOwner = TopLevel.GetTopLevel(this) as Window;
             if (_drawerOwner is null) return;
             _drawerOwner.SizeChanged += OnOwnerSizeChanged;
+            // l10n: technical (the name of a control)
             _workspaceHost = (_drawerOwner as MainWindow)?.FindControl<Grid>("WorkspaceHost");
             if (_workspaceHost is not null) _workspaceHost.SizeChanged += OnOwnerSizeChanged;
             double saved = Main?.Services.Settings.OperationsDrawerHeight ?? 300;
@@ -237,7 +243,10 @@ public partial class OperationsView : UserControl
             .Sum(child => child.Bounds.Height) + Math.Min(center.SelectedIssues.Count, 4) * 48;
         double recovery = center.HasInterrupted || center.HasReviewedRecovery ?
             Math.Max(300, RecoveryScroll.Bounds.Height + Math.Max(history, details) + 8) : 0;
-        return Math.Max(recovery, Math.Max(history, details) + 12);
+        // History, recovery and details all scroll. Keep the ordinary automatic drawer
+        // compact; an expanded speed graph gets enough room to become visible at once.
+        double requested = Math.Max(recovery, Math.Max(history, details) + 12);
+        return SpeedHistoryGraph.IsEffectivelyVisible ? requested : Math.Min(324, requested);
     }
 
     private void ApplyDrawerHeight(double height)
@@ -281,12 +290,23 @@ public partial class OperationsView : UserControl
         QueueDrawerHeightRefresh();
     }
 
+    /// <summary>The button that opens this pane names its key; shown again when a person changed the keys.</summary>
+    internal void ShowKeys() =>
+        DetailsButton.Content = Main?.Services.Keymap.GetGestureText(CommandIds.Operations) is not null
+            ? MainWindowMsg.OperationDetailsKey() : MainWindowMsg.OperationDetails;
+
+    private void DescribeSpeedHistory(bool expanded)
+    {
+        SpeedHistoryDisclosure.Content = (expanded ? "▾ " : "▸ ") + MainWindowMsg.SpeedHistory;
+        AutomationProperties.SetName(SpeedHistoryDisclosure,
+            expanded ? MainWindowMsg.HideSpeedHistoryName : MainWindowMsg.ShowSpeedHistoryName);
+    }
+
     private void OnToggleSpeedHistory(object? sender, RoutedEventArgs e)
     {
         bool expanded = !SpeedHistoryGraph.IsVisible;
         SpeedHistoryGraph.IsVisible = expanded;
-        SpeedHistoryDisclosure.Content = expanded ? "▾ Speed history" : "▸ Speed history";
-        AutomationProperties.SetName(SpeedHistoryDisclosure, expanded ? "Hide speed history" : "Show speed history");
+        DescribeSpeedHistory(expanded);
         QueueDrawerHeightRefresh();
         if (expanded)
             Dispatcher.UIThread.Post(() =>
@@ -306,6 +326,7 @@ public partial class OperationsView : UserControl
     /// </summary>
     internal bool FocusForKeyboard(bool prioritizeStorageReview = true)
     {
+        _decisionReturnPanel = null; // the user chose Operations: a review opened from here returns here
         if (Center is not { } center) return false;
         if (center.Jobs.FirstOrDefault(job => job.NeedsDecision) is { } waiting)
         {
@@ -322,6 +343,9 @@ public partial class OperationsView : UserControl
             return true;
         }
         if (HistoryList is { IsEffectivelyVisible: true, ItemCount: > 0 } list && Controls.ListKeys.Focus(list)) return true;
+        // No operations yet: the history list itself, whose description says so, not the first focusable part of the
+        // view (the drawer's resize grip, of which Orca said only its instructions; RC test, 18 December 2026).
+        if (HistoryList is { IsEffectivelyVisible: true, ItemCount: 0 } empty && empty.Focus(NavigationMethod.Tab)) return true;
         return this.GetVisualDescendants().OfType<InputElement>()
             .FirstOrDefault(element => element.Focusable && element.IsEffectivelyVisible && element.IsEffectivelyEnabled) is { } first &&
             first.Focus(NavigationMethod.Tab);
@@ -331,15 +355,35 @@ public partial class OperationsView : UserControl
 
     private static JobViewModel? JobOf(object? sender) => (sender as Control)?.DataContext as JobViewModel;
 
-    private void OnPause(object? sender, RoutedEventArgs e) => JobOf(sender)?.Job.Pause();
+    private void OnPause(object? sender, RoutedEventArgs e)
+    {
+        var restore = CaptureReturnFocus(sender as Control);
+        var job = JobOf(sender);
+        job?.Job.Pause();
+        job?.Refresh();
+        RestoreRetiredAction(sender, restore);
+    }
 
     private void OnResume(object? sender, RoutedEventArgs e)
     {
-        JobOf(sender)?.Job.Resume();
+        var restore = CaptureReturnFocus(sender as Control);
+        var job = JobOf(sender);
+        job?.Job.Resume();
+        job?.Refresh();
         Center?.Manager.Schedule();
+        RestoreRetiredAction(sender, restore);
     }
 
-    private void OnCancel(object? sender, RoutedEventArgs e) => JobOf(sender)?.Job.Cancel();
+    private void OnCancel(object? sender, RoutedEventArgs e)
+    {
+        // A running job remains "Stopping" until its worker retires. Move focus to its row
+        // now, before the still-visible Cancel button disappears on the later state change.
+        var restore = CaptureReturnFocus(sender as Control, preferHistoryRow: true);
+        var job = JobOf(sender);
+        job?.Job.Cancel();
+        job?.Refresh();
+        RestoreRetiredAction(sender, restore);
+    }
 
     private static SyncGroup? SyncGroupOf(object? sender) => ((sender as Button)?.Tag as SyncGroupViewModel)?.Group;
 
@@ -347,34 +391,40 @@ public partial class OperationsView : UserControl
     {
         if (SyncGroupOf(sender) is not { } group) return;
         group.Stop();
-        Main?.Notify("Stopping this synchronization's unfinished steps. Completed changes and their reports remain.");
+        Main?.Notify(MainWindowMsg.SyncStoppingText);
     }
 
     private void OnSkipSyncRemovals(object? sender, RoutedEventArgs e)
     {
         if (SyncGroupOf(sender)?.SkipRemovals() == true)
-            Main?.Notify("Pending synchronization removals were skipped; completed transfers remain.");
+            Main?.Notify(MainWindowMsg.RemovalsSkippedText);
     }
 
     private void OnListSyncRemovals(object? sender, RoutedEventArgs e)
     {
-        if (SyncGroupOf(sender) is not { } group) return;
-        new ReportWindow("Pending synchronization removals", Formatters.SafeName(group.Target), ct => Task.Run(() =>
+        if (SyncGroupOf(sender) is not { } group || Main is not { } main) return;
+        new ReportWindow(MainWindowMsg.PendingRemovalsTitleText, group.Target, ct => Task.Run(() => PendingRemovalsText(group, ct), ct),
+            main.Services.Jobs).Show();
+    }
+
+    /// <summary>Everything that waits for a decision, with whole paths. The report has no title line, so its language stands first.</summary>
+    [DisplayText]
+    internal static string PendingRemovalsText(SyncGroup group, CancellationToken ct)
+    {
+        var report = new System.Text.StringBuilder();
+        if (Fmt.LanguageLine() is { } language) report.AppendLine(language);
+        report.AppendLine(MainWindowMsg.PendingPlanText(group.ReviewedPlan));
+        report.AppendLine(MainWindowMsg.PendingSourceText(PathValue.Shown(group.Source)));
+        report.AppendLine(MainWindowMsg.PendingTargetText(PathValue.Shown(group.Target)));
+        report.AppendLine(MainWindowMsg.PendingPathCount(group.PendingRemovalPaths.Count));
+        report.AppendLine(MainWindowMsg.PendingPathsRule);
+        report.AppendLine();
+        foreach (string path in group.PendingRemovalPaths)
         {
-            var report = new System.Text.StringBuilder();
-            report.AppendLine($"Reviewed plan: {group.ReviewedPlan}");
-            report.AppendLine($"Source: {Formatters.SafeName(group.Source)}");
-            report.AppendLine($"Target: {Formatters.SafeName(group.Target)}");
-            report.AppendLine($"Pending target-only paths: {group.PendingRemovalPaths.Count:N0}");
-            report.AppendLine("Each path is removed only while the compared target state still matches.");
-            report.AppendLine();
-            foreach (string path in group.PendingRemovalPaths)
-            {
-                ct.ThrowIfCancellationRequested();
-                report.AppendLine(Formatters.SafeName(path));
-            }
-            return report.ToString();
-        }, ct)).Show();
+            ct.ThrowIfCancellationRequested();
+            report.AppendLine(Formatters.SafeName(path));
+        }
+        return report.ToString();
     }
 
     private async void OnReviewSyncRemovals(object? sender, RoutedEventArgs e)
@@ -382,24 +432,21 @@ public partial class OperationsView : UserControl
         if (SyncGroupOf(sender) is not { PendingRemovalReview: true } group || Main is not { } main) return;
         if (main.Dialogs.IsOpen)
         {
-            main.Notify("Finish or cancel the open dialog before reviewing pending removals.");
+            main.Notify(MainWindowMsg.FinishDialogForRemovalsText);
             return;
         }
-        string steps = string.Join("\n", group.Steps.Select(job =>
-            $"• {Formatters.SafeName(job.Title)} — {job.State.Describe()}, {job.Summary}"));
-        string paths = string.Join("\n", group.PendingRemovalPaths.Take(8).Select(Formatters.SafeName));
-        if (group.PendingRemovalPaths.Count > 8)
-            paths += $"\n… and {group.PendingRemovalPaths.Count - 8:N0} more; use List pending paths for the complete set.";
+        var steps = Fmt.Bullets(group.Steps.Select(job => MainWindowMsg.SyncStepRowText(job.TitleText, job.State.Describe(), job.SummaryText)));
+        int more = group.PendingRemovalPaths.Count - 8;
+        LocalizedText?[] paths = [MainWindowMsg.RemovalPathsHeadingText(group.PendingRemovalPaths.Count),
+            .. group.PendingRemovalPaths.Take(8).Select(DialogText.ShownPath), more > 0 ? MainWindowMsg.MoreRemovalsText(more) : null];
         bool permanent = group.Steps.Any(job => job.Kind == JobKind.Delete);
-        bool approved = await main.Dialogs.ConfirmAsync("Review pending synchronization removals",
-            $"Source: {Formatters.SafeName(group.Source)}\nTarget: {Formatters.SafeName(group.Target)}\n" +
-            $"Reviewed plan: {group.ReviewedPlan}\n\nTransfers stopped or failed. Changes already committed are kept. " +
-            "The pending target-only removals were held. Review the step reports and the current target before continuing. " +
-            "Each removal still checks the compared target state when it runs.\n\n" +
-            $"Pending target-only paths ({group.PendingRemovalPaths.Count:N0}):\n{paths}\n\n" + steps,
-            "Run pending removals", danger: permanent);
+        bool approved = await main.Dialogs.ConfirmAsync(MainWindowMsg.RemovalsTitle, DialogText.Paragraphs(
+                Fmt.Lines(MainWindowMsg.PendingSourceText(PathValue.Shown(group.Source)), MainWindowMsg.PendingTargetText(PathValue.Shown(group.Target)),
+                    MainWindowMsg.PendingPlanText(group.ReviewedPlan)),
+                MainWindowMsg.RemovalsQuestionText, Fmt.Lines(paths), steps),
+            MainWindowMsg.RunRemovals, danger: permanent);
         if (approved && !group.ContinueRemovals())
-            main.Notify("The pending removals are no longer available to continue.");
+            main.Notify(MainWindowMsg.RemovalsGoneText);
     }
 
     private async void OnReviewDecision(object? sender, RoutedEventArgs e)
@@ -447,16 +494,14 @@ public partial class OperationsView : UserControl
 
     private void OnOpenReport(object? sender, RoutedEventArgs e)
     {
-        if (Center?.Selected?.Job is not { } job) return;
+        if (Center?.Selected?.Job is not { } job || Main is not { } main) return;
         var snapshot = OperationReport.Capture(job);
-        var report = new ReportWindow("Operation report", Formatters.SafeName(job.Title), ct => Task.Run(() =>
+        var report = new ReportWindow(MainWindowMsg.ReportTitleText, job.Title, ct => Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
-            return OperationReport.ForClipboard(snapshot) ??
-                "This retained report exceeds the window's 4 million character reading limit. " +
-                "Use Save report in the operations drawer to export every retained detail.";
-        }, ct));
-        if (job.Kind == FileCat.Core.Jobs.JobKind.StorageTransform && snapshot.Storage?.DurablePrefix is { } prefix && Main is { } main)
+            return OperationReport.ForClipboard(snapshot) ?? MainWindowMsg.ReportTooLong;
+        }, ct), main.Services.Jobs);
+        if (job.Kind == FileCat.Core.Jobs.JobKind.StorageTransform && snapshot.Storage?.DurablePrefix is { } prefix)
         {
             report.ConfigureStorageCalls(() =>
             {
@@ -477,20 +522,20 @@ public partial class OperationsView : UserControl
             string? report = await Task.Run(() => OperationReport.ForClipboard(snapshot));
             if (report is null)
             {
-                main.Notify("The complete retained report is too large for one clipboard publication. Use Save report to export every retained detail.", true);
+                main.Notify(MainWindowMsg.ReportTooLongToCopyText, true);
                 return;
             }
             if (main.View.Clipboard is not { } clipboard)
             {
-                main.Notify("The clipboard is not available.", true);
+                main.Notify(MainWindowMsg.NoClipboardText, true);
                 return;
             }
-            await clipboard.SetTextAsync(report);
-            main.Notify($"Copied the report for {Formatters.SafeName(job.Title)} ({snapshot.Issues.Retained:N0} retained details).");
+            await TextClipboard.SetTextAsync(clipboard, report);
+            main.Notify(MainWindowMsg.ReportCopiedText(job.TitleText, snapshot.Issues.Retained));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            main.Notify("The report could not be copied: " + Formatters.SafeName(ex.Message), true);
+            main.Notify(MainWindowMsg.ReportNotCopiedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -501,24 +546,26 @@ public partial class OperationsView : UserControl
         {
             var picked = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Save the complete retained operation report",
-                SuggestedFileName = $"FileCat operation {job.ShortId}.txt",
+                Title = MainWindowMsg.SaveReportTitle,
+                SuggestedFileName = MainWindowMsg.ReportFileName(job.ShortId, ".txt"),
                 DefaultExtension = "txt",
-                FileTypeChoices = [new FilePickerFileType("Text") { Patterns = ["*.txt"] }],
+                FileTypeChoices = [new FilePickerFileType(FileListMsg.TextFiles) { Patterns = ["*.txt"] }],
             });
             if (picked is null) return;
             if (picked.TryGetLocalPath() is not { } path)
             {
-                main.Notify("Choose a local file to save the complete report.", true);
+                main.Notify(MainWindowMsg.ChooseLocalFileText, true);
                 return;
             }
             var snapshot = OperationReport.Capture(job);
-            string? warning = await Task.Run(() => OperationReport.SaveAtomic(path, snapshot, CancellationToken.None));
-            main.Notify(warning ?? $"Saved the report for {Formatters.SafeName(job.Title)} to {Formatters.SafeName(path)}.", warning is not null);
+            var warning = await Task.Run(() => OperationReport.SaveAtomic(path, snapshot,
+                CancellationToken.None, main.Services.Jobs));
+            main.Notify(warning ?? MainWindowMsg.ReportSavedText(job.TitleText, PathValue.Local(path)), warning is not null);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   NotSupportedException or ObjectDisposedException)
         {
-            main.Notify("The report could not be saved: " + Formatters.SafeName(ex.Message), true);
+            main.Notify(MainWindowMsg.ReportNotSavedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -534,13 +581,13 @@ public partial class OperationsView : UserControl
         if (review.Jobs.Count == 0) return;
         if (review.NeedsConfirmation && main.Dialogs.IsOpen)
         {
-            main.Notify("Finish or cancel the open dialog before clearing operation history.");
+            main.Notify(MainWindowMsg.FinishDialogForClearingText);
             return;
         }
         _historyReviewOpen = true;
         try
         {
-            if (await review.ConfirmAsync(main, "Clear finished history")) center.RemoveFinished(review.Jobs);
+            if (await review.ConfirmAsync(main, MainWindowMsg.ClearFinishedTitle)) center.RemoveFinished(review.Jobs);
         }
         finally { _historyReviewOpen = false; }
     }
@@ -552,13 +599,13 @@ public partial class OperationsView : UserControl
         if (review.Jobs.Count == 0) return;
         if (review.NeedsConfirmation && main.Dialogs.IsOpen)
         {
-            main.Notify("Finish or cancel the open dialog before removing operation history.");
+            main.Notify(MainWindowMsg.FinishDialogForRemovingText);
             return;
         }
         _historyReviewOpen = true;
         try
         {
-            if (await review.ConfirmAsync(main, "Remove this history row")) center.RemoveFinished(review.Jobs);
+            if (await review.ConfirmAsync(main, MainWindowMsg.RemoveRowTitle)) center.RemoveFinished(review.Jobs);
         }
         finally { _historyReviewOpen = false; }
     }
@@ -567,7 +614,7 @@ public partial class OperationsView : UserControl
     {
         if (JobOf(sender) is not { } j || Center is not { } center) return;
         if (center.Manager.MoveInQueue(j.Job, -1))
-            Main?.Notify($"Moved {Formatters.SafeName(j.Job.Title)} earlier in the queue.");
+            Main?.Notify(MainWindowMsg.MovedInQueueText(j.Job.TitleText));
         else
             center.UpdateSummary(); // The job may have started between drawing the button and clicking it.
     }
@@ -578,7 +625,7 @@ public partial class OperationsView : UserControl
         string initial = RateLimitInput.Format(j.Job.RateLimit);
         string? ValidateRate(string text) => text == initial ? null
             : RateLimitInput.TryParse(text, out _, out var error) ? null : error;
-        var r = await main.Dialogs.PromptAsync(new PromptOptions("Limit speed", "Maximum speed in MB/s (0 removes the limit):")
+        var r = await main.Dialogs.PromptAsync(new PromptOptions(MainWindowMsg.LimitTitle, MainWindowMsg.LimitPrompt)
         {
             Text = initial,
             Validate = ValidateRate,
@@ -586,7 +633,7 @@ public partial class OperationsView : UserControl
         if (r is null) return;
         if (j.Job.State.IsFinished())
         {
-            main.Notify("This operation finished before its speed limit changed.");
+            main.Notify(MainWindowMsg.LimitTooLateText);
             return;
         }
         // A formatted MB/s decimal cannot represent every possible integer byte rate exactly.
@@ -645,6 +692,7 @@ public partial class OperationsView : UserControl
     {
         if (Center is not { IsOpen: true, SelectedInterrupted: { CanStopReview: true } selected } ||
             item is not null && !ReferenceEquals(item, selected)) return;
+        // l10n: technical (a style class of the button)
         var stop = RecoveryScroll.GetVisualDescendants().OfType<Button>()
             .FirstOrDefault(b => b.Classes.Contains("stopReview") && ReferenceEquals(b.Tag, selected) && b.IsEffectivelyVisible);
         if (stop?.TranslatePoint(default, RecoveryScroll) is not { } top) return;
@@ -659,12 +707,13 @@ public partial class OperationsView : UserControl
         if (Center is not { IsOpen: true } center) return;
         if (center.Jobs.Count > 0 && center.SelectedInterrupted?.IsStorage != true && !center.CanStopStorageHistory) return;
         var buttons = RecoveryScroll.GetVisualDescendants().OfType<Button>();
+        // l10n: technical (the name and a style class of the buttons)
         var action = center.CanStopStorageHistory && center.SelectedInterrupted?.CanStopReview != true
             ? buttons.FirstOrDefault(button => button.Name == "StorageHistoryStop" && button.IsEffectivelyVisible)
             : center.SelectedInterrupted is { IsStorage: true, IsActionBusy: false } storage
             ? FindStorageReviewButton(storage)
             : center.SelectedInterrupted is { CanReviewArchiveCleanup: true, IsActionBusy: false } selected
-            ? buttons.FirstOrDefault(button => ReferenceEquals(button.Tag, selected) && button.Content as string == selected.CleanupLabel && button.IsEffectivelyVisible)
+            ? buttons.FirstOrDefault(button => ReferenceEquals(button.Tag, selected) && button.Classes.Contains("reviewCleanup") && button.IsEffectivelyVisible)
             : center.SelectedInterrupted is null && center.HasReviewedRecovery
                 ? buttons.FirstOrDefault(button => button.Tag is RecoveryReviewRecord && button.IsEffectivelyVisible) : null;
         if (action?.TranslatePoint(default, RecoveryScroll) is not { } top) return;
@@ -673,16 +722,17 @@ public partial class OperationsView : UserControl
         else if (top.Y < 0) RecoveryScroll.Offset = RecoveryScroll.Offset.WithY(RecoveryScroll.Offset.Y + top.Y);
     }
 
+    // l10n: technical (a style class of the button)
     private Button? FindStorageReviewButton(InterruptedJobViewModel storage) =>
         RecoveryScroll.GetVisualDescendants().OfType<Button>().FirstOrDefault(button =>
-            ReferenceEquals(button.Tag, storage) && button.Content as string == storage.ReportButtonText && button.IsEffectivelyVisible);
+            ReferenceEquals(button.Tag, storage) && button.Classes.Contains("reviewReport") && button.IsEffectivelyVisible);
 
     private void OnHideInterrupted(object? sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.Tag is not InterruptedJobViewModel item || Center is not { } c || Main is not { } main) return;
         c.Interrupted.Remove(item);
         c.UpdateSummary();
-        main.Notify("The recovery notice is hidden until FileCat restarts. Its journal and files are unchanged.");
+        main.Notify(MainWindowMsg.RecoveryNoticeHiddenText);
     }
 
     private async void OnReviewNewInterrupted(object? sender, RoutedEventArgs e)
@@ -727,15 +777,6 @@ public partial class OperationsView : UserControl
         if ((sender as Button)?.Tag is RecoveryReviewRecord record) await OpenReviewedRecoveryReportAsync(record);
     }
 
-    private void OnInterruptedChoiceFocused(object? sender, FocusChangedEventArgs e)
-    {
-        if (Center is not { } center || e.Source is not Visual source) return;
-        var row = source as ListBoxItem ?? source.FindAncestorOfType<ListBoxItem>();
-        if (row?.DataContext is InterruptedJobViewModel item && !ReferenceEquals(center.SelectedInterrupted, item) &&
-            center.Interrupted.Contains(item))
-            center.SelectedInterrupted = item;
-    }
-
     private async void OnReviewedRecoveryKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || e.Source is Button)
@@ -750,12 +791,14 @@ public partial class OperationsView : UserControl
 
     private async Task OpenReviewedRecoveryReportAsync(RecoveryReviewRecord record)
     {
+        if (Main is not { } main) return;
         if (record.IsStorage)
         {
-            if (Main is { } main) await main.ShowRetainedStorageHistoryAsync(record);
+            await main.ShowRetainedStorageHistoryAsync(record);
             return;
         }
-        new ReportWindow("Reviewed recovery report", Formatters.SafeName(record.Title), _ => Task.FromResult(record.Report)).Show();
+        new ReportWindow(MainWindowMsg.ReviewedReportTitleText, record.ShownTitle,
+            _ => Task.FromResult(ReportWindow.Recorded(record.Report, record.RecordedUtc)), main.Services.Jobs).Show();
     }
 
     private async void OnMoreStorageHistory(object? sender, RoutedEventArgs e) { if (Main is { } main) await main.LoadStorageHistoryPageAsync(); }

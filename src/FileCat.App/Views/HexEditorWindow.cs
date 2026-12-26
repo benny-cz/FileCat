@@ -10,9 +10,13 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
+using FileCat.Core.Commands;
 using FileCat.Core.Content;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 
 namespace FileCat.App.Views;
@@ -58,39 +62,40 @@ public sealed class HexEditorWindow : Window
     private readonly TextBlock _status = new() { Classes = { "small" }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _state = new() { Classes = { "small" }, VerticalAlignment = VerticalAlignment.Center,
         Margin = new Thickness(12, 0, 0, 0), TextWrapping = TextWrapping.Wrap };
-    private readonly Button _save = new() { Content = "Save" };
-    private readonly Button _saveAs = new() { Content = "Save As…" };
-    private readonly Button _exportPatch = new() { Content = "Export patch…" };
-    private readonly Button _applyPatch = new() { Content = "Apply patch…" };
-    private readonly Button _undo = new() { Content = "Undo" };
-    private readonly Button _redo = new() { Content = "Redo" };
-    private readonly Button _replace = new() { Content = "Replace bytes…" };
-    private readonly Button _goTo = new() { Content = "Go to…" };
-    private readonly Button _findToggle = new() { Content = "Find…" };
-    private readonly Button _closeFind = new() { Content = "Close Find" };
+    private readonly Button _save = new() { Content = DialogContractsMsg.Save };
+    private readonly Button _saveAs = new();
+    private readonly Button _exportPatch = new();
+    private readonly Button _applyPatch = new();
+    private readonly Button _undo = new() { Content = HexEditorMsg.Undo };
+    private readonly Button _redo = new() { Content = HexEditorMsg.Redo };
+    private readonly Button _replace = new() { Content = HexEditorMsg.ReplaceBytesButton };
+    private readonly Button _goTo = new() { Content = ViewerMsg.GoToButton };
+    private readonly Button _findToggle = new() { Content = ViewerMsg.FindButton };
+    private readonly Button _closeFind = new() { Content = ViewerMsg.CloseFind };
     private readonly WrapPanel _findBar = new() { IsVisible = false, Margin = new Thickness(8, 0, 8, 4), ItemSpacing = 6, LineSpacing = 4 };
-    private readonly Button _advanced = new() { Content = "More…" };
+    private readonly Button _advanced = new() { Content = ViewerMsg.More };
     private bool _findOpen;
-    private readonly Button _smallerText = new() { Content = "Text −" };
-    private readonly Button _largerText = new() { Content = "Text +" };
+    private readonly Button _smallerText = new() { Content = ViewerMsg.SmallerText };
+    private readonly Button _largerText = new() { Content = ViewerMsg.LargerText };
     private readonly TextBlock _contentSize = new() { Classes = { "small" }, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _stopCopy = new() { Content = "Stop", IsVisible = false, Classes = { "danger" } };
-    private readonly Button _stopSearch = new() { Content = "Stop search", IsVisible = false };
-    private readonly TextBox _search = new() { PlaceholderText = "Find (Ctrl+F)", MinWidth = 200,
+    private readonly Button _stopCopy = new() { Content = HexEditorMsg.StopCopying, IsVisible = false, Classes = { "danger" } };
+    private readonly Button _stopSearch = new() { Content = ViewerMsg.StopSearch, IsVisible = false };
+    private readonly TextBox _search = new() { PlaceholderText = ViewerMsg.FindPlaceholder(), MinWidth = 200,
         Classes = { "searchPending" } };
-    private readonly Button _previousMatch = new() { Content = "Previous", IsEnabled = false };
-    private readonly Button _nextMatch = new() { Content = "Next", IsEnabled = false };
+    private readonly Button _previousMatch = new() { Content = ViewerMsg.Previous, IsEnabled = false };
+    private readonly Button _nextMatch = new() { Content = ViewerMsg.Next, IsEnabled = false };
     private readonly TextBlock _matchCount = new() { Classes = { "small" }, VerticalAlignment = VerticalAlignment.Center,
-        Text = "Enter text to find matches" };
-    private readonly CheckBox _hexSearch = new() { Content = "Hex bytes", VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _matchCase = new() { Content = "Aa", VerticalAlignment = VerticalAlignment.Center };
+        Text = HexEditorMsg.EnterTextToFindMatches };
+        private LocalizedText _matches = LocalizedText.Empty;
+    private readonly CheckBox _hexSearch = new() { Content = ViewerMsg.HexBytes, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _matchCase = new() { Content = ViewerMsg.MatchCase, VerticalAlignment = VerticalAlignment.Center };
     private readonly Border _recoveryBar = new() { Classes = { "banner" }, IsVisible = false };
     private readonly TextBlock _recoveryText = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private ProtectedHexFile _file;
     private HexPatchOverlay _overlay;
     private PagedReader _reader;
     private HexRecoveryRecord? _interrupted;
-    private string? _message;
+    private LocalizedText? _message;
     private long _lastCursor = -1;
     private bool _saving, _allowClose, _closed, _saveConfirmed;
     private CancellationTokenSource? _copyStop, _searchCts, _clipboardCts;
@@ -121,21 +126,15 @@ public sealed class HexEditorWindow : Window
         Width = 1040; Height = 720; MinWidth = 620; MinHeight = 360; // the toolbar on one row
         WindowFit.Attach(this);
         try { Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://FileCat/Assets/filecat.ico"))); } catch (Exception) { }
-        ToolTip.SetTip(_save, "Save in place (Ctrl+S): writes only the modified bytes, through a recovery journal");
-        ToolTip.SetTip(_saveAs, "Save the edited content as a new file (Ctrl+Shift+S); the original stays unchanged");
-        ToolTip.SetTip(_exportPatch, "Save the exact original and new bytes of every change to a patch file; the file is not changed");
-        ToolTip.SetTip(_applyPatch, "Stage a FileCat patch file as unsaved edits, after checking every original byte");
-        ToolTip.SetTip(_undo, "Undo (Ctrl+Z)");
-        ToolTip.SetTip(_redo, "Redo (Ctrl+Y)");
-        ToolTip.SetTip(_replace, "Overwrite bytes at the cursor, or the selected bytes, with hex values (Ctrl+V pastes hex)");
-        ToolTip.SetTip(_goTo, "Go to an offset (Ctrl+G)");
-        ToolTip.SetTip(_stopCopy, "Stop creating the copy; the incomplete file is removed");
-        Avalonia.Automation.AutomationProperties.SetName(_search, "Find in file");
-        Avalonia.Automation.AutomationProperties.SetName(_previousMatch, "Find previous match");
-        Avalonia.Automation.AutomationProperties.SetName(_nextMatch, "Find next match");
-        ToolTip.SetTip(_previousMatch, "Find the nearest earlier match (Shift+F3).");
-        ToolTip.SetTip(_nextMatch, "Find the nearest later match (F3).");
-        ToolTip.SetTip(_matchCount, "Counts distinct matches visited with this query. The whole file is not counted.");
+        ToolTip.SetTip(_replace, HexEditorMsg.ReplaceBytesHelp());
+        ToolTip.SetTip(_goTo, HexEditorMsg.GoToHelp());
+        ToolTip.SetTip(_stopCopy, HexEditorMsg.StopCopyingHelp);
+        Avalonia.Automation.AutomationProperties.SetName(_search, ViewerMsg.FindInFile);
+        Avalonia.Automation.AutomationProperties.SetName(_previousMatch, ViewerMsg.FindPreviousMatch);
+        Avalonia.Automation.AutomationProperties.SetName(_nextMatch, ViewerMsg.FindNextMatch);
+        ToolTip.SetTip(_previousMatch, HexEditorMsg.FindPreviousHelp());
+        ToolTip.SetTip(_nextMatch, HexEditorMsg.FindNextHelp());
+        ToolTip.SetTip(_matchCount, HexEditorMsg.MatchCountHelp);
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_matchCount,
             Avalonia.Automation.AutomationLiveSetting.Polite);
         // This summary changes only when editing eligibility, dirty bytes, or the typing column changes.
@@ -145,26 +144,26 @@ public sealed class HexEditorWindow : Window
         LiveRegions.Watch(_state);
 
         var toolbar = new WrapPanel { Margin = new Thickness(8, 6), ItemSpacing = 6, LineSpacing = 4 };
-        Avalonia.Automation.AutomationProperties.SetName(_smallerText, "Decrease editor content size");
-        Avalonia.Automation.AutomationProperties.SetName(_largerText, "Increase editor content size");
-        Avalonia.Automation.AutomationProperties.SetName(_contentSize, "Editor content size");
-        ToolTip.SetTip(_smallerText, "Decrease hex editor size (Ctrl+minus)");
-        ToolTip.SetTip(_largerText, "Increase hex editor size (Ctrl+plus)");
+        Avalonia.Automation.AutomationProperties.SetName(_smallerText, HexEditorMsg.DecreaseContentSize);
+        Avalonia.Automation.AutomationProperties.SetName(_largerText, HexEditorMsg.IncreaseContentSize);
+        Avalonia.Automation.AutomationProperties.SetName(_contentSize, HexEditorMsg.ContentSizeName);
+        ToolTip.SetTip(_smallerText, HexEditorMsg.DecreaseContentSizeHelp(new KeyChord("Ctrl", KeyMods.None)));
+        ToolTip.SetTip(_largerText, HexEditorMsg.IncreaseContentSizeHelp(new KeyChord("Ctrl", KeyMods.None)));
         _smallerText.Click += (_, _) => SetContentSize(_hex.FontSize - 1);
         _largerText.Click += (_, _) => SetContentSize(_hex.FontSize + 1);
-        ToolTip.SetTip(_save, new RichTip("Save edited bytes", "Ctrl+S", "Writes through the recovery journal."));
-        ToolTip.SetTip(_undo, new RichTip("Undo last edit", "Ctrl+Z"));
-        ToolTip.SetTip(_redo, new RichTip("Redo edit", "Ctrl+Y"));
-        ToolTip.SetTip(_findToggle, new RichTip("Find bytes or text", "Ctrl+F", "The query stays when the Find row is hidden."));
-        Avalonia.Automation.AutomationProperties.SetName(_findToggle, "Show or hide hex editor Find bar");
+        ToolTip.SetTip(_save, new RichTip(HexEditorMsg.SaveTip, KeyNames.Display(new KeyChord("S", KeyMods.Ctrl)), HexEditorMsg.SaveTipHelp));
+        ToolTip.SetTip(_undo, new RichTip(HexEditorMsg.UndoTip, KeyNames.Display(new KeyChord("Z", KeyMods.Ctrl))));
+        ToolTip.SetTip(_redo, new RichTip(HexEditorMsg.RedoTip, KeyNames.Display(new KeyChord("Y", KeyMods.Ctrl))));
+        ToolTip.SetTip(_findToggle, new RichTip(HexEditorMsg.FindTip, KeyNames.Display(new KeyChord("F", KeyMods.Ctrl)), HexEditorMsg.FindTipHelp));
+        Avalonia.Automation.AutomationProperties.SetName(_findToggle, HexEditorMsg.ShowHideFindBar);
         _findToggle.Click += (_, _) => SetFindOpen(!_findOpen, focus: !_findOpen);
-        Avalonia.Automation.AutomationProperties.SetName(_advanced, "More hex editor actions");
-        ToolTip.SetTip(_advanced, new RichTip("More editor actions", null, "Save As and patch actions."));
+        Avalonia.Automation.AutomationProperties.SetName(_advanced, HexEditorMsg.MoreActions);
+        ToolTip.SetTip(_advanced, new RichTip(HexEditorMsg.MoreTip, null, HexEditorMsg.MoreTipHelp));
         var moreMenu = new ContextMenu();
-        var saveAsItem = new MenuItem { Header = "Save As…" };
-        var exportItem = new MenuItem { Header = "Export patch…" };
-        var applyItem = new MenuItem { Header = "Apply patch…" };
-        var stopItem = new MenuItem { Header = "Stop copying" };
+        var saveAsItem = new MenuItem { Header = HexEditorMsg.SaveAsButton };
+        var exportItem = new MenuItem { Header = HexEditorMsg.ExportPatchButton };
+        var applyItem = new MenuItem { Header = HexEditorMsg.ApplyPatchButton };
+        var stopItem = new MenuItem { Header = HexEditorMsg.StopCopyingMenu };
         var stopSeparator = new Separator { IsVisible = false };
         saveAsItem.Click += async (_, _) => await SaveAsAsync();
         exportItem.Click += async (_, _) => await ExportPatchAsync();
@@ -183,16 +182,16 @@ public sealed class HexEditorWindow : Window
         };
         foreach (var c in new Control[] { _save, _stopCopy, _undo, _redo, _replace, _goTo, _smallerText, _contentSize, _largerText, _findToggle, _advanced })
             toolbar.Children.Add(c);
-        Avalonia.Automation.AutomationProperties.SetName(_closeFind, "Close hex editor Find bar");
-        ToolTip.SetTip(_closeFind, "Close Find (Esc); the query stays for next time");
+        Avalonia.Automation.AutomationProperties.SetName(_closeFind, HexEditorMsg.CloseFindBar);
+        ToolTip.SetTip(_closeFind, ViewerMsg.CloseFindHelp());
         _closeFind.Click += (_, _) => { SetFindOpen(false); _hex.Focus(); };
         foreach (var c in new Control[] { _search, _closeFind, _previousMatch, _nextMatch, _matchCount,
                      _hexSearch, _matchCase, _stopSearch }) _findBar.Children.Add(c);
 
-        var finish = new Button { Content = "Finish saving", Classes = { "primary" } };
-        var restore = new Button { Content = "Restore original bytes" };
-        ToolTip.SetTip(finish, "Write the remaining new bytes, then verify them and remove the recovery journal");
-        ToolTip.SetTip(restore, "Write the journaled original bytes back; your edits stay open and unsaved");
+        var finish = new Button { Content = HexMsg.FinishSaving, Classes = { "primary" } };
+        var restore = new Button { Content = HexMsg.RestoreOriginal };
+        ToolTip.SetTip(finish, HexEditorMsg.FinishHelp);
+        ToolTip.SetTip(restore, HexEditorMsg.RestoreHelp);
         finish.Click += async (_, _) => await RecoverInEditorAsync(rollback: false);
         restore.Click += async (_, _) => await RecoverInEditorAsync(rollback: true);
         var recoveryButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(12, 0, 0, 0), Children = { finish, restore } };
@@ -202,8 +201,7 @@ public sealed class HexEditorWindow : Window
         var hint = new TextBlock
         {
             Classes = { "small", "muted" },
-            Text = "Type hex digits to overwrite bytes · Tab switches the hex/text column · F6 reaches toolbar/recovery actions and returns · Ctrl+C copies hex or displayed ASCII · the file length never changes · modified bytes are underlined"
-                + (ProtectedHexFile.ExcludesWriters ? string.Empty : " · other programs can still write this file here, so each save first checks that the bytes it replaces are unchanged"),
+            Text = Fmt.Parts(HexEditorMsg.TypingHelpText(), ProtectedHexFile.ExcludesWriters ? null : HexEditorMsg.EachSaveChecksText),
             Margin = new Thickness(8, 0, 8, 4),
             TextWrapping = TextWrapping.Wrap,
         };
@@ -238,7 +236,7 @@ public sealed class HexEditorWindow : Window
         _exportPatch.Click += async (_, _) => await ExportPatchAsync();
         _applyPatch.Click += async (_, _) => await ApplyPatchAsync();
         _stopCopy.Click += (_, _) => _copyStop?.Cancel();
-        ToolTip.SetTip(_stopSearch, "Stop the current search (Esc).");
+        ToolTip.SetTip(_stopSearch, HexEditorMsg.StopSearchHelp());
         _stopSearch.Click += (_, _) => _searchCts?.Cancel();
         _previousMatch.Click += async (_, _) => await FindAsync(forward: false);
         _nextMatch.Click += async (_, _) => await FindAsync(forward: true);
@@ -300,18 +298,21 @@ public sealed class HexEditorWindow : Window
     /// <summary>Unsaved bytes, a running save, or an interrupted save that still needs a decision.</summary>
     public bool HasUnsavedWork => _overlay.DirtyBytes > 0 || _saving || _interrupted is not null;
 
-    public string UnsavedSummary => _saving ? "saving" : _interrupted is not null ? "interrupted save needs a decision"
-        : Formatters.Plural(_overlay.DirtyBytes, "modified byte", "modified bytes");
+    /// <summary>True while a save writes the file: the window must not be closed then, whatever its state is called.</summary>
+    public bool IsSaving => _saving;
+
+    public LocalizedText UnsavedSummary => _saving ? HexEditorMsg.SavingSummaryText : _interrupted is not null ? HexEditorMsg.InterruptedSummaryText
+        : HexEditorMsg.ModifiedBytesText(_overlay.DirtyBytes);
 
     /// <summary>
     /// Opens (or brings forward) the editor for a local file. Returns an explanation instead of throwing when the file
     /// cannot be edited, including when an interrupted save of it still needs recovery.
     /// </summary>
-    public static string? OpenOrActivate(AppServices services, string path, long offset = 0)
+    public static LocalizedText? OpenOrActivate(AppServices services, string path, long offset = 0)
     {
         string full;
         try { full = Path.GetFullPath(path); }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException) { return ex.Message; }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException) { return ErrorText.ForPeople(ex); }
         var existing = s_open.FirstOrDefault(w => string.Equals(w.DisplayName, full, StringComparison.OrdinalIgnoreCase));
         if (existing is not null)
         {
@@ -323,7 +324,7 @@ public sealed class HexEditorWindow : Window
             try
             {
                 if (string.Equals(Path.GetFullPath(HexSaveJournal.Read(pending).TargetPath), full, StringComparison.OrdinalIgnoreCase))
-                    return "An earlier save of this file was interrupted. Finish or roll it back first: Tools → Recover interrupted hex save.";
+                    return HexEditorMsg.EarlierSaveInterruptedText;
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { }
         }
@@ -336,7 +337,7 @@ public sealed class HexEditorWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.ComponentModel.Win32Exception)
         {
-            return "The hex editor cannot open this file: " + ex.Message;
+            return HexEditorMsg.CannotOpenText(ErrorText.ForPeople(ex));
         }
     }
 
@@ -380,11 +381,15 @@ public sealed class HexEditorWindow : Window
         else Dispatcher.UIThread.Post(Apply);
     }
 
-    private string WindowTitle() => $"{(_overlay.DirtyBytes > 0 ? "● " : "")}{Path.GetFileName(_file.LocalPath)} — FileCat Hex Editor";
+    private LocalizedText WindowTitle()
+    {
+        string name = Path.GetFileName(_file.LocalPath)!;
+        return _overlay.DirtyBytes > 0 ? HexEditorMsg.WindowTitleModifiedText(name) : HexEditorMsg.WindowTitleText(name);
+    }
 
     private bool CanEdit => !_saving && _interrupted is null;
 
-    private void Status(string message)
+    private void Status(LocalizedText message)
     {
         _message = message;
         UpdateStatus();
@@ -395,33 +400,30 @@ public sealed class HexEditorWindow : Window
         if (_closed) return;
         Title = WindowTitle();
         long cursor = _hex.CursorOffset;
-        var sb = new StringBuilder();
-        if (_message is not null) sb.Append(_message).Append("  ·  ");
-        sb.Append(CultureInfo.CurrentCulture, $"Offset 0x{cursor:X} ({cursor:N0}) of {Formatters.ExactSize(_file.Length)}");
+        var parts = new List<LocalizedText?> { _message, HexEditorMsg.OffsetOfText(cursor, cursor, _file.Length) };
         Span<byte> value = stackalloc byte[4];
         if (_reader.TryRead(cursor, value, out int n) && n > 0)
         {
-            sb.Append(CultureInfo.CurrentCulture, $" · byte 0x{value[0]:X2} = {value[0]}");
-            if (value[0] is >= 0x20 and < 0x7F) sb.Append(CultureInfo.InvariantCulture, $" '{(char)value[0]}'");
-            if (n == 4) sb.Append(CultureInfo.CurrentCulture, $" · UInt32 LE {BitConverter.ToUInt32(value)}");
+            string hex = value[0].ToString("X2", CultureInfo.InvariantCulture);
+            parts.Add(value[0] is >= 0x20 and < 0x7F ? HexEditorMsg.ByteValueWithCharacterText(hex, value[0], ((char)value[0]).ToString())
+                : HexEditorMsg.ByteValueText(hex, value[0]));
+            if (n == 4) parts.Add(HexEditorMsg.UInt32ValueText(BitConverter.ToUInt32(value)));
         }
         var sel = _hex.Selection;
-        if (sel.Length > 1) sb.Append(CultureInfo.CurrentCulture, $" · {sel.Length:N0} bytes selected");
-        if (_hex.PendingNibble >= 0) sb.Append(CultureInfo.InvariantCulture, $" · type the second digit of {_hex.PendingNibble:X}_");
-        sb.Append(_hex.TextColumnActive ? " · typing: text (ASCII)" : " · typing: hex");
-        _status.Text = sb.ToString();
+        if (sel.Length > 1) parts.Add(HexEditorMsg.BytesSelectedText(sel.Length));
+        if (_hex.PendingNibble >= 0) parts.Add(HexEditorMsg.TypeSecondDigitText(string.Create(CultureInfo.InvariantCulture, $"{_hex.PendingNibble:X}_")));
+        parts.Add(_hex.TextColumnActive ? HexEditorMsg.TypingTextInStatusText : HexEditorMsg.TypingHexInStatusText);
+        _status.Text = Fmt.Parts([.. parts]);
 
         int dirty = _overlay.DirtyBytes;
-        string protection = ProtectedHexFile.ExcludesWriters ? "other programs cannot write this file while it is open"
-            : "advisory lock; other programs may still write this file";
-        _state.Text = (_hex.TextColumnActive ? "Typing: text (ASCII) · " : "Typing: hex · ") + (_saving ? "Saving…"
-            : _interrupted is not null ? "Interrupted save: choose Finish or Restore above"
-            : dirty > 0 ? $"{Formatters.Plural(dirty, "byte", "bytes")} modified (unsaved) · {protection}"
-            : $"No unsaved changes · {protection}");
-        if (_overlay.TouchedBytes > HexPatchOverlay.MaxTouchedBytes / 2)
-            _state.Text += $" · edit budget {100.0 * _overlay.TouchedBytes / HexPatchOverlay.MaxTouchedBytes:0}% used";
         bool idle = CanEdit;
-        _hex.SetEditingState(idle, dirty, _saving ? "A save is running" : _interrupted is not null ? "An interrupted save must be finished or restored" : null);
+        _state.Text = Fmt.Parts(_hex.TextColumnActive ? HexEditorMsg.TypingTextText : HexEditorMsg.TypingHexText,
+            _saving ? HexEditorMsg.SavingText : _interrupted is not null ? HexEditorMsg.InterruptedChooseAboveText
+                : dirty > 0 ? HexEditorMsg.BytesModifiedText(dirty) : HexEditorMsg.NoUnsavedChangesStateText,
+            !idle ? null : ProtectedHexFile.ExcludesWriters ? HexEditorMsg.WritersExcludedText : HexEditorMsg.AdvisoryLockText,
+            _overlay.TouchedBytes > HexPatchOverlay.MaxTouchedBytes / 2
+                ? HexEditorMsg.EditBudgetText((double)_overlay.TouchedBytes / HexPatchOverlay.MaxTouchedBytes) : null);
+        _hex.SetEditingState(idle, dirty, _saving ? HexEditorMsg.SaveIsRunningText : _interrupted is not null ? HexEditorMsg.InterruptedMustBeDecidedText : null);
         _save.IsEnabled = idle && dirty > 0;
         _saveAs.IsEnabled = idle;
         _exportPatch.IsEnabled = idle && dirty > 0;
@@ -437,7 +439,7 @@ public sealed class HexEditorWindow : Window
     {
         _findOpen = open;
         _findBar.IsVisible = open;
-        _findToggle.Content = open ? "Hide Find" : "Find…";
+        _findToggle.Content = open ? ViewerMsg.HideFind : ViewerMsg.FindButton;
         if (focus)
         {
             _search.Focus();
@@ -449,7 +451,7 @@ public sealed class HexEditorWindow : Window
     {
         double size = ReadabilityPolicy.ContentSize(requested);
         _hex.FontSize = size;
-        _contentSize.Text = $"{size:0} size";
+        _contentSize.Text = ViewerMsg.ContentSize((long)Math.Round(size, MidpointRounding.AwayFromZero));
         _smallerText.IsEnabled = size > ReadabilityPolicy.MinimumContentSize;
         _largerText.IsEnabled = size < ReadabilityPolicy.MaximumContentSize;
     }
@@ -533,7 +535,7 @@ public sealed class HexEditorWindow : Window
             case Key.Delete:
             case Key.Insert:
                 e.Handled = true;
-                Status("Bytes cannot be inserted or deleted: this editor keeps the file length fixed. Type over bytes instead.");
+                Status(HexEditorMsg.LengthIsFixedText);
                 break;
         }
     }
@@ -544,7 +546,7 @@ public sealed class HexEditorWindow : Window
         e.Handled = true;
         if (!CanEdit)
         {
-            Status(_saving ? "Wait for the save to finish." : "Finish or roll back the interrupted save first (see above).");
+            Status(_saving ? HexEditorMsg.WaitForSaveText : HexEditorMsg.DecideInterruptedSaveFirstText);
             return;
         }
         foreach (char c in e.Text)
@@ -561,7 +563,7 @@ public sealed class HexEditorWindow : Window
         {
             if (c is < ' ' or > '~')
             {
-                Status("The text column accepts printable ASCII characters; type other byte values in the hex column (Tab).");
+                Status(HexEditorMsg.TextColumnTakesAsciiText());
                 return false;
             }
             return WriteAndAdvance(at, [(byte)c]);
@@ -569,7 +571,7 @@ public sealed class HexEditorWindow : Window
         int digit = HexDigit(c);
         if (digit < 0)
         {
-            Status("Type hexadecimal digits 0–9 and A–F, or press Tab to type text.");
+            Status(HexEditorMsg.TypeHexDigitsText());
             return false;
         }
         if (_hex.PendingNibble < 0)
@@ -607,7 +609,7 @@ public sealed class HexEditorWindow : Window
         }
         catch (Exception ex) when (ex is IOException or ArgumentOutOfRangeException or InvalidOperationException)
         {
-            Status(ex.Message);
+            Status(ErrorText.ForPeople(ex));
             return false;
         }
     }
@@ -620,11 +622,12 @@ public sealed class HexEditorWindow : Window
         bool done = redo ? _overlay.Redo(out change) : _overlay.Undo(out change);
         if (!done)
         {
-            Status(redo ? "Nothing to redo." : "Nothing to undo.");
+            Status(redo ? HexEditorMsg.NothingToRedoText : HexEditorMsg.NothingToUndoText);
             return;
         }
         _hex.GoTo(change.Offset);
-        Status((redo ? "Redid" : "Undid") + $" a change of {Formatters.Plural(change.Bytes?.Length ?? 0, "byte", "bytes")} at 0x{change.Offset:X}.");
+        int length = change.Bytes?.Length ?? 0;
+        Status(redo ? HexEditorMsg.RedidChangeText(length, change.Offset) : HexEditorMsg.UndidChangeText(length, change.Offset));
     }
 
     // ---- Clipboard, replace, go to, find --------------------------------------------------------------------------
@@ -643,7 +646,7 @@ public sealed class HexEditorWindow : Window
         bool Current() => !_closed && !ct.IsCancellationRequested && ReferenceEquals(_clipboardCts, cts) && ReferenceEquals(_reader, reader);
         try
         {
-            _clipboardNotice.Show($"Reading the captured range: {length:N0} bytes from offset {start:N0}…", running: true);
+            _clipboardNotice.Show(HexEditorMsg.ReadingRange(length, start), running: true);
             // Keyboard edits update cached bytes in place, while PagedReader's metadata revision can
             // still describe the older overlay. Freeze the actual in-memory edit model, then reconcile
             // its cache on the worker before reading; a later overlay revision must still fail Copy.
@@ -666,12 +669,12 @@ public sealed class HexEditorWindow : Window
                     }
                 });
                 await _clipboardWrites.WaitAsync(ct);
-                try { if (!Current()) return; publicationStarted = true; await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, value); }
+                try { if (!Current()) return; publicationStarted = true; await TextClipboard.SetExactAsync(clipboard, value); }
                 finally { _clipboardWrites.Release(); }
             }
             if (Current())
             {
-                string message = result.Describe();
+                LocalizedText message = result.Describe();
                 _clipboardNotice.Show(message); Status(message);
             }
         }
@@ -681,7 +684,7 @@ public sealed class HexEditorWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.ExternalException)
         {
-            if (Current()) _clipboardNotice.Show("Copy could not finish: " + ex.Message);
+            if (Current()) _clipboardNotice.Show(ViewerMsg.CopyNotFinished(ErrorText.ForPeople(ex)));
         }
         finally
         {
@@ -697,67 +700,69 @@ public sealed class HexEditorWindow : Window
     {
         if (Clipboard is null || !CanEdit) return;
         var text = await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(Clipboard);
-        if (string.IsNullOrEmpty(text)) { Status("The clipboard has no text to paste."); return; }
+        if (string.IsNullOrEmpty(text)) { Status(HexEditorMsg.ClipboardHasNoTextText); return; }
         byte[]? bytes;
         if (_hex.TextColumnActive)
         {
-            if (text.Any(c => c is < ' ' or > '~')) { Status("The text column pastes printable ASCII only; paste other values as hex in the hex column."); return; }
+            if (text.Any(c => c is < ' ' or > '~')) { Status(HexEditorMsg.TextColumnPastesAsciiText); return; }
             bytes = s_latin1.GetBytes(text);
         }
         else
         {
             bytes = ContentSearch.ParseHex(text);
-            if (bytes is null) { Status("The clipboard does not contain hex bytes such as \"4D 5A 90\"."); return; }
+            if (bytes is null) { Status(HexEditorMsg.ClipboardHasNoHexText); return; }
         }
-        OverwriteAtCursorOrSelection(bytes, "Pasted");
+        OverwriteAtCursorOrSelection(bytes, HexEditorMsg.PastedBytesText);
     }
 
     /// <summary>Overwrites at the selection (which must have exactly as many bytes) or at the cursor.</summary>
-    private void OverwriteAtCursorOrSelection(byte[] bytes, string verb)
+    private void OverwriteAtCursorOrSelection(byte[] bytes, Func<long, long, LocalizedText> done)
     {
         var sel = _hex.Selection;
         long offset = sel.Length > 1 ? sel.Start : _hex.CursorOffset;
         if (sel.Length > 1 && bytes.Length != sel.Length)
         {
-            Status($"The selection has {Formatters.Plural((int)Math.Min(sel.Length, int.MaxValue), "byte", "bytes")}; " +
-                   $"{Formatters.Plural(bytes.Length, "byte was", "bytes were")} given. Select exactly as many bytes, or clear the selection (Esc).");
+            Status(Fmt.Sentences(Fmt.Clauses(HexEditorMsg.SelectionHasText(sel.Length), HexEditorMsg.BytesWereGivenText(bytes.Length)),
+                HexEditorMsg.SelectExactlyAsManyText()));
             return;
         }
         if (bytes.Length > _file.Length - offset)
         {
-            Status($"{Formatters.Plural(bytes.Length, "byte", "bytes")} would run past the end of the file; the length cannot grow.");
+            Status(HexEditorMsg.WouldRunPastEndText(bytes.Length));
             return;
         }
         const int MaxAction = 1024 * 1024;
-        if (bytes.Length > MaxAction) { Status("One edit can change at most 1 MiB."); return; }
+        if (bytes.Length > MaxAction) { Status(HexEditorMsg.EditTooLargeText(MaxAction)); return; }
         _hex.PendingNibble = -1;
-        if (WriteAndAdvance(offset, bytes)) Status($"{verb} {Formatters.Plural(bytes.Length, "byte", "bytes")} at 0x{offset:X}.");
+        if (WriteAndAdvance(offset, bytes)) Status(done(bytes.Length, offset));
     }
 
     private async Task ReplaceBytesAsync()
     {
         if (!CanEdit) return;
         var sel = _hex.Selection;
-        string where = sel.Length > 1 ? $"the {sel.Length:N0} selected bytes" : $"offset 0x{_hex.CursorOffset:X}";
-        var result = await _dialogs.PromptAsync(new PromptOptions("Replace bytes", $"Hex bytes to write at {where}. Spaces are allowed; the file length never changes.")
+        var result = await _dialogs.PromptAsync(new PromptOptions(HexEditorMsg.ReplaceBytesTitle,
+            sel.Length > 1 ? HexEditorMsg.BytesToWriteOverSelection(sel.Length) : HexEditorMsg.BytesToWriteAt(_hex.CursorOffset))
         {
-            ConfirmText = "Replace",
+            ConfirmText = HexEditorMsg.Replace,
             Validate = t => ContentSearch.ParseHex(t) is { } b
-                ? sel.Length > 1 && b.Length != sel.Length ? $"Enter exactly {sel.Length:N0} bytes for the selection." : null
-                : "Enter hex bytes such as \"4D 5A 90\".",
+                ? sel.Length > 1 && b.Length != sel.Length ? HexEditorMsg.EnterExactly(sel.Length) : null
+                : HexEditorMsg.EnterHexBytes,
         });
         if (result is null || ContentSearch.ParseHex(result.Text) is not { } bytes) return;
-        OverwriteAtCursorOrSelection(bytes, "Replaced");
+        OverwriteAtCursorOrSelection(bytes, HexEditorMsg.ReplacedBytesText);
     }
 
     private async Task GoToAsync()
     {
         long max = _file.Length - 1;
-        var result = await _dialogs.PromptAsync(new PromptOptions("Go to offset", "Offset: hexadecimal with 0x (0x1F00), decimal (7936), or a percentage (50%).")
+        // l10n: technical (an offset as the person can type it)
+        string current = "0x" + _hex.CursorOffset.ToString("X", CultureInfo.InvariantCulture);
+        var result = await _dialogs.PromptAsync(new PromptOptions(HexEditorMsg.GoToTitle, HexEditorMsg.GoToQuestion)
         {
-            Text = "0x" + _hex.CursorOffset.ToString("X", CultureInfo.InvariantCulture),
-            ConfirmText = "Go",
-            Validate = t => TryParseOffset(t, out long o) && o >= 0 && o <= max ? null : $"Enter an offset from 0 to {max:N0} (0x{max:X}).",
+            Text = current,
+            ConfirmText = ViewerMsg.Go,
+            Validate = t => TryParseOffset(t, out long o) && o >= 0 && o <= max ? null : ViewerMsg.EnterOffsetInRange(max, max),
         });
         if (result is null || !TryParseOffset(result.Text, out long offset)) return;
         _hex.GoTo(offset);
@@ -795,7 +800,7 @@ public sealed class HexEditorWindow : Window
         byte[]? bytes = _hexSearch.IsChecked == true ? ContentSearch.ParseHex(pattern) : null;
         if (_hexSearch.IsChecked == true && bytes is null)
         {
-            Status("Hex search expects bytes such as \"4D 5A 90\".");
+            Status(ViewerMsg.HexSearchExpectsBytesText);
             ViewerSearchFeedback.Set(_search, null);
             return;
         }
@@ -810,7 +815,7 @@ public sealed class HexEditorWindow : Window
         bool matchCase = _matchCase.IsChecked == true;
         var reader = _reader;
         _stopSearch.IsVisible = true;
-        Status($"Searching {(forward ? "forward" : "backward")} from 0x{from:X}… (Esc stops)");
+        Status(ViewerMsg.SearchingText(ViewerWindow.Way(forward), from));
         try
         {
             (long found, bool wrapped, bool searchedWhole) = await Task.Run(() =>
@@ -834,9 +839,8 @@ public sealed class HexEditorWindow : Window
                 if (searchedWhole) _searchedWholeFileWithoutMatch = true;
                 ViewerSearchFeedback.Set(_search, _knownMatch ? true :
                     _searchedWholeFileWithoutMatch ? false : null);
-                Status(searchedWhole ? $"\"{pattern}\" was not found in this file."
-                    : $"\"{pattern}\" was not found {(forward ? "after" : "before")} the cursor.");
-                _hex.SetSearchFeedback($"No match in this file. {_matchCount.Text}");
+                Status(searchedWhole ? ViewerMsg.NotFoundInFileText(pattern) : HexEditorMsg.NotFoundFromCursorText(ViewerWindow.Way(forward), pattern));
+                _hex.SetSearchFeedback(Fmt.Sentences(HexEditorMsg.NoMatchInFileText, _matches));
                 return;
             }
             _lastHit = found;
@@ -847,29 +851,27 @@ public sealed class HexEditorWindow : Window
             _knownMatch = true;
             ViewerSearchFeedback.Set(_search, true);
             UpdateMatchCount();
-            _hex.SetSearchFeedback(_matchCount.Text, announce: false);
+            _hex.SetSearchFeedback(_matches, announce: false);
             _revealingSearch = true;
             try { _hex.GoTo(found, select: true, _lastHitLength); }
             finally { _revealingSearch = false; }
             _hex.Focus();
-            Status(wrapped
-                ? $"Wrapped to {(forward ? "the beginning" : "the end")}. Found at 0x{found:X}."
-                : $"Found at 0x{found:X}. F3 finds the next match, Shift+F3 the previous one.");
+            Status(wrapped ? HexEditorMsg.WrappedAndFoundText(ViewerWindow.Way(forward), found) : HexEditorMsg.FoundAtText(found));
         }
         catch (OperationCanceledException)
         {
             if (!_closed && ReferenceEquals(_searchCts, cts) && ReferenceEquals(reader, _reader))
             {
-                Status("Search stopped.");
-                _hex.SetSearchFeedback($"Search stopped. {_matchCount.Text}");
+                Status(HexEditorMsg.SearchStoppedText);
+                _hex.SetSearchFeedback(Fmt.Sentences(HexEditorMsg.SearchStoppedText, _matches));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DecoderFallbackException)
         {
             if (!_closed && ReferenceEquals(_searchCts, cts) && ReferenceEquals(reader, _reader))
             {
-                Status("Search could not finish: " + ex.Message);
-                _hex.SetSearchFeedback($"Search could not finish. {_matchCount.Text}");
+                Status(ViewerMsg.SearchNotFinishedText(ErrorText.ForPeople(ex)));
+                _hex.SetSearchFeedback(Fmt.Sentences(HexEditorMsg.SearchNotFinishedText, _matches));
             }
         }
         finally
@@ -901,10 +903,11 @@ public sealed class HexEditorWindow : Window
     private void UpdateMatchCount()
     {
         int count = _observedMatches.Count;
-        _matchCount.Text = string.IsNullOrEmpty(_search.Text) ? "Enter text to find matches"
-            : count == 0 ? "0 matches visited · total not counted"
-            : count == MaxObservedMatches ? $"At least {count:N0} distinct matches visited · total not counted"
-            : $"{count:N0} distinct {(count == 1 ? "match" : "matches")} visited · total not counted";
+        _matches = string.IsNullOrEmpty(_search.Text) ? HexEditorMsg.EnterTextToFindMatchesText
+            : count == 0 ? HexEditorMsg.MatchesVisitedNoneText
+            : count == MaxObservedMatches ? HexEditorMsg.MatchesVisitedAtLeastText(count)
+            : HexEditorMsg.MatchesVisitedText(count);
+        _matchCount.Text = _matches;
     }
 
     // ---- Saving ----------------------------------------------------------------------------------------------------
@@ -913,21 +916,19 @@ public sealed class HexEditorWindow : Window
     {
         if (!CanEdit) return;
         int dirty = _overlay.DirtyBytes;
-        if (dirty == 0) { Status("No unsaved changes."); return; }
+        if (dirty == 0) { Status(HexEditorMsg.NoUnsavedChangesText); return; }
         if (!_saveConfirmed)
         {
-            var dontAsk = new CheckBox { Content = "Don't ask again while this editor is open" };
+            var dontAsk = new CheckBox { Content = HexEditorMsg.DontAskAgain };
             var body = new StackPanel
             {
                 Spacing = 10,
                 Children =
                 {
                     new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 620,
-                        Text = $"Write {Formatters.Plural(dirty, "modified byte", "modified bytes")} into {_file.LocalPath}?" },
+                        Text = HexEditorMsg.WriteModifiedBytes(dirty, PathValue.Local(_file.LocalPath)) },
                     new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 620,
-                        Text = "The file keeps its length, identity, permissions, and links; only the modified bytes are written. " +
-                               "Several ranges cannot be written atomically, so a recovery journal first records the original and new bytes: " +
-                               "a save stopped by a crash or power loss can be finished or rolled back afterwards." },
+                                Text = HexEditorMsg.SaveMeans },
                     dontAsk,
                 },
             };
@@ -940,13 +941,11 @@ public sealed class HexEditorWindow : Window
                     TextWrapping = TextWrapping.Wrap,
                     MaxWidth = 620,
                     Classes = { "warning" },
-                    Text = "Other programs can write this file while it is open here. FileCat first checks that this is still the same file " +
-                           "and that every byte it replaces still holds the value you saw, and saves nothing otherwise; a program writing " +
-                           "the same bytes during the save itself could still be overwritten. Save As writes a new file instead.",
+                    Text = HexEditorMsg.OthersMayWrite,
                 });
             }
-            var answer = await _dialogs.ShowCustomAsync("Save in place?", body,
-                [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Save in place", "save", IsDefault: true)]);
+            var answer = await _dialogs.ShowCustomAsync(HexEditorMsg.SaveInPlaceTitle, body,
+                [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(HexEditorMsg.SaveInPlace, "save", IsDefault: true)]);
             if (answer as string != "save") return;
             _saveConfirmed = dontAsk.IsChecked == true;
         }
@@ -956,21 +955,21 @@ public sealed class HexEditorWindow : Window
         {
             var file = _file;
             var overlay = _overlay;
-            await Task.Run(() => HexSaveJournal.Save(file, overlay, journals));
-            Status($"Saved: {Formatters.Plural(dirty, "byte was", "bytes were")} written in place, flushed, and read back.");
+            await Task.Run(() => { using var owner = _services.Jobs.BeginDirectMutation(); HexSaveJournal.Save(file, overlay, journals); });
+            Status(HexEditorMsg.SavedText(dirty));
         }
         catch (HexSaveInterruptedException ex)
         {
-            ShowInterrupted(ex.JournalPath, ex.Message);
+            ShowInterrupted(ex.JournalPath, ErrorText.ForPeople(ex));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.ComponentModel.Win32Exception)
         {
-            await _dialogs.AlertAsync("Not saved", ex.Message + "\n\nThe file was not changed. Your edits are still open.");
+            await _dialogs.AlertAsync(HexEditorMsg.NotSavedTitle, DialogText.Paragraphs(ErrorText.ForPeople(ex), HexEditorMsg.NothingChangedEditsOpenText));
         }
         finally { SetSaving(false); }
     }
 
-    private void SetSaving(bool saving)
+    internal void SetSaving(bool saving)
     {
         _saving = saving;
         UpdateStatus();
@@ -978,25 +977,27 @@ public sealed class HexEditorWindow : Window
     }
 
     /// <summary>A save stopped after its journal became durable: the file may hold a mix of old and new ranges.</summary>
-    private void ShowInterrupted(string journalPath, string reason)
+    private void ShowInterrupted(string journalPath, LocalizedText reason)
     {
         try { _interrupted = HexSaveJournal.Read(journalPath); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             // One paragraph: line breaks inside one wrapped text spin Avalonia's headless layout.
-            _ = _dialogs.AlertAsync("Save stopped", reason + " Its recovery journal could not be read back: " + ex.Message +
-                " Close this editor and use Tools → Recover interrupted hex save.");
+            _ = _dialogs.AlertAsync(HexEditorMsg.SaveStoppedTitle, Fmt.Sentences(reason, HexEditorMsg.JournalNotReadBackText(ErrorText.ForPeople(ex)),
+                HexEditorMsg.CloseAndRecoverText));
             return;
         }
-        string state;
+        LocalizedText state;
         try
         {
             var inspection = HexSaveJournal.Inspect(_interrupted, _file);
-            state = inspection.Blocker ?? $"{inspection.ReplacedRanges} of {_interrupted.Ranges.Count} changed ranges have the new bytes" +
-                (inspection.MixedRanges > 0 ? $", {inspection.MixedRanges} partly" : "") + ".";
+            int total = _interrupted.Ranges.Count;
+            state = inspection.Blocker ?? (inspection.MixedRanges > 0
+                ? HexEditorMsg.RangesHaveNewBytesSomePartlyText(inspection.ReplacedRanges, total, inspection.MixedRanges)
+                : HexEditorMsg.RangesHaveNewBytesText(inspection.ReplacedRanges, total));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { state = "The file could not be checked: " + ex.Message; }
-        _recoveryText.Text = $"The save stopped: {reason} {state} Choose Finish saving or Restore original bytes; until then, editing is paused.";
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { state = HexEditorMsg.FileNotCheckedText(ErrorText.ForPeople(ex)); }
+        _recoveryText.Text = Fmt.Sentences(HexEditorMsg.SaveStoppedBecauseText(reason), state, HexEditorMsg.ChooseFinishOrRestoreText);
         _recoveryBar.IsVisible = true;
         UpdateStatus();
         UnsavedStateChanged?.Invoke();
@@ -1009,30 +1010,38 @@ public sealed class HexEditorWindow : Window
         try
         {
             var file = _file;
-            await Task.Run(() => HexSaveJournal.Recover(record, rollback, file));
+            await Task.Run(() => { using var owner = _services.Jobs.BeginDirectMutation(); HexSaveJournal.Recover(record, rollback, file); });
             _interrupted = null;
             _recoveryBar.IsVisible = false;
             if (!rollback) _overlay.AcceptSave();
-            Status(rollback ? "Original bytes restored and verified. Your edits are still open and unsaved."
-                : "Save finished: every modified byte is written, flushed, and read back.");
+            else
+            {
+                // The baseline changed but the staged overlay's revision did not.
+                _reader.Invalidate();
+                InvalidateSearch();
+                _hex.ContentChanged();
+            }
+            Status(rollback ? HexEditorMsg.OriginalRestoredText : HexEditorMsg.SaveFinishedText);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.ComponentModel.Win32Exception)
         {
-            await _dialogs.AlertAsync("Recovery stopped safely", ex.Message + "\n\nThe recovery journal is kept, so you can try again or decide later from Tools → Recover interrupted hex save.");
+            await _dialogs.AlertAsync(HexMsg.RecoveryStoppedTitle, DialogText.Paragraphs(ErrorText.ForPeople(ex), HexEditorMsg.RecoveryJournalKeptText));
         }
         finally { SetSaving(false); }
     }
+
+    /// <summary>The name that Save As proposes: the file's own with a mark before its extension.</summary>
+    internal static string EditedName(string path) => $"{Path.GetFileNameWithoutExtension(path)} {HexEditorMsg.EditedMark}{Path.GetExtension(path)}";
 
     private async Task SaveAsAsync()
     {
         if (!CanEdit) return;
         string source = _file.LocalPath!;
-        string stem = Path.GetFileNameWithoutExtension(source), ext = Path.GetExtension(source);
         var folder = await StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(source)!);
         var picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Save edited content as a new file",
-            SuggestedFileName = $"{stem} (edited){ext}",
+            Title = HexEditorMsg.SaveAsPickerTitle,
+            SuggestedFileName = EditedName(source),
             SuggestedStartLocation = folder,
             ShowOverwritePrompt = false,
         });
@@ -1045,7 +1054,7 @@ public sealed class HexEditorWindow : Window
         if (_closed || !CanEdit) return;
         if (File.Exists(target) || Directory.Exists(target))
         {
-            await _dialogs.AlertAsync("Choose a new name", "Save As creates a new file and never replaces an existing one. Choose a name that does not exist yet.");
+            await _dialogs.AlertAsync(HexEditorMsg.ChooseNewNameTitle, HexEditorMsg.SaveAsNeverReplaces);
             return;
         }
         SetSaving(true);
@@ -1054,8 +1063,7 @@ public sealed class HexEditorWindow : Window
         var progress = new Progress<(long Done, long Total)>(p =>
         {
             if (_closed) return;
-            double pct = p.Total > 0 ? 100.0 * p.Done / p.Total : 100;
-            Status($"Creating the new file… {pct:0}% ({Formatters.SizeWithUnit(p.Done)} of {Formatters.SizeWithUnit(p.Total)})");
+            Status(HexEditorMsg.CreatingNewFileText(p.Total > 0 ? (double)p.Done / p.Total : 1, p.Done, p.Total));
         });
         try
         {
@@ -1065,25 +1073,25 @@ public sealed class HexEditorWindow : Window
             HexSaveAsResult result;
             using (var review = await Task.Run(() => HexSaveAs.Prepare(file, overlay, target), token))
             {
-                const string efsContents = "The edited copy contains file bytes from EFS-protected inputs.";
-                string disclosure = file.IsSparse ? efsContents +
-                    " A destination without sparse-file support may allocate space for the entire file, including its holes." : efsContents;
-                if (!await ApproveHexOutputAsync(review, "Save an edited copy without EFS protection?",
-                    disclosure, "Save copy", token)) return;
-                result = await Task.Run(() => HexSaveAs.CreateNew(review, token, progress), token);
+                if (!await ApproveHexOutputAsync(review, HexEditorMsg.SaveWithoutEfsTitle,
+                    Fmt.Sentences(HexEditorMsg.CopyHoldsEfsBytesText, file.IsSparse ? HexEditorMsg.SparseMayGrowText : null), HexEditorMsg.SaveCopy, token)) return;
+                result = await Task.Run(() =>
+                {
+                    using var owner = _services.Jobs.BeginDirectMutation();
+                    return HexSaveAs.CreateNew(review, token, progress);
+                }, token);
             }
-            string notes = result.ExpandedSparseHoles ? " This destination required writing the source's holes and may use more disk space."
-                : result.Sparse && result.BytesWritten < file.Length ? " Unallocated ranges stayed sparse." : "";
-            notes += " The new file has the default permissions of its folder. Alternate data streams other than the download mark were skipped.";
+            var notes = Fmt.Sentences(result.ExpandedSparseHoles ? HexEditorMsg.HolesWrittenText
+                    : result.Sparse && result.BytesWritten < file.Length ? HexEditorMsg.RangesStayedSparseText : null,
+                HexEditorMsg.NewFileHasDefaultsText);
             if (result.OriginMark == HexOriginMark.Lost)
-                await _dialogs.AlertAsync("Download mark lost",
-                    "The original file is marked as downloaded from the internet, but the new location cannot store that mark (Mark-of-the-Web). Windows will not warn when the new file is opened.");
+                await _dialogs.AlertAsync(HexEditorMsg.DownloadMarkLostTitle, HexEditorMsg.DownloadMarkLost);
             SwitchTo(target, notes);
         }
-        catch (OperationCanceledException) { Status("Save As stopped; the incomplete new file was removed. Your edits are still open."); }
+        catch (OperationCanceledException) { Status(HexEditorMsg.SaveAsStoppedText); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            if (!_closed) await _dialogs.AlertAsync("Save As failed", ex.Message + "\n\nYour edits are still open.");
+            if (!_closed) await _dialogs.AlertAsync(HexEditorMsg.SaveAsFailedTitle, DialogText.Paragraphs(ErrorText.ForPeople(ex), HexEditorMsg.EditsStillOpenText));
         }
         finally
         {
@@ -1095,13 +1103,13 @@ public sealed class HexEditorWindow : Window
     }
 
     /// <summary>After Save As, edit the new file (like any editor); the original is released unchanged.</summary>
-    private void SwitchTo(string path, string notes)
+    private void SwitchTo(string path, LocalizedText notes)
     {
         ProtectedHexFile next;
         try { next = new ProtectedHexFile(path); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.ComponentModel.Win32Exception)
         {
-            Status($"Saved as {path}.{notes} It cannot be edited here ({ex.Message}), so the original stays open with its unsaved edits.");
+            Status(Fmt.Sentences(HexEditorMsg.SavedAsText(PathValue.Local(path)), notes, HexEditorMsg.CannotEditHereText(ErrorText.ForPeople(ex))));
             return;
         }
         long cursor = _hex.CursorOffset;
@@ -1114,22 +1122,24 @@ public sealed class HexEditorWindow : Window
         Attach();
         old.Dispose();
         _hex.GoTo(Math.Min(cursor, next.Length - 1));
-        Status($"Saved as {Path.GetFileName(path)}; you are now editing the new file. The original was not changed.{notes}");
+        Status(Fmt.Sentences(HexEditorMsg.SavedAsNowEditingText(Path.GetFileName(path)), notes));
         UnsavedStateChanged?.Invoke();
     }
 
     private async Task ExportPatchAsync()
     {
         if (!CanEdit || _overlay.DirtyBytes == 0) return;
+        // l10n: technical (the ending of a patch file's name says what the file is)
+        string proposed = Path.GetFileName(_file.LocalPath) + ".filecat-patch.json";
         var folder = await StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(_file.LocalPath!)!);
         var picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export the changes as a patch",
-            SuggestedFileName = Path.GetFileName(_file.LocalPath) + ".filecat-patch.json",
+            Title = HexEditorMsg.ExportPatchTitle,
+            SuggestedFileName = proposed,
             SuggestedStartLocation = folder,
             DefaultExtension = "json",
             ShowOverwritePrompt = false,
-            FileTypeChoices = [new FilePickerFileType("FileCat hex patch") { Patterns = ["*.json"] }],
+            FileTypeChoices = [new FilePickerFileType(HexEditorMsg.PatchFileType) { Patterns = ["*.json"] }],
         });
         string? target = picked?.TryGetLocalPath();
         if (target is not null) await ExportPatchToAsync(target);
@@ -1146,16 +1156,15 @@ public sealed class HexEditorWindow : Window
             var overlay = _overlay;
             var token = _copyStop.Token;
             using var review = await Task.Run(() => HexPatchExport.Prepare(file, overlay, target), token);
-            if (!await ApproveHexOutputAsync(review, "Export patch without EFS protection?",
-                "This patch contains original and replacement file bytes from an edit that used EFS-protected inputs. Anyone who can read the patch can decode those bytes.",
-                "Export patch", token)) return;
+            if (!await ApproveHexOutputAsync(review, HexEditorMsg.ExportWithoutEfsTitle,
+                    HexEditorMsg.PatchHoldsEfsBytesText, HexEditorMsg.ExportPatch, token)) return;
             int ranges = await Task.Run(() => HexPatchExport.Export(review, token), token);
-            Status($"Exported {Formatters.Plural(ranges, "changed range", "changed ranges")} to {Path.GetFileName(target)}. The file itself was not changed; the edits are still unsaved.");
+            Status(HexEditorMsg.ExportedText(ranges, Path.GetFileName(target)));
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            if (!_closed) await _dialogs.AlertAsync("Patch export failed", ex.Message);
+            if (!_closed) await _dialogs.AlertAsync(HexEditorMsg.ExportFailedTitle, ErrorText.ForPeople(ex));
         }
         finally
         {
@@ -1165,11 +1174,14 @@ public sealed class HexEditorWindow : Window
         }
     }
 
-    private async Task<bool> ApproveHexOutputAsync(HexOutputReview review, string title, string contents, string action, CancellationToken ct)
+    private async Task<bool> ApproveHexOutputAsync(HexOutputReview review, string title, LocalizedText contents, string action, CancellationToken ct)
     {
         if (!review.NeedsEfsConsent) return true;
         bool approved = await _dialogs.ConfirmWithCancellationAsync(title,
-            $"{contents} The destination and its temporary sibling may both store those bytes without EFS protection.\n\nDestination\n{review.Destination}\n\nTemporary file\n{review.Temporary}\n\nIf FileCat is interrupted, the temporary file may remain in this folder.",
+                DialogText.Paragraphs(Fmt.Sentences(contents, HexEditorMsg.DestinationMayStoreBytesText),
+                    Fmt.Lines(HexEditorMsg.DestinationText, DialogText.WholePath(review.Destination)),
+                    Fmt.Lines(HexEditorMsg.TemporaryFileText, DialogText.WholePath(review.Temporary)),
+                    HexEditorMsg.TemporaryMayRemainText),
             action, danger: true, cancellationToken: ct);
         if (approved) review.ApproveEfsExport();
         return approved;
@@ -1180,9 +1192,9 @@ public sealed class HexEditorWindow : Window
         if (!CanEdit) return;
         var picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Apply a FileCat hex patch",
+            Title = HexEditorMsg.ApplyPatchPickerTitle,
             AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("FileCat hex patch") { Patterns = ["*.json"] }],
+            FileTypeFilter = [new FilePickerFileType(HexEditorMsg.PatchFileType) { Patterns = ["*.json"] }],
         });
         string? path = picked.Count > 0 ? picked[0].TryGetLocalPath() : null;
         if (path is null) return;
@@ -1190,30 +1202,29 @@ public sealed class HexEditorWindow : Window
         try { patch = await Task.Run(() => HexPatchExport.Read(path)); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or FormatException or InvalidOperationException or KeyNotFoundException)
         {
-            await _dialogs.AlertAsync("Cannot read the patch", ex.Message);
+            await _dialogs.AlertAsync(HexEditorMsg.CannotReadPatchTitle, ErrorText.ForPeople(ex));
             return;
         }
         long bytes = patch.Ranges.Sum(r => (long)r.Replacement.Length);
         bool sameFile = patch.SourceIdentity == _file.FileIdentity.ToString();
-        if (!await _dialogs.ConfirmAsync("Apply patch?",
-                $"Apply {Formatters.Plural(patch.Ranges.Count, "range", "ranges")} ({Formatters.Plural((int)Math.Min(bytes, int.MaxValue), "byte", "bytes")}) from {Path.GetFileName(path)}?\n\n" +
-                (sameFile ? "The patch was made from this file." : $"The patch was made from {patch.SourcePath}; it is applied only if every original byte it expects matches this file.") +
-                "\n\nThe changes become unsaved edits that you can review and undo before saving.", "Apply"))
+        if (!await _dialogs.ConfirmAsync(HexEditorMsg.ApplyPatchTitle, DialogText.Paragraphs(
+                HexEditorMsg.ApplyRangesText(patch.Ranges.Count, bytes, Path.GetFileName(path)),
+                sameFile ? HexEditorMsg.PatchMadeFromThisFileText : HexEditorMsg.PatchMadeFromAnotherText(PathValue.Shown(patch.SourcePath)),
+                HexEditorMsg.PatchBecomesEditsText), DialogContractsMsg.Apply))
             return;
         try
         {
             var (staged, already) = HexPatchExport.Apply(patch, _overlay);
             _hex.GoTo(patch.Ranges[0].Offset);
-            Status($"Applied {Formatters.Plural(staged, "range", "ranges")} as unsaved edits" + (already > 0 ? $"; {already} already had the new bytes." : "."));
+            Status(already > 0 ? Fmt.Clauses(HexEditorMsg.AppliedRangesAndText(staged), HexEditorMsg.AlreadyHadNewBytesText(already)) : HexEditorMsg.AppliedRangesText(staged));
         }
         catch (HexPatchPartlyAppliedException ex)
         {
-            await _dialogs.AlertAsync("Patch applied only in part", ex.Message +
-                "\n\nThe file itself was not changed. Undo removes the applied ranges; review them before saving.");
+            await _dialogs.AlertAsync(HexEditorMsg.PatchPartlyAppliedTitle, DialogText.Paragraphs(ErrorText.ForPeople(ex), HexEditorMsg.UndoRemovesAppliedText));
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentOutOfRangeException or InvalidOperationException)
         {
-            await _dialogs.AlertAsync("Patch not applied", ex.Message + "\n\nNothing was changed.");
+            await _dialogs.AlertAsync(HexEditorMsg.PatchNotAppliedTitle, DialogText.Paragraphs(ErrorText.ForPeople(ex), HexEditorMsg.NothingWasChangedText));
         }
     }
 
@@ -1226,30 +1237,27 @@ public sealed class HexEditorWindow : Window
         if (_saving)
         {
             e.Cancel = true;
-            Status("Wait for the save to finish before closing.");
+            Status(HexEditorMsg.WaitForSaveBeforeClosingText);
             return;
         }
         if (_interrupted is not null)
         {
             e.Cancel = true;
-            if (await _dialogs.ConfirmAsync("Close without deciding?",
-                    "The interrupted save is not finished: the file may contain a mix of original and new bytes. " +
-                    "The recovery journal is kept, so you can finish or roll back later from Tools → Recover interrupted hex save.",
-                    "Close", danger: true))
+            if (await _dialogs.ConfirmAsync(HexEditorMsg.CloseUndecidedTitle, HexEditorMsg.CloseUndecided, DialogContractsMsg.Close, danger: true))
                 CloseNow();
             return;
         }
         if (_overlay.DirtyBytes == 0) return;
         e.Cancel = true;
-        var answer = await _dialogs.ShowCustomAsync("Save changes?",
+        var answer = await _dialogs.ShowCustomAsync(HexEditorMsg.SaveChangesTitle,
             new TextBlock
             {
                 HorizontalAlignment = HorizontalAlignment.Left,
                 TextWrapping = TextWrapping.Wrap, MaxWidth = 620,
-                Text = $"{Formatters.Plural(_overlay.DirtyBytes, "modified byte is", "modified bytes are")} not saved. The file on disk has not been changed by them.",
+                Text = HexEditorMsg.BytesNotSaved(_overlay.DirtyBytes),
             },
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Discard edits", "discard", IsDanger: true),
-             new DialogButton("Save", "save", IsDefault: true)]);
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(HexEditorMsg.DiscardEdits, "discard", IsDanger: true),
+             new DialogButton(DialogContractsMsg.Save, "save", IsDefault: true)]);
         if (answer as string == "discard") CloseNow();
         else if (answer as string == "save")
         {

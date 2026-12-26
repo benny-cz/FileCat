@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class AnalysisPrivateInventoryStore
@@ -9,13 +12,14 @@ public sealed partial class AnalysisPrivateInventoryStore
         lock (_gate)
         {
             Guard(); cancellation.ThrowIfCancellationRequested();
+            // l10n: technical (the content of a lock file)
             const string marker = "FileCat catalog write lock v1\n";
             byte[] expected = System.Text.Encoding.ASCII.GetBytes(marker); AnalysisPrivateFile file;
             try { file = directory.OpenRead(AnalysisPrivateNames.CatalogWriteLock); }
             catch (FileNotFoundException)
             {
                 try { WriteMetadataNew(AnalysisPrivateNames.CatalogWriteLock, expected, cancellation); }
-                catch (AnalysisPublicationUncertainException error) { throw new IOException("The private catalog lock durability is uncertain. No inventory was saved.", error); }
+                catch (AnalysisPublicationUncertainException error) { throw Fault.New<IOException>(AnalysisMsg.PrivateCatalogLockDurabilityUncertainNoText, error); }
                 catch (IOException error) when (!AnalysisCloseUnconfirmedException.IsPresent(error))
                 {
                     // Accept an actual concurrent create-new winner. A failed create without
@@ -33,10 +37,10 @@ public sealed partial class AnalysisPrivateInventoryStore
     {
             try
             {
-                file.Verify(); if (file.Stream.Length != expected.Length) throw new InvalidDataException("Unsupported private catalog lock. Existing bytes were preserved.");
+                file.Verify(); if (file.Stream.Length != expected.Length) throw Fault.New<InvalidDataException>(AnalysisMsg.UnsupportedPrivateCatalogLockExistingBytesText);
                 byte[] actual = new byte[expected.Length]; file.Stream.ReadExactly(actual); file.Verify();
-                if (!actual.AsSpan().SequenceEqual(expected)) throw new InvalidDataException("Unsupported private catalog lock. Existing bytes were preserved.");
-                if (!file.TryLockCapacity()) throw new IOException("Another saved-analysis writer is active. Keep existing files and try again when it finishes.");
+                if (!actual.AsSpan().SequenceEqual(expected)) throw Fault.New<InvalidDataException>(AnalysisMsg.UnsupportedPrivateCatalogLockExistingBytesText);
+                if (!file.TryLockCapacity()) throw Fault.New<IOException>(AnalysisMsg.AnotherSavedAnalysisWriterActiveKeepText);
                 return file;
             }
             catch { AnalysisIo.CloseOnWorker(file); throw; }

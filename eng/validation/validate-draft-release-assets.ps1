@@ -3,6 +3,10 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $Eng = Split-Path $PSScriptRoot -Parent
 $Guard = Join-Path $Eng 'Assert-DraftReleaseAssets.ps1'
+# These controls answer the checker's GitHub API calls with owned fixtures, so they exercise its GitHub release path.
+# A GitLab CI job sets FILECAT_CI_PROVIDER=gitlab, which selects the checker's GitLab path (covered by
+# eng/ci/gitlab/test_gitlab_drafts.py); clear it for this process. GitHub never sets it.
+Remove-Item Env:FILECAT_CI_PROVIDER -ErrorAction SilentlyContinue
 $TemporaryBase = if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) {
     $env:RUNNER_TEMP
 }
@@ -38,7 +42,7 @@ $Cases = @(
     @{Name='unexpected-name';Error='Manifest asset names differ'},
     @{Name='remote-source-change';Error='Remote tag differs'},
     @{Name='stable-reference';Error='Stable references cannot invoke a producer'},
-    @{Name='rc-reference';Error='Draft asset upload requires a 1.0.0 preview tag'},
+    @{Name='rc-reference';Error='Draft asset upload requires a preview tag'},
     @{Name='published-release';Error='Existing release is not an unsigned preview draft'},
     @{Name='immutable-release';Error='Existing release is immutable'},
     @{Name='api-failure';Error='Read-only GitHub preflight failed'},
@@ -57,11 +61,17 @@ $Cases = @(
     @{Name='uploaded-remote-hash-change';Verify=$true;Error='Remote asset identity or bytes differ'},
     # The signed-candidate path (-SignedCandidate): each case behaves as the preview case its name ends with.
     @{Name='candidate-windows-new';Platform='windows';Candidate=$true},
+    @{Name='candidate-released-line-preflight';Platform='windows';Candidate=$true;Line='1.1.1'},
+    @{Name='candidate-feature-uploaded-complete';Platform='windows';Candidate=$true;Line='1.2.0';Verify=$true},
+    @{Name='candidate-next-patch-uploaded-complete';Platform='windows';Candidate=$true;Line='1.1.2';Verify=$true},
+    @{Name='candidate-swapped-terminal-setups';Platform='windows';Candidate=$true;Line='1.2.0';Error='Selected package bytes changed'},
     @{Name='candidate-linux-draft';Platform='linux';Candidate=$true},
     @{Name='candidate-uploaded-complete';Verify=$true;Candidate=$true},
-    @{Name='candidate-preview-reference';Candidate=$true;Error='Signed-candidate asset upload requires a 1.0.0 RC tag'},
+    @{Name='candidate-preview-reference';Candidate=$true;Error='Signed-candidate asset upload requires an RC tag'},
     @{Name='candidate-published-release';Candidate=$true;Error='Existing release is not a signed-candidate draft'},
-    # A candidate's files are FileCat 1.0.0 and its manifest names the RC tag that built them (I634).
+    # Any release line: the version comes from the RC tag's numeric part.
+    @{Name='candidate-other-line';Platform='linux';Candidate=$true;Line='2.0.10'},
+    # A candidate's files are its release version and its manifest names the RC tag that built them (I634).
     @{Name='candidate-wrong-version';Candidate=$true;Error='Manifest source, version or platform differs'},
     @{Name='candidate-wrong-candidate-ref';Candidate=$true;Error='Manifest candidate reference differs'},
     @{Name='candidate-missing-candidate-ref';Candidate=$true;Error='Manifest candidate reference differs'},
@@ -111,34 +121,62 @@ try {
     foreach ($Case in $Cases) {
         $IsCandidate = $Case.ContainsKey('Candidate')
         $Base = $Case.Name -replace '^candidate-', ''
-        # A candidate's packages are named 1.0.0 and selected with the RC tag that built them (I634).
-        $CaseVersion = if ($IsCandidate) {'1.0.0'} else {$Version}
-        $CaseTag = if ($IsCandidate) {'v1.0.0-rc.1'} else {"v$Version"}
+        # A candidate's packages are named by its release version and selected with the RC tag that built them (I634).
+        $Line = if ($Case.ContainsKey('Line')) {$Case.Line} else {'1.1.0'}
+        $CaseVersion = if ($IsCandidate) {$Line} else {$Version}
+        $CaseTag = if ($IsCandidate) {"v$Line-rc.1"} else {"v$Version"}
         $CaseReference = "refs/tags/$CaseTag"
         $CandidateSelection = if ($IsCandidate) {@{CandidateRef=$CaseReference}} else {@{}}
         $Directory = Join-Path $Root $Case.Name
         [void][IO.Directory]::CreateDirectory($Directory)
         $Platform = if ($Case.ContainsKey('Platform')) {$Case.Platform} else {'macos'}
-        $Names = switch ($Platform) {
-            windows {@('FileCat-1.0.0-win-x64-setup.exe','FileCat-1.0.0-preview.3-win-x64-portable.zip','FileCat-1.0.0-preview.3-win-x64-fdd.zip','sbom-1.0.0-preview.3-win-x64-setup-payload.spdx.json','sbom-1.0.0-preview.3-win-x64-portable.spdx.json','sbom-1.0.0-preview.3-win-x64-fdd.spdx.json','FileCat-1.0.0-win-arm64-setup.exe','FileCat-1.0.0-preview.3-win-arm64-portable.zip','FileCat-1.0.0-preview.3-win-arm64-fdd.zip','sbom-1.0.0-preview.3-win-arm64-setup-payload.spdx.json','sbom-1.0.0-preview.3-win-arm64-portable.spdx.json','sbom-1.0.0-preview.3-win-arm64-fdd.spdx.json')}
-            linux {@('FileCat-1.0.0-preview.3-linux-x64.tar.gz','filecat_1.0.0-preview.3_amd64.deb','FileCat-1.0.0-preview.3-x86_64.AppImage','FileCat-1.0.0-preview.3-linux-x64-appimage-runtime-source.tar.gz','sbom-1.0.0-preview.3-linux-x64-tar.spdx.json','sbom-1.0.0-preview.3-linux-x64-deb.spdx.json','sbom-1.0.0-preview.3-linux-x64-appimage.spdx.json')}
-            macos {@('FileCat-1.0.0-preview.3-osx-arm64.zip','sbom-1.0.0-preview.3-osx-arm64-macos-app.spdx.json')}
+        # The external filename contract for this case's version; Setup names carry only the numeric version.
+        $V = $CaseVersion; $N = ($V -split '-')[0]
+        $Names = @(switch ($Platform) {
+            windows {"FileCat-$N-win-x64-setup.exe","FileCat-$V-win-x64-portable.zip","FileCat-$V-win-x64-fdd.zip","sbom-$V-win-x64-setup-payload.spdx.json","sbom-$V-win-x64-portable.spdx.json","sbom-$V-win-x64-fdd.spdx.json","filecat-tui-$V-win-x64.zip","sbom-$V-win-x64-terminal-zip.spdx.json","FileCat-$N-win-arm64-setup.exe","FileCat-$V-win-arm64-portable.zip","FileCat-$V-win-arm64-fdd.zip","sbom-$V-win-arm64-setup-payload.spdx.json","sbom-$V-win-arm64-portable.spdx.json","sbom-$V-win-arm64-fdd.spdx.json","filecat-tui-$V-win-arm64.zip","sbom-$V-win-arm64-terminal-zip.spdx.json"}
+            linux {"FileCat-$V-linux-x64.tar.gz","filecat_${V}_amd64.deb","FileCat-$V-x86_64.AppImage","FileCat-$V-linux-x64-appimage-runtime-source.tar.gz","sbom-$V-linux-x64-tar.spdx.json","sbom-$V-linux-x64-deb.spdx.json","sbom-$V-linux-x64-appimage.spdx.json","filecat-tui-$V-linux-x64.tar.gz","filecat-tui_${V}_amd64.deb","sbom-$V-linux-x64-terminal-tar.spdx.json","sbom-$V-linux-x64-terminal-deb.spdx.json"}
+            macos {"FileCat-$V-osx-arm64.zip","sbom-$V-osx-arm64-macos-app.spdx.json","filecat-tui-$V-osx-arm64.tar.gz","sbom-$V-osx-arm64-terminal-tar.spdx.json"}
+        })
+        if ($Platform -eq 'windows' -and $IsCandidate -and [version]$Line -gt [version]'1.1.1') {
+            $Names = @($Names[0..7] + "filecat-tui-$V-win-x64-setup.exe" + "sbom-$V-win-x64-terminal-setup-payload.spdx.json" +
+                $Names[8..15] + "filecat-tui-$V-win-arm64-setup.exe" + "sbom-$V-win-arm64-terminal-setup-payload.spdx.json")
         }
-        $Names = @($Names | ForEach-Object { $_.Replace('1.0.0-preview.3', $CaseVersion) })
+        # From 1.2.0: the Fedora RPMs (a preview X.Y.Z-<pre> is RPM X.Y.Z-0.<pre>) and Linux arm64 packages.
+        if ($Platform -eq 'linux' -and [version]$N -ge [version]'1.2.0') {
+            $Rpm = if ($V -cmatch '^(\d+\.\d+\.\d+)-([0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)$') { "$($Matches[1])-0.$($Matches[2])" } else { "$V-1" }
+            $Names = @($Names + "filecat-$Rpm.fc45.x86_64.rpm" + "filecat-tui-$Rpm.fc45.x86_64.rpm" + "filecat-launch-guard-$Rpm.fc45.x86_64.rpm" +
+                "sbom-$V-linux-x64-rpm.spdx.json" + "sbom-$V-linux-x64-terminal-rpm.spdx.json" + "sbom-$V-linux-x64-launch-guard-rpm.spdx.json" +
+                "FileCat-$V-linux-arm64.tar.gz" + "filecat_${V}_arm64.deb" + "sbom-$V-linux-arm64-tar.spdx.json" + "sbom-$V-linux-arm64-deb.spdx.json" +
+                "FileCat-$V-aarch64.AppImage" + "FileCat-$V-linux-arm64-appimage-runtime-source.tar.gz" + "sbom-$V-linux-arm64-appimage.spdx.json" +
+                "filecat-tui-$V-linux-arm64.tar.gz" + "filecat-tui_${V}_arm64.deb" + "sbom-$V-linux-arm64-terminal-tar.spdx.json" + "sbom-$V-linux-arm64-terminal-deb.spdx.json")
+        }
+        # After 1.2.0: the Flatpak and its launch service.
+        if ($Platform -eq 'linux' -and [version]$N -gt [version]'1.2.0') {
+            $Names = @($Names + "FileCat-$V-x86_64.flatpak" + "sbom-$V-linux-x64-flatpak.spdx.json" +
+                "filecat-flatpak-bridge_${V}_all.deb" + "filecat-flatpak-bridge-$Rpm.fc45.noarch.rpm" +
+                "sbom-$V-linux-x64-flatpak-bridge-deb.spdx.json" + "sbom-$V-linux-x64-flatpak-bridge-rpm.spdx.json")
+        }
         foreach ($Name in $Names) { [IO.File]::WriteAllText((Join-Path $Directory $Name),"external owned contract: $Name") }
         $Selection = & (Join-Path $Eng 'Select-ReleaseAssets.ps1') -Platform $Platform -Version $CaseVersion -SourceCommit $Source -ArtifactDirectory $Directory @CandidateSelection
         $PackageName = $Selection.Manifest.Files[0].Name
         $Hash = (Get-FileHash -LiteralPath $Selection.ManifestPath).Hash.ToLowerInvariant()
         if ($Base -eq 'manifest-hash-change') { [IO.File]::AppendAllText($Selection.ManifestPath,' ') }
         if ($Base -eq 'package-hash-change') { [IO.File]::AppendAllText((Join-Path $Directory $PackageName),'changed') }
+        if ($Base -eq 'swapped-terminal-setups') {
+            $x64 = Join-Path $Directory "filecat-tui-$V-win-x64-setup.exe"
+            $arm64 = Join-Path $Directory "filecat-tui-$V-win-arm64-setup.exe"
+            $bytes = [IO.File]::ReadAllBytes($x64)
+            [IO.File]::WriteAllBytes($x64, [IO.File]::ReadAllBytes($arm64))
+            [IO.File]::WriteAllBytes($arm64, $bytes)
+        }
         if ($Base -in @('wrong-source','wrong-version','unexpected-name','wrong-candidate-ref','missing-candidate-ref','preview-candidate-ref')) {
             $Manifest = Get-Content -Raw -LiteralPath $Selection.ManifestPath | ConvertFrom-Json
             if ($Base -eq 'wrong-source') {$Manifest.SourceCommit='1123456789abcdef0123456789abcdef01234567'}
             if ($Base -eq 'wrong-version') {$Manifest.Version='1.0.0-rc.2'}
             if ($Base -eq 'unexpected-name') {$Manifest.Files[0].Name='../outside.zip'}
-            if ($Base -eq 'wrong-candidate-ref') {$Manifest.CandidateRef='refs/tags/v1.0.0-rc.2'}
+            if ($Base -eq 'wrong-candidate-ref') {$Manifest.CandidateRef='refs/tags/v1.1.0-rc.2'}
             if ($Base -eq 'missing-candidate-ref') {$Manifest.PSObject.Properties.Remove('CandidateRef')}
-            if ($Base -eq 'preview-candidate-ref') {$Manifest | Add-Member -NotePropertyName CandidateRef -NotePropertyValue 'refs/tags/v1.0.0-rc.1'}
+            if ($Base -eq 'preview-candidate-ref') {$Manifest | Add-Member -NotePropertyName CandidateRef -NotePropertyValue 'refs/tags/v1.1.0-rc.1'}
             [IO.File]::WriteAllText($Selection.ManifestPath,($Manifest | ConvertTo-Json -Depth 6))
             $Hash = (Get-FileHash -LiteralPath $Selection.ManifestPath).Hash.ToLowerInvariant()
         }
@@ -163,7 +201,7 @@ try {
         $env:GH_TOKEN = if ($Base -eq 'missing-token') {''} else {'synthetic-control-token'}
         $Receipt = Join-Path $Directory 'preflight.json'
         $Result = $null; $ErrorText = $null
-        try { $Result = & $Guard -ManifestPath $Selection.ManifestPath -ManifestSHA256 $Hash -SourceCommit $Source -Reference $(if ($Base -eq 'stable-reference') {'refs/tags/v1.0.0'} elseif ($Base -eq 'rc-reference') {'refs/tags/v1.0.0-rc.1'} elseif ($Base -eq 'preview-reference') {$Reference} else {$CaseReference}) -Repository owned/fixture -ReceiptPath $Receipt -SignedCandidate:$IsCandidate @UploadParameters }
+        try { $Result = & $Guard -ManifestPath $Selection.ManifestPath -ManifestSHA256 $Hash -SourceCommit $Source -Reference $(if ($Base -eq 'stable-reference') {'refs/tags/v1.1.0'} elseif ($Base -eq 'rc-reference') {'refs/tags/v1.1.0-rc.1'} elseif ($Base -eq 'preview-reference') {$Reference} else {$CaseReference}) -Repository owned/fixture -ReceiptPath $Receipt -SignedCandidate:$IsCandidate @UploadParameters }
         catch { $ErrorText = $_.ToString() }
         if ($Case.ContainsKey('Error')) {
             if ($null -ne $Result -or $null -eq $ErrorText -or -not $ErrorText.StartsWith($Case.Error) -or (Test-Path -LiteralPath $Receipt)) { throw "Denied case $($Case.Name) differs from external refusal contract: $ErrorText" }

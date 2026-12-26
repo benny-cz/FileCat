@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Elevation;
 
@@ -14,18 +16,18 @@ public static class ElevationPlanRunner
         Action<IReadOnlyList<ElevatedStepResult>> progress)
     {
         if (ElevationPlanCodec.IsFileSecurityPlan(plan))
-            throw new InvalidDataException("File security requests cannot run in the legacy elevation runner.");
+            throw Fault.New<InvalidDataException>(ElevationMsg.SecurityStepsElsewhereText);
         var results = new List<ElevatedStepResult>();
         void Checkpoint()
         {
-            if (stopRequested()) throw new OperationCanceledException("Stopped by FileCat.");
+            if (stopRequested()) throw Fault.New<OperationCanceledException>(ElevationMsg.StoppedByFileCatText);
         }
         for (int i = 0; i < plan.Steps.Count; i++)
         {
             if (stopRequested())
             {
                 for (int rest = i; rest < plan.Steps.Count; rest++)
-                    results.Add(new ElevatedStepResult(rest, ElevatedOutcome.NotRun, "Stopped before this step; nothing was changed by it."));
+                    results.Add(ElevatedStepResult.Of(rest, ElevatedOutcome.NotRun, ElevationMsg.StepNotStartedText));
                 break;
             }
             results.Add(RunStep(i, plan.Steps[i], Checkpoint));
@@ -46,59 +48,60 @@ public static class ElevationPlanRunner
                     var log = new Log();
                     RegistryChangeRunner.Apply(ElevationPlanCodec.ToChange(step.Registry!), log, checkpoint, CancellationToken.None);
                     return log.Issues.Count == 0
-                        ? new ElevatedStepResult(index, ElevatedOutcome.Committed, "Done.", 1)
-                        : new ElevatedStepResult(index, ElevatedOutcome.PartiallyApplied, string.Join(" ", log.Issues), 1);
+                        ? ElevatedStepResult.Of(index, ElevatedOutcome.Committed, ElevationMsg.StepDoneText, 1)
+                        : ElevatedStepResult.Of(index, ElevatedOutcome.PartiallyApplied, Fmt.Sentences([.. log.Issues]), 1);
                 case ElevatedVerb.DeleteTree:
-                    return FromReport(index, ops.DeleteTree(step.Path!), "deleted");
+                    return FromReport(index, ops.DeleteTree(step.Path!), ElevationMsg.ItemsDeletedText);
                 case ElevatedVerb.CopyTree:
-                    return FromReport(index, ops.CopyTree(step.Path!, step.Destination!, step.Name!, step.ReplaceExisting), "copied");
+                    return FromReport(index, ops.CopyTree(step.Path!, step.Destination!, step.Name!, step.ReplaceExisting), ElevationMsg.ItemsCopiedText);
                 case ElevatedVerb.MoveItem:
                     ops.MoveItem(step.Path!, step.Destination!, step.Name!);
-                    return new ElevatedStepResult(index, ElevatedOutcome.Committed, "Moved.", 1);
+                    return ElevatedStepResult.Of(index, ElevatedOutcome.Committed, ElevationMsg.StepMovedText, 1);
                 case ElevatedVerb.Rename:
                     ops.Rename(step.Path!, step.Name!);
-                    return new ElevatedStepResult(index, ElevatedOutcome.Committed, "Renamed.", 1);
+                    return ElevatedStepResult.Of(index, ElevatedOutcome.Committed, ElevationMsg.StepRenamedText, 1);
                 case ElevatedVerb.CreateDirectory:
                     ops.CreateDirectory(step.Destination!, step.Name!);
-                    return new ElevatedStepResult(index, ElevatedOutcome.Committed, "Created.", 1);
+                    return ElevatedStepResult.Of(index, ElevatedOutcome.Committed, ElevationMsg.StepCreatedText, 1);
                 case ElevatedVerb.SetAttributes:
                     ops.SetAttributes(step.Path!, step.SetAttributes, step.ClearAttributes);
-                    return new ElevatedStepResult(index, ElevatedOutcome.Committed, "Attributes changed.", 1);
+                    return ElevatedStepResult.Of(index, ElevatedOutcome.Committed, ElevationMsg.StepAttributesChangedText, 1);
                 default:
-                    return new ElevatedStepResult(index, ElevatedOutcome.Failed, "Unknown step.");
+                    return ElevatedStepResult.Of(index, ElevatedOutcome.Failed, ElevationMsg.StepOfUnknownKindText);
             }
         }
         catch (OperationCanceledException)
         {
-            return new ElevatedStepResult(index, ElevatedOutcome.PartiallyApplied, "Stopped during this step; work completed before the stop was kept.");
+            return ElevatedStepResult.Of(index, ElevatedOutcome.PartiallyApplied, ElevationMsg.StepStoppedText);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or ArgumentException
                                        or NotSupportedException or InvalidOperationException or System.Security.SecurityException or FormatException)
         {
-            return new ElevatedStepResult(index, ElevatedOutcome.Failed, ex.Message, 0, 1);
+            return ElevatedStepResult.Of(index, ElevatedOutcome.Failed, ErrorText.ForPeople(ex), 0, 1);
         }
     }
 
-    private static ElevatedStepResult FromReport(int index, TreeReport report, string verb)
+    private static ElevatedStepResult FromReport(int index, TreeReport report, Func<long, LocalizedText> done)
     {
-        var notes = new List<string>();
-        if (report.Kept > 0) notes.Add($"{report.Kept:N0} existing files kept");
-        if (report.LinksSkipped > 0) notes.Add($"{report.LinksSkipped:N0} links not copied");
-        if (report.StreamsNotCopied > 0) notes.Add($"{report.StreamsNotCopied:N0} alternate data streams not copied");
-        if (report.MarksLost > 0) notes.Add($"{report.MarksLost:N0} download marks lost");
-        string summary = $"{report.Done:N0} items {verb}" + (report.Failed > 0 ? $", {report.Failed:N0} failed" : "") +
-                         (notes.Count > 0 ? "; " + string.Join(", ", notes) : "") + "." +
-                         (report.Problems.Count > 0 ? " " + string.Join(" ", report.Problems.Take(5)) : "");
+        LocalizedText?[] notes = [
+            report.Kept > 0 ? ElevationMsg.FilesKeptText(report.Kept) : null,
+            report.LinksSkipped > 0 ? ElevationMsg.LinksNotCopiedText(report.LinksSkipped) : null,
+            report.StreamsNotCopied > 0 ? ElevationMsg.StreamsNotCopiedText(report.StreamsNotCopied) : null,
+            report.MarksLost > 0 ? ElevationMsg.MarksLostText(report.MarksLost) : null];
+        var counts = Fmt.Clauses(
+            Fmt.List(report.Failed > 0 ? [done(report.Done), ElevationMsg.ItemsFailedText(report.Failed)] : [done(report.Done)], ListKind.Plain),
+            notes.OfType<LocalizedText>().ToArray() is { Length: > 0 } some ? Fmt.List(some, ListKind.Plain) : null);
+        var summary = Fmt.Sentences([ElevationMsg.StepCountsText(counts), .. report.Problems.Take(5)]);
         var outcome = report.Failed == 0 ? (report.MarksLost > 0 || report.LinksSkipped > 0 ? ElevatedOutcome.PartiallyApplied : ElevatedOutcome.Committed)
             : report.Done > 0 ? ElevatedOutcome.PartiallyApplied : ElevatedOutcome.Failed;
-        return new ElevatedStepResult(index, outcome, summary, report.Done, report.Failed);
+        return ElevatedStepResult.Of(index, outcome, summary, report.Done, report.Failed);
     }
 
     private sealed class Log : IRegistryStepLog
     {
-        public readonly List<string> Issues = [];
+        public readonly List<LocalizedText> Issues = [];
         public int Intent(string op, string path, string? target = null) => 0;
-        public void Done(int step, StepOutcome outcome, string? message = null) { }
+        public void Done(int step, StepOutcome outcome, [Technical] string? message = null) { }
         public void Issue(JobIssue issue) => Issues.Add(issue.Message);
     }
 }

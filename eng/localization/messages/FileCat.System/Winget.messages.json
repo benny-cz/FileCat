@@ -1,0 +1,23 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.System",
+  "area": "Winget",
+  "messages": {
+    "ShortDescription": {
+      "text": "Multi-panel file manager with built-in viewers and recovery",
+      "role": "system",
+      "note": "FileCat's line in winget, the package manager of Windows, without a period. Recovery is the recovery of deleted files."
+    },
+    "Description": {
+      "text": "FileCat brings local disks, archives and remote servers into a multi-panel, multi-tab workspace. Built-in viewers display text, hex, pictures, PDF pages, local HTML and Markdown; structured inspectors show executable and media metadata. Read-only NTFS, FAT and exFAT scans help recover deleted files to another disk.",
+      "role": "system",
+      "note": "FileCat's description in winget, the package manager of Windows. The structured inspectors show the parts of a program file or a media file.",
+      "safety": true
+    },
+    "Tags": {
+      "text": "file-manager;multi-panel;file-recovery;archives;sftp;hex-viewer",
+      "role": "keywords",
+      "note": "The words by which people find FileCat in winget, the package manager of Windows, separated by semicolons. They are in lower case, with a hyphen in the place of a space."
+    }
+  }
+}

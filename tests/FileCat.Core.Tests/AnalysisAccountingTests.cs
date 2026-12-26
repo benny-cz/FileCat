@@ -181,7 +181,7 @@ public sealed class AnalysisAccountingTests
         {
             var capability = new AnalysisCapabilities().For(verb);
             Assert.False(capability.Enabled);
-            Assert.NotEmpty(capability.Reason);
+            Assert.NotEmpty(capability.Reason.ToString());
             Assert.Equal(AnalysisAssurance.ObservedMetadata, capability.Assurance);
         }
     }

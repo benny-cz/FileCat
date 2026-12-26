@@ -38,12 +38,13 @@ public sealed class WindowsStorageAdmissionTests
         Assert.Equal(expected, WindowsStorageDevice.Classify(bus, removable).ToString());
 
     [Fact]
-    public void Hot_plug_and_unknown_attachments_are_refused_with_distinct_reasons()
+    public void Hot_plug_attachments_are_admitted_and_unknown_ones_refused()
     {
+        // USB, FireWire and card-reader drives, fixed or removable, as other file operations take them (owner's report,
+        // 18 December 2026).
         Assert.Null(WindowsStorageTransforms.AttachmentProblem(new(WindowsStorageDevice.Attachment.Fixed, 0x11, false)));
-        var hotPlug = WindowsStorageTransforms.AttachmentProblem(new(WindowsStorageDevice.Attachment.HotPlug, 7, false));
-        Assert.Equal(("hot-plug-unqualified", StorageReasonKind.FileCatBoundary, false), (hotPlug?.Code, hotPlug!.Kind, hotPlug.IsError));
-        Assert.Contains("USB", hotPlug.Message, StringComparison.Ordinal);
+        Assert.Null(WindowsStorageTransforms.AttachmentProblem(new(WindowsStorageDevice.Attachment.HotPlug, 7, false)));
+        Assert.Null(WindowsStorageTransforms.AttachmentProblem(new(WindowsStorageDevice.Attachment.HotPlug, 7, true)));
         var unknown = WindowsStorageTransforms.AttachmentProblem(new(WindowsStorageDevice.Attachment.Unknown, -1, false));
         Assert.Equal(("device-attachment-unknown", StorageReasonKind.Unknown, true), (unknown?.Code, unknown!.Kind, unknown.IsError));
     }
@@ -97,13 +98,42 @@ public sealed class WindowsStorageAdmissionTests
         }
         Assert.IsType<NoStorageTransforms>(release);
         var reason = WindowsStorageTransforms.ReleaseUnavailable();
-        Assert.Contains(reason.Code, new[] { "elevated-process", "arm64-emulated", "windows-version", "target-unqualified" });
-        Assert.Equal(WindowsTokenAuthority.IsHighIntegrity, reason.Code == "elevated-process");
         // Native Arm64 is a release host; only an emulated copy on Windows on Arm gets the Arm64 reason.
         bool emulatedOnArm = RuntimeInformation.OSArchitecture == Architecture.Arm64 && RuntimeInformation.ProcessArchitecture != Architecture.Arm64;
-        Assert.Equal(emulatedOnArm && !WindowsTokenAuthority.IsHighIntegrity, reason.Code == "arm64-emulated");
-        foreach (var action in Enum.GetValues<StorageAction>()) Assert.Equal(reason, release.Unavailable(action));
+        Assert.Equal(emulatedOnArm, reason.Code == "arm64-emulated");
+        if (WindowsStorageTransforms.IsReleaseHost) Assert.Equal("elevated-process", reason.Code);
+        SaysWhyNot(release);
         Assert.Throws<NotSupportedException>(() => release.InspectRoot(default!, StorageAction.Compress, Stop));
+    }
+
+    private static void SaysWhyNot(IStorageTransforms release)
+    {
+        foreach (var action in Enum.GetValues<StorageAction>())
+            Assert.Equal(action is StorageAction.EncryptEfs or StorageAction.DecryptEfs
+                ? WindowsStorageTransforms.EfsReleaseUnavailable() : WindowsStorageTransforms.ReleaseUnavailable(), release.Unavailable(action));
+    }
+
+    /// <summary>EFS has the reason in words of its own (O22), as it is not compression that was asked for, and one more:
+    /// the edition. Another build of FileCat, or opening it as usual, is the advice only where that helps.</summary>
+    [Theory]
+    [InlineData("arm64-emulated", "arm64-emulated", true, true, true)]
+    [InlineData("arm64-emulated", "efs-build", true, true, false)]
+    [InlineData("windows-version", "windows-version", true, false, false)]
+    [InlineData("windows-version", "windows-version", false, false, true)]
+    [InlineData("elevated-process", "efs-build", false, true, false)]
+    [InlineData("elevated-process", "elevated-process", false, true, true)]
+    public void Another_build_or_window_is_the_advice_only_where_it_would_do(string code, string efsCode,
+        bool emulatedOnArm, bool windows11Client, bool efsEdition)
+    {
+        var compression = WindowsStorageTransforms.ReleaseUnavailable(emulatedOnArm, windows11Client, elevated: true);
+        var efs = WindowsStorageTransforms.EfsReleaseUnavailable(emulatedOnArm, windows11Client, efsEdition, elevated: true);
+        Assert.Equal((code, efsCode), (compression.Code, efs.Code));
+        Assert.Contains("NTFS compression", compression.Message);
+        Assert.DoesNotContain("EFS", compression.Message);
+        Assert.Contains("EFS", efs.Message);
+        Assert.DoesNotContain("compression", efs.Message);
+        Assert.Equal((code == "elevated-process", efsCode == "elevated-process"),
+            (compression.Message.StartsWith("Open FileCat", StringComparison.Ordinal), efs.Message.StartsWith("Open FileCat", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -113,7 +143,7 @@ public sealed class WindowsStorageAdmissionTests
         if (!WindowsStorageReviewEvidence.IsSupportedHost)
         {
             Assert.IsType<NoStorageTransforms>(release);
-            foreach (var action in Enum.GetValues<StorageAction>()) Assert.Equal(WindowsStorageTransforms.ReleaseUnavailable(), release.Unavailable(action));
+            SaysWhyNot(release);
             return;
         }
         Assert.IsAssignableFrom<IStorageEfsJobAdapter>(release);
@@ -236,10 +266,10 @@ public sealed class WindowsStorageAdmissionTests
 
     /// <summary>
     /// FILECAT_STORAGE_NATIVE_HOTPLUG_TARGET names an existing file or folder on a USB, FireWire or card-reader disk that
-    /// Windows reports as fixed media. Review only holds metadata handles; the refusal comes before any job exists.
+    /// Windows reports as fixed media. Review only holds metadata handles; it is admitted as on a fixed disk, with no job.
     /// </summary>
     [Fact]
-    public void A_hot_plug_disk_that_reports_fixed_media_is_refused_at_review()
+    public void A_hot_plug_disk_that_reports_fixed_media_is_admitted_at_review()
     {
         bool arm64 = WindowsStorageAbiTests.QualifyNativeArm64Jobs;
         Assert.SkipWhen(!WindowsStorageTransforms.SupportsHost(arm64), "Qualified Windows 11 client fixture (x64, or native ARM64 when opted in).");
@@ -260,12 +290,11 @@ public sealed class WindowsStorageAdmissionTests
                 Path.Join(evidence, "journal"));
             foreach (var action in new[] { StorageAction.Compress, StorageAction.RemoveCompression })
             {
-                var refused = Assert.Throws<StorageInspectionException>(() => manager.PrepareStorageReview(
-                    [ItemRef.ForFileSystemPath(target, folder ? EntryKind.Directory : EntryKind.File)], action, Stop));
-                Assert.Equal("hot-plug-unqualified", refused.Problem.Code);
+                using var review = manager.PrepareStorageReview(
+                    [ItemRef.ForFileSystemPath(target, folder ? EntryKind.Directory : EntryKind.File)], action, Stop);
+                Assert.Single(review.Roots);
             }
             Assert.Empty(manager.Jobs);
-            Assert.False(Directory.Exists(Path.Join(evidence, "journal")));
         }
         finally { Directory.Delete(evidence, recursive: true); }
     }

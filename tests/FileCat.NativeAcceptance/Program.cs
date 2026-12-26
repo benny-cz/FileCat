@@ -810,7 +810,7 @@ try
                     (includeHidden ? "On" : "Off")
                 && proposed.Descendants().Any(element =>
                     ((string?)element.Attribute("Name"))?.Contains(
-                        includeHidden ? "includes 1 hidden marked items" : "1 hidden marked items excluded",
+                        includeHidden ? "includes 1 hidden marked item" : "1 hidden marked item excluded",
                         StringComparison.Ordinal) == true);
             if (!visibleScope || !defaultScope || !reviewedScope)
                 throw new InvalidOperationException("The native rename scope or preview did not match the fixture.");
@@ -1922,7 +1922,7 @@ try
                 (string?)element.Attribute("ClassName") == "HexView"
                 && (string?)element.Attribute("IsOffscreen") == "False");
             bool oneByteSelected = ((string?)selectedHex?.Attribute("HelpText"))?.Contains(
-                "Selected bytes 0 through 0, 1 bytes", StringComparison.Ordinal) == true;
+                "Selected bytes 0 through 0, 1 byte", StringComparison.Ordinal) == true;
             if (!oneByteSelected)
                 throw new InvalidOperationException("Native hex selection did not expose exactly one byte: "
                     + (string?)selectedHex?.Attribute("HelpText"));
@@ -1932,7 +1932,7 @@ try
                 ?? throw new InvalidOperationException("The checksum review window is unavailable.");
             bool selectedScope = reviewViewer.Descendants().Any(element =>
                 ((string?)element.Attribute("Name"))?.Contains(
-                    "Selected range · 1 bytes at 0x0", StringComparison.Ordinal) == true);
+                    "Selected range · 1 byte at 0x0", StringComparison.Ordinal) == true);
             if (!selectedScope)
                 throw new InvalidOperationException("One-byte checksum scope is not visible in the native review.");
             bool wholeScopeChosen = false;
@@ -1984,7 +1984,7 @@ try
             }
             string expectedScope = wholeFile
                 ? $"whole file, {expectedBytes.Length} of {expectedBytes.Length} bytes read"
-                : "selected range 0x0–0x0, 1 of 1 bytes read";
+                : "selected range 0x0–0x0, 1 of 1 byte read";
             bool exactResult = changedSource
                 ? (resultText.Contains("The source changed before the checksum started", StringComparison.Ordinal)
                     || resultText.Contains("The file changed. Open Checksum again", StringComparison.Ordinal))
@@ -2305,7 +2305,7 @@ try
                 exhausted = ParseSource(await ReadSourceAsync(client, sessionId));
                 completeNegative = Viewer(exhausted)?.Descendants().Any(element =>
                     ((string?)element.Attribute("Name"))?.Contains(
-                        "\"NEEDLE\" was not found before this position.", StringComparison.Ordinal) == true) == true;
+                        "“NEEDLE” was not found before this position.", StringComparison.Ordinal) == true) == true;
                 if (completeNegative) break;
             }
             await SendSessionKeysAsync(client, sessionId, "\uE03A"); // F10 closes the viewer.
@@ -2909,7 +2909,7 @@ try
                 ?? throw new InvalidOperationException("The isolated live SFTP window is unavailable.");
             var formNames = appWindow.Descendants().Select(element =>
                 (string?)element.Attribute("Name") ?? "").ToArray();
-            if (!formNames.Any(name => name.Contains("Copy \"slow.bin\"", StringComparison.Ordinal))
+            if (!formNames.Any(name => name.Contains("Copy “slow.bin”", StringComparison.Ordinal))
                 || !formNames.Any(name => name.Contains(destination, StringComparison.OrdinalIgnoreCase))
                 || !formNames.Any(name => name.Contains(source, StringComparison.Ordinal)))
                 throw new InvalidOperationException("The live SFTP Copy form does not show its exact source and destination.");
@@ -2957,7 +2957,7 @@ try
                 interrupted = JournalRecovery.Scan(journalDirectory);
             }
             bool retained = interrupted is [{ SourceCount: 1, CanContinueTransfer: false }]
-                && interrupted[0].TransferIntentProblem?.Contains(
+                && interrupted[0].TransferIntentProblem?.ToString().Contains(
                     "provider", StringComparison.OrdinalIgnoreCase) == true;
             bool unpublished = !File.Exists(Path.Combine(destination, "slow.bin"));
             bool probeIntact = await File.ReadAllTextAsync(Path.Combine(destination, "probe.txt"))
@@ -3665,7 +3665,7 @@ try
                 throw new InvalidOperationException("The target desktop process is not the isolated VM build.");
             if (!window.Descendants().Any(element =>
                 ((string?)element.Attribute("Name"))?.Contains(
-                    "Copy \"photo.jpg\"", StringComparison.Ordinal) == true))
+                    "Copy “photo.jpg”", StringComparison.Ordinal) == true))
                 throw new InvalidOperationException("The test photo is not the selected transfer source.");
             var rate = await FindXPathAsync(client, sessionId,
                 "//Edit[@Name='Speed limit (MB/s):']", "speed limit");
@@ -5367,7 +5367,7 @@ static async Task SeedRemoteRecoveryAsync(string reportPath, bool remoteSource)
         journal = writer.Path;
     var interrupted = JournalRecovery.Scan(journalDirectory).Single();
     if (interrupted.CanContinueTransfer || interrupted.TransferIntentProblem is null
-        || !interrupted.TransferIntentProblem.Contains("provider", StringComparison.OrdinalIgnoreCase))
+        || !interrupted.TransferIntentProblem.ToString().Contains("provider", StringComparison.OrdinalIgnoreCase))
         throw new InvalidOperationException("Remote fixture incorrectly allows equivalent continuation.");
     await File.WriteAllTextAsync(reportPath, JsonSerializer.Serialize(new
     {

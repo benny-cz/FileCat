@@ -4,7 +4,9 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Commands;
 
 namespace FileCat.App.Views;
 
@@ -22,7 +24,7 @@ public sealed partial class DiskSpaceWindow
             _list.AddHandler(PointerReleasedEvent, (_, e) => { if (modifiedPress) { e.Pointer.Capture(null); EndModifiedPress(); } }, RoutingStrategies.Bubble, handledEventsToo: true);
             _list.PointerCaptureLost += (_, _) => EndModifiedPress();
             _list.DetachedFromVisualTree += (_, _) => EndModifiedPress();
-            AutomationProperties.SetHelpText(_list, "Click focuses a row. Ctrl or Command-click toggles a real row mark. Shift-click or Shift with arrows, Home, End or Page keys marks the captured table range. Accounting groups require explicit Mark current members; the review basket stays separate.");
+            AutomationProperties.SetHelpText(_list, DiskUsageWindow2Msg.TableRangeHelp(new KeyChord(OperatingSystem.IsMacOS() ? "Meta" : "Ctrl", KeyMods.None)));
             _list.AddHandler(PointerPressedEvent, (_, e) =>
             {
                 if (_disposed || _window._dialogs.IsOpen || !e.GetCurrentPoint(_list).Properties.IsLeftButtonPressed || (e.KeyModifiers & ~allowed) != 0 || e.Source is not Visual source) return;

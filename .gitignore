@@ -41,6 +41,9 @@ ScaffoldingReadMe.txt
 # dotenv environment variables file
 .env
 
+# Local website publishing credentials
+/ftp-credentials.txt
+
 # Others
 .tmp/
 __pycache__/
@@ -71,3 +74,6 @@ nunit-*.xml
 .vs/
 *.user
 .idea/
+
+# GitLab CI: job outputs of eng/ci/gitlab/run_github_job.py
+.gitlab-ci-artifacts/

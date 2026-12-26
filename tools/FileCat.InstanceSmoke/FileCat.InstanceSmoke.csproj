@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../tests/PinUiLanguage.cs" Link="PinUiLanguage.cs" />
     <ProjectReference Include="../../src/FileCat.App/FileCat.App.csproj" />
   </ItemGroup>
 </Project>

@@ -44,6 +44,11 @@ and removable drives, including `\\server\share` and `\\?\UNC\` paths, are refus
 (F3). Programs, icon files, and similar types show their own icons in lists. Both can be turned off in Settings →
 Privacy. Shell property handlers and context menus are not part of this decision.
 
+The helper executable has a second mode. Started with `--verify-trust`, it answers one request by calling Windows'
+signature verification for one cabinet file (no user interface, no network) and exits. That API is a native parser of
+untrusted data, so it stays out of FileCat's process; and its answer must not come from a process that has loaded
+Shell handlers, so it does not run in the picture helper.
+
 ## Picture decoder boundaries
 
 `PictureDecoder` starts FileCat with `--picture-worker` for each picture. The entry point reads encoded bytes from

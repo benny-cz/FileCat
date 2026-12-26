@@ -1,5 +1,7 @@
 using FileCat.Core.FileSystem;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -26,9 +28,9 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
         internal ChosenInventory(string path, bool comparison = false)
         {
             if (!OperatingSystem.IsLinux() && !_mac) throw new PlatformNotSupportedException();
-            if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+            if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
             ValidateChosenPath(path, comparison);
-            if (path.StartsWith("//", StringComparison.Ordinal)) throw new NotSupportedException("Choose a local inventory path.");
+            if (path.StartsWith("//", StringComparison.Ordinal)) throw Fault.New<NotSupportedException>(Analysis2Msg.ChooseLocalInventoryPathText);
             _name = Path.GetFileName(path);
             try
             {
@@ -37,14 +39,14 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
                     AddParent(component, OpenOwned(Parent, component, DirFlags, 0));
                 _file = OpenOwned(Parent, _name, InputFlags, 0); _revision = Stat(_file.Handle);
                 if (!_revision.IsRegular || _revision.IsLink || !_revision.HasChangeTime || _revision.LinkCount == 0 || _revision.Size is < 1 or > AnalysisLimits.InventoryBytes)
-                    throw new IOException("Choose an ordinary readable inventory no larger than 8 GiB; links and special files are unavailable.");
+                    throw Fault.New<IOException>(Analysis2Msg.ChooseReadableInventoryWithinSizeText(AnalysisLimits.InventoryBytes));
                 bool locked = false;
                 for (int attempt = 0; attempt < 8; attempt++)
                 {
                     if (Flock(_file.Handle, 1 | 4) == 0) { locked = true; break; }
                     if (Marshal.GetLastPInvokeError() != 4) break;
                 }
-                if (!locked) throw new IOException("The selected inventory is busy or native reader locking is unavailable.");
+                if (!locked) throw Fault.New<IOException>(Analysis2Msg.SelectedInventoryBusyNativeReaderLockingText);
                 Verify(); _stream = _file.Handle.OpenStream(FileAccess.Read); _guarded = Guard(_stream, Verify);
             }
             catch { Dispose(); throw; }
@@ -54,12 +56,13 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
             try
             {
                 var stat = Stat(handle.Handle);
-                if (!stat.IsDirectory || stat.IsLink) throw new IOException("The selected inventory ancestry is not an ordinary local directory.");
+                if (!stat.IsDirectory || stat.IsLink) throw Fault.New<IOException>(Analysis2Msg.SelectedInventoryAncestryNotOrdinaryLocalText);
                 _parents.Add((name, handle, stat));
             }
             catch { handle.Dispose(); throw; }
         }
         internal override Stream Stream => !_disposed ? _guarded : throw new ObjectDisposedException(nameof(ChosenInventory));
+        [Technical]
         internal override string Identity => (_mac ? "darwin:" : "linux:") + _revision.Device.ToString("X") + ":" + _revision.Inode.ToString("X");
         internal override void Verify()
         {
@@ -67,18 +70,18 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
             for (int i = 0; i < _parents.Count; i++)
             {
                 var parent = _parents[i]; var actual = Stat(parent.Handle.Handle);
-                if (!Same(parent.Identity, actual) || !actual.IsDirectory || actual.IsLink) throw new IOException("The selected inventory ancestry changed.");
+                if (!Same(parent.Identity, actual) || !actual.IsDirectory || actual.IsLink) throw Fault.New<IOException>(Analysis2Msg.SelectedInventoryAncestryChangedText);
                 if (i == 0) continue;
                 using var probe = OpenOwned(_parents[i - 1].Handle.Handle, parent.Name, DirFlags, 0);
-                if (!Same(actual, Stat(probe.Handle))) throw new IOException("The selected inventory folder moved or changed.");
+                if (!Same(actual, Stat(probe.Handle))) throw Fault.New<IOException>(Analysis2Msg.SelectedInventoryFolderMovedChangedText);
             }
             var file = _file ?? throw new ObjectDisposedException(nameof(ChosenInventory));
             var current = Stat(file.Handle);
             if (!current.IsRegular || current.IsLink || current.Size != _revision.Size || !current.HasChangeTime ||
                 current.ChangeSeconds != _revision.ChangeSeconds || current.ChangeNanoseconds != _revision.ChangeNanoseconds || !Same(current, _revision))
-                throw new IOException("The selected inventory changed during import.");
+                throw Fault.New<IOException>(Analysis2Msg.SelectedInventoryChangedDuringImportText);
             using var name = OpenOwned(Parent, _name, InputFlags, 0);
-            if (!Same(current, Stat(name.Handle))) throw new IOException("The selected inventory name was replaced during import.");
+            if (!Same(current, Stat(name.Handle))) throw Fault.New<IOException>(Analysis2Msg.SelectedInventoryNameReplacedDuringImportText);
         }
         public override void Dispose()
         {

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Tests;
 
@@ -20,7 +21,7 @@ internal static class ArchiveRar5NativeCases
         Assert.IsType<ArchiveRar5TransformPlan>(plan); Assert.Equal(captured.Cost, plan.CaptureCost); Assert.Same(captured, plan.CaptureOwner);
         using var password = mode == 0 ? null : new ArchiveJobPassword(Password);
         using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest
-        { Kind = JobKind.ArchiveUpdate, Archive = new(target, null, [], Profile: profile) }, "owned native RAR creation", "owned", [], []));
+        { Kind = JobKind.ArchiveUpdate, Archive = new(target, null, [], Profile: profile) }, LocalizedText.Rendered("owned native RAR creation"), "owned", [], []));
         using var prepared = await ArchiveJournaledContainerPreparation.PrepareAsync(journal, target, plan, null, captured.Bindings,
             reserve, create, transform, verifier, ct, password: password);
         Assert.False(File.Exists(target)); Assert.Equal(plan.Expected.Digest, prepared.Verified.Verification.ManifestDigest);

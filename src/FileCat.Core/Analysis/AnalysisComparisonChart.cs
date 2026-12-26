@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -32,17 +34,17 @@ public sealed class AnalysisComparisonChart : IAnalysisComparisonChartData, IDis
         ArgumentNullException.ThrowIfNull(input); ArgumentNullException.ThrowIfNull(rows);
         cancellation.ThrowIfCancellationRequested();
         if (Interlocked.CompareExchange(ref s_active, 1, 0) != 0)
-            throw new InvalidOperationException("The bounded comparison chart budget is in use. Close the other chart first.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.BoundedComparisonChartBudgetUseCloseText);
         AnalysisSnapshotLease? snapshot = null; AnalysisComparisonResult.ReadLease? reader = null;
         try
         {
             snapshot = input.Retain(); reader = rows.Retain(); var observed = snapshot.Snapshot;
             if (reader.Metric != metric || reader.Identity(previous) != observed.Identity)
-                throw new InvalidOperationException("The comparison chart input does not match the recorded side and metric.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.ComparisonChartInputDoesNotMatchText);
             // Comparison inputs already have strict producer/path limits. Admit the
             // extra hierarchy separately before allocating its per-node structures.
             if (checked(observed.Nodes.Length * 2048L + observed.Facts.Length * 256L) > 24L * 1024 * 1024)
-                throw new InvalidOperationException("This comparison exceeds the bounded chart fallback. The complete comparison table remains available.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisComparisonExceedsBoundedChartFallbackText);
             var projection = AnalysisAggregate.Project(observed, metric, cancellation: cancellation);
             var tree = AnalysisTree.Build(observed, projection, false, cancellation);
             var byNode = ImmutableDictionary.CreateBuilder<ulong, int>();

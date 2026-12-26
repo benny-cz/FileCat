@@ -4,6 +4,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -54,7 +55,7 @@ public sealed class EditSessionTests : IDisposable
         {
             foreach (var e in entries) list.Add(e);
         }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private string MakeZip()
@@ -118,7 +119,7 @@ public sealed class EditSessionTests : IDisposable
                 Assert.Skip("This filesystem reports the opened target length for a file symbolic link.");
         }
         var recovery=Assert.Single(store.LoadAll());Assert.False(recovery.IsSupported);
-        Assert.Equal(Path.Combine(root,id),recovery.WorkingPath);Assert.NotEmpty(recovery.UnsupportedReason!);
+        Assert.Equal(Path.Combine(root,id),recovery.WorkingPath);Assert.False(recovery.UnsupportedReason!.IsEmpty);
         Assert.Throws<NotSupportedException>(()=>store.Discard(recovery));
         Assert.Throws<NotSupportedException>(()=>store.Save(recovery));Assert.True(File.Exists(record));
     }

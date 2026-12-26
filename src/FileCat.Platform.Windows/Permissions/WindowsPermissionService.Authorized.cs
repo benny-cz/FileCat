@@ -2,12 +2,17 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Platform.Windows.Analysis;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
+
+/// <summary>Who read an object's permissions with administrator rights: with this window's own token, or with the approving administrator's.</summary>
+internal enum FileSecurityReader { AdministratorWindow, Helper }
 
 internal sealed partial class WindowsPermissionService
 {
@@ -22,9 +27,9 @@ internal sealed partial class WindowsPermissionService
         PermissionSections sections, bool portable, string exchangeRoot, nint owner, CancellationToken cancellation)
     {
         if (!ElevationBroker.IsNativeFileSecurityHost || portable || !CanBindAuthorizedInspection(original.Snapshot))
-            throw new NotSupportedException("A bound local Windows object in installed FileCat is required.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.BoundLocalWindowsObjectInstalledFileCatText);
         var pin = original.TransferLease<WindowsInspectionPin>() ??
-            throw new IOException("The Windows object inspection has ended. Inspect it again.");
+            throw Fault.New<IOException>(PermissionsMsg.WindowsObjectInspectionHasEndedInspectText);
         try
         {
             var snapshot = original.Snapshot;
@@ -32,9 +37,9 @@ internal sealed partial class WindowsPermissionService
             var plan = CreateFileSecurityPlan(snapshot, pin, sections, change: null);
             var reply = await ElevationBroker.RequestFileSecurityAsync(plan, portable, exchangeRoot, owner, cancellation).ConfigureAwait(false);
             if (reply.Outcome == FileSecurityOutcome.Declined)
-                throw new OperationCanceledException("The Windows file security inspection was declined.");
+                throw Fault.New<OperationCanceledException>(PermissionsMsg.WindowsFileSecurityInspectionDeclinedText);
             if (reply.Inspection is not { } read)
-                throw new IOException("The installed Windows helper could not corroborate the reviewed object.");
+                throw Fault.New<IOException>(PermissionsMsg.InstalledWindowsHelperCouldNotCorroborateText);
             CheckPinnedSecurityTarget(snapshot, pin, requireOriginalStamp: true, cancellation);
             return new(DecodeAuthorizedInspection(snapshot, sections, read), pin);
         }
@@ -79,24 +84,23 @@ internal sealed partial class WindowsPermissionService
                 if (observed != snapshot.Binding || !SameChain(pin.Chain, chain) ||
                     (requireOriginalStamp && chain[^1] != pin.Chain[^1]) ||
                     Screen(pin.File, observed.Identity.MountInstance, pin.Names.Length == 0, authority, cancellation) != chain[^1])
-                    throw new PermissionBindingConflictException("The reviewed object, its namespace or its metadata changed.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.ReviewedObjectItsNamespaceItsMetadataText);
             }
         }
         catch (ReadFailure error) { throw ReadError(error); }
-        catch (Win32Exception error) { throw new IOException("The Windows permission binding could not be verified.", error); }
+        catch (Win32Exception error) { throw Fault.New<IOException>(PermissionsMsg.WindowsPermissionBindingCouldNotVerifiedText, error); }
     }
 
     // The helper reads with the approving administrator's token, an administrator window (InspectElevated) with its own.
     internal static PermissionSnapshot DecodeAuthorizedInspection(PermissionSnapshot original, PermissionSections sections,
         FileSecurityInspection read, bool administratorWindow = false)
     {
-        string token = administratorWindow ? "This administrator window's" : "The approving administrator's";
-        string reader = administratorWindow ? "This administrator window" : "The helper";
+        var reader = administratorWindow ? FileSecurityReader.AdministratorWindow : FileSecurityReader.Helper;
         DateTimeOffset now = DateTimeOffset.UtcNow;
         var snapshot = PermissionSnapshots.Create(original.Subject, PermissionModel.WindowsDescriptor, original.Binding, sections, now,
             Source, read.Discretionary.Status, WindowsFileSecurityPrivilege.IsMissingPrivilege(read.Discretionary.NativeError)
-                ? $"{token} Windows token lacks the backup privilege needed to read this section."
-                : $"{reader} could not read the requested Windows security section.", Error(read.Discretionary));
+                ? PermissionsMsg.SectionNeedsBackupPrivilegeText(reader)
+                : PermissionsMsg.SectionNotReadText(reader), Error(read.Discretionary));
         if (read.Discretionary.Descriptor is { } access)
             snapshot = Decode(snapshot, sections & DiscretionarySections, access, now);
         if ((sections & PermissionSections.Audit) != 0)
@@ -112,14 +116,14 @@ internal sealed partial class WindowsPermissionService
                 catch (Exception error) when (error is InvalidDataException or OverflowException)
                 {
                     snapshot = snapshot with { Audit = new(error is OverflowException ? PermissionReadStatus.Incomplete :
-                        PermissionReadStatus.Failed, Source, now, Reason: error.Message) };
+                        PermissionReadStatus.Failed, Source, now, Reason: ErrorText.ForPeople(error)) };
                 }
             }
             else
                 snapshot = snapshot with { Audit = new(read.Audit.Status, Source, now,
                     Reason: WindowsFileSecurityPrivilege.IsMissingPrivilege(read.Audit.NativeError)
-                        ? $"{token} Windows token lacks the backup or system security privilege needed to read audit rules."
-                        : $"{reader} could not read the requested Windows audit ACL.", NativeError: Error(read.Audit)) };
+                        ? PermissionsMsg.AuditNeedsPrivilegeText(reader)
+                        : PermissionsMsg.AuditNotReadText(reader), NativeError: Error(read.Audit)) };
         }
         return PermissionSnapshots.WithCapabilities(snapshot, sections);
 
@@ -156,7 +160,7 @@ internal sealed partial class WindowsPermissionService
     {
         if (!ElevationBroker.IsNativeFileSecurityHost || step is not
             { Verb: ElevatedVerb.InspectFileSecurity, Path: { } path, FileSecurity: { } reviewed })
-            throw new NotSupportedException("The Windows security helper requires one reviewed inspection.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.WindowsSecurityHelperRequiresOneReviewedText);
         return ReadReviewedSecurity(path, ReviewedTarget.Of(reviewed), reviewed.Sections, cancellation);
     }
 
@@ -197,7 +201,7 @@ internal sealed partial class WindowsPermissionService
                             RequireReviewedTarget(reviewed, latest, currentBinding);
                             if (chain[^1] != latest[^1] || Screen(file, binding.Identity.MountInstance,
                                     reviewed.Kind == PermissionObjectKind.VolumeRoot, authority, cancellation) != chain[^1])
-                                throw new ReadFailure(PermissionReadStatus.Stale, "The reviewed Windows security object changed during inspection.");
+                                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.ReviewedWindowsSecurityObjectChangedDuringText);
                         }
                         return (descriptor, chain[^1]);
                     }
@@ -218,7 +222,7 @@ internal sealed partial class WindowsPermissionService
     // The native backup query includes every SACL entry and works on the metadata handle
     // with FILE_READ_ATTRIBUTES. GetSecurityInfo can reject that same handle for a backup query.
     private static T ReadCompleteSecurityDescriptor<T>(SafeFileHandle file, CancellationToken cancellation, ReadSecurityBytes<T> decode) =>
-        QuerySecurityDescriptor(file, BackupSecurityInformation, "Read the complete held security descriptor", cancellation, decode);
+        QuerySecurityDescriptor(file, BackupSecurityInformation, PermissionsMsg.ReadCompleteHeldSecurityDescriptorText, cancellation, decode);
 
     [LibraryImport("ntdll.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -246,6 +250,6 @@ internal sealed partial class WindowsPermissionService
         if (reviewed.Kind != current.Identity.Kind || reviewed.LinkCount != current.LinkCount ||
             reviewed.VolumeSerial != current.Identity.Object.VolumeSerial.ToString("X16", CultureInfo.InvariantCulture) ||
             !reviewed.FileIds.SequenceEqual(chain.Select(entry => entry.Identity.Object.FileId), StringComparer.Ordinal))
-            throw new ReadFailure(PermissionReadStatus.Stale, "The held Windows object or its ancestors no longer match the reviewed target.");
+            throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.HeldWindowsObjectItsAncestorsNoText);
     }
 }

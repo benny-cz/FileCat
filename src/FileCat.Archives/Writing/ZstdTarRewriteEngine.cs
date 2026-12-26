@@ -17,21 +17,21 @@ internal static class ZstdTarRewriteEngine
     {
         if (profile.Format != ArchiveWriteFormat.TarZstd || !stage.CanWrite || stage.CanSeek && stage.Length != 0 || ReferenceEquals(stage, original) ||
             edits.Count > ArchiveWritePolicy.MaxMembers || additions.Count > ArchiveWritePolicy.MaxMembers || inputs.Count > ArchiveWritePolicy.MaxMembers)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A TAR.ZST transform requires its own empty stage and explicit profile.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.TarzstTransformRequiresItsOwnEmptyText);
         ZstdTarCatalog? source = null; var mapped = edits;
         if (original is not null)
         {
             if (!original.CanRead || !original.CanSeek || original.Length > ArchiveWritePolicy.MaxPhysicalBytes || expectedPhysicalRevision is null)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A TAR.ZST update requires its bounded retained source and revision.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.TarzstUpdateRequiresItsBoundedRetainedText);
             original.Position = 0;
             if (ArchiveAssessmentWorker.PhysicalDigest(original, ct) != expectedPhysicalRevision)
-                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The retained TAR.ZST differs from its reviewed physical revision.");
+                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.RetainedTarzstDiffersFromItsReviewedText);
             source = Read(original, ct);
             mapped = edits.Select(e => e.Key.CatalogRevision == expectedPhysicalRevision ? e with
-            { Key = new(source.Tar.Revision, e.Key.RawPath, e.Key.Type, e.Key.Occurrence) } : throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "A TAR.ZST edit refers to another physical revision.")).ToArray();
+            { Key = new(source.Tar.Revision, e.Key.RawPath, e.Key.Type, e.Key.Occurrence) } : throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.TarzstEditRefersToAnotherPhysicalText)).ToArray();
         }
         else if (expectedPhysicalRevision is not null || edits.Count != 0)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A new TAR.ZST cannot target existing members.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.NewTarzstCannotTargetExistingMembersText);
         using var replay = source is null ? null : new SeekableZstdTarSource(original!, source.Tar.Length, source.Header, ct);
         using var encoded = new StrictZstdWriteStream(stage, profile.CompressionLevel, ct);
         try

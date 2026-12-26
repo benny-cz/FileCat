@@ -18,7 +18,8 @@ public abstract class AnalysisCapturedReport : AnalysisCapturedOutput
 
 internal static class AnalysisReportLocations
 {
-    internal static string Append(RootBinding root, IReadOnlyList<string> names)
+    /// <summary>The location as it is shown; null when it is longer than a report holds.</summary>
+    internal static string? Append(RootBinding root, IReadOnlyList<string> names)
     {
         string value = AnalysisNames.Display(root.DisplayLocator, 4096);
         if (names.Count != 0)
@@ -26,6 +27,6 @@ internal static class AnalysisReportLocations
             bool windows = root.NameRules == AnalysisNameRules.Windows;
             value = (windows ? value.TrimEnd('/', '\\') : value.TrimEnd('/')) + (windows ? "\\" : "/") + string.Join(windows ? "\\" : "/", names);
         }
-        return value.Length <= AnalysisLimits.LocatorBytes ? value : "[Displayed location exceeds the report bound; use the full inventory for raw names.]";
+        return value.Length <= AnalysisLimits.LocatorBytes ? value : null;
     }
 }

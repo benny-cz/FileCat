@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -81,7 +83,7 @@ internal sealed partial class AnalysisComparisonEntities : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(producer); ArgumentNullException.ThrowIfNull(build);
         T? result = null; Exception? error = null;
-        try { result = await build().ConfigureAwait(false) ?? throw new InvalidDataException("The comparison producer returned no data owner."); }
+        try { result = await build().ConfigureAwait(false) ?? throw Fault.New<InvalidDataException>(AnalysisMsg.ComparisonProducerReturnedNoDataOwnerText); }
         catch (Exception failure) { error = failure; }
         try { await producer.DisposeAsync().ConfigureAwait(false); }
         catch (Exception failure)
@@ -102,7 +104,7 @@ internal sealed partial class AnalysisComparisonEntities : IAsyncDisposable
     {
         cancellation.ThrowIfCancellationRequested(); var state = new State(descriptor, metric);
         if (Interlocked.Increment(ref s_active) > 2)
-        { Interlocked.Decrement(ref s_active); throw new InvalidOperationException("The two indexed comparison entity places are in use. Close the other comparison first."); }
+        { Interlocked.Decrement(ref s_active); throw Fault.New<InvalidOperationException>(AnalysisMsg.TwoIndexedComparisonEntityPlacesUseText); }
         bool transferred = false;
         try
         {

@@ -103,7 +103,7 @@ public sealed class OverlayDialogPointerDismissTests
     }
 
     [AvaloniaFact]
-    public async Task Open_combo_popup_belongs_to_its_modal_while_the_backdrop_does_not()
+    public async Task Backdrop_closes_an_open_combo_before_it_can_cancel_the_dialog()
     {
         var (window, host, dialogs) = Open();
         try
@@ -111,7 +111,7 @@ public sealed class OverlayDialogPointerDismissTests
             var choices = new ComboBox
             {
                 ItemsSource = new[] { "Password", "Private key file" },
-                SelectedIndex = 0,
+                SelectedIndex = 1,
                 Width = 260,
             };
             var pending = dialogs.ShowCustomAsync("New connection", choices,
@@ -126,6 +126,39 @@ public sealed class OverlayDialogPointerDismissTests
             Assert.False(OverlayDialogService.IsInCardOrPopup(new Button(), card));
             Assert.False(pending.IsCompleted);
             Click(window, new Point(5, 5));
+            Assert.False(choices.IsDropDownOpen);
+            Assert.Equal(1, choices.SelectedIndex);
+            Assert.False(pending.IsCompleted);
+            Layout(window);
+            Click(window, new Point(5, 5));
+            Assert.Equal("cancel", await pending.WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        finally { dialogs.CancelAll(); window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task Backdrop_dismisses_folder_suggestions_and_keeps_the_destination_draft()
+    {
+        var (window, host, dialogs) = Open();
+        try
+        {
+            var destination = new TextBox { Text = "Destination draft", Width = 260 };
+            var suggestions = new Popup
+            {
+                PlacementTarget = destination,
+                Child = new ListBox { ItemsSource = new[] { "Suggested folder" } },
+            };
+            var body = new StackPanel { Children = { destination, suggestions } };
+            var pending = dialogs.ShowCustomAsync("Copy", body, [new DialogButton("Cancel", "cancel", IsCancel: true)], destination);
+            Layout(window);
+            suggestions.IsOpen = true;
+            Layout(window);
+
+            Click(window, new Point(5, 5));
+            Assert.False(suggestions.IsOpen);
+            Assert.False(pending.IsCompleted);
+            Assert.Equal("Destination draft", destination.Text);
+            dialogs.CancelAll();
             Assert.Equal("cancel", await pending.WaitAsync(TimeSpan.FromSeconds(5)));
         }
         finally { dialogs.CancelAll(); window.Close(); }

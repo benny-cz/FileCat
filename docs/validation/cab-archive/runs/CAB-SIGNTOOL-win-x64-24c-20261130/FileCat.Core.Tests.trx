@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="8bbc954d-803d-47df-a350-139f759a1f3e" name="test-user@windows-test 2026-11-30 09:24:57" runUser="windows-test\test-user" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-30T09:24:58.0087372+01:00" queuing="2026-11-30T09:24:58.0087377+01:00" start="2026-11-30T09:24:47.3745981+01:00" finish="2026-11-30T09:24:58.3705400+01:00" />
+  <TestSettings name="default" id="8bde29e2-7245-4be1-a090-d870c628c2b7">
+    <Deployment runDeploymentRoot="test-user_windows-test_2026-11-30_09_24_57" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="0ae0ad80-e974-4ee0-8367-2566fff80356" testId="1ba699f8-450f-3988-9998-b05ce8a19eda" testName="FileCat.Core.Tests.CabSigntoolLaneTests.A_changed_bit_gives_bad_digest_in_Windows_and_CAB_S_21_in_FileCat" computerName="windows-test" duration="00:00:00.4215127" startTime="2026-11-30T09:24:57.7927231+01:00" endTime="2026-11-30T09:24:58.2143424+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0ae0ad80-e974-4ee0-8367-2566fff80356" />
+    <UnitTestResult executionId="e23e5202-2b38-4d0e-b757-cbe77a22d25a" testId="649c2221-aa54-448e-49e9-d46886bcf410" testName="FileCat.Core.Tests.CabSigntoolLaneTests.A_change_with_consent_gives_a_cabinet_that_signtool_signs_again" computerName="windows-test" duration="00:00:00.6978264" startTime="2026-11-30T09:24:57.0938286+01:00" endTime="2026-11-30T09:24:57.7918666+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e23e5202-2b38-4d0e-b757-cbe77a22d25a" />
+    <UnitTestResult executionId="df593678-b2d5-4d05-a354-a1ad154c5b9e" testId="4b1f0b5c-938d-b3c6-851c-75f4c4fec2b0" testName="FileCat.Core.Tests.CabSigntoolLaneTests.Signtool_signs_a_cabinet_without_a_reserve_and_FileCat_reads_the_result" computerName="windows-test" duration="00:00:00.6651783" startTime="2026-11-30T09:24:56.3971963+01:00" endTime="2026-11-30T09:24:57.0806781+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="df593678-b2d5-4d05-a354-a1ad154c5b9e" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.Core.Tests.CabSigntoolLaneTests.A_change_with_consent_gives_a_cabinet_that_signtool_signs_again" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="649c2221-aa54-448e-49e9-d46886bcf410">
+      <Execution id="e23e5202-2b38-4d0e-b757-cbe77a22d25a" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabSigntoolLaneTests" name="A_change_with_consent_gives_a_cabinet_that_signtool_signs_again" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabSigntoolLaneTests.A_changed_bit_gives_bad_digest_in_Windows_and_CAB_S_21_in_FileCat" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="1ba699f8-450f-3988-9998-b05ce8a19eda">
+      <Execution id="0ae0ad80-e974-4ee0-8367-2566fff80356" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabSigntoolLaneTests" name="A_changed_bit_gives_bad_digest_in_Windows_and_CAB_S_21_in_FileCat" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabSigntoolLaneTests.Signtool_signs_a_cabinet_without_a_reserve_and_FileCat_reads_the_result" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="4b1f0b5c-938d-b3c6-851c-75f4c4fec2b0">
+      <Execution id="df593678-b2d5-4d05-a354-a1ad154c5b9e" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabSigntoolLaneTests" name="Signtool_signs_a_cabinet_without_a_reserve_and_FileCat_reads_the_result" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="1ba699f8-450f-3988-9998-b05ce8a19eda" executionId="0ae0ad80-e974-4ee0-8367-2566fff80356" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="649c2221-aa54-448e-49e9-d46886bcf410" executionId="e23e5202-2b38-4d0e-b757-cbe77a22d25a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4b1f0b5c-938d-b3c6-851c-75f4c4fec2b0" executionId="df593678-b2d5-4d05-a354-a1ad154c5b9e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="3" executed="3" passed="3" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:01.14]   Discovering: FileCat.Core.Tests&#xD;
+[xUnit.net 00:00:07.58]   Discovered:  FileCat.Core.Tests&#xD;
+[xUnit.net 00:00:08.03]   Starting:    FileCat.Core.Tests&#xD;
+[xUnit.net 00:00:10.00]   Finished:    FileCat.Core.Tests (ID = 'd779a963a6ddd0839feb55235deb1dadf5aab0dd1916aa55fccbe243368bf2e9')&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

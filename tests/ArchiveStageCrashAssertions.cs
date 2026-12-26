@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Tests;
 
@@ -43,7 +44,7 @@ internal static class ArchiveStageCrashAssertions
         Assert.Equal(ArchiveTransactionPhase.Reserved, recovered.Phase); Assert.Equal(1024, recovered.StageMaximumLength);
         Assert.Equal(point == "recorded" ? 2 : 1, recovered.Sequence); Assert.Equal(point == "recorded", recovered.StageIdentity is not null);
         Assert.Equal(point != "reserved", File.Exists(recovered.StagePath));
-        Assert.False(JournalRecovery.TryClose(interrupted, "crash evidence requires native archive review"));
+        Assert.False(JournalRecovery.TryClose(interrupted, LocalizedText.Rendered("crash evidence requires native archive review")));
         Assert.True(File.Exists(interrupted.JournalPath)); Assert.False(File.Exists(Path.Combine(root, "result.tar")));
         Assert.Equal("owned unchanged sentinel", File.ReadAllText(sentinel));
         return recovered;

@@ -1,0 +1,303 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Startup",
+  "messages": {
+    "NoXDisplaySet": {
+      "text": "FileCat could not open a window: no X display is set (DISPLAY). Start FileCat in a desktop session; on Wayland it uses XWayland.",
+      "role": "error",
+      "note": "Linux, in a terminal. DISPLAY is an environment variable; XWayland is the part of Wayland that shows windows of X programs."
+    },
+    "XDisplayRefused": {
+      "text": "FileCat could not open a window on the X display “{display}”: the X server did not accept the connection. Start FileCat in your desktop session. Another account, such as root, also needs that session's X authority (XAUTHORITY).",
+      "args": { "display": { "type": "code", "example": ":0" } },
+      "role": "error",
+      "note": "Linux, in a terminal. {display}: the name of an X display. “X authority”: the file that lets a program show windows in a session; XAUTHORITY is an environment variable.",
+      "safety": true
+    },
+    "WorkspaceAutosavePaused": {
+      "text": "Workspace autosave is paused because its private local slot could not be claimed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "FileCat saves the open tabs and panels every minute, each window in a file of its own (“slot”). {detail}: a finished sentence that says what failed."
+    },
+    "AnotherSessionOwnsWorkspaceAutosave": {
+      "text": "Another FileCat session owns the usual workspace autosave. This window saves its layout as named workspace “{name}” so it can be opened later.",
+      "args": { "name": { "type": "name", "example": "default-2" } },
+      "role": "notification",
+      "note": "Two windows of FileCat run at once; the first one saves the open tabs and panels in the usual place."
+    },
+    "RememberedWorkspaceSkippedFolders": {
+      "text": {
+        "one": "The remembered workspace skipped {count} unavailable or linked folder.",
+        "other": "The remembered workspace skipped {count} unavailable or linked folders."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "An administrator window opened the tabs that it kept from the last time, but not these. “Linked”: the folder is a link to another one."
+    },
+    "CouldNotReopenAdministratorRequest": {
+      "text": "Could not reopen the administrator request",
+      "role": "title",
+      "note": "Title of a message in a new administrator window, which was to go on with what the ordinary window had begun.",
+      "deferred": true
+    },
+    "RunningAsAdministrator": {
+      "text": "FileCat is running as administrator. Operations have full rights, drag and drop from other programs is blocked, and the normal profile is read-only.",
+      "role": "notification",
+      "note": "“Normal profile”: the settings that FileCat uses when it does not run as administrator.",
+      "safety": true
+    },
+    "UseSettingsToRememberPreferences": {
+      "text": "Use Settings to remember copied preferences for later administrator launches.",
+      "role": "notification",
+      "note": "“Settings” is the window with FileCat's settings. “Copied preferences”: settings that the administrator window took over from the ordinary one."
+    },
+    "RunningAsRoot": {
+      "text": "FileCat is running as root. Operations have full rights, and FileCat keeps out of your profile: it started with the default settings and saves nothing, so changes last only until it closes. Start FileCat as your usual user to keep them.",
+      "role": "notification",
+      "note": "Linux and macOS. “Profile”: the settings, the history and the bookmarks of a person.",
+      "safety": true
+    },
+    "SomethingWentWrong": {
+      "text": "Something went wrong: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: what failed, as FileCat or another program says it."
+    },
+    "KeptRunningDiagnosticsOmitted": {
+      "text": {
+        "administrator": "FileCat kept running; persisted diagnostics are omitted while it runs as administrator.",
+        "root": "FileCat kept running; persisted diagnostics are omitted while it runs as root."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "notification",
+      "note": "Follows “Something went wrong: …”. FileCat writes no log file then."
+    },
+    "KeptRunningDetailsInLog": {
+      "text": "FileCat kept running; details are in the diagnostics log.",
+      "role": "notification",
+      "note": "Follows “Something went wrong: …”."
+    },
+    "FileCatStartup": {
+      "text": "FileCat startup",
+      "role": "title",
+      "note": "Title of the small window that says why FileCat did not start.",
+      "deferred": true
+    },
+    "Close": {
+      "text": "Close",
+      "role": "button",
+      "note": "Button of the small window that says why FileCat did not start.",
+      "deferred": true
+    },
+    "FileCatDidNotStart": {
+      "text": "FileCat did not start. No FileCat profile was opened.",
+      "role": "error",
+      "note": "First words of a message that then says why. “Profile”: the settings, the history and the bookmarks of a person.",
+      "safety": true
+    },
+    "LaunchGuardEndpointMissing": {
+      "text": "A machine launch guard endpoint is missing.",
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”. The launch guard is a set of files on this computer through which all running FileCats agree; an administrator sets it up once."
+    },
+    "LaunchGuardMissingOrInaccessible": {
+      "text": "FileCat could not tell whether the machine launch guard was missing or inaccessible.",
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”. The launch guard is a set of files on this computer through which all running FileCats agree."
+    },
+    "LaunchGuardNotVerified": {
+      "text": "FileCat could not verify the installed launch guard.",
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”. The launch guard is a set of files on this computer through which all running FileCats agree."
+    },
+    "AnotherFileCatOutsideLaunchGuard": {
+      "text": "Another FileCat process is running outside the machine launch guard. Close older or unguarded FileCat processes and start again.",
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”. The launch guard is a set of files on this computer through which all running FileCats agree; an old FileCat does not use it."
+    },
+    "HostServiceCouldNotLookThroughProcesses": {
+      "text": "FileCat's service on the system could not look through the other processes. Start FileCat again; if that does not help, the log says why: {command}",
+      "args": { "command": { "type": "code", "example": "journalctl -u filecat-account-bridge" } },
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”. For the Flatpak: a small service of FileCat runs outside the sandbox. {command}: what to type in a terminal."
+    },
+    "OtherProcessesNotVerified": {
+      "text": "FileCat could not verify the other processes. Retry and include this message if the problem persists.",
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”. “Include this message”: when the person reports the problem."
+    },
+    "HostServiceMissing": {
+      "text": "FileCat's Flatpak needs a small service on the system itself, which keeps two FileCats from changing the same files at once, and it does not answer. Install the {package} package, as root; {page} has the commands for each system.",
+      "args": {
+        "package": { "type": "code", "example": "filecat-flatpak-bridge" },
+        "page": { "type": "code", "example": "https://www.filecat.eu/download/" }
+      },
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”.",
+      "safety": true
+    },
+    "HostServiceOutdated": {
+      "text": "FileCat's service on the system is older than this Flatpak. Update the {package} package, as root.",
+      "args": { "package": { "type": "code", "example": "filecat-flatpak-bridge" } },
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”.",
+      "safety": true
+    },
+    "FlatpakOutdated": {
+      "text": "This Flatpak is older than FileCat's service on the system. Update it with \"flatpak update\" or in the software center.",
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”. \"flatpak update\" is what to type in a terminal; it stays as it is."
+    },
+    "HostKernelOutdated": {
+      "text": "FileCat's Flatpak needs Linux 6.5 or later, which this system does not run. FileCat's other Linux packages work with older kernels.",
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”."
+    },
+    "HostServiceCouldNotLetItStart": {
+      "text": "FileCat's service on the system could not let it start. Start FileCat again; if that does not help, the log says why: {command}",
+      "args": { "command": { "type": "code", "example": "journalctl -u filecat-account-bridge" } },
+      "role": "error",
+      "note": "Follows “FileCat did not start. …”. For the Flatpak: a small service of FileCat runs outside the sandbox. {command}: what to type in a terminal."
+    },
+    "SetUpLaunchGuardMacApplication": {
+      "text": "Run {script} with sudo from FileCat.app/Contents/Resources.",
+      "args": { "script": { "type": "code", "example": "install-launch-guard.sh" } },
+      "role": "error",
+      "note": "What to do when FileCat did not start on a Mac. {script}: a file that sets up FileCat's launch guard. FileCat.app/Contents/Resources is a folder.",
+      "safety": true
+    },
+    "SetUpLaunchGuardAppImage": {
+      "text": "Follow the AppImage launch guard setup on {page}",
+      "args": { "page": { "type": "code", "example": "https://www.filecat.eu/download/" } },
+      "role": "error",
+      "note": "What to do when FileCat did not start on Linux. AppImage is a kind of program package. The address stands at the end, so no period follows."
+    },
+    "SetUpLaunchGuardInstalled": {
+      "text": "Repair or reinstall the FileCat package so it provisions the launch guard.",
+      "role": "error",
+      "note": "What to do when FileCat did not start on Linux. “Provisions”: sets up."
+    },
+    "SetUpLaunchGuardFlatpak": {
+      "text": "Reinstall the {package} package, as root.",
+      "args": { "package": { "type": "code", "example": "filecat-flatpak-bridge" } },
+      "role": "error",
+      "note": "What to do when FileCat did not start on Linux.",
+      "safety": true
+    },
+    "SetUpLaunchGuardTarball": {
+      "text": "Run {command} from the unpacked FileCat tarball.",
+      "args": { "command": { "type": "code", "example": "sudo ./install-launch-guard.sh" } },
+      "role": "error",
+      "note": "What to do when FileCat did not start on Linux. {command}: what to type in a terminal. A tarball is an archive with the extension .tar.gz.",
+      "safety": true
+    },
+    "StartupRefusedBeforeWrites": {
+      "text": {
+        "linux": "FileCat Linux startup refused before profile writes: {detail}",
+        "macOS": "FileCat macOS startup refused before profile writes: {detail}"
+      },
+      "args": { "system": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["linux", "macOS"] }, "detail": "msg" },
+      "select": "system",
+      "role": "error",
+      "note": "FileCat did not start and changed no file. {detail}: a finished sentence that says why.",
+      "safety": true
+    },
+    "FileCatDidNotStartWroteNothing": {
+      "text": "FileCat did not start, and wrote nothing: {detail}\n\nClose other FileCat windows that may be older versions, or the FileCat window that is scanning a disk for deleted files, then start FileCat again.",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "Windows, in a message box. {detail}: a finished sentence that says why.",
+      "safety": true
+    },
+    "InstanceLockSymbolicLink": {
+      "text": "The FileCat instance lock is a symbolic link.",
+      "role": "error",
+      "note": "The file that tells a second start of FileCat that one runs already. FileCat follows no link there."
+    },
+    "InstanceFileNotLocked": {
+      "text": "Cannot lock the FileCat instance file: {detail}",
+      "args": { "detail": { "type": "text", "example": "Resource temporarily unavailable" } },
+      "role": "error",
+      "note": "The file that tells a second start of FileCat that one runs already. {detail}: the operating system's own words."
+    },
+    "RunningFileCatDidNotAnswer": {
+      "text": "The running FileCat did not answer its instance connection.",
+      "role": "error",
+      "note": "A second start of FileCat hands its request to the FileCat that runs already."
+    },
+    "InstanceFileNotRegular": {
+      "text": "The FileCat instance file is not a regular file.",
+      "role": "error",
+      "note": "The file that tells a second start of FileCat that one runs already is a folder, a link or a device."
+    },
+    "InstanceFileAbsent": {
+      "text": "The FileCat instance file is absent.",
+      "role": "error",
+      "note": "The file that tells a second start of FileCat that one runs already."
+    },
+    "InstanceFileNotOpened": {
+      "text": "Cannot open the FileCat instance file: {detail}",
+      "args": { "detail": { "type": "text", "example": "Permission denied" } },
+      "role": "error",
+      "note": "The file that tells a second start of FileCat that one runs already. {detail}: the operating system's own words."
+    },
+    "InstanceLifetimeFileSymbolicLink": {
+      "text": "The FileCat instance lifetime file is a symbolic link.",
+      "role": "error",
+      "note": "The file that a FileCat holds as long as it runs. FileCat follows no link there."
+    },
+    "InstanceLifetimeNotLocked": {
+      "text": "Cannot lock the FileCat instance lifetime: {detail}",
+      "args": { "detail": { "type": "text", "example": "Resource temporarily unavailable" } },
+      "role": "error",
+      "note": "The file that a FileCat holds as long as it runs. {detail}: the operating system's own words."
+    },
+    "RunningInstanceConnection": {
+      "text": "the running FileCat's instance connection",
+      "role": "label",
+      "note": "What FileCat keeps in one of its folders, in a list of folders: “settings and history (/home/…)”. The connection hands a second start's request to the FileCat that runs already.",
+      "deferred": true
+    },
+    "RunningTemporaryFiles": {
+      "text": "the running FileCat's runtime temporary files",
+      "role": "label",
+      "note": "What FileCat keeps in one of its folders, in a list of folders: “settings and history (/home/…)”.",
+      "deferred": true
+    },
+    "InstanceConnectionFolderNotPrivate": {
+      "text": "The FileCat instance connection folder is not private to this account.",
+      "role": "error",
+      "note": "Other accounts of this computer could read or change the folder through which a second start of FileCat reaches the first one."
+    },
+    "LinuxProcessDirectories": {
+      "text": "Linux process directories.",
+      "role": "error",
+      "note": "A fault inside FileCat: this part of it works on Linux only."
+    },
+    "NotLinuxProcessId": {
+      "text": "Not a Linux process ID.",
+      "role": "error"
+    },
+    "UnixExecutableNames": {
+      "text": "Unix executable names.",
+      "role": "error",
+      "note": "A fault inside FileCat: this part of it works on Linux and macOS only."
+    },
+    "RecoveryCensusReplyTooLong": {
+      "text": "Recovery census reply exceeded its bound.",
+      "role": "error",
+      "note": "A fault inside FileCat, which asks a helper of its own whether another FileCat runs before it recovers deleted files."
+    },
+    "LanguageNoLongerIncluded": {
+      "text": "FileCat uses English: {language} is not included in this version.",
+      "args": { "language": { "type": "name", "example": "German" } },
+      "role": "notification",
+      "english": true,
+      "note": "Shown once at the start when the chosen language is missing in this version. {language}: its English name."
+    }
+  }
+}

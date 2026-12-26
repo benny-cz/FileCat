@@ -1,0 +1,1643 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "DiskUsageWindow2",
+  "messages": {
+    "AnalysisOwnerCouldNotClose": {
+      "text": "An analysis owner could not close.",
+      "role": "error"
+    },
+    "DiskUsageFileCat": {
+      "text": "Disk usage — FileCat",
+      "role": "title",
+      "note": "Title of the window, also in the task bar. FileCat is the name of the program."
+    },
+    "AnalysisTabs": {
+      "text": "Analysis tabs",
+      "role": "accessibleName",
+      "note": "Name of the row of tabs, for screen readers. Each tab holds one analysis."
+    },
+    "NewAnalysis": {
+      "text": "New analysis",
+      "role": "title",
+      "note": "Name of the button “+” that opens an empty tab, and the title of that tab until a place to scan is chosen.",
+      "deferred": true
+    },
+    "ChooseAnotherCapturedScopeNewAnalysis": {
+      "text": "Choose another captured scope in a new analysis tab.",
+      "role": "tooltip"
+    },
+    "Hide": {
+      "text": "Hide",
+      "role": "button",
+      "note": "Button: hides the window and keeps its tabs open. The window can be shown again from FileCat."
+    },
+    "ContinueFileCatHideThisWindowKeep": {
+      "text": "Continue in FileCat: hide this window and keep its tabs in the running FileCat instance.",
+      "role": "tooltip"
+    },
+    "CloseDiskUsage": {
+      "text": "Close Disk usage?",
+      "role": "title",
+      "note": "Title of the question before the window closes. “Disk usage” is the name of the window.",
+      "safety": true
+    },
+    "StopActiveScansDiscardTemporaryAnalyses": {
+      "text": "Stop active scans and discard temporary analyses, comparisons and unsaved review references?",
+      "role": "question",
+      "safety": true
+    },
+    "StopClose": {
+      "text": "Stop and close",
+      "role": "button",
+      "note": "Answer to the question whether to close while a scan runs: the scan stops, unsaved results are lost and it closes. The other answer is “Keep open”.",
+      "safety": true
+    },
+    "KeepOpen": {
+      "text": "Keep open",
+      "role": "button",
+      "note": "Answer to the question whether to close: nothing changes. The other answer closes.",
+      "safety": true
+    },
+    "DiscardClose": {
+      "text": "Discard and close",
+      "role": "button",
+      "note": "Answer to the question whether to close: what was typed is lost and the tab closes. The other answer is “Keep open”.",
+      "safety": true
+    },
+    "TypedSetupQuestion": {
+      "text": "This tab's form holds locations or folder exclusions you typed. Closing the tab discards them.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "Options": {
+      "text": "Options",
+      "role": "title",
+      "note": "Heading of a part of the form for a new scan. A click on it shows or hides the options."
+    },
+    "StartAnalysis": {
+      "text": "Start analysis",
+      "role": "button",
+      "note": "Button: starts the scan of the locations in the form."
+    },
+    "UsePanelFilterLabel": {
+      "text": "Use panel filter for display after scan",
+      "role": "choice"
+    },
+    "UsePrivateIndexLabel": {
+      "text": "Use a private index for standard analysis",
+      "role": "choice"
+    },
+    "SearchWithinObservations": {
+      "text": "Search within observations…",
+      "role": "placeholderText",
+      "note": "Shown in the empty search field. Observations are the files and folders that the scan found."
+    },
+    "CaseSensitive": {
+      "text": "Case sensitive",
+      "role": "choice",
+      "note": "Check box beside a search field: capital and small letters count as different letters."
+    },
+    "ChartView": {
+      "text": "Chart view",
+      "role": "tooltip",
+      "note": "Name of the switch between the table and the charts, for screen readers, and heading of its tooltip."
+    },
+    "SearchOptions": {
+      "text": "Search options",
+      "role": "button",
+      "note": "Name of the button beside the search field that opens a menu with options."
+    },
+    "CaseSensitivityClearingDisplayQuery": {
+      "text": "Case sensitivity and clearing the display query.",
+      "role": "tooltip"
+    },
+    "Mark": {
+      "text": "Mark…",
+      "role": "button",
+      "note": "Name of the button that opens the menu for marking files. Marked files are used together in a later step."
+    },
+    "MarkMatchingFilesThisScopeMarked": {
+      "text": "Mark the matching files in this scope. Marked entries can then be reviewed together.",
+      "role": "tooltip"
+    },
+    "InspectUncertainResults": {
+      "text": "Inspect uncertain results",
+      "role": "button",
+      "note": "Button: shows the entries of which the scan does not know whether they fit the search."
+    },
+    "Pause": {
+      "text": "Pause",
+      "role": "button",
+      "note": "Button: the scan stops for a while. The button then says “Resume”."
+    },
+    "Stop": {
+      "text": "Stop",
+      "role": "button",
+      "note": "Button: ends the scan for good. What it found stays."
+    },
+    "RescanAll": {
+      "text": "Rescan all",
+      "role": "button",
+      "note": "Button: scans all locations of this analysis again and shows the result in another tab."
+    },
+    "MeasurementDetails": {
+      "text": "Measurement details",
+      "role": "title",
+      "note": "Heading of a part that tells how the sizes were measured. A click on it shows or hides the part."
+    },
+    "LocationsToScan": {
+      "text": "Locations to scan",
+      "role": "title",
+      "note": "Heading above the list of folders and files that the scan will read."
+    },
+    "AddLocation": {
+      "text": "Add location",
+      "role": "button",
+      "note": "Button: adds an empty row to the form for one more folder or file to scan."
+    },
+    "AddOneExplicitFilesystemLocationUp": {
+      "text": "Add one explicit filesystem location, up to 32.",
+      "role": "tooltip"
+    },
+    "ChooseFolders": {
+      "text": "Choose folders…",
+      "role": "button",
+      "note": "Button: opens the window of the system for choosing folders."
+    },
+    "ChooseSourceFoldersWithoutChangingMain": {
+      "text": "Choose source folders without changing the main panels.",
+      "role": "tooltip"
+    },
+    "ChooseFiles": {
+      "text": "Choose files…",
+      "role": "button",
+      "note": "Button: opens the window of the system for choosing files."
+    },
+    "ChooseExplicitFilePathsHardLinks": {
+      "text": "Choose explicit file paths. Hard links remain separate paths but share verified object charges.",
+      "role": "tooltip"
+    },
+    "AllocationComponents": {
+      "text": "Allocation components",
+      "role": "tooltip",
+      "note": "Name of a list, for screen readers, and heading of its tooltip. The list chooses which parts of a file's space on disk are counted."
+    },
+    "PrivateScratchIndex": {
+      "text": "Private scratch index",
+      "role": "tooltip",
+      "note": "Heading of a tooltip. The index is a temporary file in which FileCat keeps what a scan found."
+    },
+    "KeepRecordedMetadataExplorationAfterScan": {
+      "text": "Keep recorded metadata for exploration after the scan. Scratch and free-space limits apply. Secure scratch must be available.",
+      "role": "tooltip"
+    },
+    "ScansStayWithinEachFilesystemRecord": {
+      "text": "Scans stay within each filesystem and record links as boundaries. Cloud files use local metadata.",
+      "role": "dialogBody"
+    },
+    "ThisPanelFilterUsesRegularExpressions": {
+      "text": "This panel filter uses regular expressions or exceeds the display filter limits. Enter a display query after the scan.",
+      "role": "dialogBody"
+    },
+    "AnalysisSetupControls": {
+      "text": "Analysis setup controls",
+      "role": "accessibleName",
+      "note": "Name of the form for a new scan, for screen readers."
+    },
+    "Back": {
+      "text": "Back",
+      "role": "button",
+      "note": "Button: shows again what was shown before. The opposite is “Forward”."
+    },
+    "ReturnToPreviousAnalysisScope": {
+      "text": "Return to the previous analysis scope.",
+      "role": "tooltip"
+    },
+    "Forward": {
+      "text": "Forward",
+      "role": "button",
+      "note": "Button: undoes a step with “Back”."
+    },
+    "ReturnToNextAnalysisScope": {
+      "text": "Return to the next analysis scope.",
+      "role": "tooltip"
+    },
+    "GoTo": {
+      "text": "Go to…",
+      "role": "button",
+      "note": "Button: opens a field in which a folder of this analysis can be typed."
+    },
+    "TypeFoldersPathWithinThisAnalysis": {
+      "text": "Type a folder's path within this analysis, from its captured location or the folder shown, and press {enter} to go there.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "tooltip"
+    },
+    "TypeLocation": {
+      "text": "Type a location",
+      "role": "accessibleName",
+      "note": "Name of the button “Go to…”, for screen readers."
+    },
+    "CapturedLocationToGoTo": {
+      "text": "Captured location to go to",
+      "role": "accessibleName"
+    },
+    "EnterGoesToThisFolderEntry": {
+      "text": "{enter} goes to this folder or entry of the analysis; {esc} returns to the breadcrumbs.",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "accessibleHelp"
+    },
+    "RescanAllLocations": {
+      "text": "Rescan all locations",
+      "role": "tooltip",
+      "note": "Name of the small help button beside “Rescan all”, for screen readers, and heading of its tooltip."
+    },
+    "AnalysisMetric": {
+      "text": "Analysis metric",
+      "role": "accessibleName",
+      "note": "Name of a list, for screen readers. The list chooses which figure the table and the chart show, such as “File size” or “On disk”."
+    },
+    "AnalysisGrouping": {
+      "text": "Analysis grouping",
+      "role": "accessibleName",
+      "note": "Name of a list, for screen readers. The list chooses whether files are summed by folder, file type, extension, age or location."
+    },
+    "GroupCapturedMeasurements": {
+      "text": "Group captured measurements",
+      "role": "tooltip",
+      "note": "Heading of the tooltip of the list that chooses how files are summed."
+    },
+    "ExploreByCapturedFoldersFileType": {
+      "text": "Explore by captured folders, file type, extension, modification age or location. Shared charges are counted once. Changing grouping keeps marks and the review basket.",
+      "role": "tooltip"
+    },
+    "InspectSelection": {
+      "text": "Inspect selection",
+      "role": "button",
+      "note": "Button: shows all details of the selected entry in a dialog."
+    },
+    "OpenFullSelectionDetailsActionsIncluding": {
+      "text": "Open full selection details and actions, including on a narrow screen.",
+      "role": "tooltip"
+    },
+    "Save": {
+      "text": "Save…",
+      "role": "button",
+      "note": "Button: saves this analysis as a file under a name."
+    },
+    "SaveDisplayedAnalysisIncludingAllCaptured": {
+      "text": "Save the displayed analysis, including all captured paths and metadata. The current display filter does not reduce the saved inventory.",
+      "role": "tooltip"
+    },
+    "OpenSaved": {
+      "text": "Open saved…",
+      "role": "button",
+      "note": "Button: opens an analysis that was saved before."
+    },
+    "OpenNamedInventoryFromThisPrivate": {
+      "text": "Open a named inventory from this private profile as inert observations. No source is reconnected or scanned.",
+      "role": "tooltip"
+    },
+    "ImportOfflineObservations": {
+      "text": "Import offline observations",
+      "role": "tooltip",
+      "note": "Heading of a tooltip. Offline observations are an analysis in a file, for example from another computer."
+    },
+    "ChooseLocalFcdsaInventoryFcdscComparison": {
+      "text": "Choose a local .fcdsa inventory or .fcdsc comparison. Imported paths never reconnect sources or authorize file actions. Large inputs must fit the applicable private scratch or comparison-memory limits.",
+      "role": "tooltip",
+      "safety": true
+    },
+    "ExportEntireCapturedInventory": {
+      "text": "Export entire captured inventory",
+      "role": "tooltip"
+    },
+    "ChooseFolderNewFilenameThenReview": {
+      "text": "Choose a folder and new filename, then review sensitive paths and metadata. Display filters do not limit this inventory; existing files are preserved.",
+      "role": "tooltip",
+      "safety": true
+    },
+    "ExportCapturedReportIndividualAnalysis": {
+      "text": "Export a captured report (individual analysis)",
+      "role": "tooltip"
+    },
+    "ChooseMarkdownHtmlSpreadsheetSafeCsv": {
+      "text": "Choose Markdown, HTML, spreadsheet-safe CSV or the current PNG/SVG chart, the explicit captured scope, and whether to omit names and locations. Existing files are kept.",
+      "role": "tooltip",
+      "safety": true
+    },
+    "CopySummary": {
+      "text": "Copy summary",
+      "role": "button",
+      "note": "Button: copies the totals as text."
+    },
+    "CopyDisplayedScopeTotalsMeasurementCoverage": {
+      "text": "Copy the displayed scope, totals and measurement coverage as text.",
+      "role": "tooltip"
+    },
+    "History": {
+      "text": "History…",
+      "role": "button",
+      "note": "Button: opens the list of the analyses that FileCat kept by itself."
+    },
+    "BrowseOpenPinReviewRemovalThis": {
+      "text": "Browse, open, pin and review removal of this profile's rolling analysis history.",
+      "role": "tooltip"
+    },
+    "OpenComparison": {
+      "text": "Open comparison…",
+      "role": "button",
+      "note": "Button: opens a comparison of two analyses that was saved before."
+    },
+    "OpenBothCapturedInventoriesSavedComparison": {
+      "text": "Open both captured inventories and saved comparison settings from this private profile. Sources remain disconnected.",
+      "role": "tooltip"
+    },
+    "Compare": {
+      "text": "Compare…",
+      "role": "button",
+      "note": "Button: compares this analysis with a saved one."
+    },
+    "CompareEntireCapturedRevisionWithSaved": {
+      "text": "Compare the entire captured revision with a saved inventory. Opening and comparison remain offline.",
+      "role": "tooltip"
+    },
+    "ClearFilter": {
+      "text": "Clear filter",
+      "role": "button",
+      "note": "Button: removes the search, so that all entries are shown again."
+    },
+    "RemoveDisplayQueryScanBoundariesRemain": {
+      "text": "Remove the display query; scan boundaries remain captured.",
+      "role": "tooltip"
+    },
+    "AnalysisLocationBreadcrumbs": {
+      "text": "Analysis location breadcrumbs",
+      "role": "accessibleName",
+      "note": "Name of the row of folders that leads from the scanned location to the folder shown, for screen readers."
+    },
+    "ScanProgress": {
+      "text": "Scan progress",
+      "role": "tooltip",
+      "note": "Name of the progress bar of a scan and of the text beside it, for screen readers, and heading of their tooltip."
+    },
+    "BoundaryBetweenChartTable": {
+      "text": "Boundary between chart and table",
+      "role": "accessibleName"
+    },
+    "SelectionInspector": {
+      "text": "Selection inspector",
+      "role": "title",
+      "note": "Heading of the part of the window that shows the details of the selected entry, and title of the dialog with the same details."
+    },
+    "RecordedObservationsNotLiveFilesActing": {
+      "text": "Recorded observations, not live files: acting on an entry first reviews its current state.",
+      "role": "tooltip"
+    },
+    "CopyPath": {
+      "text": "Copy path",
+      "role": "button",
+      "note": "Button: copies the path of the selected entry as text."
+    },
+    "CopySelectedPathAsLiteralText": {
+      "text": "Copy the selected path as literal text.",
+      "role": "tooltip"
+    },
+    "CopyDetails": {
+      "text": "Copy details",
+      "role": "button",
+      "note": "Button: copies all details of the selected entry as text."
+    },
+    "CopySelectionExplanationExactCaptured": {
+      "text": "Copy the selection explanation and exact captured measurements.",
+      "role": "tooltip"
+    },
+    "ShowCapturedFolder": {
+      "text": "Show in captured folder",
+      "role": "button"
+    },
+    "ShowThisObservedEntryCapturedFolder": {
+      "text": "Show this observed entry in the captured folder hierarchy. This does not open or reconnect its current filesystem location.",
+      "role": "tooltip"
+    },
+    "MarkCurrentMembers": {
+      "text": "Mark current members",
+      "role": "button",
+      "note": "Button: marks the files that the selected group holds now."
+    },
+    "CaptureThisGroupsCurrentRealMembers": {
+      "text": "Capture this group's current real members. Future observations are not selected.",
+      "role": "tooltip"
+    },
+    "AddToReviewBasket": {
+      "text": "Add to review basket",
+      "role": "button"
+    },
+    "SelectionReviewControls": {
+      "text": "Selection and review controls",
+      "role": "accessibleName"
+    },
+    "ReviewMarkedEntriesFocusedRealEntry": {
+      "text": "Review marked entries, or the focused real entry when there are no marks.",
+      "role": "accessibleHelp"
+    },
+    "FilterCapturedLocation": {
+      "text": "Filter captured location",
+      "role": "tooltip",
+      "note": "Name of a list, for screen readers, and heading of its tooltip. The list chooses one of the scanned locations."
+    },
+    "ChooseOneCapturedBindingCoveredLocations": {
+      "text": "Choose one captured binding. Covered locations refer to their observed subtree, without scanning it twice.",
+      "role": "tooltip"
+    },
+    "UncertainQueryResults": {
+      "text": "Uncertain query results",
+      "role": "tooltip",
+      "note": "Heading of the tooltip of the button “Inspect uncertain results”."
+    },
+    "MissingMetadataMayLeavePredicateUnknown": {
+      "text": "Missing metadata may leave a predicate unknown. Inspect that explicit cohort separately from confirmed matches.",
+      "role": "tooltip"
+    },
+    "RankedAnalysisEntries": {
+      "text": "Ranked analysis entries",
+      "role": "accessibleName",
+      "note": "Name of the table of files and folders, for screen readers. The largest come first."
+    },
+    "FilterObservations": {
+      "text": "Filter observations",
+      "role": "accessibleName",
+      "note": "Name of the search field, for screen readers."
+    },
+    "InspectUncertainQueryResults": {
+      "text": "Inspect uncertain query results",
+      "role": "choice"
+    },
+    "AnalysisPage": {
+      "text": "Analysis page",
+      "role": "accessibleName",
+      "note": "Name of the page that shows one analysis, for screen readers."
+    },
+    "RemoveThisLocationBeforeStarting": {
+      "text": "Remove this location before starting.",
+      "role": "tooltip"
+    },
+    "FormKeepsOneLocationRowClear": {
+      "text": "The form keeps one location row. Clear it, or add another location first.",
+      "role": "error"
+    },
+    "Ancestors": {
+      "text": "Ancestors…",
+      "role": "button",
+      "note": "Button in the row of folders above the table: opens the list of the folders that the row leaves out."
+    },
+    "ChooseEarlierCapturedAncestorWithoutReconnecting": {
+      "text": "Choose an earlier captured ancestor without reconnecting to a source.",
+      "role": "tooltip"
+    },
+    "CurrentCapturedLocation": {
+      "text": "Current captured location",
+      "role": "tooltip",
+      "note": "Heading of the tooltip of the last folder in the row above the table, the one whose contents are shown."
+    },
+    "AnalyzeFolders": {
+      "text": "Analyze folders",
+      "role": "title",
+      "note": "Title of the window of the system in which folders to scan are chosen."
+    },
+    "AnalyzeFiles": {
+      "text": "Analyze files",
+      "role": "title",
+      "note": "Title of the window of the system in which files to scan are chosen."
+    },
+    "LocationLimitReached": {
+      "text": "32 locations are captured. Remove a location before adding another.",
+      "role": "status"
+    },
+    "SomeMeasurementsNamespaceEntriesUnavailable": {
+      "text": "Some measurements or namespace entries are unavailable.",
+      "role": "tooltip"
+    },
+    "ObservedMetadataNotImmutableFilesystemSnapshot": {
+      "text": "Observed metadata, not an immutable filesystem snapshot.",
+      "role": "tooltip"
+    },
+    "ScanProgressHelp": {
+      "text": "Files and bytes read so far, and the time spent reading. A percentage shows only when the scan covers whole volumes, against their used space; it stays below 100% until the scan finishes, because hard links, compression and sparse files can make the bytes read exceed the used space.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "PauseAvailableOnceScanHasStarted": {
+      "text": "Pause is available once the scan has started.",
+      "role": "error",
+      "quotes": ["App.DiskUsageWindow2.Pause"]
+    },
+    "ThisScanCannotPauseNow": {
+      "text": "This scan cannot pause now.",
+      "role": "error"
+    },
+    "ComparisonExportsFromItsOwnExport": {
+      "text": "A comparison exports from its own Export menu.",
+      "role": "error",
+      "note": "Why the button “Export report…” is off while a comparison is shown. The comparison has its own buttons for this, “Export comparison report…” and “Export comparison bundle…”."
+    },
+    "StopBinding": {
+      "text": "Stop binding",
+      "role": "button",
+      "note": "Button while FileCat opens the locations before a scan: gives up. Binding means that the locations are opened and held."
+    },
+    "Resume": {
+      "text": "Resume",
+      "role": "button",
+      "note": "Button: a scan that was paused goes on. The button then says “Pause”."
+    },
+    "PanelFilterActive": {
+      "text": "Panel filter active",
+      "role": "label",
+      "note": "Stands beside the search field: the filter of the file panel is applied to this analysis too."
+    },
+    "PanelFilterWillApplyAfterScan": {
+      "text": "Panel filter will apply after the scan",
+      "role": "label"
+    },
+    "PreparingPanelFilter": {
+      "text": "Preparing panel filter",
+      "role": "label",
+      "note": "Stands beside the search field for a moment, while FileCat applies the filter of the file panel."
+    },
+    "SelectObservedEntryGroupHasNo": {
+      "text": "Select an observed entry; a group has no single captured folder.",
+      "role": "error"
+    },
+    "CapturedScopeAppearsHereAfterStart": {
+      "text": "Captured scope appears here after Start.",
+      "role": "status",
+      "note": "“Start” is the button “Start analysis”. The captured scope is the folder whose figures the window shows."
+    },
+    "TheseLocationsReportDifferentAllocation": {
+      "text": "These locations report different allocation components. Choose one location to view its On disk total.",
+      "role": "status",
+      "deferred": true,
+      "note": "“On disk” is the name of a measure (MeasureHeading): the space that files take on the drive."
+    },
+    "AllocationBasesDiffer": {
+      "text": "Allocation bases differ",
+      "role": "label",
+      "note": "Short notice above the table: the locations measure the space on disk in different ways, so there is no common total."
+    },
+    "ComparisonByRecordedPaths": {
+      "text": "Comparison by recorded paths",
+      "role": "label",
+      "note": "Short notice above the table: files of the two analyses were matched by their paths only."
+    },
+    "FoldersSkippedCount": {
+      "text": "Folders skipped: {count}",
+      "args": { "count": "count" },
+      "role": "label",
+      "note": "Stands under the summary of a scan in a narrow window. {count}: how many folders the rules of the scan left out."
+    },
+    "MeasurementCoverage": {
+      "text": "Measurement coverage",
+      "role": "tooltip",
+      "note": "Heading of the tooltip that tells how complete the scan is."
+    },
+    "SelectEntryChartTableFirst": {
+      "text": "Select an entry in the chart or the table first.",
+      "role": "error"
+    },
+    "ChartNeedsWiderWindow": {
+      "text": "The chart needs a window at least 640 px wide; a narrow window shows the table.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "ClipboardUnavailable": {
+      "text": "The clipboard is unavailable.",
+      "role": "status"
+    },
+    "CopyLiteralObservationPathShownHere": {
+      "text": "Copy the literal observation path shown here.",
+      "role": "tooltip"
+    },
+    "NavigateWithinTheseCapturedObservationsLive": {
+      "text": "Navigate within these captured observations; the live source is not opened.",
+      "role": "tooltip"
+    },
+    "CaptureCurrentRealMembersFutureObservations": {
+      "text": "Capture current real members; future observations are not selected.",
+      "role": "tooltip"
+    },
+    "BindCurrentSource": {
+      "text": "Bind current source…",
+      "role": "button",
+      "note": "Button: chooses the file or folder on disk that belongs to the selected entry, so that it can be scanned again."
+    },
+    "ChooseCurrentItemFreshStandardAnalysis": {
+      "text": "Choose a current item for a fresh Standard analysis.",
+      "role": "tooltip",
+      "note": "A “Standard analysis” reads the folders one by one, in the ordinary way. The other way is “Fast NTFS scan”."
+    },
+    "SelectionModelHelp": {
+      "text": "The focused entry is the one the inspector shows. Marked entries are what Review cleanup, Show selection in results and the other review commands act on; with nothing marked they act on the focused entry. The review basket keeps a copy of marks for later: Add to review basket fills it, and only its own commands change it.",
+      "role": "tooltip",
+      "quotes": ["App.DiskUsageWindow.ReviewCleanup", "App.DiskUsageWindow.ShowSelectionInResults", "App.DiskUsageWindow2.AddToReviewBasket"]
+    },
+    "AddToBasketHelp": {
+      "text": "Add the current marks, or the focused real entry when no paths are marked, to the review basket. Later filtering and navigation do not change this membership.",
+      "role": "tooltip"
+    },
+    "TabWithRole": {
+      "text": {
+        "saved": "{scope} (saved)",
+        "imported": "{scope} (imported)",
+        "comparison": "{scope} (comparison)",
+        "refresh": "{scope} (refresh)",
+        "history": "{scope} (history)",
+        "selection": "{scope} (selection)",
+        "rescan": "{scope} (rescan)",
+        "recorded": "{scope} (recorded)"
+      },
+      "args": {
+        "role": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AnalysisTabRole",
+          "members": ["saved", "imported", "comparison", "refresh", "history", "selection", "rescan", "recorded"]
+        },
+        "scope": "msg"
+      },
+      "select": "role",
+      "role": "title",
+      "note": "Name of a tab. {scope}: the folder that was analyzed. In parentheses, how the tab came: from a saved or imported file, by comparing two analyses, by reading one folder again, from the automatic history, from marked files, by a new scan of the same folders, or from the result that was recorded before a scan stopped.",
+      "deferred": true
+    },
+    "FirstAndMore": {
+      "text": "{name} + {count} more",
+      "args": { "name": { "type": "name", "max": 40 }, "count": "count" },
+      "role": "title",
+      "note": "Name of a tab for an analysis of several folders. {name}: the first of them. {count}: how many others there are.",
+      "deferred": true
+    },
+    "CopiedToClipboard": {
+      "text": {
+        "summary": "Copied the summary to the clipboard.",
+        "path": "Copied the path to the clipboard.",
+        "details": "Copied the details to the clipboard.",
+        "comparisonSummary": "Copied the comparison summary to the clipboard.",
+        "entryDetails": "Copied the entry's details to the clipboard.",
+        "rowDetails": "Copied the row's details to the clipboard.",
+        "previousPath": "Copied the previous path to the clipboard.",
+        "currentPath": "Copied the current path to the clipboard."
+      },
+      "args": {
+        "what": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AnalysisCopied",
+          "members": ["summary", "path", "details", "comparisonSummary", "entryDetails", "rowDetails", "previousPath", "currentPath"]
+        }
+      },
+      "select": "what",
+      "role": "status",
+      "note": "Says that a copy command worked. \"Previous\" and \"current\": the path in the earlier or the later of two compared analyses."
+    },
+    "SelectionCounts": {
+      "text": "{marked} marked · {basket} in review basket.",
+      "args": { "marked": "count", "basket": "count" },
+      "role": "status",
+      "note": "{marked}: how many entries are marked. {basket}: how many entries are in the review basket.",
+      "deferred": true
+    },
+    "OtherBucketNotes": {
+      "text": {
+        "one": "{count} entry of this folder, each too small to draw on its own, summed in the chart. This is no file or folder: {enter} or a double-click shows the entries in the chart and the table, and Mark current members marks these entries only.",
+        "other": "{count} entries of this folder, each too small to draw on its own, summed in the chart. This is no file or folder: {enter} or a double-click shows the entries in the chart and the table, and Mark current members marks these entries only."
+      },
+      "args": { "count": "count", "enter": { "type": "key", "chord": "Enter" } },
+      "plural": "count",
+      "role": "status",
+      "deferred": true,
+      "quotes": ["App.DiskUsageWindow2.MarkCurrentMembers"]
+    },
+    "Up": {
+      "text": "Up",
+      "role": "button",
+      "note": "Button of the navigation bar: shows the folder or group above the current one. Next to \"Back\" and \"Forward\"."
+    },
+    "ParentLevelHelp": {
+      "text": "Explore the preceding group level or captured parent directory.",
+      "role": "tooltip"
+    },
+    "ParentScopeHelp": {
+      "text": "Inspect the parent scope without changing the captured sources.",
+      "role": "tooltip"
+    },
+    "TableColumn": {
+      "text": {
+        "mark": "Mark",
+        "name": "Name",
+        "measure": "Measure",
+        "share": "% of parent",
+        "fileSize": "File size",
+        "files": "Files",
+        "state": "State"
+      },
+      "args": {
+        "column": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AnalysisTableColumn",
+          "members": ["mark", "name", "measure", "share", "fileSize", "files", "state"]
+        }
+      },
+      "select": "column",
+      "role": "column",
+      "note": "Heading of a column in the table of files and folders. \"Mark\": the check boxes. \"% of parent\": the share of the folder above.",
+      "deferred": true
+    },
+    "OrderByColumn": {
+      "text": "Order by {column}",
+      "args": { "column": "msg" },
+      "role": "tooltip",
+      "note": "{column}: the heading of a table column. Pressing the heading sorts the table by it."
+    },
+    "OrderByColumnDescending": {
+      "text": "Order by {column}, now descending",
+      "args": { "column": "msg" },
+      "role": "accessibleName",
+      "note": "{column}: the heading of a table column. The table is sorted by it already, the largest first."
+    },
+    "OrderByColumnAscending": {
+      "text": "Order by {column}, now ascending",
+      "args": { "column": "msg" },
+      "role": "accessibleName",
+      "note": "{column}: the heading of a table column. The table is sorted by it already, the smallest first."
+    },
+    "ReverseOrderHelp": {
+      "text": "Click again to reverse the order.",
+      "role": "tooltip"
+    },
+    "ReverseOrderAndNumbersHelp": {
+      "text": "Click again to reverse the order. Numeric sorting uses exact recorded integers; missing values follow known amounts either way, and partial amounts rank by their known subtotal. Charts keep their accounting order.",
+      "role": "tooltip"
+    },
+    "PackageName": {
+      "text": "{name} (package)",
+      "args": { "name": { "type": "name", "max": 400, "example": "Photos.app" } },
+      "role": "label",
+      "note": "Name of a folder that macOS shows as one file.",
+      "deferred": true
+    },
+    "ShareUnknown": {
+      "text": "unknown",
+      "role": "label",
+      "note": "Stands in the column \"% of parent\" when no share can be calculated.",
+      "deferred": true
+    },
+    "MarkEntry": {
+      "text": "Mark {entry}",
+      "args": { "entry": "msg" },
+      "role": "accessibleName",
+      "note": "Name of a check box for screen readers. {entry}: the name of a file or folder."
+    },
+    "MarkCapturedEntry": {
+      "text": "Mark captured entry {name} [{id}]",
+      "args": { "name": { "type": "name", "max": 400, "example": "report.txt" }, "id": { "type": "code", "example": "1280" } },
+      "role": "accessibleName",
+      "note": "Name of a check box for screen readers. {id}: number of the entry in the analysis."
+    },
+    "ExpandEntry": {
+      "text": "Expand {entry}",
+      "args": { "entry": "msg" },
+      "role": "tooltip",
+      "note": "Name and tooltip of the arrow that opens a folder in the table. Its opposite is \"Collapse\"."
+    },
+    "CollapseEntry": {
+      "text": "Collapse {entry}",
+      "args": { "entry": "msg" },
+      "role": "tooltip",
+      "note": "Name and tooltip of the arrow that closes a folder in the table. Its opposite is \"Expand\"."
+    },
+    "RowMeasure": {
+      "text": "{measure} {amount}",
+      "args": { "measure": "msg", "amount": "msg" },
+      "role": "accessibleName",
+      "note": "One part of a table row for screen readers, for example \"On disk 1.5 GiB\".",
+      "deferred": true
+    },
+    "RowShare": {
+      "text": "{share} of parent",
+      "args": { "share": { "type": "percent", "style": "decimal1" } },
+      "role": "accessibleName",
+      "note": "One part of a table row for screen readers: the entry's share of the folder above.",
+      "deferred": true
+    },
+    "RowShareUnknown": {
+      "text": "share unknown",
+      "role": "accessibleName",
+      "note": "One part of a table row for screen readers: the entry's share of the folder above cannot be calculated.",
+      "deferred": true
+    },
+    "RowFileSize": {
+      "text": "file size {size}",
+      "args": { "size": "msg" },
+      "role": "accessibleName",
+      "note": "One part of a table row for screen readers. {size}: a size or why there is none.",
+      "deferred": true
+    },
+    "RowFigures": {
+      "text": "{measure}: {amount} · File size: {size} · File paths: {paths} · {state}",
+      "args": { "measure": "msg", "amount": "msg", "size": "msg", "paths": "msg", "state": "msg" },
+      "role": "tooltip",
+      "note": "Tooltip of a table row. {measure}: heading of the measured amount. {state}: whether the entry was read completely.",
+      "deferred": true
+    },
+    "EntryKind": {
+      "text": { "directory": "Folder", "file": "File", "link": "Other entry", "special": "Other entry", "unknown": "Other entry" },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisKind", "members": ["directory", "file", "link", "special", "unknown"] }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "Name of the small picture in front of a table row, for screen readers."
+    },
+    "EntryGroup": {
+      "text": "Group",
+      "role": "label",
+      "note": "Name of the small picture in front of a table row that sums several entries, for screen readers."
+    },
+    "ResultCoverage": {
+      "text": {
+        "completeUnderPolicy": "Complete under the scan policy",
+        "partial": "Partial results · some contents were not observed",
+        "unknown": "Coverage is unknown"
+      },
+      "args": {
+        "coverage": { "type": "enum", "of": "FileCat.Core.Analysis.NamespaceCoverage", "members": ["completeUnderPolicy", "partial", "unknown"] }
+      },
+      "select": "coverage",
+      "role": "status",
+      "deferred": true
+    },
+    "SourceUnavailableShowingRecorded": {
+      "text": "Source unavailable · showing recorded observations",
+      "role": "status",
+      "deferred": true
+    },
+    "SourceChangedShowingRecorded": {
+      "text": "Source changed · showing recorded observations",
+      "role": "status",
+      "deferred": true
+    },
+    "ResultsMayBeStale": {
+      "text": "Results may be stale",
+      "role": "status",
+      "note": "Part of a line: the folders may have changed since the scan.",
+      "deferred": true
+    },
+    "CoverageDetails": {
+      "text": "Coverage details",
+      "role": "button",
+      "note": "Button and title of the window that it opens: what the scan read and what it could not read."
+    },
+    "CoverageDetailsHelp": {
+      "text": "Read measurement coverage, scan boundaries, issues and storage information.",
+      "role": "tooltip"
+    },
+    "AnalysisActions": {
+      "text": "Analysis actions",
+      "role": "button",
+      "note": "Button that opens a menu with everything that can be done with the analysis."
+    },
+    "AnalysisActionsHelp": {
+      "text": "Saved analyses, comparisons, imports, exports, history, candidate recipes and resource limits.",
+      "role": "tooltip"
+    },
+    "ChooseEntryInChartOrTable": {
+      "text": "Choose an entry in either chart or the table.",
+      "role": "status",
+      "deferred": true
+    },
+    "ChooseEntryToInspect": {
+      "text": "Choose an entry in either chart or the table to inspect it.",
+      "role": "status",
+      "deferred": true
+    },
+    "CloseNamedTab": {
+      "text": "Close {name}",
+      "args": { "name": { "type": "msg", "example": "Downloads" } },
+      "role": "tooltip",
+      "note": "Name and tooltip title of the button that closes a tab. {name}: the name of the tab."
+    },
+    "CloseTabHelp": {
+      "text": "Close this tab. Active work and results ask first; other tabs stay open. {key} closes the tab shown.",
+      "args": { "key": { "type": "key", "chord": "Escape" } },
+      "role": "tooltip"
+    },
+    "CloseTabQuestion": {
+      "text": "Close {name}?",
+      "args": { "name": { "type": "msg", "example": "Downloads" } },
+      "role": "title",
+      "note": "Title of the question before a tab closes. {name}: the name of the tab.",
+      "safety": true
+    },
+    "StopScanAndDiscard": {
+      "text": "Stop this metadata scan and discard its temporary results and unsaved review references?",
+      "role": "question",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardTemporaryComparison": {
+      "text": "Discard these temporary comparison observations and display settings? Any independently saved files are unchanged.",
+      "role": "question",
+      "safety": true,
+      "deferred": true
+    },
+    "TabHoldsNothingTemporary": {
+      "text": "This tab holds no temporary results or unsaved review references, so closing it discards nothing.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "ComparisonIsSaved": {
+      "text": "This comparison and its display settings are saved, so closing the tab discards nothing.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "OtherTabsStayOpen": {
+      "text": "Other tabs stay open.",
+      "role": "dialogBody",
+      "note": "Last sentence of the question before a tab closes.",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardComparison": {
+      "text": "Discard comparison",
+      "role": "button",
+      "note": "Button of the question before a tab closes: closes it and drops the comparison. The other button is \"Keep open\".",
+      "safety": true
+    },
+    "CloseTab": {
+      "text": "Close tab",
+      "role": "button",
+      "note": "Button of the question before a tab closes. The other button is \"Keep open\".",
+      "safety": true
+    },
+    "NumberedTab": {
+      "text": "{name} · {number}",
+      "args": { "name": { "type": "msg", "example": "Downloads" }, "number": { "type": "number", "example": "2" } },
+      "role": "title",
+      "note": "Name of a tab when another tab has the same name already: the second one is \"Downloads · 2\".",
+      "deferred": true
+    },
+    "AllocationChoice": {
+      "text": { "standard": "Standard allocation", "detailedAllocation": "Detailed allocation" },
+      "args": { "preset": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisComponentPreset", "members": ["standard", "detailedAllocation"] } },
+      "select": "preset",
+      "role": "choice",
+      "note": "What the scan measures about the space that files take on the disk.",
+      "deferred": true
+    },
+    "AllocationComponentsHelp": {
+      "text": "Standard records reported file allocation. Detailed also records supported directory self-allocation.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "PanelFilter": {
+      "text": "Panel filter",
+      "role": "tooltip",
+      "note": "Title of a tooltip about the filter of the file panel from which the scan was started."
+    },
+    "PanelFilterHelp": {
+      "text": "{filter}. The inventory includes everything in the scan scope.",
+      "args": { "filter": { "type": "text", "max": 240, "example": "*.txt" } },
+      "role": "tooltip",
+      "note": "{filter}: what the filter of the panel shows, for example \"*.txt\"."
+    },
+    "SplitterHelp": {
+      "text": "{up} and {down} make the chart smaller or larger.",
+      "args": { "up": { "type": "key", "chord": "Up" }, "down": { "type": "key", "chord": "Down" } },
+      "role": "accessibleHelp"
+    },
+    "ThisCommandUnavailable": {
+      "text": "This command is unavailable: {reason}",
+      "args": { "reason": { "type": "text", "max": 600, "example": "Select an entry first." } },
+      "role": "status",
+      "note": "{reason}: a sentence that says why the button cannot be used."
+    },
+    "CommandUnavailable": {
+      "text": "{command} is unavailable: {reason}",
+      "args": {
+        "command": { "type": "text", "max": 200, "example": "Copy details" },
+        "reason": { "type": "text", "max": 600, "example": "Select an entry first." }
+      },
+      "role": "status",
+      "note": "{command}: the caption of a button. {reason}: a sentence that says why the button cannot be used."
+    },
+    "AnalysisLocationNumber": {
+      "text": "Analysis location {number}",
+      "args": { "number": { "type": "number", "example": "2" } },
+      "role": "accessibleName",
+      "note": "Name of a box for a folder's path, for screen readers; the boxes are numbered."
+    },
+    "RemoveAnalysisLocation": {
+      "text": "Remove analysis location {number}",
+      "args": { "number": { "type": "number", "example": "2" } },
+      "role": "accessibleName",
+      "note": "Name of the button that removes one of the numbered boxes for a folder's path, for screen readers."
+    },
+    "NothingCapturedAt": {
+      "text": "Nothing captured in this analysis is at {path}.",
+      "args": { "path": { "type": "path", "max": 240, "example": "C:\\Data" } },
+      "role": "status"
+    },
+    "ReturnToAncestor": {
+      "text": "Return to this captured ancestor: {location}",
+      "args": { "location": { "type": "name", "max": 4096, "example": "Projects" } },
+      "role": "tooltip",
+      "note": "{location}: the name of a folder above the one that is shown."
+    },
+    "GoToCapturedLocation": {
+      "text": "Go to captured location: {location}",
+      "args": { "location": { "type": "name", "max": 4096, "example": "Projects" } },
+      "role": "accessibleName"
+    },
+    "ScopeWithin": {
+      "text": "{name} in {folders}",
+      "args": {
+        "name": { "type": "name", "max": 4096, "example": "Reports" },
+        "folders": { "type": "text", "max": 4096, "example": "Data › Projects" }
+      },
+      "role": "tooltip",
+      "note": "In the tooltip of the heading: where the shown folder sits. {folders}: the folders above it, the outermost first.",
+      "deferred": true
+    },
+    "ShowConfirmedMatches": {
+      "text": "Show confirmed matches",
+      "role": "button",
+      "note": "Button: shows only the entries that surely match the filter. Its opposite is \"Inspect 3 uncertain results\"."
+    },
+    "InspectUncertainCount": {
+      "text": { "one": "Inspect {count} uncertain result", "other": "Inspect {count} uncertain results" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "button",
+      "note": "Button: shows the entries that may match the filter, because a value that it asks for is unknown."
+    },
+    "ShowingUncertainPart": {
+      "text": "showing uncertain filter results",
+      "role": "label",
+      "note": "Last part of a line about the coverage.",
+      "deferred": true
+    },
+    "ApplyingFilterPart": {
+      "text": "applying filter",
+      "role": "label",
+      "note": "Last part of a line about the coverage: a new filter is being applied.",
+      "deferred": true
+    },
+    "ZeroIsNotUnknown": {
+      "text": "Unknown, unavailable and zero remain separate.",
+      "role": "status",
+      "deferred": true
+    },
+    "TraversalHasGaps": {
+      "text": "Traversal has gaps.",
+      "role": "status",
+      "note": "The scan could not read every folder.",
+      "deferred": true
+    },
+    "ObservedOverTime": {
+      "text": "Observed metadata over time.",
+      "role": "status",
+      "note": "The folders were read one after another, so the numbers do not belong to one moment.",
+      "deferred": true
+    },
+    "SourceMayHaveChanged": {
+      "text": "The source may have changed or become unavailable.",
+      "role": "status",
+      "deferred": true
+    },
+    "SharedBlocksExplanation": {
+      "text": "Reported allocation can share physical blocks; expected free-space gain is unknown.",
+      "role": "status",
+      "deferred": true
+    },
+    "BoundariesAndIssues": {
+      "text": "Traversal boundaries: {boundaries}; issues: {issues}.",
+      "args": { "boundaries": "count", "issues": "count" },
+      "role": "status",
+      "note": "{boundaries}: how many folders the scan did not enter on purpose. {issues}: how many problems it recorded.",
+      "deferred": true
+    },
+    "DetailedAllocationRecorded": {
+      "text": "Detailed: directory allocation requested; extra component coverage unknown.",
+      "role": "status",
+      "deferred": true
+    },
+    "StandardAllocationRecorded": {
+      "text": "Standard: reported allocation; extra component coverage unknown.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnumerationCountsUnavailable": {
+      "text": "Enumeration counts are unavailable for this captured revision.",
+      "role": "status",
+      "deferred": true
+    },
+    "StaleSamplesIncomplete": {
+      "text": "Stale-location samples are incomplete; unlisted locations may also be stale.",
+      "role": "status",
+      "deferred": true
+    },
+    "SomeStalenessUnlocated": {
+      "text": "Some staleness cannot be assigned to a recorded location.",
+      "role": "status",
+      "deferred": true
+    },
+    "AllocationComponentsDiffer": {
+      "text": "These locations report different allocation components. Choose a location for its On disk view; File size and Files remain available together.",
+      "role": "status",
+      "deferred": true,
+      "note": "“On disk”, “File size” and “Files” are the names of measures, as in the list of the measures (MetricTitle)."
+    },
+    "UncertainNotConfirmed": {
+      "text": "Showing uncertain filter results, not confirmed matches.",
+      "role": "status",
+      "deferred": true
+    },
+    "UncertainResultsExcluded": {
+      "text": {
+        "one": "{count} uncertain filter result is excluded from confirmed matches.",
+        "other": "{count} uncertain filter results are excluded from confirmed matches."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "PreviousFilterRemains": {
+      "text": "The previous valid filter remains displayed.",
+      "role": "status",
+      "deferred": true
+    },
+    "PreviousFilterRemainsWhileApplying": {
+      "text": "The previous valid filter remains displayed while the new query is applied.",
+      "role": "status",
+      "deferred": true
+    },
+    "KnownResultsSoFar": {
+      "text": "Known results so far; table ranking can change.",
+      "role": "status",
+      "deferred": true
+    },
+    "RecordedPartialResults": {
+      "text": "Recorded partial results; unread scopes remain unknown.",
+      "role": "status",
+      "deferred": true
+    },
+    "UnverifiedBytesExcluded": {
+      "text": {
+        "one": "{count} path byte has an unverified identity and is excluded from unique chart area.",
+        "other": "{count} path bytes have unverified identities and are excluded from unique chart area."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "UnverifiedPathBytesNote": {
+      "text": "Identity-unverified path bytes: {count}. Aliases may be counted more than once.",
+      "args": { "count": "count" },
+      "role": "status",
+      "deferred": true
+    },
+    "SharedChargedAtParent": {
+      "text": "Shared objects are charged once at their common parent.",
+      "role": "status",
+      "deferred": true
+    },
+    "RemovingAliasNoPromise": {
+      "text": "Removing one alias does not promise free space.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "GroupMembersNote": {
+      "text": "Current captured members: {count}. Mark current members captures these paths; future observations are not selected.",
+      "args": { "count": "count" },
+      "role": "status",
+      "deferred": true,
+      "quotes": ["App.DiskUsageWindow2.MarkCurrentMembers"]
+    },
+    "SomeEntriesUnknown": {
+      "text": "Some requested measurements or namespace entries are unknown.",
+      "role": "status",
+      "deferred": true
+    },
+    "UnavailableBecause": {
+      "text": "Unavailable: {reason}",
+      "args": { "reason": "msg" },
+      "role": "tooltip",
+      "note": "{reason}: a sentence that says why the control cannot be used."
+    },
+    "CopyNeedsLiveNtfs": {
+      "text": "Reviewed copy requires a finished live local NTFS analysis on Windows.",
+      "role": "error",
+      "deferred": true
+    },
+    "CopyReviewLimit": {
+      "text": {
+        "one": "Review up to {count} captured entry at a time. Narrow the marks or basket to continue.",
+        "other": "Review up to {count} captured entries at a time. Narrow the marks or basket to continue."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "deferred": true
+    },
+    "ChooseCopyDestination": {
+      "text": "Choose copy destination",
+      "role": "title",
+      "note": "Title of the system's window for choosing a folder."
+    },
+    "ChooseLocalNtfsFolder": {
+      "text": "Choose a directly accessible local NTFS folder.",
+      "role": "error"
+    },
+    "CheckingReviewedCopy": {
+      "text": "Checking reviewed copy",
+      "role": "title",
+      "note": "Title of the window while FileCat checks the chosen files before they are copied."
+    },
+    "CheckingCopyBindings": {
+      "text": "Checking current file bindings, data streams and the selected output folder.",
+      "role": "dialogBody"
+    },
+    "CancelKeepFiles": {
+      "text": "Cancel / Keep files",
+      "role": "button",
+      "note": "Button that leaves the window without copying anything.",
+      "safety": true
+    },
+    "ReviewedCopySubmitted": {
+      "text": {
+        "one": "Reviewed copy submitted for {count} file. See Operations for progress and results (job {job}).",
+        "other": "Reviewed copy submitted for {count} files. See Operations for progress and results (job {job})."
+      },
+      "args": { "count": "count", "job": { "type": "code", "example": "7F3A" } },
+      "plural": "count",
+      "role": "status",
+      "note": "\"Operations\": the part of the main window that shows running work. {job}: the short name of the work there."
+    },
+    "QueueReviewedCopy": {
+      "text": "Queue reviewed copy",
+      "role": "button",
+      "note": "Button: puts the copying of the checked files into the queue. The other button is \"Cancel / Keep files\"."
+    },
+    "SkippedBecause": {
+      "text": "Skipped · {reason}",
+      "args": { "reason": "msg" },
+      "role": "label",
+      "note": "Stands below the path of a file that will not be copied. {reason}: a sentence that says why.",
+      "deferred": true
+    },
+    "DataStreams": {
+      "text": { "one": "{count} data stream", "other": "{count} data streams" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "One part of a line. An NTFS file can hold several streams of data.",
+      "deferred": true
+    },
+    "IncludeCopyOf": {
+      "text": "Include copy of {file}",
+      "args": { "file": "msg" },
+      "role": "accessibleName",
+      "note": "Name of a check box, for screen readers. {file}: the path of a file, or \"Captured entry\" and a number when the path is not known."
+    },
+    "ClearToSkipFile": {
+      "text": "Clear to skip this file.",
+      "role": "accessibleHelp"
+    },
+    "DestinationFolder": {
+      "text": "Destination folder · {folder}",
+      "args": { "folder": { "type": "path", "max": 32000, "example": "D:\\Copies" } },
+      "role": "label",
+      "note": "First line of the window: the folder that the copies go to."
+    },
+    "CopyReviewExplanation": {
+      "text": "FileCat will check each included file again and create its copy under the same filename. Existing destination files and all originals are kept.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CopiesKeepAttributes": {
+      "text": "Copies keep file attributes and data streams and use private permissions for your account.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "ConfirmReviewedCopy": {
+      "text": "Confirm reviewed copy",
+      "role": "title",
+      "note": "Title of the window in which the files to copy are checked once more."
+    },
+    "IncludedAndSkipped": {
+      "text": "{included} included · {skipped} skipped",
+      "args": { "included": "count", "skipped": "count" },
+      "role": "status",
+      "note": "How many files of the list will be copied and how many will not."
+    },
+    "IncludedShareName": {
+      "text": "Included files share an output filename. Clear Include for all but one file with each name.",
+      "role": "error",
+      "note": "“Clear Include” means: turn off the check box in front of a file, so that the file is not copied. The program shows no word at the check box; screen readers say “Include copy of …”."
+    },
+    "QueueCopyOfFiles": {
+      "text": { "one": "Queue copy of {count} file", "other": "Queue copy of {count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "button",
+      "note": "Button: puts the copying of so many files into the queue."
+    },
+    "AnalysisSessionTabs": {
+      "text": "Analysis session tabs",
+      "role": "accessibleName",
+      "note": "Name of the row of tabs of the window for screen readers. Every tab holds one analysis."
+    },
+    "AnalysisViewControls": {
+      "text": "Analysis view controls",
+      "role": "accessibleName",
+      "note": "Name of the area with the controls above the chart, for screen readers."
+    },
+    "TableRangeHelp": {
+      "text": "Click focuses a row. {toggle}+click toggles a real row mark. {shift}+click or {shift} with arrows, {home}, {end} or Page keys marks the captured table range. Accounting groups require explicit Mark current members; the review basket stays separate.",
+      "args": {
+        "toggle": { "type": "key", "example": "Ctrl" },
+        "shift": { "type": "key", "chord": "Shift" },
+        "home": { "type": "key", "chord": "Home" },
+        "end": { "type": "key", "chord": "End" }
+      },
+      "role": "accessibleHelp",
+      "note": "{toggle}: the key Ctrl, on a Mac the key Command. \"Page keys\": the keys Page Up and Page Down.",
+      "quotes": ["App.DiskUsageWindow2.MarkCurrentMembers"]
+    },
+    "AlwaysShowOptions": {
+      "text": "Always show options before scanning",
+      "role": "choice"
+    },
+    "AlwaysShowOptionsHelp": {
+      "text": "When off, Disk usage… on a panel folder scans it at once with these defaults. When on, it shows this form first, with Options open.",
+      "role": "tooltip",
+      "note": "\"Disk usage…\" is the command of the main window. \"Options\" is the part of the form that opens and closes.",
+      "quotes": ["Core.CommandTitles.DiskSpace", "App.DiskUsageWindow2.Options"]
+    },
+    "Volumes": {
+      "text": "Volumes",
+      "role": "title",
+      "note": "Heading of the list of drives and volumes that can be scanned."
+    },
+    "RecentFolders": {
+      "text": "Recent folders",
+      "role": "title",
+      "note": "Heading of the list of folders that the panels showed lately."
+    },
+    "ScanFolder": {
+      "text": "Scan {folder}",
+      "args": { "folder": { "type": "path", "max": 240, "example": "C:\\Data" } },
+      "role": "button",
+      "note": "Button: starts the analysis of this folder or volume."
+    },
+    "ScanFolderHelp": {
+      "text": "Scan this folder now, with the options below. The locations further down are for other scans.",
+      "role": "tooltip"
+    },
+    "VolumeFigures": {
+      "text": "{used} used · {free} free of {total}",
+      "args": {
+        "used": { "type": "size", "style": "binary" },
+        "free": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" }
+      },
+      "role": "label",
+      "note": "How full a volume is, below its name.",
+      "deferred": true
+    },
+    "VolumeBarName": {
+      "text": "{used} used, {free} free",
+      "args": { "used": { "type": "size", "style": "binary" }, "free": { "type": "size", "style": "binary" } },
+      "role": "accessibleName",
+      "note": "Name of the bar that shows how full a volume is, for screen readers."
+    },
+    "ScanVolumeName": {
+      "text": "Scan {volume}: {used} used, {free} free of {total}",
+      "args": {
+        "volume": { "type": "text", "max": 300, "example": "C:\\ · Windows" },
+        "used": { "type": "size", "style": "binary" },
+        "free": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" }
+      },
+      "role": "accessibleName",
+      "note": "Name of the button that scans a volume, for screen readers. {volume}: its root and its label."
+    },
+    "ScansWholeVolume": {
+      "text": "Scans the whole volume with the options above.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "RecentFolderHelp": {
+      "text": "A folder the panels visited lately. Scans it with the options above.",
+      "role": "tooltip"
+    },
+    "ReviewResolvedLocation": {
+      "text": {
+        "panelFolder": "Review the resolved location shown above, then choose Scan {folder} again to scan it. The locations in the form are unchanged.",
+        "volume": "Review the resolved location shown above, then choose the {folder} volume again to scan it. The locations in the form are unchanged.",
+        "recentFolder": "Review the resolved location shown above, then choose {folder} again to scan it. The locations in the form are unchanged."
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.App.Views.AnalysisStartChoice", "members": ["panelFolder", "volume", "recentFolder"] },
+        "folder": { "type": "path", "max": 240, "example": "C:\\Data" }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "\"Scan {folder}\" is the caption of the button ScanFolder. {folder}: the folder or the root of the volume."
+    },
+    "VolumeCapacityHelp": {
+      "text": "Open the observed filesystem capacity, measurement time and scope.",
+      "role": "accessibleHelp"
+    },
+    "VolumeCapacityOfLocations": {
+      "text": { "one": "Volume capacity for {count} location", "other": "Volume capacity for {count} locations" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "button",
+      "note": "Button: opens the window with how full the volumes of the scanned folders are."
+    },
+    "VolumeCapacityFigures": {
+      "text": "Volume capacity · {used} used · {free} free",
+      "args": { "used": { "type": "size", "style": "binary" }, "free": { "type": "size", "style": "binary" } },
+      "role": "button",
+      "note": "Button: opens the window with how full the volume is."
+    },
+    "VolumeCapacity": {
+      "text": "Volume capacity",
+      "role": "title",
+      "note": "Title of the window that says how full a volume is."
+    },
+    "CurrentAnalysis": {
+      "text": "Current analysis",
+      "role": "title",
+      "note": "Heading: below it stands what this analysis measured."
+    },
+    "ContainingFilesystem": {
+      "text": "Containing filesystem",
+      "role": "title",
+      "note": "Heading: below it stand the figures of the file system that holds the one scanned folder."
+    },
+    "ContainingFilesystems": {
+      "text": "Containing filesystems",
+      "role": "title",
+      "note": "Heading: below it stand the figures of the file systems that hold the scanned folders."
+    },
+    "SourceIsFilesystemRoot": {
+      "text": "The source is the filesystem root.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "CapacityOfContainingFilesystem": {
+      "text": "File totals describe the scanned scope. Capacity describes the containing filesystem.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ReportedUsed": {
+      "text": "Reported used",
+      "role": "label",
+      "note": "Before an amount: the space that the file system reports as used."
+    },
+    "ReportedFree": {
+      "text": "Reported free",
+      "role": "label",
+      "note": "Before an amount: the space that the file system reports as free."
+    },
+    "AvailableToYou": {
+      "text": "Available to you",
+      "role": "label",
+      "note": "Before an amount: the free space that this account may use."
+    },
+    "ReportedCapacity": {
+      "text": "Reported capacity",
+      "role": "label",
+      "note": "Before an amount: the whole size that the file system reports."
+    },
+    "KnownObservedAllocation": {
+      "text": "Known observed allocation",
+      "role": "label",
+      "note": "Before an amount: the space on disk of everything that the analysis saw."
+    },
+    "UsedMinusObserved": {
+      "text": "Reported used minus observed",
+      "role": "label",
+      "note": "Before an amount with a sign: the used space that the file system reports, less the space of what the analysis saw."
+    },
+    "SharedCapacityNote": {
+      "text": "This filesystem may share capacity with other volumes. Pool identity is unavailable. Each volume is shown on its own.",
+      "role": "dialogBody"
+    },
+    "OnlyObservedAllocationCounted": {
+      "text": "Only observed allocation is counted. The difference can reflect shared blocks, snapshots, reservations, unobserved space, measurement basis or activity during the scan.",
+      "role": "dialogBody"
+    },
+    "DifferenceAvailability": {
+      "text": "The difference is available in the unfiltered On disk view of one finished whole-volume scan.",
+      "role": "dialogBody",
+      "note": "\"On disk\" is a choice of the list \"Measure\"."
+    },
+    "CapacityMeasured": {
+      "text": "Measured {time}",
+      "args": { "time": { "type": "msg", "example": "12/24/2026 9:48 PM (+01:00)" } },
+      "role": "dialogBody",
+      "note": "{time}: date and time with the distance from UTC.",
+      "deferred": true
+    },
+    "VolumeId": {
+      "text": "Volume ID {id}",
+      "args": { "id": { "type": "text", "max": 120, "example": "\\\\?\\Volume{1f2e3d4c-0000-0000-0000-100000000000}\\" } },
+      "role": "dialogBody",
+      "note": "{id}: the name that the system gives the volume.",
+      "deferred": true
+    },
+    "CapacityLegend": {
+      "text": {
+        "thisAnalysis": "This analysis {size}",
+        "otherUsed": "Other used {size}",
+        "free": "Free {size}",
+        "neither": "Neither used nor free {size}"
+      },
+      "args": {
+        "part": { "type": "enum", "of": "FileCat.App.Views.AnalysisCapacityPart", "members": ["thisAnalysis", "otherUsed", "free", "neither"] },
+        "size": { "type": "size", "style": "binary" }
+      },
+      "select": "part",
+      "role": "label",
+      "note": "Legend of the bar that shows how full the volume is: the name of a part and its size."
+    },
+    "CapacityInWords": {
+      "text": "{used} used of {total}, {free} free",
+      "args": {
+        "used": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" },
+        "free": { "type": "size", "style": "binary" }
+      },
+      "role": "tooltip",
+      "note": "What the bar that shows how full the volume is means.",
+      "deferred": true
+    },
+    "CapacityInWordsWithAnalysis": {
+      "text": "{used} used of {total}, {mine} of it by this analysis, {free} free",
+      "args": {
+        "used": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" },
+        "mine": { "type": "size", "style": "binary" },
+        "free": { "type": "size", "style": "binary" }
+      },
+      "role": "tooltip",
+      "note": "What the bar that shows how full the volume is means. {mine}: the space of what this analysis measured.",
+      "deferred": true
+    },
+    "CapacityBarName": {
+      "text": "Capacity bar: {words}",
+      "args": { "words": { "type": "msg", "example": "60 GiB used of 100 GiB, 40 GiB free" } },
+      "role": "accessibleName",
+      "note": "Name of the bar for screen readers. {words}: how full the volume is."
+    },
+    "UncertainFilterResults": {
+      "text": "uncertain filter results",
+      "role": "label",
+      "note": "Last part of a line, after the name of a folder: the list shows entries that may or may not match the filter.",
+      "deferred": true
+    },
+    "FilteredResults": {
+      "text": "filtered results",
+      "role": "label",
+      "note": "Last part of a line, after the name of a folder: the list shows only the entries that match the filter.",
+      "deferred": true
+    },
+    "RowTooltip": {
+      "text": "{measure}: {amount}. File size: {size}. File paths: {files}.",
+      "args": { "measure": "msg", "amount": "msg", "size": "msg", "files": "msg" },
+      "role": "tooltip",
+      "note": "Tooltip of a row in the table of files and folders. {measure}: what the window measures now, such as \"On disk\". {amount}: how much of it the row has. {files}: how many files it holds."
+    },
+    "FolderExclusionCounts": {
+      "text": "Folder exclusion rules: {rules}. Folders skipped: {skipped}.",
+      "args": { "rules": "count", "skipped": "count" },
+      "role": "status",
+      "note": "Two counts under the summary of a scan: how many rules leave folders out, and how many folders these rules left out.",
+      "deferred": true
+    },
+    "CurrentLocation": {
+      "text": "Current location: {location}",
+      "args": { "location": { "type": "name", "max": 4096, "example": "Projects" } },
+      "role": "accessibleName",
+      "note": "What a screen reader calls the last folder in the row above the table. {location}: the name of the folder or group that is shown."
+    }
+  }
+}

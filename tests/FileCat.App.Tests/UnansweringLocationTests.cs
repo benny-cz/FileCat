@@ -44,9 +44,13 @@ public sealed class UnansweringLocationTests
             Assert.False(tab.IsWatching);
             await Until(() => tab.Listing.State == ListingState.Complete);
 
+            var timestamp = Directory.GetLastWriteTimeUtc(slow);
+            File.WriteAllText(Path.Join(slow, "before-watch.txt"), "x");
+            Directory.SetLastWriteTimeUtc(slow, timestamp);
             gate.Set();
             await Until(() => tab.IsWatching); // the tab still shows the folder: its watcher is taken when it comes
             Assert.Same(held, WatcherOf(tab));
+            await Until(() => Names(tab).Contains("before-watch.txt"));
             File.WriteAllText(Path.Join(slow, "new.txt"), "x");
             await Until(() => Names(tab).Contains("new.txt"));
         }
@@ -90,6 +94,46 @@ public sealed class UnansweringLocationTests
         finally
         {
             TabViewModel.NewChangeMonitor = previous;
+            gate.Set();
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_late_watcher_releases_its_handle_without_running_a_stale_ui_post()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        var previous = TabViewModel.NewChangeMonitor;
+        var watcherWait = TabViewModel.WatcherWait;
+        using var gate = new ManualResetEventSlim();
+        try
+        {
+            string slow = Directory.CreateDirectory(Path.Join(root, "slow")).FullName;
+            string other = Directory.CreateDirectory(Path.Join(root, "other")).FullName;
+            ChangeMonitor? held = null;
+            TabViewModel.WatcherWait = TimeSpan.FromMilliseconds(10);
+            TabViewModel.NewChangeMonitor = (path, changed) =>
+            {
+                if (!SamePath(path, slow)) return new ChangeMonitor(path, changed);
+                Assert.True(gate.Wait(TimeSpan.FromSeconds(30)));
+                var monitor = new ChangeMonitor(path, changed);
+                Volatile.Write(ref held, monitor);
+                return monitor;
+            };
+
+            var tab = vm.Workspace.ActiveTab!;
+            tab.Navigate(Location.FileSystem(slow));
+            tab.Navigate(Location.FileSystem(other)); // StopWatching retires the pending native handle owner.
+            gate.Set();
+            // Block this test's UI dispatcher: disposal cannot depend on the stale posted callback.
+            Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref held) is { } monitor && Disposed(monitor),
+                TimeSpan.FromSeconds(5)), "The late watcher kept its native folder handle until a UI post ran.");
+            Assert.True(SamePath(other, tab.Location!.Path), tab.Location?.Path);
+        }
+        finally
+        {
+            TabViewModel.NewChangeMonitor = previous;
+            TabViewModel.WatcherWait = watcherWait;
             gate.Set();
             AccessibilityTests.Close(services, window, root);
         }

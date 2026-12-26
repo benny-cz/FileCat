@@ -3,7 +3,10 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.Core.Content;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -51,16 +54,17 @@ public sealed class PageView : NativeControlHost
     internal static bool ManagesKeyboard => OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
 
     /// <summary>What a screen reader hears on the page's host when the page takes the keyboard.</summary>
-    internal const string ReaderHelp = "Tab moves into the page. F4 shows the same file as text.";
+    [DisplayText]
+    internal static string ReaderHelp => ControlsMsg.PageReaderHelp();
 
     /// <summary>The page could not be shown: why (no engine installed, or none on this display).</summary>
-    public event Action<string>? Failed;
+    public event Action<LocalizedText>? Failed;
 
     /// <summary>Loading finished, a request was refused, or the title changed: the status line says it anew.</summary>
     public event Action? Changed;
 
     /// <summary>The current navigation completed; used to keep an older viewer snapshot until replacement loads.</summary>
-    public event Action<bool, string?>? LoadCompleted;
+    public event Action<bool, LocalizedText?>? LoadCompleted;
 
     /// <summary>A contained relative Markdown link was activated; open its file in another viewer.</summary>
     public event Action<HtmlPage, LinkedMarkdownTarget>? LinkedMarkdown;
@@ -111,6 +115,9 @@ public sealed class PageView : NativeControlHost
     /// </summary>
     public bool WaitsForPreviousBrowser => _engine?.WaitsForPreviousBrowser ?? false;
 
+    /// <summary>Whether an engine draws this view's pages.</summary>
+    internal bool HasEngine => _engine is not null;
+
     /// <summary>Shows a page asked for now (a Refresh, a mode the reader chose), now or once the native view exists.</summary>
     public void Show(HtmlPage page) => Show(page, Environment.TickCount64);
 
@@ -146,7 +153,7 @@ public sealed class PageView : NativeControlHost
         {
             if (generation != _loadGeneration || PageLoaded || !ReferenceEquals(engine, _engine)) return;
             _loadGeneration++;
-            Failed?.Invoke($"The page did not finish loading within {timeout.TotalSeconds:0} seconds: its page process may not have started.");
+            Failed?.Invoke(ControlsMsg.PageDidNotLoadText((long)Math.Round(timeout.TotalSeconds, MidpointRounding.AwayFromZero)));
         }, timeout);
     }
 
@@ -167,7 +174,7 @@ public sealed class PageView : NativeControlHost
         _noHost?.Dispose();
         _noHost = DispatcherTimer.RunOnce(() =>
         {
-            if (_engine is null && IsEffectivelyVisible) Failed?.Invoke("Pages cannot be drawn on this display.");
+            if (_engine is null && IsEffectivelyVisible) Failed?.Invoke(ControlsMsg.PagesCannotBeDrawnText);
         }, TimeSpan.FromSeconds(3));
     }
 
@@ -290,16 +297,16 @@ public sealed class PageView : NativeControlHost
         _noHost?.Dispose();
         try
         {
-            _engine = PageEngines.Create(parent, _dataFolder, out string? unavailable);
+            _engine = PageEngines.Create(parent, _dataFolder, out var unavailable);
             if (_engine is null)
             {
-                Dispatcher.UIThread.Post(() => Failed?.Invoke(unavailable ?? "No web engine is available here."));
+                Dispatcher.UIThread.Post(() => Failed?.Invoke(unavailable ?? ControlsMsg.NoWebEngineText));
                 return base.CreateNativeControlCore(parent);
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
         {
-            Dispatcher.UIThread.Post(() => Failed?.Invoke("The web engine could not start: " + ex.Message));
+            Dispatcher.UIThread.Post(() => Failed?.Invoke(ControlsMsg.WebEngineCouldNotStartText(ErrorText.ForPeople(ex))));
             return base.CreateNativeControlCore(parent);
         }
         ConnectEngine(_engine);
@@ -347,7 +354,7 @@ public sealed class PageView : NativeControlHost
         });
     }
 
-    private void OnLoaded(int generation, bool ok, string? why)
+    private void OnLoaded(int generation, bool ok, LocalizedText? why)
     {
         if (generation != _loadGeneration) return;
         _loadTimer?.Dispose();
@@ -364,7 +371,7 @@ public sealed class PageView : NativeControlHost
             _keyboardOwner is WindowBase { IsActive: true } &&
             _keyboardOwner.FocusManager?.GetFocusedElement() is Control { IsEffectivelyVisible: false })
             GiveKeysToPage();
-        if (!ok && why is not null) Failed?.Invoke("The page could not be shown: " + why);
+        if (!ok && why is not null) Failed?.Invoke(ControlsMsg.PageCouldNotBeShownText(why));
         Changed?.Invoke();
     }
 
@@ -411,6 +418,7 @@ public sealed class PageView : NativeControlHost
     /// <summary>The keyboard to the page; on Linux and macOS through its host, which screen readers can announce.</summary>
     public void FocusPage()
     {
+        if (TopLevel.GetTopLevel(this) is null) return; // The viewer has yet to put it into its window (a Flatpak).
         if (ManagesKeyboard)
         {
             _focusingPage = true;
@@ -482,7 +490,8 @@ internal interface IPageEngine : IDisposable
     string? Title { get; }
     int BlockedCount { get; }
     event Action? Changed;
-    event Action<bool, string?>? Loaded;
+    /// <summary>Whether the page has loaded, and why not where it is known: a sentence, or a few words that follow a colon.</summary>
+    event Action<bool, LocalizedText?>? Loaded;
     event Action<HtmlPage, LinkedMarkdownTarget>? LinkedMarkdown { add { } remove { } }
     Func<Key, KeyModifiers, bool>? KeyRequested { get; set; }
     void Show(HtmlPage page);
@@ -518,9 +527,17 @@ public readonly record struct PageFindResult(bool Found, int? MatchCount = null,
 
 internal static class PageEngines
 {
-    internal const string NoDataFolder = "Web pages are not drawn while FileCat runs as administrator or root: the page " +
-        "view would keep its data in the ordinary account's folder, which that account's programs can change. Open the " +
-        "page in an ordinary FileCat window to see it drawn.";
+    private static readonly Lazy<Task> s_prepared = new(() => OperatingSystem.IsLinux() && File.Exists("/.flatpak-info")
+        ? Task.Run(() => LinuxPageEngine.Unavailable) : Task.CompletedTask);
+
+    /// <summary>
+    /// Ends once <see cref="Create"/> answers without a wait. Only a Flatpak has to find out first whether pages can be drawn:
+    /// FileCat has a program started in a sandbox of its own there, which can take Flatpak up to ten seconds. A
+    /// <see cref="PageView"/> asks for its engine as soon as it is in a window, visible or not, so it stays out until then.
+    /// </summary>
+    internal static Task Prepared => PreparedForTests ?? s_prepared.Value;
+
+    internal static Task? PreparedForTests { get; set; }
 
     /// <summary>
     /// This platform's engine inside <paramref name="parent"/>, or null with why there is none. WebView2 and WebKit keep
@@ -528,19 +545,19 @@ internal static class PageEngines
     /// an elevated browser process writing and pruning the ordinary account's folder would follow any link planted there.
     /// WebKitGTK keeps nothing (an ephemeral context).
     /// </summary>
-    public static IPageEngine? Create(IPlatformHandle parent, string? dataFolder, out string? unavailable)
+    public static IPageEngine? Create(IPlatformHandle parent, string? dataFolder, out LocalizedText? unavailable)
     {
         unavailable = null;
         if (OperatingSystem.IsWindows())
         {
             if (dataFolder is null)
             {
-                unavailable = NoDataFolder;
+                unavailable = ControlsMsg.PagesNotDrawnElevatedText;
                 return null;
             }
             if (Platform.Windows.Html.WebView2Page.RuntimeVersion is null)
             {
-                unavailable = "Web pages are drawn by Microsoft Edge WebView2, which is not installed (it comes with Windows 11; for Windows 10 it is a free download from Microsoft).";
+                unavailable = ControlsMsg.WebView2NotInstalledText;
                 return null;
             }
             return new WindowsPageEngine(parent.Handle, dataFolder);
@@ -549,7 +566,7 @@ internal static class PageEngines
         {
             if (parent.HandleDescriptor != "XID")
             {
-                unavailable = "Web pages are drawn in X11 windows, and this display is not one.";
+                unavailable = ControlsMsg.PagesNeedX11Text;
                 return null;
             }
             return LinuxPageEngine.Create(offscreen: false, out unavailable);
@@ -557,10 +574,10 @@ internal static class PageEngines
         if (OperatingSystem.IsMacOS())
         {
             if (dataFolder is not null) return MacPageEngine.Create(dataFolder, out unavailable);
-            unavailable = NoDataFolder;
+            unavailable = ControlsMsg.PagesNotDrawnElevatedText;
             return null;
         }
-        unavailable = "Web pages are not drawn on this system.";
+        unavailable = ControlsMsg.PagesNotDrawnHereText;
         return null;
     }
 }
@@ -573,6 +590,7 @@ internal sealed class WindowsPageEngine : IPageEngine
     public WindowsPageEngine(nint parent, string dataFolder)
     {
         _view = new Platform.Windows.Html.WebView2Page(parent, dataFolder);
+        // l10n: technical (the kind of a window handle, as Avalonia names it)
         Handle = new PlatformHandle(_view.Handle, "HWND");
         _view.FocusGained += () => FocusRequested?.Invoke();
         _view.TitleChanged += _ => Changed?.Invoke();
@@ -595,7 +613,7 @@ internal sealed class WindowsPageEngine : IPageEngine
     public bool WaitsForPreviousBrowser => _view.WaitsForPreviousBrowser;
     public void ReportSlowLoad(TimeSpan sinceAsked) => _view.ReportSlowLoad(sinceAsked);
     public event Action? Changed;
-    public event Action<bool, string?>? Loaded;
+    public event Action<bool, LocalizedText?>? Loaded;
     public event Action? FocusRequested;
     public event Action<HtmlPage, LinkedMarkdownTarget>? LinkedMarkdown;
     public Func<Key, KeyModifiers, bool>? KeyRequested { get; set; }

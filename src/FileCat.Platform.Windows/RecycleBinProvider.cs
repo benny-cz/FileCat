@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -10,7 +13,7 @@ namespace FileCat.Platform.Windows;
 /// <param name="DataPath">Where the bin keeps it now.</param>
 public sealed record RecycleBinTag(string OriginalPath, DateTime DeletedUtc, string DataPath, bool IsFolder) : IDisplayDetails
 {
-    public string KindText => IsFolder ? "Deleted folder" : "Deleted file";
+    public string KindText => IsFolder ? WindowsMsg.DeletedFolder : WindowsMsg.DeletedFile;
 
     /// <summary>The folder it was deleted from.</summary>
     public string DetailsText => Path.GetDirectoryName(OriginalPath) ?? OriginalPath;
@@ -30,6 +33,7 @@ public sealed record RecycleBinTag(string OriginalPath, DateTime DeletedUtc, str
 /// </summary>
 public sealed class RecycleBinProvider : ResourceProvider
 {
+    [Technical]
     private const string ItemSession = "item";
     private const int MaxRecordBytes = 64 * 1024;
     private readonly Func<IEnumerable<(char Drive, string Folder)>> _bins;
@@ -92,7 +96,7 @@ public sealed class RecycleBinProvider : ResourceProvider
         return record;
     }
 
-    private static RecycleBinRecord? Read(string recordPath, out string? problem)
+    private static RecycleBinRecord? Read(string recordPath, out LocalizedText? problem)
     {
         problem = null;
         try
@@ -102,21 +106,21 @@ public sealed class RecycleBinProvider : ResourceProvider
             using var stream = new FileStream(recordPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             if (stream.Length > MaxRecordBytes)
             {
-                problem = "larger than any record";
+                problem = WindowsMsg.RecycleBinRecordTooLargeText;
                 return null;
             }
             byte[] bytes = new byte[checked((int)stream.Length)];
             stream.ReadExactly(bytes);
             if (stream.ReadByte() != -1)
             {
-                problem = "larger than any record";
+                problem = WindowsMsg.RecycleBinRecordTooLargeText;
                 return null;
             }
             return RecycleBinRecords.Parse(bytes, out problem);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            problem = ex.Message;
+            problem = ErrorText.ForPeople(ex);
             return null;
         }
     }
@@ -125,14 +129,14 @@ public sealed class RecycleBinProvider : ResourceProvider
 
     public override string GetDisplayPath(Location location)
     {
-        if (location.Session == ItemSession || Split(location) is not { } parts) return "Recycle Bin";
+        if (location.Session == ItemSession || Split(location) is not { } parts) return RecycleText.RecycleBinName;
         string name = RecordOf(parts.Drive, parts.Data) is { } r ? Path.GetFileName(r.OriginalPath) : parts.Data;
-        return string.Join('\\', new[] { "Recycle Bin", name }.Concat(parts.Inside));
+        return TextDirection.StripIsolates(WindowsMsg.RecycleBinPlace(RecycleText.RecycleBinName, PathValue.Local(string.Join('\\', [name, .. parts.Inside]))));
     }
 
     public override string GetDisplayName(Location location)
     {
-        if (location.Session == ItemSession || Split(location) is not { } parts) return "Recycle Bin";
+        if (location.Session == ItemSession || Split(location) is not { } parts) return RecycleText.RecycleBinName;
         return parts.Inside.Length > 0 ? parts.Inside[^1] : RecordOf(parts.Drive, parts.Data) is { } r ? Path.GetFileName(r.OriginalPath) : parts.Data;
     }
 
@@ -147,17 +151,16 @@ public sealed class RecycleBinProvider : ResourceProvider
 
     public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.Enumerate | LocationCapabilities.ReadContent;
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
     {
-        LocationCapabilities.Watch => "The Recycle Bin is read once: press Ctrl+R to show what was deleted since.",
-        LocationCapabilities.ExternalEdit => "Deleted files are not edited in place: copy one out with F5, or view it with F3.",
-        _ => "FileCat shows the Recycle Bin read-only: copy items out with F5. Restore them, or remove them for good, in " +
-             "Windows' Recycle Bin (the Recycle Bin button's menu, or the location menu, opens it).",
+        LocationCapabilities.Watch => WindowsMsg.RecycleBinReadOnceText(),
+        LocationCapabilities.ExternalEdit => WindowsMsg.DeletedFilesNotEditedInPlaceText(),
+        _ => WindowsMsg.RecycleBinReadOnlyText(),
     };
 
     public override bool TryParse(string text, Location? current, out Location? location)
     {
-        location = text.Trim() is var t && (t.Equals("Recycle Bin", StringComparison.OrdinalIgnoreCase) || t.Equals("shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase))
+        location = text.Trim() is var t && (CatalogNames.Matches(t, RecycleText.RecycleBinName) || t.Equals("shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase))
             ? Root : null;
         return location is not null;
     }
@@ -186,7 +189,7 @@ public sealed class RecycleBinProvider : ResourceProvider
                     ct.ThrowIfCancellationRequested();
                     string recordName = Path.GetFileName(recordPath);
                     if (RecycleBinRecords.DataName(recordName) is not { } data) continue;
-                    var record = Read(recordPath, out string? problem);
+                    var record = Read(recordPath, out var problem);
                     if (record is null)
                     {
                         if (problem is not null) unreadable++;
@@ -209,10 +212,10 @@ public sealed class RecycleBinProvider : ResourceProvider
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                sink.ReportIssue($"The Recycle Bin on {drive}: could not be read: {ex.Message}");
+                sink.ReportIssue(WindowsMsg.RecycleBinOnDriveNotReadableText($"{drive}:", ErrorText.ForPeople(ex)));
             }
             if (unreadable > 0)
-                sink.ReportIssue($"{unreadable} of the Recycle Bin's records on {drive}: could not be read; their items are not shown (Windows' Recycle Bin may still show them).");
+                sink.ReportIssue(WindowsMsg.RecycleBinRecordsNotReadableText(unreadable, $"{drive}:"));
             if (batch.Count > 0) sink.AddBatch(batch.ToArray());
         }
     }
@@ -244,7 +247,7 @@ public sealed class RecycleBinProvider : ResourceProvider
     private void ListFolder(Location location, IEnumerationSink sink, CancellationToken ct)
     {
         if (Split(location) is not { } parts || DataPath(location) is not { } path || !Directory.Exists(path))
-            throw new DirectoryNotFoundException("The Recycle Bin no longer holds this item.");
+            throw Fault.New<DirectoryNotFoundException>(WindowsMsg.RecycleBinNoLongerHoldsThisText);
         var record = RecordOf(parts.Drive, parts.Data);
         string originalFolder = record is null ? string.Empty : Path.Combine([record.OriginalPath, .. parts.Inside]);
         var deleted = record?.DeletedUtc ?? DateTime.MinValue;
@@ -265,7 +268,7 @@ public sealed class RecycleBinProvider : ResourceProvider
                 Flags = ((info.Attributes & FileAttributes.Hidden) != 0 ? EntryFlags.Hidden : EntryFlags.None) | (link ? EntryFlags.Unavailable : EntryFlags.None),
             });
         }
-        if (links) sink.ReportIssue("Links inside a deleted folder are shown, not followed.");
+        if (links) sink.ReportIssue(WindowsMsg.LinksInsideDeletedFolderShownNotText);
         if (batch.Count > 0) sink.AddBatch(batch.ToArray());
     }
 
@@ -313,9 +316,9 @@ public sealed class RecycleBinProvider : ResourceProvider
         string? path = item.Parent.Session == ItemSession ? DataPath(item.Parent)
             : DataPath(item.Parent) is { } folder && IsPlainName(item.Name) ? Path.Combine(folder, item.Name) : null;
         if (path is null || item.IsContainer) return null;
-        var attributes = TryAttributes(path) ?? throw new FileNotFoundException("The Recycle Bin no longer holds this item.");
+        var attributes = TryAttributes(path) ?? throw Fault.New<FileNotFoundException>(WindowsMsg.RecycleBinNoLongerHoldsThisText);
         if ((attributes & FileAttributes.Directory) != 0) return null;
-        if ((attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("A link inside a deleted folder is not followed.");
+        if ((attributes & FileAttributes.ReparsePoint) != 0) throw Fault.New<IOException>(WindowsMsg.LinkInsideDeletedFolderNotFollowedText);
         return new RecycleBinContent(new FileContentSource(path), item.Parent.Session == ItemSession && RecordOf(item.Parent) is { } r ? r.OriginalPath : item.Name);
     }
 

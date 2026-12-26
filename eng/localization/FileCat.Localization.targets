@@ -1,0 +1,181 @@
+<Project>
+  <!--
+    Compiles a component's messages into its assembly (docs/design/FILECAT_LOCALIZATION_IMPLEMENTATION_PLAN.md §4.14).
+    Directory.Build.targets imports this file for every project; a project takes part when it sets FileCatComponent.
+    It can also set
+      FileCatMessagesDirectory   the folder of its source catalogs, by default Messages in the project's folder;
+      FileCatMessagesArea        the only area that this assembly compiles, by default all;
+      FileCatCatalogClass        the public class that names its messages, by default the component's short name and "Catalog";
+      FileCatLocalizedCatalogs   false for an assembly in English alone.
+  -->
+  <PropertyGroup Condition="'$(FileCatComponent)' != ''">
+    <_FileCatRepository>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../..'))</_FileCatRepository>
+    <_FileCatDotNet>$(DOTNET_HOST_PATH)</_FileCatDotNet>
+    <_FileCatDotNet Condition="'$(_FileCatDotNet)' == ''">dotnet</_FileCatDotNet>
+    <FileCatMessagesDirectory Condition="'$(FileCatMessagesDirectory)' == ''">Messages</FileCatMessagesDirectory>
+    <_FileCatMessages>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(FileCatMessagesDirectory)'))</_FileCatMessages>
+    <_FileCatFlavor>release</_FileCatFlavor>
+    <_FileCatFlavor Condition="'$(FileCatTestLanguages)' == 'true'">test</_FileCatFlavor>
+    <_FileCatFlavor Condition="'$(FileCatLocalizedCatalogs)' == 'false'">english</_FileCatFlavor>
+    <!-- The compiled files are in a folder of their own; what the build notes about them stands beside it. -->
+    <_FileCatCompiled>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'l10n', '$(_FileCatFlavor)'))</_FileCatCompiled>
+    <_FileCatInputManifest>$(_FileCatCompiled).inputs</_FileCatInputManifest>
+    <_FileCatOutputList>$(_FileCatCompiled).outputs</_FileCatOutputList>
+    <_FileCatStamp>$(_FileCatCompiled).stamp</_FileCatStamp>
+    <!-- An editor's design-time build and a publish without a build (NoBuild; Nix publishes so) build no references, so they
+         have no tool. They use what the last build compiled. -->
+    <_FileCatCompilesMessages Condition="'$(DesignTimeBuild)' != 'true' and '$(NoBuild)' != 'true'">true</_FileCatCompilesMessages>
+  </PropertyGroup>
+
+  <!--
+    The tool, built once and before any component, for the machine that builds and not for the one that the product is
+    published for. It references no product project, so this is no cycle. In a solution build the configuration comes from
+    the solution file, which maps Debug to Release for it. The item _FileCatTool receives the path of its assembly:
+    tool/bin/Release/net10.0/filecat-l10n.dll, or the place that a build with an artifacts path gives it.
+  -->
+  <ItemGroup Condition="'$(FileCatComponent)' != ''">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)tool/FileCat.Localization.Tool.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="_FileCatTool" Private="false"
+                      SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=Release"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;RuntimeIdentifiers;RuntimeFrameworkVersion;SelfContained;PublishSelfContained;UseAppHost;PublishReadyToRun;PublishReadyToRunComposite;TargetFramework;FileCatFrameworkDependentRelease;OutputPath;OutDir" />
+  </ItemGroup>
+
+  <!--
+    Finds what the compiled files depend on. A list of the inputs with their hashes stands in for the files themselves, so
+    that an added or removed file counts as a change too. MSBuild gives the files of a wildcard in a fixed order.
+  -->
+  <Target Name="FileCatFindMessageInputs" Condition="'$(_FileCatCompilesMessages)' == 'true'" DependsOnTargets="ResolveProjectReferences">
+    <PropertyGroup>
+      <_FileCatToolAssembly>@(_FileCatTool->'%(FullPath)')</_FileCatToolAssembly>
+      <_FileCatToolDirectory>@(_FileCatTool->'%(RootDir)%(Directory)')</_FileCatToolDirectory>
+      <_FileCatAreaPattern>$(FileCatMessagesArea)</_FileCatAreaPattern>
+      <_FileCatAreaPattern Condition="'$(FileCatMessagesArea)' == ''">*</_FileCatAreaPattern>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- The star at the end of each name makes it a wildcard, which a missing file does not match. -->
+      <_FileCatInput Include="$(_FileCatMessages)/$(_FileCatAreaPattern).messages.json*;$(_FileCatMessages)/$(_FileCatAreaPattern).g.cs*" />
+      <_FileCatInput Include="$(_FileCatRepository)lang/*.json;$(_FileCatRepository)lang/*/$(FileCatComponent)/*.po;$(_FileCatRepository)lang/*/REVIEW.tsv" />
+      <_FileCatInput Include="$(MSBuildThisFileDirectory)parts.json;$(MSBuildThisFileDirectory)cldr/plurals.json" />
+      <_FileCatInput Include="$(_FileCatToolDirectory)*.dll;$(_FileCatToolDirectory)*.json" />
+    </ItemGroup>
+    <GetFileHash Files="@(_FileCatInput)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Items" ItemName="_FileCatHashedInput" />
+    </GetFileHash>
+    <ItemGroup>
+      <_FileCatInputLine Include="component=$(FileCatComponent)" />
+      <_FileCatInputLine Include="class=$(FileCatCatalogClass)" />
+      <_FileCatInputLine Include="area=$(FileCatMessagesArea)" />
+      <_FileCatInputLine Include="flavor=$(_FileCatFlavor)" />
+      <_FileCatInputLine Include="%(_FileCatHashedInput.FileHash) $([MSBuild]::MakeRelative('$(_FileCatRepository)', '%(_FileCatHashedInput.FullPath)').Replace('\', '/'))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_FileCatInputManifest)" Lines="@(_FileCatInputLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+    <!-- The files of the last compile. A list without the index is damaged, and then the stamp says nothing either. -->
+    <ReadLinesFromFile File="$(_FileCatOutputList)">
+      <Output TaskParameter="Lines" ItemName="_FileCatCompiledName" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <_FileCatHasIndex Condition="'%(_FileCatCompiledName.Identity)' == 'MessageIndex.g.cs'">true</_FileCatHasIndex>
+    </PropertyGroup>
+    <Delete Files="$(_FileCatStamp)" Condition="'$(_FileCatHasIndex)' != 'true'" />
+  </Target>
+
+  <Target Name="FileCatCompileCatalogs" Condition="'$(_FileCatCompilesMessages)' == 'true'" DependsOnTargets="FileCatFindMessageInputs"
+          Inputs="$(_FileCatInputManifest)" Outputs="$(_FileCatStamp);@(_FileCatCompiledName->'$(_FileCatCompiled)/%(Identity)')">
+    <PropertyGroup>
+      <_FileCatNew>$(_FileCatCompiled).new</_FileCatNew>
+      <!-- The dot keeps the folder's last separator from escaping the quotation mark on Windows. -->
+      <_FileCatOptions>--root "$(_FileCatRepository)." --component $(FileCatComponent) --out "$(_FileCatNew)" --messages "$(_FileCatMessages)"</_FileCatOptions>
+      <_FileCatOptions Condition="'$(FileCatMessagesArea)' != ''">$(_FileCatOptions) --area $(FileCatMessagesArea)</_FileCatOptions>
+      <_FileCatOptions Condition="'$(FileCatCatalogClass)' != ''">$(_FileCatOptions) --catalog-class $(FileCatCatalogClass)</_FileCatOptions>
+      <_FileCatOptions Condition="'$(_FileCatFlavor)' == 'test'">$(_FileCatOptions) --test-languages</_FileCatOptions>
+      <_FileCatOptions Condition="'$(_FileCatFlavor)' == 'english'">$(_FileCatOptions) --english-only</_FileCatOptions>
+    </PropertyGroup>
+    <Delete Files="$(_FileCatStamp)" />
+    <RemoveDir Directories="$(_FileCatNew)" />
+    <Exec Command="&quot;$(_FileCatDotNet)&quot; &quot;$(_FileCatToolAssembly)&quot; compile $(_FileCatOptions)" StandardOutputImportance="low" />
+
+    <ItemGroup>
+      <_FileCatNewFile Include="$(_FileCatNew)/**" />
+      <_FileCatUnknownFile Include="@(_FileCatNewFile)"
+                           Condition="'%(Filename)%(Extension)' != 'MessageIndex.g.cs' and '%(Extension)' != '.fcat' and ('%(Filename)%(Extension)' != 'FileCat.Languages.bin' or '$(FileCatComponent)' != 'FileCat.Core')" />
+    </ItemGroup>
+    <Error Condition="'@(_FileCatUnknownFile)' != ''" Text="filecat-l10n compile wrote files that no build uses: @(_FileCatUnknownFile)" />
+    <RemoveDir Directories="$(_FileCatCompiled)" />
+    <Move SourceFiles="@(_FileCatNewFile)" DestinationFolder="$(_FileCatCompiled)" />
+    <RemoveDir Directories="$(_FileCatNew)" />
+    <WriteLinesToFile File="$(_FileCatOutputList)" Lines="@(_FileCatNewFile->'%(Filename)%(Extension)')" Overwrite="true" />
+    <Touch Files="$(_FileCatStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!--
+    What eng/Build-PrivilegedBootstrap.ps1 gets to write the texts of a native program into the header that it compiles: the
+    tool, and the languages of this build. A publish without a build takes the tool from where a build has left it.
+  -->
+  <Target Name="FileCatFindNativeTextTool" DependsOnTargets="FileCatFindMessageInputs">
+    <PropertyGroup>
+      <_FileCatNativeTextTool>$(_FileCatToolAssembly)</_FileCatNativeTextTool>
+      <_FileCatNativeTextTool Condition="'$(_FileCatNativeTextTool)' == ''">$(MSBuildThisFileDirectory)tool/bin/Release/net10.0/filecat-l10n.dll</_FileCatNativeTextTool>
+      <FileCatNativeTextOptions>-TextTool &quot;$(_FileCatNativeTextTool)&quot; -DotNetHost &quot;$(_FileCatDotNet)&quot;</FileCatNativeTextOptions>
+      <FileCatNativeTextOptions Condition="'$(_FileCatFlavor)' == 'test'">$(FileCatNativeTextOptions) -TestLanguages</FileCatNativeTextOptions>
+      <FileCatNativeTextOptions Condition="'$(_FileCatFlavor)' == 'english'">$(FileCatNativeTextOptions) -EnglishOnly</FileCatNativeTextOptions>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Adds the compiled files to the assembly, whether this build compiled them or an earlier one did. -->
+  <Target Name="FileCatEmbedCatalogs" Condition="'$(FileCatComponent)' != ''" DependsOnTargets="FileCatCompileCatalogs" BeforeTargets="AssignTargetPaths;CoreCompile">
+    <ItemGroup>
+      <_FileCatCompiledName Remove="@(_FileCatCompiledName)" />
+    </ItemGroup>
+    <ReadLinesFromFile File="$(_FileCatOutputList)">
+      <Output TaskParameter="Lines" ItemName="_FileCatCompiledName" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_FileCatCompiledFile Include="@(_FileCatCompiledName->'$(_FileCatCompiled)/%(Identity)')" />
+      <Compile Include="@(_FileCatCompiledFile)" Condition="'%(Extension)' == '.cs'" Visible="false" />
+      <!-- The names come from this item and not from a wildcard: %(Filename) is empty beside one in a target. -->
+      <_FileCatCatalog Include="@(_FileCatCompiledFile)" Condition="'%(Extension)' == '.fcat'" />
+      <EmbeddedResource Include="@(_FileCatCatalog)" LogicalName="FileCat.Catalog.%(_FileCatCatalog.Filename)" WithCulture="false" Type="Non-Resx" Visible="false" />
+      <EmbeddedResource Include="@(_FileCatCompiledFile)" Condition="'%(Extension)' == '.bin'" LogicalName="FileCat.Languages" WithCulture="false" Type="Non-Resx" Visible="false" />
+      <FileWrites Include="@(_FileCatCompiledFile);$(_FileCatInputManifest);$(_FileCatOutputList);$(_FileCatStamp)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    What the compiler was given for a product project: its options, its references and its sources, with the generated ones
+    beside it. The tool reads product source with it (docs/design/localization/CONVERSION_RULES.md §9), so every project
+    under src takes part, with messages or without.
+  -->
+  <PropertyGroup>
+    <_FileCatProductSource>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../../src'))</_FileCatProductSource>
+    <_FileCatIsProduct Condition="$(MSBuildProjectDirectory.StartsWith('$(_FileCatProductSource)')) and !$(MSBuildProjectDirectory.StartsWith('$(_FileCatProductSource)ThirdParty'))">true</_FileCatIsProduct>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(_FileCatIsProduct)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <_FileCatCompilerArguments>$(IntermediateOutputPath)l10n/csc.rsp</_FileCatCompilerArguments>
+    <ProvideCommandLineArgs>true</ProvideCommandLineArgs>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath>$(IntermediateOutputPath)l10n/gen</CompilerGeneratedFilesOutputPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_FileCatCompilerArguments)' != ''">
+    <!-- The compiler runs again when the file is missing: only then are there arguments to write. -->
+    <CustomAdditionalCompileOutputs Include="$(_FileCatCompilerArguments)" />
+  </ItemGroup>
+
+  <!-- The compiler removes no generated file of an earlier build. These inputs and outputs are among those of CoreCompile,
+       so whenever this target runs, the compiler runs too. -->
+  <Target Name="FileCatClearGeneratedSources" Condition="'$(_FileCatCompilerArguments)' != ''" BeforeTargets="CoreCompile"
+          Inputs="$(MSBuildAllProjects);@(Compile);@(ReferencePathWithRefAssemblies);@(AdditionalFiles);@(Analyzer);@(EditorConfigFiles)"
+          Outputs="@(IntermediateAssembly);$(_FileCatCompilerArguments)">
+    <RemoveDir Directories="$(CompilerGeneratedFilesOutputPath)" />
+    <MakeDir Directories="$(CompilerGeneratedFilesOutputPath)" />
+  </Target>
+
+  <!-- A build that skips the compiler has no arguments to write and keeps the file of the last one. -->
+  <Target Name="FileCatWriteCompilerArguments" Condition="'$(_FileCatCompilerArguments)' != ''" AfterTargets="CoreCompile">
+    <WriteLinesToFile Condition="'@(CscCommandLineArgs)' != ''" File="$(_FileCatCompilerArguments)" Overwrite="true"
+                      Lines="# Configuration=$(Configuration);@(CscCommandLineArgs)" />
+    <ItemGroup>
+      <FileWrites Include="$(_FileCatCompilerArguments)" />
+    </ItemGroup>
+  </Target>
+</Project>

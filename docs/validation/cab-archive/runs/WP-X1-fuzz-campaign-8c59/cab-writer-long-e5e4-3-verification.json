@@ -1,0 +1,22 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "cab-writer-long-e5e4-3",
+  "target": "cab-writer",
+  "family": "cab-write",
+  "cpu_seconds": 12951.676317,
+  "executions": 1056735,
+  "accepted": 944727,
+  "refused": 112008,
+  "oracle_skipped": 0,
+  "methods": 984,
+  "seeds": 60,
+  "slow_units": 0,
+  "reach": {
+    "class-unchanged": 103905,
+    "rule-7": 85714,
+    "class-emptied": 85798,
+    "raw-and-encoded": 3544,
+    "class-touched": 1886
+  },
+  "transport_sha256": "7d207b3ea8a0f12e28b888780b2fb4ccef7977d26300205f5e53919fbf8edd35"
+}

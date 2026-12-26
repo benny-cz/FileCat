@@ -22,7 +22,7 @@ internal sealed class Rar5EncryptionSession : IDisposable
         CancellationToken ct, int countPower = DefaultCountPower)
     {
         if (password.IsEmpty || countPower is < DefaultCountPower or > 24)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "New RAR5 encryption needs a nonempty password and a supported work factor.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.NewRar5EncryptionNeedsNonemptyPasswordText);
         ct.ThrowIfCancellationRequested(); byte[] encoded = ArchivePasswordEncoding.Encode(password, sevenZip: false);
         Rar5DerivedKeys? data = null, header = null;
         try
@@ -39,7 +39,7 @@ internal sealed class Rar5EncryptionSession : IDisposable
     internal void ClaimArchive()
     {
         Live();
-        if (_claimed) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "An archive encryption session cannot be reused for another output.");
+        if (_claimed) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.ArchiveEncryptionSessionCannotReusedAnotherText);
         _claimed = true;
     }
 
@@ -48,7 +48,7 @@ internal sealed class Rar5EncryptionSession : IDisposable
     {
         Live();
         if (!_claimed || header && !HideNames)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The RAR5 cipher does not belong to this output/header mode.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.Rar5CipherDoesNotBelongToText);
         ct.ThrowIfCancellationRequested(); byte[] iv = RandomNumberGenerator.GetBytes(16);
         return (new(output, (header ? _headerKeys! : _dataKeys).EncryptionKey, iv, maximumPlaintext, ct), iv);
     }

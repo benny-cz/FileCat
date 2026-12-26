@@ -1,4 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -68,12 +71,12 @@ internal sealed partial class AnalysisRollingHistoryController
         catch (Exception error)
         {
             RecordHistoryFailure(error);
-            var outcome = (error as AnalysisRollingCaptureException)?.Outcome ?? known ?? Refused("Automatic history maintenance was deferred. " + AnalysisNames.Display(error.Message, 400));
+            var outcome = (error as AnalysisRollingCaptureException)?.Outcome ?? known ?? Refused(DiskUsageServicesMsg.HistoryMaintenanceDeferredText(ErrorText.ForPeople(error)));
             if (AnalysisCloseUnconfirmedException.IsPresent(error)) outcome = outcome with
             {
                 State = AnalysisRollingCaptureState.Uncertain,
-                Detail = "History cleanup could not be confirmed. " + (outcome.Pruned.Length == 0 ? "No completed removal is claimed."
-                    : $"{outcome.Pruned.Length:N0} private payload removals were confirmed before the cleanup failure.") + " Keep remaining files and inspect history before retrying."
+                Detail = Fmt.Sentences(DiskUsageServicesMsg.HistoryCleanupNotConfirmedText, outcome.Pruned.Length == 0 ? DiskUsageServicesMsg.NoCompletedRemovalClaimedText
+                    : DiskUsageServicesMsg.RemovalsConfirmedBeforeFailureText(outcome.Pruned.Length), DiskUsageServicesMsg.KeepRemainingFilesText)
             };
             Volatile.Write(ref _lastMaintenance, outcome); return outcome;
         }

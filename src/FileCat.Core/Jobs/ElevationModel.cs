@@ -1,3 +1,4 @@
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using System.Text.Json.Serialization;
 
@@ -98,12 +99,34 @@ public sealed record ElevationPlan
     public string UserName { get; init; } = "";
     public int RequesterProcessId { get; init; }
     public string Title { get; init; } = "";
+    /// <summary>The title as a text of the program that made the plan. The file has only <see cref="Title"/>.</summary>
+    [JsonIgnore]
+    public LocalizedText? TitleText { get; init; }
+    /// <summary>The title as it is shown: the text, or the words of the file where another program made the plan.</summary>
+    [JsonIgnore]
+    public LocalizedText ShownTitle => TitleText ?? LocalizedText.Foreign(Title);
     public IReadOnlyList<ElevatedStep> Steps { get; init; } = [];
 }
 
 public enum ElevatedOutcome { NotRun, Committed, PartiallyApplied, Failed, Skipped }
 
-public sealed record ElevatedStepResult(int Index, ElevatedOutcome Outcome, string Message, int ItemsDone = 0, int ItemsFailed = 0);
+/// <param name="Message">What happened, in English: the journal gets it.</param>
+public sealed record ElevatedStepResult(int Index, ElevatedOutcome Outcome, [Technical] string Message, int ItemsDone = 0, int ItemsFailed = 0)
+{
+    /// <summary>The stored form of the same text with its words in the helper's language, or null when nothing shows it.</summary>
+    public string? MessageText { get; init; }
+
+    /// <summary>What happened, for people.</summary>
+    [JsonIgnore]
+    public LocalizedText Text => LocalizedText.FromStored(MessageText, Message);
+
+    /// <summary>A step's result with its text in both forms. Nothing shows the message of a step that was committed.</summary>
+    public static ElevatedStepResult Of(int index, ElevatedOutcome outcome, LocalizedText message, int itemsDone = 0, int itemsFailed = 0) =>
+        new(index, outcome, message.ToEnglish(), itemsDone, itemsFailed)
+        {
+            MessageText = outcome == ElevatedOutcome.Committed ? null : message.ToStored(withRendering: true),
+        };
+}
 
 /// <summary>What the broker reports back; rewritten after every step so a crash still leaves the finished steps.</summary>
 public sealed record ElevationResult
@@ -111,10 +134,27 @@ public sealed record ElevationResult
     public string Nonce { get; init; } = "";
     /// <summary>The user approved the plan the broker displayed.</summary>
     public bool Consented { get; init; }
-    /// <summary>Why the broker refused or stopped before running any step.</summary>
+    /// <summary>Whether the broker went on, or who decided that it did not.</summary>
+    public RefusalKind Kind { get; init; }
+    /// <summary>Why the broker refused before running any step, in English: the journal gets it.</summary>
+    [Technical]
     public string? Refused { get; init; }
+    /// <summary>The stored form of the same reason, with its words in the helper's language.</summary>
+    public string? RefusedText { get; init; }
+    /// <summary>Why the broker refused, for people.</summary>
+    [JsonIgnore]
+    public LocalizedText? Refusal => Refused is null ? null : LocalizedText.FromStored(RefusedText, Refused);
     /// <summary>Every step was attempted (false while running, or after a crash or stop).</summary>
     public bool Finished { get; init; }
     public bool Stopped { get; init; }
     public IReadOnlyList<ElevatedStepResult> Steps { get; init; } = [];
+
+    /// <summary>The report of a broker that would not run the plan.</summary>
+    public static ElevationResult RefusedWith(string nonce, LocalizedText reason) => new()
+    {
+        Nonce = nonce, Kind = RefusalKind.Refused, Refused = reason.ToEnglish(), RefusedText = reason.ToStored(withRendering: true),
+    };
+
+    /// <summary>The report of a broker whose window was closed without an approval.</summary>
+    public static ElevationResult DeclinedFor(string nonce) => new() { Nonce = nonce, Kind = RefusalKind.Declined };
 }

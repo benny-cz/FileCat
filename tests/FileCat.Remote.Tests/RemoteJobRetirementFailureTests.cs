@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Remote.Sftp;
@@ -38,7 +39,7 @@ public sealed class RemoteJobRetirementFailureTests(ITestOutputHelper output)
             new HostKeyTrust(Path.Combine(state, "known_hosts")), new SessionSecretStore(), interaction);
         var provider = new SftpProvider(connections, () => [profile], p => p);
         Exception? original = Failure(primary, "owned original remote-job work failure");
-        var job = new Job(new JobRequest { Kind = JobKind.Copy, Sources = [], Destination = SftpProvider.At(profile, "/") }, "Owned retirement control", "owned", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.Copy, Sources = [], Destination = SftpProvider.At(profile, "/") }, LocalizedText.Rendered("Owned retirement control"), "owned", [], []);
         string? journalPath = null;
         try
         {

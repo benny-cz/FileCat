@@ -1,6 +1,7 @@
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using System.IO.Compression;
 
 namespace FileCat.Core.Tests;
@@ -15,7 +16,7 @@ public sealed class ArchivePublicationCompatibilityTests
         using var fixture = new TempDir();
         string archive = Path.Combine(fixture.Path, "owned.archive");
         var plan = new ArchivePlan(archive, null, [], Profile: new(format));
-        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "owned publication guard", "owned", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("owned publication guard"), "owned", [], []);
         using var journal = JobJournal.Create(fixture.Path, job);
         long before = new FileInfo(journal.Path).Length;
         var failure = Assert.Throws<ArchiveWriteException>(() =>
@@ -38,7 +39,7 @@ public sealed class ArchivePublicationCompatibilityTests
         var originalBytes = File.ReadAllBytes(archive);
         string journals = fixture.Dir("journals");
         var plan = new ArchivePlan(archive, ArchiveBaseline.Of(archive), []);
-        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "Owned legacy ZIP", "", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("Owned legacy ZIP"), "", [], []);
         string? expectedBackup = null, expectedStage = null;
         using (var journal = JobJournal.Create(journals, job))
         {

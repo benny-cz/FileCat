@@ -82,7 +82,7 @@ public sealed partial class AnalysisRenderingTests
         {
             await using (var prepared = await AnalysisIndexedAcquisition.PrepareExportAsync(profile.Services, token))
                 await prepared.ExportComparisonReportAsync(report, folder, name, redact, token);
-            byte[] bytes = File.ReadAllBytes(Path.Combine(folder, name)); string text = Encoding.UTF8.GetString(bytes);
+            byte[] bytes = File.ReadAllBytes(Path.Combine(folder, name)); string text = CapturedText(format, Encoding.UTF8.GetString(bytes));
             Assert.Contains("Previous observations UTC", text); Assert.Contains("Full input totals", text); Assert.Contains("not zero", text);
             Assert.Contains(entire ? "Entire unfiltered comparison" : "Captured filtered comparison", text);
             Assert.DoesNotContain('\u202e', text);

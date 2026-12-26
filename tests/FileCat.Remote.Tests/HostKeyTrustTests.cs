@@ -9,7 +9,12 @@ public sealed class HostKeyTrustTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "filecat-remote-tests", Guid.NewGuid().ToString("N"));
 
-    public HostKeyTrustTests() => Directory.CreateDirectory(_dir);
+    public HostKeyTrustTests()
+    {
+        Directory.CreateDirectory(_dir);
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(_dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
 
     public void Dispose()
     {
@@ -20,6 +25,35 @@ public sealed class HostKeyTrustTests : IDisposable
     private static readonly byte[] Ed = FakeSftpServer.KeyBlob("ssh-ed25519", 1);
     private static readonly byte[] EdOther = FakeSftpServer.KeyBlob("ssh-ed25519", 2);
     private static readonly byte[] Rsa = FakeSftpServer.KeyBlob("ssh-rsa", 3);
+
+    [Fact]
+    public void Stale_host_key_consent_refuses_a_changed_pin_but_merges_other_servers()
+    {
+        string own = Path.Combine(_dir, "shared-known-hosts");
+        var first = new HostKeyTrust(own, []);
+        var peer = new HostKeyTrust(own, []);
+        HostKeyCheck stale = first.Check("same.example", 22, Ed);
+        peer.Remember("same.example", 22, EdOther);
+        var error = Assert.Throws<IOException>(() => first.Remember(stale, Ed));
+        Assert.Contains("changed in another session", error.Message);
+        Assert.Equal(HostKeyStatus.Changed, first.Check("same.example", 22, Ed).Status);
+
+        HostKeyCheck separate = first.Check("separate.example", 22, Ed);
+        peer.Remember("peer.example", 22, Rsa);
+        first.Remember(separate, Ed);
+        Assert.Equal(HostKeyStatus.Trusted, peer.Check("separate.example", 22, Ed).Status);
+        Assert.Equal(HostKeyStatus.Trusted, first.Check("peer.example", 22, Rsa).Status);
+    }
+
+    [Fact]
+    public void A_trust_prompt_does_not_create_a_missing_state_parent()
+    {
+        string parent = Path.Combine(_dir, "not-admitted");
+        var trust = new HostKeyTrust(Path.Combine(parent, "known_hosts"), []);
+        HostKeyCheck question = trust.Check("new.example", 22, Ed);
+        Assert.ThrowsAny<IOException>(() => trust.Remember(question, Ed));
+        Assert.False(Directory.Exists(parent));
+    }
 
     private string Seed(params string[] lines)
     {
@@ -114,6 +148,10 @@ public sealed class HostKeyTrustTests : IDisposable
     {
         string seed = Seed(Line("server.example", EdOther));
         string own = Path.Combine(_dir, "own", "known_hosts");
+        string parent = Path.GetDirectoryName(own)!;
+        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(parent);
+        else Directory.CreateDirectory(parent,
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         var trust = new HostKeyTrust(own, [seed]);
         Assert.Equal(HostKeyStatus.Changed, trust.Check("server.example", 22, Ed).Status);
         trust.Remember("server.example", 22, Ed);

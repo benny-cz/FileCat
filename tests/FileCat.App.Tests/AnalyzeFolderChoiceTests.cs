@@ -109,7 +109,7 @@ public sealed class AnalyzeFolderChoiceTests
             var index = Choose(options);
             return Task.FromResult(index < 0 ? ChoiceResult.Canceled : new ChoiceResult(index, false, []));
         }
-        public Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool danger = false, string cancelText = "Cancel") => throw new NotSupportedException();
+        public Task<bool> ConfirmAsync(string title, string message, string? confirmText = null, bool danger = false, string? cancelText = null) => throw new NotSupportedException();
         public Task<PromptResult?> PromptAsync(PromptOptions options) => throw new NotSupportedException();
         public Task AlertAsync(string title, string message) => throw new NotSupportedException();
         public Task<KeyboardReferenceChoice?> KeyboardReferenceAsync(IReadOnlyList<KeyboardHelpEntry> commands, string? selectedId = null, bool remapOnly = false) => throw new NotSupportedException();

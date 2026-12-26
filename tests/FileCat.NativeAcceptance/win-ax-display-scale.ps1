@@ -3,9 +3,9 @@ param(
     [Parameter(Mandatory)][string]$ReportPath
 )
 
-# Only for the isolated, logged-in VMware validation guest or the Windows on Arm
-# guest under UTM. Restore the original scale after the native journey; never
-# run this on a workstation.
+# Only for the isolated, logged-in VMware or Hyper-V validation guest or the
+# Windows on Arm guest under UTM. Restore the original scale after the native
+# journey; never run this on a workstation.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
@@ -22,11 +22,13 @@ $report = [IO.Path]::GetFullPath($ReportPath)
 $computer = Get-CimInstance Win32_ComputerSystem
 # Ask the OS: an emulated x64 launcher passes its own PROCESSOR_ARCHITECTURE down to native Arm64 children.
 $armGuest = $computer.Manufacturer -match 'QEMU|UTM' -and [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64'
-if (($computer.Manufacturer -notlike '*VMware*' -and !$armGuest) -or
+# A Hyper-V VM only by both values: a Surface PC also reports Microsoft Corporation, but not the Virtual Machine model.
+$hyperVGuest = $computer.Manufacturer -eq 'Microsoft Corporation' -and $computer.Model -eq 'Virtual Machine'
+if (($computer.Manufacturer -notlike '*VMware*' -and !$armGuest -and !$hyperVGuest) -or
     [IO.Path]::GetDirectoryName($report) -ine $validation -or
     !(Test-Path -LiteralPath $validation -PathType Container) -or
     (Get-Process -Id $PID).SessionId -eq 0) {
-    throw 'Display scale changes require the isolated interactive VMware validation guest.'
+    throw 'Display scale changes require the isolated interactive VMware, Hyper-V or UTM validation guest.'
 }
 
 function Await([scriptblock]$condition, [string]$description) {

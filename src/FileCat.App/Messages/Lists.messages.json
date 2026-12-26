@@ -1,0 +1,430 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Lists",
+  "messages": {
+    "LocationTitle": {
+      "text": "Location for panel {panel}",
+      "args": { "panel": { "type": "number", "example": "1" } },
+      "role": "title",
+      "note": "Title of a list of places: drives, folders, bookmarks, servers."
+    },
+    "LocationTitleSource": {
+      "text": "Location for panel {panel} (source)",
+      "args": { "panel": { "type": "number", "example": "1" } },
+      "role": "title",
+      "note": "Title of a list of places. Source: the panel that files are copied from.",
+      "safety": true
+    },
+    "LocationTitleTarget": {
+      "text": "Location for panel {panel} (target)",
+      "args": { "panel": { "type": "number", "example": "2" } },
+      "role": "title",
+      "note": "Title of a list of places. Target: the panel that files are copied to.",
+      "safety": true
+    },
+    "DriveLetterHint": {
+      "text": "A drive letter opens that drive",
+      "role": "hint",
+      "note": "Part of a line of hints. Typing the letter C opens the drive C:.",
+      "deferred": true
+    },
+    "LocationHint": {
+      "text": "Type to filter · {enter} opens · {shiftEnter} opens in a new tab",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "shiftEnter": { "type": "key", "chord": "Shift+Enter" } },
+      "role": "hint",
+      "deferred": true
+    },
+    "PlaceNotOpened": {
+      "text": "{place} could not be opened: {detail}",
+      "args": { "place": { "type": "msg", "example": "Downloads" }, "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{place}: a drive, a folder, a bookmark or a server of the list of places."
+    },
+    "AllDrives": {
+      "text": "All drives",
+      "role": "label",
+      "note": "Describes the place “This PC” or “Computer”.",
+      "deferred": true
+    },
+    "NetworkDetail": {
+      "text": "Computers and file servers on this network, and their shares",
+      "role": "label",
+      "deferred": true
+    },
+    "DevicesDetail": {
+      "text": "Portable devices over MTP (unlock a phone; on an iPhone trust this computer, on an Android phone choose File transfer)",
+      "role": "label",
+      "note": "MTP: the protocol for the files of phones and cameras. “File transfer” is a choice on an Android phone; “trust this computer” is what an iPhone asks.",
+      "deferred": true
+    },
+    "WorkingSets": {
+      "text": "Working sets",
+      "role": "title",
+      "note": "A place: collections of files and folders that a person puts together.",
+      "deferred": true
+    },
+    "NoWorkingSets": {
+      "text": "Collect items from many folders (references, never copies)",
+      "role": "label",
+      "note": "Describes the place “Working sets” when there are none yet.",
+      "deferred": true
+    },
+    "WorkingSetCount": {
+      "text": { "one": "{count} set of items collected from many folders", "other": "{count} sets of items collected from many folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Describes the place “Working sets”.",
+      "deferred": true
+    },
+    "Registry": {
+      "text": "Registry ({view})",
+      "args": { "view": { "type": "msg", "example": "64-bit" } },
+      "role": "title",
+      "note": "A place: the Windows Registry. {view}: which part of it is shown: “default view”, “32-bit” or “64-bit”.",
+      "deferred": true
+    },
+    "RegistryDetail": {
+      "text": "Local Registry · keys and typed values",
+      "role": "label",
+      "deferred": true
+    },
+    "Home": {
+      "text": "Home",
+      "role": "title",
+      "note": "A place: the folder of the user's account.",
+      "deferred": true
+    },
+    "Desktop": {
+      "text": "Desktop",
+      "role": "title",
+      "note": "A place: the folder with the items of the desktop.",
+      "deferred": true
+    },
+    "Documents": {
+      "text": "Documents",
+      "role": "title",
+      "note": "A place: the folder that the system gives a user for documents.",
+      "deferred": true
+    },
+    "Downloads": {
+      "text": "Downloads",
+      "role": "title",
+      "note": "A place: the folder for files from the internet.",
+      "deferred": true
+    },
+    "BinInWindows": {
+      "text": "Recycle Bin in Windows",
+      "role": "title",
+      "note": "A place: the window of Windows itself, not FileCat's view.",
+      "deferred": true
+    },
+    "BinInWindowsDetail": {
+      "text": "Opens Windows' Recycle Bin, where deleted items are restored or removed for good",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "Bin": {
+      "text": "Recycle Bin",
+      "role": "title",
+      "note": "A place of Windows: deleted files.",
+      "deferred": true
+    },
+    "BinDetail": {
+      "text": "Deleted items, read-only: view them and copy them out; restore or empty them in Windows' Recycle Bin",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "BookmarkKeyTip": {
+      "text": "{key} opens it too",
+      "args": { "key": { "type": "msg", "example": "Ctrl+4" } },
+      "role": "tooltip",
+      "note": "Tip of the button of a bookmark. {key}: a key.",
+      "deferred": true
+    },
+    "ConnectToServer": {
+      "text": "Connect to a server…",
+      "role": "title",
+      "note": "Entry of the list of places: opens a dialog.",
+      "deferred": true
+    },
+    "ConnectDetail": {
+      "text": "SFTP, FTPS, or FTP: new or saved connection",
+      "role": "label",
+      "deferred": true
+    },
+    "ConnectShort": {
+      "text": "Connect…",
+      "role": "label",
+      "note": "Short name of “Connect to a server…” on a small button.",
+      "deferred": true
+    },
+    "NoDisc": {
+      "text": "No disc",
+      "role": "label",
+      "note": "State of a CD or DVD drive.",
+      "deferred": true
+    },
+    "NotReady": {
+      "text": "Not ready",
+      "role": "label",
+      "note": "State of a drive that holds no readable medium.",
+      "deferred": true
+    },
+    "Free": {
+      "text": "{size} free",
+      "args": { "size": { "type": "size", "example": "214748364800" } },
+      "role": "label",
+      "note": "The free space of a drive."
+    },
+    "FreeOnDrive": {
+      "text": "{size} free",
+      "args": { "size": { "type": "size", "style": "compact", "example": "214748364800" } },
+      "role": "label",
+      "note": "Behind the name of a drive in the list of places: its free space.",
+      "deferred": true
+    },
+    "Pinned": {
+      "text": "pinned",
+      "role": "label",
+      "note": "Beside an entry of a history: it stays at the top."
+    },
+    "Bookmark": {
+      "text": "bookmark",
+      "role": "label",
+      "note": "Beside an entry of a list of folders: it is a bookmark."
+    },
+    "ScanEntry": {
+      "text": "Scan folders below this folder…",
+      "role": "choice"
+    },
+    "Bounded": {
+      "text": "bounded",
+      "role": "label",
+      "note": "Beside the entry “Scan folders below this folder…”: the search stops after a time and a number of folders."
+    },
+    "FindFolderTitle": {
+      "text": "Find folder (history, bookmarks, or a folder scan)",
+      "role": "title"
+    },
+    "FolderHistoryTitle": {
+      "text": "Folder history",
+      "role": "title",
+      "note": "Title of the list of the folders that were open lately."
+    },
+    "FolderHistoryHint": {
+      "text": "Type to filter · {enter} opens · {shiftEnter} opens in the target panel · {insert} pins · {ctrlDel} removes",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "shiftEnter": { "type": "key", "chord": "Shift+Enter" },
+        "insert": { "type": "key", "chord": "Insert" },
+        "ctrlDel": { "type": "key", "chord": "Ctrl+Delete" }
+      },
+      "role": "hint"
+    },
+    "Scanning": {
+      "text": "Scanning folders below {folder}…",
+      "args": { "folder": { "type": "path", "example": "C:\\Work" } },
+      "role": "notification",
+      "note": "Shown while the names of all folders below this one are read."
+    },
+    "ScanFoundNothing": {
+      "text": "The folder scan stopped before finding a folder.",
+      "role": "notification"
+    },
+    "NoFoldersBelow": {
+      "text": "There are no folders below this one.",
+      "role": "notification"
+    },
+    "FoldersBelowTitle": {
+      "text": "Folders below {folder}: {count}",
+      "args": { "folder": { "type": "path", "example": "C:\\Work" }, "count": "count" },
+      "role": "title",
+      "note": "Title of the list of all folders below a folder. The number of folders follows the colon."
+    },
+    "FirstFoldersBelowTitle": {
+      "text": "Folders below {folder}: the first {count} found (the scan stopped at its limit)",
+      "args": { "folder": { "type": "path", "example": "C:\\Work" }, "count": "count" },
+      "role": "title"
+    },
+    "ScanHint": {
+      "text": "Type parts of the path · {enter} opens · {shiftEnter} opens in the target panel",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "shiftEnter": { "type": "key", "chord": "Shift+Enter" } },
+      "role": "hint",
+      "deferred": true
+    },
+    "ScanUnreadable": {
+      "text": { "one": "{count} folder could not be read", "other": "{count} folders could not be read" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "hint",
+      "note": "Part of a line of hints below a list of folders.",
+      "deferred": true
+    },
+    "NoFilesYet": {
+      "text": "No files yet: the files you open ({open}), view ({view}), or edit ({edit}) are listed here, the latest first.",
+      "args": {
+        "open": { "type": "command", "id": "file.open" },
+        "view": { "type": "command", "id": "file.view" },
+        "edit": { "type": "command", "id": "file.edit" }
+      },
+      "role": "notification",
+      "note": "{open}, {view} and {edit}: keys, such as Enter, F3 and F4."
+    },
+    "FileHistoryTitle": {
+      "text": "File history",
+      "role": "title",
+      "note": "Title of the list of the files that were viewed or edited lately."
+    },
+    "FileHistoryHint": {
+      "text": "Type to filter · {enter} focuses the file · {insert} pins · {ctrlDel} removes",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "insert": { "type": "key", "chord": "Insert" },
+        "ctrlDel": { "type": "key", "chord": "Ctrl+Delete" }
+      },
+      "role": "hint"
+    },
+    "AddLocation": {
+      "text": "+ Add current location",
+      "role": "choice",
+      "note": "Entry at the end of the list of bookmarks. The sign + stays at the beginning."
+    },
+    "AddLocationDetail": {
+      "text": "Adds an unnumbered bookmark",
+      "role": "label",
+      "note": "Unnumbered: without a key such as Ctrl+4."
+    },
+    "BookmarksHint": {
+      "text": "{enter} opens · {shiftEnter} opens in the target panel · {ctrlDel} removes · {set}–9 sets numbered slots, {go}–9 opens them, {target}–9 opens them in the target panel",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "shiftEnter": { "type": "key", "chord": "Shift+Enter" },
+        "ctrlDel": { "type": "key", "chord": "Ctrl+Delete" },
+        "set": { "type": "command", "id": "nav.bookmarkSet0" },
+        "go": { "type": "command", "id": "nav.bookmarkGo0" },
+        "target": { "type": "command", "id": "nav.targetBookmark0" }
+      },
+      "role": "hint",
+      "note": "{set}, {go} and {target}: keys with the digit 0, such as Ctrl+Shift+0; with “–9” they stand for the keys with all digits."
+    },
+    "BookmarksTitle": {
+      "text": "Bookmarks",
+      "role": "title",
+      "note": "Title of the list of the folders that the person keeps for quick access."
+    },
+    "AddBookmarkTitle": {
+      "text": "Add bookmark",
+      "role": "title",
+      "note": "Title of the window in which the folder of the panel is kept as a bookmark under a name."
+    },
+    "BookmarkName": {
+      "text": "Name:",
+      "role": "label",
+      "note": "Above a text box: the name of a new bookmark."
+    },
+    "PanelNumber": {
+      "text": "panel {panel}",
+      "args": { "panel": { "type": "number", "example": "2" } },
+      "role": "label",
+      "note": "Beside a tab in a list of tabs: the panel that shows it."
+    },
+    "RecentlyClosed": {
+      "text": "recently closed",
+      "role": "label",
+      "note": "Beside a tab in a list of tabs."
+    },
+    "TabsTitle": {
+      "text": "Tabs",
+      "role": "title",
+      "note": "Title of the list of the tabs that are open in a panel."
+    },
+    "TabsHint": {
+      "text": "Type to filter · {enter} switches · closed tabs reopen",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint"
+    },
+    "NoOtherPanel": {
+      "text": "There is no other panel. Add one from the Panels menu.",
+      "role": "notification",
+      "note": "“Panels” is a menu."
+    },
+    "Active": {
+      "text": "active",
+      "role": "label",
+      "note": "Beside a panel in a list of panels: the one that has the keyboard."
+    },
+    "Target": {
+      "text": "target",
+      "role": "label",
+      "note": "Beside a panel in a list of panels: the one that copies and moves go to.",
+      "safety": true
+    },
+    "FocusPanelTitle": {
+      "text": "Focus panel",
+      "role": "title",
+      "note": "Title of a list of panels: the chosen one gets the keyboard."
+    },
+    "TargetTitle": {
+      "text": "Target for panel {panel}",
+      "args": { "panel": { "type": "number", "example": "1" } },
+      "role": "title",
+      "note": "Title of a list of panels: copies and moves of panel {panel} go to the chosen one.",
+      "safety": true
+    },
+    "FocusPanelHint": {
+      "text": "Type the panel number or filter · {enter} focuses",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint"
+    },
+    "TargetHint": {
+      "text": "The chosen panel receives {copy}/{move} from this panel",
+      "args": { "copy": { "type": "command", "id": "file.copy" }, "move": { "type": "command", "id": "file.move" } },
+      "role": "hint",
+      "note": "{copy} and {move}: keys, such as F5 and F6."
+    },
+    "OtherPanelIsTarget": {
+      "text": "With two panels the target is always the other panel.",
+      "role": "notification",
+      "safety": true
+    },
+    "TargetSet": {
+      "text": "Panel {panel} now copies and moves to panel {target} ({copy}, {move}).",
+      "args": {
+        "panel": { "type": "number", "example": "1" },
+        "target": { "type": "number", "example": "3" },
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" }
+      },
+      "role": "notification",
+      "note": "{copy} and {move}: keys, such as F5 and F6.",
+      "safety": true
+    },
+    "PaletteTitle": {
+      "text": "Search commands",
+      "role": "title",
+      "note": "Title of the window in which a person types a word to find a command."
+    },
+    "PaletteHint": {
+      "text": "Type what you want to do (\"recover\", \"new folder\", \"zip\") · {enter} runs · {esc} closes",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "The words in quotation marks are examples of what a person types to find a command."
+    },
+    "ColumnsCommand": {
+      "text": "Columns: {name}",
+      "args": { "name": { "type": "msg", "example": "Details" } },
+      "role": "label",
+      "deferred": true,
+      "note": "Name of a command that shows a set of columns in the file list."
+    },
+    "Unbound": {
+      "text": "unbound",
+      "role": "label",
+      "note": "Beside a command in the keyboard reference: it has no key by default."
+    }
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "DarwinAclTree",
+  "messages": {
+    "RefreshTitle": {
+      "text": "Refresh inherited access rules",
+      "role": "title",
+      "safety": true
+    },
+    "ResetEffect": {
+      "text": "Replace the access rules on captured descendants with ordered rules derived from the source. The review lists each explicit rule that would be removed.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "RefreshEffect": {
+      "text": "Derive inherited rules from the source for each captured descendant and retain its explicit rules.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CaptureAclReview": {
+      "text": "Capture ACL review",
+      "role": "button",
+      "note": "Button: reads the folder tree and shows what would change. The other button is Cancel.",
+      "safety": true
+    },
+    "AclChanges": {
+      "text": {
+        "one": "{changes} ACL change. Captured descendants: {total}. Later arrivals are outside this review.",
+        "other": "{changes} ACL changes. Captured descendants: {total}. Later arrivals are outside this review."
+      },
+      "args": { "changes": "count", "total": "number" },
+      "plural": "changes",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "Source": {
+      "text": "Source",
+      "role": "label",
+      "note": "Start of a line about the access rules of the folder that the others are derived from.",
+      "deferred": true,
+      "safety": true
+    },
+    "Before": {
+      "text": "Before",
+      "role": "label",
+      "note": "Start of a line about the access rules before the change.",
+      "deferred": true,
+      "safety": true
+    },
+    "After": {
+      "text": "After",
+      "role": "label",
+      "note": "Start of a line about the access rules after the change.",
+      "deferred": true,
+      "safety": true
+    },
+    "CapturedSource": {
+      "text": "Captured source ACL",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "HardLinksAlsoChange": {
+      "text": "Changes to a hard-linked file affect its other names, including names outside this tree.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "DescendantsThatChange": {
+      "text": "Descendants whose ordered ACL will change",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "ChangesOfDescendant": {
+      "text": "Ordered ACL changes for the selected descendant",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "ApproveChanges": {
+      "text": "Approve the reviewed ACL changes and any access they grant",
+      "role": "choice",
+      "note": "Check box.",
+      "safety": true
+    },
+    "RefreshCaptured": {
+      "text": "Refresh captured inherited rules",
+      "role": "button",
+      "note": "Button: renews the inherited rules of everything that the review lists. The other button is Cancel.",
+      "safety": true
+    },
+    "ChangesQueued": {
+      "text": "Captured ACL changes queued. Follow progress in Operations.",
+      "role": "notification",
+      "note": "Operations: the name of a window.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "TreeUnavailableTitle": {
+      "text": "ACL tree review unavailable",
+      "role": "title",
+      "safety": true
+    },
+    "NoExtendedAcl": {
+      "text": "No extended ACL",
+      "role": "label",
+      "note": "After a separator: the file has no access control list beside its mode.",
+      "deferred": true,
+      "safety": true
+    },
+    "Entries": {
+      "text": { "one": "{count} entry", "other": "{count} entries" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Entries of an access control list.",
+      "deferred": true,
+      "safety": true
+    },
+    "AclFlags": {
+      "text": "ACL flags {flags}",
+      "args": { "flags": { "type": "code", "example": "0x00000000" } },
+      "role": "label",
+      "note": "Part of a line after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "RemoveExplicit": {
+      "text": "Remove explicit",
+      "role": "label",
+      "note": "Start of a line; the rule that is removed follows after a separator. Explicit: not inherited.",
+      "deferred": true,
+      "safety": true
+    }
+  }
+}

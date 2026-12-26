@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-5175",
+  "run": "capture-record-long-5175-1",
+  "target": "capture-record",
+  "family": "shared",
+  "cpu_seconds": 19511.6391,
+  "executions": 346469634,
+  "accepted": 1083797,
+  "refused": 345385837,
+  "oracle_skipped": 0,
+  "methods": 18,
+  "seeds": 6,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "d56536d94e46ed3edc1bd91e8fe925f289975f15984d4aa605e7c8f2c27b850d"
+}

@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Elevation;
@@ -46,7 +47,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             var files = new WindowsFileOperations();
             string id = Assert.IsType<string>(files.GetFileIdentity(target));
             var plan = new ArchivePlan(target, ArchiveBaseline.Of(target), [new(ArchiveChangeKind.CreateFolderEntry, "new-folder")]);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "ZIP publication fixture", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("ZIP publication fixture"), "", [], []);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
 
             new ZipUpdateExecutor(job, files, journal).Execute();
@@ -303,7 +304,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             var plan = new ArchivePlan(target, baseline, [new(ArchiveChangeKind.CreateFolderEntry, "new-folder")], Profile: profile)
             { NativeBaseline = native ? nativeBaseline : null };
             var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan },
-                "EFS archive update fixture", "", [], []);
+                LocalizedText.Rendered("EFS archive update fixture"), "", [], []);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
             var files = new WindowsFileOperations();
             ArchiveWriteException problem;
@@ -408,7 +409,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
                 writer.Write("Original archive member");
             byte[] original = File.ReadAllBytes(target);
             var plan = new ArchivePlan(target, ArchiveBaseline.Of(target), [new(ArchiveChangeKind.CreateFolderEntry, "new-folder")]);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "EFS drift fixture", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("EFS drift fixture"), "", [], []);
             var files = new EncryptDuringMarkRead(target, encryptBackup);
             string originalIdentity = files.GetFileIdentity(target)!;
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
@@ -441,7 +442,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
                 archive.CreateEntry("original.txt");
             byte[] original = File.ReadAllBytes(target);
             var plan = new ArchivePlan(target, ArchiveBaseline.Of(target), [new(ArchiveChangeKind.CreateFolderEntry, "new-folder")]);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "Legacy ZIP stage drift", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("Legacy ZIP stage drift"), "", [], []);
             var files = new ChangeStageDuringPreparation(target, encrypt);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
 
@@ -457,7 +458,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
                 Assert.Equal(ArchiveWriteReason.PublicationUnavailable, refusal.Reason);
                 Assert.Equal(ArchiveOuterEfs.UpdateStageUnavailable, refusal.Message);
                 Assert.True(File.GetAttributes(stage).HasFlag(FileAttributes.Encrypted));
-                Assert.Contains(job.Issues, issue => issue.Path == stage && issue.Message.Contains("kept", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, issue => issue.Path == stage && issue.Message.ToString().Contains("kept", StringComparison.Ordinal));
                 var cleanup = files.DeleteClearOwnedFile(stage, files.GetFileIdentity(stage)!);
                 Assert.False(cleanup!.Deleted);
                 Assert.True(File.Exists(stage));
@@ -485,7 +486,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
                 archive.CreateEntry("original.txt");
             byte[] original = File.ReadAllBytes(target);
             var plan = new ArchivePlan(target, ArchiveBaseline.Of(target), [new(ArchiveChangeKind.CreateFolderEntry, "new-folder")]);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "Legacy ZIP output drift", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("Legacy ZIP output drift"), "", [], []);
             var files = new EncryptAfterPublication(target, encryptOutput);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
 
@@ -499,7 +500,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             Assert.NotNull(published.GetEntry("new-folder/"));
             string expected = encryptOutput ? ArchiveOuterEfs.UpdateOutputUnavailable : ArchiveOuterEfs.UpdateUnavailable;
             Assert.Contains(job.Issues, issue => issue.Outcome == StepOutcome.Uncertain &&
-                issue.Message.Contains(backup, StringComparison.Ordinal) && issue.Message.Contains(expected, StringComparison.Ordinal));
+                issue.Message.ToString().Contains(backup, StringComparison.Ordinal) && issue.Message.ToString().Contains(expected, StringComparison.Ordinal));
             Assert.Empty(Directory.GetFiles(root, "*.tmp"));
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -525,7 +526,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             var files = new WindowsFileOperations();
             string identity = Assert.IsType<string>(files.GetFileIdentity(target));
             var plan = new ArchivePlan(target, ArchiveBaseline.Of(target), []);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "Legacy partial ZIP update", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("Legacy partial ZIP update"), "", [], []);
             using (var journal = JobJournal.Create(journals, job))
             {
                 var update = new LegacyZipPublicationTransaction(job, files, journal, plan, target, root,
@@ -594,7 +595,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             Assert.True(files.WriteOriginMark(target, mark));
             string id = Assert.IsType<string>(files.GetFileIdentity(target));
             var plan = new ArchivePlan(target, ArchiveBaseline.Of(target), [new(ArchiveChangeKind.CreateFolderEntry, "new-folder")]);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "Legacy ZIP mark loss", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("Legacy ZIP mark loss"), "", [], []);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
 
             var failure = Assert.Throws<IOException>(() => new ZipUpdateExecutor(job, files, journal, replaceFile: LegacyReplace).Execute());
@@ -705,7 +706,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
                         break;
                     case "existing attribute writer":
                         metadataWriter = NtFile.OpenOrThrow(null, @"\??\" + backup, NtFile.ReadAttributes | NtFile.Synchronize | 0x10 /* FILE_WRITE_EA */,
-                            NtFile.ShareAll, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, "Open owned ZIP for extended-attribute writes");
+                            NtFile.ShareAll, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Open owned ZIP for extended-attribute writes"));
                         break;
                     case "substituted backup":
                     case "substituted publication":
@@ -720,7 +721,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             Assert.True(files.WriteOriginMark(target, mark));
             string id = Assert.IsType<string>(files.GetFileIdentity(target));
             var plan = new ArchivePlan(target, ArchiveBaseline.Of(target), [new(ArchiveChangeKind.CreateFolderEntry, "new-folder")]);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "Legacy ZIP backup cleanup", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("Legacy ZIP backup cleanup"), "", [], []);
             bool kept = change != "unchanged";
             using (var journal = JobJournal.Create(journals, job))
             {
@@ -747,7 +748,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             Assert.Equal(change == "new mark" ? lateMark : mark, files.ReadOriginMark(retained));
             if (change == "new stream") Assert.Equal(lateStream, File.ReadAllText(retained + ":fixture"));
             Assert.Contains(job.Issues, issue => issue.Outcome == StepOutcome.Committed && issue.Severity == IssueSeverity.Warning &&
-                issue.Message.Contains(retained, StringComparison.Ordinal));
+                issue.Message.ToString().Contains(retained, StringComparison.Ordinal));
             var interrupted = Assert.Single(JournalRecovery.Scan(journals));
             Assert.True(interrupted.HasLegacyZipRecovery);
             var pending = Assert.Single(interrupted.OpenIntents);
@@ -834,7 +835,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             var files = new WindowsFileOperations();
             string id = Assert.IsType<string>(files.GetFileIdentity(target));
             var plan = new ArchivePlan(target, ArchiveBaseline.Of(target), []);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "ZIP file identity", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("ZIP file identity"), "", [], []);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
             string? backup = null;
             void Substitute()
@@ -869,7 +870,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             {
                 string retained = Assert.IsType<string>(backup);
                 Assert.Equal(original, File.ReadAllBytes(retained));
-                Assert.Contains(job.Issues, issue => issue.Message.Contains("a different file", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("a different file", StringComparison.Ordinal));
             }
             else
             {
@@ -898,7 +899,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create)) zip.CreateEntry("original.txt");
             byte[] original = File.ReadAllBytes(archive);
             var plan = new ArchivePlan(archive, ArchiveBaseline.Of(archive), []);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "Legacy ZIP aborted stage", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("Legacy ZIP aborted stage"), "", [], []);
             bool kept = change is "changed bytes" or "new stream" or "encrypted stage";
             string stage;
             using (var journal = JobJournal.Create(journals, job))
@@ -955,7 +956,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
         private readonly ILegacyZipBackupRestorer native = new WindowsFileOperations();
         public string? Backup { get; private set; }
 
-        string? ILegacyZipBackupRestorer.CleanupLegacyZipBackup(string archive, string backup,
+        Core.Localization.LocalizedText? ILegacyZipBackupRestorer.CleanupLegacyZipBackup(string archive, string backup,
             LegacyZipRollbackFile published, LegacyZipRollbackFile original)
         {
             Backup = backup;

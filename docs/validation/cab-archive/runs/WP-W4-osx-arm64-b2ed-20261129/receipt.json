@@ -1,0 +1,96 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W4",
+  "rid": "osx-arm64",
+  "testedCommit": "b2ed9aae1e7dd9c82b12dc61762aa0eaabe7f020",
+  "testedTree": "31e10e0bb0dfb3cb88d7a41ad75a182506cc8d7b",
+  "sourcePacketSha256": "ca0ba8a172d2d990c28094c909cae778305f954afff541bf68564150030706a8",
+  "inventorySha256": "009aef834722d8950732ef37124a76976314629f1bb7fdd7091a22e6f5a2040e",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w4-core",
+      "assemblySha256": "d19c5fcd5ffd154b602558628f9349a89257b82d4434a1541c916efe18b7049c",
+      "trxSha256": "3049e649d4db77dd4d53a9fd7717aa315b690b21ffd6d2697cad7eba2acd8bbe",
+      "exitCode": 0,
+      "total": 18,
+      "passed": 17,
+      "skipped": 1,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABCONSTANTS-CONSTANTS-HAVE-THE-PLANNED-VALUES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-FDI-WORST",
+          "outcome": "NotExecuted"
+        }
+      ]
+    }
+  ]
+}

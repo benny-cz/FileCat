@@ -6,14 +6,21 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <RootNamespace>FileCat.ShellHost</RootNamespace>
+    <FileCatComponent>FileCat.ShellHost</FileCatComponent>
+    <!-- The helper words nothing for people. -->
+    <FileCatLocalizedCatalogs>false</FileCatLocalizedCatalogs>
     <AssemblyName>FileCat.ShellHost</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\FileCat.App\Assets\filecat.ico</ApplicationIcon>
     <Description>FileCat Shell helper: runs Windows thumbnail and icon handlers outside FileCat</Description>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- FileCat starts it with the user's environment: a .NET startup hook named there would run before Main restricts
+         the process. FileCat itself is published without them, too. -->
+    <StartupHookSupport>false</StartupHookSupport>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\FileCat.Platform.Windows\FileCat.Platform.Windows.csproj" />
+    <InternalsVisibleTo Include="FileCat.Platform.Windows.Tests" />
   </ItemGroup>
 </Project>

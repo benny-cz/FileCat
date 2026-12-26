@@ -2,7 +2,10 @@ using System.ComponentModel;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -11,7 +14,7 @@ namespace FileCat.Platform.Windows;
 
 public partial class WindowsFileOperations : ILegacyZipBackupRestorer
 {
-    private const string EfsReplacementUnavailable = "This replacement cannot preserve the destination's EFS protection. The protected file was kept.";
+    private static LocalizedText EfsReplacementUnavailable => WindowsMsg.EfsReplacementUnavailableText;
     /// <summary>
     /// Fixed and removable drives (a USB stick, an SD card): their items can be held, checked and renamed by handle. A
     /// network location cannot bind replacement to the reviewed object, and by the owner's policy is not replaced.
@@ -35,7 +38,7 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
         {
             // Open metadata and rename rights only. Renaming the same original preserves EFS and its streams.
             using var file = OpenOrThrow(parent.LastHandle, Path.GetFileName(backup), ReadAttributes | Delete | Synchronize,
-                ShareRead, Open, NonDirectoryFile | OpenReparsePoint, "Open retained ZIP original");
+                ShareRead, Open, NonDirectoryFile | OpenReparsePoint, WindowsMsg.OpenRetainedZipOriginalText);
             if (GetReparseTag(file) != 0 || ProtectedHexFile.Identity(file).ToString() != originalIdentity) return false;
             NtFile.Rename(file, parent.LastHandle, Path.GetFileName(archive), replace: false);
             WriteThrough(parentPath);
@@ -59,12 +62,12 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
         if (reviewed.Count is < 1 or > 1000 ||
             reviewed.Any(e => !PathUtil.IsSameOrUnder(e.Path, root) || e.Identity is null || e.IsLink ||
                 !e.IsDirectory && (e.Sha256?.Length != 64 || e.Length < 0)))
-            return new BoundTreeDeletion(0, 1, ["The compared tree has no complete, link-free native review."]);
+            return new BoundTreeDeletion(0, 1, [WindowsMsg.ComparedTreeHasNoCompleteLinkText]);
         var expected = reviewed.ToDictionary(e => Path.GetFullPath(e.Path), PathUtil.SafetyComparer);
         if (expected.Count != reviewed.Count || !expected.TryGetValue(root, out var top) || !top.IsDirectory)
-            return new BoundTreeDeletion(0, 1, ["The compared tree membership is incomplete."]);
+            return new BoundTreeDeletion(0, 1, [WindowsMsg.ComparedTreeMembershipIncompleteText]);
         using var parent = LocalIconFileLease.TryOpenDirectory(Path.GetDirectoryName(root)!, LeaseLinks.Refuse, removable: true);
-        if (parent is null) return new BoundTreeDeletion(0, 1, ["The compared tree's parent cannot be held without following a link."]);
+        if (parent is null) return new BoundTreeDeletion(0, 1, [WindowsMsg.ComparedTreesParentCannotHeldWithoutText]);
         try
         {
             bool Approve(SafeFileHandle handle, string volumePath)
@@ -95,7 +98,7 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return new BoundTreeDeletion(0, 1, ["The compared tree could not be deleted through reviewed handles: " + ex.Message]);
+            return new BoundTreeDeletion(0, 1, [WindowsMsg.ComparedTreeCouldNotDeletedThroughText(ErrorText.ForPeople(ex))]);
         }
     }
 
@@ -114,10 +117,10 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
     {
         if (!OperatingSystem.IsWindows()) return null;
         if (string.IsNullOrEmpty(expectedIdentity) || !IsReplaceVolume(path))
-            return new BoundDeletion(false, true, "The owned file has no usable local identity on this volume.");
+            return new BoundDeletion(false, true, WindowsMsg.OwnedFileHasNoUsableLocalText);
         string full = Path.GetFullPath(path);
         using var parent = LocalIconFileLease.TryOpenDirectory(Path.GetDirectoryName(full)!, LeaseLinks.Refuse, removable: true);
-        if (parent is null) return new BoundDeletion(false, true, "The owned file's folder is linked or cannot be held.");
+        if (parent is null) return new BoundDeletion(false, true, WindowsMsg.OwnedFilesFolderLinkedCannotHeldText);
         try
         {
             string leaf = Path.GetFileName(full);
@@ -125,21 +128,21 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
                 return DeleteClearOwnedFileInTransaction(parent.LastHandle, leaf, expectedIdentity);
 
             using var file = OpenOrThrow(parent.LastHandle, leaf, ReadAttributes | Delete | Synchronize,
-                ShareRead, Open, NonDirectoryFile | OpenReparsePoint, "Open owned file for deletion");
+                ShareRead, Open, NonDirectoryFile | OpenReparsePoint, WindowsMsg.OpenOwnedFileDeletionText);
             if (ReviewOwnedRemoval(file, expectedIdentity, requireClearEfs) is { } refusal) return refusal;
             DeleteOpen(file);
             return new BoundDeletion(true, false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return new BoundDeletion(false, false, "The owned file could not be deleted through its handle: " + ex.Message);
+            return new BoundDeletion(false, false, WindowsMsg.OwnedFileCouldNotDeletedThroughText(ErrorText.ForPeople(ex)));
         }
     }
 
     private static BoundDeletion DeleteClearOwnedFileInTransaction(SafeFileHandle directory, string leaf, string identity)
     {
         using var anchor = OpenOrThrow(directory, leaf, ReadAttributes | Synchronize, ShareAll, Open,
-            NonDirectoryFile | OpenReparsePoint, "Review the owned file for deletion");
+            NonDirectoryFile | OpenReparsePoint, WindowsMsg.ReviewOwnedFileDeletionText);
         if (ReviewOwnedRemoval(anchor, identity, requireClearEfs: true) is { } refusal) return refusal;
         using var transaction = new WindowsFileTransaction("FileCat clear owned-file removal");
         using var file = transaction.OpenHeldChild(directory, leaf, ReadAttributes | Delete | Synchronize);
@@ -147,18 +150,18 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
         WindowsFileTransaction.RemoveOnClose(file);
         file.Dispose();
         anchor.Dispose();
-        transaction.Commit("Windows could not confirm removal of the owned file.");
+        transaction.Commit(WindowsMsg.WindowsCouldNotConfirmRemovalOwnedText);
         return new BoundDeletion(true, false);
     }
 
     private static BoundDeletion? ReviewOwnedRemoval(SafeFileHandle file, string expectedIdentity, bool requireClearEfs)
     {
         if (IsLink(file) || requireClearEfs && IsReparsePoint(GetBasic(file).FileAttributes))
-            return new BoundDeletion(false, true, "The owned file's name is now a reparse point.");
+            return new BoundDeletion(false, true, WindowsMsg.OwnedFilesNameNowReparsePointText);
         var identity = ProtectedHexFile.Identity(file);
         if (!string.Equals($"{identity.VolumeSerial:X16}:{identity.FileId}", expectedIdentity, StringComparison.OrdinalIgnoreCase))
-            return new BoundDeletion(false, true, "Another object now has the owned file's name.");
-        return requireClearEfs && IsEfsProtected(file) ? new BoundDeletion(false, true, "The owned file became EFS-protected.") : null;
+            return new BoundDeletion(false, true, WindowsMsg.AnotherObjectNowHasOwnedFilesText);
+        return requireClearEfs && IsEfsProtected(file) ? new BoundDeletion(false, true, WindowsMsg.OwnedFileBecameEfsProtectedText) : null;
     }
 
     internal BoundDeletion? DeleteReviewedFileCore(string path, string? expectedIdentity, string expectedSha256,
@@ -166,21 +169,21 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
     {
         if (!OperatingSystem.IsWindows()) return null;
         if (expectedIdentity is null || expectedLength < 0 || expectedSha256.Length != 64 || !IsReplaceVolume(path))
-            return new BoundDeletion(false, true, "The compared file has no usable local identity and complete byte review.");
+            return new BoundDeletion(false, true, WindowsMsg.ComparedFileHasNoUsableLocalText);
         string full = Path.GetFullPath(path);
         using var parent = LocalIconFileLease.TryOpenDirectory(Path.GetDirectoryName(full)!, LeaseLinks.Refuse, removable: true);
-        if (parent is null) return new BoundDeletion(false, true, "The compared file's parent is linked or cannot be held.");
+        if (parent is null) return new BoundDeletion(false, true, WindowsMsg.ComparedFilesParentLinkedCannotHeldText);
         try
         {
             using var file = OpenOrThrow(parent.LastHandle, Path.GetFileName(full), ReadData | ReadAttributes | Delete | Synchronize,
-                ShareRead, Open, NonDirectoryFile | OpenReparsePoint, "Open compared file for deletion");
+                ShareRead, Open, NonDirectoryFile | OpenReparsePoint, WindowsMsg.OpenComparedFileDeletionText);
             if (IsLink(file))
-                return new BoundDeletion(false, true, "The compared file is now a link.");
+                return new BoundDeletion(false, true, WindowsMsg.ComparedFileNowLinkText);
             var identity = ProtectedHexFile.Identity(file);
             string actual = $"{identity.VolumeSerial:X16}:{identity.FileId}";
             if (!string.Equals(actual, expectedIdentity, StringComparison.OrdinalIgnoreCase) ||
                 RandomAccess.GetLength(file) != expectedLength || !DigestMatches(file, expectedSha256, expectedLength, ct))
-                return new BoundDeletion(false, true, "The compared file's identity or complete bytes changed.");
+                return new BoundDeletion(false, true, WindowsMsg.ComparedFilesIdentityCompleteBytesChangedText);
             ct.ThrowIfCancellationRequested();
             beforeDelete?.Invoke();
             DeleteOpen(file);
@@ -188,7 +191,7 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return new BoundDeletion(false, false, "The compared file could not be deleted through its handle: " + ex.Message);
+            return new BoundDeletion(false, false, WindowsMsg.ComparedFileCouldNotDeletedThroughText(ErrorText.ForPeople(ex)));
         }
     }
 
@@ -213,9 +216,15 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
         DateTime? expectedModifiedUtc = null)
         => ReplaceReviewedCore(source, destination, expectedIdentity, expectedSha256, expectedLength, ct, null, recoveryPath, expectedModifiedUtc);
 
+    public override BoundReplacement? ReplaceReviewedMoveIdentified(string source, string destination, string? expectedIdentity,
+        string expectedSha256, long expectedLength, ReviewedMoveBinding move, CancellationToken ct,
+        string? recoveryPath = null, DateTime? expectedModifiedUtc = null)
+        => ReplaceReviewedCore(source, destination, expectedIdentity, expectedSha256, expectedLength, ct, null,
+            recoveryPath, expectedModifiedUtc, move);
+
     internal BoundReplacement? ReplaceReviewedCore(string source, string destination, string? expectedIdentity,
         string expectedSha256, long expectedLength, CancellationToken ct, Action? afterRetire,
-        string? recoveryPath = null, DateTime? expectedModifiedUtc = null)
+        string? recoveryPath = null, DateTime? expectedModifiedUtc = null, ReviewedMoveBinding? reviewedMove = null)
     {
         if (!OperatingSystem.IsWindows()) return null;
         // Bound by its complete content, or (beyond the content budget, or kept by a cloud provider) by its identity,
@@ -223,44 +232,48 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
         bool byContent = expectedSha256.Length == 64;
         if (expectedIdentity is null || expectedLength < 0 || (!byContent && expectedModifiedUtc is null) ||
             !IsReplaceVolume(source) || !IsReplaceVolume(destination))
-            return new BoundReplacement(false, true, Reason: "This destination cannot be replaced with an object-bound local operation.");
+            return new BoundReplacement(false, true, Reason: WindowsMsg.ThisDestinationCannotReplacedWithObjectText);
         string target = Path.GetFullPath(destination);
         string parentPath = Path.GetDirectoryName(target)!;
         string name = Path.GetFileName(target);
-        if (name.Length == 0) return new BoundReplacement(false, true, Reason: "The destination has no file name.");
+        if (name.Length == 0) return new BoundReplacement(false, true, Reason: WindowsMsg.DestinationHasNoFileNameText);
         string? backupPath = recoveryPath ?? PrepareReviewedReplacement(source, destination);
         if (backupPath is null)
-            return new BoundReplacement(false, true, Reason: "No safe retained-target recovery name is available.");
+            return new BoundReplacement(false, true, Reason: WindowsMsg.NoSafeRetainedTargetRecoveryNameText);
         string backupName = Path.GetFileName(backupPath);
         if (!PathUtil.SafetyComparer.Equals(Path.GetDirectoryName(Path.GetFullPath(backupPath)), parentPath) ||
             !backupName.StartsWith(".filecat-replaced-", StringComparison.Ordinal) ||
             !backupName.EndsWith(".bak", StringComparison.Ordinal))
-            return new BoundReplacement(false, true, Reason: "The retained-target recovery name is invalid.");
+            return new BoundReplacement(false, true, Reason: WindowsMsg.RetainedTargetRecoveryNameInvalidText);
         using var parent = LocalIconFileLease.TryOpenDirectory(parentPath, LeaseLinks.Refuse, removable: true);
         if (parent is null)
-            return new BoundReplacement(false, true, Reason: "The destination's parent is linked or cannot be held.");
+            return new BoundReplacement(false, true, Reason: WindowsMsg.DestinationsParentLinkedCannotHeldText);
+        if (reviewedMove is not null &&
+            !string.Equals(ProtectedHexFile.Identity(parent.LastHandle).ToString(), reviewedMove.DestinationParentIdentity,
+                StringComparison.OrdinalIgnoreCase))
+            return new BoundReplacement(false, true, Reason: WindowsMsg.ReviewedDestinationFolderChangedNothingMovedText);
         SafeFileHandle opened;
         try
         {
             opened = OpenOrThrow(parent.LastHandle, name, ReadData | ReadAttributes | Delete | Synchronize,
-                ShareRead | ShareDelete, Open, NonDirectoryFile | OpenReparsePoint, "Open reviewed destination");
+                ShareRead | ShareDelete, Open, NonDirectoryFile | OpenReparsePoint, WindowsMsg.OpenReviewedDestinationText);
         }
-        catch (IOException ex) when (Core.Jobs.ErrorText.Classify(ex) == "sharing")
+        catch (IOException ex) when (Core.Jobs.ErrorText.Classify(ex) == Core.Jobs.ErrorClass.Sharing)
         {
             // An editor has it open without letting it be deleted: nothing changed. The question says it is in use, and
             // Retry replaces it once the editor lets go (I22).
-            return new BoundReplacement(false, false, Reason: "The destination is in use by another program.", InUse: ex);
+            return new BoundReplacement(false, false, Reason: WindowsMsg.DestinationUseByAnotherProgramText, InUse: ex);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return new BoundReplacement(false, true, Reason: "The reviewed destination cannot be opened exclusively for its final check: " + ex.Message);
+            return new BoundReplacement(false, true, Reason: WindowsMsg.ReviewedDestinationCannotOpenedExclusivelyItsText(ErrorText.ForPeople(ex)));
         }
         using var old = opened;
         try
         {
             ct.ThrowIfCancellationRequested();
             if (IsLink(old))
-                return new BoundReplacement(false, true, Reason: "A linked destination is not eligible for bound replacement.");
+                return new BoundReplacement(false, true, Reason: WindowsMsg.LinkedDestinationNotEligibleBoundReplacementText);
             if (IsEfsProtected(old))
                 return new BoundReplacement(false, true, Reason: EfsReplacementUnavailable);
             var identity = ProtectedHexFile.Identity(old);
@@ -269,15 +282,15 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
                 RandomAccess.GetLength(old) != expectedLength ||
                 (byContent ? !DigestMatches(old, expectedSha256, expectedLength, ct)
                     : DateTime.FromFileTimeUtc(GetBasic(old).LastWriteTime) != expectedModifiedUtc!.Value.ToUniversalTime()))
-                return new BoundReplacement(false, true, Reason: "The destination's identity or complete bytes changed after review.");
+                return new BoundReplacement(false, true, Reason: WindowsMsg.DestinationsIdentityCompleteBytesChangedAfterText);
 
             // A different file can enter the old name between this check and the handle rename. The later incoming
             // rename uses no-replace, so that new file survives and the reviewed object remains recoverable.
             using (var atName = OpenOrThrow(parent.LastHandle, name, ReadAttributes | Synchronize, ShareAll, Open,
-                       OpenReparsePoint, "Check reviewed destination name"))
+                       OpenReparsePoint, WindowsMsg.CheckReviewedDestinationNameText))
             {
                 if (ProtectedHexFile.Identity(atName) != identity)
-                    return new BoundReplacement(false, true, Reason: "Another file now has the reviewed destination name.");
+                    return new BoundReplacement(false, true, Reason: WindowsMsg.AnotherFileNowHasReviewedDestinationText);
                 if (IsEfsProtected(atName))
                     return new BoundReplacement(false, true, Reason: EfsReplacementUnavailable);
             }
@@ -286,10 +299,18 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
             {
                 ct.ThrowIfCancellationRequested();
                 afterRetire?.Invoke();
-                if (IsEfsProtected(old)) throw new IOException(EfsReplacementUnavailable);
-                new SecureFileOps(() => ct.ThrowIfCancellationRequested()).MoveItem(
-                    ElevationPaths.ToVolumePathWithoutFollowing(source),
-                    ElevationPaths.ToVolumePathWithoutFollowing(parentPath), name);
+                if (IsEfsProtected(old)) throw Fault.New<IOException>(EfsReplacementUnavailable);
+                if (reviewedMove is { } move)
+                {
+                    var published = MoveIdentifiedReviewed(source, destination, move.SourceIdentity,
+                        move.SourceParentIdentity, move.DestinationParentIdentity, ct);
+                    if (published is not { Moved: true })
+                        throw Fault.New<IOException>(published?.Reason ?? WindowsMsg.NativeReviewedMoveUnavailableText);
+                }
+                else
+                    new SecureFileOps(() => ct.ThrowIfCancellationRequested()).MoveItem(
+                        ElevationPaths.ToVolumePathWithoutFollowing(source),
+                        ElevationPaths.ToVolumePathWithoutFollowing(parentPath), name);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or OperationCanceledException)
             {
@@ -297,34 +318,34 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
                 {
                     NtFile.Rename(old, parent.LastHandle, name, replace: false);
                     if (ex is OperationCanceledException) throw;
-                    return new BoundReplacement(false, false, Reason: "The incoming file could not be published; the original destination was restored: " + ex.Message);
+                    return new BoundReplacement(false, false, Reason: WindowsMsg.IncomingFileCouldNotPublishedOriginalText(ErrorText.ForPeople(ex)));
                 }
                 catch (Exception restore) when (restore is IOException or UnauthorizedAccessException or Win32Exception)
                 {
                     // Also when canceled: the original is reported at its recovery name, and the step is not journaled as
                     // canceled before any change, which left that name only in a message (review finding W9 of f134ba37).
-                    return new BoundReplacement(false, false, backupPath, (ex is OperationCanceledException
-                        ? "Publication was canceled, and the original destination could not return to its name: "
-                        : "The incoming file was not published and the original destination could not return to its name: ") + restore.Message);
+                    return new BoundReplacement(false, false, backupPath, ex is OperationCanceledException
+                        ? WindowsMsg.PublicationCanceledOriginalDestinationCouldNotText(ErrorText.ForPeople(restore))
+                        : WindowsMsg.IncomingFileNotPublishedOriginalDestinationText(ErrorText.ForPeople(restore)));
                 }
             }
             WriteThrough(parentPath);
             try
             {
                 if (IsEfsProtected(old))
-                    return new BoundReplacement(true, false, backupPath, "The replaced file became EFS-protected and remains at the recovery name.");
+                    return new BoundReplacement(true, false, backupPath, WindowsMsg.ReplacedFileBecameEfsProtectedRemainsText);
                 DeleteOpen(old);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
             {
                 return new BoundReplacement(true, false, backupPath,
-                    "The incoming file was published, but the replaced file remains at a recovery name: " + ex.Message);
+                    WindowsMsg.IncomingFilePublishedButReplacedFileText(ErrorText.ForPeople(ex)));
             }
             return new BoundReplacement(true, false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return new BoundReplacement(false, true, Reason: "Bound replacement refused: " + ex.Message);
+            return new BoundReplacement(false, true, Reason: WindowsMsg.BoundReplacementRefusedText(ErrorText.ForPeople(ex)));
         }
     }
 

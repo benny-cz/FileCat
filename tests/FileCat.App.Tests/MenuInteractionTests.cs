@@ -1,14 +1,21 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FileCat.App.Services;
+using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
 
 namespace FileCat.App.Tests;
 
+[Collection("Shared theme state")]
 public sealed class MenuInteractionTests
 {
     [AvaloniaTheory]
@@ -109,6 +116,7 @@ public sealed class MenuInteractionTests
     [AvaloniaTheory]
     [InlineData("System")]
     [InlineData("Psychedelic")]
+    [InlineData("Terminal")]
     public async Task An_unchanged_theme_update_keeps_the_open_menu_and_its_commands(string theme)
     {
         string before = ThemeManager.RequestedName;
@@ -142,6 +150,84 @@ public sealed class MenuInteractionTests
             AccessibilityTests.Close(services, window, root);
             ThemeManager.Apply(before);
         }
+    }
+
+    [AvaloniaFact]
+    public void Open_context_menu_keeps_focus_and_updates_both_icon_drawings_and_typography()
+    {
+        string previous = ThemeManager.RequestedName;
+        var styles = ThemeAudit.ProductStyles();
+        Avalonia.Application.Current!.Styles.Add(styles);
+        var drawing = MenuIconFactory.Create(CommandIds.View);
+        var fallback = MenuIconFactory.Create("menu.more");
+        Assert.Null(MenuIconFactory.CreateDefined("menu.more"));
+        var view = new MenuItem { Header = "View", Icon = drawing };
+        var more = new MenuItem { Header = "More FileCat actions", Icon = fallback };
+        var menu = new ContextMenu { Items = { view, more } };
+        var anchor = new Button { Content = "Anchor", ContextMenu = menu };
+        var window = new Window { Content = anchor };
+        try
+        {
+            ThemeManager.Apply("ClassicDark");
+            window.Show();
+            int before = ThemeSubscribers();
+            menu.Open(anchor);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(drawing.IsAttachedToVisualTree());
+            Assert.True(fallback.IsAttachedToVisualTree());
+            Assert.Equal(before + 2, ThemeSubscribers());
+            Assert.True(view.Focus(NavigationMethod.Tab));
+            Assert.Same(CommandIcons.Get(CommandIds.View), drawing.Source);
+            Assert.Equal(Color.Parse(ThemePalette.ClassicDark.TextMuted), FallbackColor(fallback));
+            AssertFont();
+
+            ThemeManager.Apply("Terminal");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(menu.IsOpen);
+            Assert.True(view.IsFocused);
+            Assert.Same(drawing, view.Icon);
+            Assert.Same(CommandIcons.Get(CommandIds.View), drawing.Source);
+            Assert.Equal(Color.Parse(ThemePalette.Terminal.TextMuted), FallbackColor(fallback));
+            AssertFont();
+
+            menu.Close();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(before, ThemeSubscribers());
+            var previousDrawing = drawing.Source;
+            var previousFallback = fallback.Source;
+            ThemeManager.Apply("ClassicDark");
+            Assert.Same(previousDrawing, drawing.Source);
+            Assert.Same(previousFallback, fallback.Source);
+
+            menu.Open(anchor);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(CommandIcons.Get(CommandIds.View), drawing.Source);
+            Assert.Equal(Color.Parse(ThemePalette.ClassicDark.TextMuted), FallbackColor(fallback));
+            AssertFont();
+        }
+        finally
+        {
+            menu.Close();
+            window.Close();
+            Avalonia.Application.Current.Styles.Remove(styles);
+            ThemeManager.Apply(previous);
+        }
+
+        void AssertFont()
+        {
+            var header = view.GetVisualDescendants().OfType<AccessText>().Single(text => text.Text == "View");
+            Assert.Equal(window.FontFamily, header.FontFamily);
+        }
+
+        static Color FallbackColor(Image image)
+        {
+            var group = Assert.IsType<DrawingGroup>(Assert.IsType<DrawingImage>(image.Source).Drawing);
+            var glyph = Assert.IsType<GeometryDrawing>(group.Children[1]);
+            return Assert.IsAssignableFrom<ISolidColorBrush>(glyph.Pen?.Brush).Color;
+        }
+
+        static int ThemeSubscribers() => (typeof(ThemeManager).GetField(nameof(ThemeManager.ThemeChanged), BindingFlags.Static | BindingFlags.NonPublic)!
+            .GetValue(null) as MulticastDelegate)?.GetInvocationList().Length ?? 0;
     }
 
     [AvaloniaFact]

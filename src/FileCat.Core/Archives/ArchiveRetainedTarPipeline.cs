@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -77,7 +78,13 @@ internal static class ArchiveRetainedContainerPipeline
                 sealedState = finalized;
             }
             if (beforeVerification is not null) await Task.Run(() => beforeVerification(sealedState), ct).ConfigureAwait(false);
-            var verified = await verifier.VerifyAsync(sealedState.Version, invocation.Expected, () => stage.OpenReadView(sealedState, ct), ct, password?.CreateGrant()).ConfigureAwait(false);
+            ArchiveCabTransformPlan? cab = plan as ArchiveCabTransformPlan;
+            var cabProof = cab is null ? null : ArchiveCabVerificationProof.ForTransform(original,
+                cab.Folders.Select((folder, output) => (folder, output))
+                    .Where(item => item.folder.Raw).Select(item => (item.output, item.folder.SourceFolder)).ToArray());
+            var verified = await verifier.VerifyAsync(sealedState.Version, invocation.Expected,
+                () => stage.OpenReadView(sealedState, ct), ct, password?.CreateGrant(),
+                cab?.RequiredWitnesses, cab?.EncodedFolders, cabProof).ConfigureAwait(false);
             await Task.Run(() =>
             {
                 stage.Review(sealedState, ct);
@@ -95,8 +102,8 @@ internal static class ArchiveRetainedContainerPipeline
     {
         ArchiveJobPassword.Require(plan.Expected.Profile, password);
         if (password is not null && (!transform.UsesSecretProtocol || !verifier.UsesSecretProtocol))
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "Password-bearing archive preparation requires fixed protocol-2 worker factories.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.PasswordBearingArchivePreparationRequiresFixedText);
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The retained container bindings do not match the frozen plan.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "A retained archive input is stale, aliased or differs from its reviewed plan.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.RetainedContainerBindingsDoNotMatchText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.RetainedArchiveInputStaleAliasedDiffersText);
 }

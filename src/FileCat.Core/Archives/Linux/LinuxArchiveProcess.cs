@@ -3,6 +3,8 @@ using System.Globalization;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Linux;
@@ -32,6 +34,19 @@ internal sealed class LinuxArchiveProcess : IArchiveWorkerProcess
     internal string FinalMemoryEvents { get; private set; } = "";
     internal string FinalMemoryPeak { get; private set; } = "";
     internal Task<string> ErrorForQualification => errorDrain;
+
+    /// <summary>
+    /// The confined worker's whole environment. DOTNET_LTTng=0 keeps the runtime from loading its LTTng tracing provider
+    /// where the provider finds liblttng-ust.so.0 (LTTng 2.12, which FileCat's NixOS package carries): the provider maps
+    /// /dev/shm/lttng-ust-wait-*, outside the files the worker may map, and the worker then refused to start (NixOS, Linux
+    /// stable rehearsal, 18 December 2026).
+    /// </summary>
+    [Technical]
+    internal static readonly (string Name, string Value)[] WorkerEnvironment =
+    [
+        ("DOTNET_EnableDiagnostics", "0"), ("DOTNET_LTTng", "0"), ("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "1"),
+        ("DOTNET_GCHeapHardLimit", "18000000"), ("TZ", "UTC"), ("LANG", "C"), ("LC_ALL", "C"), ("PATH", "/nonexistent"),
+    ];
     public Stream Input => process.StandardInput.BaseStream;
     public Stream Output => process.StandardOutput.BaseStream;
     public bool HasExited { get { lock (gate) return disposed || process.HasExited; } }
@@ -52,7 +67,7 @@ internal sealed class LinuxArchiveProcess : IArchiveWorkerProcess
         if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException();
         if (nonce == Guid.Empty || cpuLimit < TimeSpan.FromSeconds(1) || cpuLimit > TimeSpan.FromHours(2) ||
             workerArguments.Count > 58 || workerArguments.Any(a => a is null || a.Length > 4096 || a.IndexOf('\0') >= 0))
-            throw new ArgumentException("A fixed bounded Linux archive launch is required.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.FixedBoundedLinuxArchiveLaunchRequiredText);
         var assets = LinuxArchiveIsolation.ValidateBundle(executable);
         var group = LinuxArchiveCgroup.Create(nonce);
         var ready = new TaskCompletionSource<LinuxArchiveProcess>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -72,11 +87,7 @@ internal sealed class LinuxArchiveProcess : IArchiveWorkerProcess
                     RedirectStandardError = true,
                 };
                 start.Environment.Clear();
-                foreach (var (key, value) in new (string, string)[]
-                {
-                    ("DOTNET_EnableDiagnostics", "0"), ("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "1"),
-                    ("DOTNET_GCHeapHardLimit", "18000000"), ("TZ", "UTC"), ("LANG", "C"), ("LC_ALL", "C"), ("PATH", "/nonexistent"),
-                }) start.Environment[key] = value;
+                foreach (var (key, value) in WorkerEnvironment) start.Environment[key] = value;
                 if (qualificationDiagnostics) start.Environment["FILECAT_ARCHIVE_LINUX_QUAL_DIAGNOSTICS"] = "1";
                 start.ArgumentList.Add(LinuxArchiveIsolation.LauncherArgument); start.ArgumentList.Add(nonce.ToString("D"));
                 start.ArgumentList.Add(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
@@ -84,10 +95,10 @@ internal sealed class LinuxArchiveProcess : IArchiveWorkerProcess
                 foreach (string argument in workerArguments) start.ArgumentList.Add(argument);
                 cancellation = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.Inheritable);
                 start.ArgumentList.Add(ArchiveWorkerCancellation.Argument); start.ArgumentList.Add(cancellation.GetClientHandleAsString());
-                process = Process.Start(start) ?? throw LinuxArchiveNative.Unavailable("The Linux archive launcher did not start.");
+                process = Process.Start(start) ?? throw LinuxArchiveNative.Unavailable(ArchivesMsg.LinuxArchiveLauncherDidNotStartText);
                 cancellation.DisposeLocalCopyOfClientHandle();
                 long fd = LinuxArchiveNative.Syscall(434 /* pidfd_open */, process.Id, 0, 0, 0, 0, 0);
-                if (fd < 0) throw LinuxArchiveNative.Unavailable("The Linux archive worker could not be bound to a native process descriptor.");
+                if (fd < 0) throw LinuxArchiveNative.Unavailable(ArchivesMsg.LinuxArchiveWorkerCouldNotBoundText);
                 pidfd = new SafeFileHandle((nint)fd, ownsHandle: true);
                 var worker = new LinuxArchiveProcess(process, group, pidfd, owner!, release, cancellation);
                 process.StandardInput.BaseStream.Write(LinuxArchiveIsolation.Authorization(nonce));
@@ -123,7 +134,7 @@ internal sealed class LinuxArchiveProcess : IArchiveWorkerProcess
             try { group.Kill(); } catch (IOException ex) { stopFailure ??= ex; }
             // Covers the trusted launcher before it attaches, and an already-exited child without PID-reuse risk.
             if (LinuxArchiveNative.Syscall(424 /* pidfd_send_signal */, pidfd.DangerousGetHandle(), 9, 0, 0, 0, 0) != 0 && Marshal.GetLastPInvokeError() != 3)
-                stopFailure ??= LinuxArchiveNative.Unavailable("The archive worker could not be stopped through its process descriptor.");
+                stopFailure ??= LinuxArchiveNative.Unavailable(ArchivesMsg.ArchiveWorkerCouldNotStoppedThroughText);
         }
     }
 
@@ -161,7 +172,7 @@ internal sealed class LinuxArchiveProcess : IArchiveWorkerProcess
             lock (gate) { finalExit = unchecked((uint)process.ExitCode); disposed = true; }
             cancellation.Dispose(); release.Set(); owner.Join(); release.Dispose(); pidfd.Dispose(); process.Dispose();
         }
-        if (failure is not null) throw new IOException("The archive worker stopped with an unresolved native-control failure: " + ControlPath, failure);
+        if (failure is not null) throw Fault.New<IOException>(ArchivesMsg.WorkerStoppedWithUnresolvedControlText(PathValue.Local(ControlPath)), failure);
     }
 
     private TimeSpan Cpu()
@@ -170,7 +181,7 @@ internal sealed class LinuxArchiveProcess : IArchiveWorkerProcess
             if (line.StartsWith("usage_usec ", StringComparison.Ordinal) &&
                 long.TryParse(line.AsSpan(11), NumberStyles.None, CultureInfo.InvariantCulture, out long microseconds) && microseconds >= 0)
                 return TimeSpan.FromTicks(checked(microseconds * 10));
-        throw LinuxArchiveNative.Unavailable("The archive worker's native CPU accounting is unavailable.");
+        throw LinuxArchiveNative.Unavailable(ArchivesMsg.ArchiveWorkersNativeCpuAccountingUnavailableText);
     }
 
     private async Task<string> DrainError()

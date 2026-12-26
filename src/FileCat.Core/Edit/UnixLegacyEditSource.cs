@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Edit;
@@ -64,7 +66,7 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
         byte[] bytes=ReadRecord(ct);
         recordSha256=Digest(bytes);
         if(EditSessionStore.ParseRecord(bytes,Path.Combine(path,expected.Id))!=expected)
-            throw Changed("The legacy edit record changed before admission.");
+            throw Changed(EditMsg.LegacyEditRecordChangedBeforeAdmissionText);
         workingSha256=Hash(working,workingFacts.Native.Length,ct);
         Review(ct);
     }
@@ -72,16 +74,16 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
     internal static UnixLegacyEditSource Open(string legacyRoot,EditSessionRecord expected,CancellationToken ct=default)
     {
         ct.ThrowIfCancellationRequested();
-        if(OperatingSystem.IsWindows())throw new PlatformNotSupportedException("Unix legacy edit admission needs a Unix guest.");
+        if(OperatingSystem.IsWindows())throw Fault.New<PlatformNotSupportedException>(EditMsg.UnixLegacyEditAdmissionNeedsUnixText);
         if(!expected.IsSupported||expected.Version is not (1 or EditSessionRecord.CurrentVersion)||
             expected.StorageRootIdentity.Length!=0||!Guid.TryParseExact(expected.Id,"N",out _))
-            throw new IOException("Only an exact supported old edit record can enter read-only admission.");
+            throw Fault.New<IOException>(EditMsg.OnlyExactSupportedOldEditRecordText);
         string path=Path.TrimEndingDirectorySeparator(Path.GetFullPath(legacyRoot));
         string leaf=Path.GetFileName(expected.WorkingPath);
         EditDirectoryLease.ValidateLeaf(leaf);
         string sessionPath=Path.Combine(path,expected.Id);
         if(expected.WorkingPath!=Path.Combine(sessionPath,"files",leaf))
-            throw Changed("The old working file does not belong to the configured legacy root.");
+            throw Changed(EditMsg.OldWorkingFileDoesNotBelongText);
         uint user=UnixArchiveNative.RequireOrdinaryIdentity();
         SafeFileHandle? root=null,session=null,files=null,record=null,working=null;
         try
@@ -103,30 +105,30 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
         ObjectDisposedException.ThrowIf(disposed,this);ct.ThrowIfCancellationRequested();
         RequireLegacyRoot(root,path,user);RequireDirectory(session,true,user);RequireInheritedFiles(files,session,user);
         if(RequireStat(root).Identity.ToString()!=rootIdentity||RequireStat(session).Identity.ToString()!=sessionIdentity||
-            RequireStat(files).Identity.ToString()!=filesIdentity)throw Changed("The old edit directories changed.");
+            RequireStat(files).Identity.ToString()!=filesIdentity)throw Changed(EditMsg.OldEditDirectoriesChangedText);
         using(var namedRoot=UnixArchiveNative.PinDirectory(path))
-            if(RequireStat(namedRoot).Identity.ToString()!=rootIdentity)throw Changed("The old edit root was replaced.");
+            if(RequireStat(namedRoot).Identity.ToString()!=rootIdentity)throw Changed(EditMsg.OldEditRootReplacedText);
         using(var namedSession=UnixArchiveNative.ChildDirectory(root,Session.Id))
-            if(RequireStat(namedSession).Identity.ToString()!=sessionIdentity)throw Changed("The old session name was replaced.");
+            if(RequireStat(namedSession).Identity.ToString()!=sessionIdentity)throw Changed(EditMsg.OldSessionNameReplacedText);
         using(var namedFiles=UnixArchiveNative.ChildDirectory(session,"files"))
-            if(RequireStat(namedFiles).Identity.ToString()!=filesIdentity)throw Changed("The old files directory was replaced.");
+            if(RequireStat(namedFiles).Identity.ToString()!=filesIdentity)throw Changed(EditMsg.OldFilesDirectoryReplacedText);
         using(var namedRecord=UnixArchiveNative.Child(session,"session.json"))
-            if(RequireStat(namedRecord).Identity.ToString()!=recordIdentity)throw Changed("The old record name was replaced.");
+            if(RequireStat(namedRecord).Identity.ToString()!=recordIdentity)throw Changed(EditMsg.OldRecordNameReplacedText);
         using(var namedWorking=UnixArchiveNative.Child(files,leaf))
-            if(RequireStat(namedWorking).Identity.ToString()!=workingIdentity)throw Changed("The old working-file name was replaced.");
+            if(RequireStat(namedWorking).Identity.ToString()!=workingIdentity)throw Changed(EditMsg.OldWorkingFileNameReplacedText);
         var currentRecord=Inspect(record,EditSessionStore.MaxRecordBytes,user,ct);
         var currentWorking=Inspect(working,EditSessionStore.MaxMemberBytes,user,ct);
         currentWorking.RequireSupportedExtendedAttributes();
         if(currentRecord.Digest!=recordMetadata||currentWorking.Digest!=workingMetadata||
             currentWorking.Origin.Digest!=originDigest||Digest(ReadRecord(ct))!=recordSha256||
             Hash(working,currentWorking.Native.Length,ct)!=workingSha256)
-            throw Changed("The old edit bytes or metadata changed during review.");
+            throw Changed(EditMsg.OldEditBytesMetadataChangedDuringText);
     }
 
     internal void CopyTo(Stream destination,CancellationToken ct=default)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        if(!destination.CanWrite)throw new ArgumentException("The adoption destination must be writable.",nameof(destination));
+        if(!destination.CanWrite)throw Fault.Attach(new ArgumentException(EditMsg.AdoptionDestinationMustWritable,nameof(destination)), EditMsg.AdoptionDestinationMustWritableText);
         Review(ct);
         long length=RandomAccess.GetLength(working),offset=0;
         byte[] buffer=new byte[1024*1024];
@@ -136,10 +138,10 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
             while(offset<length)
             {
                 ct.ThrowIfCancellationRequested();int read=RandomAccess.Read(working,buffer.AsSpan(0,(int)Math.Min(buffer.Length,length-offset)),offset);
-                if(read<=0)throw Changed("The old working file ended during its copy.");
+                if(read<=0)throw Changed(EditMsg.OldWorkingFileEndedDuringItsText);
                 hash.AppendData(buffer,0,read);destination.Write(buffer,0,read);offset+=read;
             }
-            if(Convert.ToHexString(hash.GetHashAndReset())!=workingSha256)throw Changed("The old working bytes changed during copy.");
+            if(Convert.ToHexString(hash.GetHashAndReset())!=workingSha256)throw Changed(EditMsg.OldWorkingBytesChangedDuringCopyText);
             Review(ct);
         }
         finally{CryptographicOperations.ZeroMemory(buffer);}
@@ -148,14 +150,14 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
     private byte[] ReadRecord(CancellationToken ct)
     {
         long length=RandomAccess.GetLength(record);
-        if(length<0||length>EditSessionStore.MaxRecordBytes)throw Changed("The old edit record exceeds its byte budget.");
+        if(length<0||length>EditSessionStore.MaxRecordBytes)throw Changed(EditMsg.OldEditRecordExceedsItsByteText);
         byte[] bytes=new byte[checked((int)length)];long offset=0;
         while(offset<length)
         {
             ct.ThrowIfCancellationRequested();int read=RandomAccess.Read(record,bytes.AsSpan((int)offset),offset);
-            if(read<=0)throw Changed("The old edit record ended during its read.");offset+=read;
+            if(read<=0)throw Changed(EditMsg.OldEditRecordEndedDuringItsText);offset+=read;
         }
-        if(RandomAccess.GetLength(record)!=length)throw Changed("The old edit record changed during its read.");
+        if(RandomAccess.GetLength(record)!=length)throw Changed(EditMsg.OldEditRecordChangedDuringItsText);
         return bytes;
     }
 
@@ -165,10 +167,10 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
         // The historical record may have inherited 0664. Its held 0700 session parent is
         // required throughout admission, so those mode bits cannot expose the file by name.
         if(facts.Native.Owner!=user||facts.Native.LinkCount!=1||facts.Native.Length<0||facts.Native.Length>limit)
-            throw Changed("The old edit file is linked, exposed or exceeds its byte budget.");
+            throw Changed(EditMsg.OldEditFileLinkedExposedExceedsText);
         return facts;
     }
-    private static UnixStat RequireStat(SafeFileHandle handle)=>UnixFiles.Stat(handle)??throw Changed("A held old edit object is unavailable.");
+    private static UnixStat RequireStat(SafeFileHandle handle)=>UnixFiles.Stat(handle)??throw Changed(EditMsg.HeldOldEditObjectUnavailableText);
     private static void RequireDirectory(SafeFileHandle handle,bool session,uint user)
     {
         if(session)UnixArchiveNative.RequireEditDirectory(handle,user);
@@ -177,7 +179,7 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
     private static void RequireLegacyRoot(SafeFileHandle handle,string path,uint user)
     {
         var facts=RequireStat(handle);
-        if(!facts.IsDirectory||facts.Owner!=user)throw Changed("The old edit root is not a creator-owned directory.");
+        if(!facts.IsDirectory||facts.Owner!=user)throw Changed(EditMsg.OldEditRootNotCreatorOwnedText);
         // Old roots were created under the process umask. Even a 0700 root has a replaceable
         // name when its parent is exposed; require an owner-private parent in every case.
         using var parent=UnixArchiveNative.PinDirectory(Path.GetDirectoryName(path)!);
@@ -188,7 +190,7 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
         UnixArchiveNative.RequireEditDirectory(session,user);
         var facts=RequireStat(files);
         if(!facts.IsDirectory||facts.Owner!=user)
-            throw Changed("The old working directory is not creator-owned.");
+            throw Changed(EditMsg.OldWorkingDirectoryNotCreatorOwnedText);
         // The historical files child may also inherit 0775, but its held 0700 session parent
         // is the only namespace route to it. Every named child and complete byte is rechecked.
     }
@@ -196,7 +198,7 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
     {
         UnixArchiveNative.RequireCreationDirectory(parent,user);
         if((RequireStat(parent).Mode&0x3Fu)!=0)
-            throw Changed("The old edit root has a group-writable name outside a private parent.");
+            throw Changed(EditMsg.OldEditRootHasGroupWritableText);
     }
     private static string Hash(SafeFileHandle handle,long length,CancellationToken ct)
     {
@@ -207,15 +209,15 @@ internal sealed class UnixLegacyEditSource : ILegacyEditSource
             while(offset<length)
             {
                 ct.ThrowIfCancellationRequested();int read=RandomAccess.Read(handle,buffer.AsSpan(0,(int)Math.Min(buffer.Length,length-offset)),offset);
-                if(read<=0)throw Changed("The old working file ended during complete inspection.");hash.AppendData(buffer,0,read);offset+=read;
+                if(read<=0)throw Changed(EditMsg.OldWorkingFileEndedDuringCompleteText);hash.AppendData(buffer,0,read);offset+=read;
             }
-            if(RandomAccess.GetLength(handle)!=length)throw Changed("The old working-file length changed.");
+            if(RandomAccess.GetLength(handle)!=length)throw Changed(EditMsg.OldWorkingFileLengthChangedText);
             return Convert.ToHexString(hash.GetHashAndReset());
         }
         finally{CryptographicOperations.ZeroMemory(buffer);}
     }
     private static string Digest(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
-    private static IOException Changed(string reason)=>new(reason+" Its recovery folder is kept.");
+    private static IOException Changed(LocalizedText reason)=>Fault.New<IOException>(Fmt.Sentences(reason,EditMsg.RecoveryFolderKeptText));
     public void Dispose()
     {
         if(disposed)return;disposed=true;

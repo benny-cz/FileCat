@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using FileCat.Core.Analysis;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Jobs;
@@ -22,7 +24,7 @@ internal sealed class ReviewedAnalysisCopyOperation : IAsyncDisposable
             entries.Any(entry => entry.Source.Kind != EntryKind.File || entry.Source.FileSystemPath is null || entry.Bytes < 0 ||
                 !AnalysisNames.IsOrdinaryChild(entry.Source.Name, windows: true)) ||
             entries.Select(entry => entry.Source.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Length)
-            throw new ArgumentException("Choose a finite set of reviewed files with distinct output names.");
+            throw Fault.New<ArgumentException>(JobsMsg.ChooseFiniteSetReviewedFilesWithText);
         AnalysisExportDestination.ValidateFolder(destination.Path);
         Destination = destination;
         Entries = entries;
@@ -35,7 +37,7 @@ internal sealed class ReviewedAnalysisCopyOperation : IAsyncDisposable
     internal void Consume()
     {
         if (Interlocked.Exchange(ref _submitted, 1) != 0)
-            throw new InvalidOperationException("This copy approval has already been submitted. Review the files again.");
+            throw Fault.New<InvalidOperationException>(JobsMsg.ThisCopyApprovalHasAlreadySubmittedText);
     }
 
     internal Task CopyAsync(int index, CancellationToken cancellation) => _copy(index, cancellation);
@@ -51,7 +53,7 @@ public sealed partial class JobManager
         try
         {
             cancellation.ThrowIfCancellationRequested();
-            if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+            if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
             return Submit(new JobRequest
             {
                 Kind = JobKind.ReviewedAnalysisCopy,
@@ -78,7 +80,7 @@ public sealed partial class JobManager
         catch (Exception error)
         {
             AppLog.Warn("Reviewed copy binding release is unconfirmed", error);
-            job.AddIssue(new(IssueSeverity.Error, "", "Release of the reviewed copy bindings could not be confirmed.", StepOutcome.Uncertain));
+            job.AddIssue(new(IssueSeverity.Error, "", JobsMsg.ReleaseReviewedCopyBindingsCouldNotText, StepOutcome.Uncertain));
             return false;
         }
     }
@@ -110,22 +112,22 @@ internal sealed class ReviewedAnalysisCopyExecutor(Job job, JobJournal journal, 
             catch (Exception error) when (error is AnalysisExportUncertainException || AnalysisCloseUnconfirmedException.IsPresent(error))
             {
                 journal.RequireRecovery();
-                Issue(StepOutcome.Uncertain, IssueSeverity.Error, "The copy or release could not be confirmed. Inspect the destination; a new copy requires fresh review.");
+                Issue(StepOutcome.Uncertain, IssueSeverity.Error, JobsMsg.CopyReleaseCouldNotConfirmedInspectText);
                 return;
             }
             catch (AnalysisExportTargetExistsException)
             {
-                Issue(StepOutcome.Skipped, IssueSeverity.Warning, "A file already has this output name. It was kept.");
+                Issue(StepOutcome.Skipped, IssueSeverity.Warning, JobsMsg.FileAlreadyHasThisOutputNameText);
                 continue;
             }
             catch (AnalysisSourceChangedException)
             {
-                Issue(StepOutcome.Skipped, IssueSeverity.Warning, "The approved source or destination binding changed. Refresh and review the entry again.");
+                Issue(StepOutcome.Skipped, IssueSeverity.Warning, JobsMsg.ApprovedSourceDestinationBindingChangedRefreshText);
                 continue;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
             {
-                Issue(StepOutcome.Failed, IssueSeverity.Error, AnalysisNames.Display(error.Message, 320));
+                Issue(StepOutcome.Failed, IssueSeverity.Error, ErrorText.ForPeople(error));
                 continue;
             }
             catch
@@ -139,9 +141,9 @@ internal sealed class ReviewedAnalysisCopyExecutor(Job job, JobJournal journal, 
             job.ItemDone();
             job.RootCompleted(index);
 
-            void Issue(StepOutcome outcome, IssueSeverity severity, string message)
+            void Issue(StepOutcome outcome, IssueSeverity severity, LocalizedText message)
             {
-                Complete(step, outcome, message);
+                Complete(step, outcome, message.ToEnglish());
                 if (outcome == StepOutcome.Skipped) job.ItemSkipped();
                 else { job.ItemFailed(); job.RootFailed(index); }
                 job.AddIssue(new(severity, AnalysisNames.Display(path), message, outcome));
@@ -150,7 +152,7 @@ internal sealed class ReviewedAnalysisCopyExecutor(Job job, JobJournal journal, 
         job.SetCurrent(null);
     }
 
-    private void Complete(int step, StepOutcome outcome, string? message = null)
+    private void Complete(int step, StepOutcome outcome, [Technical] string? message = null)
     {
         try
         {
@@ -160,7 +162,7 @@ internal sealed class ReviewedAnalysisCopyExecutor(Job job, JobJournal journal, 
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             journal.RequireRecovery();
-            throw new IOException("The reviewed copy receipt could not be saved. Inspect the destination before making a fresh review.", error);
+            throw Fault.New<IOException>(JobsMsg.ReviewedCopyReceiptCouldNotSavedText, error);
         }
     }
 }

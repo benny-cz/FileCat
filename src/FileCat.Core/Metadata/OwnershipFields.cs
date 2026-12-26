@@ -1,5 +1,7 @@
 using System.Globalization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Metadata;
 
@@ -10,7 +12,7 @@ public static class OwnershipFields
     public static MetadataField CreateGroup(IOwnership source, PrincipalNames names) => Create(source, names, true);
 
     private static MetadataField Create(IOwnership source, PrincipalNames names, bool group) => new(
-        group ? "group" : "owner", group ? "Group" : "Owner", MetadataCost.Cheap, _ => true,
+        group ? "group" : "owner", group ? MetadataMsg.GroupText : MetadataMsg.OwnerText, MetadataCost.Cheap, _ => true,
         (path, ct) =>
         {
             ct.ThrowIfCancellationRequested();
@@ -40,25 +42,26 @@ public static class OwnershipFields
 
     public static string Detail(Principal principal, PrincipalName name)
     {
-        string id = principal.Kind switch
+        var id = principal.Kind switch
         {
-            PrincipalKind.UnixUser => "UID " + principal.Id,
-            PrincipalKind.UnixGroup => "GID " + principal.Id,
-            _ => principal.Id,
+            PrincipalKind.UnixUser => MetadataMsg.UserIdText(principal.Id),
+            PrincipalKind.UnixGroup => MetadataMsg.GroupIdText(principal.Id),
+            _ => LocalizedText.Of(MessageArg.Code(principal.Id)),
         };
-        if (name.Status == NameStatus.Resolved) return string.IsNullOrEmpty(name.Type) ? id : name.Type + " · " + id;
-        string reason = name.Status switch
+        if (name.Status == NameStatus.Resolved)
+            return Fmt.Parts(name.Type, id).ToString();
+        var reason = name.Status switch
         {
-            NameStatus.Pending => "Name lookup in progress.",
+            NameStatus.Pending => MetadataMsg.NameLookupRunningText,
             NameStatus.NotFound => principal.Kind switch
             {
-                PrincipalKind.UnixUser => $"This system has no user name for {id}.",
-                PrincipalKind.UnixGroup => $"This system has no group name for {id}.",
-                _ => "This computer has no name for this ID. It may belong to another computer or domain, or to an account that no longer exists.",
+                PrincipalKind.UnixUser => MetadataMsg.NoUserNameText(id),
+                PrincipalKind.UnixGroup => MetadataMsg.NoGroupNameText(id),
+                _ => MetadataMsg.NoAccountNameText,
             },
-            NameStatus.Unavailable => "The name is unavailable just now. It becomes eligible for retry after 30 seconds, when ownership is next read.",
-            _ => "No name is cached. The next ownership read can request it.",
+            NameStatus.Unavailable => MetadataMsg.NameUnavailableText,
+            _ => MetadataMsg.NameNotCachedText,
         };
-        return id + " · " + reason;
+        return Fmt.Parts(id, reason).ToString();
     }
 }

@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -125,7 +126,7 @@ public sealed class ArchiveRar5Metadata
         int? encrypted = null, power = null; if (reader.Flag()) { encrypted = reader.Int(); power = reader.Int(); }
         reader.End(); return new(type, header, attrs, host, compression, basic, crc, blake, times, owner, encrypted, power, filters);
     }
-    internal static ArchiveWriteException Invalid() => new(ArchiveWriteReason.UnsupportedFeature, "The RAR member metadata is incomplete, invalid or unsupported.");
+    internal static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.RarMemberMetadataIncompleteInvalidUnsupportedText);
     private ref struct Packet(ReadOnlySpan<byte> data)
     {
         private ReadOnlySpan<byte> remaining = data;

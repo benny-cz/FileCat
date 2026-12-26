@@ -17,6 +17,49 @@ public sealed class LinuxArchiveCgroupTests
         Assert.Throws<PlatformNotSupportedException>(() => LinuxArchiveCgroup.Create(Guid.NewGuid()));
     }
 
+    private const string CpuProblem = "The systemd user session is missing cgroup delegation for CPU.";
+    private const string LandlockProblem = "Archive writing requires Landlock ABI 8 or later. ";
+    private const string OldLandlock = LandlockProblem + "This kernel provides ABI 4.";
+
+    [Theory]
+    [InlineData("memory pids\n", 4L, CpuProblem + " " + OldLandlock)]
+    [InlineData("memory pids cpuset\n", 8L, CpuProblem)]
+    [InlineData("cpu memory pids\n", 4L, OldLandlock)]
+    [InlineData("cpu memory pids\n", -1L, LandlockProblem + "Landlock is unavailable.")]
+    [InlineData("cpu\n", 8L, "The systemd user session is missing cgroup delegation for memory, processes (pids).")]
+    [InlineData("cpu memory pids\n", 8L, null)]
+    [InlineData("pids\tcpu memory\n", 9L, null)]
+    public void Archive_preflight_reports_each_missing_Linux_requirement(string controllers, long abi, string? expected)
+    {
+        var delegation = LinuxArchiveCgroup.MissingControllerProblem(controllers);
+        Assert.Equal(expected, LinuxArchiveIsolation.RuntimeProblem(delegation, abi));
+    }
+
+    [Theory]
+    [InlineData("0::/user.slice/user-1000.slice/user@1000.service\n", true)]
+    [InlineData("0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-u0.service\n", true)]
+    [InlineData("0::/user.slice/user-1000.slice/session-273.scope\n", false)]
+    [InlineData("0::/user.slice/user-1000.slice/user@1000.service-other/run.scope\n", false)]
+    [InlineData("0::/user.slice/user-1000.slice/user@1000.service/app.slice\n0::/other\n", false)]
+    public void Preflight_refuses_a_login_outside_the_delegated_user_service(string membership, bool admitted)
+    {
+        string? problem = LinuxArchiveCgroup.SessionMigrationProblem(membership, 1000);
+        if (admitted) Assert.Null(problem);
+        else Assert.Contains("outside the delegated systemd user service", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Runtime_preflight_names_an_unsupported_kernel_Landlock_ABI()
+    {
+        if (!OperatingSystem.IsLinux()) { Assert.Skip("Linux kernel preflight."); return; }
+        long abi = LinuxArchiveNative.Syscall(444, 0, 0, 1, 0, 0, 0);
+        string? refusal = LinuxArchiveIsolation.RuntimeProblem();
+        if (abi >= 8) return;
+        Assert.NotNull(refusal);
+        Assert.Contains("Archive writing requires Landlock ABI 8 or later.", refusal, StringComparison.Ordinal);
+        if (abi > 0) Assert.Contains($"This kernel provides ABI {abi}.", refusal, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("max\n")]

@@ -1,7 +1,9 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
+using static FileCat.Core.Inspect.ReportValues;
 
 namespace FileCat.Core.Inspect;
 
@@ -33,9 +35,14 @@ public static class MediaInspector
         return null;
     }
 
-    private static string Duration(double seconds) =>
-        seconds <= 0 || double.IsNaN(seconds) || double.IsInfinity(seconds) ? "unknown"
-            : TimeSpan.FromSeconds(Math.Min(seconds, TimeSpan.MaxValue.TotalSeconds - 1)) is var t && t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}.{t.Milliseconds / 100}";
+    private static LocalizedText Duration(double seconds) =>
+        seconds <= 0 || double.IsNaN(seconds) || double.IsInfinity(seconds) ? InspectMsg.UnknownText
+            : Code(TimeCode(TimeSpan.FromSeconds(Math.Min(seconds, TimeSpan.MaxValue.TotalSeconds - 1))));
+
+    /// <summary>"1:05:09", or "3:25.0" below an hour, as players write a position in a file.</summary>
+    [return: Technical]
+    private static string TimeCode(TimeSpan t) =>
+        t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}.{t.Milliseconds / 100}";
 
     private static string Printable(string s) => new(s.Where(c => c != '\0').Select(c => char.IsControl(c) ? '?' : c).ToArray());
 
@@ -43,11 +50,11 @@ public static class MediaInspector
 
     private static InspectionReport IsoMedia(ContentReader r, CancellationToken ct)
     {
-        var warnings = new List<string>();
+        var warnings = new List<LocalizedText>();
         var ftyp = r.Read(8, 8);
         string brand = Printable(Encoding.ASCII.GetString(ftyp, 0, Math.Min(4, ftyp.Length))).Trim();
-        var general = new List<(string, string)> { ("Brand", brand) };
-        var tracks = new List<(string, string)>();
+        var general = new List<InspectionField> { (InspectMsg.BrandText, Outside(brand)) };
+        var tracks = new List<InspectionField>();
         // Top-level boxes: find moov (often at the end) without reading media data.
         long at = 0;
         byte[]? moov = null;
@@ -68,7 +75,7 @@ public static class MediaInspector
             if (size < headerLength) break;
             if (type == "moov")
             {
-                if (size > MaxMovie) warnings.Add("The movie header is unusually large; only its beginning is read.");
+                if (size > MaxMovie) warnings.Add(InspectMsg.MovieHeaderUnusuallyLargeText);
                 moov = r.Read(at + headerLength, (int)Math.Min(size - headerLength, MaxMovie));
                 break;
             }
@@ -76,8 +83,8 @@ public static class MediaInspector
         }
         if (moov is null)
         {
-            warnings.Add("No movie header (moov) was found: the file is incomplete or fragmented.");
-            return new InspectionReport($"MP4 / QuickTime ({brand})", [new InspectionSection("General", general)], warnings);
+            warnings.Add(InspectMsg.NoMovieHeaderFoundText);
+            return new InspectionReport(InspectMsg.Mp4QuickTimeReportText(brand), [new InspectionSection(InspectMsg.GeneralText, general)], warnings);
         }
         foreach (var (type, box) in Boxes(moov))
         {
@@ -86,19 +93,21 @@ public static class MediaInspector
                 bool v1 = box[0] == 1;
                 uint scale = BinaryPrimitives.ReadUInt32BigEndian(box.AsSpan(v1 ? 20 : 12));
                 ulong duration = v1 && box.Length >= 32 ? BinaryPrimitives.ReadUInt64BigEndian(box.AsSpan(24)) : BinaryPrimitives.ReadUInt32BigEndian(box.AsSpan(16));
-                if (scale > 0) general.Add(("Duration", Duration(duration / (double)scale)));
+                if (scale > 0) general.Add((InspectMsg.DurationText, Duration(duration / (double)scale)));
             }
             else if (type == "trak") tracks.Add(Track(box));
             else if (type == "udta") general.AddRange(Tags(box));
         }
-        var sections = new List<InspectionSection> { new("General", general) };
-        if (tracks.Count > 0) sections.Add(new InspectionSection($"Tracks ({tracks.Count})", tracks));
-        return new InspectionReport($"MP4 / QuickTime video ({brand})", sections, warnings);
+        var sections = new List<InspectionSection> { new(InspectMsg.GeneralText, general) };
+        if (tracks.Count > 0) sections.Add(new InspectionSection(InspectMsg.TracksText(tracks.Count), tracks));
+        return new InspectionReport(InspectMsg.Mp4QuickTimeVideoReportText(brand), sections, warnings);
     }
 
-    private static (string, string) Track(byte[] trak)
+    private static InspectionField Track(byte[] trak)
     {
-        string handler = "track", codec = "?", details = string.Empty;
+        string? handler = null;
+        string codec = "?";
+        var details = LocalizedText.Empty;
         int width = 0, height = 0;
         foreach (var (type, box) in Boxes(trak))
         {
@@ -127,17 +136,30 @@ public static class MediaInspector
                                         {
                                             int channels = BinaryPrimitives.ReadUInt16BigEndian(b4.AsSpan(16 + 16));
                                             uint rate = BinaryPrimitives.ReadUInt32BigEndian(b4.AsSpan(16 + 24)) >> 16;
-                                            details = $"{channels} channel{(channels == 1 ? "" : "s")}, {rate:N0} Hz";
+                                            details = InspectMsg.ChannelsAtRateText(channels, rate);
                                         }
                                     }
                 }
             }
         }
-        string kind = handler switch { "vide" => "Video", "soun" => "Audio", "text" or "sbtl" or "subt" => "Subtitles", "hint" => "Hint", "meta" => "Metadata", _ => handler };
-        if (handler == "vide" && width > 0) details = $"{width} × {height}";
-        return (kind, $"{CodecName(codec)}{(details.Length > 0 ? ", " + details : "")}");
+        var kind = handler switch
+        {
+            null => InspectMsg.TrackOfNoKindText,
+            "vide" => InspectMsg.VideoTrackText,
+            "soun" => InspectMsg.AudioText,
+            "text" or "sbtl" or "subt" => InspectMsg.SubtitlesTrackText,
+            "hint" => InspectMsg.HintTrackText,
+            "meta" => InspectMsg.MetadataTrackText,
+            _ => Outside(handler),
+        };
+        if (handler == "vide" && width > 0) details = Code($"{width} × {height}");
+        return new(kind, WithDetails(Outside(CodecName(codec)), details)) { Key = handler == "vide" ? InspectionSection.Keys.Video : null };
     }
 
+    private static LocalizedText WithDetails(LocalizedText codec, LocalizedText details) => details.IsEmpty ? codec : Fmt.List([codec, details], ListKind.Plain);
+
+    /// <summary>The name of a codec, or the four letters of one that has no name here.</summary>
+    [FormatIdentifiers]
     private static string CodecName(string fourcc) => fourcc switch
     {
         "avc1" or "avc3" => "H.264 (avc1)",
@@ -155,7 +177,7 @@ public static class MediaInspector
     };
 
     /// <summary>iTunes-style tags (©nam, ©ART, ©alb, ©day) inside udta/meta/ilst.</summary>
-    private static IEnumerable<(string, string)> Tags(byte[] udta)
+    private static IEnumerable<InspectionField> Tags(byte[] udta)
     {
         foreach (var (type, box) in Boxes(udta))
         {
@@ -165,10 +187,14 @@ public static class MediaInspector
                 if (t2 != "ilst") continue;
                 foreach (var (tag, item) in Boxes(b2))
                 {
-                    string? name = tag switch { "©nam" => "Title", "©ART" => "Artist", "©alb" => "Album", "©day" => "Year", "©too" => "Encoder", _ => null };
-                    if (name is null) continue;
+                    LocalizedText? known = tag switch
+                    {
+                        "©nam" => InspectMsg.TitleText, "©ART" => InspectMsg.ArtistText, "©alb" => InspectMsg.AlbumText, "©day" => InspectMsg.YearText, "©too" => InspectMsg.EncoderText,
+                        _ => null,
+                    };
+                    if (known is not { } name) continue;
                     foreach (var (t3, data) in Boxes(item))
-                        if (t3 == "data" && data.Length > 8) yield return (name, Printable(Encoding.UTF8.GetString(data, 8, Math.Min(data.Length - 8, 200))));
+                        if (t3 == "data" && data.Length > 8) yield return (name, Outside(Printable(Encoding.UTF8.GetString(data, 8, Math.Min(data.Length - 8, 200)))));
                 }
             }
         }
@@ -202,10 +228,10 @@ public static class MediaInspector
     private static InspectionReport Matroska(ContentReader r, CancellationToken ct)
     {
         var data = r.Read(0, 4 * 1024 * 1024);
-        var general = new List<(string, string)>();
-        var tracks = new List<(string, string)>();
-        var warnings = new List<string>();
-        string docType = "matroska";
+        var general = new List<InspectionField>();
+        var tracks = new List<InspectionField>();
+        var warnings = new List<LocalizedText>();
+        string? docType = null;
         double scale = 1_000_000, duration = 0;
         int at = 0;
         int elements = 0;
@@ -235,9 +261,9 @@ public static class MediaInspector
                     case 0x1549A966: Walk(pos, bodyEnd, depth + 1); break; // Info
                     case 0x2AD7B1: scale = UInt(data, pos, bodyEnd); break; // TimestampScale
                     case 0x4489: duration = Float(data, pos, bodyEnd); break;
-                    case 0x4D80: general.Add(("Muxing application", Str(data, pos, bodyEnd))); break;
-                    case 0x5741: general.Add(("Writing application", Str(data, pos, bodyEnd))); break;
-                    case 0x7BA9: general.Add(("Title", Str(data, pos, bodyEnd))); break;
+                    case 0x4D80: general.Add((InspectMsg.MuxingApplicationText, Outside(Str(data, pos, bodyEnd)))); break;
+                    case 0x5741: general.Add((InspectMsg.WritingApplicationText, Outside(Str(data, pos, bodyEnd)))); break;
+                    case 0x7BA9: general.Add((InspectMsg.TitleText, Outside(Str(data, pos, bodyEnd)))); break;
                     case 0x1654AE6B: Walk(pos, bodyEnd, depth + 1); break; // Tracks
                     case 0xAE: tracks.Add(MatroskaTrack(pos, bodyEnd)); break; // TrackEntry
                     case 0x1F43B675: return; // Cluster: media data from here on
@@ -246,18 +272,19 @@ public static class MediaInspector
                 pos = (int)stop;
             }
         }
-        (string, string) MatroskaTrack(int start, int end)
+        InspectionField MatroskaTrack(int start, int end)
         {
             int pos = start;
-            string codec = "?", kind = "Track", language = string.Empty;
-            string details = string.Empty;
+            long type = 0;
+            string codec = "?", language = string.Empty;
+            var details = LocalizedText.Empty;
             while (pos < end && !overBudget && Visit())
             {
                 if (!ReadId(data, ref pos, out uint id) || !ReadSize(data, ref pos, out long size) || size < 0 || pos + size > end) break;
                 int e = (int)(pos + size);
                 switch (id)
                 {
-                    case 0x83: kind = UInt(data, pos, e) switch { 1 => "Video", 2 => "Audio", 17 => "Subtitles", 0x10 => "Logo", _ => "Track" }; break;
+                    case 0x83: type = UInt(data, pos, e); break;
                     case 0x86: codec = Str(data, pos, e); break;
                     case 0x22B59C: language = Str(data, pos, e); break;
                     case 0xE0: // Video
@@ -269,7 +296,7 @@ public static class MediaInspector
                             else if (vid == 0xBA) hgt = UInt(data, vp, (int)(vp + vs));
                             vp += (int)vs;
                         }
-                        if (w > 0) details = $"{w} × {hgt}";
+                        if (w > 0) details = Code($"{w} × {hgt}");
                         break;
                     case 0xE1: // Audio
                         int ap = pos;
@@ -281,20 +308,26 @@ public static class MediaInspector
                             else if (aid == 0x9F) channels = UInt(data, ap, (int)(ap + asz));
                             ap += (int)asz;
                         }
-                        details = $"{(channels > 0 ? channels : 1)} channel{(channels == 1 ? "" : "s")}, {rate:N0} Hz";
+                        details = InspectMsg.ChannelsAtRateText(channels > 0 ? channels : 1, (long)Math.Round(rate, MidpointRounding.AwayFromZero));
                         break;
                 }
                 pos = e;
             }
-            return (kind, $"{codec}{(details.Length > 0 ? ", " + details : "")}{(language is { Length: > 0 } and not "und" ? $" [{language}]" : "")}");
+            var kind = type switch
+            {
+                1 => InspectMsg.VideoTrackText, 2 => InspectMsg.AudioText, 17 => InspectMsg.SubtitlesTrackText, 0x10 => InspectMsg.LogoTrackText, _ => InspectMsg.OtherTrackText,
+            };
+            var track = WithDetails(Outside(codec), details);
+            return new(kind, language is { Length: > 0 } and not "und" ? InspectMsg.TrackInLanguageText(track, language) : track)
+            { Key = type == 1 ? InspectionSection.Keys.Video : null };
         }
         Walk(at, data.Length, 0);
-        if (overDepth) warnings.Add($"Matroska metadata exceeds the {MaxEbmlDepth}-level nesting limit; the rest is not inspected.");
-        if (overBudget) warnings.Add($"Matroska metadata exceeds the {MaxEbmlElements:N0}-element limit; the rest is not inspected.");
-        if (duration > 0) general.Insert(0, ("Duration", Duration(duration * scale / 1e9)));
-        var sections = new List<InspectionSection> { new("General", general) };
-        if (tracks.Count > 0) sections.Add(new InspectionSection($"Tracks ({tracks.Count})", tracks));
-        return new InspectionReport(docType == "webm" ? "WebM video" : "Matroska video", sections, warnings);
+        if (overDepth) warnings.Add(InspectMsg.MatroskaExceedsNestingLimitText(MaxEbmlDepth));
+        if (overBudget) warnings.Add(InspectMsg.MatroskaExceedsElementLimitText(MaxEbmlElements));
+        if (duration > 0) general.Insert(0, (InspectMsg.DurationText, Duration(duration * scale / 1e9)));
+        var sections = new List<InspectionSection> { new(InspectMsg.GeneralText, general) };
+        if (tracks.Count > 0) sections.Add(new InspectionSection(InspectMsg.TracksText(tracks.Count), tracks));
+        return new InspectionReport(docType == "webm" ? InspectMsg.WebmVideoReportText : InspectMsg.MatroskaVideoReportText, sections, warnings);
     }
 
     private static bool ReadId(byte[] d, ref int pos, out uint id)
@@ -350,8 +383,8 @@ public static class MediaInspector
 
     private static InspectionReport Flac(ContentReader r)
     {
-        var general = new List<(string, string)>();
-        var tags = new List<(string, string)>();
+        var general = new List<InspectionField>();
+        var tags = new List<InspectionField>();
         long at = 4;
         for (int i = 0; i < 64; i++)
         {
@@ -367,23 +400,23 @@ public static class MediaInspector
                     int rate = (b[10] << 12) | (b[11] << 4) | (b[12] >> 4);
                     int channels = ((b[12] >> 1) & 7) + 1, bits = (((b[12] & 1) << 4) | (b[13] >> 4)) + 1;
                     long samples = ((long)(b[13] & 0xF) << 32) | BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(14));
-                    general.Add(("Duration", rate > 0 ? Duration(samples / (double)rate) : "unknown"));
-                    general.Add(("Audio", $"{channels} channel{(channels == 1 ? "" : "s")}, {rate:N0} Hz, {bits}-bit"));
+                    general.Add((InspectMsg.DurationText, rate > 0 ? Duration(samples / (double)rate) : InspectMsg.UnknownText));
+                    general.Add((InspectMsg.AudioText, InspectMsg.ChannelsAtRateWithBitsText(channels, rate, bits)));
                 }
             }
             else if (type == 4) tags.AddRange(VorbisComments(r.Read(at + 4, Math.Min(length, 256 * 1024)), 0));
             if (last) break;
             at += 4 + length;
         }
-        var sections = new List<InspectionSection> { new("General", general) };
-        if (tags.Count > 0) sections.Add(new InspectionSection("Tags", tags));
-        return new InspectionReport("FLAC audio", sections, []);
+        var sections = new List<InspectionSection> { new(InspectMsg.GeneralText, general) };
+        if (tags.Count > 0) sections.Add(new InspectionSection(InspectMsg.TagsText, tags));
+        return new InspectionReport(InspectMsg.FlacAudioReportText, sections, []);
     }
 
     /// <summary>Vorbis comments (FLAC, Ogg Vorbis, Opus): vendor, then NAME=value pairs.</summary>
-    private static List<(string, string)> VorbisComments(byte[] b, int at)
+    private static List<InspectionField> VorbisComments(byte[] b, int at)
     {
-        var list = new List<(string, string)>();
+        var list = new List<InspectionField>();
         if (at + 4 > b.Length) return list;
         long vendor = BinaryPrimitives.ReadUInt32LittleEndian(b.AsSpan(at));
         if (at + 4L + vendor + 4 > b.Length) return list;
@@ -400,15 +433,19 @@ public static class MediaInspector
             int eq = text.IndexOf('=');
             if (eq <= 0) continue;
             string key = text[..eq].ToUpperInvariant();
-            string? name = key switch { "TITLE" => "Title", "ARTIST" => "Artist", "ALBUM" => "Album", "DATE" => "Date", "TRACKNUMBER" => "Track", "GENRE" => "Genre", _ => null };
-            if (name is not null) list.Add((name, Printable(text[(eq + 1)..].Length > 200 ? text[(eq + 1)..][..200] : text[(eq + 1)..])));
+            LocalizedText? name = key switch
+            {
+                "TITLE" => InspectMsg.TitleText, "ARTIST" => InspectMsg.ArtistText, "ALBUM" => InspectMsg.AlbumText, "DATE" => InspectMsg.DateText,
+                "TRACKNUMBER" => InspectMsg.TrackNumberText, "GENRE" => InspectMsg.GenreText, _ => null,
+            };
+            if (name is { } known) list.Add((known, Outside(Printable(text[(eq + 1)..].Length > 200 ? text[(eq + 1)..][..200] : text[(eq + 1)..]))));
         }
         return list;
     }
 
     private static InspectionReport Wave(ContentReader r)
     {
-        var general = new List<(string, string)>();
+        var general = new List<InspectionField>();
         long at = 12;
         int rate = 0, channels = 0, bits = 0, blockAlign = 0;
         for (int i = 0; i < 64; i++)
@@ -427,20 +464,24 @@ public static class MediaInspector
                     rate = (int)BinaryPrimitives.ReadUInt32LittleEndian(f.AsSpan(4));
                     blockAlign = BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(12));
                     bits = BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(14));
-                    general.Add(("Encoding", format switch { 1 => "PCM", 3 => "IEEE float", 6 => "A-law", 7 => "µ-law", 0xFFFE => "extensible", 0x55 => "MP3", _ => $"format 0x{format:X}" }));
-                    general.Add(("Audio", $"{channels} channel{(channels == 1 ? "" : "s")}, {rate:N0} Hz, {bits}-bit"));
+                    general.Add(new(InspectMsg.EncodingText, WaveEncoding(format) is { } known ? Code(known) : format == 0xFFFE ? InspectMsg.ExtensibleText : InspectMsg.UnknownFormatNumberText($"0x{format:X}"))
+                    { Key = InspectionSection.Keys.Encoding });
+                    general.Add((InspectMsg.AudioText, InspectMsg.ChannelsAtRateWithBitsText(channels, rate, bits)));
                 }
             }
             else if (id == "data" && blockAlign > 0 && rate > 0)
-                general.Insert(0, ("Duration", Duration(size / (double)blockAlign / rate)));
+                general.Insert(0, (InspectMsg.DurationText, Duration(size / (double)blockAlign / rate)));
             at += 8 + size + (size & 1);
         }
-        return new InspectionReport("WAV audio", [new InspectionSection("General", general)], []);
+        return new InspectionReport(InspectMsg.WavAudioReportText, [new InspectionSection(InspectMsg.GeneralText, general)], []);
     }
+
+    [FormatIdentifiers]
+    private static string? WaveEncoding(ushort format) => format switch { 1 => "PCM", 3 => "IEEE float", 6 => "A-law", 7 => "µ-law", 0x55 => "MP3", _ => null };
 
     private static InspectionReport Avi(ContentReader r)
     {
-        var general = new List<(string, string)>();
+        var general = new List<InspectionField>();
         var head = r.Read(0, 64 * 1024);
         int avih = head.AsSpan().IndexOf("avih"u8);
         if (avih >= 0 && avih + 8 + 40 <= head.Length)
@@ -448,43 +489,43 @@ public static class MediaInspector
             var b = head.AsSpan(avih + 8);
             uint usPerFrame = BinaryPrimitives.ReadUInt32LittleEndian(b), frames = BinaryPrimitives.ReadUInt32LittleEndian(b[16..]);
             uint width = BinaryPrimitives.ReadUInt32LittleEndian(b[32..]), height = BinaryPrimitives.ReadUInt32LittleEndian(b[36..]);
-            general.Add(("Duration", Duration(frames * (usPerFrame / 1e6))));
-            general.Add(("Dimensions", $"{width} × {height}"));
-            if (usPerFrame > 0) general.Add(("Frame rate", $"{1e6 / usPerFrame:0.##} fps"));
+            general.Add((InspectMsg.DurationText, Duration(frames * (usPerFrame / 1e6))));
+            general.Add(new(InspectMsg.DimensionsText, Code($"{width} × {height}")) { Key = InspectionSection.Keys.Dimensions });
+            if (usPerFrame > 0) general.Add((InspectMsg.FrameRateText, InspectMsg.FramesPerSecondText(1e6 / usPerFrame)));
         }
         int vids = head.AsSpan().IndexOf("vids"u8);
-        if (vids >= 0 && vids + 8 <= head.Length) general.Add(("Video codec", Printable(Encoding.ASCII.GetString(head, vids + 4, 4))));
-        return new InspectionReport("AVI video", [new InspectionSection("General", general)], []);
+        if (vids >= 0 && vids + 8 <= head.Length) general.Add((InspectMsg.VideoCodecText, Outside(Printable(Encoding.ASCII.GetString(head, vids + 4, 4)))));
+        return new InspectionReport(InspectMsg.AviVideoReportText, [new InspectionSection(InspectMsg.GeneralText, general)], []);
     }
 
     private static InspectionReport Ogg(ContentReader r)
     {
-        var general = new List<(string, string)>();
+        var general = new List<InspectionField>();
         var first = r.Read(0, 64 * 1024);
-        if (first.Length < 28) return new InspectionReport("Ogg", [], ["The file is too short."]);
+        if (first.Length < 28) return new InspectionReport(Code("Ogg"), [], [InspectMsg.FileTooShortText]);
         int segments = first[26];
         int packet = 27 + segments;
-        string codec = "unknown";
+        var codec = InspectMsg.UnknownText;
         int rate = 0;
         if (packet + 8 <= first.Length)
         {
             var p = first.AsSpan(packet);
             if (p.Length >= 30 && p[0] == 1 && p[1..7].SequenceEqual("vorbis"u8))
             {
-                codec = "Vorbis";
-                general.Add(("Audio", $"{p[11]} channel{(p[11] == 1 ? "" : "s")}, {BinaryPrimitives.ReadUInt32LittleEndian(p[12..]):N0} Hz"));
+                codec = Code("Vorbis");
+                general.Add((InspectMsg.AudioText, InspectMsg.ChannelsAtRateText(p[11], BinaryPrimitives.ReadUInt32LittleEndian(p[12..]))));
                 rate = (int)BinaryPrimitives.ReadUInt32LittleEndian(p[12..]);
             }
             else if (p.Length >= 19 && p[..8].SequenceEqual("OpusHead"u8))
             {
-                codec = "Opus";
+                codec = Code("Opus");
                 rate = 48_000; // Opus timestamps count 48 kHz samples
-                general.Add(("Audio", $"{p[9]} channel{(p[9] == 1 ? "" : "s")}, originally {BinaryPrimitives.ReadUInt32LittleEndian(p[12..]):N0} Hz"));
+                general.Add((InspectMsg.AudioText, InspectMsg.ChannelsOriginallyAtRateText(p[9], BinaryPrimitives.ReadUInt32LittleEndian(p[12..]))));
             }
-            else if (p.Length >= 5 && p[0] == 0x7F && p[1..5].SequenceEqual("FLAC"u8)) codec = "FLAC";
-            else if (p.Length >= 7 && p[0] == 0x80 && p[1..7].SequenceEqual("theora"u8)) codec = "Theora video";
+            else if (p.Length >= 5 && p[0] == 0x7F && p[1..5].SequenceEqual("FLAC"u8)) codec = Code("FLAC");
+            else if (p.Length >= 7 && p[0] == 0x80 && p[1..7].SequenceEqual("theora"u8)) codec = InspectMsg.TheoraVideoText;
         }
-        general.Insert(0, ("Codec", codec));
+        general.Insert(0, (InspectMsg.CodecText, codec));
         // Duration: the granule position of the last page.
         long length = r.Length;
         var tail = r.Read(Math.Max(0, length - 64 * 1024), (int)Math.Min(length, 64 * 1024));
@@ -492,24 +533,24 @@ public static class MediaInspector
         if (rate > 0 && last >= 0 && last + 14 <= tail.Length)
         {
             long granule = BinaryPrimitives.ReadInt64LittleEndian(tail.AsSpan(last + 6));
-            if (granule > 0) general.Insert(0, ("Duration", Duration(granule / (double)rate)));
+            if (granule > 0) general.Insert(0, (InspectMsg.DurationText, Duration(granule / (double)rate)));
         }
-        return new InspectionReport($"Ogg {codec}", [new InspectionSection("General", general)], []);
+        return new InspectionReport(InspectMsg.OggReportText(codec), [new InspectionSection(InspectMsg.GeneralText, general)], []);
     }
 
     // ---- MP3 ------------------------------------------------------------------------------------------------------
 
     private static InspectionReport Mp3(ContentReader r)
     {
-        var general = new List<(string, string)>();
-        var tags = new List<(string, string)>();
+        var general = new List<InspectionField>();
+        var tags = new List<InspectionField>();
         long audioStart = 0;
         var h = r.Read(0, 10);
         if (h.Length == 10 && h.AsSpan(0, 3).SequenceEqual("ID3"u8))
         {
             int size = (h[6] & 0x7F) << 21 | (h[7] & 0x7F) << 14 | (h[8] & 0x7F) << 7 | (h[9] & 0x7F);
             audioStart = 10 + size;
-            general.Add(("ID3 tag", $"version 2.{h[3]}"));
+            general.Add((InspectMsg.Id3TagText, InspectMsg.Id3VersionText($"2.{h[3]}")));
             var tag = r.Read(10, Math.Min(size, 512 * 1024));
             int at = 0;
             int idLength = h[3] == 2 ? 3 : 4;
@@ -525,8 +566,12 @@ public static class MediaInspector
                 };
                 int headerSize = h[3] == 2 ? 6 : 10;
                 if (frameSize <= 0 || (long)at + headerSize + frameSize > tag.Length) break;
-                string? name = id switch { "TIT2" or "TT2" => "Title", "TPE1" or "TP1" => "Artist", "TALB" or "TAL" => "Album", "TYER" or "TYE" or "TDRC" => "Year", "TRCK" or "TRK" => "Track", "TCON" or "TCO" => "Genre", _ => null };
-                if (name is not null) tags.Add((name, Id3Text(tag.AsSpan(at + headerSize, frameSize))));
+                LocalizedText? name = id switch
+                {
+                    "TIT2" or "TT2" => InspectMsg.TitleText, "TPE1" or "TP1" => InspectMsg.ArtistText, "TALB" or "TAL" => InspectMsg.AlbumText,
+                    "TYER" or "TYE" or "TDRC" => InspectMsg.YearText, "TRCK" or "TRK" => InspectMsg.TrackNumberText, "TCON" or "TCO" => InspectMsg.GenreText, _ => null,
+                };
+                if (name is { } known) tags.Add((known, Outside(Id3Text(tag.AsSpan(at + headerSize, frameSize)))));
                 at += headerSize + frameSize;
             }
         }
@@ -535,13 +580,14 @@ public static class MediaInspector
         for (int i = 0; i + 4 <= frames.Length; i++)
         {
             if (frames[i] != 0xFF || (frames[i + 1] & 0xE0) != 0xE0 || Mpeg(frames.AsSpan(i)) is not { } m) continue;
-            general.Add(("Audio", $"MPEG {m.Version} layer {m.Layer}, {m.Bitrate} kbit/s, {m.Rate:N0} Hz, {m.Mode}"));
-            if (m.Bitrate > 0) general.Insert(0, ("Duration", Duration((r.Length - audioStart - i) * 8.0 / (m.Bitrate * 1000)) + " (estimated from the bit rate)"));
+            general.Add((InspectMsg.AudioText, InspectMsg.MpegAudioText(m.Version, m.Layer, m.Bitrate, m.Rate, InspectMsg.MpegChannelModeNameText(m.Mode))));
+            if (m.Bitrate > 0)
+                general.Insert(0, (InspectMsg.DurationText, InspectMsg.ValueWithMeaningText(Duration((r.Length - audioStart - i) * 8.0 / (m.Bitrate * 1000)), InspectMsg.EstimatedFromBitRateText)));
             break;
         }
-        var sections = new List<InspectionSection> { new("General", general) };
-        if (tags.Count > 0) sections.Add(new InspectionSection("Tags", tags));
-        return new InspectionReport("MP3 audio", sections, []);
+        var sections = new List<InspectionSection> { new(InspectMsg.GeneralText, general) };
+        if (tags.Count > 0) sections.Add(new InspectionSection(InspectMsg.TagsText, tags));
+        return new InspectionReport(InspectMsg.Mp3AudioReportText, sections, []);
     }
 
     private static string Id3Text(ReadOnlySpan<byte> frame)
@@ -562,7 +608,7 @@ public static class MediaInspector
         return Printable(text.Length > 200 ? text[..200] : text);
     }
 
-    private sealed record MpegFrame(string Version, int Layer, int Bitrate, int Rate, string Mode);
+    private sealed record MpegFrame([Technical] string Version, int Layer, int Bitrate, int Rate, MpegChannelMode Mode);
 
     private static MpegFrame? Mpeg(ReadOnlySpan<byte> h)
     {
@@ -574,10 +620,12 @@ public static class MediaInspector
         int[] v1 = layerNumber switch { 1 => [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448], 2 => [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384], _ => [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] };
         int[] v2 = layerNumber == 1 ? [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
         int bitrate = (version == 3 ? v1 : v2)[bitrateIndex];
-        string mode = (h[3] >> 6) switch { 0 => "stereo", 1 => "joint stereo", 2 => "dual channel", _ => "mono" };
-        return new MpegFrame(version switch { 3 => "1", 2 => "2", _ => "2.5" }, layerNumber, bitrate, rates[rateIndex], mode);
+        return new MpegFrame(version switch { 3 => "1", 2 => "2", _ => "2.5" }, layerNumber, bitrate, rates[rateIndex], (MpegChannelMode)(h[3] >> 6));
     }
 }
+
+/// <summary>How an MP3 file holds its channels, by the number in a frame's header.</summary>
+internal enum MpegChannelMode { Stereo, JointStereo, DualChannel, Mono }
 
 /// <summary>
 /// HTML inspector: what a page is and what it would load, read statically. Nothing is rendered, and no script runs.
@@ -599,37 +647,38 @@ public static class HtmlInspector
         ct.ThrowIfCancellationRequested();
         var bytes = r.Read(0, MaxRead);
         string text = Encoding.UTF8.GetString(bytes);
-        var warnings = new List<string>();
-        if (r.Length > MaxRead) warnings.Add($"Only the first {MaxRead / (1024 * 1024)} MiB were read.");
+        var warnings = new List<LocalizedText>();
+        if (r.Length > MaxRead) warnings.Add(InspectMsg.OnlyFirstPartReadText(MaxRead));
         const System.Text.RegularExpressions.RegexOptions Options =
             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.NonBacktracking;
         string? First(string pattern) => System.Text.RegularExpressions.Regex.Match(text, pattern, Options) is { Success: true } m ? Clean(m.Groups[1].Value) : null;
-        int Count(string pattern) => System.Text.RegularExpressions.Regex.Count(text, pattern, Options);
-        var page = new List<(string, string)>();
-        void Add(string name, string? value)
+        int Matches(string pattern) => System.Text.RegularExpressions.Regex.Count(text, pattern, Options);
+        var page = new List<InspectionField>();
+        void Add(LocalizedText name, string? value)
         {
-            if (!string.IsNullOrWhiteSpace(value)) page.Add((name, value));
+            if (!string.IsNullOrWhiteSpace(value)) page.Add((name, Outside(value)));
         }
-        Add("Title", First(@"<title[^>]*>([^<]{0,300})"));
-        Add("Language", First(@"<html[^>]*\blang\s*=\s*[""']?([A-Za-z0-9-]{1,20})"));
-        Add("Character set", First(@"<meta[^>]*charset\s*=\s*[""']?([A-Za-z0-9_-]{1,40})"));
-        Add("Description", First(@"<meta[^>]*name\s*=\s*[""']description[""'][^>]*content\s*=\s*[""']([^""']{0,300})"));
-        Add("Generator", First(@"<meta[^>]*name\s*=\s*[""']generator[""'][^>]*content\s*=\s*[""']([^""']{0,200})"));
-        var counts = new List<(string, string)>
+        Add(InspectMsg.TitleText, First(@"<title[^>]*>([^<]{0,300})"));
+        Add(InspectMsg.LanguageText, First(@"<html[^>]*\blang\s*=\s*[""']?([A-Za-z0-9-]{1,20})"));
+        Add(InspectMsg.CharacterSetText, First(@"<meta[^>]*charset\s*=\s*[""']?([A-Za-z0-9_-]{1,40})"));
+        Add(InspectMsg.DescriptionText, First(@"<meta[^>]*name\s*=\s*[""']description[""'][^>]*content\s*=\s*[""']([^""']{0,300})"));
+        Add(InspectMsg.GeneratorText, First(@"<meta[^>]*name\s*=\s*[""']generator[""'][^>]*content\s*=\s*[""']([^""']{0,200})"));
+        int external = Matches(@"<script\b[^>]*\bsrc\s*=");
+        var counts = new List<InspectionField>
         {
-            ("Scripts", $"{Count(@"<script\b[^>]*\bsrc\s*=")} external, {Count(@"<script\b") - Count(@"<script\b[^>]*\bsrc\s*=")} inline"),
-            ("Stylesheets", Count(@"<link\b[^>]*rel\s*=\s*[""']?stylesheet").ToString(CultureInfo.CurrentCulture)),
-            ("Links", Count(@"<a\b[^>]*\bhref\s*=").ToString(CultureInfo.CurrentCulture)),
-            ("Images", Count(@"<img\b").ToString(CultureInfo.CurrentCulture)),
-            ("Forms", Count(@"<form\b").ToString(CultureInfo.CurrentCulture)),
-            ("Frames", Count(@"<i?frame\b").ToString(CultureInfo.CurrentCulture)),
+            (InspectMsg.ScriptsText, Fmt.List([InspectMsg.ExternalScriptsText(external), InspectMsg.InlineScriptsText(Matches(@"<script\b") - external)], ListKind.Plain)),
+            (InspectMsg.StylesheetsText, Count(Matches(@"<link\b[^>]*rel\s*=\s*[""']?stylesheet"))),
+            (InspectMsg.LinksText, Count(Matches(@"<a\b[^>]*\bhref\s*="))),
+            (InspectMsg.ImagesText, Count(Matches(@"<img\b"))),
+            (InspectMsg.FormsText, Count(Matches(@"<form\b"))),
+            (InspectMsg.FramesText, Count(Matches(@"<i?frame\b"))),
         };
         // The sites the page loads resources from (scripts, styles, images, frames): links alone load nothing.
         var hosts = System.Text.RegularExpressions.Regex.Matches(text, @"<(?:script|img|iframe|frame|link|source|video|audio|embed)\b[^>]*\b(?:src|href)\s*=\s*[""']?(?:https?:)?//([A-Za-z0-9.-]{1,253})", Options)
             .Select(m => m.Groups[1].Value.ToLowerInvariant()).Distinct().Order().Take(30).ToList();
-        var sections = new List<InspectionSection> { new("Page", page), new("Contents", counts) };
-        if (hosts.Count > 0) sections.Add(new InspectionSection($"Loads from other sites ({hosts.Count})", hosts.Select(h => (h, string.Empty)).ToList()));
-        return new InspectionReport("HTML page", sections, warnings);
+        var sections = new List<InspectionSection> { new(InspectMsg.PageText, page), new(InspectMsg.ContentsText, counts) };
+        if (hosts.Count > 0) sections.Add(new InspectionSection(InspectMsg.LoadsFromOtherSitesText(hosts.Count), hosts.Select(h => new InspectionField(Outside(h), LocalizedText.Empty)).ToList()));
+        return new InspectionReport(InspectMsg.HtmlPageReportText, sections, warnings);
     }
 
     private static string Clean(string s)

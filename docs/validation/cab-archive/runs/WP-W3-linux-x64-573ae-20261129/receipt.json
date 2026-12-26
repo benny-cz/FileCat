@@ -1,0 +1,160 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W3",
+  "rid": "linux-x64",
+  "testedCommit": "573ae6bce6b69cfd258972ba98ab602bc9d2a5fb",
+  "testedTree": "c036a39b418f9aca22149742a055b510113429b4",
+  "sourcePacketSha256": "0a596931f333a2c28aa356c5489686113bb71f7d747a50f2c13f90e98a582a89",
+  "inventorySha256": "fa662c6d363973bddc69be7106ebd9e08f5a56f7f6ba2b382c99a1fb7dbc188c",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w3-core",
+      "assemblySha256": "59f4578d1df60efb8f67b6d891ea57e137436e37e48e324e8ed3e15b46159768",
+      "trxSha256": "da59ec9b4859b17a8611f5a3049f0d2a98c5ffe888915a0fc25795659673646f",
+      "exitCode": 0,
+      "total": 34,
+      "passed": 34,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W3-ARCHIVECABFEATURESTESTS-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABFEATURESTESTS-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABFEATURESTESTS-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABMETADATATESTS-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABMETADATATESTS-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABMETADATATESTS-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-REFUSAL-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-REFUSAL-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-17",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-18",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-19",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-20",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-21",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-WITNESS-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-WITNESS-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-WITNESS-03",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

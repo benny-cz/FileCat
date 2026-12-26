@@ -1,0 +1,48 @@
+{
+  "suites": {
+    "FileCat.Core.Tests": {
+      "total": 13375,
+      "passed": 11881,
+      "skipped": 1494,
+      "failed": 0,
+      "counters_total": 13375
+    },
+    "FileCat.App.Tests": {
+      "total": 4316,
+      "passed": 3986,
+      "skipped": 330,
+      "failed": 0,
+      "counters_total": 4316
+    },
+    "FileCat.Platform.Windows.Tests": {
+      "total": 2688,
+      "passed": 1610,
+      "skipped": 1078,
+      "failed": 0,
+      "counters_total": 2688
+    },
+    "FileCat.Remote.Tests": {
+      "total": 2820,
+      "passed": 2600,
+      "skipped": 220,
+      "failed": 0,
+      "counters_total": 2820
+    },
+    "FileCat.Rendering.Tests": {
+      "total": 1000,
+      "passed": 989,
+      "skipped": 11,
+      "failed": 0,
+      "counters_total": 1000
+    }
+  },
+  "failed": [],
+  "ok": true,
+  "exit_codes": {
+    "FileCat.Core.Tests": 0,
+    "FileCat.App.Tests": 0,
+    "FileCat.Platform.Windows.Tests": 0,
+    "FileCat.Remote.Tests": 0,
+    "FileCat.Rendering.Tests": 0
+  }
+}

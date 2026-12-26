@@ -28,14 +28,12 @@
     </p>
   </description>
   <launchable type="desktop-id">filecat.desktop</launchable>
-  <url type="homepage">https://github.com/benny-cz/FileCat</url>
-  <url type="bugtracker">https://github.com/benny-cz/FileCat/issues</url>
-  <url type="help">https://github.com/benny-cz/FileCat/blob/main/docs/DOWNLOAD.md</url>
-  <url type="vcs-browser">https://github.com/benny-cz/FileCat</url>
+  <url type="homepage">https://www.filecat.eu/</url>
+  <url type="help">https://www.filecat.eu/</url>
   <screenshots>
     <screenshot type="default">
       <caption>Four panels in Classic Dark on Ubuntu (development-source render)</caption>
-      <image type="source" width="1600" height="960">https://raw.githubusercontent.com/benny-cz/FileCat/v1.0.0/docs/screenshots/ubuntu/ClassicDark.png</image>
+      <image type="source" width="1600" height="960">https://www.filecat.eu/screenshots/ubuntu/ClassicDark.png</image>
     </screenshot>
   </screenshots>
 </component>

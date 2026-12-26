@@ -1,5 +1,7 @@
 using System.Text.Json;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Edit;
@@ -20,13 +22,13 @@ public sealed partial class EditSessionStore
         {
             using var session=root.OpenDirectory(record.Id,record.SessionDirectoryIdentity,ct);RequireStorage(record,root,session);
             using var source=OpenNativeWorking(record,ct);
-            var revision=source.GetRevision()??throw new IOException("The working copy has no native version.");
+            var revision=source.GetRevision()??throw Fault.New<IOException>(EditMsg.WorkingCopyHasNoNativeVersionText);
             admission.ReserveBytes(revision.Length);
             var origin=source.ReadOrigin();Check();
             var usage=MeasureNativeStorageUsage(root,storageLimits,ct);
             allocation.Require(usage,storageLimits,0,1,6,checked(revision.Length+2L*MaxRecordBytes),5*EditStorageAdmission.MetadataPerEntry,
                 checked(revision.Length+EditStorageAdmission.CaptureContingency),checked(revision.Length+2L*MaxRecordBytes),ct);
-            if(source.GetRevision()!=revision)throw new IOException("The working file changed during storage admission.");
+            if(source.GetRevision()!=revision)throw Fault.New<IOException>(EditMsg.WorkingFileChangedDuringStorageAdmissionText);
             var capture=session.CreateDirectory("commit-"+Guid.NewGuid().ToString("N"),ct,removable:true);
             EditDirectoryLease? files=null;FileStream? output=null;var records=new List<EditPublishedRecord>(2);
             ISealedEditSnapshot? seal = null;
@@ -44,7 +46,7 @@ public sealed partial class EditSessionStore
                 copying=TrackCopyingCapture(root.Identity,capture.Identity,revision.Length,output.SafeFileHandle);
                 allocation.Dispose();allocation=null;
                 FileStream Borrow(long length)
-                {if(length!=revision.Length)throw new IOException("The snapshot exceeds its storage reservation.");return new(new SafeFileHandle(output.SafeFileHandle.DangerousGetHandle(),ownsHandle:false),FileAccess.ReadWrite);}
+                {if(length!=revision.Length)throw Fault.New<IOException>(EditMsg.SnapshotExceedsItsStorageReservationText);return new(new SafeFileHandle(output.SafeFileHandle.DangerousGetHandle(),ownsHandle:false),FileAccess.ReadWrite);}
                 var bytes=WriteWorkingCopy(source,path,ct,revision,check:Check,outputFactory:Borrow);
                 output.Flush(true);files.CopyOrigin(output,leaf,origin,ct);
                 File.SetLastWriteTimeUtc(output.SafeFileHandle,new DateTime(revision.ModifiedTicks,DateTimeKind.Utc));output.Flush(true);
@@ -54,7 +56,7 @@ public sealed partial class EditSessionStore
                 var observed=files.ObserveSnapshot(output,leaf,ct, protectionRefusal: ArchiveOuterEfs.EditTemporaryOutputUnavailable);
                 if(observed.Version.Sha256!=bytes.Sha256||observed.Version.Length!=bytes.Length||observed.Origin.Digest!=origin.Digest||
                     source.GetRevision()!=revision||source.ReadOrigin().Digest!=origin.Digest)
-                    throw new IOException("The working file or private snapshot changed during complete capture.");
+                    throw Fault.New<IOException>(EditMsg.WorkingFilePrivateSnapshotChangedDuringText);
                 Check();source.Dispose();
                 // A copy whose bytes are made waits longer for the gate than one asking to start, rather than lose its work.
                 allocation=EditStorageAdmission.Acquire(root,ct,TimeSpan.FromMinutes(5));
@@ -101,8 +103,8 @@ public sealed partial class EditSessionStore
         var key=(root,directory);
         lock(Copying)
         {
-            if(Copying.Count>=256)throw new IOException("Too many commit copies are being made at once. Retry when one finishes; your working files are kept.");
-            if(!Copying.TryAdd(key,new(working,output)))throw new IOException("This commit copy is already being made. Your working files are kept.");
+            if(Copying.Count>=256)throw Fault.New<IOException>(EditMsg.TooManyCommitCopiesBeingMadeText);
+            if(!Copying.TryAdd(key,new(working,output)))throw Fault.New<IOException>(EditMsg.ThisCommitCopyAlreadyBeingMadeText);
         }
         return ()=>{lock(Copying)Copying.Remove(key);};
     }
@@ -123,7 +125,7 @@ public sealed partial class EditSessionStore
         RefuseElevatedSession();ct.ThrowIfCancellationRequested();var root=OpenNativeRoot(ct,false);
         try
         {
-            if(root.Identity!=expectedRoot)throw new IOException("The captured edit belongs to another native store. Its files are kept.");
+            if(root.Identity!=expectedRoot)throw Fault.New<IOException>(EditMsg.CapturedEditBelongsToAnotherNativeText);
             return new(root,EditStorageAdmission.Acquire(root,ct));
         }
         catch{root.Dispose();throw;}

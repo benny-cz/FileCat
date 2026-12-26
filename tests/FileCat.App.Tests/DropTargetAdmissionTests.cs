@@ -10,6 +10,7 @@ using FileCat.App.Views;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using FileCat.Platform.Windows;
@@ -137,7 +138,7 @@ public sealed class DropTargetAdmissionTests
             Assert.Equal(first, drag.Hover(first, null).Accepted);
 
             // A transient unavailable state must not erase the original offer.
-            Assert.Null(drag.Hover(null, "Folder unavailable").Accepted);
+            Assert.Null(drag.Hover(null, LocalizedText.Rendered("Folder unavailable")).Accepted);
             Assert.Same(first, drag.Original);
 
             string parent = Directory.CreateDirectory(Path.Combine(root, "replacement-target")).FullName;

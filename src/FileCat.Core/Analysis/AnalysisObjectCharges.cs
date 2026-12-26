@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -268,7 +270,7 @@ public sealed partial class AnalysisObjectChargeIndex : IAsyncDisposable
             }
             long cost = FactBytes(fact);
             if (_components.Count >= AnalysisLimits.Components || cost > AnalysisLimits.PendingBytes / 4 - _componentBytes)
-                throw new IOException("The analysis charge component buffer limit was reached.");
+                throw Fault.New<IOException>(AnalysisMsg.AnalysisChargeComponentBufferLimitReachedText);
             _components.Add(fact.ComponentId, component); _componentBytes += cost;
         }
         private int EmissionCount => _override is not null || Metric != AnalysisMetric.OnDisk ? 1 : _selected.Length;
@@ -279,7 +281,7 @@ public sealed partial class AnalysisObjectChargeIndex : IAsyncDisposable
             _override = _changed && Metric is (AnalysisMetric.UniqueFileSize or AnalysisMetric.OnDisk) ? AnalysisMeasurement.Missing(MeasurementState.Changed) : null;
             if (Metric == AnalysisMetric.OnDisk && _override is null)
             {
-                if (_conflictingComponents) throw new InvalidDataException("Conflicting component observations.");
+                if (_conflictingComponents) throw Fault.New<InvalidDataException>(AnalysisMsg.ConflictingComponentObservationsText);
                 _selected = AnalysisAggregate.SelectComponents(_components.Values.Select(c => c.Fact).ToArray()).Select(f => _components[f.ComponentId]).ToArray();
                 if (_selected.Length == 0) _override = AnalysisMeasurement.Missing(MeasurementState.Unsupported);
             }
@@ -293,7 +295,7 @@ public sealed partial class AnalysisObjectChargeIndex : IAsyncDisposable
                     for (int n = 0; n < _bases.Length; n++) if ((_roots & (1U << n)) != 0 && !_bases[n].Contains(component.Fact.BasisId))
                     {
                         long cost = 64L + component.Fact.BasisId.Length * 2L;
-                        if (cost > AnalysisLimits.PendingBytes / 4 - _basisBytes) throw new IOException("The analysis charge measurement-basis buffer limit was reached.");
+                        if (cost > AnalysisLimits.PendingBytes / 4 - _basisBytes) throw Fault.New<IOException>(AnalysisMsg.AnalysisChargeMeasurementBasisBufferLimitText);
                         _bases[n].Add(component.Fact.BasisId); _basisBytes += cost;
                     }
             _emit = 0;
@@ -425,5 +427,5 @@ public sealed partial class AnalysisObjectChargeIndex : IAsyncDisposable
     private static void Write128(Span<byte> bytes, UInt128 value)
     { BinaryPrimitives.WriteUInt64BigEndian(bytes, (ulong)(value >> 64)); BinaryPrimitives.WriteUInt64BigEndian(bytes[8..], (ulong)value); }
     private static UInt128 Read128(ReadOnlySpan<byte> bytes) => ((UInt128)BinaryPrimitives.ReadUInt64BigEndian(bytes) << 64) | BinaryPrimitives.ReadUInt64BigEndian(bytes[8..]);
-    private static InvalidDataException Invalid() => new("Invalid object charge structure.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidObjectChargeStructureText);
 }

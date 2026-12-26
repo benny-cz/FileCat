@@ -157,6 +157,26 @@ public sealed class ProgressEstimatorTests
     }
 
     [Fact]
+    public void Waiting_for_the_speed_limit_is_not_called_a_stall()
+    {
+        // RC rehearsal 2026-12-18: a copy held to 0.1 MB/s reported one 1 MB buffer every 10 s and waited in between,
+        // and the job said "no progress for a while". The same gaps without a speed limit are still a stall.
+        static List<ProgressEstimate> Paced(bool pacing)
+        {
+            var estimator = new ProgressEstimator();
+            var shown = new List<ProgressEstimate>();
+            for (double t = 0.25; t <= 60; t += 0.25)
+            {
+                long done = 1_048_576L * (long)(t / 10);
+                shown.Add(estimator.Update(new ProgressSample(TimeSpan.FromSeconds(t), done, 10 * 1_048_576L, 0, 1, true, true, pacing)));
+            }
+            return shown;
+        }
+        Assert.DoesNotContain(Paced(pacing: true), e => e.Note == ProgressNote.Stalled);
+        Assert.Contains(Paced(pacing: false), e => e.Note == ProgressNote.Stalled);
+    }
+
+    [Fact]
     public void The_pessimistic_time_is_never_below_the_likely_one()
     {
         foreach (var ticks in new[] { Run(Files(600, 10_000_000, 0.1, seed: 3, noise: 0.5)), Run(Files(5_000, 4096, 0.004, seed: 5, noise: 0.3)) })
@@ -192,10 +212,10 @@ public sealed class ProgressEstimatorTests
         {
             await fs.Copied.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
             // Discovery counts on a separate worker. Copy completion alone does not finalize its totals.
-            var totalsDeadline = DateTime.UtcNow.AddSeconds(30);
+            var totalsClock = System.Diagnostics.Stopwatch.StartNew();
             while (!job.TotalsFinal)
             {
-                if (DateTime.UtcNow >= totalsDeadline) throw new TimeoutException("Copy totals were not finalized at the held checkpoint.");
+                if (totalsClock.Elapsed >= TimeSpan.FromSeconds(30)) throw new TimeoutException("Copy totals were not finalized at the held checkpoint.");
                 await Task.Delay(10, ct);
             }
             Assert.Equal(4L << 20, job.BytesTotal);
@@ -207,10 +227,10 @@ public sealed class ProgressEstimatorTests
         finally
         {
             fs.Continue.Set();
-            var deadline = DateTime.UtcNow.AddSeconds(30);
+            var completionClock = System.Diagnostics.Stopwatch.StartNew();
             while (!job.State.IsFinished())
             {
-                if (DateTime.UtcNow >= deadline) throw new TimeoutException($"Verified copy still {job.State}.");
+                if (completionClock.Elapsed >= TimeSpan.FromSeconds(30)) throw new TimeoutException($"Verified copy still {job.State}.");
                 await Task.Delay(10, ct);
             }
         }

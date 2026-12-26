@@ -3,6 +3,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Operations;
 using FileCat.Core.State;
 
@@ -11,6 +14,8 @@ namespace FileCat.Core.Verification;
 /// <summary>
 /// One kept line: a result (its key says what it was computed from: the file's size/time and its sidecars' fingerprints), or a
 /// file's hashes (<see cref="Hashes"/>, algorithm name to value; its key is "#" and the file's path, size, and time).
+/// <see cref="Text"/> and <see cref="Details"/> are stored forms (<see cref="LocalizedText.ToStored"/>): a result kept in one
+/// language is read in the language FileCat shows then.
 /// </summary>
 public sealed record VerificationCacheEntry(string Key, VerificationState State, string Text, string[] Details)
 {
@@ -44,8 +49,9 @@ public sealed class VerificationCache(string? file)
     /// A result's key: the file, the sidecars it depends on, and what vouches for its signers (key files, gpg's keyring).
     /// The leading version drops results worked out by an earlier model (keys beside a file once counted as trusted; the
     /// states were once ordered otherwise), version 3's ambiguous delimiter-based source names, version 4's
-    /// metadata-only sidecars (an in-place rewrite can restore both size and mtime), and version 5's authenticity through
-    /// a forgeable hash (a signed list naming the file only by MD5, SHA-1, or CRC-32).
+    /// metadata-only sidecars (an in-place rewrite can restore both size and mtime), version 5's authenticity through a
+    /// forgeable hash (a signed list naming the file only by MD5, SHA-1, or CRC-32), and version 6's texts, which were
+    /// plain English instead of stored forms.
     /// </summary>
     public static string KeyOf(string path, long size, long modified, IEnumerable<(string Name, long Size, long Modified)> sources) =>
         KeyOf(path, size, modified, sources.Select(s => (s.Name, s.Size, s.Modified, "")));
@@ -54,7 +60,7 @@ public sealed class VerificationCache(string? file)
     {
         // Names on Unix may contain the separators used by earlier cache keys. Length-prefix every untrusted
         // string so a single sidecar cannot masquerade as two different sidecars with the same metadata.
-        var key = new StringBuilder("6|");
+        var key = new StringBuilder("7|");
         static void Name(StringBuilder key, string value) => key.Append(value.Length).Append(':').Append(value);
         Name(key, path);
         key.Append('|').Append(size).Append('|').Append(modified);
@@ -75,12 +81,24 @@ public sealed class VerificationCache(string? file)
         lock (_lock)
         {
             Load();
-            return _entries.TryGetValue(key, out var e) && e.Hashes is null ? new VerificationResult(e.State, e.Text, e.Details) { CheckedUtc = e.CheckedUtc } : null;
+            return _entries.TryGetValue(key, out var e) && e.Hashes is null
+                ? new VerificationResult(e.State, LocalizedText.FromStored(e.Text), [.. e.Details.Select(detail => LocalizedText.FromStored(detail))]) { CheckedUtc = e.CheckedUtc }
+                : null;
+        }
+    }
+
+    /// <summary>The state of a kept result alone, for counts over a whole folder: none of its texts is read.</summary>
+    internal VerificationState? StateOf(string key)
+    {
+        lock (_lock)
+        {
+            Load();
+            return _entries.TryGetValue(key, out var e) && e.Hashes is null ? e.State : null;
         }
     }
 
     public void Put(string key, VerificationResult result) =>
-        Append(new VerificationCacheEntry(key, result.State, result.Text, [.. result.Details]) { CheckedUtc = result.CheckedUtc });
+        Append(new VerificationCacheEntry(key, result.State, result.Text.ToStored(), [.. result.Details.Select(detail => detail.ToStored())]) { CheckedUtc = result.CheckedUtc });
 
     /// <summary>Historical hashes for a path, size and modification time; these do not bind the current bytes.</summary>
     public IReadOnlyDictionary<ChecksumKind, string> HashesOf(string path, long size, long modified)
@@ -165,7 +183,7 @@ public sealed class VerificationCache(string? file)
         using var input = OperatingSystem.IsWindows()
             ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024)
             : new FileStream(UnixFiles.OpenRegularFileForRead(path), FileAccess.Read, 64 * 1024);
-        if (input.Length > MaxCacheFileBytes) throw new InvalidDataException("Verification cache exceeds its input limit.");
+        if (input.Length > MaxCacheFileBytes) throw Fault.New<InvalidDataException>(VerificationMsg.VerificationCacheExceedsItsInputLimitText);
         var chunk = new byte[64 * 1024];
         var line = new ArrayBufferWriter<byte>(4096);
         bool discard = false, first = true;
@@ -174,7 +192,7 @@ public sealed class VerificationCache(string? file)
         while ((read = input.Read(chunk)) != 0)
         {
             total += read;
-            if (total > MaxCacheFileBytes) throw new InvalidDataException("Verification cache grew beyond its input limit.");
+            if (total > MaxCacheFileBytes) throw Fault.New<InvalidDataException>(VerificationMsg.VerificationCacheGrewBeyondItsInputText);
             for (int i = 0; i < read; i++)
             {
                 byte value = chunk[i];
@@ -226,7 +244,7 @@ public sealed class VerificationCache(string? file)
         var keep = _entries.Values.Skip(Math.Max(0, _entries.Count - MaxEntries)).ToList();
         _entries.Clear();
         foreach (var e in keep) _entries[e.Key] = e;
-        string temporary = file + ".tmp";
+        string temporary = PathUtil.Beside(file!, ".tmp");
         File.WriteAllLines(temporary, keep.Select(e => JsonSerializer.Serialize(e, VerificationJsonContext.Default.VerificationCacheEntry)));
         File.Move(temporary, file!, overwrite: true);
         _lines = keep.Count;
@@ -243,6 +261,9 @@ public sealed class VerificationCache(string? file)
 public sealed class VerificationService(VerificationCache cache, Func<long> threshold, Func<IReadOnlyList<string>> keyFolders)
 {
     private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(5);
+
+    // Cache stamps are monotonic (Stopwatch), 0 when stale: a wall-clock step back kept them fresh for as long as the step.
+    private static bool IsFresh(long readAt) => readAt != 0 && System.Diagnostics.Stopwatch.GetElapsedTime(readAt) < Fresh;
     // This is a short-lived scan cache, not a history of every folder visited during an app session.
     private const int MaxCachedFolders = 512;
     // A folder-count limit alone can retain millions of parsed claims from legal (<4 MiB) manifests.
@@ -252,7 +273,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
     private readonly object _folderLock = new();
     // Exact keys keep names in a Windows per-directory case-sensitive parent separate. On ordinary Windows
     // folders, differently spelled aliases can occupy separate bounded entries; that is a conservative rescan.
-    private readonly Dictionary<string, (FolderSidecars Sidecars, long Stamp, DateTime ReadAt, long Access)> _folders = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (FolderSidecars Sidecars, long Stamp, long ReadAt, long Access)> _folders = new(StringComparer.Ordinal);
     private long _folderAccess;
     private long _folderUnits;
 
@@ -293,7 +314,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         long stamp = Directory.GetLastWriteTimeUtc(folder).Ticks;
         lock (_folderLock)
         {
-            if (!forceRefresh && _folders.TryGetValue(folder, out var known) && known.Stamp == stamp && DateTime.UtcNow - known.ReadAt < Fresh)
+            if (!forceRefresh && _folders.TryGetValue(folder, out var known) && known.Stamp == stamp && IsFresh(known.ReadAt))
             {
                 _folders[folder] = known with { Access = ++_folderAccess };
                 return known.Sidecars;
@@ -312,7 +333,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
             }
             if (sidecars.RetainedUnits <= MaxCachedSidecarUnits)
             {
-                _folders[folder] = (sidecars, stamp, DateTime.UtcNow, ++_folderAccess);
+                _folders[folder] = (sidecars, stamp, System.Diagnostics.Stopwatch.GetTimestamp(), ++_folderAccess);
                 _folderUnits += sidecars.RetainedUnits;
             }
             // Keep the folder just scanned when it fits. An exceptionally large scan is returned
@@ -339,7 +360,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         lock (_folderLock)
         {
             evicted = !_folders.TryGetValue(folder, out var known);
-            if (!evicted) _folders[folder] = known with { ReadAt = DateTime.MinValue };
+            if (!evicted) _folders[folder] = known with { ReadAt = 0 };
         }
         SidecarsOf(folder, ct);
         // A prior result may still be on screen after its parsed folder was evicted. With no old source list
@@ -382,9 +403,9 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         internal const int MaxFolders = 16;
         private readonly Dictionary<string, FolderSidecars> _folders = new(StringComparer.Ordinal);
         private readonly Queue<string> _order = new();
-        internal readonly Dictionary<(string Folder, bool Minisign, bool OpenPgp), (IReadOnlyList<(string Name, long Size, long Modified, string Fingerprint)> Trust, DateTime ReadAt)> Trust = [];
+        internal readonly Dictionary<(string Folder, bool Minisign, bool OpenPgp), (IReadOnlyList<(string Name, long Size, long Modified, string Fingerprint)> Trust, long ReadAt)> Trust = [];
         internal readonly Dictionary<ListSignature, (SignatureResult Result, bool HeldOff)> Signatures = [];
-        internal readonly Dictionary<(string Folder, string Trust), (IReadOnlyList<Minisign.PublicKey> Keys, DateTime ReadAt)> Keys = [];
+        internal readonly Dictionary<(string Folder, string Trust), (IReadOnlyList<Minisign.PublicKey> Keys, long ReadAt)> Keys = [];
 
         internal FolderSidecars SidecarsOf(VerificationService service, string folder, CancellationToken ct)
         {
@@ -454,23 +475,23 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         // A remembered hash is bound only to path, size and mtime. Those can be restored after
         // replacing the bytes, so it cannot establish a current match for a new sidecar.
         if (automatic && cache.HashesOf(path, stamp.Size, stamp.Modified).Count > 0)
-            return new VerificationResult(VerificationState.NotChecked, "previously hashed; verify current file",
-                ["File → Verify checksums and signatures reads the current bytes."]);
+            return new VerificationResult(VerificationState.NotChecked, VerificationMsg.PreviouslyHashedVerifyCurrentFileText,
+                [VerificationMsg.FileVerifyChecksumsSignaturesReadsCurrentText]);
         IReadOnlyDictionary<ChecksumKind, string> known = new Dictionary<ChecksumKind, string>();
         // Signatures over the file read all of it; checksums only when their hashes are not known yet.
         bool reads = signatures.Count > 0 || checksums.Any(c => !known.ContainsKey(c.Kind));
         if (automatic && reads)
         {
             if (stamp.Size > threshold())
-                return new VerificationResult(VerificationState.NotChecked, $"not checked: {Size(stamp.Size)}",
-                    [$"Files larger than {Size(threshold())} are checked on request: File → Verify checksums and signatures."]);
+                return new VerificationResult(VerificationState.NotChecked, VerificationMsg.NotCheckedSizeText(stamp.Size),
+                    [VerificationMsg.FilesLargerThanLimitCheckedRequestText(threshold())]);
             if (PathUtil.IsOnNetwork(path))
-                return new VerificationResult(VerificationState.NotChecked, "not checked: on the network",
-                    ["Files on the network are checked on request: File → Verify checksums and signatures."]);
+                return new VerificationResult(VerificationState.NotChecked, VerificationMsg.NotCheckedNetworkText,
+                    [VerificationMsg.FilesNetworkCheckedRequestFileVerifyText]);
             // A file being written (a copy, a download to its final name) would be read half-done and "differ".
             if (DateTime.UtcNow - new DateTime(stamp.Modified, DateTimeKind.Utc) < Settle)
-                return new VerificationResult(VerificationState.NotChecked, "being written",
-                    ["It changed a moment ago: it is checked once it has been still for a few seconds."]) { Settling = true };
+                return new VerificationResult(VerificationState.NotChecked, VerificationMsg.BeingWrittenText,
+                    [VerificationMsg.ItChangedMomentAgoItCheckedText]) { Settling = true };
         }
         IReadOnlyDictionary<ChecksumKind, string> Hash(IReadOnlyCollection<ChecksumKind> kinds)
         {
@@ -493,19 +514,22 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
 
     private static VerificationResult Historical(VerificationResult cached)
     {
-        string when = cached.CheckedUtc?.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture) ?? "an earlier check";
         // Keep the original bounded detail set intact; a late mismatch may occupy its final slot.
-        IReadOnlyList<string> details = cached.Details.Count >= 64
+        IReadOnlyList<LocalizedText> details = cached.Details.Count >= 64
             ? cached.Details
-            : ["Previous result: " + cached.Text, .. cached.Details];
+            : [VerificationMsg.PreviousResultText(cached.Text), .. cached.Details];
         // A remembered failure stays one (review finding R-M13): bytes that differed from what vouches for them, or a bad
         // signature, are no safer to trust because they may have been replaced since. Only a remembered success, which the
         // old bytes earned, turns neutral until the current bytes are read (FCSEC-006).
+        var when = cached.CheckedUtc?.ToLocalTime();
         if (IsFailure(cached.State))
-            return new VerificationResult(cached.State, $"{cached.Text} at the check of {when}; verify current file", details)
+            return new VerificationResult(cached.State, when is { } failed
+                ? VerificationMsg.ResultCheckWhenVerifyCurrentFileText(cached.Text, failed)
+                : VerificationMsg.ResultEarlierCheckVerifyCurrentFileText(cached.Text), details)
             { CheckedUtc = cached.CheckedUtc };
-        return new VerificationResult(VerificationState.NotChecked, $"previously checked {when}; verify current file",
-            details)
+        return new VerificationResult(VerificationState.NotChecked, when is { } seen
+            ? VerificationMsg.PreviouslyCheckedWhenVerifyCurrentFileText(seen)
+            : VerificationMsg.PreviouslyCheckedVerifyCurrentFileText, details)
         { CheckedUtc = cached.CheckedUtc };
     }
 
@@ -582,11 +606,11 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
             try { bytes = VerificationFileReader.ReadAll(claim.Signed, FolderSidecars.MaxChecksumFileBytes); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                return new SignatureResult(VerificationState.SignatureUnchecked, $"not checked: {signed} could not be read again: {ex.Message}");
+                return new SignatureResult(VerificationState.SignatureUnchecked, VerificationMsg.NotCheckedNameCouldNotReadText(signed, ErrorText.ForPeople(ex)));
             }
             if (bytes is null || !string.Equals(FolderSidecars.ContentFingerprint(bytes), parsed, StringComparison.Ordinal))
-                return new SignatureResult(VerificationState.SignatureUnchecked, $"not checked: {signed} changed after its lines were read; verify again",
-                    Short: "signature not checked: the list changed");
+                return new SignatureResult(VerificationState.SignatureUnchecked, VerificationMsg.NotCheckedNameChangedAfterItsText(signed),
+                    Short: VerificationMsg.SignatureNotCheckedListChangedText);
             return CheckContent(claim, bytes, ct);
         }
 
@@ -614,7 +638,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         {
             if (!service.SignatureToolsPaused) return null;
             HeldOff = true;
-            return new SignatureResult(VerificationState.SignatureUnchecked, "not checked while FileCat recovers deleted files from the disk that holds GnuPG's folder (gpg writes there)");
+            return new SignatureResult(VerificationState.SignatureUnchecked, VerificationMsg.NotCheckedWhileFileCatRecoversDeletedText);
         }
 
         /// <summary>
@@ -625,9 +649,9 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         {
             if (_keys is not null) return _keys;
             var memo = (folder, TrustKey);
-            if (scope is not null && scope.Keys.TryGetValue(memo, out var kept) && DateTime.UtcNow - kept.ReadAt < Fresh) return _keys = kept.Keys;
+            if (scope is not null && scope.Keys.TryGetValue(memo, out var kept) && IsFresh(kept.ReadAt)) return _keys = kept.Keys;
             _keys = [.. Minisign.KeysIn(_trusted, trusted: true), .. Minisign.KeysIn([folder])];
-            if (scope is not null) scope.Keys[memo] = (_keys, DateTime.UtcNow);
+            if (scope is not null) scope.Keys[memo] = (_keys, System.Diagnostics.Stopwatch.GetTimestamp());
             return _keys;
         }
     }
@@ -637,9 +661,14 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
     /// <summary>A checksum file's or signature's own row: what it covers (each covered file shows its own result).</summary>
     private static VerificationResult Coverage(string sidecar, IReadOnlyList<string> covered)
     {
-        string what = SidecarNames.IsSignatureFile(sidecar) ? "signs" : "checks";
-        string text = covered.Count == 1 ? $"{what} {covered[0]}" : $"{what} {covered.Count} files";
-        return new VerificationResult(VerificationState.Sidecar, text, [.. covered.Take(50).Select(c => "· " + c)]);
+        var text = (SidecarNames.IsSignatureFile(sidecar), covered.Count) switch
+        {
+            (true, 1) => VerificationMsg.SignsNameText(covered[0]),
+            (true, var count) => VerificationMsg.SignsCountFilesText(count),
+            (false, 1) => VerificationMsg.ChecksNameText(covered[0]),
+            (false, var count) => VerificationMsg.ChecksCountFilesText(count),
+        };
+        return new VerificationResult(VerificationState.Sidecar, text, [.. covered.Take(50).Select(VerificationMsg.CoveredNameText)]);
     }
 
     /// <summary>The folder's results so far, from the cache only (the status line): nothing is hashed for it.</summary>
@@ -660,11 +689,11 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
             if (!sidecars.Covers(name)) continue;
             string path = Path.Combine(folder, name);
             if (Stamp(path) is not { } stamp) continue;
-            var result = cache.Get(VerificationCache.KeyOf(path, stamp.Size, stamp.Modified, SourcesOf(sidecars, name).Concat(TrustOf(sidecars, name, CancellationToken.None))));
+            var kept = cache.StateOf(VerificationCache.KeyOf(path, stamp.Size, stamp.Modified, SourcesOf(sidecars, name).Concat(TrustOf(sidecars, name, CancellationToken.None))));
             // The summary uses only remembered results. It cannot claim that current bytes are verified, but a remembered
             // failure still counts as one (R-M13).
-            if (result is null) notChecked++;
-            else if (IsFailure(result.State)) bad++;
+            if (kept is not { } state) notChecked++;
+            else if (IsFailure(state)) bad++;
             else historical++;
         }
         return (0, bad, 0, notChecked, historical);
@@ -674,6 +703,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
     private static IEnumerable<(string Name, long Size, long Modified, string Fingerprint)> SourcesOf(FolderSidecars sidecars, string name)
     {
         var checksums = sidecars.Checksums(name);
+        // l10n: technical (a fingerprint in the key of a stored result)
         return checksums.Select(c => Path.GetFileName(c.Source))
             .Concat(sidecars.Signatures(name).Select(s => Path.GetFileName(s.Signature)))
             .Concat(checksums.SelectMany(c => sidecars.Signatures(Path.GetFileName(c.Source))).Select(s => Path.GetFileName(s.Signature)))
@@ -696,7 +726,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         if (!minisign && !openPgp) return [];
         // Within one job, what vouches for signers is not read for every file (a keyring can be megabytes, and a folder thousands of files).
         var known = (sidecars.Folder, minisign, openPgp);
-        if (scope is not null && scope.Trust.TryGetValue(known, out var kept) && DateTime.UtcNow - kept.ReadAt < Fresh) return kept.Trust;
+        if (scope is not null && scope.Trust.TryGetValue(known, out var kept) && IsFresh(kept.ReadAt)) return kept.Trust;
         var files = new List<FileInfo>();
         if (minisign)
             foreach (string folder in keyFolders().Append(sidecars.Folder))
@@ -707,10 +737,9 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
         if (openPgp) files.AddRange(OpenPgp.KeyringFiles());
+        // l10n: technical (a fingerprint in the key of a stored result)
         var trust = files.Select(f => ("trust:" + f.FullName, f.Length, f.LastWriteTimeUtc.Ticks, FolderSidecars.Fingerprint(f, ct))).ToList();
-        if (scope is not null) scope.Trust[known] = (trust, DateTime.UtcNow);
+        if (scope is not null) scope.Trust[known] = (trust, System.Diagnostics.Stopwatch.GetTimestamp());
         return trust;
     }
-
-    private static string Size(long bytes) => bytes >= 1L << 30 ? $"{bytes / (double)(1L << 30):0.#} GiB" : $"{bytes / (double)(1 << 20):0.#} MiB";
 }

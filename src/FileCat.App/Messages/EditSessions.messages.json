@@ -1,0 +1,995 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "EditSessions",
+  "messages": {
+    "ListHint": {
+      "text": "{enter} shows edit actions or recovery details for a retained copy.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint",
+      "note": "Above the list of open edits.",
+      "deferred": true
+    },
+    "StorageNotOpened": {
+      "text": "FileCat could not open its own edit storage at {folder}, so edits kept there are not listed. Their files are untouched.",
+      "args": { "folder": "path" },
+      "role": "notification",
+      "note": "Edit storage: the folder in which FileCat keeps the private copies of files that are being edited.",
+      "safety": true,
+      "deferred": true
+    },
+    "UncommittedEdits": {
+      "text": { "one": "{count} edit has changes that are not committed yet.", "other": "{count} edits have changes that are not committed yet." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said when FileCat starts. Edit: a file from an archive or a server that the person edits as a private copy; to commit it is to write it back.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnreadableWorkingCopies": {
+      "text": { "one": "{count} working copy cannot be read.", "other": "{count} working copies cannot be read." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said when FileCat starts. Working copy: the private copy that the editor changes.",
+      "safety": true,
+      "deferred": true
+    },
+    "IncompleteEdits": {
+      "text": {
+        "one": "{count} edit was left incomplete (interrupted while being made or removed).",
+        "other": "{count} edits were left incomplete (interrupted while being made or removed)."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said when FileCat starts.",
+      "safety": true,
+      "deferred": true
+    },
+    "UncheckedEdits": {
+      "text": { "one": "{count} edit could not be checked just now.", "other": "{count} edits could not be checked just now." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said when FileCat starts.",
+      "deferred": true
+    },
+    "FoldersWithoutRecord": {
+      "text": {
+        "one": "{count} edit folder holds files without the record that speaks for them.",
+        "other": "{count} edit folders hold files without the record that speaks for them."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said when FileCat starts. Record: what FileCat writes about an edit, such as the archive that the file comes from.",
+      "safety": true,
+      "deferred": true
+    },
+    "EditsWithRetainedCopies": {
+      "text": { "one": "{count} edit has retained copy folders to review.", "other": "{count} edits have retained copy folders to review." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said when FileCat starts. Retained copy: a copy that FileCat kept because a step did not end as expected.",
+      "safety": true,
+      "deferred": true
+    },
+    "EditsWithUnknownCopies": {
+      "text": {
+        "one": "{count} edit has retained-copy state that could not be checked.",
+        "other": "{count} edits have retained-copy state that could not be checked."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said when FileCat starts. Retained copy: a copy that FileCat kept because a step did not end as expected.",
+      "safety": true,
+      "deferred": true
+    },
+    "AdoptedCopies": {
+      "text": { "one": "{count} adopted copy needs review before use.", "other": "{count} adopted copies need review before use." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said when FileCat starts. Adopted copy: a copy that FileCat made of an edit from an older version.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewInEditSessions": {
+      "text": "Review them in File → Edit sessions.",
+      "role": "label",
+      "note": "Follows sentences about edits that need attention. “File → Edit sessions” is a menu and its command.",
+      "deferred": true,
+      "quotes": ["App.EditSessions.ListTitle", "App.MainMenu.File"]
+    },
+    "ViewOrExtractInstead": {
+      "text": "Use {view} to view the member, or {copy} to extract a copy.",
+      "args": { "view": { "type": "command", "id": "file.view" }, "copy": { "type": "command", "id": "file.copy" } },
+      "role": "label",
+      "note": "Follows a sentence that says why the archive cannot be changed. Member: a file in an archive.",
+      "deferred": true
+    },
+    "ExtractingForEditing": {
+      "text": "Extracting “{name}” for editing…",
+      "args": { "name": "name" },
+      "role": "notification",
+      "note": "FileCat makes a private copy of a file from an archive, which then opens in the editor."
+    },
+    "CopyingFromServerForEditing": {
+      "text": "Copying “{name}” from {server} for editing…",
+      "args": { "name": "name", "server": "name" },
+      "role": "notification"
+    },
+    "WorkingCopyGone": {
+      "text": "The working copy is gone; discard this session and start a new edit.",
+      "role": "notification",
+      "note": "Working copy: the private copy that the editor changes.",
+      "safety": true
+    },
+    "WorkingCopyUnreadable": {
+      "text": "The working copy cannot be read; it is kept. Try again when the editor has finished saving.",
+      "role": "notification",
+      "note": "Working copy: the private copy that the editor changes.",
+      "safety": true
+    },
+    "EditingCopy": {
+      "text": "Editing a copy of “{name}” from {source}. Save in the editor, then commit with {edit} on the file again (or File → Edit sessions). Nothing is written to the source until you commit.",
+      "args": { "name": "name", "source": "name", "edit": { "type": "command", "id": "file.edit" } },
+      "role": "notification",
+      "note": "{source}: the file name of an archive, or a server. “File → Edit sessions” is a menu and its command.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.EditSessions.ListTitle", "App.MainMenu.File"]
+    },
+    "CannotEdit": {
+      "text": "Cannot edit “{name}”: {detail}",
+      "args": { "name": "name", "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or two whole sentences that say why.",
+      "deferred": true
+    },
+    "ChangedInEditor": {
+      "text": "“{name}” changed in the editor. Commit it to {target} with {edit} on the file, or File → Edit sessions.",
+      "args": { "name": "name", "target": "name", "edit": { "type": "command", "id": "file.edit" } },
+      "role": "notification",
+      "note": "{target}: the file name of an archive, or a server. “File → Edit sessions” is a menu and its command.",
+      "safety": true,
+      "quotes": ["App.EditSessions.ListTitle", "App.MainMenu.File"]
+    },
+    "NoEditsOpen": {
+      "text": "No edits are open. {edit} on a file inside an archive or on a server starts one.",
+      "args": { "edit": { "type": "command", "id": "file.edit" } },
+      "role": "notification",
+      "deferred": true
+    },
+    "IncompleteState": {
+      "text": "incomplete (interrupted while being made or removed)",
+      "role": "label",
+      "note": "State of an edit in a list, after its name; “ · kept for review” follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeptForReviewState": {
+      "text": "kept for review",
+      "role": "label",
+      "note": "Second part of the state of an edit in a list: “incomplete (interrupted while being made or removed) · kept for review”.",
+      "safety": true,
+      "deferred": true
+    },
+    "InUseState": {
+      "text": "in use (another FileCat window may still be copying it)",
+      "role": "label",
+      "note": "State of an edit in a list, after its name.",
+      "deferred": true
+    },
+    "NotCheckedState": {
+      "text": "could not be checked just now",
+      "role": "label",
+      "note": "State of an edit in a list, after its name.",
+      "deferred": true
+    },
+    "WithoutRecordState": {
+      "text": "files without their record",
+      "role": "label",
+      "note": "State of an edit in a list, after its name; “ · kept for review” follows. Record: what FileCat writes about an edit.",
+      "safety": true,
+      "deferred": true
+    },
+    "AdoptedState": {
+      "text": "retained adopted copy",
+      "role": "label",
+      "note": "State of an edit in a list, after its name; “ · review before use” follows. Adopted copy: a copy that FileCat made of an edit from an older version.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewBeforeUseState": {
+      "text": "review before use",
+      "role": "label",
+      "note": "Second part of the state of an edit in a list: “retained adopted copy · review before use”.",
+      "safety": true,
+      "deferred": true
+    },
+    "RetainedCopyFoldersState": {
+      "text": "retained copy folders",
+      "role": "label",
+      "note": "Last part of the state of an edit in a list: FileCat kept copies because a step did not end as expected.",
+      "safety": true,
+      "deferred": true
+    },
+    "RetainedCopyUnknownState": {
+      "text": "retained-copy state unavailable",
+      "role": "label",
+      "note": "Last part of the state of an edit in a list: whether FileCat kept copies could not be found out.",
+      "safety": true,
+      "deferred": true
+    },
+    "CannotReviewSessions": {
+      "text": "Cannot review the edit sessions: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: a whole sentence that says why."
+    },
+    "State": {
+      "text": {
+        "unchanged": "no changes",
+        "modified": "changed, not committed",
+        "missing": "working copy missing",
+        "unavailable": "working copy cannot be read completely"
+      },
+      "args": { "state": { "type": "enum", "of": "FileCat.Core.Edit.EditState", "members": ["unchanged", "modified", "missing", "unavailable"] } },
+      "select": "state",
+      "role": "label",
+      "note": "State of an edit in a list, after its name. Working copy: the private copy that the editor changes; to commit it is to write it back.",
+      "safety": true,
+      "deferred": true
+    },
+    "OpenWorkingFolder": {
+      "text": "Open working folder",
+      "role": "button",
+      "note": "Button of the dialog about an edit: it shows the folder of the private copy."
+    },
+    "RemoveUnfinishedCopy": {
+      "text": "Remove unfinished copy…",
+      "role": "button",
+      "note": "Button of the dialog about an edit that FileCat could not finish making: a question follows.",
+      "safety": true
+    },
+    "IncompleteEditTitle": {
+      "text": "Incomplete edit",
+      "role": "title",
+      "note": "Title of the dialog about an edit that was interrupted while FileCat made or removed it."
+    },
+    "EditInUseTitle": {
+      "text": "Edit in use",
+      "role": "title",
+      "note": "Title of the dialog about an edit that another FileCat window may still be making."
+    },
+    "EditNotCheckedTitle": {
+      "text": "Edit not checked",
+      "role": "title",
+      "note": "Title of the dialog about an edit whose state FileCat could not find out now."
+    },
+    "EditWithoutRecordTitle": {
+      "text": "Edit without its record",
+      "role": "title",
+      "note": "Title of the dialog about an edit whose record is missing. Record: what FileCat writes about an edit."
+    },
+    "UnsupportedSessionTitle": {
+      "text": "Unsupported edit session",
+      "role": "title",
+      "note": "Title of the dialog about an edit that this version of FileCat cannot use."
+    },
+    "OtherVersionNeeded": {
+      "text": "This edit session requires a different FileCat version.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "WorkingCopyLine": {
+      "text": "Working copy: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "A line of the dialog about an edit. Working copy: the private copy that the editor changes.",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingFolderLine": {
+      "text": "Working folder: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "A line of the dialog about an edit: the folder of the private copy.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalFolderLine": {
+      "text": "Original edit folder: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "A line of the dialog about an edit from an older version: the folder that this copy was made from.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyIsTheEdit": {
+      "text": "This copy is the edit. Its original folder is being retired; finish retiring it to use this edit again.",
+      "role": "dialogBody",
+      "note": "About a copy that FileCat made of an edit from an older version. To retire the folder: to remove it after a check.",
+      "safety": true,
+      "deferred": true
+    },
+    "OldEditIsActive": {
+      "text": "The old edit is still the active commit route. This linked native copy is retained for review.",
+      "role": "dialogBody",
+      "note": "About a copy that FileCat made of an edit from an older version. Commit route: the edit that is written back.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinkNeedsReview": {
+      "text": "The link to the old edit needs review. {detail}",
+      "args": { "detail": "msg" },
+      "role": "dialogBody",
+      "note": "About a copy that FileCat made of an edit from an older version. {detail}: one or more whole sentences.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalNotReviewed": {
+      "text": "The original could not be reviewed. Both copies are kept.",
+      "role": "dialogBody",
+      "note": "Follows “The link to the old edit needs review.”",
+      "safety": true,
+      "deferred": true
+    },
+    "OpenOriginalFolder": {
+      "text": "Open original folder",
+      "role": "button",
+      "note": "Button of the dialog about an edit from an older version."
+    },
+    "FinishRetiring": {
+      "text": "Finish retiring original…",
+      "role": "button",
+      "note": "Button of the dialog about an edit from an older version: a check follows, and then the old folder is removed.",
+      "safety": true
+    },
+    "CancelRetiring": {
+      "text": "Cancel retirement…",
+      "role": "button",
+      "note": "Button of the dialog about an edit from an older version: the old folder stays and is the edit again.",
+      "safety": true
+    },
+    "RetireOriginal": {
+      "text": "Retire original folder…",
+      "role": "button",
+      "note": "Button of the dialog about an edit from an older version: after a question the old folder is removed, and this copy is the edit.",
+      "safety": true
+    },
+    "RetainedAdoptedEditTitle": {
+      "text": "Retained adopted edit",
+      "role": "title",
+      "note": "Title of the dialog about a copy that FileCat made of an edit from an older version."
+    },
+    "WorkingCopyInState": {
+      "text": "{state}. Working copy: {path}.",
+      "args": { "state": "msg", "path": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "{state}: such as “changed, not committed” or “no changes”. Working copy: the private copy that the editor changes.",
+      "safety": true,
+      "deferred": true
+    },
+    "LastCommitted": {
+      "text": "Last committed {time}.",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "Follows “changed, not committed. Working copy: C:\\\\…”. When the edit was written back last.",
+      "deferred": true
+    },
+    "DiscardEdit": {
+      "text": "Discard…",
+      "role": "button",
+      "note": "Button of the dialog about an edit: after a question the private copy is deleted. The archive or the server keeps its file.",
+      "safety": true
+    },
+    "SaveCopy": {
+      "text": "Save copy…",
+      "role": "button",
+      "note": "Button of the dialog about an edit: the private copy is saved as a file somewhere else.",
+      "safety": true
+    },
+    "ReviewRetainedCopies": {
+      "text": "Review retained copies…",
+      "role": "button",
+      "note": "Button of the dialog about an edit: it lists the copies that FileCat kept because a step did not end as expected."
+    },
+    "ReopenEditor": {
+      "text": "Reopen editor",
+      "role": "button",
+      "note": "Button of the dialog about an edit: the private copy opens in the editor again."
+    },
+    "Commit": {
+      "text": "Commit",
+      "role": "button",
+      "note": "Button of the dialog about an edit: the changed file is written back to its archive or server.",
+      "safety": true,
+      "ref": "CAB-RV-17"
+    },
+    "ServerFileEditTitle": {
+      "text": "Server file edit",
+      "role": "title",
+      "note": "Title of the dialog about the edit of a file on a server."
+    },
+    "ArchiveEditTitle": {
+      "text": "Archive edit",
+      "role": "title",
+      "note": "Title of the dialog about the edit of a file in an archive."
+    },
+    "StateAndEditKept": {
+      "text": "{state}. Your edit is kept.",
+      "args": { "state": "msg" },
+      "role": "notification",
+      "note": "{state}: such as “working copy missing” or “working copy cannot be read completely”.",
+      "safety": true
+    },
+    "CannotReviewEdit": {
+      "text": "Cannot review the edit: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: a whole sentence that says why."
+    },
+    "CopyState": {
+      "text": { "complete": "Verified retained copy", "interrupted": "Interrupted copy", "needsReview": "Needs review" },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.Edit.EditCaptureRecoveryState", "members": ["complete", "interrupted", "needsReview"] }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "State of a copy that FileCat kept because a step did not end as expected; it stands beside the name of its folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "RetainedCopiesTitle": {
+      "text": "Retained edit copies",
+      "role": "title",
+      "note": "Title of the list of copies that FileCat kept because a step did not end as expected."
+    },
+    "RetainedCopiesHint": {
+      "text": "Select a copy to review its state and retained folder. A verified copy can be saved separately.",
+      "role": "dialogBody"
+    },
+    "RetainedFolderLine": {
+      "text": "Retained folder: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "A line of the dialog about a copy that FileCat kept.",
+      "safety": true,
+      "deferred": true
+    },
+    "VerifiedBytesLine": {
+      "text": "Verified bytes: {length}",
+      "args": { "length": "number" },
+      "role": "label",
+      "note": "A line of the dialog about a copy that FileCat kept: how many bytes it has.",
+      "deferred": true
+    },
+    "SavedCopyLine": {
+      "text": "Saved copy: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "A line of the dialog about a copy that FileCat kept: the person saved it as this file.",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedCopyState": {
+      "text": {
+        "interrupted": "Interrupted. {detail}",
+        "needsReview": "Needs review. {detail}",
+        "matchesRecordedCopy": "Matches the recorded copy. {detail}"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.EditSavedCopyRecoveryState",
+          "members": ["interrupted", "needsReview", "matchesRecordedCopy"]
+        },
+        "detail": "msg"
+      },
+      "select": "state",
+      "role": "status",
+      "note": "State of a file that was saved from a copy that FileCat kept. {detail}: one or more whole sentences.",
+      "safety": true,
+      "deferred": true
+    },
+    "OpenRetainedFolder": {
+      "text": "Open retained folder",
+      "role": "button",
+      "note": "Button of the dialog about a copy that FileCat kept."
+    },
+    "SaveVerifiedCopy": {
+      "text": "Save verified copy…",
+      "role": "button",
+      "note": "Button of the dialog about a copy that FileCat kept: it is saved as a file somewhere else.",
+      "safety": true
+    },
+    "RemoveRetainedCopy": {
+      "text": "Remove retained copy…",
+      "role": "button",
+      "note": "Button of the dialog about a copy that FileCat kept: after a question it is deleted.",
+      "safety": true
+    },
+    "RetainedCopyTitle": {
+      "text": "Retained edit copy",
+      "role": "title",
+      "note": "Title of the dialog about one copy that FileCat kept because a step did not end as expected."
+    },
+    "CopiesNotReviewed": {
+      "text": "The retained copies could not be reviewed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: a whole sentence that says why."
+    },
+    "OriginalEditBusy": {
+      "text": "The original edit is being committed or changed. Retire its folder after that finishes.",
+      "role": "notification",
+      "note": "To retire the folder: to remove it after a check.",
+      "safety": true
+    },
+    "RetireTitle": {
+      "text": "Retire original folder",
+      "role": "title",
+      "note": "Title of the question whether to remove the folder of an edit from an older version.",
+      "safety": true
+    },
+    "RetireQuestion": {
+      "text": "Make this copy the edit of “{name}” and remove its original folder? FileCat checks the original again and removes only what it copied. Close any editor that still shows the original working copy first.",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "Retire": {
+      "text": "Retire",
+      "role": "button",
+      "note": "Button of the question whether to remove the folder of an edit from an older version. This copy is the edit from then on.",
+      "safety": true
+    },
+    "OriginalFolderKept": {
+      "text": "The original folder was kept for review.",
+      "role": "notification",
+      "safety": true
+    },
+    "OriginalFolderKeptWhy": {
+      "text": "The original folder was kept: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: a whole sentence that says why.",
+      "safety": true
+    },
+    "CancelRetirementTitle": {
+      "text": "Cancel retirement",
+      "role": "title",
+      "note": "Title of the question whether the folder of an edit from an older version stays and is the edit again.",
+      "safety": true
+    },
+    "CancelRetirementQuestion": {
+      "text": "Make the original edit of “{name}” the edit again? This copy is kept for review; nothing is removed.",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "UseOriginal": {
+      "text": "Use original",
+      "role": "button",
+      "note": "Button of the question whether the folder of an edit from an older version is the edit again.",
+      "safety": true
+    },
+    "RetirementContinues": {
+      "text": "The retirement continues: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "The folder of an edit from an older version is still going to be removed. {detail}: a whole sentence that says why.",
+      "safety": true
+    },
+    "RemoveUnfinishedTitle": {
+      "text": "Remove unfinished copy",
+      "role": "title",
+      "note": "Title of the question whether to delete an edit that FileCat could not finish making.",
+      "safety": true
+    },
+    "RemoveUnfinishedCopyQuestion": {
+      "text": "Remove the unfinished copy of “{name}”? FileCat did not finish making it, and what it was copying from is unchanged, so nothing of yours goes with it. FileCat reviews its folder again first and keeps everything it cannot account for as its own unfinished work.",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "RemoveThisUnfinishedCopyQuestion": {
+      "text": "Remove this unfinished copy? FileCat did not finish making it, and what it was copying from is unchanged, so nothing of yours goes with it. FileCat reviews its folder again first and keeps everything it cannot account for as its own unfinished work.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "UnfinishedCopyKept": {
+      "text": "The unfinished copy was kept for review.",
+      "role": "notification",
+      "safety": true
+    },
+    "UnfinishedCopyKeptWhy": {
+      "text": "The unfinished copy was kept: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: a whole sentence that says why.",
+      "safety": true
+    },
+    "RemoveRetainedTitle": {
+      "text": "Remove retained copy",
+      "role": "title",
+      "note": "Title of the question whether to delete a copy that FileCat kept.",
+      "safety": true
+    },
+    "RemoveVerifiedCopyQuestion": {
+      "text": "Remove this verified retained copy of “{name}”? FileCat checks it again and removes only this copy. The edit and its working copy stay.",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "RemoveInterruptedCopyQuestion": {
+      "text": "Remove this interrupted copy of “{name}”? FileCat checks it again and removes only this copy. The edit and its working copy stay.",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "RetainedCopyKept": {
+      "text": "The retained copy was kept for review.",
+      "role": "notification",
+      "safety": true
+    },
+    "RetainedCopyKeptWhy": {
+      "text": "The retained copy was kept: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: a whole sentence that says why.",
+      "safety": true
+    },
+    "VerifiedCopySaved": {
+      "text": "Saved the verified retained copy to {path}. The edit session and captured copy are kept.",
+      "args": { "path": "path" },
+      "role": "notification",
+      "safety": true
+    },
+    "PublishedCopyNeedsReview": {
+      "text": "A copy was published at {path}, but its outcome needs review: {detail} The edit session and captured copy are kept.",
+      "args": { "path": "path", "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "FinalReceiptMissing": {
+      "text": "The final receipt is missing.",
+      "role": "status",
+      "note": "Says why the outcome of saving a copy needs review. Receipt: the record that FileCat writes when a file was saved.",
+      "deferred": true
+    },
+    "SavedCopyOutcomeNeedsReview": {
+      "text": "The save-copy outcome at {path} needs review: {detail} The edit session and captured copy are kept.",
+      "args": { "path": "path", "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "PublicationNotConfirmed": {
+      "text": "Publication was not confirmed.",
+      "role": "status",
+      "note": "Says why the outcome of saving a copy needs review: whether the file stands under its name is not known.",
+      "deferred": true
+    },
+    "RetainedCopyNotSaved": {
+      "text": "The retained copy could not be saved: {detail} The edit session and captured copy are kept; review the destination before trying again.",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "CannotCommit": {
+      "text": "Cannot commit the edit: {detail} Your working copy is kept.",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "ArchiveNotFoundTitle": {
+      "text": "Archive not found",
+      "role": "title",
+      "note": "Title of the question what to do with an edit whose archive is gone."
+    },
+    "ArchiveNotFoundQuestion": {
+      "text": "{archive} is gone, moved, or unreadable, so the edit cannot be committed. Save your working copy somewhere else?",
+      "args": { "archive": { "type": "path", "max": 32000 } },
+      "role": "question",
+      "safety": true
+    },
+    "ArchiveChangedTitle": {
+      "text": "The archive changed",
+      "role": "title",
+      "note": "Title of the question whether to write an edit into an archive that changed meanwhile."
+    },
+    "ArchiveChangedQuestion": {
+      "text": "{archive} changed after you started editing, but “{member}” itself did not. Commit your edit into the archive as it is now?",
+      "args": { "archive": { "type": "name", "max": 400 }, "member": { "type": "path", "max": 32000 } },
+      "role": "question",
+      "safety": true
+    },
+    "CommitIntoCurrentArchive": {
+      "text": "Commit into current archive",
+      "role": "button",
+      "note": "Button of the question whether to write an edit into an archive that changed meanwhile.",
+      "safety": true
+    },
+    "EditConflictTitle": {
+      "text": "Edit conflict",
+      "role": "title",
+      "note": "Title of the question what to do when a file changed in its archive or on its server while the person edited a copy.",
+      "safety": true
+    },
+    "MemberChangedQuestion": {
+      "text": "“{member}” was changed or removed in {archive} after you started editing. Committing would overwrite that change. Your edit is kept either way.",
+      "args": { "member": { "type": "path", "max": 32000 }, "archive": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "OverwriteTheirChange": {
+      "text": "Overwrite their change",
+      "role": "button",
+      "note": "Button of the dialog “Edit conflict”: the edit replaces what somebody else changed meanwhile. The other buttons: “Cancel” and “Save my copy…”.",
+      "safety": true
+    },
+    "SaveMyCopy": {
+      "text": "Save my copy…",
+      "role": "button",
+      "note": "Button of a dialog about an edit that cannot be written back as it is: the private copy is saved as a file somewhere else, and nothing is overwritten.",
+      "safety": true
+    },
+    "CommitMember": {
+      "text": "Commit “{member}” into “{archive}”",
+      "args": { "member": "name", "archive": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations: it writes an edited file back into its archive.",
+      "deferred": true
+    },
+    "ConnectionNotFoundTitle": {
+      "text": "Connection not found",
+      "role": "title",
+      "note": "Title of the question what to do with an edit whose server connection was removed."
+    },
+    "ConnectionRemovedQuestion": {
+      "text": "The connection to {server} was removed, so the edit cannot be committed. Save your working copy somewhere else?",
+      "args": { "server": { "type": "name", "max": 400 } },
+      "role": "question",
+      "safety": true
+    },
+    "CannotReachServer": {
+      "text": "Cannot reach {server}: {detail} Your edit is kept.",
+      "args": { "server": "name", "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "FileNotOnServerTitle": {
+      "text": "File not on the server",
+      "role": "title",
+      "note": "Title of the question what to do with an edit whose file is gone from the server."
+    },
+    "FileGoneFromServer": {
+      "text": "“{path}” is no longer on {server}. Your edit is kept.",
+      "args": { "path": { "type": "path", "max": 32000 }, "server": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CreateItAgain": {
+      "text": "Create it again",
+      "role": "button",
+      "note": "Button of the dialog “File not on the server”: the edit is written to the server as a new file.",
+      "safety": true
+    },
+    "RemoteFileChanged": {
+      "text": "“{path}” changed on {server} after you started editing. Committing would overwrite that change. Your edit is kept either way.",
+      "args": { "path": { "type": "path", "max": 32000 }, "server": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "PublicationNotAcknowledged": {
+      "text": "A publication was recorded for “{name}”, but this session was not acknowledged. Your working copy and previous baseline are kept. Review the operations pane ({operations}).",
+      "args": { "name": "name", "operations": { "type": "command", "id": "app.operations" } },
+      "role": "notification",
+      "note": "Publication: the changed archive stands under its name. Baseline: the version that the edit started from.",
+      "safety": true
+    },
+    "CommitNotConfirmed": {
+      "text": "The commit of “{name}” was not confirmed; your edit is kept. Details are in the operations pane ({operations}).",
+      "args": { "name": "name", "operations": { "type": "command", "id": "app.operations" } },
+      "role": "notification",
+      "safety": true
+    },
+    "CommittedFileDiffers": {
+      "text": "The committed server file is missing or changed; the previous edit baseline is kept.",
+      "role": "error",
+      "note": "Baseline: the version that the edit started from.",
+      "safety": true
+    },
+    "Committed": {
+      "text": "Committed “{name}” to {target}. The edit stays open for more changes; discard it when you are done.",
+      "args": { "name": "name", "target": "name" },
+      "role": "notification",
+      "note": "{target}: the file name of an archive, or a server.",
+      "safety": true
+    },
+    "CommittedCheckCanceled": {
+      "text": "“{name}” was committed to {target}, but checking the saved result was canceled. The edit stays open with its previous state; review it in Edits before making more changes.",
+      "args": { "name": "name", "target": "name" },
+      "role": "notification",
+      "note": "{target}: the file name of an archive, or a server. Edits: the list that File → Edit sessions shows.",
+      "safety": true
+    },
+    "SessionNotUpdated": {
+      "text": "The commit finished, but the session could not be updated: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: a whole sentence that says why.",
+      "safety": true
+    },
+    "CommitCopyNotRemoved": {
+      "text": "The temporary commit copy could not be removed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: a whole sentence that says why.",
+      "safety": true
+    },
+    "SavedCopyTo": {
+      "text": "Saved a copy to {path}. The edit session stays open.",
+      "args": { "path": "path" },
+      "role": "notification",
+      "safety": true,
+      "deferred": true
+    },
+    "CabinetNotChanged": {
+      "text": "The cabinet itself was not changed.",
+      "role": "label",
+      "note": "Follows “Saved a copy to C:\\\\…. The edit session stays open.” Cabinet: a CAB archive, from which the edited file comes.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-09"
+    },
+    "CannotSaveCopy": {
+      "text": "Cannot save the copy: {detail} Your edit is kept.",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "SaveCopyNotRemoved": {
+      "text": "The temporary save copy could not be removed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: a whole sentence that says why.",
+      "safety": true
+    },
+    "DiscardTitle": {
+      "text": "Discard edit",
+      "role": "title",
+      "note": "Title of the question whether to delete the private copy of a file that was edited.",
+      "safety": true
+    },
+    "DiscardChangesQuestion": {
+      "text": "Discard your uncommitted changes to “{name}”? The working copy is deleted; {target} keeps its current content.",
+      "args": { "name": { "type": "name", "max": 400 }, "target": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "note": "{target}: the file name of an archive, or a server.",
+      "safety": true,
+      "deferred": true
+    },
+    "CloseEditQuestion": {
+      "text": "Close the edit of “{name}” and delete its working copy?",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "question",
+      "note": "The person made no changes. Working copy: the private copy that the editor changes.",
+      "safety": true,
+      "deferred": true
+    },
+    "TemporaryCopiesDeletedToo": {
+      "text": "Any temporary copies kept for recovery will also be deleted. Files you saved separately are kept.",
+      "role": "label",
+      "note": "Follows the question whether to discard an edit.",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardDidNotFinish": {
+      "text": "Discard did not finish. Review the retained working folder.",
+      "role": "notification",
+      "safety": true
+    },
+    "WorkingCopyNotDeleted": {
+      "text": "The working copy could not be deleted (is it still open in the editor?). Your edit is kept; review it again before discarding. {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "ListTitle": {
+      "text": "Edit sessions",
+      "role": "title",
+      "note": "Title of the list of files from archives and servers that are being edited."
+    },
+    "NoRetainedCopies": {
+      "text": "No retained copies were found for this edit.",
+      "role": "notification",
+      "safety": true
+    },
+    "OriginalFolderRemoved": {
+      "text": "The original folder was removed. This copy is now the edit.",
+      "role": "notification",
+      "safety": true,
+      "note": "The folder of an edit from an older version of FileCat."
+    },
+    "OriginalIsTheEditAgain": {
+      "text": "The original edit is the edit again. Its copy is kept for review.",
+      "role": "notification",
+      "safety": true
+    },
+    "UnfinishedCopyRemoved": {
+      "text": "The unfinished copy was removed.",
+      "role": "notification",
+      "safety": true,
+      "note": "An edit that FileCat could not finish making."
+    },
+    "UnfinishedCopyAlreadyGone": {
+      "text": "The unfinished copy was already gone.",
+      "role": "notification",
+      "safety": true,
+      "note": "An edit that FileCat could not finish making; nothing was left to remove."
+    },
+    "RetainedCopyRemoved": {
+      "text": "The retained copy was removed. The edit is kept.",
+      "role": "notification",
+      "safety": true
+    },
+    "SaveVerifiedTitle": {
+      "text": "Save verified retained edit copy",
+      "role": "title",
+      "note": "Title of the system's dialog that asks where to save a copy that FileCat kept and checked."
+    },
+    "CommitSnapshotKept": {
+      "text": "The commit snapshot could not be retired. The edit and its owned copy are kept for review.",
+      "role": "notification",
+      "safety": true,
+      "note": "Commit snapshot: the private copy that was written back. To retire it: to remove it after a check."
+    },
+    "SaveCopyTitle": {
+      "text": "Save a copy of the edited file",
+      "role": "title",
+      "note": "Title of the system's dialog that asks where to save the private copy of an edited file."
+    },
+    "ChooseAnotherDestination": {
+      "text": "Choose a different destination from the working copy. Your edit is kept.",
+      "role": "notification",
+      "safety": true
+    },
+    "WorkingCopyNotReadable": {
+      "text": "The working copy cannot be read completely. Your edit is kept; try again when it is available.",
+      "role": "notification",
+      "safety": true
+    },
+    "ChangedDuringDiscard": {
+      "text": "The working copy changed or became unavailable while you reviewed the discard. Your edit is kept; review it again before discarding.",
+      "role": "notification",
+      "safety": true
+    },
+    "EditDiscarded": {
+      "text": "The edit was discarded.",
+      "role": "notification",
+      "safety": true,
+      "note": "The private copy was deleted; the archive or the server keeps its file."
+    },
+    "Sha256Line": {
+      "text": "SHA-256: {digest}",
+      "args": { "digest": { "type": "code", "example": "9f86d081884c7d65…" } },
+      "role": "label",
+      "note": "A line of the dialog about a copy that FileCat kept: the checksum of its content.",
+      "deferred": true
+    }
+  }
+}

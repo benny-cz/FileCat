@@ -1,0 +1,4610 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Analysis",
+  "messages": {
+    "ColorDimensionTitle": {
+      "text": {
+        "fileType": "File-type family",
+        "hierarchyDepth": "Depth from all locations",
+        "modifiedAge": "Modification age at capture",
+        "growth": "Observed growth / shrinkage"
+      },
+      "args": {
+        "dimension": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisColorDimension",
+          "members": ["fileType", "hierarchyDepth", "modifiedAge", "growth"]
+        }
+      },
+      "select": "dimension",
+      "role": "label",
+      "note": "What the colors of a disk usage chart show: a choice in a list and the name of the chart's legend. The depth is a number of folder levels, counted from the row that holds all scanned locations. The age is measured at the time of the scan, not now.",
+      "deferred": true
+    },
+    "GroupingDimensionTitle": {
+      "text": {
+        "folderHierarchy": "Folder hierarchy",
+        "fileType": "File-type family",
+        "extension": "Filename extension",
+        "modifiedAge": "Modification age at capture",
+        "capturedLocation": "Captured location"
+      },
+      "args": {
+        "dimension": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisGroupingDimension",
+          "members": ["folderHierarchy", "fileType", "extension", "modifiedAge", "capturedLocation"]
+        }
+      },
+      "select": "dimension",
+      "role": "label",
+      "note": "How the Disk usage window groups the scanned files: a choice in a list, and the end of \"All groups — …\". The age is measured at the time of the scan. A captured location is a folder or a drive that was scanned.",
+      "deferred": true
+    },
+    "SharedFiles": {
+      "text": "Shared files",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart: files that have several names (hard links) and take up their space only once.",
+      "deferred": true
+    },
+    "DirectoryAllocation": {
+      "text": "Directory allocation",
+      "role": "label",
+      "note": "The disk space that folders take up themselves, for their lists of names. A color in the legend of a disk usage chart, a group and a row of its table.",
+      "deferred": true
+    },
+    "AggregatedUnknown": {
+      "text": "Aggregated / unknown",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart: a segment that stands for many small items, or for something that is not known.",
+      "deferred": true
+    },
+    "FoldersMixedContents": {
+      "text": "Folders / mixed contents",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart: folders, which hold files of several kinds.",
+      "deferred": true
+    },
+    "FamilyText": {
+      "text": "Text",
+      "role": "label",
+      "note": "A family of files by their extension: text files. In the legend of a disk usage chart and as the name of a group.",
+      "deferred": true
+    },
+    "FamilyCode": {
+      "text": "Code",
+      "role": "label",
+      "note": "A family of files by their extension: source code of programs. In the legend of a disk usage chart and as the name of a group.",
+      "deferred": true
+    },
+    "FamilyImages": {
+      "text": "Images",
+      "role": "label",
+      "note": "A family of files by their extension: pictures. In the legend of a disk usage chart and as the name of a group.",
+      "deferred": true
+    },
+    "FamilyAudio": {
+      "text": "Audio",
+      "role": "label",
+      "note": "A family of files by their extension: music and sound. In the legend of a disk usage chart and as the name of a group.",
+      "deferred": true
+    },
+    "FamilyVideo": {
+      "text": "Video",
+      "role": "label",
+      "note": "A family of files by their extension: films and clips. In the legend of a disk usage chart and as the name of a group.",
+      "deferred": true
+    },
+    "FamilyArchives": {
+      "text": "Archives",
+      "role": "label",
+      "note": "A family of files by their extension: packed files such as ZIP. In the legend of a disk usage chart and as the name of a group.",
+      "deferred": true
+    },
+    "FamilyApplications": {
+      "text": "Applications",
+      "role": "label",
+      "note": "A family of files by their extension: programs that can be started. In the legend of a disk usage chart and as the name of a group.",
+      "deferred": true
+    },
+    "FamilyDocuments": {
+      "text": "Documents",
+      "role": "label",
+      "note": "A family of files by their extension: documents such as PDF. In the legend of a disk usage chart and as the name of a group.",
+      "deferred": true
+    },
+    "OtherNoExtension": {
+      "text": "Other / no extension",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart: files with an extension that belongs to no family, or with none.",
+      "deferred": true
+    },
+    "UnknownSpecialEntry": {
+      "text": "Unknown / special entry",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart, and the name of a group: entries that are no ordinary files, such as links and devices, or whose kind is not known.",
+      "deferred": true
+    },
+    "AllLocations": {
+      "text": "All locations",
+      "role": "label",
+      "note": "The row above all the folders and drives that were scanned together, and its color in the legend of a disk usage chart.",
+      "deferred": true
+    },
+    "Depth1To2": {
+      "text": "Depth 1–2",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart: folders and files that lie one or two levels below the row of all locations.",
+      "deferred": true
+    },
+    "Depth3To5": {
+      "text": "Depth 3–5",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart: folders and files that lie three to five levels below the row of all locations.",
+      "deferred": true
+    },
+    "Depth6To10": {
+      "text": "Depth 6–10",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart: folders and files that lie six to ten levels below the row of all locations.",
+      "deferred": true
+    },
+    "Depth11OrMore": {
+      "text": "Depth 11+",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart: folders and files that lie eleven or more levels below the row of all locations.",
+      "deferred": true
+    },
+    "UnknownDepth": {
+      "text": "Unknown depth",
+      "role": "label",
+      "note": "A color in the legend of a disk usage chart: it is not known how many folder levels the entry lies below the row of all locations.",
+      "deferred": true
+    },
+    "AgeUpTo7Days": {
+      "text": "Up to 7 days",
+      "role": "label",
+      "note": "An age of files, from their last change to the scan: a color in the legend of a disk usage chart and the name of a group.",
+      "deferred": true
+    },
+    "AgeOver7To30Days": {
+      "text": "Over 7–30 days",
+      "role": "label",
+      "note": "An age of files, from their last change to the scan: more than 7 and at most 30 days. A color in the legend of a disk usage chart and the name of a group.",
+      "deferred": true
+    },
+    "AgeOver30To180Days": {
+      "text": "Over 30–180 days",
+      "role": "label",
+      "note": "An age of files, from their last change to the scan: more than 30 and at most 180 days. A color in the legend of a disk usage chart and the name of a group.",
+      "deferred": true
+    },
+    "AgeOver180To365Days": {
+      "text": "Over 180–365 days",
+      "role": "label",
+      "note": "An age of files, from their last change to the scan: more than 180 and at most 365 days. A color in the legend of a disk usage chart and the name of a group.",
+      "deferred": true
+    },
+    "AgeOver365Days": {
+      "text": "Over 365 days",
+      "role": "label",
+      "note": "An age of files, from their last change to the scan: a color in the legend of a disk usage chart and the name of a group.",
+      "deferred": true
+    },
+    "FutureTimestamp": {
+      "text": "Future timestamp",
+      "role": "label",
+      "note": "Files whose recorded time of the last change lies after the scan: a color in the legend of a disk usage chart and the name of a group.",
+      "deferred": true
+    },
+    "UnknownUncertainModificationAge": {
+      "text": "Unknown / uncertain modification age",
+      "role": "label",
+      "note": "Files whose last change is not known, or not exactly enough: a color in the legend of a disk usage chart and the name of a group.",
+      "deferred": true
+    },
+    "ChangeGrowing": {
+      "text": "↑ Growing",
+      "role": "label",
+      "note": "A color in the legend of a chart that compares two scans: the item takes up more space than before. The arrow stands for the change.",
+      "deferred": true
+    },
+    "ChangeShrinking": {
+      "text": "↓ Shrinking",
+      "role": "label",
+      "note": "A color in the legend of a chart that compares two scans: the item takes up less space than before. The arrow stands for the change.",
+      "deferred": true
+    },
+    "ChangeAdded": {
+      "text": "+ Added",
+      "role": "label",
+      "note": "A color in the legend of a chart that compares two scans: the item is only in the later scan.",
+      "deferred": true
+    },
+    "ChangeRemoved": {
+      "text": "− Removed (Previous view)",
+      "role": "label",
+      "note": "A color in the legend of a chart that compares two scans: the item is only in the earlier scan, so only the view \"Previous\" shows it.",
+      "deferred": true
+    },
+    "ChangeAttribution": {
+      "text": "↔ Attribution movement",
+      "role": "label",
+      "note": "A color in the legend of a chart that compares two scans: the same space is counted for another file or folder than before.",
+      "deferred": true,
+      "sides": true
+    },
+    "ChangeMoved": {
+      "text": "↔ Moved / renamed",
+      "role": "label",
+      "note": "A color in the legend of a chart that compares two scans: the item has another place or another name.",
+      "deferred": true,
+      "sides": true
+    },
+    "ChangeNoAmount": {
+      "text": "= No observed amount change",
+      "role": "label",
+      "note": "A color in the legend of a chart that compares two scans: the item takes up as much space as before.",
+      "deferred": true
+    },
+    "ChangeUnknownMixed": {
+      "text": "? Unknown / mixed comparison",
+      "role": "label",
+      "note": "A color in the legend of a chart that compares two scans: the change is not known, or differs among the parts of the item.",
+      "deferred": true
+    },
+    "ChangeNoEvidence": {
+      "text": "? No comparison evidence",
+      "role": "label",
+      "note": "A color in the legend of a chart that compares two scans: neither scan says anything about a change of the item.",
+      "deferred": true
+    },
+    "SharedAcrossGroups": {
+      "text": "Shared across groups",
+      "role": "label",
+      "note": "A group of the disk usage table: files that have several names (hard links) in different groups, so that their space belongs to none of the groups alone.",
+      "deferred": true
+    },
+    "OtherUnclassifiedExtension": {
+      "text": "Other / unclassified extension",
+      "role": "label",
+      "note": "A group of the disk usage table: files with an extension that belongs to no family.",
+      "deferred": true
+    },
+    "UnknownExtensionRawName": {
+      "text": "Unknown extension (raw name)",
+      "role": "label",
+      "note": "A group of the disk usage table: files whose name is no valid text, only bytes (\"raw\"), so that their extension is not known.",
+      "deferred": true
+    },
+    "NoExtension": {
+      "text": "No extension",
+      "role": "label",
+      "note": "A group of the disk usage table: files whose name has no extension.",
+      "deferred": true
+    },
+    "NameWithIdentifier": {
+      "text": "{name} [{identifier}]",
+      "args": { "name": { "type": "name", "max": 4096 }, "identifier": "code" },
+      "role": "label",
+      "note": "The name of a group in the disk usage table. {name} is the name of a scanned location, or the shortened beginning of an extension; {identifier} is FileCat's own identifier, which tells it from others with the same name.",
+      "deferred": true
+    },
+    "SharedHardLinkedFiles": {
+      "text": "Shared hard-linked files",
+      "role": "label",
+      "note": "A row of the disk usage table that stands for files with several names (hard links) in different folders. Their space is counted once, in this row.",
+      "deferred": true
+    },
+    "SharedFilesChargedOnce": {
+      "text": "Shared files — charged once",
+      "role": "label",
+      "note": "A row of a group in the disk usage table: files with several names (hard links), whose space is counted once in this row and not for each name.",
+      "deferred": true
+    },
+    "OtherSmallItems": {
+      "text": "Other small items",
+      "role": "label",
+      "note": "A row or segment that stands for all items that are too small to be shown one by one.",
+      "deferred": true
+    },
+    "OtherGroupsMembers": {
+      "text": "Other groups / members",
+      "role": "label",
+      "note": "A segment of a disk usage chart that stands for the groups, or the files of a group, that are not shown one by one.",
+      "deferred": true
+    },
+    "OtherSmallItemsIn": {
+      "text": "Other small items in {scope}",
+      "args": { "scope": "msg" },
+      "role": "label",
+      "note": "What a chart or a report of the disk usage shows: the items that are too small to be shown one by one. {scope} is the name of a folder or a group, or \"All captured locations\".",
+      "deferred": true
+    },
+    "AllGroups": {
+      "text": "All groups",
+      "role": "label",
+      "note": "The row above all groups of the disk usage table.",
+      "deferred": true
+    },
+    "AllGroupsBy": {
+      "text": "All groups — {grouping}",
+      "args": { "grouping": "msg" },
+      "role": "label",
+      "note": "The row above all groups of the disk usage table. {grouping} says how the files are grouped, for example \"Filename extension\".",
+      "deferred": true
+    },
+    "ScopeAnalysis": {
+      "text": "Analysis",
+      "role": "label",
+      "note": "Stands for the name of a row that a disk usage analysis no longer has. The noun: the results of a scan.",
+      "deferred": true
+    },
+    "SharedChargeShownInAccountingGroup": {
+      "text": "Shared charge shown in its accounting group",
+      "role": "label",
+      "note": "Beside a file of the disk usage table that has several names (hard links): its space is counted in the group of such files, not in this row.",
+      "deferred": true
+    },
+    "CapturedPanelFilter": {
+      "text": "Captured panel filter",
+      "role": "label",
+      "note": "Says which filter chose the files of a selection: the quick filter that the file panel had when Disk usage was opened. It stands alone here; \"captured\" means recorded at the time of the scan.",
+      "deferred": true
+    },
+    "AndCapturedPanelFilter": {
+      "text": "captured panel filter",
+      "role": "label",
+      "note": "Stands after the text of a query and \" · \": beside the query, the quick filter that the file panel had when Disk usage was opened chose the files.",
+      "deferred": true
+    },
+    "CapturedRootOfFilter": {
+      "text": "captured root {root}",
+      "args": { "root": "code" },
+      "role": "label",
+      "note": "Stands after the text of a query and \" · \": only files of one scanned location were chosen. {root} is FileCat's own identifier of the location, for example 1.",
+      "deferred": true
+    },
+    "CaseSensitive": {
+      "text": "case sensitive",
+      "role": "label",
+      "note": "Stands after the text of a query and \" · \": the query tells capital and small letters apart.",
+      "deferred": true
+    },
+    "UncertainResults": {
+      "text": "uncertain results",
+      "role": "label",
+      "note": "Stands after the text of a query and \" · \": the selection holds files of which it is not certain that they match.",
+      "deferred": true
+    },
+    "AllCapturedGroups": {
+      "text": "All captured groups",
+      "role": "label",
+      "note": "What a selection of files was taken from: all groups of the disk usage table.",
+      "deferred": true
+    },
+    "MatchingFilesInCapturedScope": {
+      "text": "Matching files in captured scope: {scope}",
+      "args": { "scope": "msg" },
+      "role": "label",
+      "note": "What a selection of files was taken from. {scope} is the name of a folder or a group of the disk usage table, or one of its rows, for example \"All locations\".",
+      "deferred": true
+    },
+    "MatchingFilesInCapturedAnalysis": {
+      "text": "Matching files in the captured analysis",
+      "role": "label",
+      "note": "What a selection of files was taken from: everything that was scanned.",
+      "deferred": true
+    },
+    "MatchingFilesInCapturedFolder": {
+      "text": "Matching files in captured folder {folder}",
+      "args": { "folder": "code" },
+      "role": "label",
+      "note": "What a selection of files was taken from. {folder} is FileCat's own number of the folder.",
+      "deferred": true
+    },
+    "MatchingFilesInCapturedOtherScope": {
+      "text": "Matching files in captured Other scope",
+      "role": "label",
+      "note": "What a selection of files was taken from: the row \"Other small items\" of the disk usage table or chart.",
+      "deferred": true
+    },
+    "CapturedGroupedOtherScope": {
+      "text": "Captured grouped Other scope",
+      "role": "label",
+      "note": "What a selection of files was taken from: the row \"Other small items\" of a disk usage table that groups the files.",
+      "deferred": true
+    },
+    "CapturedAccountingGroupRows": {
+      "text": "Captured accounting group rows; members not expanded",
+      "role": "label",
+      "note": "What a selection was taken from: rows of the disk usage table that stand for groups of files. The files in the groups are not selected.",
+      "deferred": true
+    },
+    "CapturedGroupMemberRows": {
+      "text": "Captured group member rows",
+      "role": "label",
+      "note": "What a selection was taken from: rows of the disk usage table that are files of a group.",
+      "deferred": true
+    },
+    "CapturedOtherAccountingGroupRows": {
+      "text": "Captured Other accounting group rows; members not expanded",
+      "role": "label",
+      "note": "What a selection was taken from: groups in the row \"Other small items\" of the disk usage table. The files in the groups are not selected.",
+      "deferred": true
+    },
+    "CapturedOtherGroupMemberRows": {
+      "text": "Captured Other group member rows",
+      "role": "label",
+      "note": "What a selection was taken from: files of a group that are in the row \"Other small items\" of the disk usage table.",
+      "deferred": true
+    },
+    "CapturedTopLevelTableRows": {
+      "text": "Captured top-level table rows",
+      "role": "label",
+      "note": "What a selection was taken from: the uppermost rows of the disk usage table.",
+      "deferred": true
+    },
+    "CapturedFolderTableRows": {
+      "text": "Captured folder table rows",
+      "role": "label",
+      "note": "What a selection was taken from: rows of the disk usage table that lie in a folder.",
+      "deferred": true
+    },
+    "CapturedOtherTableRows": {
+      "text": "Captured Other table rows",
+      "role": "label",
+      "note": "What a selection was taken from: rows in \"Other small items\" of the disk usage table.",
+      "deferred": true
+    },
+    "RefineMarkedSelection": {
+      "text": "Refine the marked selection to at most {limit} paths.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "RefineReviewBasket": {
+      "text": "Refine the review basket to at most {limit} paths.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "UndefinedMeasurementState": {
+      "text": "Unknown",
+      "role": "label",
+      "note": "What a disk usage scan knows about an item when the saved scan holds a state that this version of FileCat has no words for. It stands where \"Known\" or \"Could not be read\" stand otherwise.",
+      "deferred": true
+    },
+    "RecordedAsCode": {
+      "text": "Recorded as {code} · {state}.",
+      "args": { "code": "code", "state": "msg" },
+      "role": "tooltip",
+      "note": "The last line about an item that a disk usage scan could not read. {code} is FileCat's identifier of the problem, for example enumeration-access-denied. {state} says what became of the item, for example \"Could not be read\".",
+      "deferred": true
+    },
+    "ReasonAdviceRecorded": {
+      "text": "{reason}. {advice} {recorded}",
+      "args": { "reason": "msg", "advice": "msg", "recorded": "msg" },
+      "role": "status",
+      "note": "One line about an item that a disk usage scan could not read. {reason} is a few words such as \"Access denied\", {advice} is one or two sentences about what to do, {recorded} is the sentence \"Recorded as … · ….\".",
+      "deferred": true
+    },
+    "ReadAdvice": {
+      "text": {
+        "unknown": "Rescan to try again.",
+        "accessDenied": "Your account cannot read it. Check its permissions, or analyze it as a user who can.",
+        "notFound": "It was removed or renamed while the scan ran. Rescan to record it as it is now.",
+        "inUse": "Another program had it locked. Rescan it when that program is done.",
+        "deviceUnavailable": "Reconnect the drive or network share, then rescan.",
+        "linkLoop": "Its links lead back into themselves; FileCat does not follow them.",
+        "nameTooLong": "The path is longer than the system allows here.",
+        "ioError": "The drive reported an input/output error. Check the drive before relying on it."
+      },
+      "args": {
+        "reason": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisReadReason",
+          "members": ["unknown", "accessDenied", "notFound", "inUse", "deviceUnavailable", "linkLoop", "nameTooLong", "ioError"]
+        }
+      },
+      "select": "reason",
+      "role": "status",
+      "note": "What a person can do about a file or folder that a disk usage scan could not read. \"It\" is that file or folder.",
+      "deferred": true
+    },
+    "TooDeep": {
+      "text": "Too deep",
+      "role": "label",
+      "note": "Why a disk usage scan did not read a folder: it lies too many folders below the start of the scan.",
+      "deferred": true
+    },
+    "FileCatStopsScanFoldersDown": {
+      "text": { "one": "FileCat stops a scan {count} folder down.", "other": "FileCat stops a scan {count} folders down." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "DriveNotResponding": {
+      "text": "Drive not responding",
+      "role": "label",
+      "note": "Why a disk usage scan could not read a folder, in a few words.",
+      "deferred": true
+    },
+    "DriveStoppedAnswering": {
+      "text": "The drive stopped answering during the scan. Rescan when it responds.",
+      "role": "status",
+      "deferred": true
+    },
+    "ScanLimitReached": {
+      "text": "Scan limit reached",
+      "role": "label",
+      "note": "Why a disk usage scan did not read a folder, in a few words.",
+      "deferred": true
+    },
+    "ScanStoppedAtItsLimit": {
+      "text": "The scan stopped at its memory or entry limit.",
+      "role": "status",
+      "deferred": true
+    },
+    "ChangedDuringScan": {
+      "text": "Changed during the scan",
+      "role": "label",
+      "note": "Why a disk usage scan has no certain facts about a file or folder, in a few words.",
+      "deferred": true
+    },
+    "ChangedWhileScanReadIt": {
+      "text": "It changed while the scan read it. Rescan to record it as it is now.",
+      "role": "status",
+      "deferred": true
+    },
+    "RemovedBeforeScanReadIt": {
+      "text": "It was removed or replaced before the scan read it. Rescan to record it as it is now.",
+      "role": "status",
+      "deferred": true
+    },
+    "DetailsUnavailable": {
+      "text": "Details unavailable",
+      "role": "label",
+      "note": "Why a disk usage scan knows only the name of a file or folder, in a few words: its size and dates could not be read.",
+      "deferred": true
+    },
+    "SizeAndDatesNotRead": {
+      "text": "Its size and dates could not be read. Rescan to try again.",
+      "role": "status",
+      "deferred": true
+    },
+    "ScanStopped": {
+      "text": "Scan stopped",
+      "role": "label",
+      "note": "Why a disk usage scan did not read a file or folder, in a few words: the scan ended before.",
+      "deferred": true
+    },
+    "ScanStoppedBeforeReadingIt": {
+      "text": "The scan stopped before reading it. Rescan to read it.",
+      "role": "status",
+      "deferred": true
+    },
+    "UnmeasuredExplanation": {
+      "text": "Detailed scans can record named streams on NTFS and resource forks on APFS. Separate extended attribute allocation is unavailable.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "CountKnown": {
+      "text": { "one": "{count} known", "other": "{count} known" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "One item of the list after \"recorded component facts:\": how many of the recorded amounts of disk space have a known value.",
+      "deferred": true
+    },
+    "CountUnavailable": {
+      "text": { "one": "{count} unavailable", "other": "{count} unavailable" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "One item of the list after \"recorded component facts:\": how many of the recorded amounts of disk space have no known value.",
+      "deferred": true
+    },
+    "DetailedAllocationComponentFacts": {
+      "text": "Detailed allocation · recorded component facts: {facts}.",
+      "args": { "facts": "msg" },
+      "role": "tooltip",
+      "note": "How a disk usage scan measured the space on the drive: with the choice \"Detailed allocation\". {facts} is a list such as \"12 known, 3 unavailable\".",
+      "deferred": true
+    },
+    "StandardAllocationComponentFacts": {
+      "text": "Standard allocation · recorded component facts: {facts}.",
+      "args": { "facts": "msg" },
+      "role": "tooltip",
+      "note": "How a disk usage scan measured the space on the drive: with the choice \"Standard allocation\". {facts} is a list such as \"12 known, 3 unavailable\".",
+      "deferred": true
+    },
+    "StreamsAndForksNotMeasured": {
+      "text": "Named streams and resource forks are not separately measured.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "RawNameEvidence": {
+      "text": "Raw name ({encoding}): {bytes}",
+      "args": { "encoding": "code", "bytes": "code" },
+      "role": "inspectorValue",
+      "note": "A file name that is no valid text, as its bytes in hexadecimal. {encoding} is FileCat's identifier of the form of the name, for example unix-bytes.",
+      "deferred": true
+    },
+    "LogicalSizeLarger": {
+      "text": {
+        "primary": "Logical size {logical} · reported primary allocation {assigned} · logical size is larger. Basis {basis}.",
+        "totalFile": "Logical size {logical} · reported total-file allocation {assigned} · logical size is larger. Basis {basis}.",
+        "file": "Logical size {logical} · reported file allocation {assigned} · logical size is larger. Basis {basis}."
+      },
+      "args": {
+        "allocation": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisReportedAllocation", "members": ["primary", "totalFile", "file"] },
+        "logical": "msg",
+        "assigned": "msg",
+        "basis": "code"
+      },
+      "select": "allocation",
+      "role": "status",
+      "note": "Compares two sizes of one file: its length, and the space on the drive that the system reports for it. {logical} and {assigned} are sizes such as \"4,096 bytes\". The allocation is that of the file's main data, of the whole file, or of a file whose kind of report is not known. {basis} is FileCat's identifier of the way it was measured.",
+      "deferred": true
+    },
+    "ReportedAllocationLarger": {
+      "text": {
+        "primary": "Logical size {logical} · reported primary allocation {assigned} · reported allocation is larger. Basis {basis}.",
+        "totalFile": "Logical size {logical} · reported total-file allocation {assigned} · reported allocation is larger. Basis {basis}.",
+        "file": "Logical size {logical} · reported file allocation {assigned} · reported allocation is larger. Basis {basis}."
+      },
+      "args": {
+        "allocation": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisReportedAllocation", "members": ["primary", "totalFile", "file"] },
+        "logical": "msg",
+        "assigned": "msg",
+        "basis": "code"
+      },
+      "select": "allocation",
+      "role": "status",
+      "note": "Compares two sizes of one file: its length, and the space on the drive that the system reports for it. {logical} and {assigned} are sizes such as \"4,096 bytes\". The allocation is that of the file's main data, of the whole file, or of a file whose kind of report is not known. {basis} is FileCat's identifier of the way it was measured.",
+      "deferred": true
+    },
+    "BytesBeyondCount": {
+      "text": "{bytes} bytes",
+      "args": { "bytes": "code" },
+      "role": "label",
+      "note": "A size that is larger than any file can be, from an analysis that another program wrote. {bytes} is the number, already with its separators.",
+      "deferred": true
+    },
+    "CountSmallFilePaths": {
+      "text": { "one": "{count} small file path", "other": "{count} small file paths" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many small files lie directly in a folder. \" · \" and the text about the files of unknown size follow.",
+      "deferred": true
+    },
+    "CountDirectFilePathsUnknownSize": {
+      "text": { "one": "{count} direct file path with unknown size.", "other": "{count} direct file paths with unknown size." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "KnownAllocationMeasuredForFiles": {
+      "text": {
+        "one": "Known allocation measured for {count} verified single-link file.",
+        "other": "Known allocation measured for {count} verified single-link files."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "RecordedAllocationCannotBeCombined": {
+      "text": "The recorded allocation cannot be combined.",
+      "role": "status",
+      "deferred": true
+    },
+    "KnownSingleLinkAllocationUnavailable": {
+      "text": "Known single-link allocation is unavailable.",
+      "role": "status",
+      "deferred": true
+    },
+    "LocationObservation": {
+      "text": "Location observation",
+      "role": "label",
+      "note": "Stands in the place of a file's name, in a list of files that could not be read: what was recorded concerns the whole scanned location, not one file.",
+      "deferred": true
+    },
+    "MissingObservation": {
+      "text": "Missing observation",
+      "role": "label",
+      "note": "Stands in the place of a file's name, in a list of marked files: the saved scan holds nothing about this file.",
+      "deferred": true
+    },
+    "CaptureRetainsSampleOfIssues": {
+      "text": "This capture retains a sample of its issues. More issues may exist in the selected locations.",
+      "role": "status",
+      "deferred": true
+    },
+    "IssueRecordsWithoutLocation": {
+      "text": {
+        "one": "{count} captured issue record has no verified location and is outside this list.",
+        "other": "{count} captured issue records have no verified location and are outside this list."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "ResourceForkAllocation": {
+      "text": "Reported APFS resource fork allocation. Included in the reported file total.",
+      "role": "status",
+      "deferred": true
+    },
+    "NamedStreamAllocation": {
+      "text": "Reported NTFS named data stream allocation. Primary data is separate.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoStreamOrForkAllocation": {
+      "text": "No separately qualified stream or fork allocation is recorded for these locations. Extra-data size is unavailable.",
+      "role": "status",
+      "deferred": true
+    },
+    "NamedStreamAllocationMeasured": {
+      "text": {
+        "one": "Named stream allocation measured for {count} captured file path.",
+        "other": "Named stream allocation measured for {count} captured file paths."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "ResourceForkAllocationMeasured": {
+      "text": {
+        "one": "Resource fork allocation measured for {count} captured file path.",
+        "other": "Resource fork allocation measured for {count} captured file paths."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "ExtendedAttributeAllocationUnavailable": {
+      "text": "Separate extended attribute allocation is unavailable.",
+      "role": "status",
+      "deferred": true
+    },
+    "KnownPortionOfSubtree": {
+      "text": "Known portion from the captured subtree. Some entries are unmeasured.",
+      "role": "status",
+      "deferred": true
+    },
+    "KnownTotalOfSubtree": {
+      "text": "Known total from the captured subtree.",
+      "role": "status",
+      "deferred": true
+    },
+    "SharedFilesCountedAtAncestor": {
+      "text": "Some shared files are counted at their common ancestor.",
+      "role": "status",
+      "deferred": true
+    },
+    "IncompatibleFolderTotals": {
+      "text": "The captured allocation bases are incompatible. Choose File size, Unique file size, or Files to rank these folders.",
+      "role": "status",
+      "deferred": true
+    },
+    "SavedFilterCaseSensitive": {
+      "text": "Saved filter — {query} · Case sensitive.",
+      "args": { "query": "code" },
+      "role": "dialogBody",
+      "note": "What a saved search over the scanned files looks for. {query} is the filter as the person typed it.",
+      "deferred": true
+    },
+    "SavedFilterCaseInsensitive": {
+      "text": "Saved filter — {query} · Case insensitive.",
+      "args": { "query": "code" },
+      "role": "dialogBody",
+      "note": "What a saved search over the scanned files looks for. {query} is the filter as the person typed it.",
+      "deferred": true
+    },
+    "OnlyDefiniteMatchesAppear": {
+      "text": "Only definite matches in the saved captured locations appear as candidates.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "RemovedPrivateHistoryCopies": {
+      "text": {
+        "one": "Removed {count} expired or excess private history copy. Named analyses and source files were unchanged.",
+        "other": "Removed {count} expired or excess private history copies. Named analyses and source files were unchanged."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "AnalysisResourceNotConfirmedClosed": {
+      "text": "An analysis resource could not be confirmed closed.",
+      "role": "error"
+    },
+    "OutputNameAlreadyExists": {
+      "text": "The output name already exists. Keep it and choose another filename; guarded external replacement is unavailable.",
+      "role": "error",
+      "safety": true
+    },
+    "OutputPublicationUncertain": {
+      "text": "Output publication is uncertain. Keep any existing file and inspect the destination before choosing a new name.",
+      "role": "error",
+      "safety": true
+    },
+    "InventoryExceedsByteLimit": {
+      "text": "The complete inventory exceeds the configured byte limit. Existing inventories were kept.",
+      "role": "error",
+      "safety": true
+    },
+    "DeviceNotResponding": {
+      "text": "The device is not responding. Wait until it responds before starting new analysis work there.",
+      "role": "error"
+    },
+    "InventoryPublicationUncertain": {
+      "text": "The new inventory name was published, but durability could not be confirmed. Keep the existing file and inspect it before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "CatalogEntryNotConfirmed": {
+      "text": "The inventory was saved, but its catalog entry could not be confirmed. Keep the file and open it by filename.",
+      "role": "error",
+      "safety": true
+    },
+    "ScratchLimit": {
+      "text": {
+        "budget": "The private analysis scratch budget was reached. Keep the partial result or choose a narrower scope.",
+        "freeSpaceReserve": "Not enough private scratch space remains above the analysis reserve. Keep the partial result."
+      },
+      "args": { "limit": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisScratchLimit", "members": ["budget", "freeSpaceReserve"] } },
+      "select": "limit",
+      "role": "error",
+      "note": "Why a scan stopped: FileCat's private temporary space for scans was used up, or the drive that holds it has too little free space left."
+    },
+    "TraversalWitnessTooLarge": {
+      "text": "The live traversal witness exceeds its bounded payload.",
+      "role": "error"
+    },
+    "SelectedSourceChanged": {
+      "text": "The selected source changed or crossed its captured boundary.",
+      "role": "error"
+    },
+    "ComparisonRemovalUnconfirmed": {
+      "text": "The comparison removal outcome could not be confirmed. Keep remaining files and inspect this private profile before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "SavedComparisonKept": {
+      "text": "The saved comparison was kept; removal was not completed.",
+      "role": "error",
+      "safety": true
+    },
+    "HistoryMaintenanceUnconfirmed": {
+      "text": "History maintenance was not fully confirmed. Keep remaining files and review current history before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "HistoryMaintenanceDeferred": {
+      "text": "Automatic history maintenance was deferred. Existing history was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "HistoryRemovalUnconfirmed": {
+      "text": "Private history removal was not fully confirmed. Inspect the current store before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "UnindexedHistoryCopyKept": {
+      "text": "The unindexed history copy was kept. Obtain a fresh review.",
+      "role": "error",
+      "safety": true
+    },
+    "DiskSpaceReport": {
+      "text": "FileCat disk space report",
+      "role": "title",
+      "note": "The title of a saved report about a disk usage scan.",
+      "deferred": true
+    },
+    "ReportItems": {
+      "text": "Captured items",
+      "role": "title",
+      "note": "The heading above the table of a report about a disk usage scan: files, folders or groups as they were during the scan.",
+      "deferred": true
+    },
+    "ReportScope": {
+      "text": {
+        "filteredView": "Captured filtered view: {scope}",
+        "selectedRows": "Captured selected rows: {scope}",
+        "entireResult": "Entire unfiltered result: {scope}"
+      },
+      "args": {
+        "content": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisReportScope", "members": ["filteredView", "selectedRows", "entireResult"] },
+        "scope": "msg"
+      },
+      "select": "content",
+      "role": "report",
+      "note": "The first line of a report about a disk usage scan: whether it holds what the window showed with its filter, the marked rows, or everything. {scope} is the name of a folder or a group, \"All captured locations\" or \"Captured scope\".",
+      "deferred": true
+    },
+    "CapturedScope": {
+      "text": "Captured scope",
+      "role": "label",
+      "note": "Stands in the place of a folder's name in a report from which names were left out: the folder or group that the report is about.",
+      "deferred": true
+    },
+    "ReportObservedUtc": {
+      "text": "Observed UTC: {started} – {finished}",
+      "args": { "started": "code", "finished": "code" },
+      "role": "report",
+      "note": "When the scan that a report is about began and ended. {started} and {finished} are times such as \"2026-12-01 09:30:00Z\". UTC is the world time.",
+      "deferred": true
+    },
+    "ReportMetricName": {
+      "text": { "fileSize": "File size", "uniqueFileSize": "Unique file size", "onDisk": "On disk — reported", "files": "Files" },
+      "args": {
+        "metric": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk", "files"] }
+      },
+      "select": "metric",
+      "role": "label",
+      "note": "What a disk usage scan adds up, in a report after \"Metric:\" or after \"Entire unfiltered comparison;\". \"Unique file size\": a file with several names counts once. \"On disk\": the space on the drive, as the system reports it. \"Files\": how many there are.",
+      "deferred": true
+    },
+    "ReportMetric": {
+      "text": "Metric: {metric}.",
+      "args": { "metric": "msg" },
+      "role": "report",
+      "note": "What the report adds up. {metric} is \"File size\", \"Unique file size\", \"On disk — reported\" or \"Files\".",
+      "deferred": true
+    },
+    "MetricDefinition": {
+      "text": {
+        "fileSize": "Logical bytes per observed file path; aliases can count repeatedly.",
+        "uniqueFileSize": "Verified file identity is counted once within scope; unverified identity is separate.",
+        "onDisk": "Provider-reported allocation on compatible bases; this is not exclusive or guaranteed reclaimable space.",
+        "files": "Observed file paths; unknown namespace coverage is separate."
+      },
+      "args": {
+        "metric": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk", "files"] }
+      },
+      "select": "metric",
+      "role": "report",
+      "note": "Explains, in a report, what its amounts mean. \"Aliases\" are the several names of one file (hard links). \"Provider\": the file system. \"Namespace\": all names of files and folders.",
+      "deferred": true
+    },
+    "TraversalComplete": {
+      "text": "Traversal complete under captured policy",
+      "role": "report",
+      "note": "A line of a report: the scan read every folder that its rules let it read.",
+      "deferred": true
+    },
+    "PartialObservations": {
+      "text": "PARTIAL OBSERVATIONS — not a complete inventory",
+      "role": "report",
+      "note": "A line of a report about a scan that could not read everything.",
+      "deferred": true
+    },
+    "ReportFreshness": {
+      "text": "Freshness: {freshness}",
+      "args": { "freshness": "msg" },
+      "role": "report",
+      "note": "Whether the facts of the scan still hold. {freshness} is \"Observed\", \"Possibly stale\", \"Source unavailable\" or \"Identity mismatch\".",
+      "deferred": true
+    },
+    "NamesAndLocatorsOmitted": {
+      "text": "Names, locators and source identifiers omitted.",
+      "role": "report",
+      "deferred": true
+    },
+    "SensitiveLocationsIncluded": {
+      "text": "Sensitive displayed locations included; raw identities and names are available only in a full .fcdsa inventory.",
+      "role": "report",
+      "deferred": true
+    },
+    "IncludesPrivilegedObservations": {
+      "text": "Includes privileged-derived observations.",
+      "role": "report",
+      "note": "A sentence of a report: a part of the facts was read with the rights of an administrator.",
+      "deferred": true
+    },
+    "NoDisplayPredicate": {
+      "text": "No display predicate limits this captured report scope.",
+      "role": "report",
+      "deferred": true
+    },
+    "CapturedFilterQuery": {
+      "text": "Captured filter query: {query}; case sensitive: {caseSensitive}; captured-location restriction: {restriction}; unknown-results cohort: {unknown}.",
+      "args": { "query": "msg", "caseSensitive": "msg", "restriction": "msg", "unknown": "msg" },
+      "role": "report",
+      "note": "The filter of the window when the report was made. {query} is its text, \"omitted\", \"no text predicate\" or \"query text not captured\". The other three are \"yes\", \"no\" or \"not captured\": whether capital letters matter, whether only one scanned location was searched, and whether the report holds the items for which the filter could not decide.",
+      "deferred": true
+    },
+    "AnswerYes": {
+      "text": "yes",
+      "role": "label",
+      "note": "The value after a colon in a line of a report: \"case sensitive: yes\".",
+      "deferred": true
+    },
+    "AnswerNo": {
+      "text": "no",
+      "role": "label",
+      "note": "The value after a colon in a line of a report: \"case sensitive: no\".",
+      "deferred": true
+    },
+    "AnswerNotCaptured": {
+      "text": "not captured",
+      "role": "label",
+      "note": "The value after a colon in a line of a report: FileCat did not record it when the report was made.",
+      "deferred": true
+    },
+    "ValueOmitted": {
+      "text": "omitted",
+      "role": "label",
+      "note": "The value after a colon in a line of a report from which names were left out: the text of the query, or the time zone.",
+      "deferred": true
+    },
+    "QueryTextNotCaptured": {
+      "text": "query text not captured",
+      "role": "label",
+      "note": "The value after \"Captured filter query:\" in a report: there was a filter, but its text was not recorded.",
+      "deferred": true
+    },
+    "NoTextPredicate": {
+      "text": "no text predicate",
+      "role": "label",
+      "note": "The value after \"Captured filter query:\" in a report: the filter had no text.",
+      "deferred": true
+    },
+    "PanelFilterLimitsView": {
+      "text": "A captured panel filter also limits this view.",
+      "role": "report",
+      "deferred": true
+    },
+    "RecordedFilterTimeZone": {
+      "text": "Recorded filter timezone: {zone}. This describes the captured predicate; it is not rerun when the report is opened.",
+      "args": { "zone": "msg" },
+      "role": "report",
+      "note": "{zone} is the system's identifier of a time zone, \"omitted\" or \"not captured\". \"Predicate\": the condition of the filter.",
+      "deferred": true
+    },
+    "MetricUsesLogicalRecords": {
+      "text": "The active metric uses captured namespace and logical records rather than allocation measurements.",
+      "role": "report",
+      "deferred": true
+    },
+    "AllocationLabelsNotCaptured": {
+      "text": "Provider allocation basis labels were not captured. Use the full inventory for recorded facts.",
+      "role": "report",
+      "deferred": true
+    },
+    "AllocationLabelsUsed": {
+      "text": "Allocation basis labels used in this captured source scope: {labels}.",
+      "args": { "labels": "msg" },
+      "role": "report",
+      "note": "{labels} are FileCat's identifiers of the ways in which the space on the drive was measured, separated by semicolons, or \"labels omitted\", or \"none available …\".",
+      "deferred": true
+    },
+    "AllocationLabelsOmitted": {
+      "text": "labels omitted",
+      "role": "label",
+      "note": "The value after \"Allocation basis labels used in this captured source scope:\" in a report from which names were left out.",
+      "deferred": true
+    },
+    "NoAllocationLabels": {
+      "text": "none available in this metric projection; unqualified facts may remain in the inventory",
+      "role": "label",
+      "note": "The value after \"Allocation basis labels used in this captured source scope:\": no label belongs to the amounts of this report. \"Inventory\": the saved scan with all its facts.",
+      "deferred": true
+    },
+    "BasisLabelDetailLimited": {
+      "text": "Basis label detail is limited; use the full inventory for every fact.",
+      "role": "report",
+      "deferred": true
+    },
+    "NoExclusiveBasisPerRow": {
+      "text": "This source context does not assign an exclusive or reclaimable basis to each table row.",
+      "role": "report",
+      "deferred": true
+    },
+    "CapturedView": {
+      "text": {
+        "namespaceRows": "Captured view: Folder hierarchy.",
+        "groupOverview": "Captured view: Accounting groups.",
+        "groupMembers": "Captured view: Group member paths.",
+        "smallItems": "Captured view: Other small items.",
+        "smallGroups": "Captured view: Other accounting groups.",
+        "smallGroupMembers": "Captured view: Other group member paths."
+      },
+      "args": {
+        "view": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisReportViewKind",
+          "members": ["namespaceRows", "groupOverview", "groupMembers", "smallItems", "smallGroups", "smallGroupMembers"]
+        }
+      },
+      "select": "view",
+      "role": "report",
+      "note": "Which table of the Disk usage window the report holds: files and folders, groups of files, the files of one group, or the ones that are too small to be shown on their own (\"Other …\").",
+      "deferred": true
+    },
+    "RowOrder": {
+      "text": "Row order: {order}.",
+      "args": { "order": "msg" },
+      "role": "report",
+      "note": "By what the table of the report is sorted. {order} is for example \"File size, descending\", \"captured mark order\" or \"captured source order\".",
+      "deferred": true
+    },
+    "OrderDescending": {
+      "text": {
+        "activeMetric": "Active metric, descending",
+        "name": "Name, descending",
+        "fileSize": "File size, descending",
+        "filePaths": "File paths, descending",
+        "measurementState": "Measurement state, descending"
+      },
+      "args": {
+        "column": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisTableSort",
+          "members": ["activeMetric", "name", "fileSize", "filePaths", "measurementState"]
+        }
+      },
+      "select": "column",
+      "role": "label",
+      "note": "The value after \"Row order:\" in a report: the column by which its table is sorted, the largest value first. \"Active metric\": the amount that the report is about. \"File paths\": how many files.",
+      "deferred": true
+    },
+    "OrderAscending": {
+      "text": {
+        "activeMetric": "Active metric, ascending",
+        "name": "Name, ascending",
+        "fileSize": "File size, ascending",
+        "filePaths": "File paths, ascending",
+        "measurementState": "Measurement state, ascending"
+      },
+      "args": {
+        "column": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisTableSort",
+          "members": ["activeMetric", "name", "fileSize", "filePaths", "measurementState"]
+        }
+      },
+      "select": "column",
+      "role": "label",
+      "note": "The value after \"Row order:\" in a report: the column by which its table is sorted, the smallest value first. \"Active metric\": the amount that the report is about. \"File paths\": how many files.",
+      "deferred": true
+    },
+    "MarkOrder": {
+      "text": "captured mark order",
+      "role": "label",
+      "note": "The value after \"Row order:\" in a report: the rows stand in the order in which they were marked.",
+      "deferred": true
+    },
+    "SourceOrder": {
+      "text": "captured source order",
+      "role": "label",
+      "note": "The value after \"Row order:\" in a report: the rows stand in the order in which the scan found them.",
+      "deferred": true
+    },
+    "DetailedAllocationPolicy": {
+      "text": "Detailed allocation policy.",
+      "role": "report",
+      "note": "A sentence of a report: the scan was made with the choice \"Detailed\", which also measures the additional data of a file.",
+      "deferred": true
+    },
+    "StandardAllocationPolicy": {
+      "text": "Standard allocation policy.",
+      "role": "report",
+      "note": "A sentence of a report: the scan was made with the choice \"Standard\", which measures the main data of a file.",
+      "deferred": true
+    },
+    "ReportSummary": {
+      "text": "Known active: {known}; identity unverified: {unverified}; missing active: {missing}; known file-size bytes: {bytes}; file paths: {paths}; missing logical: {missingLogical}",
+      "args": {
+        "known": "msg",
+        "unverified": "msg",
+        "missing": "msg",
+        "bytes": "code",
+        "paths": { "type": "count", "style": "invariant" },
+        "missingLogical": "msg"
+      },
+      "role": "report",
+      "note": "The sums of a report about a disk usage scan. {known} is the known part of the amount that the report is about; {unverified} the part of files whose file number the system did not confirm; both are numbers or \"Incomparable bases\". {missing} and {missingLogical} say how many items were not measured, for example \"Failed: 3\", or are empty.",
+      "deferred": true
+    },
+    "FolderRollupsOverlap": {
+      "text": "Folder rollups overlap: do not sum parent and child rows. Shared allocations and charges elsewhere are not exclusive reclaimable space. Unknown measurements are not zero.",
+      "role": "report",
+      "deferred": true
+    },
+    "SummaryDescribesSourceScope": {
+      "text": "The summary describes the captured source scope; selected rows are not added together.",
+      "role": "report",
+      "deferred": true
+    },
+    "TableHoldsNamespaceRows": {
+      "text": "The table contains real namespace rows. Synthetic accounting buckets are omitted; their charges remain in the source summary.",
+      "role": "report",
+      "deferred": true
+    },
+    "GroupsAndReferencePathsDiffer": {
+      "text": "Accounting groups and reference paths have different roles. Reference file-size/count statistics describe the captured paths and are not additional allocation or an additive partition of the summary.",
+      "role": "report",
+      "deferred": true
+    },
+    "ReportFidelity": {
+      "text": "Display text is escaped and may be abbreviated. Reports contain observations, not authenticated provenance or permission to access recorded sources.",
+      "role": "report",
+      "deferred": true
+    },
+    "BoundedCapturedDetail": {
+      "text": "Bounded captured detail in the declared order. Use a separately labelled full-result CSV or entire inventory for all observations.",
+      "role": "report",
+      "deferred": true
+    },
+    "CapturedReportRows": {
+      "text": "Captured report rows: {count}",
+      "args": { "count": { "type": "count", "style": "invariant" } },
+      "role": "report",
+      "deferred": true,
+      "note": "A line of a report: how many rows its table has."
+    },
+    "NoInsightResults": {
+      "text": "Insights: no separate insight results were captured for this report.",
+      "role": "report",
+      "deferred": true
+    },
+    "ReportColumnItem": {
+      "text": "Item",
+      "role": "report",
+      "note": "The heading of a table's column in a report about a disk usage scan: the name of a file, a folder or a group.",
+      "deferred": true
+    },
+    "ReportColumnLocation": {
+      "text": "Displayed location",
+      "role": "report",
+      "note": "The heading of a table's column in a report: the path of the file or folder.",
+      "deferred": true
+    },
+    "ReportColumnKnownValue": {
+      "text": "Known active value",
+      "role": "report",
+      "note": "The heading of a table's column in a report: the known part of the amount that the report is about.",
+      "deferred": true
+    },
+    "ReportColumnUnverified": {
+      "text": "Identity unverified",
+      "role": "report",
+      "note": "The heading of a table's column in a report: the part of the amount from files whose file number the system did not confirm, so that they may be counted twice.",
+      "deferred": true
+    },
+    "ReportColumnMissingStates": {
+      "text": "Missing states",
+      "role": "report",
+      "note": "The heading of a table's column in a report: how many items below this one were not measured, and why.",
+      "deferred": true
+    },
+    "ReportColumnFileSizeBytes": {
+      "text": "Known file-size bytes",
+      "role": "report",
+      "note": "The heading of a table's column in a report: the lengths of the files together, in bytes.",
+      "deferred": true
+    },
+    "ReportColumnFilePaths": {
+      "text": "File paths",
+      "role": "report",
+      "note": "The heading of a table's column in a report: how many files there are, each name counted.",
+      "deferred": true
+    },
+    "ReportColumnCaveats": {
+      "text": "Caveats",
+      "role": "report",
+      "note": "The heading of a table's column in a report: what to keep in mind about the amounts of the row.",
+      "deferred": true
+    },
+    "ReportItemNumber": {
+      "text": "Item {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "report",
+      "note": "Stands in the place of a name in a report from which names were left out.",
+      "deferred": true
+    },
+    "ValueNotCounted": {
+      "text": "Not counted",
+      "role": "report",
+      "note": "A cell of a report's table: links and special entries are not counted as files.",
+      "deferred": true
+    },
+    "ValueNotMeasured": {
+      "text": "Not measured",
+      "role": "report",
+      "note": "A cell of a report's table: the scan does not measure links and special entries.",
+      "deferred": true
+    },
+    "ValueNotApplicable": {
+      "text": "Not applicable",
+      "role": "report",
+      "note": "A cell of a report's table: folders and some groups have no file size and no number of files of their own.",
+      "deferred": true
+    },
+    "IncomparableBases": {
+      "text": "Incomparable bases",
+      "role": "report",
+      "note": "Stands in the place of an amount: its parts were measured in different ways, so that they have no sum.",
+      "deferred": true
+    },
+    "UnmeasuredEvidenceRemains": {
+      "text": "Unmeasured evidence remains; known values are subtotals.",
+      "role": "report",
+      "deferred": true
+    },
+    "MissingState": {
+      "text": {
+        "known": "Known",
+        "pending": "Pending",
+        "unsupported": "Unsupported",
+        "excluded": "Excluded",
+        "failed": "Failed",
+        "changed": "Changed"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.MeasurementState",
+          "members": ["known", "pending", "unsupported", "excluded", "failed", "changed"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "Why a scan has no size of a file, in a report; \": \" and the number of such files can follow. \"Pending\": not read yet. \"Unsupported\": the file system does not tell it. \"Excluded\": by the rules of the scan. \"Changed\": the file changed while it was read.",
+      "deferred": true
+    },
+    "NamespaceIncomplete": {
+      "text": "Namespace incomplete",
+      "role": "report",
+      "note": "A remark about a row of a report's table: the scan could not read everything in this folder.",
+      "deferred": true
+    },
+    "ChargesElsewhere": {
+      "text": "Charges elsewhere",
+      "role": "report",
+      "note": "A remark about a row of a report's table: files here have further names elsewhere, and their space is counted there.",
+      "deferred": true
+    },
+    "FilterContext": {
+      "text": "Filter context",
+      "role": "report",
+      "note": "A remark about a row of a report's table: the folder does not match the filter itself, but something in it does.",
+      "deferred": true
+    },
+    "ReferencePathStatistics": {
+      "text": "Reference path statistics; not additional allocation",
+      "role": "report",
+      "note": "A remark about a row of a report's table: the numbers describe files whose space is counted in another row.",
+      "deferred": true
+    },
+    "FileStatisticsNotApplicable": {
+      "text": "Logical file statistics not applicable",
+      "role": "report",
+      "note": "A remark about a row of a report's table: a folder or a group has no file size of its own.",
+      "deferred": true
+    },
+    "AllCapturedLocations": {
+      "text": "All captured locations",
+      "role": "label",
+      "note": "What a report or a chart is about: all drives and folders that were scanned together.",
+      "deferred": true
+    },
+    "AllCapturedLocationsSelectedPaths": {
+      "text": "All captured locations; selected real paths",
+      "role": "label",
+      "note": "What a report is about: rows that were marked, from all drives and folders that were scanned together.",
+      "deferred": true
+    },
+    "CapturedLocations": {
+      "text": "Captured locations",
+      "role": "label",
+      "note": "What a report is about when the caller does not say it: the drives and folders that were scanned.",
+      "deferred": true
+    },
+    "AllGroupsOf": {
+      "text": {
+        "folderHierarchy": "All Folder hierarchy groups",
+        "fileType": "All File-type family groups",
+        "extension": "All Filename extension groups",
+        "modifiedAge": "All Modification age at capture groups",
+        "capturedLocation": "All Captured location groups"
+      },
+      "args": {
+        "grouping": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisGroupingDimension",
+          "members": ["folderHierarchy", "fileType", "extension", "modifiedAge", "capturedLocation"]
+        }
+      },
+      "select": "grouping",
+      "role": "label",
+      "note": "What a report is about: all groups of a disk usage table that groups its files by their kind, their extension, their age or the place that was scanned.",
+      "deferred": true
+    },
+    "RecordedAmounts": {
+      "text": {
+        "previous": "Previous recorded amounts · {scope}; full side hierarchy; table filters excluded",
+        "current": "Current recorded amounts · {scope}; full side hierarchy; table filters excluded"
+      },
+      "args": { "side": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisRecordedSide", "members": ["previous", "current"] }, "scope": "msg" },
+      "select": "side",
+      "role": "label",
+      "note": "What a saved chart shows: the amounts of one of two compared scans, the older or the newer. {scope} is a path or \"All captured locations\". The chart holds all folders below it, also those that a filter hides in the table.",
+      "deferred": true
+    },
+    "RecordedAmountsOfSmallItems": {
+      "text": {
+        "previous": "Previous recorded amounts · {scope} / Other small items; full side hierarchy; table filters excluded",
+        "current": "Current recorded amounts · {scope} / Other small items; full side hierarchy; table filters excluded"
+      },
+      "args": { "side": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisRecordedSide", "members": ["previous", "current"] }, "scope": "msg" },
+      "select": "side",
+      "role": "label",
+      "note": "What a saved chart shows: the amounts of one of two compared scans, the older or the newer, but only the items that are too small to have a segment of their own. {scope} is a path or \"All captured locations\". The chart holds all folders below it, also those that a filter hides in the table.",
+      "deferred": true
+    },
+    "DisplayedLocationTooLong": {
+      "text": "[Displayed location exceeds the report bound; use the full inventory for raw names.]",
+      "role": "label",
+      "note": "Stands in the place of a path that is longer than a report may hold.",
+      "deferred": true
+    },
+    "ComparisonReport": {
+      "text": "FileCat comparison report",
+      "role": "title",
+      "note": "The title of a saved report that compares two disk usage scans.",
+      "deferred": true
+    },
+    "EntireComparison": {
+      "text": "Entire unfiltered comparison; {metric}.",
+      "args": { "metric": "msg" },
+      "role": "report",
+      "note": "The first sentence of a report that compares two disk usage scans: it holds all rows. {metric} is what the amounts mean, for example \"File size\".",
+      "deferred": true
+    },
+    "FilteredComparison": {
+      "text": "Captured filtered comparison; {metric}.",
+      "args": { "metric": "msg" },
+      "role": "report",
+      "note": "The first sentence of a report that compares two disk usage scans: it holds the rows that the window showed with its filter. {metric} is what the amounts mean, for example \"File size\".",
+      "deferred": true
+    },
+    "ComparisonObservations": {
+      "text": "Previous observations UTC: {previousStarted} – {previousFinished}; current observations UTC: {currentStarted} – {currentFinished}.",
+      "args": { "previousStarted": "code", "previousFinished": "code", "currentStarted": "code", "currentFinished": "code" },
+      "role": "report",
+      "note": "When the older and the newer of two compared scans began and ended, as times of the form 2026-12-01T09:30:00.0000000+00:00. UTC is the world time.",
+      "deferred": true
+    },
+    "ComparisonCompatibility": {
+      "text": "Same policy: {policy}; same basis: {basis}; same scope: {scope}; verified identity context: {identity}.",
+      "args": { "policy": "msg", "basis": "msg", "scope": "msg", "identity": "msg" },
+      "role": "report",
+      "note": "Whether two scans can be compared. Each value is \"True\" or \"False\": the same rules of the scan, the same way of measuring, the same drives and folders, and file numbers that the system confirms.",
+      "deferred": true
+    },
+    "ReportTrue": {
+      "text": "True",
+      "role": "label",
+      "note": "The value after a colon in a report: the statement before it holds.",
+      "deferred": true
+    },
+    "ReportFalse": {
+      "text": "False",
+      "role": "label",
+      "note": "The value after a colon in a report: the statement before it does not hold.",
+      "deferred": true
+    },
+    "PreviousCoverage": {
+      "text": "Previous coverage: {coverage}; freshness: {freshness}.",
+      "args": { "coverage": "msg", "freshness": "msg" },
+      "role": "report",
+      "note": "About the older of two compared scans. {coverage} is how much it could read, for example \"Complete under policy\"; {freshness} whether its facts still hold, for example \"Observed\".",
+      "deferred": true
+    },
+    "CurrentCoverage": {
+      "text": "Current coverage: {coverage}; freshness: {freshness}.",
+      "args": { "coverage": "msg", "freshness": "msg" },
+      "role": "report",
+      "note": "About the newer of two compared scans. {coverage} is how much it could read, for example \"Complete under policy\"; {freshness} whether its facts still hold, for example \"Observed\".",
+      "deferred": true
+    },
+    "FullInputTotals": {
+      "text": "Full input totals (not sums of displayed rows): previous {previous}; current {current}; net observed change {change}.",
+      "args": { "previous": "msg", "current": "msg", "change": "msg" },
+      "role": "report",
+      "note": "The sums of the older and the newer of two compared scans, and their difference. {previous} and {current} are texts such as \"12,345 known; 0 identity-unverified; missing Failed: 3\"; {change} is a number with its sign, or \"Unknown\".",
+      "deferred": true
+    },
+    "ComparisonTotals": {
+      "text": "{known} known; {unverified} identity-unverified; missing {missing}",
+      "args": { "known": "code", "unverified": "code", "missing": "msg" },
+      "role": "label",
+      "note": "The sum of one of two compared scans, inside a sentence of a report. {known} and {unverified} are numbers: the known amount, and the amount of files whose file number the system did not confirm. {missing} says how many files were not measured, for example \"Failed: 3\", or is empty.",
+      "deferred": true
+    },
+    "IncomparableTotals": {
+      "text": "Incomparable bases; missing {missing}",
+      "args": { "missing": "msg" },
+      "role": "label",
+      "note": "Stands in the place of the sum of one of two compared scans, inside a sentence of a report: its parts were measured in different ways. {missing} says how many files were not measured, for example \"Failed: 3\", or is empty.",
+      "deferred": true
+    },
+    "UnknownDifference": {
+      "text": "Unknown",
+      "role": "label",
+      "note": "Stands in the place of the difference between two scans, in bytes or in percent, when one of the two amounts is not known.",
+      "deferred": true
+    },
+    "ComparisonSelection": {
+      "text": "Cohort: {cohort}; order: {order}; query side: {side}; case sensitive: {caseSensitive}; uncertain query cohort: {uncertain}.",
+      "args": { "cohort": "msg", "order": "msg", "side": "msg", "caseSensitive": "msg", "uncertain": "msg" },
+      "role": "report",
+      "note": "Which rows a report about two scans holds, and in which order: {cohort} is a kind of change such as \"Growing\", {order} for example \"Absolute difference\", {side} the scan in which the query looks. The last two are \"True\" or \"False\": whether capital letters matter, and whether these are the items for which the query could not decide.",
+      "deferred": true
+    },
+    "ComparisonQuery": {
+      "text": "Query: {query}.",
+      "args": { "query": "msg" },
+      "role": "report",
+      "note": "The filter that chose the rows of the report. {query} is its text, \"omitted\" or \"none\".",
+      "deferred": true
+    },
+    "QueryNone": {
+      "text": "none",
+      "role": "label",
+      "note": "The value after \"Query:\" in a report: no filter was set.",
+      "deferred": true
+    },
+    "DeclaredItemRows": {
+      "text": "Declared item rows: {rows}; matching accounting rows: {matching}.",
+      "args": { "rows": "code", "matching": "code" },
+      "role": "report",
+      "note": "{rows} is the number of rows in the table of the report, {matching} the number of all rows that belong to it.",
+      "deferred": true
+    },
+    "ComparisonDetailLimited": {
+      "text": "Detail is limited to the first {limit} ranked rows; choose full-result CSV for all accounting rows.",
+      "args": { "limit": { "type": "count", "style": "invariant" } },
+      "role": "report",
+      "deferred": true
+    },
+    "ComparisonDetailLimitedCsv": {
+      "text": "Detail is limited to the first {limit} ranked rows; choose CSV for all accounting rows.",
+      "args": { "limit": { "type": "count", "style": "invariant" } },
+      "role": "report",
+      "deferred": true
+    },
+    "ComparisonNamesOmitted": {
+      "text": "Names, paths, source identifiers and query text are omitted throughout.",
+      "role": "report",
+      "deferred": true
+    },
+    "ComparisonPathsIncluded": {
+      "text": "Sensitive displayed paths are included; exact raw values remain in machine inventories.",
+      "role": "report",
+      "deferred": true
+    },
+    "ContainsPrivilegedObservations": {
+      "text": "Contains privileged-derived observations.",
+      "role": "report",
+      "note": "A sentence of a report: a part of the facts was read with the rights of an administrator.",
+      "deferred": true
+    },
+    "ContainsImportedObservations": {
+      "text": "Contains imported, unverified observations.",
+      "role": "report",
+      "note": "A sentence of a report: a part of the facts comes from a file that was imported.",
+      "deferred": true
+    },
+    "ComparisonAccountingNotes": {
+      "text": "Shared aliases stay in one accounting row. Attribution movement is not new consumption or freed storage. Unknown values are not zero; unchanged metadata does not prove unchanged contents. Paths are escaped display text and may be abbreviated.",
+      "role": "report",
+      "deferred": true
+    },
+    "PathCellsBounded": {
+      "text": "Each path cell has a bounded display size; use machine inventories for complete raw names and aliases.",
+      "role": "report",
+      "deferred": true
+    },
+    "ComparisonFidelity": {
+      "text": "No separate insight results or file contents are included. Reports do not authenticate sources or grant file actions.",
+      "role": "report",
+      "deferred": true
+    },
+    "ReportColumnChange": {
+      "text": "Change",
+      "role": "report",
+      "note": "The heading of a table's column in a report that compares two scans: how the item changed. A noun.",
+      "deferred": true
+    },
+    "ReportColumnPreviousPaths": {
+      "text": "Previous paths",
+      "role": "report",
+      "note": "The heading of a table's column in a report that compares two scans: where the file was in the older scan.",
+      "deferred": true
+    },
+    "ReportColumnCurrentPaths": {
+      "text": "Current paths",
+      "role": "report",
+      "note": "The heading of a table's column in a report that compares two scans: where the file is in the newer scan.",
+      "deferred": true
+    },
+    "ReportColumnPreviousValue": {
+      "text": "Previous value / state",
+      "role": "report",
+      "note": "The heading of a table's column in a report that compares two scans: the amount in the older scan, or why it is not known.",
+      "deferred": true
+    },
+    "ReportColumnCurrentValue": {
+      "text": "Current value / state",
+      "role": "report",
+      "note": "The heading of a table's column in a report that compares two scans: the amount in the newer scan, or why it is not known.",
+      "deferred": true
+    },
+    "ReportColumnDifference": {
+      "text": "Signed difference",
+      "role": "report",
+      "note": "The heading of a table's column in a report that compares two scans: the difference of the amounts, with + or −.",
+      "deferred": true
+    },
+    "ReportColumnRelativeChange": {
+      "text": "Relative change",
+      "role": "report",
+      "note": "The heading of a table's column in a report that compares two scans: the change in percent.",
+      "deferred": true
+    },
+    "ReportColumnEvidence": {
+      "text": "Evidence",
+      "role": "report",
+      "note": "The heading of a table's column in a report that compares two scans: by what an item of one scan was found in the other.",
+      "deferred": true
+    },
+    "ReportColumnNotes": {
+      "text": "Notes",
+      "role": "report",
+      "note": "The heading of a table's column in a report that compares two scans: remarks about the row.",
+      "deferred": true
+    },
+    "ExplanationsOmitted": {
+      "text": "Recorded identities and detailed source explanations omitted.",
+      "role": "report",
+      "deferred": true
+    },
+    "ValueNotObserved": {
+      "text": "Not observed",
+      "role": "report",
+      "note": "Stands in the place of an amount: one of the two compared scans does not have this item.",
+      "deferred": true
+    },
+    "NewZeroBaseline": {
+      "text": "New / zero baseline",
+      "role": "report",
+      "note": "Stands in the place of a change in percent: the item is new, or it took up nothing before.",
+      "deferred": true
+    },
+    "FirstAliasesShown": {
+      "text": {
+        "one": "[first {shown} of {total} displayed alias; use the machine inventory for all raw names]",
+        "other": "[first {shown} of {total} displayed aliases; use the machine inventory for all raw names]"
+      },
+      "args": { "shown": { "type": "count", "style": "invariant" }, "total": { "type": "count", "style": "invariant" } },
+      "plural": "total",
+      "role": "report",
+      "note": "Stands after the paths of a file that has very many names (hard links): only the first ones are listed. {total} is the number of all.",
+      "deferred": true
+    },
+    "FirstAliasesFit": {
+      "text": {
+        "one": "[first {shown} of {total} displayed alias; use machine inventories for complete raw names]",
+        "other": "[first {shown} of {total} displayed aliases; use machine inventories for complete raw names]"
+      },
+      "args": { "shown": { "type": "count", "style": "invariant" }, "total": { "type": "count", "style": "invariant" } },
+      "plural": "total",
+      "role": "report",
+      "note": "Stands after the paths of a file that has very many names (hard links): only the first ones have room. {total} is the number of all.",
+      "deferred": true
+    },
+    "RecipeLargestFiles": {
+      "text": "Largest files",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: the largest files.",
+      "deferred": true
+    },
+    "RecipeLargestFilesRule": {
+      "text": "Rank recorded regular files by the selected byte measure.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeLargestFilesLimitations": {
+      "text": "Partial observations may change the ranking. Observed size does not establish recoverable space.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeLargestFolders": {
+      "text": "Largest folders",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: the largest folders.",
+      "deferred": true
+    },
+    "RecipeLargestFoldersRule": {
+      "text": "Rank captured folders by their known subtree totals in the selected measure. This includes entries hidden by the table filter.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeLargestFoldersLimitations": {
+      "text": "Use the totals for each folder individually because ancestor and descendant rows overlap. Partial observations may change the ranking.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeOldLargeFiles": {
+      "text": "Old large files",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: large files that have not changed for a long time.",
+      "deferred": true
+    },
+    "RecipeOldLargeFilesRule": {
+      "text": "Match recorded file size and modification age at the observation time.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeOldLargeFilesLimitations": {
+      "text": "Size and modification time must both be known. Modification time does not establish when a file was last used.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeDownloadsInstallers": {
+      "text": "Downloads and installers",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: installers and archives in the folder for downloads.",
+      "deferred": true
+    },
+    "RecipeDownloadsInstallersRule": {
+      "text": "Look for installer and archive extensions within the one captured location you designate as Downloads.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeDownloadsInstallersLimitations": {
+      "text": "The extension is a hint. Other locations are outside this preview.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeGeneratedBuildOutput": {
+      "text": ".NET restore output",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: files that the tools for .NET programs write and can write again; .NET is a name.",
+      "deferred": true
+    },
+    "RecipeGeneratedBuildOutputRule": {
+      "text": "Look for project.assets.json and project.nuget.cache in an obj directory beside a recorded .NET project file.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeGeneratedBuildOutputLimitations": {
+      "text": "A same-named C#, F#, or Visual Basic project file supplies context. Review the exact files and whether they can be rebuilt.",
+      "role": "help",
+      "safety": true,
+      "deferred": true
+    },
+    "RecipeApplicationCache": {
+      "text": "Chrome HTTP cache records",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: files that the browser Chrome keeps of web pages.",
+      "deferred": true
+    },
+    "RecipeApplicationCacheRule": {
+      "text": "Look for known cache entry names in Google/Chrome/User Data/Default/Cache/Cache_Data, with recorded Local State and Preferences files.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeApplicationCacheLimitations": {
+      "text": "The rule covers the Default profile in this recorded layout. The browser may use these files. Synchronized or offline content can have other side effects.",
+      "role": "help",
+      "safety": true,
+      "deferred": true
+    },
+    "RecipeAllocationDifference": {
+      "text": "Logical and allocated size differences",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: files whose size and space on the drive differ.",
+      "deferred": true
+    },
+    "RecipeAllocationDifferenceRule": {
+      "text": "Rank files by the absolute difference between their logical size and reported file allocation. Each row identifies its allocation basis.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeAllocationDifferenceLimitations": {
+      "text": "Sparse data, compression, sharing, and measurement basis can affect the difference. Shared objects can appear under more than one name.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeManySmallFiles": {
+      "text": "Folders with many small files",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: folders that hold very many small files.",
+      "deferred": true
+    },
+    "RecipeManySmallFilesRule": {
+      "text": "Rank folders with at least 32 directly observed files of {size} or less by their small-file count.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeManySmallFilesLimitations": {
+      "text": "Allocation shown is the known reported portion for verified single-link files. Folder metadata, shared objects, and unmeasured allocation stay outside that portion.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeUnmeasuredLocations": {
+      "text": "Unmeasured and unreadable locations",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: files and folders that the scan could not measure or read.",
+      "deferred": true
+    },
+    "RecipeUnmeasuredLocationsRule": {
+      "text": "Show recorded issues for failed, unsupported, pending, or changed observations in the selected locations.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeUnmeasuredLocationsLimitations": {
+      "text": "Issue records can be sampled. Unknown size remains unknown, and a measurement issue alone gives no reason to remove an entry.",
+      "role": "help",
+      "safety": true,
+      "deferred": true
+    },
+    "RecipeLargeExtraData": {
+      "text": "Large extra data",
+      "role": "choice",
+      "note": "One of the searches that a saved disk usage scan offers: files with much additional data (streams, resource forks).",
+      "deferred": true
+    },
+    "RecipeLargeExtraDataRule": {
+      "text": "Rank files by separately reported extra-data allocation.",
+      "role": "help",
+      "deferred": true
+    },
+    "RecipeLargeExtraDataLimitations": {
+      "text": "Allocation can be shared. Streams and forks can be required by an application or record its provenance.",
+      "role": "help",
+      "note": "Streams and forks: extra data beside a file's main content. “Its provenance”: where the file came from.",
+      "safety": true,
+      "deferred": true
+    },
+    "StartOrdinaryUnelevatedFileCatToAnalyze": {
+      "text": "Start an ordinary, unelevated FileCat to analyze storage.",
+      "role": "error"
+    },
+    "AnalysisUnavailableUnderImpersonatedIdentity": {
+      "text": "Analysis is unavailable under an impersonated identity.",
+      "role": "error"
+    },
+    "AnalysisRequiresNormalUserTokenWithout": {
+      "text": "Analysis requires a normal user token without retained administrative file authority.",
+      "role": "error"
+    },
+    "AnalysisRequiresConsistentOrdinaryProcess": {
+      "text": "Analysis requires a consistent ordinary process identity.",
+      "role": "error"
+    },
+    "RetainedProcessAuthorityCouldNotExcluded": {
+      "text": "Retained process authority could not be excluded.",
+      "role": "error"
+    },
+    "AnalysisUnavailableWhileThreadFilesystemIdentity": {
+      "text": "Analysis is unavailable while thread filesystem identity or capabilities are retained or unknown.",
+      "role": "error"
+    },
+    "AnalysisUnavailableSetIdProcessContext": {
+      "text": "Analysis is unavailable in a set-ID process context.",
+      "role": "error"
+    },
+    "NoQualifiedAnalysisProcessAdapterAvailable": {
+      "text": "No qualified analysis process adapter is available on this platform.",
+      "role": "error"
+    },
+    "ProcessGroupAuthorityCouldNotChecked": {
+      "text": "Process group authority could not be checked.",
+      "role": "error"
+    },
+    "AnalysisUnavailableWithRetainedRootGroup": {
+      "text": "Analysis is unavailable with retained root-group authority.",
+      "role": "error"
+    },
+    "ProcessAuthorityCouldNotVerifiedAnalysis": {
+      "text": "Process authority could not be verified. Analysis was not started.",
+      "role": "error"
+    },
+    "ProcessPrivilegePolicyCouldNotResolved": {
+      "text": "Process privilege policy could not be resolved.",
+      "role": "error"
+    },
+    "InvalidAnalysisAncestry": {
+      "text": "Invalid analysis ancestry.",
+      "role": "error",
+      "note": "The chain of parent folders that a disk usage scan recorded has a loop or an unknown folder in it."
+    },
+    "ConflictingComponentObservations": {
+      "text": "Conflicting component observations.",
+      "role": "error",
+      "note": "A disk usage scan recorded two different values for the same part of a file's space (its data, a named stream, a resource fork)."
+    },
+    "CyclicComponentCoverage": {
+      "text": "Cyclic component coverage.",
+      "role": "error",
+      "note": "A part of a file's space is recorded as contained in itself. Parts are a file's data, a named stream or a resource fork."
+    },
+    "ThisBranchTooDeepQualifiedRefresh": {
+      "text": "This branch is too deep for a qualified refresh.",
+      "role": "error"
+    },
+    "ThisBranchHasNoQualifiedNative": {
+      "text": "This branch has no qualified native folder binding.",
+      "role": "error"
+    },
+    "ThisBranchExceedsNativeRefreshPath": {
+      "text": "This branch exceeds the native refresh path limit.",
+      "role": "error"
+    },
+    "PreviewUnavailable": {
+      "text": "Current content preview is unavailable for this source. It requires a qualified live file binding.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewedCopyUnavailable": {
+      "text": "Reviewed copy requires a verified source and a destination that supports publishing a new file safely.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewedMoveUnavailable": {
+      "text": "Reviewed move is unavailable for this source. FileCat must verify the full approved file version through removal of the source name.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewedReplacementUnavailable": {
+      "text": "Reviewed replacement requires an adapter that can verify the expected destination at commit. Keep the existing file.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewedRecyclingUnavailable": {
+      "text": "Reviewed recycling is unavailable here. This analyzer cannot verify recycling and restoration for the exact selected entry.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewedDeletionUnavailable": {
+      "text": "Reviewed permanent deletion is unavailable here. This analyzer cannot verify the exact entry and its expected version at removal.",
+      "role": "status",
+      "deferred": true
+    },
+    "NtfsHelperNotQualified": {
+      "text": "The installed read-only NTFS metadata helper has not been qualified. Use standard analysis.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveContentAnalysisNotQualified": {
+      "text": "Bounded archive-content analysis has not been qualified. Disk analysis counts the container file.",
+      "role": "status",
+      "deferred": true
+    },
+    "ContentReaderNotQualified": {
+      "text": "A bound stable-content reader has not been qualified. Metadata does not prove content equality.",
+      "role": "status",
+      "deferred": true
+    },
+    "ActionNeedsLiveSource": {
+      "text": "This analyzer action requires a qualified live source and exact-entry adapter. Observations do not authorize it.",
+      "role": "status",
+      "deferred": true
+    },
+    "ComparisonBundleIncludesBothCompleteInventories": {
+      "text": "A comparison bundle includes both complete inventories, exact names, locations and identifiers. Choose a human report to omit paths.",
+      "role": "error"
+    },
+    "ChooseAppliedComparisonMetricSupportedReport": {
+      "text": "Choose the applied comparison metric and a supported report format.",
+      "role": "error"
+    },
+    "ComparisonReportInputsMustMatchCaptured": {
+      "text": "Comparison report inputs must match the captured accounting revision.",
+      "role": "error"
+    },
+    "ComparisonReportFormatFilenameExtensionDiffer": {
+      "text": "The comparison report format and filename extension differ.",
+      "role": "error"
+    },
+    "ReportScopeLabelExceedsItsBound": {
+      "text": "The report scope label exceeds its bound.",
+      "role": "error"
+    },
+    "ReportSelectionMustContainAtMost": {
+      "text": "A report selection must contain at most {limit} distinct captured real paths.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "UseCsvToExportEveryMarked": {
+      "text": "Use CSV to export every marked row, or select at most {limit} rows for a human report.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "ChooseVisibleCapturedFolderThisReport": {
+      "text": "Choose a visible captured folder for this report.",
+      "role": "error"
+    },
+    "CapturedReportPathPageMadeNo": {
+      "text": "The captured report path page made no progress.",
+      "role": "error"
+    },
+    "CapturedFolderReportMadeNoProgress": {
+      "text": "The captured folder report made no progress.",
+      "role": "error"
+    },
+    "ThatSavedComparisonAlreadyExistsKeep": {
+      "text": "That saved comparison already exists. Keep it and choose another name.",
+      "role": "error",
+      "safety": true
+    },
+    "SavedComparisonCountLimitHasReached": {
+      "text": "The saved comparison count limit has been reached. Keep existing comparisons and review storage first.",
+      "role": "error",
+      "safety": true
+    },
+    "CapturedComparisonFilenameChanged": {
+      "text": "The captured comparison filename changed.",
+      "role": "error"
+    },
+    "ChooseAppliedComparisonMetric": {
+      "text": "Choose the applied comparison metric.",
+      "role": "error"
+    },
+    "ComparisonBundleContainsBothEntireInventories": {
+      "text": "A comparison bundle contains both entire inventories and exact names. Choose a human report to omit paths.",
+      "role": "error"
+    },
+    "ReportMustRetainExactAppliedComparison": {
+      "text": "The report must retain the exact applied comparison view.",
+      "role": "error"
+    },
+    "CapturedComparisonReportPageDidNot": {
+      "text": "The captured comparison report page did not advance.",
+      "role": "error"
+    },
+    "CapturedComparisonAliasesChanged": {
+      "text": "The captured comparison aliases changed.",
+      "role": "error"
+    },
+    "DisplayedTreeReportOwnerMustShare": {
+      "text": "The displayed tree and report owner must share the exact captured snapshot.",
+      "role": "error"
+    },
+    "ChooseAtMostLimitDistinctCaptured": {
+      "text": "Choose at most {limit} distinct captured real paths.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "ChooseCsvAllMarkedPathsAt": {
+      "text": "Choose CSV for all marked paths or at most {limit} human-report rows.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "ChooseCapturedViewThatCanExplored": {
+      "text": "Choose a captured view that can be explored.",
+      "role": "error"
+    },
+    "ThatCapturedDisplayScopeAbsentFrom": {
+      "text": "That captured display scope is absent from this revision.",
+      "role": "error"
+    },
+    "SharedMemoryReportBudgetUseThis": {
+      "text": "The shared memory-report budget is in use or this result exceeds it. The analysis remains available; export the entire inventory instead.",
+      "role": "error"
+    },
+    "MarkedReportPathAbsentFromThis": {
+      "text": "A marked report path is absent from this captured revision.",
+      "role": "error"
+    },
+    "CapturedReportLineageExceedsItsBound": {
+      "text": "The captured report lineage exceeds its bound.",
+      "role": "error"
+    },
+    "CapturedReportLineageChangedRoots": {
+      "text": "The captured report lineage changed roots.",
+      "role": "error"
+    },
+    "ThisCapturedReportAlreadyHasExport": {
+      "text": "This captured report already has an export in progress.",
+      "role": "error"
+    },
+    "ChooseOneCapturedView": {
+      "text": "Choose one captured view.",
+      "role": "error"
+    },
+    "ReportOwnerViewMustShareSame": {
+      "text": "The report owner and view must share the same captured source revision.",
+      "role": "error"
+    },
+    "ChooseVisibleCapturedFolder": {
+      "text": "Choose a visible captured folder.",
+      "role": "error"
+    },
+    "CapturedViewReportMadeNoProgress": {
+      "text": "The captured view report made no progress.",
+      "role": "error"
+    },
+    "ReportLineageExceedsItsBound": {
+      "text": "The report lineage exceeds its bound.",
+      "role": "error"
+    },
+    "CleanupTotalsRequireBoundedSetReal": {
+      "text": "Cleanup totals require a bounded set of real captured path IDs.",
+      "role": "error"
+    },
+    "BoundedComparisonMemoryBudgetUseClose": {
+      "text": "The bounded comparison memory budget is in use. Close the other comparison first.",
+      "role": "error"
+    },
+    "InvalidComparisonObservationArrays": {
+      "text": "Invalid comparison observation arrays.",
+      "role": "error"
+    },
+    "InvalidComparisonRootCount": {
+      "text": "Invalid comparison root count.",
+      "role": "error"
+    },
+    "InvalidComparisonRoot": {
+      "text": "Invalid comparison root.",
+      "role": "error",
+      "note": "Two disk usage scans are compared. The root is one of the folders or drives that were scanned."
+    },
+    "InvalidComparisonObservation": {
+      "text": "Invalid comparison observation.",
+      "role": "error",
+      "note": "Two disk usage scans are compared. An observation is what a scan recorded about one file or folder."
+    },
+    "InvalidComparisonIssueReferences": {
+      "text": "Invalid comparison issue references.",
+      "role": "error"
+    },
+    "InvalidComparisonObject": {
+      "text": "Invalid comparison object.",
+      "role": "error",
+      "note": "Two disk usage scans are compared. The object is one file on the drive, whatever number of names it has."
+    },
+    "InvalidComparisonStorageFact": {
+      "text": "Invalid comparison storage fact.",
+      "role": "error"
+    },
+    "InvalidComparisonComponentReferences": {
+      "text": "Invalid comparison component references.",
+      "role": "error"
+    },
+    "InvalidComparisonIssue": {
+      "text": "Invalid comparison issue.",
+      "role": "error",
+      "note": "Two disk usage scans are compared. The issue is a file or folder that a scan could not read."
+    },
+    "ChooseExplicitPreviousCurrentRootsStructural": {
+      "text": "Choose explicit previous/current roots for structural comparison.",
+      "role": "error"
+    },
+    "StructuralRootMappingsMustUniqueCompatible": {
+      "text": "Structural root mappings must be unique compatible active roots.",
+      "role": "error"
+    },
+    "TheseInventoriesHaveNoMatchingCaptured": {
+      "text": "These inventories have no matching captured roots. Choose an inventory of the same captured scope, or provide an explicit structural root mapping. No identity continuity can be inferred.",
+      "role": "error"
+    },
+    "ScanPoliciesDiffer": {
+      "text": "Scan policies differ. Values are shown side by side; affected differences are unknown.",
+      "role": "status",
+      "deferred": true
+    },
+    "AllocationBasesDiffer": {
+      "text": "Allocation components or bases differ. No combined allocation difference is inferred.",
+      "role": "status",
+      "deferred": true
+    },
+    "OnlySomeRootsMatch": {
+      "text": "Only some captured roots match. Unmapped observations and the total difference are unknown.",
+      "role": "status",
+      "deferred": true
+    },
+    "RawNameFormsDifferUntilCompatible": {
+      "text": "Raw name representations differ between these roots. Membership changes and differences are unknown until an explicit compatible representation is available.",
+      "role": "status",
+      "deferred": true
+    },
+    "StructuralComparison": {
+      "text": "Explicit structural comparison. Matching paths do not establish object identity or continuity.",
+      "role": "status",
+      "deferred": true
+    },
+    "PathBasedComparisonExplained": {
+      "text": "Path-based comparison. Host/profile or captured source-binding continuity cannot be established. A matching volume serial or path does not prove the same source.",
+      "role": "status",
+      "deferred": true
+    },
+    "EarlierCoverageIncomplete": {
+      "text": "Earlier coverage is incomplete or stale. Missing earlier entries are previously unknown, not additions.",
+      "role": "status",
+      "deferred": true
+    },
+    "CurrentCoverageIncomplete": {
+      "text": "Current coverage is incomplete or stale. Missing current entries are unknown, not removals.",
+      "role": "status",
+      "deferred": true
+    },
+    "PreviousObservedLaterNotChronological": {
+      "text": "The chosen previous inventory was observed later. Differences follow the selected Previous/Current order, not chronological growth.",
+      "role": "status",
+      "deferred": true
+    },
+    "ValuesAreMetadataObservations": {
+      "text": "All values are metadata observations over an interval. Unchanged metadata does not prove unchanged content.",
+      "role": "status",
+      "deferred": true
+    },
+    "AliasGroupsAmbiguous": {
+      "text": "Alias groups split, merge or match ambiguously. No zero baseline or identity continuity was inferred.",
+      "role": "status",
+      "deferred": true
+    },
+    "DifferenceNotSupported": {
+      "text": "The measurements, scope, coverage freshness or policy do not support this difference.",
+      "role": "status",
+      "deferred": true
+    },
+    "DifferentObjectAtPath": {
+      "text": "A different observed object occupies this path. This is a path-value difference, not continuity of the old file.",
+      "role": "status",
+      "deferred": true
+    },
+    "ObservedMetricDifference": {
+      "text": "Observed metric difference; reported allocation is not a promise of consumed or reclaimable physical space.",
+      "role": "status",
+      "deferred": true
+    },
+    "AliasAccountingChanged": {
+      "text": "Aliases or their common-parent accounting changed with the same observed amount. No storage growth or unchanged-content proof is inferred.",
+      "role": "status",
+      "deferred": true
+    },
+    "ObservedPathMovement": {
+      "text": "Observed path movement with compatible source identity and version evidence; still no content or current action authority.",
+      "role": "status",
+      "deferred": true
+    },
+    "ObservedMetadataChanged": {
+      "text": "Observed paths or metadata changed. Identity continuity is not established by matching size and timestamps.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoObservedMetadataChange": {
+      "text": "No observed metadata change. File contents were not compared.",
+      "role": "status",
+      "deferred": true
+    },
+    "EarlierAliasGroupAmbiguous": {
+      "text": "The earlier alias group has an ambiguous current relationship.",
+      "role": "status",
+      "deferred": true
+    },
+    "AbsentFromCurrentScope": {
+      "text": "Absent from the current complete captured policy scope. This historical row has no live target.",
+      "role": "status",
+      "deferred": true
+    },
+    "AbsentFromEarlierScope": {
+      "text": "Absent from the earlier complete captured policy scope. New observation, not a creation-date assertion.",
+      "role": "status",
+      "deferred": true
+    },
+    "OtherCoverageNotComparable": {
+      "text": "The other inventory did not establish complete comparable coverage here. Missing is unknown, not zero.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisComparisonExceedsAvailableMemoryBudget": {
+      "text": "This comparison exceeds the available memory budget. Choose inventories captured from a smaller scope. No partial comparison or zero baseline was published.",
+      "role": "error"
+    },
+    "BoundedComparisonChartBudgetUseClose": {
+      "text": "The bounded comparison chart budget is in use. Close the other chart first.",
+      "role": "error"
+    },
+    "ComparisonChartInputDoesNotMatch": {
+      "text": "The comparison chart input does not match the recorded side and metric.",
+      "role": "error"
+    },
+    "ThisComparisonExceedsBoundedChartFallback": {
+      "text": "This comparison exceeds the bounded chart fallback. The complete comparison table remains available.",
+      "role": "error"
+    },
+    "PathDoesNotBelongToThis": {
+      "text": "The path does not belong to this captured accounting entity.",
+      "role": "error"
+    },
+    "ComparisonAccountingRowExceedsBoundedPage": {
+      "text": "A comparison accounting row exceeds the bounded page payload.",
+      "role": "error"
+    },
+    "ComparisonAliasExceedsBoundedPagePayload": {
+      "text": "A comparison alias exceeds the bounded page payload.",
+      "role": "error"
+    },
+    "ComparisonProducerReturnedNoDataOwner": {
+      "text": "The comparison producer returned no data owner.",
+      "role": "error"
+    },
+    "TwoIndexedComparisonEntityPlacesUse": {
+      "text": "The two indexed comparison entity places are in use. Close the other comparison first.",
+      "role": "error"
+    },
+    "ComparisonExceedsSizeInputLimit": {
+      "text": "The comparison exceeds the {size} input limit.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "ComparisonDidNotFinishValidation": {
+      "text": "The comparison did not finish validation.",
+      "role": "error"
+    },
+    "UnsupportedSavedComparisonSchema": {
+      "text": "Unsupported saved comparison schema.",
+      "role": "error"
+    },
+    "ConflictingSavedComparisonIdentities": {
+      "text": "Conflicting saved comparison identities.",
+      "role": "error"
+    },
+    "SavedComparisonSizeLimitReached": {
+      "text": "Saved comparison size limit reached.",
+      "role": "error"
+    },
+    "InvalidComparisonSaveTime": {
+      "text": "Invalid comparison save time.",
+      "role": "error"
+    },
+    "InvalidSavedComparisonPrivacyFlags": {
+      "text": "Invalid saved comparison privacy flags.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityRequiredComparisonImport": {
+      "text": "Private profile capacity is required for a comparison import.",
+      "role": "error"
+    },
+    "PreviousComparisonInputHasTrailingData": {
+      "text": "Previous comparison input has trailing data.",
+      "role": "error"
+    },
+    "CurrentComparisonInputHasTrailingData": {
+      "text": "Current comparison input has trailing data.",
+      "role": "error"
+    },
+    "SavedComparisonInputIdentityMismatch": {
+      "text": "Saved comparison input identity mismatch.",
+      "role": "error"
+    },
+    "SavedComparisonHasTrailingData": {
+      "text": "Saved comparison has trailing data.",
+      "role": "error"
+    },
+    "SavedComparisonChecksumInvalid": {
+      "text": "Saved comparison checksum is invalid.",
+      "role": "error"
+    },
+    "SavedComparisonSizeChangedDuringImport": {
+      "text": "Saved comparison size changed during import.",
+      "role": "error"
+    },
+    "SavedComparisonPrivacyDeclarationsDisagreeWith": {
+      "text": "Saved comparison privacy declarations disagree with their inputs.",
+      "role": "error"
+    },
+    "SavedComparisonFocusDoesNotBelong": {
+      "text": "Saved comparison focus does not belong to its captured input.",
+      "role": "error"
+    },
+    "WritableStreamGeneratedComparisonIdentity": {
+      "text": "A writable stream and generated comparison identity are required.",
+      "role": "error"
+    },
+    "ComparisonInputsDifferFromTheirRetained": {
+      "text": "The comparison inputs differ from their retained descriptors.",
+      "role": "error"
+    },
+    "SavedComparisonExceedsPrivateBundleSize": {
+      "text": "Saved comparison exceeds the private bundle size limit.",
+      "role": "error"
+    },
+    "PreviousCapturedInputChangedDuringEncoding": {
+      "text": "The previous captured input changed during encoding.",
+      "role": "error"
+    },
+    "CurrentCapturedInputChangedDuringEncoding": {
+      "text": "The current captured input changed during encoding.",
+      "role": "error"
+    },
+    "InvalidSavedComparisonFocus": {
+      "text": "Invalid saved comparison focus.",
+      "role": "error"
+    },
+    "UnsupportedSavedComparisonEnum": {
+      "text": "Unsupported saved comparison enum.",
+      "role": "error"
+    },
+    "SavedComparisonFieldMustBoolean": {
+      "text": "Saved comparison field must be Boolean.",
+      "role": "error"
+    },
+    "InvalidSavedComparisonRootPairs": {
+      "text": "Invalid saved comparison root pairs.",
+      "role": "error"
+    },
+    "ConflictingSavedComparisonRootPairs": {
+      "text": "Conflicting saved comparison root pairs.",
+      "role": "error"
+    },
+    "CapturedRootIdentifiersDoNotMatch": {
+      "text": "Captured root identifiers do not match their input.",
+      "role": "error"
+    },
+    "InvalidCapturedRootIdentifiers": {
+      "text": "Invalid captured root identifiers.",
+      "role": "error"
+    },
+    "InvalidCapturedRootIdentifier": {
+      "text": "Invalid captured root identifier.",
+      "role": "error"
+    },
+    "CapturedRootIdentifierCountDoesNot": {
+      "text": "Captured root identifier count does not match its input.",
+      "role": "error"
+    },
+    "SavedComparisonInputTruncated": {
+      "text": "Saved comparison input is truncated.",
+      "role": "error"
+    },
+    "WritablePrivateStreamComparisonIdentityRequired": {
+      "text": "A writable private stream and comparison identity are required.",
+      "role": "error"
+    },
+    "ReadablePrivateStreamRequired": {
+      "text": "A readable private stream is required.",
+      "role": "error"
+    },
+    "SavedComparisonChecksumFinalBoundaryInvalid": {
+      "text": "Saved comparison checksum or final boundary is invalid.",
+      "role": "error"
+    },
+    "InvalidSavedStructuralRootMapping": {
+      "text": "Invalid saved structural root mapping.",
+      "role": "error"
+    },
+    "InvalidPreviousComparisonLabel": {
+      "text": "Invalid previous comparison label.",
+      "role": "error"
+    },
+    "SavedComparisonMetadataLimitReached": {
+      "text": "Saved comparison metadata limit reached.",
+      "role": "error"
+    },
+    "SavedComparisonRecordTruncated": {
+      "text": "Saved comparison record is truncated.",
+      "role": "error"
+    },
+    "SavedComparisonRecordExceedsItsLimit": {
+      "text": "Saved comparison record exceeds its limit.",
+      "role": "error"
+    },
+    "InvalidSavedComparisonJson": {
+      "text": "Invalid saved comparison JSON.",
+      "role": "error"
+    },
+    "InvalidSavedComparisonObject": {
+      "text": "Invalid saved comparison object.",
+      "role": "error"
+    },
+    "UnknownDuplicateSavedComparisonProperty": {
+      "text": "Unknown or duplicate saved comparison property.",
+      "role": "error"
+    },
+    "MissingSavedComparisonProperty": {
+      "text": "Missing saved comparison property.",
+      "role": "error"
+    },
+    "SavedComparisonFieldMustString": {
+      "text": "Saved comparison field must be a string.",
+      "role": "error"
+    },
+    "InvalidSavedComparisonIdentity": {
+      "text": "Invalid saved comparison identity.",
+      "role": "error"
+    },
+    "InvalidSavedComparisonByteCount": {
+      "text": "Invalid saved comparison byte count.",
+      "role": "error"
+    },
+    "InvalidSavedComparisonInteger": {
+      "text": "Invalid saved comparison integer.",
+      "role": "error"
+    },
+    "IndexedComparisonPathBudgetUseClose": {
+      "text": "The indexed comparison path budget is in use. Close the other indexed comparison first.",
+      "role": "error"
+    },
+    "ComparisonPathPairExceedsBoundedPage": {
+      "text": "A comparison path pair exceeds the bounded page payload.",
+      "role": "error"
+    },
+    "ComparisonQueryWorkBudgetUseWait": {
+      "text": "The comparison query work budget is in use. Wait for the other query to finish.",
+      "role": "error"
+    },
+    "ThisComparisonQueryExceedsItsMemory": {
+      "text": "This comparison query exceeds its memory budget. The last applied filter remains visible.",
+      "role": "error"
+    },
+    "ComparisonQueryPathExceedsItsWork": {
+      "text": "The comparison query path exceeds its work budget.",
+      "role": "error"
+    },
+    "SelectBetween132PreparedRoots": {
+      "text": "Select between 1 and 32 prepared roots.",
+      "role": "error"
+    },
+    "StartStandardAnalysisExplicitlyApproveNew": {
+      "text": "Start a standard analysis or explicitly approve a new fast NTFS scan.",
+      "role": "error"
+    },
+    "RescanMustUseItsOriginalRuntime": {
+      "text": "A rescan must use its original runtime scheduler and profile.",
+      "role": "error"
+    },
+    "WaitActualProducerSourceClosureBefore": {
+      "text": "Wait for actual producer and source closure before rescanning.",
+      "role": "error"
+    },
+    "ThisEpochAlreadyHasSuccessorRescan": {
+      "text": "This epoch already has a successor. Rescan the latest runtime epoch.",
+      "role": "error"
+    },
+    "ChangedRootSelectionRequiresNewAnalysis": {
+      "text": "Changed root selection requires a new analysis.",
+      "role": "error"
+    },
+    "SelectedRootChangedCannotRevalidatedChoose": {
+      "text": "A selected root changed or cannot be revalidated. Choose the location in a new analysis.",
+      "role": "error"
+    },
+    "SecureAnalysisStorageRequiresExplicitBounded": {
+      "text": "Secure analysis storage requires explicit bounded private-root preparation.",
+      "role": "error"
+    },
+    "PrivateStateExclusionCouldNotQualified": {
+      "text": "Private-state exclusion could not be qualified for these sources.",
+      "role": "error"
+    },
+    "PrivateStateContainmentCouldNotQualified": {
+      "text": "Private-state containment could not be qualified for these sources.",
+      "role": "error"
+    },
+    "OneMetadataObservationExceedsProducerPayload": {
+      "text": "One metadata observation exceeds the producer payload bound.",
+      "role": "error"
+    },
+    "PreviewCapturedPathIdentitiesDiverged": {
+      "text": "Preview and captured path identities diverged.",
+      "role": "error"
+    },
+    "FastNtfsAnalysisRequiresHeldVolume": {
+      "text": "Fast NTFS analysis requires a held volume and verified private scratch. Standard analysis is available separately.",
+      "role": "error"
+    },
+    "PrivateAnalysisStoreCouldNotRecord": {
+      "text": "The private analysis store could not record the approved NTFS root.",
+      "role": "error"
+    },
+    "OrdinaryNtfsObservationBatchCouldNot": {
+      "text": "The ordinary NTFS observation batch could not be correlated.",
+      "role": "error"
+    },
+    "NtfsDiscoveryTreeAccountedRecordMore": {
+      "text": "The NTFS discovery tree accounted for a record more than once.",
+      "role": "error"
+    },
+    "ThisAnalysisAlreadyHasEightActive": {
+      "text": "This analysis already has eight active snapshot consumers.",
+      "role": "error"
+    },
+    "AnalysisIoStopped": {
+      "text": "Analysis I/O has stopped.",
+      "role": "error",
+      "note": "I/O means input and output: reading and writing files on a drive."
+    },
+    "InvalidEnumerationCoverage": {
+      "text": "Invalid enumeration coverage.",
+      "role": "error",
+      "note": "The record of how many folders a disk usage scan has listed is wrong."
+    },
+    "IndexedCoverageNotValidated": {
+      "text": "Indexed coverage was not validated.",
+      "role": "error"
+    },
+    "RecordedPathIndexPointsToDifferent": {
+      "text": "The recorded path index points to a different entry.",
+      "role": "error"
+    },
+    "ObjectIndexAmbiguous": {
+      "text": "The object index is ambiguous.",
+      "role": "error"
+    },
+    "DatasetRowExceedsBoundedPagePayload": {
+      "text": "The dataset row exceeds the bounded page payload.",
+      "role": "error"
+    },
+    "ThisDatasetAlreadyHasEightQueued": {
+      "text": "This dataset already has eight queued or running requests.",
+      "role": "error"
+    },
+    "ThisRequestBelongsToAnotherCaptured": {
+      "text": "This request belongs to another captured geometry scope.",
+      "role": "error"
+    },
+    "EightExplorerRequestsStillCompletingWait": {
+      "text": "Eight explorer requests are still completing. Wait before opening another scope.",
+      "role": "error"
+    },
+    "OnlyVisibleDirectoryCanExplorerScope": {
+      "text": "Only a visible directory can be an explorer scope.",
+      "role": "error"
+    },
+    "CapturedAncestorChainInconsistent": {
+      "text": "The captured ancestor chain is inconsistent.",
+      "role": "error"
+    },
+    "EightExplorerRequestsStillCompletingWaitBefore": {
+      "text": "Eight explorer requests are still completing. Wait before requesting another page or inspection.",
+      "role": "error"
+    },
+    "ThisRequestBelongsToAnotherCapturedGrouping": {
+      "text": "This request belongs to another captured grouping scope.",
+      "role": "error"
+    },
+    "ThisChartBelongsToAnotherCaptured": {
+      "text": "This chart belongs to another captured grouping scope.",
+      "role": "error"
+    },
+    "EightGroupingScopeRequestsStillCompleting": {
+      "text": "Eight grouping scope requests are still completing. Wait before opening another scope.",
+      "role": "error"
+    },
+    "ThisCapturedGroupAbsent": {
+      "text": "This captured group is absent.",
+      "role": "error"
+    },
+    "CapturedGroupingRecordExceedsItsStorage": {
+      "text": "The captured grouping record exceeds its storage budget.",
+      "role": "error"
+    },
+    "RefineTableRange": {
+      "text": "Refine the captured table range to at most {limit} real paths.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "ThisOtherScopeHasNoChild": {
+      "text": "This Other scope has no child accounting groups.",
+      "role": "error"
+    },
+    "ThisOtherScopeContainsGroupMembers": {
+      "text": "This Other scope contains group members, not group categories.",
+      "role": "error"
+    },
+    "ThisOtherScopeContainsGroupCategories": {
+      "text": "This Other scope contains group categories. Choose a captured group before reading member rows.",
+      "role": "error"
+    },
+    "ChooseCapturedGroupBeforeReadingParticular": {
+      "text": "Choose a captured group before reading a particular owner's charges.",
+      "role": "error"
+    },
+    "ThisCapturedGroupOutsideOtherScope": {
+      "text": "This captured group is outside the Other scope.",
+      "role": "error"
+    },
+    "CapturedGroupingRowExceedsItsPage": {
+      "text": "The captured grouping row exceeds its page budget.",
+      "role": "error"
+    },
+    "InvalidCapturedGroupingData": {
+      "text": "Invalid captured grouping data.",
+      "role": "error"
+    },
+    "ChooseOneLocationForOnDisk": {
+      "text": "These locations report different allocation components. Choose one location to explore On disk.",
+      "role": "error"
+    },
+    "OnlyCapturedVisibleFolderCanDefine": {
+      "text": "Only a captured visible folder can define this selection scope.",
+      "role": "error"
+    },
+    "ThisCapturedEntryOutsideDisplayedQuery": {
+      "text": "This captured entry is outside the displayed query.",
+      "role": "error"
+    },
+    "OnlyCapturedVisibleDirectoryCanDefine": {
+      "text": "Only a captured visible directory can define this mark scope.",
+      "role": "error"
+    },
+    "ThisCapturedEntryOutsideOtherScope": {
+      "text": "This captured entry is outside the Other scope.",
+      "role": "error"
+    },
+    "OnlyVisibleCapturedFolderCanDefine": {
+      "text": "Only a visible captured folder can define an Other scope.",
+      "role": "error"
+    },
+    "CapturedTableOrderRowExceedsBounded": {
+      "text": "A captured table-order row exceeds the bounded work payload.",
+      "role": "error"
+    },
+    "CapturedNameExceedsBoundedTableOrder": {
+      "text": "A captured name exceeds the bounded table-order work payload.",
+      "role": "error"
+    },
+    "InvalidDatasetHierarchyStructure": {
+      "text": "Invalid dataset hierarchy structure.",
+      "role": "error"
+    },
+    "GeneratedInventoryIdentityRequired": {
+      "text": "A generated inventory identity is required.",
+      "role": "error"
+    },
+    "InventoryDescriptorDoesNotMatchIts": {
+      "text": "The inventory descriptor does not match its retained revision.",
+      "role": "error"
+    },
+    "UnknownAnalysisSummaryStage": {
+      "text": "Unknown analysis summary stage.",
+      "role": "error"
+    },
+    "AnalysisSummaryComponentLimitReached": {
+      "text": "The analysis summary component limit was reached.",
+      "role": "error"
+    },
+    "AnalysisSummaryMeasurementBasisLimitReached": {
+      "text": "The analysis summary measurement-basis limit was reached.",
+      "role": "error"
+    },
+    "SelectMarkedPathsFromThisCaptured": {
+      "text": "Select marked paths from this captured analysis revision.",
+      "role": "error"
+    },
+    "DuplicateReviewRequiresDistinctCapturedPath": {
+      "text": "Duplicate review requires distinct captured path IDs.",
+      "role": "error"
+    },
+    "RecordedPathObjectEvidenceDisagree": {
+      "text": "The recorded path and object evidence disagree.",
+      "role": "error"
+    },
+    "EightExplorerRequestsStillCompletingAcross": {
+      "text": "Eight explorer requests are still completing across open analyses. Wait before starting more explorer work.",
+      "role": "error"
+    },
+    "ChooseAbsoluteLocalOutputFolderWhose": {
+      "text": "Choose an absolute local output folder whose spelling can be preserved exactly.",
+      "role": "error"
+    },
+    "ChoosePortableOutputFilenameWithSelected": {
+      "text": "Choose a portable output filename with the selected supported extension.",
+      "role": "error"
+    },
+    "NativeOutputOwnershipRequired": {
+      "text": "Native output ownership is required.",
+      "role": "error"
+    },
+    "CompleteOutputExceedsSizeLimit": {
+      "text": "The complete output exceeds the {size} limit.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "NotEnoughOutputSpaceRemainsAbove": {
+      "text": "Not enough output space remains above the analysis reserve.",
+      "role": "error"
+    },
+    "AnalysisIndexInputRowLimitReached": {
+      "text": "The analysis index input-row limit was reached.",
+      "role": "error"
+    },
+    "AnalysisIndexRecordLimitReached": {
+      "text": "The analysis index record limit was reached.",
+      "role": "error"
+    },
+    "BoundedAnalysisSortRunLimitReached": {
+      "text": "The bounded analysis sort-run limit was reached. Keep the partial result or narrow its scope.",
+      "role": "error"
+    },
+    "AnalysisSortDidNotAccountEvery": {
+      "text": "The analysis sort did not account for every input record.",
+      "role": "error"
+    },
+    "InvalidBinaryAnalysisIndexEntry": {
+      "text": "Invalid binary analysis index entry.",
+      "role": "error"
+    },
+    "RetainedPrivateProfileIdentityChangedBefore": {
+      "text": "The retained private profile identity changed before capacity admission.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityTokenUnsupportedInvalid": {
+      "text": "The private profile capacity token is unsupported or invalid. Existing bytes were preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "UnknownByteSuffix": {
+      "text": "Unknown byte suffix.",
+      "role": "error",
+      "note": "In the filter of a disk usage scan, a size was typed with letters after the number that are no unit, such as \"10 XB\"."
+    },
+    "InvalidByteThreshold": {
+      "text": "Invalid byte threshold.",
+      "role": "error",
+      "note": "In the filter of a disk usage scan, the size to compare with is not a number."
+    },
+    "ThresholdMustResolveToWholeBytes": {
+      "text": "Threshold must resolve to whole bytes.",
+      "role": "error"
+    },
+    "FilterExceedsSize": {
+      "text": "Filter exceeds {size}.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "The filter that was typed for a disk usage scan is too long. {size} is the largest size of its text."
+    },
+    "OnlyQuoteBackslashCanEscaped": {
+      "text": "Only quote and backslash can be escaped.",
+      "role": "error"
+    },
+    "UnclosedQuotedText": {
+      "text": "Unclosed quoted text.",
+      "role": "error",
+      "note": "In the filter of a disk usage scan, a quotation mark was opened and not closed."
+    },
+    "IncompleteFilter": {
+      "text": "Incomplete filter.",
+      "role": "error",
+      "note": "The filter that was typed for a disk usage scan ends too early."
+    },
+    "UnexpectedFilterToken": {
+      "text": "Unexpected filter token.",
+      "role": "error",
+      "note": "The filter that was typed for a disk usage scan has a word or sign in a place where none is expected."
+    },
+    "FilterGroupingTooDeep": {
+      "text": "Filter grouping is too deep.",
+      "role": "error"
+    },
+    "UnclosedFilterGroup": {
+      "text": "Unclosed filter group.",
+      "role": "error",
+      "note": "In the filter of a disk usage scan, a parenthesis was opened and not closed."
+    },
+    "TooManyFilterTerms": {
+      "text": "Too many filter terms.",
+      "role": "error"
+    },
+    "ExpectedFilterTerm": {
+      "text": "Expected a filter term.",
+      "role": "error"
+    },
+    "ExpectedFieldValue": {
+      "text": "Expected a field value.",
+      "role": "error"
+    },
+    "ByteFieldsRequireComparisonOperator": {
+      "text": "Byte fields require a comparison operator.",
+      "role": "error"
+    },
+    "ByteLengthCannotNegative": {
+      "text": "A byte length cannot be negative.",
+      "role": "error"
+    },
+    "DeltaRequiresComparison": {
+      "text": "Delta requires a comparison.",
+      "role": "error"
+    },
+    "ModifiedBeforeUsesColonEquals": {
+      "text": "modified-before uses colon or equals.",
+      "role": "error",
+      "note": "How a filter of a disk usage scan is typed: \"modified-before\" is a word of the filter and stays as it is; after it stands a colon or an equals sign."
+    },
+    "DatesRequireComparisonOperator": {
+      "text": "Dates require a comparison operator.",
+      "role": "error"
+    },
+    "CapturedTimezoneUnavailableHereUseTimestamp": {
+      "text": "The captured timezone is unavailable here. Use a timestamp with an explicit offset.",
+      "role": "error"
+    },
+    "DateBoundaryNeedsExplicitOffset": {
+      "text": "Date boundary needs an explicit offset.",
+      "role": "error"
+    },
+    "UseIsoDateTimestampWithExplicit": {
+      "text": "Use an ISO date or timestamp with an explicit offset.",
+      "role": "error"
+    },
+    "BooleanFieldsUseTrueFalse": {
+      "text": "Boolean fields use :true or :false.",
+      "role": "error"
+    },
+    "InvalidComparisonChange": {
+      "text": "Invalid comparison change.",
+      "role": "error",
+      "note": "In the filter of two compared disk usage scans, the word after \"change:\" names no kind of change."
+    },
+    "UnknownMeasurementState": {
+      "text": "Unknown measurement state.",
+      "role": "error",
+      "note": "In the filter of a disk usage scan, the word after \"state:\" names no state of a measurement."
+    },
+    "UnknownFilterField": {
+      "text": "Unknown filter field.",
+      "role": "error",
+      "note": "The filter that was typed for a disk usage scan has a word before a colon that names no property of a file."
+    },
+    "TextFieldsUseColonEqualsNot": {
+      "text": "Text fields use colon, equals or not-equals.",
+      "role": "error"
+    },
+    "ChooseUnambiguousRootIdLabel": {
+      "text": "Choose an unambiguous root ID or label.",
+      "role": "error"
+    },
+    "UnsupportedDateComparison": {
+      "text": "Unsupported date comparison.",
+      "role": "error",
+      "note": "In the filter of a disk usage scan, a date is compared in a way that is not possible with dates."
+    },
+    "EnumFieldsUseColonEquals": {
+      "text": "Enum fields use colon or equals.",
+      "role": "error"
+    },
+    "UnsupportedComparisonOperator": {
+      "text": "Unsupported comparison operator.",
+      "role": "error",
+      "note": "In the filter of a disk usage scan, a sign such as < or >= stands before a property that cannot be compared with it."
+    },
+    "EachFolderExclusionNeedsSelectedLocation": {
+      "text": "Each folder exclusion needs a selected location.",
+      "role": "error"
+    },
+    "FolderExclusionsRequireLocalFolderDrive": {
+      "text": "Folder exclusions require a local folder or drive location.",
+      "role": "error"
+    },
+    "EnterExactFolderPathRelativeTo": {
+      "text": "Enter an exact folder path relative to its location, such as Projects/Cache. Use / between folders.",
+      "role": "error"
+    },
+    "FolderExclusionNeedsLosslessNameText": {
+      "text": "The folder exclusion needs lossless name text.",
+      "role": "error"
+    },
+    "SelectedLocationInsideFolderExclusionRemove": {
+      "text": "A selected location is inside a folder exclusion. Remove the location or the exclusion before starting.",
+      "role": "error"
+    },
+    "FolderExclusionItsLocationTooLong": {
+      "text": "The folder exclusion and its location are too long to record.",
+      "role": "error"
+    },
+    "ExclusionCouldNotPlacedUnderIts": {
+      "text": "The exclusion could not be placed under its covering root.",
+      "role": "error"
+    },
+    "UnsupportedCapturedGeometryKey": {
+      "text": "Unsupported captured geometry key.",
+      "role": "error"
+    },
+    "BoundedGroupedRootCouldNotFit": {
+      "text": "The bounded grouped root could not fit.",
+      "role": "error"
+    },
+    "GroupedChartChildrenExceedTheirCaptured": {
+      "text": "Grouped chart children exceed their captured accounting or member observations.",
+      "role": "error"
+    },
+    "BoundedGroupedGeometryMadeNoProgress": {
+      "text": "The bounded grouped geometry made no progress. The previous view remains displayed.",
+      "role": "error"
+    },
+    "BoundedGroupedRemainderCouldNotFit": {
+      "text": "The bounded grouped remainder could not fit. The previous view remains displayed.",
+      "role": "error"
+    },
+    "GroupedDisplayAggregationNestingLimit": {
+      "text": "Grouped display aggregation nesting limit.",
+      "role": "error"
+    },
+    "ChartsNeedBoundedFirstAccountingPage": {
+      "text": "Charts need a bounded first accounting page.",
+      "role": "error"
+    },
+    "ChartsNeedBoundedFirstMemberPage": {
+      "text": "Charts need a bounded first member page.",
+      "role": "error"
+    },
+    "GroupedChartChildrenExceedTheirAccounting": {
+      "text": "Grouped chart children exceed their accounting scope.",
+      "role": "error"
+    },
+    "GroupedChartAreaMissingFromComplete": {
+      "text": "Grouped chart area is missing from a complete accounting page.",
+      "role": "error"
+    },
+    "GroupingClassificationRequiresRealCapturedFile": {
+      "text": "Grouping classification requires a real captured file entry.",
+      "role": "error"
+    },
+    "CapturedLocationAbsent": {
+      "text": "The captured location is absent.",
+      "role": "error"
+    },
+    "FolderHierarchyUsesCapturedNamespaceProjection": {
+      "text": "Folder hierarchy uses the captured namespace projection.",
+      "role": "error"
+    },
+    "GroupingBelongsToAnotherObservationRevision": {
+      "text": "The grouping belongs to another observation revision.",
+      "role": "error"
+    },
+    "GroupedAccountingDoesNotMatchCaptured": {
+      "text": "Grouped accounting does not match the captured hierarchy projection.",
+      "role": "error"
+    },
+    "ConflictingGroupKeys": {
+      "text": "Conflicting group keys.",
+      "role": "error",
+      "note": "The files of a disk usage scan are shown in groups, and two groups have the same key."
+    },
+    "FileChargeHasNoCapturedAliases": {
+      "text": "A file charge has no captured aliases.",
+      "role": "error"
+    },
+    "ChargeAliasAbsentExcluded": {
+      "text": "The charge alias is absent or excluded.",
+      "role": "error"
+    },
+    "InvalidCapturedOrderingName": {
+      "text": "Invalid captured ordering name.",
+      "role": "error"
+    },
+    "RuntimeCannotRepresentThisCapturedNames": {
+      "text": "The runtime cannot represent this captured name's bounded ordinal order.",
+      "role": "error"
+    },
+    "CapturedNameExceedsBoundedOrderingKey": {
+      "text": "A captured name exceeds the bounded ordering-key payload.",
+      "role": "error"
+    },
+    "GeneratedProfileNonemptyNativeHostObservation": {
+      "text": "A generated profile and nonempty native host observation are required.",
+      "role": "error"
+    },
+    "GeneratedPrivateProfileIdentityRequired": {
+      "text": "A generated private profile identity is required.",
+      "role": "error"
+    },
+    "CapturedReportExceedsItsFormatDetail": {
+      "text": "The captured report exceeds its format or detail limits. Choose fewer human-report rows or a full CSV export.",
+      "role": "error"
+    },
+    "CapturedReportContextExceedsItsBounds": {
+      "text": "The captured report context exceeds its bounds.",
+      "role": "error"
+    },
+    "ReportRowsDifferFromDeclaredCaptured": {
+      "text": "The report rows differ from the declared captured scope or exceed display bounds.",
+      "role": "error"
+    },
+    "ReportEndedBeforeEveryDeclaredCaptured": {
+      "text": "The report ended before every declared captured row was written.",
+      "role": "error"
+    },
+    "ReportMeasurementStateUnsupported": {
+      "text": "A report measurement state is unsupported.",
+      "role": "error"
+    },
+    "DisplayAggregationNestingLimit": {
+      "text": "Display aggregation nesting limit.",
+      "role": "error"
+    },
+    "ChooseVisibleDirectoryChart": {
+      "text": "Choose a visible directory for the chart.",
+      "role": "error"
+    },
+    "BoundedChartRootCouldNotFit": {
+      "text": "The bounded chart root could not fit.",
+      "role": "error"
+    },
+    "ChartChildrenExceedTheirCapturedParent": {
+      "text": "Chart children exceed their captured parent.",
+      "role": "error"
+    },
+    "BoundedGeometryPageMadeNoProgress": {
+      "text": "The bounded geometry page made no progress. The previous view remains displayed.",
+      "role": "error"
+    },
+    "BoundedChartRemainderCouldNotFit": {
+      "text": "The bounded chart remainder could not fit. The previous view remains displayed.",
+      "role": "error"
+    },
+    "IndexedComparisonChartPlaceUseClose": {
+      "text": "The indexed comparison chart place is in use. Close the other chart first.",
+      "role": "error"
+    },
+    "ChooseOneRecordedLocationForOnDisk": {
+      "text": "These locations report different allocation components. Choose one recorded location to explore On disk.",
+      "role": "error"
+    },
+    "ChooseRecordedFolderChartScope": {
+      "text": "Choose a recorded folder chart scope.",
+      "role": "error"
+    },
+    "CaptureChartThisExactComparisonSide": {
+      "text": "Capture the chart of this exact comparison side.",
+      "role": "error"
+    },
+    "ChooseOneRecordedLocationWithCompatible": {
+      "text": "Choose one recorded location with compatible allocation components.",
+      "role": "error"
+    },
+    "RawNameFormsDiffer": {
+      "text": "Raw name representations differ between these roots. Missing entries and differences are unknown.",
+      "role": "status",
+      "deferred": true
+    },
+    "PathBasedComparison": {
+      "text": "Path-based comparison. Captured host/profile and source-binding continuity are not established.",
+      "role": "status",
+      "deferred": true
+    },
+    "PreviousObservedLater": {
+      "text": "The chosen previous inventory was observed later. Differences follow the selected Previous/Current order.",
+      "role": "status",
+      "deferred": true
+    },
+    "ComparisonScalarRowExceedsBoundedPage": {
+      "text": "A comparison scalar row exceeds the bounded page payload.",
+      "role": "error"
+    },
+    "ChooseMetricTheseComparisonRows": {
+      "text": "Choose the metric of these comparison rows.",
+      "role": "error"
+    },
+    "ComparisonQueryBuilderUseKeepApplied": {
+      "text": "The comparison query builder is in use. Keep the applied view and retry.",
+      "role": "error"
+    },
+    "ComparisonAllocationPredicateBufferLimitReached": {
+      "text": "The comparison allocation-predicate buffer limit was reached. Keep the applied view and narrow the query.",
+      "role": "error"
+    },
+    "DisplayedComparisonPathExceedsBoundedExact": {
+      "text": "A displayed comparison path exceeds the bounded exact ordering key. Keep the applied view or choose another order; paths were not truncated for ranking.",
+      "role": "error"
+    },
+    "OneIndexedComparisonAtATime": {
+      "text": "One indexed comparison can be open at a time. Close the open comparison and wait for its work to finish before opening another. Saved copies can still be browsed or deleted.",
+      "role": "status",
+      "deferred": true
+    },
+    "EightComparisonReaderPlacesUse": {
+      "text": "The eight comparison reader places are in use.",
+      "role": "error"
+    },
+    "EnumerationCoverageContradictsCapturedDirectory": {
+      "text": "Enumeration coverage contradicts the captured directory graph.",
+      "role": "error"
+    },
+    "StaleEventCoverageUnderstatesItsSamples": {
+      "text": "Stale-event coverage understates its samples.",
+      "role": "error"
+    },
+    "SharedFilterMembershipMemoryBudgetUse": {
+      "text": "The shared filter-membership memory budget is in use.",
+      "role": "error"
+    },
+    "ChooseCapturedRootId": {
+      "text": "Choose a captured root ID.",
+      "role": "error"
+    },
+    "AmbiguousCoveredRootObject": {
+      "text": "Ambiguous covered-root object.",
+      "role": "error"
+    },
+    "InvalidCoveredRootAncestry": {
+      "text": "Invalid covered-root ancestry.",
+      "role": "error"
+    },
+    "InvalidFilterAncestry": {
+      "text": "Invalid filter ancestry.",
+      "role": "error",
+      "note": "While a filter was applied to a disk usage scan, the recorded chain of parent folders was found wrong."
+    },
+    "FilterPathNotReady": {
+      "text": "The filter path is not ready.",
+      "role": "error"
+    },
+    "IndexedGraphCannotChangeAcquisitionIdentity": {
+      "text": "An indexed graph cannot change acquisition identity or predate its observations.",
+      "role": "error"
+    },
+    "IndexedGraphCannotReplaceItsRoots": {
+      "text": "An indexed graph cannot replace its roots, policy or privacy classification.",
+      "role": "error"
+    },
+    "FrozenIndexedGraphCannotReinterpretedWith": {
+      "text": "A frozen indexed graph cannot be reinterpreted with another header.",
+      "role": "error"
+    },
+    "TypedGraphTablesCouldNotPublish": {
+      "text": "The typed graph tables could not publish together. The prior raw publication remains owned.",
+      "role": "error"
+    },
+    "IndexedGraphInputFrozen": {
+      "text": "The indexed graph input is frozen.",
+      "role": "error"
+    },
+    "InvalidIndexedAnalysisGraphRelationship": {
+      "text": "Invalid indexed analysis graph relationship.",
+      "role": "error"
+    },
+    "IndexedGraphReaderLimitReached": {
+      "text": "The indexed graph reader limit was reached.",
+      "role": "error"
+    },
+    "ImportedInventoryCoverageContradictsItsGraph": {
+      "text": "Imported inventory coverage contradicts its graph.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityRequiredInventoryImport": {
+      "text": "Private profile capacity is required for an inventory import.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityOwnershipRequiredIndexed": {
+      "text": "Private profile capacity ownership is required for an indexed inventory load.",
+      "role": "error"
+    },
+    "SavedInventoryDoesNotMatchReviewed": {
+      "text": "The saved inventory does not match the reviewed catalog identity, size, coverage or privacy classification.",
+      "role": "error"
+    },
+    "ReviewedCatalogSelectionInvalidDoesNot": {
+      "text": "The reviewed catalog selection is invalid or does not match the filename.",
+      "role": "error"
+    },
+    "InvalidPrivateAnalysisPathRecord": {
+      "text": "Invalid private analysis path record.",
+      "role": "error"
+    },
+    "PublishedPathRevisionCannotChangeAcquisition": {
+      "text": "A published path revision cannot change acquisition identity or reinterpret an existing revision.",
+      "role": "error"
+    },
+    "InvalidIndexedAnalysisPathStructure": {
+      "text": "Invalid indexed analysis path structure.",
+      "role": "error"
+    },
+    "PathObservationOutsideThisPublishedObservation": {
+      "text": "The path observation is outside this published observation interval.",
+      "role": "error"
+    },
+    "ObservedPathExceedsItsCapturedStructural": {
+      "text": "The observed path exceeds its captured structural or locator bounds.",
+      "role": "error"
+    },
+    "InvalidPrivateAnalysisValueRecord": {
+      "text": "Invalid private analysis value record.",
+      "role": "error"
+    },
+    "GeneratedInventoryIdentityWritableStreamRequired": {
+      "text": "A generated inventory identity and writable stream are required.",
+      "role": "error"
+    },
+    "CapturedObjectReferenceAmbiguous": {
+      "text": "The captured object reference is ambiguous.",
+      "role": "error"
+    },
+    "DrainCurrentInventoryRecordBeforeReading": {
+      "text": "Drain the current inventory record before reading another.",
+      "role": "error"
+    },
+    "FullIndexedCoverageUnavailable": {
+      "text": "Full indexed coverage is unavailable.",
+      "role": "error"
+    },
+    "InventoryWriterComplete": {
+      "text": "The inventory writer is complete.",
+      "role": "error"
+    },
+    "InventorySizeLimitReached": {
+      "text": "Inventory size limit reached.",
+      "role": "error"
+    },
+    "ThisInventoryAlreadyHasEightRetained": {
+      "text": "This inventory already has eight retained consumers.",
+      "role": "error"
+    },
+    "InventoryExceedsSharedImportMemoryBudget": {
+      "text": "Inventory exceeds the shared import-memory budget.",
+      "role": "error"
+    },
+    "WritablePrivateStreamInventoryIdRequired": {
+      "text": "A writable private stream and inventory ID are required.",
+      "role": "error"
+    },
+    "NonUnicodeTextMustUseTagged": {
+      "text": "Non-Unicode text must use a tagged raw-name field.",
+      "role": "error"
+    },
+    "InventoryRecordExceedsSize": {
+      "text": "Inventory record exceeds {size}.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "An inventory is the saved file of a disk usage scan; a record is one line of it. {size} is the largest size of a line."
+    },
+    "InvalidAnalysisInventory": {
+      "text": "Invalid analysis inventory.",
+      "role": "error",
+      "note": "An inventory is the saved file of a disk usage scan. The file is damaged or is none."
+    },
+    "ReadableInventoryStreamRequired": {
+      "text": "A readable inventory stream is required.",
+      "role": "error"
+    },
+    "NoFramedRecordReady": {
+      "text": "No framed record is ready.",
+      "role": "error"
+    },
+    "InventoryFramerFailedCannotResume": {
+      "text": "The inventory framer failed and cannot resume.",
+      "role": "error"
+    },
+    "InvalidInventorySourceReadCount": {
+      "text": "Invalid inventory source read count.",
+      "role": "error"
+    },
+    "InventoryExceedsItsByteLimit": {
+      "text": "Inventory exceeds its byte limit.",
+      "role": "error"
+    },
+    "InventoryRecordLacksItsLfDelimiter": {
+      "text": "Inventory record lacks its LF delimiter.",
+      "role": "error"
+    },
+    "InventoryRecordExceedsItsRecordLimit": {
+      "text": "Inventory record exceeds its record limit.",
+      "role": "error"
+    },
+    "ChooseAbsoluteLocalInventoryPathWhose": {
+      "text": "Choose an absolute local inventory path whose spelling can be preserved exactly.",
+      "role": "error"
+    },
+    "SavedInventoryHasNoSupportedManifest": {
+      "text": "The saved inventory has no supported manifest.",
+      "role": "error"
+    },
+    "InvalidInventoryPathIdentityParentOrder": {
+      "text": "Invalid inventory path identity or parent order.",
+      "role": "error"
+    },
+    "InventoryExceedsSize": {
+      "text": "Inventory exceeds {size}.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "An inventory is the saved file of a disk usage scan. {size} is the largest size that FileCat opens."
+    },
+    "InvalidPathNodeReferenceOrder": {
+      "text": "Invalid path-node reference or order.",
+      "role": "error"
+    },
+    "IncompleteInventory": {
+      "text": "Incomplete inventory.",
+      "role": "error",
+      "note": "An inventory is the saved file of a disk usage scan. The file ends too early."
+    },
+    "InvalidAnalysisInventoryEncodingSchema": {
+      "text": "Invalid analysis inventory encoding or schema.",
+      "role": "error"
+    },
+    "UnsupportedInventorySchema": {
+      "text": "Unsupported inventory schema.",
+      "role": "error",
+      "note": "An inventory is the saved file of a disk usage scan. The schema is the version of the form in which it is written."
+    },
+    "InventoryPolicyFingerprintDoesNotMatch": {
+      "text": "Inventory policy fingerprint does not match.",
+      "role": "error"
+    },
+    "InvalidHistoricalPrivacyClassification": {
+      "text": "Invalid historical privacy classification.",
+      "role": "error"
+    },
+    "InvalidInventoryLineLength": {
+      "text": "Invalid inventory line length.",
+      "role": "error"
+    },
+    "InventoryRecordTokenLimitReached": {
+      "text": "Inventory record token limit reached.",
+      "role": "error"
+    },
+    "DuplicateExcessiveInventoryProperties": {
+      "text": "Duplicate or excessive inventory properties.",
+      "role": "error"
+    },
+    "UnknownMissingInventoryProperty": {
+      "text": "Unknown or missing inventory property.",
+      "role": "error"
+    },
+    "NoncanonicalBase64Name": {
+      "text": "Noncanonical base64 name.",
+      "role": "error",
+      "note": "An inventory is the saved file of a disk usage scan. Base64 is a way to write bytes as letters; a name in the file is not written in its one correct form."
+    },
+    "InventoryDecoderNoLongerAcceptingRecords": {
+      "text": "The inventory decoder is no longer accepting records.",
+      "role": "error"
+    },
+    "DataFollowsInventoryTrailer": {
+      "text": "Data follows the inventory trailer.",
+      "role": "error"
+    },
+    "InventoryRecordCountsDoNotMatch": {
+      "text": "Inventory record counts do not match.",
+      "role": "error"
+    },
+    "InventoryChecksumDoesNotMatch": {
+      "text": "Inventory checksum does not match.",
+      "role": "error"
+    },
+    "UnknownOutOrderInventoryRecord": {
+      "text": "Unknown or out-of-order inventory record.",
+      "role": "error"
+    },
+    "InventoryKindLimitReached": {
+      "text": "Inventory kind limit reached.",
+      "role": "error"
+    },
+    "InventoryEndedWithoutItsMandatoryTrailer": {
+      "text": "Inventory ended without its mandatory trailer.",
+      "role": "error"
+    },
+    "ImportedInventoryAccountingExceedsItsNumeric": {
+      "text": "Imported inventory accounting exceeds its numeric limits.",
+      "role": "error"
+    },
+    "StagedRecordHasWrongKind": {
+      "text": "The staged record has the wrong kind.",
+      "role": "error"
+    },
+    "InvalidStagedInventoryEncodingSchema": {
+      "text": "Invalid staged inventory encoding or schema.",
+      "role": "error"
+    },
+    "CompletedSourceDigestAbsent": {
+      "text": "The completed source digest is absent.",
+      "role": "error"
+    },
+    "InvalidPrivateInventoryStagingRecord": {
+      "text": "Invalid private inventory staging record.",
+      "role": "error"
+    },
+    "ThisOperationWouldRequireMoreThan": {
+      "text": "This operation would require more than two captured devices.",
+      "role": "error"
+    },
+    "BoundedProviderDeviceKeyRequired": {
+      "text": "A bounded provider device key is required.",
+      "role": "error"
+    },
+    "InvalidLogicalHierarchyStructure": {
+      "text": "Invalid logical hierarchy structure.",
+      "role": "error"
+    },
+    "TooManyRecordedStorageComponents": {
+      "text": "Too many recorded storage components.",
+      "role": "error"
+    },
+    "ThisCandidatePreviewExceedsAvailableMemory": {
+      "text": "This candidate preview exceeds the available memory budget. Try an indexed analysis or a smaller captured location.",
+      "role": "error"
+    },
+    "KnownMeasurementRequiresValue": {
+      "text": "A known measurement requires a value.",
+      "role": "error"
+    },
+    "InvalidDirectoryOwnershipTransfer": {
+      "text": "Invalid directory ownership transfer.",
+      "role": "error"
+    },
+    "NativeReleaseStillOwnedByActive": {
+      "text": "Native release is still owned by an active caller.",
+      "role": "error"
+    },
+    "NativeResourceReleaseNotConfirmed": {
+      "text": "Native resource release was not confirmed.",
+      "role": "error"
+    },
+    "AnalysisNativeHandleBudgetUseClose": {
+      "text": "The analysis native-handle budget is in use. Close or stop another analysis.",
+      "role": "error"
+    },
+    "NtfsDiscoveryInputClosed": {
+      "text": "The NTFS discovery input is closed.",
+      "role": "error"
+    },
+    "NtfsDiscoveryRecordsInconsistent": {
+      "text": "The NTFS discovery records were inconsistent.",
+      "role": "error"
+    },
+    "NtfsDiscoveryIndexUnavailable": {
+      "text": "The NTFS discovery index is unavailable.",
+      "role": "error"
+    },
+    "FilterAllocationBufferLimitReached": {
+      "text": "The filter allocation buffer limit was reached.",
+      "role": "error"
+    },
+    "AnalysisChargeComponentBufferLimitReached": {
+      "text": "The analysis charge component buffer limit was reached.",
+      "role": "error"
+    },
+    "AnalysisChargeMeasurementBasisBufferLimit": {
+      "text": "The analysis charge measurement-basis buffer limit was reached.",
+      "role": "error"
+    },
+    "InvalidObjectChargeStructure": {
+      "text": "Invalid object charge structure.",
+      "role": "error"
+    },
+    "NewObservationCaptureRequiresEmptyIssue": {
+      "text": "A new observation capture requires empty issue counters.",
+      "role": "error"
+    },
+    "InvalidStopIssue": {
+      "text": "Invalid stop issue.",
+      "role": "error",
+      "note": "A disk usage scan that ended early has a wrong record of why it stopped."
+    },
+    "EnumerationCoverageCannotAdvanceBeyondCaptured": {
+      "text": "Enumeration coverage cannot advance beyond captured paths or move backward.",
+      "role": "error"
+    },
+    "CapturedPrefixCannotReinterpretedByRetry": {
+      "text": "The captured prefix cannot be reinterpreted by a retry.",
+      "role": "error"
+    },
+    "ObservationCaptureFrozen": {
+      "text": "The observation capture is frozen.",
+      "role": "error"
+    },
+    "ObservationCaptureStopped": {
+      "text": "The observation capture was stopped.",
+      "role": "error"
+    },
+    "ObservationStorageStoppedKeepLastComplete": {
+      "text": "Observation storage stopped. Keep the last complete published prefix.",
+      "role": "error"
+    },
+    "CapturedBatchRowIncomplete": {
+      "text": "A captured batch row is incomplete.",
+      "role": "error"
+    },
+    "CapturedBatchExceedsItsByteLimit": {
+      "text": "The captured batch exceeds its byte limit. Submit a smaller batch.",
+      "role": "error"
+    },
+    "NtfsDiscoveryIndexRequiresPrivilegedDerived": {
+      "text": "An NTFS discovery index requires a privileged-derived analysis store.",
+      "role": "error"
+    },
+    "CapturedPanelFilterExceedsDisplayFilter": {
+      "text": "The captured panel filter exceeds the display filter limits.",
+      "role": "error"
+    },
+    "CapturedPanelFilterCouldNotRead": {
+      "text": "The captured panel filter could not be read.",
+      "role": "error"
+    },
+    "InvalidCapturedPathStatistics": {
+      "text": "Invalid captured path statistics.",
+      "role": "error"
+    },
+    "SourceReadWitnessExceedsItsDepth": {
+      "text": "The source read witness exceeds its depth limit.",
+      "role": "error"
+    },
+    "SharedPendingProducerPayloadBudgetUse": {
+      "text": "The shared pending producer payload budget is in use. Wait before submitting more work.",
+      "role": "error"
+    },
+    "UnknownAnalysisPrivacyClassification": {
+      "text": "Unknown analysis privacy classification.",
+      "role": "error"
+    },
+    "PrivateCatalogLockDurabilityUncertainNo": {
+      "text": "The private catalog lock durability is uncertain. No inventory was saved.",
+      "role": "error",
+      "safety": true
+    },
+    "UnsupportedPrivateCatalogLockExistingBytes": {
+      "text": "Unsupported private catalog lock. Existing bytes were preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "AnotherSavedAnalysisWriterActiveKeep": {
+      "text": "Another saved-analysis writer is active. Keep existing files and try again when it finishes.",
+      "role": "error",
+      "safety": true
+    },
+    "GeneratedComparisonIdentityRequired": {
+      "text": "A generated comparison identity is required.",
+      "role": "error"
+    },
+    "ThatComparisonNameExistsKeepExisting": {
+      "text": "That comparison name exists. Keep the existing comparison and choose another name.",
+      "role": "error",
+      "safety": true
+    },
+    "SavedComparisonExceedsItsSizeLimit": {
+      "text": "Saved comparison exceeds its size limit.",
+      "role": "error"
+    },
+    "SavedComparisonNamesConflictExceedCatalog": {
+      "text": "Saved comparison names conflict or exceed the catalog limit.",
+      "role": "error"
+    },
+    "ChoosePortableFilenameEndingFcdsc": {
+      "text": "Choose a portable filename ending in .fcdsc.",
+      "role": "error"
+    },
+    "PrivateAnalysisScratchUnavailable": {
+      "text": "Private analysis scratch is unavailable.",
+      "role": "error"
+    },
+    "PrivatePermissionsHistoryUnavailable": {
+      "text": "Private permissions history is unavailable.",
+      "role": "error"
+    },
+    "PrivatePermissionsRetentionUnavailable": {
+      "text": "Private permissions retention is unavailable.",
+      "role": "error"
+    },
+    "GuardedPrivateStoreMaintenanceUnavailable": {
+      "text": "Guarded private-store maintenance is unavailable.",
+      "role": "error"
+    },
+    "AtomicPrivateInventoryReplacementUnavailable": {
+      "text": "Atomic private inventory replacement is unavailable.",
+      "role": "error"
+    },
+    "PrivateCatalogEnumerationUnavailable": {
+      "text": "Private catalog enumeration is unavailable.",
+      "role": "error"
+    },
+    "PrivateFileIdentityUnavailable": {
+      "text": "Private file identity is unavailable.",
+      "role": "error"
+    },
+    "PublishedPrivateFileIdentityUnavailable": {
+      "text": "The published private file identity is unavailable.",
+      "role": "error"
+    },
+    "GuardedPrivateMetadataMovementUnavailable": {
+      "text": "Guarded private metadata movement is unavailable.",
+      "role": "error"
+    },
+    "GuardedPrivateFileRemovalUnavailable": {
+      "text": "Guarded private file removal is unavailable.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityLocksUnavailable": {
+      "text": "Private profile capacity locks are unavailable.",
+      "role": "error"
+    },
+    "GeneratedPrivateReplacementPayloadNameRequired": {
+      "text": "A generated private replacement payload name is required.",
+      "role": "error"
+    },
+    "PreparedInventoryImmutable": {
+      "text": "The prepared inventory is immutable.",
+      "role": "error"
+    },
+    "PrepareInventoryBeforeReadingIt": {
+      "text": "Prepare the inventory before reading it.",
+      "role": "error"
+    },
+    "PreparedInventoryHasNotPublished": {
+      "text": "The prepared inventory has not been published.",
+      "role": "error"
+    },
+    "OnlyOnePreparedInventoryCanPublished": {
+      "text": "Only one prepared inventory can be published once.",
+      "role": "error"
+    },
+    "PrivateAnalysisMetadataExceedsItsSize": {
+      "text": "Private analysis metadata exceeds its size limit.",
+      "role": "error"
+    },
+    "GeneratedPrivateReplacementPayloadRequired": {
+      "text": "A generated private replacement payload is required.",
+      "role": "error"
+    },
+    "ChoosePortableFilenameAtMost120": {
+      "text": "Choose a portable filename of at most 120 characters ending in .fcdsa.",
+      "role": "error"
+    },
+    "InventoryFileLimitReached": {
+      "text": "The inventory file limit was reached.",
+      "role": "error"
+    },
+    "NotEnoughPrivateDestinationSpaceRemains": {
+      "text": "Not enough private destination space remains above the analysis reserve.",
+      "role": "error"
+    },
+    "DistinctGeneratedReplacementIdentitiesRequired": {
+      "text": "Distinct generated replacement identities are required.",
+      "role": "error"
+    },
+    "GeneratedInventoryOperationIdentitiesRequired": {
+      "text": "Generated inventory and operation identities are required.",
+      "role": "error"
+    },
+    "IncomingObjectMustHaveGeneratedPrivate": {
+      "text": "The incoming object must have a generated private replacement name.",
+      "role": "error"
+    },
+    "GeneratedCatalogInventoryIDsRequired": {
+      "text": "Generated catalog and inventory IDs are required.",
+      "role": "error"
+    },
+    "GeneratedMaintenanceIdentitiesRequired": {
+      "text": "Generated maintenance identities are required.",
+      "role": "error"
+    },
+    "GeneratedRecipeIdRequired": {
+      "text": "A generated recipe ID is required.",
+      "role": "error"
+    },
+    "OnlyOneGeneratedCatalogEntryCan": {
+      "text": "Only one generated catalog entry can move to or from its pending-deletion name.",
+      "role": "error"
+    },
+    "ReservedGeneratedAnalysisMetadataNameRequired": {
+      "text": "A reserved generated analysis metadata name is required.",
+      "role": "error"
+    },
+    "PrivateAnalysisProfileIdentityHasUnsupported": {
+      "text": "The private analysis profile identity has an unsupported or invalid format. Existing state was preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivateProfileIdRequired": {
+      "text": "A private profile ID is required.",
+      "role": "error"
+    },
+    "EightProfileQuotaOwnersStillActive": {
+      "text": "Eight profile quota owners are still active. Wait for an analysis to close.",
+      "role": "error"
+    },
+    "ProfileQuotaRetentionLimitReached": {
+      "text": "The profile quota retention limit was reached.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityCoordinationUnavailable": {
+      "text": "Private profile capacity coordination is unavailable.",
+      "role": "error"
+    },
+    "ProfileCapacityCoordinationUnavailableDataKept": {
+      "text": "Private profile capacity coordination is unavailable. Existing data was preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "CapacityReservationDoesNotBelongTo": {
+      "text": "The capacity reservation does not belong to this profile owner.",
+      "role": "error"
+    },
+    "ProfileCapacityOwnershipCouldNotVerified": {
+      "text": "Profile capacity ownership could not be verified.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityReleaseRefused": {
+      "text": "Private profile capacity release was refused.",
+      "role": "error"
+    },
+    "ProfileCapacityReleaseRefused": {
+      "text": "Profile capacity release was refused.",
+      "role": "error"
+    },
+    "InvalidEncodedAnalysisName": {
+      "text": "Invalid encoded analysis name.",
+      "role": "error"
+    },
+    "RecordedMetadataMatchesSavedFilter": {
+      "text": "Recorded metadata matches the saved filter.",
+      "role": "status",
+      "deferred": true
+    },
+    "RecipePathExceedsCapturedDepthLimit": {
+      "text": "The recipe path exceeds the captured depth limit.",
+      "role": "error"
+    },
+    "FolderRankingRequiresUnfilteredHierarchyChosen": {
+      "text": "Folder ranking requires the unfiltered hierarchy in the chosen measure.",
+      "role": "error"
+    },
+    "ChooseByteMeasureThisPreview": {
+      "text": "Choose a byte measure for this preview.",
+      "role": "error"
+    },
+    "RecordedObjectIndexAmbiguous": {
+      "text": "The recorded object index is ambiguous.",
+      "role": "error"
+    },
+    "ChooseDistinctCapturedLocationsWithRecorded": {
+      "text": "Choose distinct, captured locations with recorded entries.",
+      "role": "error"
+    },
+    "ChooseOneCapturedDownloadsFolder": {
+      "text": "Choose one captured Downloads folder.",
+      "role": "error"
+    },
+    "ChooseAgeWithinLimit": {
+      "text": "Choose an age within 1–{limit} days and the recorded calendar range.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "SizeAgeThresholdsApplyToOld": {
+      "text": "Size and age thresholds apply to Old large files.",
+      "role": "error"
+    },
+    "KnownSizeInSelectedMeasure": {
+      "text": "Known recorded size in the selected measure.",
+      "role": "status",
+      "deferred": true
+    },
+    "InvalidMetadataRecipe": {
+      "text": "Invalid metadata recipe.",
+      "role": "error",
+      "note": "A recipe is one of the ready searches in a saved disk usage scan, such as \"Largest files\"."
+    },
+    "SizeAndAgeMeetThresholds": {
+      "text": "Recorded file size and modification age meet the thresholds.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveOrInstallerExtension": {
+      "text": "Extension matches an archive or installer in the selected Downloads location.",
+      "role": "status",
+      "deferred": true
+    },
+    "KnownRestoreFile": {
+      "text": "Known .NET restore filename in obj with a recorded project file beside the folder.",
+      "role": "status",
+      "deferred": true
+    },
+    "KnownCacheEntryFile": {
+      "text": "Known cache entry filename in Chrome's recorded Default profile layout.",
+      "role": "status",
+      "deferred": true
+    },
+    "SelectedReportFormatFilenameExtensionDiffer": {
+      "text": "The selected report format and filename extension differ.",
+      "role": "error"
+    },
+    "CapturedReportLineageExceedsItsDepth": {
+      "text": "The captured report lineage exceeds its depth bound.",
+      "role": "error"
+    },
+    "CapturedScopeLacksReportAccounting": {
+      "text": "The captured scope lacks report accounting.",
+      "role": "error"
+    },
+    "RollingHistoryRequiresFiniteLimitsWithin": {
+      "text": "Rolling history requires finite limits within the private store's entry, age and byte bounds.",
+      "role": "error"
+    },
+    "RollingHistoryProposalExceedsBoundedCatalog": {
+      "text": "The rolling history proposal exceeds the bounded catalog limit.",
+      "role": "error"
+    },
+    "RollingHistoryHasDuplicateInventoryIdentities": {
+      "text": "Rolling history has duplicate inventory identities.",
+      "role": "error"
+    },
+    "IncomingRollingInventoryIdentityAlreadyPresent": {
+      "text": "The incoming rolling inventory identity is already present.",
+      "role": "error"
+    },
+    "ProtectedHistoryIdentitiesInvalidExceedBounded": {
+      "text": "The protected history identities are invalid or exceed the bounded catalog limit.",
+      "role": "error"
+    },
+    "RollingInventoryRequiresGeneratedIdentity": {
+      "text": "A rolling inventory requires a generated identity and a positive complete byte length.",
+      "role": "error"
+    },
+    "CapturedRootIdentifiersCannotEmpty": {
+      "text": "Captured root identifiers cannot be empty.",
+      "role": "error"
+    },
+    "DuplicateObservationId": {
+      "text": "Duplicate observation id.",
+      "role": "error",
+      "note": "A disk usage scan gives each file and folder a number of its own; one number was used twice."
+    },
+    "DuplicateRootObservation": {
+      "text": "Duplicate root observation.",
+      "role": "error",
+      "note": "One of the folders or drives that were scanned is recorded twice."
+    },
+    "InvalidObservationAncestry": {
+      "text": "Invalid observation ancestry.",
+      "role": "error",
+      "note": "The recorded chain of parent folders of a file or folder is wrong."
+    },
+    "ObservationAncestryExceedsItsLimit": {
+      "text": "Observation ancestry exceeds its limit.",
+      "role": "error"
+    },
+    "RuntimeAggregationScopeTooLong": {
+      "text": "The runtime aggregation scope is too long.",
+      "role": "error"
+    },
+    "SavedRootIdentifiersDoNotMatch": {
+      "text": "The saved root identifiers do not match the captured locations.",
+      "role": "error"
+    },
+    "SavedAggregationScopeTooDeep": {
+      "text": "The saved aggregation scope is too deep.",
+      "role": "error"
+    },
+    "NamedAnalysisNoLongerAvailableThis": {
+      "text": "The named analysis is no longer available for this replacement.",
+      "role": "error"
+    },
+    "ReplacementCatalogIdentityChanged": {
+      "text": "The replacement catalog identity changed.",
+      "role": "error"
+    },
+    "PendingReplacementChangedBeforeRecovery": {
+      "text": "The pending replacement changed before recovery.",
+      "role": "error"
+    },
+    "ReplacementRecordHasNoMatchingSupported": {
+      "text": "A replacement record has no matching supported catalog header.",
+      "role": "error"
+    },
+    "SavedReplacementRecordLimitReached": {
+      "text": "The saved replacement record limit was reached.",
+      "role": "error"
+    },
+    "SavedAnalysisCatalogExceedsItsMetadata": {
+      "text": "The saved analysis catalog exceeds its metadata budget.",
+      "role": "error"
+    },
+    "SavedReplacementRecordsHaveConflictingGenerated": {
+      "text": "Saved replacement records have conflicting generated identities or names.",
+      "role": "error"
+    },
+    "PreviousReplacementIdentityAlsoCataloged": {
+      "text": "A previous replacement identity is also cataloged independently.",
+      "role": "error"
+    },
+    "PendingReplacementConflictsWithAnotherSaved": {
+      "text": "A pending replacement conflicts with another saved analysis.",
+      "role": "error"
+    },
+    "CurrentReplacementRecordDoesNotMatch": {
+      "text": "The current replacement record does not match its pending previous version.",
+      "role": "error"
+    },
+    "SavedAnalysisCatalogEntryLimitReached": {
+      "text": "The saved analysis catalog entry limit was reached.",
+      "role": "error"
+    },
+    "InvalidSavedRootIdentifiers": {
+      "text": "Invalid saved root identifiers.",
+      "role": "error"
+    },
+    "DuplicateExcessiveSavedRootIdentifiers": {
+      "text": "Duplicate or excessive saved root identifiers.",
+      "role": "error"
+    },
+    "InvalidSavedRootNamespace": {
+      "text": "Invalid saved root namespace.",
+      "role": "error"
+    },
+    "ThatInventoryNameIdentityAlreadyExists": {
+      "text": "That inventory name or identity already exists, or the catalog is full. Keep existing files and choose another name.",
+      "role": "error",
+      "safety": true
+    },
+    "NewlyPublishedInventoryAbsentFromPrivate": {
+      "text": "The newly published inventory is absent from the private directory.",
+      "role": "error"
+    },
+    "SavedAnalysisCatalogMetadataBudgetFull": {
+      "text": "The saved analysis catalog metadata budget is full.",
+      "role": "error"
+    },
+    "PublishedInventoryReceiptDoesNotMatch": {
+      "text": "The published inventory receipt does not match this catalog write.",
+      "role": "error"
+    },
+    "PrivateCatalogIdentityChangedDuringSave": {
+      "text": "The private catalog identity changed during save.",
+      "role": "error"
+    },
+    "SharedPrivateCatalogMemoryBudgetUse": {
+      "text": "The shared private catalog memory budget is in use. Close another catalog and try again.",
+      "role": "error"
+    },
+    "PrivateCatalogChangedDuringEnumerationTry": {
+      "text": "The private catalog changed during enumeration. Try again.",
+      "role": "error"
+    },
+    "CatalogEntryHasNoMatchingSupported": {
+      "text": "A catalog entry has no matching supported catalog header.",
+      "role": "error"
+    },
+    "SavedAnalysisCatalogHasConflictingGenerated": {
+      "text": "The saved analysis catalog has conflicting generated identities or names.",
+      "role": "error"
+    },
+    "CatalogedInventoryMissingOpenRemainingFiles": {
+      "text": "A cataloged inventory is missing. Open remaining files by filename; no catalog repair was performed.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivateCatalogInitializationDurabilityUncertain": {
+      "text": "Private catalog initialization durability is uncertain. No new inventory was saved; keep the existing catalog header.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivateCatalogHeaderCouldNotPublished": {
+      "text": "The private catalog header could not be published.",
+      "role": "error"
+    },
+    "SavedInventoryIdentityDoesNotMatch": {
+      "text": "The saved inventory identity does not match its catalog entry. No source was connected.",
+      "role": "error"
+    },
+    "UnsupportedSavedAnalysisViewState": {
+      "text": "Unsupported saved analysis view state.",
+      "role": "error"
+    },
+    "UnsupportedSavedGroupingScope": {
+      "text": "Unsupported saved grouping scope.",
+      "role": "error"
+    },
+    "SavedRootIdentifiersMustUseInventory": {
+      "text": "Saved root identifiers must use the inventory namespace.",
+      "role": "error"
+    },
+    "UnsupportedSavedAnalysisCatalogEntrySchema": {
+      "text": "Unsupported saved analysis catalog entry schema. No overwrite or downgrade was attempted.",
+      "role": "error",
+      "safety": true
+    },
+    "CatalogIdentityDoesNotMatch": {
+      "text": "The catalog identity does not match.",
+      "role": "error"
+    },
+    "InvalidSavedAnalysisCatalogEntry": {
+      "text": "Invalid saved analysis catalog entry.",
+      "role": "error"
+    },
+    "SavedAnalysisCatalogEntryExceedsIts": {
+      "text": "The saved analysis catalog entry exceeds its size limit.",
+      "role": "error"
+    },
+    "SavedAnalysisMetadataExceedsItsSize": {
+      "text": "The saved analysis metadata exceeds its size limit.",
+      "role": "error"
+    },
+    "InvalidSavedAnalysisMetadataEncoding": {
+      "text": "Invalid saved analysis metadata encoding.",
+      "role": "error"
+    },
+    "UnknownDuplicateSavedAnalysisMetadataProperty": {
+      "text": "Unknown or duplicate saved analysis metadata property.",
+      "role": "error"
+    },
+    "IncompleteSavedAnalysisMetadata": {
+      "text": "Incomplete saved analysis metadata.",
+      "role": "error"
+    },
+    "UnsupportedSavedAnalysisCatalogSchemaNo": {
+      "text": "Unsupported saved analysis catalog schema. No overwrite or downgrade was attempted.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidSavedAnalysisMetadata": {
+      "text": "Invalid saved analysis metadata.",
+      "role": "error"
+    },
+    "UnsupportedSavedComparisonView": {
+      "text": "Unsupported saved comparison view.",
+      "role": "error"
+    },
+    "UnsupportedSavedComparisonChartScope": {
+      "text": "Unsupported saved comparison chart scope.",
+      "role": "error"
+    },
+    "ThisRecipeBelongsToDifferentCaptured": {
+      "text": "This recipe belongs to a different captured location set. Open its captured analysis or save a new recipe for this one.",
+      "role": "error"
+    },
+    "SavedRecipeHasUnsupportedInvalidFormat": {
+      "text": "The saved recipe has an unsupported or invalid format.",
+      "role": "error"
+    },
+    "PrivateAnalysisStoreHasReachedIts": {
+      "text": "The private analysis store has reached its entry limit.",
+      "role": "error"
+    },
+    "PrivateSavedRecipeLimitReached": {
+      "text": "The private saved recipe limit was reached.",
+      "role": "error"
+    },
+    "PrivateSavedRecipeByteLimitReached": {
+      "text": "The private saved recipe byte limit was reached.",
+      "role": "error"
+    },
+    "ChooseDifferentRecipeNameTheseCaptured": {
+      "text": "Choose a different recipe name for these captured observations.",
+      "role": "error"
+    },
+    "SavedRecipeItsGeneratedNameHave": {
+      "text": "The saved recipe and its generated name have different identities.",
+      "role": "error"
+    },
+    "BoundedScanDeviceKeyRequired": {
+      "text": "A bounded scan device key is required.",
+      "role": "error"
+    },
+    "ActiveScanDeviceBudgetReached": {
+      "text": "The active scan device budget was reached.",
+      "role": "error"
+    },
+    "PrivateScratchNotCreatedEmpty": {
+      "text": "Private scratch was not created empty.",
+      "role": "error"
+    },
+    "PrivateScratchCannotAcceptMoreRecords": {
+      "text": "Private scratch cannot accept more records. Keep the last published partial result.",
+      "role": "error"
+    },
+    "PrivateScratchCapacityUnavailableKeepPartial": {
+      "text": "Private scratch capacity is unavailable. Keep the partial result.",
+      "role": "error"
+    },
+    "PrivateScratchPublicationExceedsItsCommitted": {
+      "text": "The private scratch publication exceeds its committed extent.",
+      "role": "error"
+    },
+    "PrivateScratchRevisionLeaseLimitReached": {
+      "text": "The private scratch revision lease limit was reached.",
+      "role": "error"
+    },
+    "ScratchRecordOutsideThisPublishedRevision": {
+      "text": "The scratch record is outside this published revision.",
+      "role": "error"
+    },
+    "PrivateScratchRevisionTruncated": {
+      "text": "The private scratch revision was truncated.",
+      "role": "error"
+    },
+    "PrivateScratchRecordHeaderChanged": {
+      "text": "The private scratch record header changed.",
+      "role": "error"
+    },
+    "PrivateScratchRecordChanged": {
+      "text": "The private scratch record changed.",
+      "role": "error"
+    },
+    "PrivateScratchRecordIncomplete": {
+      "text": "The private scratch record is incomplete.",
+      "role": "error"
+    },
+    "ScratchRevisionComponentLimitReached": {
+      "text": "The scratch revision component limit was reached.",
+      "role": "error"
+    },
+    "PrivateScratchReservationDoesNotBelong": {
+      "text": "The private scratch reservation does not belong to this budget.",
+      "role": "error"
+    },
+    "PublicationBelongsToAnotherStore": {
+      "text": "The publication belongs to another store.",
+      "role": "error"
+    },
+    "RelatedAnalysisTablesCouldNotPublished": {
+      "text": "The related analysis tables could not be published together. Keep the last complete partial revision.",
+      "role": "error"
+    },
+    "IndexedAnalysisRecordLimitReachedKeep": {
+      "text": "The indexed analysis record limit was reached. Keep the partial result.",
+      "role": "error"
+    },
+    "IndexedAnalysisBlockDirectoryLimitReached": {
+      "text": "The indexed analysis block-directory limit was reached. Keep the partial result.",
+      "role": "error"
+    },
+    "IndexedAnalysisStoreCannotAcceptMore": {
+      "text": "The indexed analysis store cannot accept more records. Keep its last published partial result.",
+      "role": "error"
+    },
+    "RecordTableDoesNotBelongTo": {
+      "text": "The record table does not belong to this committed scratch revision.",
+      "role": "error"
+    },
+    "IndexedAnalysisDirectoryDoesNotContain": {
+      "text": "The indexed analysis directory does not contain this observation.",
+      "role": "error"
+    },
+    "IndexedAnalysisBlockHeaderInvalid": {
+      "text": "The indexed analysis block header is invalid.",
+      "role": "error"
+    },
+    "IndexedAnalysisRecordExtentInvalid": {
+      "text": "The indexed analysis record extent is invalid.",
+      "role": "error"
+    },
+    "PrivateScratchDirectoryLeaseLimitReached": {
+      "text": "The private scratch directory lease limit was reached.",
+      "role": "error"
+    },
+    "InvalidCapturedSelectionDescription": {
+      "text": "Invalid captured selection description.",
+      "role": "error"
+    },
+    "RefineSelectionEntries": {
+      "text": "Refine selection to at most {limit} captured entries.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "RealObservationIdRequired": {
+      "text": "A real observation id is required.",
+      "role": "error"
+    },
+    "RefineSelectionRealPaths": {
+      "text": "Refine selection to at most {limit} real paths.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "CapturedMembershipDoesNotMatchIts": {
+      "text": "Captured membership does not match its explicit selection kind.",
+      "role": "error"
+    },
+    "InvalidSelectionAncestry": {
+      "text": "Invalid selection ancestry.",
+      "role": "error",
+      "note": "The recorded chain of parent folders of a selected file or folder is wrong."
+    },
+    "CapturedLocatorExceedsItsLimit": {
+      "text": "A captured locator exceeds its limit.",
+      "role": "error"
+    },
+    "RefineSelectionLocators": {
+      "text": "Refine selection to at most {size} of raw locators.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "RetainedMarksBasketEntriesBelongTo": {
+      "text": "Retained marks or basket entries belong to another session or epoch. Review and clear them before changing observations.",
+      "role": "error"
+    },
+    "BoundedSetRealObservationIDsRequired": {
+      "text": "A bounded set of real observation IDs is required.",
+      "role": "error"
+    },
+    "BoundedSetRealCapturedPathIDs": {
+      "text": "A bounded set of real captured path IDs is required.",
+      "role": "error"
+    },
+    "CapturedMarkCountsIncomplete": {
+      "text": "The captured mark counts are incomplete.",
+      "role": "error"
+    },
+    "FrontierChildMissing": {
+      "text": "A frontier child is missing.",
+      "role": "error"
+    },
+    "QueuedTraversalBatchExceedsItsPayload": {
+      "text": "The queued traversal batch exceeds its payload bound.",
+      "role": "error"
+    },
+    "DirectoryBelongsToAnotherLiveTraversal": {
+      "text": "The directory belongs to another live traversal.",
+      "role": "error"
+    },
+    "InvalidLiveTraversalRecord": {
+      "text": "Invalid live traversal record.",
+      "role": "error"
+    },
+    "MemoryFallbackRequiresEmptyAcceptingStore": {
+      "text": "Memory fallback requires an empty accepting store.",
+      "role": "error"
+    },
+    "SharedTableOrderingMemoryBudgetUse": {
+      "text": "The shared table ordering memory budget is in use. The previous view remains displayed.",
+      "role": "error"
+    },
+    "InvalidCapturedGroupingDepth": {
+      "text": "Invalid captured grouping depth.",
+      "role": "error"
+    },
+    "GroupedMemberDisplayDoesNotMatch": {
+      "text": "Grouped member display does not match its accounting scope.",
+      "role": "error"
+    },
+    "GroupedOwnerAbsentFromItsCaptured": {
+      "text": "The grouped owner is absent from its captured members.",
+      "role": "error"
+    },
+    "GroupedChargeHasNoCapturedAliases": {
+      "text": "A grouped charge has no captured aliases.",
+      "role": "error"
+    },
+    "RefineScopeMatches": {
+      "text": "Refine this scope to at most {limit} matching file paths. No matches were added.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "ThatCapturedScopeAbsentFromThis": {
+      "text": "That captured scope is absent from this revision.",
+      "role": "error"
+    },
+    "InvalidDisplayAggregationKey": {
+      "text": "Invalid display aggregation key.",
+      "role": "error"
+    },
+    "InvalidGroupedNavigationDepth": {
+      "text": "Invalid grouped navigation depth.",
+      "role": "error"
+    },
+    "RefineSelectionPaths": {
+      "text": "Refine this selection to at most {limit} real paths.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "ProjectionBelongsToAnotherObservationRevision": {
+      "text": "The projection belongs to another observation revision.",
+      "role": "error"
+    },
+    "InvalidAnalysisHierarchy": {
+      "text": "Invalid analysis hierarchy.",
+      "role": "error",
+      "note": "The tree of folders that a disk usage scan recorded is wrong."
+    },
+    "InvalidChargeParent": {
+      "text": "Invalid charge parent.",
+      "role": "error",
+      "note": "The space of a file with several names is counted at the folder that all of them have in common; that folder is recorded wrongly."
+    },
+    "CapturedPathLookupReachedItsTime": {
+      "text": "The captured path lookup reached its time limit.",
+      "role": "error"
+    },
+    "EnterPathWithinCapturedLocations": {
+      "text": "Enter a path within the captured locations (up to {limit} characters).",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "MoreThanOneCapturedLocationMatches": {
+      "text": "More than one captured location matches this path.",
+      "role": "error"
+    },
+    "ThisPathOutsideCapturedLocations": {
+      "text": "This path is outside the captured locations.",
+      "role": "error"
+    },
+    "StartWithCapturedLocationsNameAbsolute": {
+      "text": "Start with a captured location's name or absolute path.",
+      "role": "error"
+    },
+    "ThisLocationHasNoAccessibleCaptured": {
+      "text": "This location has no accessible captured root.",
+      "role": "error"
+    },
+    "ThisPathExceedsCapturedLookupDepth": {
+      "text": "This path exceeds the captured lookup depth limit.",
+      "role": "error"
+    },
+    "PathGoesAboveItsCapturedRoot": {
+      "text": "The path goes above its captured root.",
+      "role": "error"
+    },
+    "ThisBranchExcludedFromCapture": {
+      "text": "This branch was excluded from the capture.",
+      "role": "error"
+    },
+    "ThisBranchCouldNotReadDuring": {
+      "text": "This branch could not be read during the capture.",
+      "role": "error"
+    },
+    "PathComponentDoesNotNameCaptured": {
+      "text": "A path component does not name a captured directory.",
+      "role": "error"
+    },
+    "PathComponentInvalidThisCapturedLocation": {
+      "text": "A path component is invalid for this captured location.",
+      "role": "error"
+    },
+    "MoreThanOneCapturedItemMatches": {
+      "text": "More than one captured item matches a component of this path.",
+      "role": "error"
+    },
+    "PathNotFoundCaptureUnderIts": {
+      "text": "The path was not found in the capture under its scan policy.",
+      "role": "error"
+    },
+    "PathNotFoundThisIncompleteCapture": {
+      "text": "The path was not found in this incomplete capture. Its branch may be unread or excluded.",
+      "role": "error"
+    },
+    "ThisPathExcludedFromCapture": {
+      "text": "This path was excluded from the capture.",
+      "role": "error"
+    },
+    "ThisItemCouldNotReadDuring": {
+      "text": "This item could not be read during the capture.",
+      "role": "error"
+    },
+    "NoQualifiedProfileCapacityAbiAvailable": {
+      "text": "No qualified profile capacity ABI is available.",
+      "role": "error"
+    },
+    "PrivateProfileCapacitySetCouldNot": {
+      "text": "The private profile capacity set could not be opened.",
+      "role": "error"
+    },
+    "ProfileCapacityNamespaceUninitialized": {
+      "text": "The profile capacity namespace is uninitialized, inconsistent or belongs to another protocol.",
+      "role": "error"
+    },
+    "ProfileCapacityRegistrationLimitReached": {
+      "text": "The profile capacity registration limit was reached.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityCleanupFailed": {
+      "text": "Private profile capacity cleanup failed.",
+      "role": "error"
+    },
+    "ProfileCapacityNotPrivateToOrdinary": {
+      "text": "Profile capacity is not private to the ordinary owner.",
+      "role": "error"
+    },
+    "ProfileCapacityStateUnavailable": {
+      "text": "Profile capacity state is unavailable.",
+      "role": "error"
+    },
+    "ProfileCapacityStateCouldNotCaptured": {
+      "text": "Profile capacity state could not be captured atomically.",
+      "role": "error"
+    },
+    "AnotherProcessUpdatingProfileCapacityWait": {
+      "text": "Another process is updating profile capacity. Wait before starting new scratch work.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityUpdateCouldNot": {
+      "text": "The private profile capacity update could not complete immediately.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityUpdateFailed": {
+      "text": "The private profile capacity update failed.",
+      "role": "error"
+    },
+    "ProfileCapacityUpdatesRepeatedlyInterrupted": {
+      "text": "Profile capacity updates were repeatedly interrupted.",
+      "role": "error"
+    },
+    "IdlePrivateProfileCapacitySetCould": {
+      "text": "The idle private profile capacity set could not be retired.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityStateInconsistent": {
+      "text": "The private profile capacity state is inconsistent.",
+      "role": "error"
+    },
+    "RefineCapturedSelectionOrChooseGroup": {
+      "text": {
+        "one": "Refine this captured selection to at most {count} real paths, or choose a smaller group.",
+        "other": "Refine this captured selection to at most {count} real paths, or choose a smaller group."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "RefineCapturedOtherScopePaths": {
+      "text": {
+        "one": "Refine this captured Other scope to at most {count} real paths. No paths were added.",
+        "other": "Refine this captured Other scope to at most {count} real paths. No paths were added."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "RefineCapturedOtherSelection": {
+      "text": {
+        "one": "Refine this captured Other selection to at most {count} real paths. No paths were added.",
+        "other": "Refine this captured Other selection to at most {count} real paths. No paths were added."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "RefineCapturedScopeMatches": {
+      "text": {
+        "one": "Refine this captured scope to at most {count} matching file paths. No matches were added.",
+        "other": "Refine this captured scope to at most {count} matching file paths. No matches were added."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "RefineCapturedOtherScopeMatches": {
+      "text": {
+        "one": "Refine this captured Other scope to at most {count} matching files. No matches were added.",
+        "other": "Refine this captured Other scope to at most {count} matching files. No matches were added."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "NarrowMarkedForDuplicateReview": {
+      "text": {
+        "one": "Narrow the marked selection to at most {count} entries for duplicate review.",
+        "other": "Narrow the marked selection to at most {count} entries for duplicate review."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "ChooseAtMostFolderExclusions": {
+      "text": { "one": "Choose at most {count} folder exclusions.", "other": "Choose at most {count} folder exclusions." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "PreviousObservations": {
+      "text": "Previous observations",
+      "role": "label",
+      "note": "What a disk usage comparison calls its older side when that has no name of its own. It follows \"Previous: \" or \"Saved previous: \".",
+      "deferred": true
+    },
+    "CapturedInventory": {
+      "text": "captured inventory",
+      "role": "label",
+      "note": "What a disk usage comparison calls its older side when it is an unsaved list of folders and files. It follows \"Previous: \" or \"Saved previous: \".",
+      "deferred": true
+    }
+  }
+}

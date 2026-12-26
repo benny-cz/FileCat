@@ -1,0 +1,13 @@
+{
+  "Utc": "2026-12-16T15:22:51.5421807Z",
+  "Name": "FileCat-Mint-Ecryptfs-QA-20261216",
+  "Id": "27c6824f-ad84-4048-893d-ec7b562486e3",
+  "State": "Running",
+  "Generation": 2,
+  "VhdPath": "E:\\FileCat\\.tmp\\worktrees\\post-1-1-implementation\\.tmp\\post-1-1-tests\\mint-o-qa-20261216\\vm\\mint.vhdx",
+  "VhdMaximumBytes": 34359738368,
+  "IsoPath": "E:\\FileCat\\.tmp\\worktrees\\post-1-1-implementation\\.tmp\\post-1-1-tests\\mint-o-qa-20261216\\filecat-mint-ecryptfs-qa.iso",
+  "IsoSha256": "a01cdc7596ecd8683a0c1f416df800bef97b39621dcc878b0c277285cafa4594",
+  "StartupMemoryBytes": 3221225472,
+  "CpuCount": 2
+}

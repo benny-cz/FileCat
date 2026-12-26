@@ -7,12 +7,14 @@ using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Permissions;
 using FileCat.Platform.Windows.Permissions;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
 internal sealed class WindowsAuditEditor : StackPanel
 {
-    internal const string MaskLabel = "Audit rights mask (hexadecimal)";
+    internal static string MaskLabel => PermissionsUiMsg.AuditMask;
     private readonly WindowsSacl _baseline;
     private readonly string _authority;
     private readonly ListBox _entries = new Controls.CountedListBox()
@@ -20,13 +22,13 @@ internal sealed class WindowsAuditEditor : StackPanel
         MinHeight = 80, MaxHeight = 200, ItemsPanel = PermissionInspectorView.AllRows(),
         ItemTemplate = new FuncDataTemplate<string>((value, _) => new TextBlock { Text = value, TextWrapping = TextWrapping.Wrap })
     };
-    private readonly CheckBox _add = new() { Content = "Add an explicit audit entry" };
-    private readonly CheckBox _remove = new() { Content = "Remove selected entry" };
+    private readonly CheckBox _add = new() { Content = PermissionsUiMsg.AddAuditEntry };
+    private readonly CheckBox _remove = new() { Content = PermissionsUiMsg.RemoveSelectedEntry };
     private readonly TextBox _sid = new() { PlaceholderText = "S-1-…" };
     private readonly TextBox _mask = new();
-    private readonly CheckBox _success = new() { Content = "Audit successful access" };
-    private readonly CheckBox _failure = new() { Content = "Audit failed access" };
-    private readonly Button _reset = new() { Content = "Discard entry changes" };
+    private readonly CheckBox _success = new() { Content = PermissionsUiMsg.AuditSuccessful };
+    private readonly CheckBox _failure = new() { Content = PermissionsUiMsg.AuditFailed };
+    private readonly Button _reset = new() { Content = PermissionsUiMsg.DiscardEntryChanges };
     private bool _setting;
     private string? _initialSid;
     private string? _initialMask;
@@ -37,15 +39,15 @@ internal sealed class WindowsAuditEditor : StackPanel
         _baseline = baseline;
         _authority = authority;
         Spacing = 7;
-        AutomationProperties.SetName(_entries, "Ordered Windows audit entries");
-        AutomationProperties.SetName(_sid, "Audit account SID");
+        AutomationProperties.SetName(_entries, PermissionsUiMsg.AuditEntries);
+        AutomationProperties.SetName(_sid, PermissionsUiMsg.AuditAccountSid);
         // The spoken name is the visible label: NVDA said only "Audit rights mask, edit" for an empty mask, and speech
         // input users say what they see.
         AutomationProperties.SetName(_mask, MaskLabel);
-        _entries.ItemsSource = baseline.Entries.Select((entry, index) => $"{index + 1}. {Describe(entry)}").ToArray();
+        _entries.ItemsSource = baseline.Entries.Select((entry, index) => PermissionsUiMsg.NumberedRule(index + 1, Describe(entry))).ToArray();
         Children.Add(_entries);
         Children.Add(new WrapPanel { Children = { _add, _remove, _reset } });
-        Children.Add(new TextBlock { Text = "Account SID" });
+        Children.Add(new TextBlock { Text = PermissionsUiMsg.AccountSid });
         Children.Add(_sid);
         Children.Add(new TextBlock { Text = MaskLabel });
         Children.Add(_mask);
@@ -77,18 +79,18 @@ internal sealed class WindowsAuditEditor : StackPanel
     private bool Dirty => Adding || _remove.IsChecked == true || Editable &&
         (_sid.Text != _initialSid || _mask.Text != _initialMask || Flags != _initialFlags);
 
-    internal (PermissionDelta? Change, string? Error) ReadChange()
+    internal (PermissionDelta? Change, LocalizedText? Error) ReadChange()
     {
         if (!Dirty || !Adding && !Editable) return (null, null);
         int? index = Adding ? null : _entries.SelectedIndex;
         var expected = Adding ? null : Selected;
         if (_remove.IsChecked == true) return (new ChangeWindowsAuditAce(index, expected, null), null);
-        if (Flags == 0) return (null, "Select successful access, failed access or both.");
+        if (Flags == 0) return (null, PermissionsUiMsg.ChooseAuditedAccessText);
         var text = _mask.Text.AsSpan().Trim();
         if (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) text = text[2..];
         if (text.Length is < 1 or > 8 || !uint.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint mask) ||
             mask == 0 || (mask & ~WindowsFileAccessRights.Known) != 0)
-            return (null, "Enter a hexadecimal mask with at least one supported file right.");
+            return (null, PermissionsUiMsg.EnterAuditMaskText);
         try
         {
             var principal = new Principal(PrincipalKind.WindowsSid, _sid.Text?.Trim() ?? "", _authority);
@@ -98,7 +100,7 @@ internal sealed class WindowsAuditEditor : StackPanel
         }
         catch (Exception error) when (error is ArgumentException or FormatException or OverflowException)
         {
-            return (null, "Enter a valid Windows account SID.");
+            return (null, PermissionsUiMsg.EnterAccountSidText);
         }
     }
 
@@ -108,7 +110,7 @@ internal sealed class WindowsAuditEditor : StackPanel
         var selected = Adding ? null : Selected;
         _remove.IsChecked = false;
         _sid.Text = _initialSid = selected?.Principal?.Id ?? "";
-        _mask.Text = _initialMask = selected?.Mask is uint mask ? $"0x{WindowsFileAccessRights.MapGeneric(mask):X8}" : "";
+        _mask.Text = _initialMask = selected?.Mask is uint mask ? PermissionPresentation.Hex(WindowsFileAccessRights.MapGeneric(mask), 8) : "";
         _success.IsChecked = selected?.AuditsSuccess == true || Adding;
         _failure.IsChecked = selected?.AuditsFailure == true;
         _initialFlags = Flags;
@@ -129,29 +131,27 @@ internal sealed class WindowsAuditEditor : StackPanel
         Changed?.Invoke();
     }
 
-    internal static string Describe(WindowsAuditAce? entry)
+    internal static LocalizedText Describe(WindowsAuditAce? entry)
     {
-        if (entry is null) return "No entry";
-        string inheritance = (entry.Flags & 0x10) != 0 ? "inherited" : "explicit";
-        string flags = $"{inheritance} · flags 0x{entry.Flags:X2}";
-        if (entry.Type == 2)
-        {
-            string events = (entry.AuditsSuccess, entry.AuditsFailure) switch
+        if (entry is null) return PermissionsUiMsg.NoAuditEntryText;
+        var source = PermissionPresentation.SourcePart((entry.Flags & 0x10) != 0);
+        var flags = PermissionsUiMsg.RuleFlagsText(PermissionPresentation.Hex(entry.Flags, 2));
+        if (entry.Type != 2)
+            return Fmt.Parts(entry.Type switch
             {
-                (true, true) => "Success and failure",
-                (true, false) => "Success",
-                (false, true) => "Failure",
-                _ => "No audit events selected"
-            };
-            return $"{events} · {Formatters.SafeName(entry.Principal?.Id ?? "")} · mask 0x{entry.Mask:X8} · {flags}";
-        }
-        string type = entry.Type switch
+                0x11 => PermissionsUiMsg.IntegrityLabelText,
+                0x12 => PermissionsUiMsg.ResourceAttributesText,
+                0x13 => PermissionsUiMsg.CentralPolicyIdText,
+                _ => PermissionsUiMsg.SystemAceText(PermissionPresentation.Hex(entry.Type, 2))
+            }, source, flags);
+        var events = (entry.AuditsSuccess, entry.AuditsFailure) switch
         {
-            0x11 => "Integrity label",
-            0x12 => "Resource attributes",
-            0x13 => "Central policy ID",
-            _ => $"System ACE 0x{entry.Type:X2}"
+            (true, true) => PermissionsUiMsg.SuccessAndFailureText,
+            (true, false) => PermissionsUiMsg.SuccessText,
+            (false, true) => PermissionsUiMsg.FailureText,
+            _ => PermissionsUiMsg.NoAuditEventsText
         };
-        return $"{type} · {flags}";
+        return Fmt.Parts(events, LocalizedText.Of(MessageArg.Code(entry.Principal?.Id)),
+            entry.Mask is uint mask ? PermissionsUiMsg.AccessMaskText(PermissionPresentation.Hex(mask, 8)) : null, source, flags);
     }
 }

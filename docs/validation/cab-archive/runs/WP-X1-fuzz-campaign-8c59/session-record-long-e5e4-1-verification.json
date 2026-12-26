@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "session-record-long-e5e4-1",
+  "target": "session-record",
+  "family": "shared",
+  "cpu_seconds": 10674.949106,
+  "executions": 107948613,
+  "accepted": 136578,
+  "refused": 107812035,
+  "oracle_skipped": 0,
+  "methods": 83,
+  "seeds": 10,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "d1e90a15526babe2a8edeb70b3a5cddb3b46ab8fe8cfcf9d4e0ca76ae1f9b6a7"
+}

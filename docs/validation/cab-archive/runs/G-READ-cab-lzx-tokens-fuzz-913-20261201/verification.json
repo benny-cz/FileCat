@@ -1,0 +1,22 @@
+{
+  "image": "cab-fuzz-913",
+  "run": "cab-lzx-tokens-long-913-1",
+  "target": "cab-lzx-tokens",
+  "family": "cab-read",
+  "cpu_seconds": 10372.314581,
+  "executions": 14472596,
+  "accepted": 14472596,
+  "refused": 0,
+  "oracle_skipped": 0,
+  "methods": 30,
+  "seeds": 7,
+  "slow_units": 0,
+  "reach": {
+    "lzx-verbatim": 2740875,
+    "lzx-odd-uncompressed-at-frame-end": 1022542,
+    "lzx-uncompressed-across-frames": 588513,
+    "lzx-aligned": 6883729,
+    "lzx-e8-changed": 2853769
+  },
+  "transport_sha256": "fad4fb239a1a85c36f59d2c85708ca113d13ebc97dec0113f2ac55c043b6f879"
+}

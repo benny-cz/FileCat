@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 using FileCat.Platform.Windows.Shell;
 
@@ -16,7 +17,9 @@ internal static partial class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        Loc.Start(null, StartKind.Worker);
         if (args is [WindowsEfsCapiWorker.Argument, var pipe, var parent]) return WindowsEfsCapiWorker.Run(pipe, parent);
+        if (args is [ShellHostProtocol.TrustArgument]) return CabinetTrust.Serve();
         if (!OperatingSystem.IsWindows() || args.Length == 0 || args[0] != ShellHostProtocol.ServeArgument) return 2;
         bool testFaults = args.Contains(ShellHostProtocol.TestFaultsArgument);
         Mitigations.Apply();
@@ -39,7 +42,7 @@ internal static partial class Program
             {
                 if (kind is not ((byte)ShellImageKind.Thumbnail or (byte)ShellImageKind.Icon or (byte)ShellImageKind.IconResource or
                     (byte)ShellImageKind.OverlayIcon or (byte)ShellImageKind.TypeIcon)) return 3;
-                string? problem;
+                LocalizedText? problem;
                 var image = (ShellImageKind)kind switch
                 {
                     ShellImageKind.IconResource => ShellImages.GetResource(path, size, out problem),
@@ -48,11 +51,11 @@ internal static partial class Program
                     _ => ShellImages.Get(path, (ShellImageKind)kind, size, out problem),
                 };
                 if (image is not null) ShellHostProtocol.WriteImage(output, image);
-                else ShellHostProtocol.WriteStatus(output, problem is null ? ShellHostProtocol.Status.None : ShellHostProtocol.Status.Failed, problem);
+                else ShellHostProtocol.WriteStatus(output, problem is null ? ShellHostProtocol.Status.None : ShellHostProtocol.Status.Failed, problem?.ToEnglish());
             }
             catch (Exception ex) when (ex is not IOException)
             {
-                ShellHostProtocol.WriteStatus(output, ShellHostProtocol.Status.Failed, ex.GetType().Name + ": " + ex.Message);
+                ShellHostProtocol.WriteStatus(output, ShellHostProtocol.Status.Failed, ex.GetType().Name + ": " + Fault.English(ex));
             }
         }
         return 0;
@@ -74,10 +77,12 @@ internal static partial class Program
                 try
                 {
                     using var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c exit 0") { UseShellExecute = false, CreateNoWindow = true });
+                    // l10n: technical (an answer that only tests read)
                     spawned = p is null ? "refused" : "started";
                 }
                 catch (Exception ex)
                 {
+                    // l10n: technical (an answer that only tests read)
                     spawned = "refused: " + ex.Message;
                 }
                 ShellHostProtocol.WriteStatus(output, ShellHostProtocol.Status.Text, spawned);
@@ -90,10 +95,12 @@ internal static partial class Program
                 try
                 {
                     File.WriteAllText(argument, "probe");
+                    // l10n: technical (an answer that only tests read)
                     written = "written";
                 }
                 catch (Exception ex)
                 {
+                    // l10n: technical (an answer that only tests read)
                     written = "refused: " + ex.GetType().Name;
                 }
                 ShellHostProtocol.WriteStatus(output, ShellHostProtocol.Status.Text, written);
@@ -101,6 +108,7 @@ internal static partial class Program
         }
     }
 
+    [return: Technical]
     private static unsafe string IntegrityLevel()
     {
         if (!OpenProcessToken(GetCurrentProcess(), 0x8 /* TOKEN_QUERY */, out var token)) return "unknown";

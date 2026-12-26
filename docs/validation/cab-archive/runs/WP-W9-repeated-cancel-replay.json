@@ -1,0 +1,1 @@
+{"target":"repeated-cancel","files":3,"bytes":28,"corpus_sha256":"38E04ED6CBFBD83CAF54B169742BC4B90D1CF6E73E0A02BB5318C48340A46671","accepted":1,"refused":2,"failures":[],"live_bytes_after":745080,"committed_bytes_after":7274496,"reach":{},"generation_bytes_after":[0,560,507240,626688,8184],"os":"win-x64","elapsed_wall_seconds":0.2407985,"process_cpu_seconds":0.234375}

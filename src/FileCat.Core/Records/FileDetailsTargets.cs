@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -64,7 +66,7 @@ public static class FileDetailsTargets
     /// <summary>Canonicalize only the directories needed for an explicit Unix navigation, keeping the final object unopened.</summary>
     public static (string Path, bool RequiresDirectory) ResolveUnixNavigationPath(string path, CancellationToken ct)
     {
-        if (OperatingSystem.IsWindows() || !path.StartsWith('/')) throw new NotSupportedException("This action needs an absolute Unix path.");
+        if (OperatingSystem.IsWindows() || !path.StartsWith('/')) throw Fault.New<NotSupportedException>(RecordsMsg.NeedsAbsoluteUnixPathText);
         ct.ThrowIfCancellationRequested();
         string trimmed = path.TrimEnd('/');
         if (trimmed.Length == 0) return ("/", true);
@@ -76,9 +78,9 @@ public static class FileDetailsTargets
         ct.ThrowIfCancellationRequested();
         if (canonical is null) throw error switch
         {
-            2 or 20 => new DirectoryNotFoundException("A component of the target folder does not exist or is not a directory."),
-            1 or 13 => new UnauthorizedAccessException("The target folder could not be reached with this access."),
-            _ => new IOException("The target folder could not be resolved."),
+            2 or 20 => Fault.New<DirectoryNotFoundException>(RecordsMsg.TargetFolderMissingText),
+            1 or 13 => Fault.New<UnauthorizedAccessException>(RecordsMsg.TargetFolderDeniedText),
+            _ => Fault.New<IOException>(RecordsMsg.TargetFolderNotResolvedText),
         };
         return (directoryOperand ? canonical : Path.Join(canonical, leaf), directoryOperand || path.EndsWith('/'));
     }

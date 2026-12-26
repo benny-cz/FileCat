@@ -1,0 +1,18 @@
+{
+  "image": "cab-fuzz-1c7",
+  "run": "cab-lzx-roundtrip-long-c5",
+  "target": "cab-lzx-roundtrip",
+  "family": "cab-write",
+  "cpu_seconds": 7987.240092,
+  "executions": 24206,
+  "accepted": 24169,
+  "refused": 37,
+  "oracle_skipped": 0,
+  "methods": 169,
+  "seeds": 108,
+  "slow_units": 0,
+  "reach": {
+    "frame-guard": 560
+  },
+  "transport_sha256": "4362bdd311ad9d556da27da1df3834ada0e1b9281804ca1673662075653aef90"
+}

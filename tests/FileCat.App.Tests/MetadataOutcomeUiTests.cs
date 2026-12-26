@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
@@ -21,7 +22,7 @@ public sealed class MetadataOutcomeUiTests
         try
         {
             using var services = AppServices.CreateForPaths(AppPaths.Resolve(overrideRoot: Path.Combine(root, "state")));
-            services.Metadata.Register(new MetadataField("numeric-text", "Numeric text", MetadataCost.Cheap, _ => true,
+            services.Metadata.Register(new MetadataField("numeric-text", LocalizedText.Rendered("Numeric text"), MetadataCost.Cheap, _ => true,
                 (path, _) => File.ReadAllText(path), value => (string)value!,
                 SortKey: value => int.TryParse(value as string, out int number) ? number : null));
             var workspace = new WorkspaceViewModel(services);
@@ -67,7 +68,7 @@ public sealed class MetadataOutcomeUiTests
             var tab = panel.OpenTab(Location.FileSystem(root));
             try
             {
-                services.Metadata.Register(new MetadataField("outcome", "Outcome", MetadataCost.Cheap, _ => true,
+                services.Metadata.Register(new MetadataField("outcome", LocalizedText.Rendered("Outcome"), MetadataCost.Cheap, _ => true,
                     (_, _) => new MetadataValue(state, state == MetadataState.Available ? "known" : null, "A reason.", observation),
                     v => (string)v!));
                 await FileListFixture.Wait(() => tab.Listing.State == ListingState.Complete);

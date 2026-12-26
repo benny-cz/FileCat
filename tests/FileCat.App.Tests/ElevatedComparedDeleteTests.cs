@@ -55,9 +55,9 @@ public sealed class ElevatedComparedDeleteTests
         var providers = new ProviderRegistry();
         providers.Register(new LocalFileSystemProvider());
         var compared = TreeCompare.Compare(providers, Location.FileSystem(left), Location.FileSystem(right),
-            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.Zero, true, TestContext.Current.CancellationToken,
+            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.Zero, TestContext.Current.CancellationToken,
             files: files);
-        var plan = SyncPlanner.Propose(compared, sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: true);
+        var plan = SyncPlanner.Propose(compared, sourceIsLeft: true, SyncMode.Mirror);
         Assert.True(Assert.Single(plan).CanInclude);
         var request = Assert.Single(SyncPlanner.BuildRequests(plan, sourceIsLeft: true,
             Location.FileSystem(right), providers, deletePermanently: true));
@@ -76,7 +76,7 @@ public sealed class ElevatedComparedDeleteTests
         Assert.NotEqual(JobState.Completed, job.State);
         Assert.Equal(b, File.ReadAllBytes(target));
         Assert.Equal(a, File.ReadAllBytes(retired));
-        Assert.Contains(job.Issues, issue => issue.Message.Contains("Not removed", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("Not removed", StringComparison.Ordinal));
         File.WriteAllText(Path.Combine(root, "ac15-result.txt"),
             $"HighIntegrity={WindowsTokenAuthority.IsHighIntegrity}\n{writerEvidence}\nJobState={job.State}\nTargetFirstByte={File.ReadAllBytes(target)[0]}\nRetiredFirstByte={File.ReadAllBytes(retired)[0]}\nIssues={string.Join(" | ", job.Issues.Select(i => i.Message))}\n");
     }

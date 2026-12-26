@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Jobs;
@@ -10,7 +12,7 @@ public static partial class JournalRecovery
     public static void CopyStorageCalls(string path, StorageJournalPrefix prefix, Func<Stream> createOutput, CancellationToken ct = default)
     {
         ValidateCallPageRequest(path, prefix, 0); ArgumentNullException.ThrowIfNull(createOutput);
-        if (ProcessAuthority.IsElevatedOrRoot) throw new IOException("Storage evidence must be exported in the normal user process.");
+        if (ProcessAuthority.IsElevatedOrRoot) throw Fault.New<IOException>(JobsMsg.StorageEvidenceMustExportedNormalUserText);
         using var envelope = StorageEvidenceLanes.EnterEnvelope(ct);
         using var sourceCharge = envelope.Claim();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 64 * 1024);
@@ -21,8 +23,8 @@ public static partial class JournalRecovery
         StorageEvidenceBackend backend, CancellationToken ct)
     {
         ValidateCallPageRequest(path, prefix, 0); ArgumentNullException.ThrowIfNull(createOutput);
-        using var owner = (backend.OpenHistory ?? throw new IOException("Bound storage history is unavailable."))
-            (Path.GetDirectoryName(path) ?? throw new IOException("Missing storage history directory."), Path.GetFileName(path), ct);
+        using var owner = (backend.OpenHistory ?? throw Fault.New<IOException>(JobsMsg.BoundStorageHistoryUnavailableText))
+            (Path.GetDirectoryName(path) ?? throw Fault.New<IOException>(JobsMsg.MissingStorageHistoryDirectoryText), Path.GetFileName(path), ct);
         CopyCallPrefix(owner.Stream, prefix, createOutput, owner.ClaimExportOutput, ct);
     }
 
@@ -31,7 +33,7 @@ public static partial class JournalRecovery
     {
         ValidateCallPrefix(source, prefix, ct);
         using var outputCharge = claimOutput();
-        using var destination = createOutput() ?? throw new IOException("No storage evidence export stream was created.");
+        using var destination = createOutput() ?? throw Fault.New<IOException>(JobsMsg.NoStorageEvidenceExportStreamCreatedText);
         CopyVerifiedCallPrefix(source, prefix, destination, ct);
     }
 
@@ -39,8 +41,8 @@ public static partial class JournalRecovery
         StorageEvidenceBackend backend, CancellationToken ct)
     {
         ValidateCallPageRequest(path, prefix, 0);
-        using var owner = (backend.OpenHistory ?? throw new IOException("Bound storage history is unavailable."))
-            (Path.GetDirectoryName(path) ?? throw new IOException("Missing storage history directory."), Path.GetFileName(path), ct);
+        using var owner = (backend.OpenHistory ?? throw Fault.New<IOException>(JobsMsg.BoundStorageHistoryUnavailableText))
+            (Path.GetDirectoryName(path) ?? throw Fault.New<IOException>(JobsMsg.MissingStorageHistoryDirectoryText), Path.GetFileName(path), ct);
         ValidateCallPrefix(owner.Stream, prefix, ct);
         using var output = owner.CreateExport(destination, ct);
         CopyVerifiedCallPrefix(owner.Stream, prefix, output.Stream, ct);
@@ -51,13 +53,13 @@ public static partial class JournalRecovery
     {
         var read = StorageTransformJournalReader.Read(source, prefix.JobId, prefix.ByteLength, prefix.Sha256, ct);
         if (read.Collector.Damaged || read.LimitReached || read.Prefix != prefix)
-            throw new IOException("The captured storage prefix is missing, damaged or changed; no export was created.");
+            throw Fault.New<IOException>(JobsMsg.CapturedStoragePrefixMissingDamagedChangedText);
         ct.ThrowIfCancellationRequested();
     }
 
     private static void CopyVerifiedCallPrefix(Stream source, StorageJournalPrefix prefix, Stream destination, CancellationToken ct)
     {
-        if (!destination.CanWrite || ReferenceEquals(source, destination)) throw new ArgumentException("A separate writable staging stream is required.", nameof(destination));
+        if (!destination.CanWrite || ReferenceEquals(source, destination)) throw Fault.Attach(new ArgumentException(JobsMsg.SeparateWritableStagingStreamRequired, nameof(destination)), JobsMsg.SeparateWritableStagingStreamRequiredText);
         source.Position = 0;
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer = new byte[64 * 1024]; long remaining = prefix.ByteLength;
@@ -65,12 +67,12 @@ public static partial class JournalRecovery
         {
             ct.ThrowIfCancellationRequested();
             int got = source.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
-            if (got == 0) throw new IOException("The captured storage prefix ended during export.");
+            if (got == 0) throw Fault.New<IOException>(JobsMsg.CapturedStoragePrefixEndedDuringExportText);
             destination.Write(buffer, 0, got); digest.AppendData(buffer, 0, got); remaining -= got;
         }
         ct.ThrowIfCancellationRequested();
         if (Convert.ToHexString(digest.GetHashAndReset()) != prefix.Sha256)
-            throw new IOException("The staged evidence no longer matches the captured storage prefix; it must not be published.");
+            throw Fault.New<IOException>(JobsMsg.StagedEvidenceNoLongerMatchesCapturedText);
         if (destination is FileStream file) file.Flush(true); else destination.Flush();
         ct.ThrowIfCancellationRequested();
     }

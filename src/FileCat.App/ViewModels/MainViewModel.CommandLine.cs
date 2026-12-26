@@ -1,4 +1,8 @@
+using FileCat.App.Messages;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Tools;
 
 namespace FileCat.App.ViewModels;
 
@@ -21,23 +25,23 @@ public sealed partial class MainViewModel
         Services.History.CommandLine.Insert(0, text);
         if (Services.History.CommandLine.Count > 100) Services.History.CommandLine.RemoveRange(100, Services.History.CommandLine.Count - 100);
         var tab = ActiveTab;
-        if (TryParseCd(text, out var arg))
+        if (CdCommand.TryParse(text, out var arg))
         {
             CommandLineText = string.Empty;
             if (tab is null) return;
             if (arg.Length == 0)
             {
-                Notify(tab.DisplayPath);
+                Notify(DialogText.ShownPath(tab.DisplayPath));
                 return;
             }
             if (Services.Providers.TryParse(arg, tab.Location, out var loc) && loc is not null) tab.Navigate(loc);
-            else Notify($"cd: \"{arg}\" is not a location FileCat can open.", true);
+            else Notify(CommandLineMsg.NotALocationText(arg), true);
             View.FocusActivePanel();
             return;
         }
         if (tab?.Location is not { IsFileSystem: true } here)
         {
-            Notify("Commands run in a file-system folder; this location is not one.", true);
+            Notify(CommandLineMsg.NotInFolderText, true);
             return;
         }
         try
@@ -48,7 +52,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Notify("Could not start the terminal: " + ex.Message, true);
+            Notify(CommandLineMsg.TerminalNotStartedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -58,13 +62,13 @@ public sealed partial class MainViewModel
         var history = Services.History.CommandLine;
         if (history.Count == 0)
         {
-            Notify("No commands yet. The command line (Ctrl+E) remembers what you run.");
+            Notify(CommandLineMsg.NoCommandsYetText());
             return;
         }
         var items = history.Select(c => new ChoiceItem(c)).ToList();
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions("Command history", items)
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(CommandLineMsg.HistoryTitle, items)
         {
-            Hint = "Type to filter · Enter puts it on the command line · Shift+Enter runs it · Del removes",
+            Hint = CommandLineMsg.HistoryHint(),
             AllowDelete = true,
         });
         string? chosen = r.Index >= 0 ? items[r.Index].Title : null;
@@ -91,25 +95,5 @@ public sealed partial class MainViewModel
         _commandHistoryIndex = Math.Clamp(_commandHistoryIndex + delta, -1, h.Count - 1);
         CommandLineText = _commandHistoryIndex < 0 ? _commandHistoryDraft ?? CommandLineText : h[_commandHistoryIndex];
         if (_commandHistoryIndex < 0) _commandHistoryDraft = null;
-    }
-
-    private static bool TryParseCd(string text, out string argument)
-    {
-        argument = string.Empty;
-        var t = text.TrimStart();
-        if (t.Equals("cd", StringComparison.OrdinalIgnoreCase)) return true;
-        if (t.StartsWith("cd..", StringComparison.OrdinalIgnoreCase) || t.StartsWith("cd\\", StringComparison.OrdinalIgnoreCase) || t.StartsWith("cd/", StringComparison.OrdinalIgnoreCase))
-        {
-            argument = t[2..].Trim();
-            return true;
-        }
-        if (t.StartsWith("cd ", StringComparison.OrdinalIgnoreCase) || t.StartsWith("chdir ", StringComparison.OrdinalIgnoreCase))
-        {
-            argument = t[(t.IndexOf(' ') + 1)..].Trim();
-            if (argument.StartsWith("/d ", StringComparison.OrdinalIgnoreCase)) argument = argument[3..].Trim();
-            argument = argument.Trim('"');
-            return true;
-        }
-        return false;
     }
 }

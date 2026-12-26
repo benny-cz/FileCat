@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-913",
+  "run": "cab-mszip-roundtrip-long-913-1",
+  "target": "cab-mszip-roundtrip",
+  "family": "cab-write",
+  "cpu_seconds": 10721.390402,
+  "executions": 1515749,
+  "accepted": 1509079,
+  "refused": 6670,
+  "oracle_skipped": 0,
+  "methods": 5,
+  "seeds": 15,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "d06ede8339077c9c52e29060deacd256d988ff7a7f1f08216b1ea05b24254251"
+}

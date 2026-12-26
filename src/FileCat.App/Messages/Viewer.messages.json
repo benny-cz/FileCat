@@ -1,0 +1,1928 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Viewer",
+  "messages": {
+    "FindPlaceholder": {
+      "text": "Find ({find})",
+      "args": { "find": { "type": "key", "chord": "Ctrl+F" } },
+      "role": "placeholderText",
+      "note": "In the empty search box of the viewer. {find}: the key that goes to the box."
+    },
+    "MatchCase": {
+      "text": "Aa",
+      "role": "choice",
+      "note": "Check box beside a search box: upper and lower case must match. Keep the short sign of a capital and a small letter; the language's own letters may stand in it."
+    },
+    "HexBytes": {
+      "text": "Hex bytes",
+      "role": "choice",
+      "note": "Check box beside the search box: the typed text is a row of bytes in hexadecimal, not words."
+    },
+    "Previous": {
+      "text": "Previous",
+      "role": "button",
+      "note": "Button that goes to the match before this one. “Next” is the other button."
+    },
+    "Next": {
+      "text": "Next",
+      "role": "button",
+      "note": "Button that goes to the match after this one. “Previous” is the other button."
+    },
+    "StopSearch": {
+      "text": "Stop search",
+      "role": "button",
+      "note": "Button that ends a running search. What was found stays."
+    },
+    "StopCount": {
+      "text": "Stop count",
+      "role": "button",
+      "note": "Button that ends the counting of matches. The search itself goes on."
+    },
+    "Refresh": {
+      "text": "Refresh",
+      "role": "button",
+      "note": "Button that reads the file again and shows it as it is now."
+    },
+    "ModeText": {
+      "text": "Text",
+      "role": "button",
+      "note": "One of the buttons that choose how the viewer shows a file: as text. The others: “Hex”, “Info”, “Picture”, “Page”."
+    },
+    "ModeHex": {
+      "text": "Hex",
+      "role": "button",
+      "note": "One of the buttons that choose how the viewer shows a file: as bytes in hexadecimal. The others: “Text”, “Info”, “Picture”, “Page”."
+    },
+    "ModeInfo": {
+      "text": "Info",
+      "role": "button",
+      "note": "One of the buttons that choose how the viewer shows a file: what its format says about it (information). The others: “Text”, “Hex”, “Picture”, “Page”."
+    },
+    "ModePicture": {
+      "text": "Picture",
+      "role": "button",
+      "note": "One of the buttons that choose how the viewer shows a file: as a picture. The others: “Text”, “Hex”, “Info”, “Page”."
+    },
+    "ModePage": {
+      "text": "Page",
+      "role": "button",
+      "note": "One of the buttons that choose how the viewer shows a file: as a web page. The others: “Text”, “Hex”, “Info”, “Picture”."
+    },
+    "PreviousPage": {
+      "text": "Previous page",
+      "role": "button",
+      "note": "Button that shows the page of the PDF before this one. “Next page” is the other button."
+    },
+    "NextPage": {
+      "text": "Next page",
+      "role": "button",
+      "note": "Button that shows the page of the PDF after this one. “Previous page” is the other button."
+    },
+    "Fit": {
+      "text": "Fit",
+      "role": "button",
+      "note": "Button that makes the whole picture as large as the window allows. The button “100%” shows it in its own size."
+    },
+    "Zoom": {
+      "text": "Zoom…",
+      "role": "button",
+      "note": "Button that opens a menu of picture sizes, such as 50% and 200%."
+    },
+    "FindButton": {
+      "text": "Find…",
+      "role": "button",
+      "note": "Button that opens the row with the search box. While the row is open, the button says “Hide Find”."
+    },
+    "HideFind": {
+      "text": "Hide Find",
+      "role": "button",
+      "note": "The button “Find…” while the row with the search box is open: it closes the row."
+    },
+    "CloseFind": {
+      "text": "Close Find",
+      "role": "button",
+      "note": "Button that closes the row with the search box."
+    },
+    "SmallerText": {
+      "text": "Text −",
+      "role": "button",
+      "note": "Button that makes the letters smaller. “Text +” makes them larger."
+    },
+    "LargerText": {
+      "text": "Text +",
+      "role": "button",
+      "note": "Button that makes the letters larger. “Text −” makes them smaller."
+    },
+    "Wrap": {
+      "text": "Wrap",
+      "role": "choice",
+      "note": "Check box: a line that is wider than the window goes on in the next row."
+    },
+    "FollowEnd": {
+      "text": "Follow end",
+      "role": "choice",
+      "note": "Check box: the viewer always shows the end of a file that grows, such as a log."
+    },
+    "NotYetExamined": {
+      "text": "not yet examined",
+      "role": "label",
+      "note": "Stands after the name of an encoding and a colon: the bytes of the file were not looked at so far.",
+      "deferred": true
+    },
+    "ComputingChecksums": {
+      "text": "Computing checksums…",
+      "role": "status",
+      "deferred": true,
+      "note": "In the bar at the bottom. A checksum is a number that shows whether a file changed."
+    },
+    "ChecksumCanceled": {
+      "text": "Checksum canceled.",
+      "role": "status",
+      "note": "The person stopped the reading of the file. A checksum is a number that shows whether a file changed.",
+      "deferred": true
+    },
+    "Checksums": {
+      "text": "Checksums",
+      "role": "title",
+      "note": "Heading of the part of the viewer that computes numbers that show whether a file changed."
+    },
+    "Compute": {
+      "text": "Compute",
+      "role": "button",
+      "note": "Button that reads the file and computes its checksums. “Stop checksum” ends it."
+    },
+    "CopyResults": {
+      "text": "Copy results",
+      "role": "button",
+      "note": "Button that copies the shown checksums as text."
+    },
+    "StopChecksum": {
+      "text": "Stop checksum",
+      "role": "button",
+      "note": "Button that ends the computing of the checksums."
+    },
+    "CloseChecksums": {
+      "text": "Close checksums",
+      "role": "button",
+      "note": "Button that closes the part of the viewer that shows checksums."
+    },
+    "CopyVisibleSourceText": {
+      "text": "Copy visible source text",
+      "role": "button",
+      "note": "Button and menu entry. Source text: the characters as they stand in the file, with its tabs and line ends."
+    },
+    "CopyDisplayedText": {
+      "text": "Copy displayed text",
+      "role": "button",
+      "note": "Button and menu entry. Displayed text: the characters as the window draws them, with spaces for tabs and signs for control characters."
+    },
+    "CopySelectedHexBytes": {
+      "text": "Copy selected hex bytes",
+      "role": "button",
+      "note": "The button copies the marked bytes as hexadecimal numbers."
+    },
+    "CopyCursorByte": {
+      "text": "Copy cursor byte",
+      "role": "button",
+      "note": "The button copies the one byte below the cursor as a hexadecimal number."
+    },
+    "CopySourceSelection": {
+      "text": "Copy source selection",
+      "role": "button",
+      "note": "The button copies the marked characters as they stand in the file."
+    },
+    "WindowTitle": {
+      "text": "{path} — FileCat Viewer",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "title",
+      "note": "Title of the viewer's window; {path} is what it shows."
+    },
+    "WindowTitleOfFileCatPath": {
+      "text": "{path} [FileCat path] — FileCat Viewer",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "title",
+      "note": "Title of the viewer's window. FileCat path: a path that only FileCat understands, such as one inside an archive or on a server."
+    },
+    "FindInFile": {
+      "text": "Find in file",
+      "role": "accessibleName",
+      "note": "Name of the search box for a screen reader."
+    },
+    "FindPreviousMatch": {
+      "text": "Find previous match",
+      "role": "accessibleName",
+      "note": "Name of the button “Previous” for a screen reader."
+    },
+    "FindNextMatch": {
+      "text": "Find next match",
+      "role": "accessibleName",
+      "note": "Name of the button “Next” for a screen reader."
+    },
+    "TextEncoding": {
+      "text": "Text encoding",
+      "role": "accessibleName",
+      "note": "Name of the list from which the person chooses the encoding of the text, for a screen reader."
+    },
+    "PageDrawnByBrowser": {
+      "text": "The page as a browser draws it, with its scripts off and nothing fetched from the web",
+      "role": "tooltip",
+      "note": "Explains the button “Page”."
+    },
+    "WebPage": {
+      "text": "Web page",
+      "role": "accessibleName",
+      "note": "Name of the part of the window that draws a page, for a screen reader."
+    },
+    "ModeIsText": {
+      "text": "Mode: Text",
+      "role": "label",
+      "note": "How the viewer shows the file now; the word after the colon is the text of the button."
+    },
+    "ModeIsHex": {
+      "text": "Mode: Hex",
+      "role": "label",
+      "note": "How the viewer shows the file now; the word after the colon is the text of the button."
+    },
+    "ModeIsInfo": {
+      "text": "Mode: Info",
+      "role": "label",
+      "note": "How the viewer shows the file now; the word after the colon is the text of the button."
+    },
+    "ModeIsPicture": {
+      "text": "Mode: Picture",
+      "role": "label",
+      "note": "How the viewer shows the file now; the word after the colon is the text of the button."
+    },
+    "ModeIsPdf": {
+      "text": "Mode: PDF",
+      "role": "label",
+      "note": "How the viewer shows the file now; the word after the colon is the text of the button."
+    },
+    "ModeIsPage": {
+      "text": "Mode: Page",
+      "role": "label",
+      "note": "How the viewer shows the file now; the word after the colon is the text of the button."
+    },
+    "CurrentMode": {
+      "text": "Current viewer mode",
+      "role": "accessibleName",
+      "note": "Name of the text “Mode: Text” for a screen reader."
+    },
+    "ShowPicture": {
+      "text": "The picture ({key})",
+      "args": { "key": { "type": "key", "chord": "Ctrl+P" } },
+      "role": "tooltip",
+      "note": "Explains the button “Picture”. {key}: the key that does the same."
+    },
+    "FitWholePicture": {
+      "text": "Fit the whole picture in the window ({key})",
+      "args": { "key": { "type": "key", "chord": "D0" } },
+      "role": "tooltip",
+      "note": "Explains the button “Fit”. {key}: the key that does the same."
+    },
+    "ShowActualSize": {
+      "text": "Show at 100%: one source pixel per device pixel, subject to the decoder's resolution cap ({one} or {z})",
+      "args": { "one": { "type": "key", "chord": "D1" }, "z": { "type": "key", "chord": "Z" } },
+      "role": "tooltip",
+      "note": "Explains the button “100%”. The cap: FileCat reads very large pictures with fewer pixels. {one}, {z}: the keys that do the same."
+    },
+    "FitPictureToWindow": {
+      "text": "Fit picture to window",
+      "role": "accessibleName",
+      "note": "Name of the button “Fit” for a screen reader."
+    },
+    "PictureAtFullSize": {
+      "text": "Picture at 100 percent",
+      "role": "accessibleName",
+      "note": "Name of the button “100%” for a screen reader."
+    },
+    "ChooseZoomLevel": {
+      "text": "Choose picture zoom level",
+      "role": "accessibleName",
+      "note": "Name of the button “Zoom…” for a screen reader."
+    },
+    "ChooseZoomLevelHelp": {
+      "text": "Choose Fit, 50%, 100%, 125% or 200%; wheel and +/- also zoom",
+      "role": "tooltip",
+      "note": "Explains the button “Zoom…”. Fit: the whole picture in the window. Wheel: the wheel of the mouse; + and - are keys."
+    },
+    "PictureView": {
+      "text": "Picture",
+      "role": "accessibleName",
+      "note": "Name of the part of the window that draws the picture, for a screen reader."
+    },
+    "PreviousPdfPage": {
+      "text": "Previous PDF page",
+      "role": "accessibleName",
+      "note": "Name of the button “Previous page” for a screen reader."
+    },
+    "NextPdfPage": {
+      "text": "Next PDF page",
+      "role": "accessibleName",
+      "note": "Name of the button “Next page” for a screen reader."
+    },
+    "StructureOfExecutablesAndImages": {
+      "text": "Structure of executables and images: headers, sections, imports, version, EXIF ({key})",
+      "args": { "key": { "type": "key", "chord": "Ctrl+I" } },
+      "role": "tooltip",
+      "note": "Explains the button “Info”: what it shows of programs and pictures. {key}: the key that does the same."
+    },
+    "FileInformation": {
+      "text": "File information",
+      "role": "accessibleName",
+      "note": "Name of the part of the window that shows what the file's format says, for a screen reader."
+    },
+    "EncodingLabel": {
+      "text": "Encoding:",
+      "role": "label",
+      "note": "In front of the list from which the person chooses the encoding of the text."
+    },
+    "GoToButton": {
+      "text": "Go to…",
+      "role": "button",
+      "note": "Button that asks for a position in the file and shows it."
+    },
+    "ShowHideFindBar": {
+      "text": "Show or hide viewer Find bar",
+      "role": "accessibleName",
+      "note": "Name of the button “Find…” for a screen reader. Find bar: the row with the search box."
+    },
+    "FindInThisView": {
+      "text": "Find in this view",
+      "role": "tooltip",
+      "note": "First line of what the button “Find…” explains."
+    },
+    "FindInThisViewHelp": {
+      "text": "Opens the focused Find row; the query stays when hidden.",
+      "role": "tooltip",
+      "note": "Second line of what the button “Find…” explains. Find row: the row with the search box, which takes the keyboard."
+    },
+    "CloseFindBar": {
+      "text": "Close viewer Find bar",
+      "role": "accessibleName",
+      "note": "Name of the button “Close Find” for a screen reader."
+    },
+    "CloseFindHelp": {
+      "text": "Close Find ({key}); the query stays for next time",
+      "args": { "key": { "type": "key", "chord": "Escape" } },
+      "role": "tooltip",
+      "note": "Explains the button “Close Find”. Query: what was typed into the search box."
+    },
+    "DecreaseTextSize": {
+      "text": "Decrease text and hex size",
+      "role": "accessibleName",
+      "note": "Name of the button “Text −” for a screen reader."
+    },
+    "IncreaseTextSize": {
+      "text": "Increase text and hex size",
+      "role": "accessibleName",
+      "note": "Name of the button “Text +” for a screen reader."
+    },
+    "TextSize": {
+      "text": "Text and hex size",
+      "role": "accessibleName",
+      "note": "Name of the number of the letters' size for a screen reader."
+    },
+    "DecreaseTextSizeHelp": {
+      "text": "Decrease text and hex size ({ctrl}+minus)",
+      "args": { "ctrl": "key" },
+      "role": "tooltip",
+      "note": "Explains the button “Text −”. {ctrl}: the name of the key Ctrl, held while minus is pressed."
+    },
+    "IncreaseTextSizeHelp": {
+      "text": "Increase text and hex size ({ctrl}+plus)",
+      "args": { "ctrl": "key" },
+      "role": "tooltip",
+      "note": "Explains the button “Text +”. {ctrl}: the name of the key Ctrl, held while plus is pressed."
+    },
+    "FindPreviousMatchHelp": {
+      "text": "Find the previous match ({key})",
+      "args": { "key": { "type": "key", "chord": "Shift+F3" } },
+      "role": "tooltip"
+    },
+    "FindNextMatchHelp": {
+      "text": "Find the next match ({key})",
+      "args": { "key": { "type": "key", "chord": "F3" } },
+      "role": "tooltip"
+    },
+    "StopCountingMatches": {
+      "text": "Stop counting matches in the background",
+      "role": "tooltip"
+    },
+    "CannotReopenHere": {
+      "text": "This source cannot be reopened from this viewer",
+      "role": "tooltip",
+      "note": "Explains why the button “Refresh” does nothing here. Source: where the shown content comes from."
+    },
+    "ReopenAndRefresh": {
+      "text": "Reopen this source and refresh the current view ({key})",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "tooltip",
+      "note": "Explains the button “Refresh”. Source: where the shown content comes from."
+    },
+    "RefreshContent": {
+      "text": "Refresh viewer content",
+      "role": "accessibleName",
+      "note": "Name of the button “Refresh” for a screen reader."
+    },
+    "StopSearchHelp": {
+      "text": "Stop the current search ({key}). Other navigation remains available.",
+      "args": { "key": { "type": "key", "chord": "Escape" } },
+      "role": "tooltip",
+      "note": "Explains the button “Stop search”."
+    },
+    "CopySourceHelp": {
+      "text": "Copy the selected source characters, or the captured visible lines. Original tabs and logical line endings are preserved. {key}; bounded to 1 MiB of source bytes.",
+      "args": { "key": { "type": "key", "chord": "Ctrl+C" } },
+      "role": "tooltip",
+      "note": "Explains the button “Copy visible source text”. {key}: the key that does the same. Bounded: not more than that is copied."
+    },
+    "CopyDisplayedHelp": {
+      "text": "Copy the same text range using expanded tabs and visible control symbols. {key}. Wrapping and bounded segments do not add line endings.",
+      "args": { "key": { "type": "key", "chord": "Ctrl+Shift+C" } },
+      "role": "tooltip",
+      "note": "Explains the button “Copy displayed text”. {key}: the key that does the same. Bounded segments: the parts into which the viewer cuts a very long line."
+    },
+    "More": {
+      "text": "More…",
+      "role": "button",
+      "note": "Button that opens a menu with further actions."
+    },
+    "MoreActions": {
+      "text": "More viewer actions",
+      "role": "accessibleName",
+      "note": "Name of the button “More…” for a screen reader, and the first line of what it explains."
+    },
+    "MoreActionsHelp": {
+      "text": "Checksums, path and source copying, and byte editing.",
+      "role": "tooltip",
+      "note": "Second line of what the button “More…” explains: what its menu holds."
+    },
+    "ChecksumMenu": {
+      "text": "Checksum…",
+      "role": "menuItem",
+      "note": "Opens the part of the viewer that computes checksums."
+    },
+    "CopyFullPath": {
+      "text": "Copy full path",
+      "role": "menuItem",
+      "note": "Copies the path of the shown file as text."
+    },
+    "EditBytes": {
+      "text": "Edit bytes…",
+      "role": "menuItem",
+      "note": "Opens the file in the hex editor, where its bytes can be changed."
+    },
+    "CopyImage": {
+      "text": "Copy image",
+      "role": "menuItem",
+      "note": "Copies the shown picture, not the file."
+    },
+    "NoDocumentPathToCopy": {
+      "text": "This view has no document path to copy.",
+      "role": "status",
+      "deferred": true
+    },
+    "WaitForRefresh": {
+      "text": "Wait for the current document to finish refreshing.",
+      "role": "tooltip"
+    },
+    "CopiesFileCatPath": {
+      "text": "Copy the current FileCat provider path; it is not an operating-system file path.",
+      "role": "tooltip",
+      "note": "Explains “Copy full path” for a file inside an archive or on a server: only FileCat understands such a path."
+    },
+    "CopiesLocalPath": {
+      "text": "Copy the current document's full local path.",
+      "role": "tooltip",
+      "note": "Explains “Copy full path”. Local: on this computer."
+    },
+    "OpenLinkedMarkdownTitle": {
+      "text": "Open linked Markdown file?",
+      "role": "title",
+      "note": "Title of a question. Markdown is the name of a text format.",
+      "safety": true
+    },
+    "OpenLinkedMarkdown": {
+      "text": "This link uses a parent directory. Review the resolved local file before opening it once. FileCat will not remember this choice.\n\n{path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "question",
+      "note": "Asked before a link of a page opens a file outside the page's own folder. {path}: the file that would be opened.",
+      "safety": true
+    },
+    "OpenThisFile": {
+      "text": "Open this file",
+      "role": "button",
+      "note": "Button that opens the file that the question names. The other button is “Cancel”.",
+      "safety": true
+    },
+    "LinkedMarkdownChanged": {
+      "text": "The linked Markdown target changed. Open it again to review its current path.",
+      "role": "status",
+      "note": "Target: the file to which the link leads. Markdown is the name of a text format.",
+      "deferred": true
+    },
+    "LinkedMarkdownNotOpened": {
+      "text": "The linked Markdown file could not be opened: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "deferred": true
+    },
+    "EncodingChosenManually": {
+      "text": "{encoding}: chosen manually (detected: {evidence})",
+      "args": { "encoding": "code", "evidence": "msg" },
+      "role": "label",
+      "note": "In the bar at the bottom. {encoding}: the encoding of the text, such as utf-8; {evidence}: what FileCat found in the bytes, such as “plain ASCII”.",
+      "deferred": true
+    },
+    "OpeningStopped": {
+      "text": "Opening stopped.",
+      "role": "status",
+      "note": "In the bar at the bottom, in the place of the encoding: the person stopped the opening of the file."
+    },
+    "OpeningStoppedBeforeExamined": {
+      "text": "Opening stopped before the file could be examined.",
+      "role": "status",
+      "deferred": true
+    },
+    "MarkdownDrawnAsPage": {
+      "text": "The Markdown drawn as a page: its HTML shown as text, pictures only from its folder, nothing fetched from the web",
+      "role": "tooltip",
+      "note": "Explains the button “Page” for a Markdown file. Markdown is the name of a text format."
+    },
+    "RenderingPdfPage": {
+      "text": "Rendering PDF page {page}…",
+      "args": { "page": "ordinal" },
+      "role": "status",
+      "note": "In the place of the page while it is being drawn."
+    },
+    "DecodingPicture": {
+      "text": "Decoding the picture…",
+      "role": "status",
+      "note": "In the place of the picture while its file is being read."
+    },
+    "PageNotShown": {
+      "text": "Page {page} could not be shown: {detail}",
+      "args": { "page": "ordinal", "detail": "msg" },
+      "role": "status",
+      "note": "Page of a PDF document. {detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "NotShown": {
+      "text": { "picture": "This picture cannot be shown: {detail}", "pdf": "This PDF page cannot be shown: {detail}" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.App.Services.PictureKind", "members": ["picture", "pdf"] }, "detail": "msg" },
+      "select": "kind",
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "TextHexAndInfoStillShow": {
+      "text": "Text and Hex ({hex}) show its bytes; Info ({info}) describes the file.",
+      "args": { "hex": { "type": "key", "chord": "F4" }, "info": { "type": "key", "chord": "Ctrl+I" } },
+      "role": "status",
+      "note": "After the reason why a picture or a PDF page cannot be shown. Text, Hex and Info are buttons of the viewer; its: of the picture or page.",
+      "deferred": true
+    },
+    "PageOf": {
+      "text": "Page {page} of {pages}",
+      "args": { "page": "ordinal", "pages": "number" },
+      "role": "label",
+      "note": "Which page of the PDF is shown."
+    },
+    "PageOnly": {
+      "text": "Page {page}",
+      "args": { "page": "ordinal" },
+      "role": "label",
+      "note": "Which page of the PDF is shown, while the number of its pages is not known."
+    },
+    "SourceShownInstead": {
+      "text": "Its source is shown instead.",
+      "role": "status",
+      "note": "After the reason why a web page cannot be drawn. Source: the text of the page as it stands in the file.",
+      "deferred": true
+    },
+    "ReadingStructure": {
+      "text": "Reading the file's structure…",
+      "role": "status"
+    },
+    "NoStructureInspector": {
+      "text": "No structure inspector for this kind of file.",
+      "role": "report",
+      "note": "In the place of the report about a file's structure. Inspector: the part of FileCat that reads one format.",
+      "deferred": true
+    },
+    "SizeRow": {
+      "text": "Size: {size}",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "report",
+      "deferred": true,
+      "note": "A row of a short report about a file."
+    },
+    "BinaryContent": {
+      "text": "Content: binary",
+      "role": "report",
+      "note": "A row of a short report about a file: its bytes are no text.",
+      "deferred": true
+    },
+    "TextContent": {
+      "text": "Content: text, {encoding} ({evidence})",
+      "args": { "encoding": "code", "evidence": "msg" },
+      "role": "report",
+      "note": "A row of a short report about a file. {encoding}: the encoding of the text, such as utf-8; {evidence}: what FileCat found in the bytes, such as “plain ASCII”.",
+      "deferred": true
+    },
+    "StructureNotRead": {
+      "text": "The file's structure could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence."
+    },
+    "PdfDocument": {
+      "text": "PDF document",
+      "role": "title",
+      "note": "First line of a short report about a PDF file.",
+      "deferred": true
+    },
+    "PdfVersion": {
+      "text": "Version: {version}",
+      "args": { "version": "code" },
+      "role": "report",
+      "note": "A row of a short report about a PDF file: the version of the format, such as PDF 1.7.",
+      "deferred": true
+    },
+    "PdfPages": {
+      "text": "Pages: {count}",
+      "args": { "count": "number" },
+      "role": "report",
+      "note": "A row of a short report about a PDF file: how many pages it has.",
+      "deferred": true
+    },
+    "PdfCurrentPage": {
+      "text": "Current page: {page}",
+      "args": { "page": "ordinal" },
+      "role": "report",
+      "note": "A row of a short report about a PDF file: which page is shown.",
+      "deferred": true
+    },
+    "PdfPageSize": {
+      "text": "Current page size: {width} × {height} points ({widthInches} × {heightInches} inches)",
+      "args": {
+        "width": "number",
+        "height": "number",
+        "widthInches": { "type": "number", "style": "decimal2" },
+        "heightInches": { "type": "number", "style": "decimal2" }
+      },
+      "role": "report",
+      "note": "A row of a short report about a PDF file. Point: the unit of printers, 72 to an inch.",
+      "deferred": true
+    },
+    "PdfFileSize": {
+      "text": "File size: {size}",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "report",
+      "note": "A row of a short report about a PDF file.",
+      "deferred": true
+    },
+    "PdfInfoNotes": {
+      "text": "Preview renders pages without running document actions or opening links. Title, author, attachments and form fields are not interpreted in this view. Text and Hex show the original bytes ({key}).",
+      "args": { "key": { "type": "key", "chord": "F4" } },
+      "role": "report",
+      "note": "Last paragraph of a short report about a PDF file. Text and Hex are buttons of the viewer.",
+      "deferred": true
+    },
+    "FitWithPercent": {
+      "text": "Fit · {percent}",
+      "args": { "percent": "percent" },
+      "role": "label",
+      "note": "The size of the picture: the whole picture fits into the window, and {percent} is how large it is drawn."
+    },
+    "ZoomPercent": {
+      "text": "Zoom {percent}",
+      "args": { "percent": "percent" },
+      "role": "label",
+      "note": "How large the picture is drawn."
+    },
+    "DetailLimited": {
+      "text": "Detail limited: decoded to {width} × {height} ({side}-pixel side cap).",
+      "args": { "width": "number", "height": "number", "side": "number" },
+      "role": "label",
+      "note": "A very large picture was read with fewer pixels than it has: {width} by {height}. Cap: no side gets more pixels than {side}."
+    },
+    "FitToWindow": {
+      "text": "Fit to window",
+      "role": "menuItem",
+      "note": "Menu entry: the whole picture as large as the window allows. The other entries are sizes such as 100%."
+    },
+    "ContentSize": {
+      "text": "{size} size",
+      "args": { "size": "number" },
+      "role": "label",
+      "note": "Between the buttons “Text −” and “Text +”: how large the letters are, such as “13 size”."
+    },
+    "PdfPageOf": {
+      "text": "page {page} of {pages}",
+      "args": { "page": "ordinal", "pages": "number" },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: which page of the PDF is shown.",
+      "deferred": true
+    },
+    "PageSizeInPoints": {
+      "text": "{width} × {height} points",
+      "args": { "width": "number", "height": "number" },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: how large the shown page is. Point: the unit of printers, 72 to an inch.",
+      "deferred": true
+    },
+    "PictureSizeInPixels": {
+      "text": "{width} × {height} pixels",
+      "args": { "width": "number", "height": "number" },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: how many points of color the picture has.",
+      "deferred": true
+    },
+    "FittedPercent": {
+      "text": "fitted, {percent}",
+      "args": { "percent": "percent" },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: the whole picture fits into the window, and {percent} is how large it is drawn.",
+      "deferred": true
+    },
+    "PageKeys": {
+      "text": "{previous}/{next} changes page; {hex} shows bytes",
+      "args": {
+        "previous": { "type": "key", "chord": "PageUp" },
+        "next": { "type": "key", "chord": "PageDown" },
+        "hex": { "type": "key", "chord": "F4" }
+      },
+      "role": "label",
+      "note": "In the bar at the bottom, after “ · ”: what the keys do while a PDF is shown.",
+      "deferred": true
+    },
+    "PdfPage": {
+      "text": "PDF page {page}",
+      "args": { "page": "ordinal" },
+      "role": "status",
+      "note": "In the bar at the bottom, while the page is not drawn yet.",
+      "deferred": true
+    },
+    "RefreshToUpdatePicture": {
+      "text": {
+        "picture": "The file changed; Refresh ({key}) to update this picture.",
+        "pdf": "The file changed; Refresh ({key}) to update this PDF."
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.App.Services.PictureKind", "members": ["picture", "pdf"] },
+        "key": { "type": "key", "chord": "F5" }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "Refresh is a button of the viewer.",
+      "deferred": true,
+      "quotes": ["App.Viewer.Refresh"]
+    },
+    "AnimatedPicture": {
+      "text": { "one": "animated, {count} frame: the first is shown", "other": "animated, {count} frames: the first is shown" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: the file holds several pictures that make a film, and only the first is drawn.",
+      "deferred": true
+    },
+    "PictureEndsEarly": {
+      "text": "the file ends early: the rest of the picture is blank",
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”.",
+      "deferred": true
+    },
+    "BrowseKeys": {
+      "text": "{next} next; {previous} previous",
+      "args": { "next": { "type": "key", "chord": "Space" }, "previous": { "type": "key", "chord": "Back" } },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: what the keys do. Next and previous picture of the folder.",
+      "deferred": true
+    },
+    "DetailLimitedPixels": {
+      "text": "detail limited: decoded to {width} × {height} pixels ({side}-pixel side cap)",
+      "args": { "width": "number", "height": "number", "side": "number" },
+      "role": "label",
+      "note": "In the bar at the bottom, after “ · ”. A very large picture was read with fewer pixels than it has: {width} by {height}. Cap: no side gets more pixels than {side}.",
+      "deferred": true
+    },
+    "StructureLines": {
+      "text": { "one": "The file's structure: {count} line", "other": "The file's structure: {count} lines" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "In the bar at the bottom: how long the report about the file's structure is.",
+      "deferred": true
+    },
+    "KeyFindsInIt": {
+      "text": "{find} finds in it",
+      "args": { "find": { "type": "key", "chord": "Ctrl+F" } },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: the key searches the report that is shown.",
+      "deferred": true
+    },
+    "KeyShowsBytes": {
+      "text": "{hex} shows the bytes",
+      "args": { "hex": { "type": "key", "chord": "F4" } },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: the key shows the file as hexadecimal numbers.",
+      "deferred": true
+    },
+    "RefreshToUpdateReport": {
+      "text": "The file changed; Refresh ({key}) to update this structure report.",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "note": "Refresh is a button of the viewer.",
+      "deferred": true,
+      "quotes": ["App.Viewer.Refresh"]
+    },
+    "FindingOutWhetherPagesCanBeDrawn": {
+      "text": "Finding out whether pages can be drawn here…",
+      "role": "status",
+      "deferred": true
+    },
+    "MarkdownPage": {
+      "text": "Markdown drawn as a page: its HTML is shown as text, scripts do not run and nothing is fetched from the web",
+      "role": "status",
+      "note": "In the bar at the bottom. Markdown is the name of a text format.",
+      "deferred": true
+    },
+    "WebPageStatus": {
+      "text": "Web page: its scripts do not run and nothing is fetched from the web",
+      "role": "status",
+      "deferred": true
+    },
+    "RequestsRefused": {
+      "text": { "one": "{page} ({count} request refused)", "other": "{page} ({count} requests refused)" },
+      "args": { "page": "msg", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "In the bar at the bottom. {page}: “Web page: …” or the like; {count}: how often the page asked for something from the web and did not get it.",
+      "deferred": true
+    },
+    "KeyShowsText": {
+      "text": "{hex} shows its text",
+      "args": { "hex": { "type": "key", "chord": "F4" } },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: the key shows the text of the Markdown file that is drawn as a page.",
+      "deferred": true
+    },
+    "KeyShowsSource": {
+      "text": "{hex} shows its source",
+      "args": { "hex": { "type": "key", "chord": "F4" } },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: the key shows the web page as it stands in the file.",
+      "deferred": true
+    },
+    "PageWaitsForPreviousBrowser": {
+      "text": "The page has not finished loading: it waits for the previous page's browser to close.",
+      "role": "status",
+      "deferred": true
+    },
+    "PageNotFinishedLoading": {
+      "text": "The page has not finished loading.",
+      "role": "status",
+      "deferred": true
+    },
+    "PageNotFinishedLoadingRefresh": {
+      "text": "The page has not finished loading; Refresh ({key}) tries again.",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "note": "Refresh is a button of the viewer.",
+      "deferred": true,
+      "quotes": ["App.Viewer.Refresh"]
+    },
+    "RefreshToUpdatePage": {
+      "text": "The file changed; Refresh ({key}) to update this page.",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "note": "Refresh is a button of the viewer.",
+      "deferred": true,
+      "quotes": ["App.Viewer.Refresh"]
+    },
+    "NotAllContentRead": {
+      "text": "Not all of the content could be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "OffsetStatus": {
+      "text": "offset {offset} ({number})",
+      "args": { "offset": { "type": "number", "style": "hex" }, "number": "number" },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: which byte of the file is at the cursor or at the top of the window. {number}: the same number in decimal digits.",
+      "deferred": true
+    },
+    "SelectedBytes": {
+      "text": { "one": "selected {count} byte", "other": "selected {count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In the bar at the bottom, after “ · ”: how much is marked.",
+      "deferred": true
+    },
+    "FileChanged": {
+      "text": "The file changed.",
+      "role": "status",
+      "deferred": true,
+      "note": "The shown file was changed by another program. “Open Checksum again …” follows."
+    },
+    "AnotherFileShown": {
+      "text": "Another file is shown now.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileMayHaveChanged": {
+      "text": "The file may have changed.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileChangedShowingCurrent": {
+      "text": "The file changed on disk; showing its current content.",
+      "role": "status",
+      "deferred": true
+    },
+    "StateNotChecked": {
+      "text": "The file's current state could not be checked: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "RefreshFailed": {
+      "text": "Refresh failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: why, as a sentence."
+    },
+    "PreviousViewRemains": {
+      "text": "The previous view remains available.",
+      "role": "notification",
+      "note": "After the reason why the file could not be read again."
+    },
+    "PreviousViewRemainsStale": {
+      "text": "The previous view remains available and is still stale.",
+      "role": "notification",
+      "note": "After the reason why the file could not be read again. Stale: the file changed since it was read."
+    },
+    "FileChangedRefresh": {
+      "text": "File changed — Refresh ({key}) to show the new version.",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "notification",
+      "note": "Refresh is a button of the viewer.",
+      "quotes": ["App.Viewer.Refresh"]
+    },
+    "CannotReopenSource": {
+      "text": "This source cannot be reopened here; open it again from its provider to refresh.",
+      "role": "status",
+      "note": "Source: where the shown content comes from. Provider: the part of FileCat that reads such places.",
+      "deferred": true
+    },
+    "ProviderCannotReopen": {
+      "text": "This provider cannot reopen the selected item.",
+      "role": "error",
+      "note": "Provider: the part of FileCat that reads an archive, a server or another place."
+    },
+    "PageChangedWhileLoading": {
+      "text": "The page changed again while it was loading.",
+      "role": "error"
+    },
+    "CurrentPageNotReady": {
+      "text": "The current page is not ready.",
+      "role": "error"
+    },
+    "NewPageNotDrawn": {
+      "text": "The new page could not be drawn: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: why, as a sentence."
+    },
+    "BrowserCouldNotComplete": {
+      "text": "the browser could not complete the page request.",
+      "role": "label",
+      "note": "Follows “The new page could not be drawn: ”.",
+      "deferred": true
+    },
+    "OpenFromPanelToBrowse": {
+      "text": "Open a picture from a file panel to browse its folder with {next}.",
+      "args": { "next": { "type": "key", "chord": "Space" } },
+      "role": "status",
+      "deferred": true
+    },
+    "WaitForPictureThenBrowse": {
+      "text": "Wait for the current picture to finish loading, then browse the folder.",
+      "role": "status",
+      "deferred": true
+    },
+    "CouldNotShowPicture": {
+      "text": "Could not show {name}. The current picture remains; {next} tries the following picture.",
+      "args": { "name": "name", "next": { "type": "key", "chord": "Space" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CouldNotShowPictureBackward": {
+      "text": "Could not show {name}. The current picture remains; {previous} tries the preceding picture.",
+      "args": { "name": "name", "previous": { "type": "key", "chord": "Back" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SourcePanelLeftFolder": {
+      "text": "The source panel left this folder. Open a picture from the folder again to browse it.",
+      "role": "status",
+      "note": "Source panel: the file panel from which the picture was opened.",
+      "deferred": true
+    },
+    "PictureGoneFromFolder": {
+      "text": "The current picture is no longer in the folder view. Open it from the panel again to browse.",
+      "role": "status",
+      "deferred": true
+    },
+    "PictureHiddenByFilter": {
+      "text": "The current picture is hidden by the panel filter. Clear the filter or open a visible picture.",
+      "role": "status",
+      "deferred": true
+    },
+    "LastPictureInFolder": {
+      "text": "Last supported picture in this folder.",
+      "role": "status",
+      "note": "There is no picture after this one that FileCat can show.",
+      "deferred": true
+    },
+    "FirstPictureInFolder": {
+      "text": "First supported picture in this folder.",
+      "role": "status",
+      "note": "There is no picture before this one that FileCat can show.",
+      "deferred": true
+    },
+    "HexSearchExpectsBytes": {
+      "text": "Hex search expects bytes such as \"4D 5A 90\".",
+      "role": "status",
+      "deferred": true
+    },
+    "Searching": {
+      "text": { "forward": "Searching forward from {offset}… ({key} stops)", "backward": "Searching backward from {offset}… ({key} stops)" },
+      "args": {
+        "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] },
+        "offset": { "type": "number", "style": "hex" },
+        "key": { "type": "key", "chord": "Escape" }
+      },
+      "select": "direction",
+      "role": "status",
+      "note": "{offset}: the byte of the file at which the search began.",
+      "deferred": true
+    },
+    "NotFoundInFile": {
+      "text": "“{text}” was not found in this file.",
+      "args": { "text": "text" },
+      "role": "status",
+      "note": "{text}: what the person looked for.",
+      "deferred": true
+    },
+    "NotFoundFromHere": {
+      "text": { "forward": "“{text}” was not found after this position.", "backward": "“{text}” was not found before this position." },
+      "args": { "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] }, "text": "text" },
+      "select": "direction",
+      "role": "status",
+      "note": "{text}: what the person looked for.",
+      "deferred": true
+    },
+    "WrappedInFile": {
+      "text": { "forward": "Wrapped to the beginning. Found “{text}”.", "backward": "Wrapped to the end. Found “{text}”." },
+      "args": { "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] }, "text": "text" },
+      "select": "direction",
+      "role": "status",
+      "note": "Wrapped: the search reached one end of the file and went on from the other. {text}: what the person looked for.",
+      "deferred": true
+    },
+    "SearchCanceled": {
+      "text": "Search canceled.",
+      "role": "status",
+      "deferred": true,
+      "note": "In the bar at the bottom: the person stopped the search."
+    },
+    "SearchNotFinished": {
+      "text": "Search could not finish: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "RefreshBeforeSearchingPage": {
+      "text": "The file changed; Refresh ({key}) before searching this page.",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "note": "Refresh is a button of the viewer.",
+      "deferred": true,
+      "quotes": ["App.Viewer.Refresh"]
+    },
+    "SearchingPage": {
+      "text": { "forward": "Searching page forward… ({key} stops)", "backward": "Searching page backward… ({key} stops)" },
+      "args": {
+        "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] },
+        "key": { "type": "key", "chord": "Escape" }
+      },
+      "select": "direction",
+      "role": "status",
+      "deferred": true
+    },
+    "WrappedInPage": {
+      "text": { "forward": "Wrapped to the page start. Found “{text}”.", "backward": "Wrapped to the page end. Found “{text}”." },
+      "args": { "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] }, "text": "text" },
+      "select": "direction",
+      "role": "status",
+      "note": "Wrapped: the search reached one end of the page and went on from the other. {text}: what the person looked for.",
+      "deferred": true
+    },
+    "FoundInPage": {
+      "text": "Found “{text}” in the page.",
+      "args": { "text": "text" },
+      "role": "status",
+      "note": "{text}: what the person looked for.",
+      "deferred": true
+    },
+    "NotFoundInPage": {
+      "text": "“{text}” was not found in this page.",
+      "args": { "text": "text" },
+      "role": "status",
+      "note": "{text}: what the person looked for.",
+      "deferred": true
+    },
+    "NoFurtherMatch": {
+      "text": { "forward": "No later match; wrapping was unavailable.", "backward": "No earlier match; wrapping was unavailable." },
+      "args": { "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] } },
+      "select": "direction",
+      "role": "status",
+      "note": "Wrapping: going on from the other end of the page.",
+      "deferred": true
+    },
+    "PageSearchUnavailable": {
+      "text": "Page search is unavailable in this browser engine.",
+      "role": "status",
+      "note": "Browser engine: the program part that draws web pages.",
+      "deferred": true
+    },
+    "PageStillLoading": {
+      "text": "The page is still loading; try search again.",
+      "role": "status",
+      "deferred": true
+    },
+    "PageSearchCanceled": {
+      "text": "Page search canceled.",
+      "role": "status",
+      "deferred": true,
+      "note": "In the bar at the bottom: the person stopped the search in a web page."
+    },
+    "EnterTextToFind": {
+      "text": "Enter text to find",
+      "role": "label",
+      "note": "Beside the search box, while it is empty."
+    },
+    "Matches": {
+      "text": { "one": "{count} match", "other": "{count} matches" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Beside the search box: how often the text stands in the file."
+    },
+    "AtLeastMatchesLimited": {
+      "text": { "one": "At least {count} match · count limited", "other": "At least {count} matches · count limited" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Beside the search box. Count limited: FileCat stopped counting there."
+    },
+    "AtLeastOneInPage": {
+      "text": "At least 1 match · total unavailable in Page mode",
+      "role": "label",
+      "note": "Beside the search box. Page is the button that shows a file as a web page.",
+      "quotes": ["App.Viewer.ModePage"]
+    },
+    "NoMatchesInPage": {
+      "text": "0 matches in page",
+      "role": "label",
+      "note": "Beside the search box: the web page does not hold the text."
+    },
+    "SearchingPageLabel": {
+      "text": "Searching page…",
+      "role": "label",
+      "note": "Beside the search box, while a web page is searched."
+    },
+    "PageSearchOrCountUnavailable": {
+      "text": "Page search or count unavailable",
+      "role": "label",
+      "note": "Beside the search box: FileCat cannot search this web page or count its matches."
+    },
+    "NoMatchesFromHere": {
+      "text": "0 matches from here · total unavailable in Page mode",
+      "role": "label",
+      "note": "Beside the search box. Page is the button that shows a file as a web page.",
+      "quotes": ["App.Viewer.ModePage"]
+    },
+    "PressNextOrPreviousToFind": {
+      "text": "Press Next or Previous to find",
+      "role": "label",
+      "note": "Beside the search box. Next and Previous are its two buttons.",
+      "quotes": ["App.Viewer.Next", "App.Viewer.Previous"]
+    },
+    "PressNextOrPreviousToCount": {
+      "text": "Press Next or Previous to count",
+      "role": "label",
+      "note": "Beside the search box. Next and Previous are its two buttons.",
+      "quotes": ["App.Viewer.Next", "App.Viewer.Previous"]
+    },
+    "BrowserCountedAll": {
+      "text": "The browser counted all matches in the rendered page.",
+      "role": "tooltip"
+    },
+    "BrowserFoundMore": {
+      "text": "The browser found more than {limit} matches; this is a lower bound.",
+      "args": { "limit": "number" },
+      "role": "tooltip",
+      "note": "Lower bound: there are at least as many."
+    },
+    "WholeContentCounted": {
+      "text": "The whole searchable content was counted.",
+      "role": "tooltip"
+    },
+    "CountIsLowerBound": {
+      "text": "The count is a lower bound. Scanned {read} of {total} or reached the {limit}-match limit.",
+      "args": { "read": { "type": "size", "style": "exact" }, "total": { "type": "size", "style": "exact" }, "limit": "number" },
+      "role": "tooltip",
+      "note": "Lower bound: there are at least as many matches."
+    },
+    "AtLeastOneCounting": {
+      "text": "At least 1 match · counting…",
+      "role": "label",
+      "note": "Beside the search box, while FileCat still counts."
+    },
+    "CountingMatches": {
+      "text": "Counting matches…",
+      "role": "label",
+      "note": "Beside the search box, while FileCat counts."
+    },
+    "AtLeastOneUnavailable": {
+      "text": "At least 1 match · count unavailable",
+      "role": "label",
+      "note": "Beside the search box: the counting failed."
+    },
+    "CountUnavailable": {
+      "text": "Match count unavailable",
+      "role": "label",
+      "note": "Beside the search box: the counting failed."
+    },
+    "AtLeastOneStopped": {
+      "text": "At least 1 match · count stopped",
+      "role": "label",
+      "note": "Beside the search box: the person ended the counting."
+    },
+    "CountStopped": {
+      "text": "Count stopped",
+      "role": "label",
+      "note": "Beside the search box: the person ended the counting."
+    },
+    "SearchingLabel": {
+      "text": "Searching…",
+      "role": "label",
+      "note": "Beside the search box, while the file is searched."
+    },
+    "MatchesFound": {
+      "text": "Matches found.",
+      "role": "status",
+      "note": "A screen reader says it about the search box."
+    },
+    "NoMatchesFound": {
+      "text": "No matches found.",
+      "role": "status",
+      "note": "A screen reader says it about the search box."
+    },
+    "GoToTextOrHexOnly": {
+      "text": "Go to applies to Text or Hex. Switch to one of those views first.",
+      "role": "status",
+      "note": "Go to is the button “Go to…”; Text and Hex are buttons that choose how the file is shown.",
+      "deferred": true,
+      "quotes": ["App.Viewer.ModeText", "App.Viewer.ModeHex"]
+    },
+    "FileEmptyNoPosition": {
+      "text": "This file is empty; there is no position to go to.",
+      "role": "error"
+    },
+    "GoToTitle": {
+      "text": "Go to",
+      "role": "title",
+      "note": "Title of the question for a position in the file."
+    },
+    "GoToQuestion": {
+      "text": "Byte offset (0x1F00 or 7936), percentage (50%), or line (L1200):",
+      "role": "question",
+      "note": "Above the box in which the person types a position in the file. The examples can be typed as they stand in every language."
+    },
+    "Go": {
+      "text": "Go",
+      "role": "button",
+      "note": "Button that goes to the typed position. The other button is “Cancel”."
+    },
+    "GoToHint": {
+      "text": "Line navigation may scan the file; {key} stops a running scan.",
+      "args": { "key": { "type": "key", "chord": "Escape" } },
+      "role": "help",
+      "note": "Below the box in which the person types a position in the file."
+    },
+    "EnterPosition": {
+      "text": "Enter a byte offset, percentage, or line number.",
+      "role": "error"
+    },
+    "EnterLineNumber": {
+      "text": "Enter a positive line number, such as L1200 or line 1200.",
+      "role": "error",
+      "note": "L1200 and line 1200 can be typed as they stand in every language; keep them."
+    },
+    "LineNeedsSeekableSource": {
+      "text": "Line navigation needs a seekable source; this provider cannot scan to a line.",
+      "role": "error",
+      "note": "Seekable: content that can be read at any position. Provider: the part of FileCat that reads an archive, a server or another place."
+    },
+    "EnterPercentage": {
+      "text": "Enter a percentage from 0% to 100%.",
+      "role": "error"
+    },
+    "EnterHexBytes": {
+      "text": "Enter hexadecimal bytes after 0x, such as 0x1F00.",
+      "role": "error",
+      "note": "0x: the mark in front of a hexadecimal number; keep it."
+    },
+    "EnterDecimalOffset": {
+      "text": "Enter a decimal byte offset, such as 7936.",
+      "role": "error"
+    },
+    "EnterOffsetInRange": {
+      "text": "Enter an offset from 0 to {last} ({lastHex}).",
+      "args": { "last": "number", "lastHex": { "type": "number", "style": "hex" } },
+      "role": "error",
+      "note": "Offset: the number of a byte in the file. {lastHex}: the same number in hexadecimal."
+    },
+    "LineNeedsReadableAnywhere": {
+      "text": "Going to a line needs content that can be read at any position.",
+      "role": "status",
+      "deferred": true
+    },
+    "CountingLinesTo": {
+      "text": "Counting lines to {line}… {read} read ({key} stops)",
+      "args": { "line": "ordinal", "read": "size", "key": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "LineReached": {
+      "text": "Line {line}.",
+      "args": { "line": "ordinal" },
+      "role": "status",
+      "note": "In front of the text in the bar at the bottom: the viewer shows this line now.",
+      "deferred": true
+    },
+    "FileHasOnlyLines": {
+      "text": { "one": "The file has only {count} line.", "other": "The file has only {count} lines." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "GoingToLineStopped": {
+      "text": "Going to the line was stopped.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileNotRead": {
+      "text": "The file could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "WaitBeforeCopyingPath": {
+      "text": "Wait for the current document to finish refreshing before copying its path.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClipboardUnavailable": {
+      "text": "The clipboard is unavailable; the document path was not copied.",
+      "role": "status",
+      "deferred": true
+    },
+    "DocumentChangedCopyAgain": {
+      "text": "The viewed document changed; open More… and copy its current path again.",
+      "role": "status",
+      "note": "More… is a button of the viewer.",
+      "deferred": true,
+      "quotes": ["App.Viewer.More"]
+    },
+    "CopiedFileCatPath": {
+      "text": "Copied FileCat path.",
+      "role": "status",
+      "note": "FileCat path: a path that only FileCat understands, such as one inside an archive or on a server.",
+      "deferred": true
+    },
+    "CopiedFullPath": {
+      "text": "Copied full path.",
+      "role": "status",
+      "note": "The path of the shown file is on the clipboard.",
+      "deferred": true
+    },
+    "DocumentChangedWhileCopying": {
+      "text": "The viewed document changed while copying; check the clipboard before using that path.",
+      "role": "status",
+      "deferred": true
+    },
+    "PathNotCopied": {
+      "text": "The document path could not be copied: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "WaitForImage": {
+      "text": "Wait for the image to appear before copying.",
+      "role": "status",
+      "deferred": true
+    },
+    "ImageCopied": {
+      "text": "Image copied to the clipboard.",
+      "role": "status",
+      "deferred": true
+    },
+    "ImageNotCopied": {
+      "text": "Image could not be copied: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "TextStillLoading": {
+      "text": "The current text is still loading. Wait for it to appear before copying.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadingSelection": {
+      "text": {
+        "one": "Reading the captured selection: {count} source byte from offset {start}…",
+        "other": "Reading the captured selection: {count} source bytes from offset {start}…"
+      },
+      "args": { "count": "count", "start": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "Before a copy: FileCat reads what was marked when the copy began. Source bytes: bytes of the file."
+    },
+    "ReadingVisibleLines": {
+      "text": {
+        "one": "Reading the captured visible lines: {count} source byte from offset {start}…",
+        "other": "Reading the captured visible lines: {count} source bytes from offset {start}…"
+      },
+      "args": { "count": "count", "start": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "Before a copy: FileCat reads the lines that were shown when the copy began. Source bytes: bytes of the file."
+    },
+    "CopyNotFinished": {
+      "text": "Copy could not finish: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence."
+    },
+    "ChecksumScope": {
+      "text": "Checksum scope",
+      "role": "accessibleName",
+      "note": "Name of the list from which the person chooses what is read for the checksums: the whole file or the marked part. For a screen reader."
+    },
+    "ChecksumResults": {
+      "text": "Checksum results",
+      "role": "accessibleName",
+      "note": "Name of the box with the computed checksums for a screen reader."
+    },
+    "ChooseScopeThenCompute": {
+      "text": "Choose the scope, then Compute. Results stay here until you change the scope or close this panel.",
+      "role": "status",
+      "note": "Scope: the whole file or the marked part. Compute is a button.",
+      "quotes": ["App.Viewer.Compute"]
+    },
+    "SourceIs": {
+      "text": "Source: {name}",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "accessibleHelp",
+      "note": "Source: the file whose checksums are computed."
+    },
+    "WholeFileScope": {
+      "text": { "one": "Whole file · {count} byte", "other": "Whole file · {count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "choice",
+      "note": "In the list of what is read for the checksums."
+    },
+    "SelectedRangeScope": {
+      "text": { "one": "Selected range · {count} byte at {offset}", "other": "Selected range · {count} bytes at {offset}" },
+      "args": { "count": "count", "offset": { "type": "number", "style": "hex" } },
+      "plural": "count",
+      "role": "choice",
+      "note": "In the list of what is read for the checksums: the marked bytes, from {offset} on."
+    },
+    "ReviewScopeAgain": {
+      "text": "Open Checksum again to review the current scope before computing.",
+      "role": "status",
+      "note": "After a sentence that says that the file changed. Checksum is the entry “Checksum…” of the menu “More…”.",
+      "deferred": true,
+      "quotes": ["App.Viewer.ChecksumMenu"]
+    },
+    "RefreshStoppedChecksum": {
+      "text": "The refresh stopped the checksum. Choose Compute to start it again.",
+      "role": "status",
+      "note": "Compute is a button.",
+      "quotes": ["App.Viewer.Compute"]
+    },
+    "ComputingWholeFile": {
+      "text": { "one": "Computing whole file, {count} byte… ({key} stops)", "other": "Computing whole file, {count} bytes… ({key} stops)" },
+      "args": { "count": "count", "key": { "type": "key", "chord": "Escape" } },
+      "plural": "count",
+      "role": "status",
+      "note": "The checksums are being computed."
+    },
+    "ComputingRange": {
+      "text": {
+        "one": "Computing selected range {start}–{end}, {count} byte… ({key} stops)",
+        "other": "Computing selected range {start}–{end}, {count} bytes… ({key} stops)"
+      },
+      "args": {
+        "start": { "type": "number", "style": "hex" },
+        "end": { "type": "number", "style": "hex" },
+        "count": "count",
+        "key": { "type": "key", "chord": "Escape" }
+      },
+      "plural": "count",
+      "role": "status",
+      "note": "The checksums of the marked bytes are being computed. {start} and {end}: the first and the last of them."
+    },
+    "ComputingWholeFileProgress": {
+      "text": {
+        "one": "Computing whole file, {read} of {total} byte read… ({key} stops)",
+        "other": "Computing whole file, {read} of {total} bytes read… ({key} stops)"
+      },
+      "args": { "read": "number", "total": "count", "key": { "type": "key", "chord": "Escape" } },
+      "plural": "total",
+      "role": "status",
+      "note": "The checksums are being computed."
+    },
+    "ComputingRangeProgress": {
+      "text": {
+        "one": "Computing selected range {start}–{end}, {read} of {total} byte read… ({key} stops)",
+        "other": "Computing selected range {start}–{end}, {read} of {total} bytes read… ({key} stops)"
+      },
+      "args": {
+        "start": { "type": "number", "style": "hex" },
+        "end": { "type": "number", "style": "hex" },
+        "read": "number",
+        "total": "count",
+        "key": { "type": "key", "chord": "Escape" }
+      },
+      "plural": "total",
+      "role": "status",
+      "note": "The checksums of the marked bytes are being computed. {start} and {end}: the first and the last of them."
+    },
+    "WholeFileRead": {
+      "text": { "one": "whole file, {read} of {total} byte read", "other": "whole file, {read} of {total} bytes read" },
+      "args": { "read": "number", "total": "count" },
+      "plural": "total",
+      "role": "label",
+      "note": "A row above the computed checksums: what was read for them.",
+      "deferred": true
+    },
+    "RangeRead": {
+      "text": {
+        "one": "selected range {start}–{end}, {read} of {total} byte read",
+        "other": "selected range {start}–{end}, {read} of {total} bytes read"
+      },
+      "args": { "start": { "type": "number", "style": "hex" }, "end": { "type": "number", "style": "hex" }, "read": "number", "total": "count" },
+      "plural": "total",
+      "role": "label",
+      "note": "A row above the computed checksums: what was read for them. {start} and {end}: the first and the last of the marked bytes.",
+      "deferred": true
+    },
+    "SourceRow": {
+      "text": "Source: {name}",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "report",
+      "note": "A row above the computed checksums: the file that was read.",
+      "deferred": true
+    },
+    "Sha256Row": {
+      "text": "SHA-256: {digest}",
+      "args": { "digest": "code" },
+      "role": "report",
+      "note": "A row of the computed checksums; SHA-256 is the name of the method.",
+      "deferred": true
+    },
+    "Crc32Row": {
+      "text": "CRC-32: {value}",
+      "args": { "value": "code" },
+      "role": "report",
+      "note": "A row of the computed checksums; CRC-32 is the name of the method.",
+      "deferred": true
+    },
+    "ChecksumsIncomplete": {
+      "text": "INCOMPLETE: content ended early; these checksums cover only the bytes read.",
+      "role": "report",
+      "note": "First row above the checksums of a file that became shorter while it was read.",
+      "deferred": true
+    },
+    "ChecksumReadError": {
+      "text": "READ ERROR: {detail}",
+      "args": { "detail": "msg" },
+      "role": "report",
+      "note": "First row above the checksums of a file that could not be read whole. {detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "RevisionUnchanged": {
+      "text": {
+        "one": "Revision evidence unchanged during read: {count} byte, modified {time}.",
+        "other": "Revision evidence unchanged during read: {count} bytes, modified {time}."
+      },
+      "args": { "count": "count", "time": "code" },
+      "plural": "count",
+      "role": "report",
+      "note": "Last row below the checksums: length and modification time were the same before and after. {time}: a time in UTC, such as 2026-12-24 08:30:00Z.",
+      "deferred": true
+    },
+    "RevisionUnchangedNoTime": {
+      "text": {
+        "one": "Revision evidence unchanged during read: {count} byte (no modification time supplied).",
+        "other": "Revision evidence unchanged during read: {count} bytes (no modification time supplied)."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "report",
+      "note": "Last row below the checksums: the length was the same before and after.",
+      "deferred": true
+    },
+    "RevisionLengthOnly": {
+      "text": "Modification time unavailable: only file length was compared; source consistency could not be verified.",
+      "role": "report",
+      "note": "Last row below the checksums. Source consistency: whether the file changed while it was read.",
+      "deferred": true
+    },
+    "RevisionUnavailable": {
+      "text": "Revision unavailable: source consistency could not be verified.",
+      "role": "report",
+      "note": "Last row below the checksums. Source consistency: whether the file changed while it was read.",
+      "deferred": true
+    },
+    "ChecksumIncompleteStatus": {
+      "text": "Checksum is incomplete. The visible result states the bytes read and the warning.",
+      "role": "status",
+      "deferred": true
+    },
+    "ChecksumsReadyWholeFile": {
+      "text": "Checksums ready for whole file; full results are shown below.",
+      "role": "status",
+      "deferred": true
+    },
+    "ChecksumsReadyRange": {
+      "text": "Checksums ready for selected range {start}–{end}; full results are shown below.",
+      "args": { "start": { "type": "number", "style": "hex" }, "end": { "type": "number", "style": "hex" } },
+      "role": "status",
+      "note": "{start} and {end}: the first and the last of the marked bytes.",
+      "deferred": true
+    },
+    "NoCompleteResult": {
+      "text": "No complete result was produced.",
+      "role": "status",
+      "note": "After “Checksum canceled.”.",
+      "deferred": true
+    },
+    "ChecksumNotFinished": {
+      "text": "Checksum could not finish: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence."
+    },
+    "ChecksumNotFinishedSeeBelow": {
+      "text": "Checksum could not finish; details are shown below.",
+      "role": "status",
+      "deferred": true
+    },
+    "SourceLengthUnavailable": {
+      "text": "The source length is unavailable. Its checksum scope cannot be established.",
+      "role": "error",
+      "note": "Scope: the whole file or the marked part."
+    },
+    "SourceLengthChanged": {
+      "text": "The source length changed after the scope was reviewed. Reopen the viewer and review the current scope.",
+      "role": "error",
+      "note": "Scope: the whole file or the marked part."
+    },
+    "SourceChangedBeforeChecksum": {
+      "text": "The source changed before the checksum started. Reopen the viewer to read its current content.",
+      "role": "error"
+    },
+    "SourceChangedDuringChecksum": {
+      "text": "The source changed while computing the checksum. No checksum is published for the mixed content; Refresh ({key}) and compute again.",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "Refresh is a button of the viewer.",
+      "quotes": ["App.Viewer.Refresh"]
+    },
+    "ChecksumResultsCopied": {
+      "text": "Checksum results copied.",
+      "role": "status",
+      "note": "The checksums are on the clipboard.",
+      "deferred": true
+    },
+    "ChecksumResultsNotCopied": {
+      "text": "Checksum results could not be copied: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "AlignedComparison": {
+      "text": "Aligned source text comparison",
+      "role": "accessibleName",
+      "note": "Name of the list with the lines of two files side by side, for a screen reader."
+    },
+    "HorizontalPosition": {
+      "text": "Horizontal position of both comparison files",
+      "role": "accessibleName",
+      "note": "Name of the scroll bar below the two files for a screen reader."
+    },
+    "HorizontalPositionHelp": {
+      "text": "Scrolls both unwrapped source panes together. {left} and {right} also scroll them; Wrap long lines keeps each source pair aligned.",
+      "args": { "left": { "type": "key", "chord": "Alt+Left" }, "right": { "type": "key", "chord": "Alt+Right" } },
+      "role": "accessibleHelp",
+      "note": "Pane: the half of the window that shows one of the two files. Wrap long lines is a check box.",
+      "quotes": ["App.Compare.WrapLongLines"]
+    },
+    "SelectedSource": {
+      "text": {
+        "left": "Left source selected from aligned row {startRow}, character {startCharacter}, to row {endRow}, character {endCharacter}. {copy} copies source text; gaps are omitted and selected lines use LF.",
+        "right": "Right source selected from aligned row {startRow}, character {startCharacter}, to row {endRow}, character {endCharacter}. {copy} copies source text; gaps are omitted and selected lines use LF."
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "startRow": "ordinal",
+        "startCharacter": "ordinal",
+        "endRow": "ordinal",
+        "endCharacter": "ordinal",
+        "copy": { "type": "key", "chord": "Ctrl+C" }
+      },
+      "select": "side",
+      "role": "accessibleHelp",
+      "note": "Two files side by side. Left source: the text of the file on the left. Gap: an empty place where only the other file has a line. LF: the name of a line end."
+    },
+    "ChooseSourceSide": {
+      "text": "Choose a source side by clicking its text. Drag, {shift}+click, or use {shift}+arrow keys to select; {copy} copies source text.",
+      "args": { "shift": "key", "copy": { "type": "key", "chord": "Ctrl+C" } },
+      "role": "accessibleHelp",
+      "note": "Two files side by side. {shift}: the name of the key Shift, held during the click or the arrow key."
+    },
+    "UnalignedContent": {
+      "text": "Unaligned source content; no line-by-line match is claimed. {details} opens complete source-line details.",
+      "args": { "details": { "type": "key", "chord": "Alt+L" } },
+      "role": "accessibleHelp",
+      "note": "About a row of two files side by side whose lines were not matched with each other."
+    },
+    "OnlyLineEndingsDiffer": {
+      "text": "Source text matches but line endings differ. Binary view exposes the exact ending bytes.",
+      "role": "accessibleHelp",
+      "note": "About a row of two files side by side."
+    },
+    "LinesShareRow": {
+      "text": "Both source lines share this row. Underlined text identifies changed spans. {details} focuses selectable source-line details.",
+      "args": { "details": { "type": "key", "chord": "Alt+L" } },
+      "role": "accessibleHelp",
+      "note": "About a row of two files side by side."
+    },
+    "SourceLineNumber": {
+      "text": { "left": "Left source line {line}", "right": "Right source line {line}" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] }, "line": "ordinal" },
+      "select": "side",
+      "role": "accessibleName",
+      "note": "A screen reader says it about a line of one of two files side by side."
+    },
+    "GapWithoutLine": {
+      "text": { "left": "Left gap, no corresponding source line", "right": "Right gap, no corresponding source line" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "accessibleName",
+      "note": "A screen reader says it about the empty place where only the other file has a line."
+    },
+    "GapWithoutText": {
+      "text": { "left": "Left gap, no source text", "right": "Right gap, no source text" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "accessibleName",
+      "note": "A screen reader says it about the empty place where only the other file has a line."
+    },
+    "LongLine": {
+      "text": "{count}-character source line — inspect complete line",
+      "args": { "count": "number" },
+      "role": "button",
+      "note": "Button in the place of a line that is too long to be drawn; it shows the line in parts. {count} is always more than a thousand."
+    },
+    "InspectCompleteLine": {
+      "text": {
+        "left": "Inspect complete left source line {line}, {count} UTF-16 characters",
+        "right": "Inspect complete right source line {line}, {count} UTF-16 characters"
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "line": "ordinal",
+        "count": "number"
+      },
+      "select": "side",
+      "role": "accessibleName",
+      "note": "Name of the button in the place of a line that is too long to be drawn, for a screen reader. {count} is always more than a thousand."
+    },
+    "LongLineHelp": {
+      "text": "This line exceeds the {limit}-character main-row shaping limit. Full-line details provide all source text through bounded parts.",
+      "args": { "limit": "number" },
+      "role": "accessibleHelp",
+      "note": "About a line that is too long to be drawn: a button shows it in parts.",
+      "quotes": ["App.Compare.FullLineDetails"]
+    },
+    "ReadOnlySourceText": {
+      "text": "Read-only source text. Drag or {shift}+click to select source characters; {copy} copies them without line numbers. {details} opens complete source-line details.",
+      "args": { "shift": "key", "copy": { "type": "key", "chord": "Ctrl+C" }, "details": { "type": "key", "chord": "Alt+L" } },
+      "role": "accessibleHelp",
+      "note": "About a line of one of two files side by side. {shift}: the name of the key Shift, held during the click."
+    },
+    "CopySelectedText": {
+      "text": "Copy selected text",
+      "role": "menuItem",
+      "note": "Copies the marked characters of a line. The other entries copy the whole line or both lines."
+    },
+    "CopyThisSourceLine": {
+      "text": "Copy this source line",
+      "role": "menuItem",
+      "note": "Copies the whole line of one file."
+    },
+    "CopyAlignedDifference": {
+      "text": "Copy aligned difference",
+      "role": "menuItem",
+      "note": "Copies the two lines that stand side by side, of both files."
+    },
+    "SourceTextReadOnly": {
+      "text": "Comparison source text is read-only.",
+      "role": "error"
+    },
+    "ViewerAdmissionStopped": {
+      "text": "Viewer admission stopped.",
+      "role": "error",
+      "note": "FileCat is closing, and the window is not opened any more. Admission: that a window may be opened."
+    },
+    "ModePdf": {
+      "text": "PDF",
+      "role": "button",
+      "note": "The button “Picture” for a PDF file: it shows the drawn pages. PDF is the name of the format; keep it."
+    },
+    "RefreshFailedReason": {
+      "text": "Refresh failed: {detail}.",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: why, in the browser's own words, which have no period at their end."
+    },
+    "SelectedItemNotReopened": {
+      "text": "The selected item could not be reopened.",
+      "role": "status",
+      "note": "Follows “Refresh failed: ”.",
+      "deferred": true
+    },
+    "NewVersionNotPdf": {
+      "text": "The new version is not a PDF.",
+      "role": "error",
+      "note": "Follows “Refresh failed: ”: the file that the window shows changed meanwhile."
+    },
+    "NewVersionNotPicture": {
+      "text": "The new version is not a supported picture.",
+      "role": "error",
+      "note": "Follows “Refresh failed: ”: the file that the window shows changed meanwhile."
+    },
+    "NewVersionNotPage": {
+      "text": "The new version is not an HTML or Markdown page.",
+      "role": "error",
+      "note": "Follows “Refresh failed: ”: the file that the window shows changed meanwhile."
+    },
+    "NewPageOverLimit": {
+      "text": "The new page could not be read within the page-size limit.",
+      "role": "error",
+      "note": "Follows “Refresh failed: ”. A web page is drawn only up to a certain size."
+    },
+    "ItemChangedAgain": {
+      "text": "The item changed again while the new view was being prepared.",
+      "role": "error",
+      "note": "Follows “Refresh failed: ”."
+    },
+    "ViewerChangedDuringRefresh": {
+      "text": "The viewer changed while Refresh was preparing.",
+      "role": "error",
+      "note": "Follows “Refresh failed: ”: the person chose another view meanwhile. Refresh is a button of the viewer."
+    }
+  }
+}

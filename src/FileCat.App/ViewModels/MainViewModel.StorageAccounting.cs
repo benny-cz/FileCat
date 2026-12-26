@@ -1,11 +1,16 @@
 using Avalonia.Threading;
 using FileCat.App.Services;
 using FileCat.Core.FileSystem;
+using FileCat.App.Messages;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
 public sealed partial class MainViewModel
 {
+    /// <summary>The evidence of storage operations that one process may hold before a new one is refused.</summary>
+    private const long ProcessAllowance = 256L * 1024 * 1024;
     private StorageHistoryAccountingRunner? _storageAccounting;
     private StorageHistoryAccountingRunner StorageAccounting
     {
@@ -30,15 +35,16 @@ public sealed partial class MainViewModel
         Operations.IsStorageHistoryAccounting = state.Running;
         Operations.StorageAccounting = state.Result;
         Operations.StorageAccountingStatus = state.Running
-            ? state.Stopping ? "Stopping history accounting; waiting for its current read to retire…" : "History accounting/verification still in progress…"
-            : state.UserStopped ? "History accounting stopped. Refresh checks it again; mutation admission still performs a fresh census."
-            : state.Error is { } error ? "History accounting could not finish: " + Formatters.SafeName(error)
-            : state.Result is { } result
-                ? !result.Complete ? "History accounting is incomplete: " + Formatters.SafeName(result.Problem ?? "Some evidence could not be verified.")
+            ? state.Stopping ? StorageAccountingMsg.Stopping : StorageAccountingMsg.InProgress
+            : state.UserStopped ? StorageAccountingMsg.Stopped
+            : state.Error is { } error ? StorageAccountingMsg.NotFinished(error)
+            : state is { Result: { } result, ObservedUtc: { } observed }
+                ? !result.Complete ? StorageAccountingMsg.Incomplete(result.Problem ?? StorageAccountingMsg.SomeNotVerifiedText)
                 : result.Journals + result.Artifacts == 0 ? string.Empty
-                : $"Observed history at {state.ObservedUtc?.ToLocalTime():T}: {result.Journals:N0} journals, {result.PendingHistories:N0} pending histories; " +
-                  $"{Formatters.SizeWithUnit(result.EvidenceBytes)} evidence + {Formatters.SizeWithUnit(result.ReservedReviewBytes)} reserved for review." +
-                  (result.ChargedBytes > 256L * 1024 * 1024 ? " The observed 256 MiB process allowance is exceeded; new transforms are refused." : "")
+                : Fmt.Sentences(StorageAccountingMsg.ObservedText(observed.ToLocalTime(),
+                        Fmt.List([StorageAccountingMsg.JournalsText(result.Journals), StorageAccountingMsg.PendingHistoriesText(result.PendingHistories)], ListKind.Plain),
+                        result.EvidenceBytes, result.ReservedReviewBytes),
+                    result.ChargedBytes > ProcessAllowance ? StorageAccountingMsg.AllowanceExceededText(ProcessAllowance) : null)
             : string.Empty;
         if (Services.Jobs.SupportsStorageHistory && !state.Running && !state.Interactive && state.NeedsScan && !state.UserStopped) _storageAccounting.Start();
     }

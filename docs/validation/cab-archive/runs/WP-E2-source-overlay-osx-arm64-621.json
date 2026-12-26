@@ -1,0 +1,28 @@
+{
+  "schema": "filecat-cab-source-overlay/1",
+  "rid": "osx-arm64",
+  "baseCommit": "535a8957e7d89854d4fe4667b03e0ec75a425e46",
+  "baseTree": "3613f268b3191d32276a09dd89f6595e03f36cf0",
+  "baseSourcePacketSha256": "e2690fa381c224830a434da3b9e87949a429ceaa593cab6c070e52d906e81009",
+  "targetCommit": "621a698a9833aeb7d58f49030545513b0407b572",
+  "targetTree": "3751b577dbebe731f4651a68ff6159bdb84e3452",
+  "changedProductAndTestPaths": [
+    {
+      "path": "src/FileCat.App/Program.cs",
+      "sha256": "510d82017bff84323210f6256d4cf8077d87f21a0c86c99be9ad1ae0347f6357"
+    },
+    {
+      "path": "src/FileCat.Archives/Cab/CompoundFileReader.cs",
+      "sha256": "e8caed33ecf72c85fc51fc664fd0130477ab5322a0b19d505f995a47a5f800d8"
+    },
+    {
+      "path": "tests/FileCat.App.Tests/LinuxUiFontTests.cs",
+      "sha256": "b4b93ca041eb95220d691cf51349ebcf1262740b6535fd2c7654b8cd9703d91c"
+    },
+    {
+      "path": "tests/FileCat.Core.Tests/EmbeddedCabinetHostReaderTests.cs",
+      "sha256": "b745a92ea4ecdc0ef8399626020888540b28860822a65ffcfc543cc88a40b79d"
+    }
+  ],
+  "runnerSource": "{mac-home}/FileCatValidation/cab-9139963/source"
+}

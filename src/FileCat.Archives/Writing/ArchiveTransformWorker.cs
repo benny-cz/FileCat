@@ -45,7 +45,11 @@ public static class ArchiveTransformWorker
             else if (request.Profile.Format == ArchiveWriteFormat.Zip)
                 manifest = ZipRewriteEngine.Rebuild(source, request.Source?.SourceSha256, request.Profile, stage,
                     request.Edits, request.Additions, request.Inputs.Values.ToArray(), Open, ct);
-            else
+            else if (request.Profile.Format == ArchiveWriteFormat.Cab)
+                manifest = CabRewriteEngine.Rebuild(source, request.Source?.SourceSha256, request.Profile, stage,
+                    request.Edits, request.Additions, request.Inputs.Values.ToArray(), Open, ct,
+                    request.RetainedHeapBytes);
+            else if (request.Profile.Format is ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd)
             {
                 var edits = request.Edits.Select(e => new TarWriteEdit(e.Kind, e.Key, e.NewName, e.InputId)).ToArray();
                 var additions = request.Additions.Select(a => new TarWriteAddition(a.Name, a.Type, a.InputId, a.DirectoryMetadata)).ToArray();
@@ -65,9 +69,10 @@ public static class ArchiveTransformWorker
                 }
                 else if (request.Profile.Format == ArchiveWriteFormat.TarZstd)
                     transformed = ZstdTarRewriteEngine.Rebuild(source, request.Source?.SourceSha256, request.Profile, stage, edits, additions, inputs, Open, ct);
-                else throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This transform profile has not been implemented.");
+                else throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.ThisTransformProfileHasNotImplementedText);
                 manifest = ArchiveAssessmentWorker.Manifest(request.Profile, transformed.Format, transformed.Members, ct, os, flags, block);
             }
+            else throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.ThisTransformProfileHasNotImplementedText);
             outgoing.Write(ArchiveControlRecord.Receipt, ArchiveTransformWire.Receipt(new(stage.Length, manifest.Digest, manifest.ContentDigest, manifest.MetadataDigest)));
             send.Write(output, ArchiveWorkerMessage.Completed, Convert.FromHexString(manifest.Digest));
             return 0;

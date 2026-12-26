@@ -2,6 +2,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Tests;
 using Child = FileCat.Core.Tests.ArchiveAssessmentClientTests.Child;
@@ -52,8 +53,8 @@ public sealed partial class UnixArchiveStorageTests
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(120));
                 while (!job.State.IsFinished()) await Task.Delay(10, deadline.Token);
                 Assert.Equal(JobState.Failed, job.State);
-                Assert.Contains(job.Issues, issue => issue.Message.StartsWith("Saving this archive needs up to", StringComparison.Ordinal) &&
-                    issue.Message.Contains("Choose another destination or free space first.", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, issue => issue.Message.ToString().StartsWith("Saving this archive needs up to", StringComparison.Ordinal) &&
+                    issue.Message.ToString().Contains("Choose another destination or free space first.", StringComparison.Ordinal));
             }
             Assert.Equal(original, File.ReadAllBytes(target));
             Assert.Equal(new[] { "filler.bin", "kept.tar" }, Directory.GetFileSystemEntries(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
@@ -111,7 +112,7 @@ public sealed partial class UnixArchiveStorageTests
                 Assert.True(job.Issues.Any(issue => issue.Message == ArchiveWriteMessages.OutOfSpace), issues);
                 // The exact discard runs while the drive is still full. A copy-on-write volume (APFS) may refuse even the
                 // removal; then the files are kept and said so, with a location, and the journal stays open for recovery.
-                bool kept = job.Issues.Any(issue => issue.Message.Contains("kept them for review", StringComparison.Ordinal));
+                bool kept = job.Issues.Any(issue => issue.Message.ToString().Contains("kept them for review", StringComparison.Ordinal));
                 if (kept) Assert.Contains(job.Issues, issue => issue.TargetPath is not null && issue.TargetPath.StartsWith(folder, StringComparison.Ordinal));
                 outcomes.Add(issues);
                 File.Delete(filler); // Room again for the next case.
@@ -122,7 +123,7 @@ public sealed partial class UnixArchiveStorageTests
                 var facts = Assert.Single(JournalRecovery.ReadArchiveTransactions(interrupted.JournalPath).Transactions);
                 using var discard = new ArchiveTransactionDiscard(UnixArchiveDiscard.OpenRecovery(interrupted.JournalPath, facts.Nonce, ct));
                 Assert.True(discard.Execute(ct).IsResolved, string.Join(" || ", outcomes));
-                discard.Finish("Recovery finished the discard once space was available.");
+                discard.Finish(LocalizedText.Rendered("Recovery finished the discard once space was available."));
             }
             Assert.Equal(2, fills);
             Assert.Equal(original, File.ReadAllBytes(target));
@@ -200,7 +201,7 @@ public sealed partial class UnixArchiveStorageTests
                 Assert.True(job.State == JobState.Failed, job.State + ": " + issues);
                 Assert.True(job.Issues.Any(issue => issue.Message == ArchiveWriteMessages.OutOfSpace), issues);
                 // Removing its own files frees the quota, so the live discard completes and nothing waits for review.
-                Assert.DoesNotContain(job.Issues, issue => issue.Message.Contains("kept them for review", StringComparison.Ordinal));
+                Assert.DoesNotContain(job.Issues, issue => issue.Message.ToString().Contains("kept them for review", StringComparison.Ordinal));
             }
             Assert.Equal(original, File.ReadAllBytes(target));
             Assert.False(File.Exists(created));

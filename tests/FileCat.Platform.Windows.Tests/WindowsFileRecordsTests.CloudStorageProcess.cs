@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -91,8 +92,8 @@ public sealed partial class WindowsFileRecordsTests
             Assert.Equal((FileAttributes)0, File.GetAttributes(root) & FileAttributes.Compressed);
             using (var handle = CreateFile(file, 0x0010_0080, 7, 0, 3, 0x0220_0000, 0))
             {
-                var problems = new List<string>();
-                var after = WindowsFileRecords.PlaceholderInfo(handle, problems, out string? failed);
+                var problems = new List<LocalizedText>();
+                var after = WindowsFileRecords.PlaceholderInfo(handle, problems, out var failed);
                 Assert.True(after is not null, failed);
                 Assert.Equal((0L, 1), (after.OnDiskDataSize, after.PinState));
             }

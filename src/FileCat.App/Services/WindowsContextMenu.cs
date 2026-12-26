@@ -4,7 +4,9 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.App.Messages;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 
 namespace FileCat.App.Services;
@@ -14,7 +16,8 @@ namespace FileCat.App.Services;
 /// own menu for its empty space (Explorer's background menu: New, Paste, the folder's handlers, Properties). Shell
 /// extension code runs in a short-lived FileCat child process so a faulty extension cannot bring down the file manager.
 /// </summary>
-internal static class WindowsContextMenu
+[Tokens]
+internal static partial class WindowsContextMenu
 {
     internal const string HostArgument = "--native-context-menu";
     internal const string ReadyMessage = "FILECAT_CONTEXT_READY";
@@ -42,7 +45,7 @@ internal static class WindowsContextMenu
     private static readonly TimeSpan InteractiveTimeout = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan InvokeTimeout = TimeSpan.FromSeconds(20);
     internal enum Result { Handled, FileCatActions, ActionFailed, Failed, RecoverImage, Properties, CompressedZip, Copy, Cut, ShareInExplorer, Created,
-        AnalyzeDiskSpace, AnalyzeSelectedFolders }
+        AnalyzeDiskSpace, AnalyzeSelectedFolders, Cancelled }
 
     /// <summary>What came of a menu: the result, and for <see cref="Result.Created"/> the new item's name in the folder.</summary>
     internal readonly record struct Outcome(Result Result, string? Created = null);
@@ -103,6 +106,9 @@ internal static class WindowsContextMenu
         return await RunAsync(arguments);
     }
 
+    /// <summary>The host's command line: its role, then the language of FileCat's own item in the menu.</summary>
+    internal static string[] HostArguments(IReadOnlyList<string> arguments) => [HostArgument, .. LanguageArguments.ForChild(), .. arguments];
+
     private static async Task<Outcome> RunAsync(IReadOnlyList<string> arguments)
     {
         if (!CanStartHost())
@@ -117,8 +123,7 @@ internal static class WindowsContextMenu
             if (start is null) return new(Result.Failed);
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
-            start.ArgumentList.Add(HostArgument);
-            foreach (string argument in arguments) start.ArgumentList.Add(argument);
+            foreach (string argument in HostArguments(arguments)) start.ArgumentList.Add(argument);
             using var child = Process.Start(start);
             if (child is null) return new(Result.Failed);
             Task<string> readErrors = ReadErrorPrefixAsync(child.StandardError);
@@ -133,6 +138,7 @@ internal static class WindowsContextMenu
             }
             string details;
             try { details = await readErrors.WaitAsync(TimeSpan.FromSeconds(5)); }
+            // l10n: technical (a line of the log)
             catch (TimeoutException) { details = "The helper's error stream did not close."; }
             if (outcome == HostOutcome.Ended)
             {
@@ -142,12 +148,13 @@ internal static class WindowsContextMenu
             }
             if (child.ExitCode == 11 && details.Length != 0)
                 AppLog.Warn("Windows context menu action failed: " + details[..Math.Min(240, details.Length)].Trim());
-            if (child.ExitCode is not (0 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 19 or 20 or 21))
+            if (child.ExitCode is not (0 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 19 or 20 or 21 or OpenWithCancelledExitCode))
                 AppLog.Warn("Windows context menu helper exited with code " + child.ExitCode +
                     (details.Length == 0 ? string.Empty : ": " + details[..Math.Min(240, details.Length)].Trim()));
             var result = child.ExitCode switch { 0 => Result.Handled, 10 => Result.FileCatActions, 11 => Result.ActionFailed, 12 => Result.RecoverImage,
                 13 => Result.Properties, 14 => Result.CompressedZip, 15 => Result.Copy, 16 => Result.Cut,
-                17 => Result.ShareInExplorer, 19 => Result.Created, 20 => Result.AnalyzeDiskSpace, 21 => Result.AnalyzeSelectedFolders, _ => Result.Failed };
+                17 => Result.ShareInExplorer, 19 => Result.Created, 20 => Result.AnalyzeDiskSpace, 21 => Result.AnalyzeSelectedFolders,
+                OpenWithCancelledExitCode => Result.Cancelled, _ => Result.Failed };
             if (result != Result.Created) return new(result);
             // The new item's name is the helper's last line, read until its output closed with its exit.
             try { await report.Drained.WaitAsync(TimeSpan.FromSeconds(5)); }
@@ -368,6 +375,7 @@ internal static class WindowsContextMenu
 
     // Test/probe modes construct the real menu without displaying it. Only --probe-new and --probe-paste invoke: one New
     // command, or the folder menu's Paste, run exactly as when chosen from the menu.
+    // Main has taken the language off, which FileCat puts directly after --native-context-menu.
     //   --native-context-menu [--extended] [--background | analysis action options] X Y PATH…
     //   --native-context-menu --probe|--probe-verbs [--background] [--extended] PATH…
     //   --native-context-menu --probe-new VERB FOLDER                         NewFolder or a type's ".ext", no menu shown
@@ -375,6 +383,7 @@ internal static class WindowsContextMenu
     internal static int RunHost(string[] args)
     {
         if (!CanStartHost()) return 1;
+        if (args.Length > 1 && args[1] == OpenWithOption) return DisplayOpenWith(args);
         int i = 1;
         bool probe = false, verbProbe = false, background = false, extended = false, pasteProbe = false;
         bool analyze = false, analyzeSelected = false;
@@ -465,6 +474,7 @@ internal static class WindowsContextMenu
         try
         {
             // The owner comes first: a folder's own menu keeps it for the windows its commands open.
+            // l10n: technical (the name of a window class of Windows)
             windowClass = "FileCatContextMenu" + Environment.ProcessId;
             var wc = new WindowClass
             {
@@ -520,7 +530,7 @@ internal static class WindowsContextMenu
                 uint command = GetMenuItemID(popup, i);
                 if (command is >= ShellFirst and <= ShellLast &&
                     string.Equals(CanonicalVerb(menu, command), "Windows.ModernShare", StringComparison.OrdinalIgnoreCase))
-                    ModifyMenuW(popup, command, 0, command, "Share in Explorer…");
+                    ModifyMenuW(popup, command, 0, command, ServicesMsg.ShareInExplorer);
             }
             if (probe || newVerb is not null)
             {
@@ -534,8 +544,8 @@ internal static class WindowsContextMenu
             if (analyzeSelected) AppendMenuW(popup, 0, AnalyzeSelectedCommand, ViewModels.MainViewModel.AnalyzeSelectedFoldersTitle);
             if (probe && (analyze || analyzeSelected)) PrintMenu(menu, paste, popup, verbProbe, 0);
             // A disk image: its deleted files, one click away (plan §17).
-            if (!background && paths.Length == 1 && DiskImages.IsImageName(paths[0])) AppendMenuW(popup, 0, RecoverCommand, "Recover deleted files from this disk image…");
-            AppendMenuW(popup, 0, FileCatCommand, "FileCat actions…");
+            if (!background && paths.Length == 1 && DiskImages.IsImageName(paths[0])) AppendMenuW(popup, 0, RecoverCommand, ServicesMsg.RecoverDeletedFilesFromImage);
+            AppendMenuW(popup, 0, FileCatCommand, ServicesMsg.FileCatActions);
             Console.Out.WriteLine(ReadyMessage);
             Console.Out.Flush();
             if (probe) return 0; // Validate the popup owner too, without taking focus or showing a menu.
@@ -868,7 +878,7 @@ internal static class WindowsContextMenu
     private static readonly Guid DropTargetId = new("00000122-0000-0000-c000-000000000046");
 
     /// <summary>What came of a paste: the effect its source asked for, the drop's answer, and why it failed, if it did.</summary>
-    private readonly record struct Pasted(uint Asked, uint Effect, int Result, TimeSpan Took, string? Failure);
+    private readonly record struct Pasted(uint Asked, uint Effect, int Result, TimeSpan Took, [Technical] string? Failure);
 
     /// <summary>
     /// The Shell's Paste into a folder, done as Microsoft documents a paste (Handling Shell Data Transfer Scenarios): the
@@ -937,11 +947,11 @@ internal static class WindowsContextMenu
             OleUninitialize();
         }
 
-        Pasted Failed(int hr, string what) => new(asked, 0, hr, Stopwatch.GetElapsedTime(start),
+        Pasted Failed(int hr, [Technical] string what) => new(asked, 0, hr, Stopwatch.GetElapsedTime(start),
             what + (hr < 0 ? " failed 0x" + hr.ToString("X8", CultureInfo.InvariantCulture) : ""));
     }
 
-    private static uint? ReadDword(System.Runtime.InteropServices.ComTypes.IDataObject data, string formatName)
+    private static uint? ReadDword(System.Runtime.InteropServices.ComTypes.IDataObject data, [Technical] string formatName)
     {
         var format = DwordFormat(formatName);
         if (data.QueryGetData(ref format) != 0) return null;
@@ -1017,8 +1027,10 @@ internal static class WindowsContextMenu
     /// <c>--probe-paste</c>'s account of the paste: the effect asked and the drop's answer, and how follow-up Shell work used
     /// the helper's process reference.
     /// </summary>
+    [return: Technical]
     private static string PasteReport(Pasted pasted, ProcessReference.Report work)
     {
+        // l10n: technical (a line that a test of the helper reads)
         static string Ms(TimeSpan time) => ((long)time.TotalMilliseconds).ToString(CultureInfo.InvariantCulture) + " ms";
         return "paste: Preferred DropEffect " + pasted.Asked.ToString(CultureInfo.InvariantCulture) + "; " +
             (pasted.Failure ?? "Drop 0x" + pasted.Result.ToString("X8", CultureInfo.InvariantCulture) + " with effect " +
@@ -1418,7 +1430,7 @@ internal static class WindowsContextMenu
     [DllImport("ole32.dll")]
     private static extern void ReleaseStgMedium(ref System.Runtime.InteropServices.ComTypes.STGMEDIUM medium);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern uint RegisterClipboardFormatW(string name);
+    private static extern uint RegisterClipboardFormatW([Technical] string name);
     [DllImport("kernel32.dll")]
     private static extern nuint GlobalSize(nint memory);
     [DllImport("kernel32.dll")]

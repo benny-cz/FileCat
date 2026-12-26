@@ -9,38 +9,52 @@ using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Permissions;
 using FileCat.Platform.Windows.Permissions;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
 internal sealed class WindowsAccessEditor : StackPanel
 {
-    private static readonly (FileSystemRights Right, string Name)[] Rights =
+    // Each right with its name for a file and, where a folder has another one, for a folder.
+    private static readonly (FileSystemRights Right, LocalizedText Name, LocalizedText? FolderName)[] Rights =
     [
-        (FileSystemRights.ReadData, "Read data"), (FileSystemRights.WriteData, "Write data"),
-        (FileSystemRights.AppendData, "Append data"), (FileSystemRights.ExecuteFile, "Execute file"),
-        (FileSystemRights.ReadAttributes, "Read attributes"), (FileSystemRights.WriteAttributes, "Write attributes"),
-        (FileSystemRights.ReadExtendedAttributes, "Read extended attributes"), (FileSystemRights.WriteExtendedAttributes, "Write extended attributes"),
-        (FileSystemRights.Delete, "Delete this file"), (FileSystemRights.ReadPermissions, "Read security"),
-        (FileSystemRights.ChangePermissions, "Write DACL"), (FileSystemRights.TakeOwnership, "Write owner"),
-        (FileSystemRights.Synchronize, "Synchronize")
+        (FileSystemRights.ReadData, PermissionsUiMsg.RightReadDataText, PermissionsUiMsg.RightListFolderText),
+        (FileSystemRights.WriteData, PermissionsUiMsg.RightWriteDataText, PermissionsUiMsg.RightAddFilesText),
+        (FileSystemRights.AppendData, PermissionsUiMsg.RightAppendDataText, PermissionsUiMsg.RightAddSubfoldersText),
+        (FileSystemRights.ExecuteFile, PermissionsUiMsg.RightExecuteFileText, PermissionsUiMsg.RightTraverseFolderText),
+        (FileSystemRights.ReadAttributes, PermissionsUiMsg.RightReadAttributesText, null),
+        (FileSystemRights.WriteAttributes, PermissionsUiMsg.RightWriteAttributesText, null),
+        (FileSystemRights.ReadExtendedAttributes, PermissionsUiMsg.RightReadExtendedAttributesText, null),
+        (FileSystemRights.WriteExtendedAttributes, PermissionsUiMsg.RightWriteExtendedAttributesText, null),
+        (FileSystemRights.Delete, PermissionsUiMsg.RightDeleteThisFileText, PermissionsUiMsg.RightDeleteThisFolderText),
+        (FileSystemRights.ReadPermissions, PermissionsUiMsg.RightReadSecurityText, null),
+        (FileSystemRights.ChangePermissions, PermissionsUiMsg.RightWriteDaclText, null),
+        (FileSystemRights.TakeOwnership, PermissionsUiMsg.RightWriteOwnerText, null),
+        (FileSystemRights.Synchronize, PermissionsUiMsg.RightSynchronizeText, null)
     ];
     private readonly WindowsDacl? _baseline;
     private readonly string _authority;
     private readonly ListBox _entries = new Controls.CountedListBox { MinHeight = 80, MaxHeight = 210, ItemsPanel = PermissionInspectorView.AllRows(), ItemTemplate =
         new FuncDataTemplate<string>((value, _) => new TextBlock { Text = value, TextWrapping = TextWrapping.Wrap }) };
-    private readonly CheckBox _add = new() { Content = "Add an explicit entry" };
-    private readonly CheckBox _remove = new() { Content = "Remove selected entry" };
-    private readonly CheckBox _inheritFiles = new() { Content = "Inherit into files" };
-    private readonly CheckBox _inheritFolders = new() { Content = "Inherit into subfolders" };
+    private readonly CheckBox _add = new() { Content = PermissionsUiMsg.AddExplicitEntry };
+    private readonly CheckBox _remove = new() { Content = PermissionsUiMsg.RemoveSelectedEntry };
+    private readonly CheckBox _inheritFiles = new() { Content = PermissionsUiMsg.InheritIntoFiles };
+    private readonly CheckBox _inheritFolders = new() { Content = PermissionsUiMsg.InheritIntoSubfolders };
     private readonly TextBox _sid = new() { PlaceholderText = "S-1-…", MinWidth = 175 };
-    private readonly ComboBox _kind = new() { ItemsSource = new[] { "Allow", "Deny" }, SelectedIndex = 0 };
-    private readonly ComboBox _preset = new() { ItemsSource = new[] { "Read", "Read and execute", "Modify", "Full control" }, SelectedIndex = 0 };
-    private readonly CheckBox _replace = new() { Content = "Replace other rights with this preset" };
-    private readonly Button _usePreset = new() { Content = "Use preset" };
+    private readonly ComboBox _kind = new() { ItemsSource = new[] { PermissionsUiMsg.RuleAllow, PermissionsUiMsg.RuleDeny }, SelectedIndex = 0 };
+    private readonly ComboBox _preset = new()
+    {
+        ItemsSource = new[] { WindowsAccessKind.Read, WindowsAccessKind.ReadAndExecute, WindowsAccessKind.Modify, WindowsAccessKind.FullControl }
+            .Select(kind => kind.DisplayName().ToString()).ToArray(),
+        SelectedIndex = 0
+    };
+    private readonly CheckBox _replace = new() { Content = PermissionsUiMsg.ReplaceOtherRights };
+    private readonly Button _usePreset = new() { Content = PermissionsUiMsg.UsePreset };
     private readonly TextBox _mask = new() { MinWidth = 110 };
     private readonly TextBlock _notice = new() { TextWrapping = TextWrapping.Wrap };
     private readonly WrapPanel _special = new() { Orientation = Orientation.Horizontal };
-    private readonly Button _reset = new() { Content = "Discard entry changes", IsVisible = false };
+    private readonly Button _reset = new() { Content = PermissionsUiMsg.DiscardEntryChanges, IsVisible = false };
     private readonly List<(uint Bit, CheckBox Box)> _advanced = [];
     private bool _setting;
     private uint _initialMask;
@@ -51,17 +65,17 @@ internal sealed class WindowsAccessEditor : StackPanel
         _baseline = baseline;
         _authority = authority;
         Spacing = 8;
-        AutomationProperties.SetName(_entries, "Ordered Windows access entries");
-        _entries.ItemsSource = baseline?.Entries.Select((entry, index) => $"{index + 1}. {Describe(entry)}").ToArray();
-        AutomationProperties.SetName(_sid, "New Windows entry SID");
-        AutomationProperties.SetName(_kind, "New Windows entry type");
-        AutomationProperties.SetName(_preset, directory ? "Folder rights preset" : "File rights preset");
-        AutomationProperties.SetName(_mask, "Windows access mask");
+        AutomationProperties.SetName(_entries, PermissionsUiMsg.WindowsEntries);
+        _entries.ItemsSource = baseline?.Entries.Select((entry, index) => PermissionsUiMsg.NumberedRule(index + 1, Describe(entry))).ToArray();
+        AutomationProperties.SetName(_sid, PermissionsUiMsg.NewEntrySid);
+        AutomationProperties.SetName(_kind, PermissionsUiMsg.NewEntryType);
+        AutomationProperties.SetName(_preset, directory ? PermissionsUiMsg.FolderPreset : PermissionsUiMsg.FilePreset);
+        AutomationProperties.SetName(_mask, PermissionsUiMsg.WindowsMask);
         AutomationProperties.SetLiveSetting(_notice, AutomationLiveSetting.Polite);
         if (baseline is not null) Children.Add(_entries);
         if (baseline is not null && copy is not null)
         {
-            var copySid = new Button { Content = "Copy selected SID" };
+            var copySid = new Button { Content = PermissionsUiMsg.CopySelectedSid };
             copySid.Click += async (_, _) => { if (Selected?.Principal is { } principal) await copy(principal.Id); };
             _entries.SelectionChanged += (_, _) => copySid.IsEnabled = Selected?.Principal.HasValue == true;
             copySid.IsEnabled = false;
@@ -79,21 +93,14 @@ internal sealed class WindowsAccessEditor : StackPanel
             _inheritFolders.IsCheckedChanged += (_, _) => Refresh();
         }
         Children.Add(Row(_preset, _replace, _usePreset));
-        Children.Add(Row(new TextBlock { Text = "Advanced mask", VerticalAlignment = VerticalAlignment.Center }, _mask));
+        Children.Add(Row(new TextBlock { Text = PermissionsUiMsg.AdvancedMask, VerticalAlignment = VerticalAlignment.Center }, _mask));
         var advanced = new WrapPanel { Orientation = Orientation.Horizontal };
-        var rights = directory ? Rights.Append((Right: FileSystemRights.DeleteSubdirectoriesAndFiles, Name: "Delete children")) : Rights;
+        var rights = directory
+            ? Rights.Append((Right: FileSystemRights.DeleteSubdirectoriesAndFiles, Name: PermissionsUiMsg.RightDeleteChildrenText, FolderName: null)) : Rights;
         foreach (var right in rights)
         {
-            string name = directory ? right.Right switch
-            {
-                FileSystemRights.ReadData => "List folder",
-                FileSystemRights.WriteData => "Add files",
-                FileSystemRights.AppendData => "Add subfolders",
-                FileSystemRights.ExecuteFile => "Traverse folder",
-                FileSystemRights.Delete => "Delete this folder",
-                _ => right.Name
-            } : right.Name;
-            var box = new CheckBox { Content = name };
+            var name = directory ? right.FolderName ?? right.Name : right.Name;
+            var box = new CheckBox { Content = name.ToString() };
             uint bit = (uint)right.Right;
             _advanced.Add((bit, box));
             advanced.Children.Add(box);
@@ -135,15 +142,15 @@ internal sealed class WindowsAccessEditor : StackPanel
         ? baseline.Entries[_entries.SelectedIndex] : null;
     private bool CanEditSelected => Selected is { Kind: not WindowsAceKind.Opaque, Flags: var flags, Principal: not null } && (flags & 0x10) == 0;
 
-    internal (PermissionDelta? Change, string? Error) ReadChange()
+    internal (PermissionDelta? Change, LocalizedText? Error) ReadChange()
     {
         if (!Adding && !CanEditSelected) return (null, null);
         if (!Adding && _remove.IsChecked == true) return (new ChangeWindowsAce(_entries.SelectedIndex, Selected!, null), null);
-        if (!TryMask(out uint mask)) return (null, "Enter up to eight hexadecimal digits for the access mask.");
+        if (!TryMask(out uint mask)) return (null, PermissionsUiMsg.EnterMaskText);
         if (!Adding && mask == _initialMask) return (null, null);
-        if (mask == 0) return (null, "Choose at least one right, or remove the entry explicitly.");
+        if (mask == 0) return (null, PermissionsUiMsg.ChooseOneRightText);
         if ((mask & ~WindowsFileAccessRights.Known) != (_initialMask & ~WindowsFileAccessRights.Known))
-            return (null, "Unsupported bits in an existing mask must be preserved.");
+            return (null, PermissionsUiMsg.KeepUnsupportedBitsText);
         try
         {
             if (Adding)
@@ -159,7 +166,7 @@ internal sealed class WindowsAccessEditor : StackPanel
                 WindowsPermissionAclPatch.SimpleEntry(selected.Kind, selected.Principal!.Value, mask, selected.Flags)), null);
         }
         catch (Exception error) when (error is ArgumentException or FormatException or OverflowException)
-        { return (null, "Enter a valid SID for the named user or group."); }
+        { return (null, PermissionsUiMsg.EnterSidText); }
     }
 
     private void StartEntry()
@@ -194,11 +201,10 @@ internal sealed class WindowsAccessEditor : StackPanel
             box.IsChecked = valid && (mask & bit) != 0;
         }
         bool denying = Adding ? _kind.SelectedIndex == 1 : Selected?.Kind == WindowsAceKind.Deny;
-        string notice = denying && (mask & (uint)FileSystemRights.Synchronize) != 0
-            ? "Denying Synchronize can also block opens that request other rights."
-            : !Adding && !CanEditSelected ? "Select a known explicit entry to change it." : string.Empty;
+        var notice = denying && (mask & (uint)FileSystemRights.Synchronize) != 0 ? PermissionsUiMsg.DenyingSynchronizeText
+            : !Adding && !CanEditSelected ? PermissionsUiMsg.SelectKnownEntryText : LocalizedText.Empty;
         _notice.Text = notice;
-        _notice.IsVisible = notice.Length > 0;
+        _notice.IsVisible = !notice.IsEmpty;
         _setting = false;
         Changed?.Invoke();
     }
@@ -213,15 +219,17 @@ internal sealed class WindowsAccessEditor : StackPanel
         return true;
     }
 
-    internal static string Describe(WindowsAce entry)
+    internal static LocalizedText Describe(WindowsAce entry)
     {
-        if (entry.Kind == WindowsAceKind.Opaque) return $"Opaque ACE 0x{entry.Type:X2} · flags 0x{entry.Flags:X2}";
-        string flags = (entry.Flags & 0x10) != 0 ? "inherited" : "explicit";
+        var flags = PermissionsUiMsg.RuleFlagsText(PermissionPresentation.Hex(entry.Flags, 2));
+        if (entry.Kind == WindowsAceKind.Opaque) return Fmt.Parts(PermissionsUiMsg.OpaqueAceText(PermissionPresentation.Hex(entry.Type, 2)), flags);
         uint mask = WindowsFileAccessRights.MapGeneric(entry.Mask ?? 0);
-        return $"{entry.Kind} · {Formatters.SafeName(entry.Principal?.Id ?? string.Empty)} · {FormatMask(mask)} · {flags} · flags 0x{entry.Flags:X2}";
+        return Fmt.Parts(PermissionPresentation.WindowsType(entry), LocalizedText.Of(MessageArg.Code(entry.Principal?.Id)),
+            LocalizedText.Of(MessageArg.Code(FormatMask(mask))), PermissionPresentation.SourcePart((entry.Flags & 0x10) != 0), flags);
     }
 
-    private static string FormatMask(uint mask) => $"0x{mask:X8}";
+    [return: Technical]
+    private static string FormatMask(uint mask) => PermissionPresentation.Hex(mask, 8);
 
     private static WrapPanel Row(params Control[] controls)
     {

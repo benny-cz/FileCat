@@ -85,7 +85,7 @@ public sealed class NtfsCompressedUnitBudgetTests
         if (overBudget)
         {
             Assert.Equal(RecoveryState.NameOnly, file.State);
-            Assert.Contains(file.Evidence, e => e.Contains("more units than this image can safely index", StringComparison.Ordinal));
+            Assert.Contains(file.Evidence, e => e.ToString().Contains("more units than this image can safely index", StringComparison.Ordinal));
         }
         else
         {

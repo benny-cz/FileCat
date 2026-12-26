@@ -1,0 +1,19 @@
+FileCat.iss	115	Windows is checking FileCat's files, so that FileCat starts faster…
+FileCat.iss	218	Closing FileCat…
+FileCat.iss	233	FileCat is still running
+FileCat.iss	234	It may be asking about running operations or unsaved changes. Answer it in FileCat, then choose Check again.
+FileCat.iss	235	End FileCat stops its running operations at once, and unsaved changes are lost.
+FileCat.iss	236	Check again
+FileCat.iss	236	End FileCat
+FileCat.iss	67	Create a desktop shortcut
+FileCat.iss	67	Shortcuts:
+FileCat.iss	83	Start FileCat
+FileCat.iss	93	FileCat Setup for ARM64 requires Windows 11.
+FileCat.iss	95	FileCat Setup requires Windows 10 version 1607 or later, or Windows Server 2016 or later.
+FileCatTerminal.iss	253	Choose a local installation directory without links or junctions.
+FileCatTerminal.iss	260	Choose an empty directory or the existing FileCat Terminal installation.
+FileCatTerminal.iss	263	Close the installed FileCat Terminal and its archive worker, then retry Setup.
+FileCatTerminal.iss	279	Restore the original FileCat Terminal installation directory before uninstalling.
+FileCatTerminal.iss	288	Close the installed FileCat Terminal and its archive worker, then retry uninstall.
+FileCatTerminal.iss	53	Add filecat-tui to PATH for new terminals
+FileCatTerminal.iss	61	{autoprograms}\\FileCat Terminal (administrator, read-only)

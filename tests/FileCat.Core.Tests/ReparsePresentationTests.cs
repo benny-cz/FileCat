@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Metadata;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
 
@@ -42,25 +43,25 @@ public sealed class ReparsePresentationTests
             string? name = ReparsePresentation.TagName(tag);
             // The column's label and the published name come from two tables: they must know the same tags.
             Assert.True((ReparsePresentation.Describe(tag).Kind != ReparseKind.Unknown) == (name is not null), $"0x{tag:X8} {name}");
-            string explained = ReparsePresentation.Explain(tag);
+            var explained = ReparsePresentation.Explain(tag);
             // The meaning, the tag's number and name (a value tooltip shows that line as code), then what its bits say.
-            string[] lines = explained.Split('\n');
-            Assert.Equal(3, lines.Length);
+            Assert.Equal([TipLineKind.Text, TipLineKind.Code, TipLineKind.Text], explained.Select(line => line.Kind));
+            string[] lines = [.. explained.Select(line => line.Text)];
             Assert.Equal(name is null ? $"Tag 0x{tag:X8}" : $"Tag 0x{tag:X8} · {name}", lines[1]);
             Assert.StartsWith((tag & 0x80000000) != 0 ? "A Microsoft tag" : "A third-party tag", lines[2]);
             Assert.Equal((tag & 0x20000000) != 0, lines[2].Contains("name surrogate", StringComparison.Ordinal));
             Assert.Equal((tag & 0x10000000) != 0, lines[2].Contains("can have contents", StringComparison.Ordinal));
             Assert.Equal(name is null, lines[0].Contains("does not know", StringComparison.Ordinal));
             // The File-system details record names every tag the column recognizes.
-            Assert.Equal(name is null, RecordText.ReparseTag(tag).Contains("not a tag FileCat knows", StringComparison.Ordinal));
+            Assert.Equal(name is null, RecordText.ReparseTag(tag).ToString().Contains("not a tag FileCat knows", StringComparison.Ordinal));
         }
         Assert.Equal("IO_REPARSE_TAG_CLOUD", ReparsePresentation.TagName(0x9000001A));
         Assert.Equal("IO_REPARSE_TAG_CLOUD_7", ReparsePresentation.TagName(0x9000701A));
         Assert.Equal("IO_REPARSE_TAG_CLOUD_F", ReparsePresentation.TagName(0x9000F01A));
-        Assert.Contains("set by a third-party driver or app", ReparsePresentation.Explain(0x00007A11));
-        Assert.Contains("does not distinguish a junction from a volume mount", ReparsePresentation.Explain(ReparseLinks.MountPointTag));
+        Assert.Contains("set by a third-party driver or app", ReparsePresentation.Explain(0x00007A11)[0].Text);
+        Assert.Contains("does not distinguish a junction from a volume mount", ReparsePresentation.Explain(ReparseLinks.MountPointTag)[0].Text);
         Assert.Contains("(IO_REPARSE_TAG_SYMLINK)", RecordText.ReparseTag(ReparseLinks.SymbolicLinkTag));
-        Assert.Equal("A reparse point whose tag could not be read.\nTag 0x00000000", ReparsePresentation.Explain(0));
+        Assert.Equal(["A reparse point whose tag could not be read.", new TipLine("Tag 0x00000000", TipLineKind.Code)], ReparsePresentation.Explain(0));
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FileCat.Archives.Writing;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Rar;
 
@@ -12,14 +13,14 @@ internal sealed record Rar5CryptoParameters(int CountPower, byte[] Salt, byte[] 
     internal static Rar5CryptoParameters Parse(ReadOnlySpan<byte> data, bool header)
     {
         var r = new RarHeaderReader(data);
-        if (r.VarInt() != 0) throw RarData.Unsupported("this RAR encryption version");
+        if (r.VarInt() != 0) throw RarData.Unsupported(WritingMsg.ThisRarEncryptionVersionText);
         ulong flags = r.VarInt();
-        if ((flags & ~(header ? 1UL : 3UL)) != 0) throw RarData.Unsupported("unknown RAR encryption properties");
+        if ((flags & ~(header ? 1UL : 3UL)) != 0) throw RarData.Unsupported(WritingMsg.UnknownRarEncryptionPropertiesText);
         int power = r.Bytes(1)[0];
-        if (power > 24) throw new InvalidDataException("The RAR password derivation exceeds the supported work factor.");
+        if (power > 24) throw Fault.New<InvalidDataException>(WritingMsg.RarPasswordDerivationExceedsSupportedWorkText);
         byte[] salt = r.Bytes(16).ToArray(), iv = header ? [] : r.Bytes(16).ToArray();
         byte[] check = (flags & 1) != 0 ? r.Bytes(12).ToArray() : [];
-        if (r.Remaining != 0) throw RarData.Unsupported("trailing RAR encryption properties");
+        if (r.Remaining != 0) throw RarData.Unsupported(WritingMsg.TrailingRarEncryptionPropertiesText);
         return new(power, salt, iv, check, !header && (flags & 2) != 0);
     }
 }
@@ -48,21 +49,21 @@ internal sealed class Rar5ReadPasswordSession : IDisposable
         {
             if (_keys.Count == 16) { var oldest = _order.Dequeue(); _keys[oldest].Dispose(); _keys.Remove(oldest); }
             try { keys = Rar5EncryptionPrimitives.Derive(_password, parameters.Salt, parameters.CountPower, _budget, _ct); }
-            catch (FileCat.Core.Archives.ArchiveWriteException ex) { throw new InvalidDataException("The RAR password derivation exceeds this job's supported work budget.", ex); }
+            catch (FileCat.Core.Archives.ArchiveWriteException ex) { throw Fault.New<InvalidDataException>(WritingMsg.RarPasswordDerivationExceedsThisJobsText, ex); }
             _keys.Add(identity, keys); _order.Enqueue(identity);
         }
         if (parameters.Check.Length != 0)
         {
             var check = keys.Check(parameters.Check);
-            if (check == Rar5PasswordCheck.CorruptCheckData) throw new InvalidDataException("The archive password check is damaged.");
-            if (check == Rar5PasswordCheck.IncorrectPassword) throw new InvalidDataException("The supplied archive password is incorrect.");
+            if (check == Rar5PasswordCheck.CorruptCheckData) throw Fault.New<InvalidDataException>(WritingMsg.ArchivePasswordCheckDamagedText);
+            if (check == Rar5PasswordCheck.IncorrectPassword) throw Fault.New<InvalidDataException>(WritingMsg.SuppliedArchivePasswordIncorrectText);
         }
         return keys;
     }
 
     internal ICryptoTransform CreateDecryptor(Rar5CryptoParameters parameters, ReadOnlySpan<byte> iv)
     {
-        if (iv.Length != 16) throw RarData.Corrupt("RAR encryption IV length");
+        if (iv.Length != 16) throw RarData.Corrupt(WritingMsg.RarEncryptionIvLengthText);
         byte[] key = Keys(parameters).EncryptionKey.ToArray(), ownedIv = iv.ToArray();
         try
         {
@@ -78,38 +79,38 @@ internal sealed class Rar5ReadPasswordSession : IDisposable
     {
         ct.ThrowIfCancellationRequested();
         if (maximumHeaderBytes is < 2 or > RarLimits.MaxHeaderBytes) throw new ArgumentOutOfRangeException(nameof(maximumHeaderBytes));
-        if (position < 0 || position > input.Length - 32) throw RarData.Corrupt("encrypted header past the end of the volume");
+        if (position < 0 || position > input.Length - 32) throw RarData.Corrupt(WritingMsg.EncryptedHeaderPastEndVolumeText);
         byte[] iv = new byte[16], first = new byte[16], firstPlain = new byte[16]; byte[]? plain = null;
         input.Position = position; input.ReadExactly(iv); input.ReadExactly(first);
         try
         {
             using var decoder = CreateDecryptor(parameters, iv);
-            if (decoder.TransformBlock(first, 0, 16, firstPlain, 0) != 16) throw RarData.Corrupt("encrypted header extent");
+            if (decoder.TransformBlock(first, 0, 16, firstPlain, 0) != 16) throw RarData.Corrupt(WritingMsg.EncryptedHeaderExtentText);
             size = 0; sizeBytes = 0;
             for (; sizeBytes < 3; sizeBytes++)
             {
                 byte b = firstPlain[4 + sizeBytes]; size |= (b & 127) << (7 * sizeBytes);
                 if ((b & 128) == 0) break;
             }
-            if (sizeBytes == 3 || size < 2 || size > RarLimits.MaxHeaderBytes) throw RarData.Corrupt("encrypted RAR 5 header size");
+            if (sizeBytes == 3 || size < 2 || size > RarLimits.MaxHeaderBytes) throw RarData.Corrupt(WritingMsg.EncryptedRar5HeaderSizeText);
             if (size > maximumHeaderBytes) throw new FileCat.Core.Archives.ArchiveWriteException(
-                FileCat.Core.Archives.ArchiveWriteReason.BudgetExceeded, "The encrypted RAR header exceeds this assessment's metadata budget.");
+                FileCat.Core.Archives.ArchiveWriteReason.BudgetExceeded, WritingMsg.EncryptedRarHeaderExceedsThisAssessmentsText);
             sizeBytes++;
             int rawLength = checked(4 + sizeBytes + size), padded = (rawLength + 15) & ~15;
             reserveHeaderBytes?.Invoke(rawLength);
             dataStart = checked(position + 16 + padded);
-            if (dataStart > input.Length) throw RarData.Corrupt("encrypted header past the end of the volume");
+            if (dataStart > input.Length) throw RarData.Corrupt(WritingMsg.EncryptedHeaderPastEndVolumeText);
             plain = new byte[padded]; firstPlain.CopyTo(plain, 0);
             if (padded > 16)
             {
                 byte[] remaining = new byte[padded - 16]; input.ReadExactly(remaining); ct.ThrowIfCancellationRequested();
-                if (decoder.TransformBlock(remaining, 0, remaining.Length, plain, 16) != remaining.Length) throw RarData.Corrupt("encrypted header extent");
+                if (decoder.TransformBlock(remaining, 0, remaining.Length, plain, 16) != remaining.Length) throw RarData.Corrupt(WritingMsg.EncryptedHeaderExtentText);
             }
             byte[] final = decoder.TransformFinalBlock([], 0, 0);
-            try { if (final.Length != 0) throw RarData.Corrupt("encrypted header tail"); }
+            try { if (final.Length != 0) throw RarData.Corrupt(WritingMsg.EncryptedHeaderTailText); }
             finally { CryptographicOperations.ZeroMemory(final); }
             uint expected = BinaryPrimitives.ReadUInt32LittleEndian(plain);
-            if (Crc32.HashToUInt32(plain.AsSpan(4, sizeBytes + size)) != expected) throw RarData.Corrupt("header checksum");
+            if (Crc32.HashToUInt32(plain.AsSpan(4, sizeBytes + size)) != expected) throw RarData.Corrupt(WritingMsg.HeaderChecksumText);
             ct.ThrowIfCancellationRequested(); byte[] result = plain; plain = null; return result;
         }
         finally

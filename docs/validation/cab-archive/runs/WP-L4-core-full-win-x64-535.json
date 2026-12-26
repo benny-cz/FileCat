@@ -1,0 +1,20 @@
+{
+  "schema": "filecat-cab-full-core-run/1",
+  "rid": "win-x64",
+  "testedProductAndTestCommit": "535a8957e7d89854d4fe4667b03e0ec75a425e46",
+  "testedTree": "3613f268b3191d32276a09dd89f6595e03f36cf0",
+  "worktreeHeadAtRun": "85ccfea8ab00cda915e228d68f649299ece1b26e",
+  "productAndTestSourceDiffFromTestedCommit": [],
+  "testAssemblySha256": "0db7a586c7a64a98057afabf8d34047236304e547efe878b6b1dcc6c4b7428a5",
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.Core.Tests",
+  "selection": "full",
+  "total": 13318,
+  "passed": 11825,
+  "skipped": 1493,
+  "failed": 0,
+  "trxSha256": "9c0ac80b57d013f3f37a359614f1ab2e2d431f56089a58f61023ffa2fd5c0c99",
+  "logSha256": "543697310309cd6cffe60ac3906a2a2a2be5b4d692a434a04e637b50a130960a",
+  "retainedTrx": "{repo}/.tmp/cab-535-win-full/core-full-535-win.trx",
+  "retainedLog": "{repo}/.tmp/cab-535-win-full/core-full-535-win.log"
+}

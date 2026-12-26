@@ -1,14 +1,22 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
 public enum ArchiveContentRestorationPhase { CommitIntent, Committed, NeedsReview }
 
+public static class ArchiveContentRestorationPhaseText
+{
+    public static LocalizedText DisplayName(this ArchiveContentRestorationPhase phase) => NamesMsg.ArchiveContentRestorationPhaseNameText(phase);
+}
+
 /// <summary>Link to a fresh, verified restore job. This never authorizes replay of an interrupted write.</summary>
 public sealed class ArchiveContentRestorationFacts
 {
+    [Technical]
     internal const string RecordType = "archive-content-restoration";
     public const int SchemaVersion = 1;
     public const int MaximumAttempts = 16;
@@ -97,6 +105,7 @@ public sealed class ArchiveContentRestorationFacts
     };
     internal static ArchiveContentRestorationFacts Parse(JsonObject node)
     {
+        // l10n: stored-form (the record's field names)
         string[] keys = ["t", "v", "nonce", "sequence", "attempt", "phase", "content", "cleanup", "restoreNonce", "restoreJournal", "transaction", "before", "beforeMetadata", "beforeOrigin", "restored", "restoredMetadata", "restoredOrigin"];
         if (node.Count != keys.Length || keys.Any(key => !node.ContainsKey(key)) || Text(node, "t") != RecordType || Number(node, "v") != SchemaVersion ||
             !Guid.TryParseExact(Text(node, "nonce"), "N", out var nonce) || !Guid.TryParseExact(Text(node, "restoreNonce"), "N", out var restore) ||
@@ -115,5 +124,5 @@ public sealed class ArchiveContentRestorationFacts
     private static string Digest(JsonObject node) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(node.ToJsonString())));
     private static string Text(JsonObject node, string key) => node[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : throw Invalid();
     private static int Number(JsonObject node, string key) => node[key] is JsonValue value && value.TryGetValue<int>(out var number) ? number : throw Invalid();
-    private static ArgumentException Invalid() => new("Invalid retained-content restoration history.");
+    private static ArgumentException Invalid() => Fault.New<ArgumentException>(ArchivesMsg.InvalidRetainedContentRestorationHistoryText);
 }

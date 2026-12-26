@@ -1,0 +1,3459 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Inspect",
+  "messages": {
+    "Yes": {
+      "text": "yes",
+      "role": "inspectorValue",
+      "note": "The answer to a field's name, for example “Position independent (PIE)” or “Encrypted”. The opposite is “no”.",
+      "deferred": true
+    },
+    "No": {
+      "text": "no",
+      "role": "inspectorValue",
+      "note": "The answer to a field's name, for example “Position independent (PIE)” or “Encrypted”. The opposite is “yes”.",
+      "deferred": true
+    },
+    "NotApplicable": {
+      "text": "not applicable",
+      "role": "inspectorValue",
+      "note": "Stands in place of “yes” or “no” where the question of a field's name makes no sense for the file.",
+      "deferred": true
+    },
+    "Unknown": {
+      "text": "unknown",
+      "role": "inspectorValue",
+      "note": "Stands in place of a field's value that the file does not tell, for example the duration of a video.",
+      "deferred": true
+    },
+    "None": {
+      "text": "none",
+      "role": "inspectorValue",
+      "note": "Stands in place of a list in a report (features of a program, attributes of a file, reasons of a change) when it has no items.",
+      "deferred": true
+    },
+    "Unreadable": {
+      "text": "(unreadable)",
+      "role": "inspectorValue",
+      "note": "Stands in place of a name that should be in one of the file's tables and is not, because the file is damaged.",
+      "deferred": true
+    },
+    "ValueWithMeaning": {
+      "text": "{value} ({meaning})",
+      "args": { "value": "msg", "meaning": "msg" },
+      "role": "inspectorValue",
+      "note": "A field's value. {value}: a number of the file's format, a name or a short answer, for example “0x8664” or “yes”. {meaning}: what it stands for, or a detail of it, for example “x64”.",
+      "deferred": true
+    },
+    "ProductAndVersion": {
+      "text": "{product} {version}",
+      "args": { "product": "msg", "version": "code" },
+      "role": "inspectorValue",
+      "note": "{product}: the name of a system or of a program, for example “macOS”. {version}: its version, for example “14.2”.",
+      "deferred": true
+    },
+    "BitWidth": {
+      "text": "{bits}-bit",
+      "args": { "bits": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "What kind of processor a program is for: 32-bit or 64-bit.",
+      "deferred": true
+    },
+    "LittleEndian": {
+      "text": "little-endian",
+      "role": "inspectorValue",
+      "note": "The order of the bytes of a number in the file: the byte of least value comes first. The opposite is “big-endian”.",
+      "deferred": true
+    },
+    "BigEndian": {
+      "text": "big-endian",
+      "role": "inspectorValue",
+      "note": "The order of the bytes of a number in the file: the byte of most value comes first. The opposite is “little-endian”.",
+      "deferred": true
+    },
+    "UnknownType": {
+      "text": "type {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "Stands in place of the name of a kind of file, section or checksum that FileCat does not know. {number}: its number in the file's format.",
+      "deferred": true
+    },
+    "PositionInTable": {
+      "text": "#{number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "Stands in place of the name of a section that has none. {number}: its position in the table.",
+      "deferred": true
+    },
+    "MoreNotListed": {
+      "text": { "one": "{count} more is not listed", "other": "{count} more are not listed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The line under a table that shows only its first rows. {count}: the rows that are left out.",
+      "deferred": true
+    },
+    "Class": {
+      "text": "Class",
+      "role": "inspectorLabel",
+      "note": "A field of the report about a program file for Linux: whether it is for 32-bit or for 64-bit processors.",
+      "deferred": true
+    },
+    "Type": {
+      "text": "Type",
+      "role": "inspectorLabel",
+      "note": "A field's name and the heading of a column: the kind of a file, a segment, a section, a symbol or an entry.",
+      "deferred": true
+    },
+    "Name": {
+      "text": "Name",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the name of a section, a segment or an entry.",
+      "deferred": true
+    },
+    "Value": {
+      "text": "Value",
+      "role": "inspectorLabel",
+      "note": "The heading of a column beside the column “Tag”, “Name” or “Field”.",
+      "deferred": true
+    },
+    "Size": {
+      "text": "Size",
+      "role": "inspectorLabel",
+      "note": "A field's name and the heading of a column: how many bytes a file, a section, a signature or another part takes.",
+      "deferred": true
+    },
+    "Offset": {
+      "text": "Offset",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how far from the start of the file a part begins.",
+      "deferred": true
+    },
+    "Address": {
+      "text": "Address",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: where in memory a section or a function of a program lies.",
+      "deferred": true
+    },
+    "Flags": {
+      "text": "Flags",
+      "role": "inspectorLabel",
+      "note": "A field's name and the heading of a column: properties of a file or of a section that are switched on.",
+      "deferred": true
+    },
+    "Align": {
+      "text": "Align",
+      "role": "inspectorLabel",
+      "note": "The heading of a column, short for “Alignment”: the number that the address of a section must be a multiple of.",
+      "deferred": true
+    },
+    "Version": {
+      "text": "Version",
+      "role": "inspectorLabel",
+      "note": "A field's name and the heading of a column: the version of a file's format, of a program or of a symbol.",
+      "deferred": true
+    },
+    "Section": {
+      "text": "Section",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the section of a program that a symbol belongs to, or the section's name.",
+      "deferred": true
+    },
+    "Symbol": {
+      "text": "Symbol",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the name of a function or a variable that a program imports or exports.",
+      "deferred": true
+    },
+    "Header": {
+      "text": "Header",
+      "role": "inspectorLabel",
+      "note": "The title of a section of a report: what the first bytes of a program file say about it.",
+      "deferred": true
+    },
+    "Machine": {
+      "text": "Machine",
+      "role": "inspectorLabel",
+      "note": "A field's name: the kind of processor that a program is for, for example x64 or ARM64.",
+      "deferred": true
+    },
+    "EntryPoint": {
+      "text": "Entry point",
+      "role": "inspectorLabel",
+      "note": "A field's name: where a program starts, the address of its first instruction or the name of its first function.",
+      "deferred": true
+    },
+    "BuiltWith": {
+      "text": "Built with",
+      "role": "inspectorLabel",
+      "note": "A field's name: the compiler and the other tools that made the program.",
+      "deferred": true
+    },
+    "Symbols": {
+      "text": "Symbols",
+      "role": "inspectorLabel",
+      "note": "A field's name: the names of functions and variables that a program file holds.",
+      "deferred": true
+    },
+    "SecurityFeatures": {
+      "text": "Security features",
+      "role": "inspectorLabel",
+      "note": "The title of a section of a report: which protections a program was built with.",
+      "deferred": true
+    },
+    "PositionIndependentPie": {
+      "text": "Position independent (PIE)",
+      "role": "inspectorLabel",
+      "note": "A field's name: whether a program can be loaded at any address, which makes attacks harder. PIE: position-independent executable.",
+      "deferred": true
+    },
+    "StackProtector": {
+      "text": "Stack protector",
+      "role": "inspectorLabel",
+      "note": "A field's name: a check that the compiler adds, which stops a program whose stack was overwritten.",
+      "deferred": true
+    },
+    "YesSymbolUsed": {
+      "text": "yes ({symbol} is used)",
+      "args": { "symbol": "code" },
+      "role": "inspectorValue",
+      "note": "The answer to “Stack protector”. {symbol}: the name of a function, for example “__stack_chk_fail”.",
+      "deferred": true
+    },
+    "NoSignOfIt": {
+      "text": "no sign of it",
+      "role": "inspectorValue",
+      "note": "The answer to “Stack protector”: nothing in the program shows that it has this protection.",
+      "deferred": true
+    },
+    "PointerAuthenticationPac": {
+      "text": "Pointer authentication (PAC)",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection of ARM processors that signs the addresses a program jumps to.",
+      "deferred": true
+    },
+    "Magic": {
+      "text": "Magic",
+      "role": "inspectorLabel",
+      "note": "A field's name: the fixed first bytes by which a file format is recognized (its “magic number”).",
+      "deferred": true
+    },
+    "ImportedSymbols": {
+      "text": "Imported symbols ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: the functions and variables that a program takes from other files.",
+      "deferred": true
+    },
+    "ExportedSymbols": {
+      "text": "Exported symbols ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: the functions and variables that a library offers to other programs.",
+      "deferred": true
+    },
+    "ElfUnknownClass": {
+      "text": "ELF (unknown class)",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a program file for Linux whose header is wrong. Class: whether it is for 32-bit or for 64-bit processors.",
+      "deferred": true
+    },
+    "ElfClassByteInvalid": {
+      "text": "The ELF class byte is invalid.",
+      "role": "error"
+    },
+    "ElfTruncated": {
+      "text": "ELF (truncated)",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a program file for Linux that ends within its header.",
+      "deferred": true
+    },
+    "ElfHeaderCutOff": {
+      "text": "The ELF header is cut off.",
+      "role": "error"
+    },
+    "ElfReport": {
+      "text": {
+        "relocatable": "ELF {bits}-bit relocatable object · {machine}",
+        "executable": "ELF {bits}-bit executable · {machine}",
+        "positionIndependent": "ELF {bits}-bit PIE executable · {machine}",
+        "sharedObject": "ELF {bits}-bit shared object · {machine}",
+        "runnableSharedObject": "ELF {bits}-bit shared object · {machine}",
+        "coreDump": "ELF {bits}-bit core dump · {machine}",
+        "other": "ELF {bits}-bit type {type} · {machine}"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.ElfKind",
+          "members": ["relocatable", "executable", "positionIndependent", "sharedObject", "runnableSharedObject", "coreDump", "other"]
+        },
+        "bits": { "type": "number", "style": "plain" },
+        "machine": "msg",
+        "type": { "type": "number", "style": "plain" }
+      },
+      "select": "kind",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a program file for Linux or BSD. {machine}: the kind of processor, for example “x86-64”. PIE: position-independent executable. {type}: the number of a kind that FileCat does not know.",
+      "deferred": true
+    },
+    "ElfKindName": {
+      "text": {
+        "relocatable": "Relocatable object",
+        "executable": "Executable",
+        "positionIndependent": "Position-independent executable (PIE)",
+        "sharedObject": "Shared object",
+        "runnableSharedObject": "Shared object, runnable (has an interpreter)",
+        "coreDump": "Core dump",
+        "other": "type {type}"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.ElfKind",
+          "members": ["relocatable", "executable", "positionIndependent", "sharedObject", "runnableSharedObject", "coreDump", "other"]
+        },
+        "type": { "type": "number", "style": "plain" }
+      },
+      "select": "kind",
+      "role": "inspectorValue",
+      "note": "The kind of a program file for Linux or BSD. A shared object is a library; a relocatable object is what a compiler writes for the linker. Interpreter: the program that loads it. {type}: the number of a kind that FileCat does not know.",
+      "deferred": true
+    },
+    "DynPositionIndependentExecutable": {
+      "text": "DYN, position-independent executable",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the number of a file's kind. DYN is the name of that number in the ELF format.",
+      "deferred": true
+    },
+    "Standalone": {
+      "text": "standalone",
+      "role": "inspectorValue",
+      "note": "The operating system that a program file is for: none, the program runs by itself on a device.",
+      "deferred": true
+    },
+    "NoMachine": {
+      "text": "none",
+      "role": "inspectorValue",
+      "note": "The kind of processor that a program file is for: none is named.",
+      "deferred": true
+    },
+    "HeaderDeclaresProgramHeaders": {
+      "text": {
+        "one": "The header declares {count} program header; only the first {max} are read.",
+        "other": "The header declares {count} program headers; only the first {max} are read."
+      },
+      "args": { "count": "count", "max": { "type": "number", "style": "integer" } },
+      "plural": "count",
+      "role": "error"
+    },
+    "ProgramHeadersCutOffEndFile": {
+      "text": "The program headers are cut off by the end of the file.",
+      "role": "error"
+    },
+    "HeaderDeclaresSections": {
+      "text": {
+        "one": "The header declares {count} section; only the first {max} are read.",
+        "other": "The header declares {count} sections; only the first {max} are read."
+      },
+      "args": { "count": "count", "max": { "type": "number", "style": "integer" } },
+      "plural": "count",
+      "role": "error"
+    },
+    "SectionHeadersCutOffEndFile": {
+      "text": "The section headers are cut off by the end of the file.",
+      "role": "error"
+    },
+    "FileHasTextRelocationsCodeWritten": {
+      "text": "The file has text relocations: its code is written to at load time, which hardening forbids.",
+      "role": "error"
+    },
+    "DynamicSymbolTableLarger": {
+      "text": "The dynamic symbol table is larger than {max} entries; the rest are not read.",
+      "args": { "max": { "type": "number", "style": "integer" } },
+      "role": "error"
+    },
+    "ElfVersionNeedTableExceeds": {
+      "text": "The ELF version-need table exceeds its aggregate record or decoded-name budget; the rest is not listed.",
+      "role": "error"
+    },
+    "ByteOrder": {
+      "text": "Byte order",
+      "role": "inspectorLabel",
+      "note": "A field's name: whether numbers in the file are little-endian or big-endian.",
+      "deferred": true
+    },
+    "OsAbi": {
+      "text": "OS ABI",
+      "role": "inspectorLabel",
+      "note": "A field's name: the operating system whose conventions a program follows. ABI: application binary interface.",
+      "deferred": true
+    },
+    "OsAbiVersion": {
+      "text": "{system}, ABI version {version}",
+      "args": { "system": "msg", "version": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "{system}: an operating system, for example “Linux (GNU)”. ABI: application binary interface.",
+      "deferred": true
+    },
+    "Interpreter": {
+      "text": "Interpreter",
+      "role": "inspectorLabel",
+      "note": "A field's name: the program that loads this one, for example “/lib64/ld-linux-x86-64.so.2”.",
+      "deferred": true
+    },
+    "BuildId": {
+      "text": "Build ID",
+      "role": "inspectorLabel",
+      "note": "A field's name: a number that identifies one build of a program.",
+      "deferred": true
+    },
+    "DebugSymbolsIn": {
+      "text": "Debug symbols in",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is the name of the file that holds the debugging information.",
+      "deferred": true
+    },
+    "SymbolsNotStripped": {
+      "text": "{count} (not stripped)",
+      "args": { "count": "count" },
+      "role": "inspectorValue",
+      "note": "How many symbols a program file holds. Stripped: the symbols were removed to make the file smaller.",
+      "deferred": true
+    },
+    "Stripped": {
+      "text": "stripped",
+      "role": "inspectorValue",
+      "note": "The symbols of a program were removed to make the file smaller. Stands alone, or in parentheses after the numbers of its symbols.",
+      "deferred": true
+    },
+    "LibraryNameSoname": {
+      "text": "Library name (soname)",
+      "role": "inspectorLabel",
+      "note": "A field's name: the name by which programs ask for this library. Soname: the technical term for it.",
+      "deferred": true
+    },
+    "Needs": {
+      "text": "Needs",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is the name of a library that the program needs to run.",
+      "deferred": true
+    },
+    "NewestLibraryVersionNeeded": {
+      "text": "Newest {library} version needed",
+      "args": { "library": "name" },
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is a version. {library}: a library, for example “glibc”.",
+      "deferred": true
+    },
+    "DynamicLinking": {
+      "text": { "one": "Dynamic linking ({count} library)", "other": "Dynamic linking ({count} libraries)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorLabel",
+      "note": "The title of a section of a report. {count}: how many libraries the program needs.",
+      "deferred": true
+    },
+    "NoFixedAddresses": {
+      "text": "no (fixed addresses)",
+      "role": "inspectorValue",
+      "note": "The answer to “Position independent (PIE)”: the program is always loaded at the same addresses.",
+      "deferred": true
+    },
+    "SharedObject": {
+      "text": "shared object",
+      "role": "inspectorValue",
+      "note": "Stands in place of “yes” or “no” after “Position independent (PIE)”: the file is a library, not a program.",
+      "deferred": true
+    },
+    "NonExecutableStack": {
+      "text": "Non-executable stack",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection that keeps a program from running code from its stack.",
+      "deferred": true
+    },
+    "NoStackExecutable": {
+      "text": "no: the stack is executable",
+      "role": "inspectorValue",
+      "note": "The answer to “Non-executable stack”.",
+      "deferred": true
+    },
+    "NotDeclaredLoaderDefault": {
+      "text": "not declared (loader default)",
+      "role": "inspectorValue",
+      "note": "The answer to “Non-executable stack”: the file does not say, and the program that loads it decides.",
+      "deferred": true
+    },
+    "FullWithBindNow": {
+      "text": "full (with BIND_NOW)",
+      "role": "inspectorValue",
+      "note": "The answer to “RELRO”, a protection of a program's address tables. The others are “partial” and “no”. BIND_NOW is a name of the format.",
+      "deferred": true
+    },
+    "Partial": {
+      "text": "partial",
+      "role": "inspectorValue",
+      "note": "The answer to “RELRO”, a protection of a program's address tables: only some of them are protected.",
+      "deferred": true
+    },
+    "FortifiedFunctionsFortifySource": {
+      "text": "Fortified functions (FORTIFY_SOURCE)",
+      "role": "inspectorLabel",
+      "note": "A field's name: whether the program uses checked forms of functions that are often misused. FORTIFY_SOURCE is the compiler's option.",
+      "deferred": true
+    },
+    "CheckedFunctionsUsed": {
+      "text": { "one": "{count} checked function used", "other": "{count} checked functions used" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The answer to “Fortified functions (FORTIFY_SOURCE)”.",
+      "deferred": true
+    },
+    "NoneUsed": {
+      "text": "none used",
+      "role": "inspectorValue",
+      "note": "The answer to “Fortified functions (FORTIFY_SOURCE)”: the program uses no checked functions.",
+      "deferred": true
+    },
+    "IndirectBranchTrackingCetIbt": {
+      "text": "Indirect branch tracking (CET IBT)",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection of Intel processors against jumps to unexpected places. CET IBT is its name in the processor's documentation.",
+      "deferred": true
+    },
+    "ShadowStackCetShstk": {
+      "text": "Shadow stack (CET SHSTK)",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection of Intel processors that keeps a second copy of return addresses. CET SHSTK is its name in the processor's documentation.",
+      "deferred": true
+    },
+    "BranchTargetIdentificationBti": {
+      "text": "Branch target identification (BTI)",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection of ARM processors against jumps to unexpected places.",
+      "deferred": true
+    },
+    "TextRelocations": {
+      "text": "Text relocations",
+      "role": "inspectorLabel",
+      "note": "A field's name: places in a program's code that are changed while it is loaded. Text: the code of a program.",
+      "deferred": true
+    },
+    "YesCodePatchedAtLoadTime": {
+      "text": "yes: code is patched at load time",
+      "role": "inspectorValue",
+      "note": "The answer to “Text relocations”.",
+      "deferred": true
+    },
+    "ElfHeader": {
+      "text": "ELF header",
+      "role": "inspectorLabel",
+      "note": "The title of a section of a report: every field of the file's header.",
+      "deferred": true
+    },
+    "Data": {
+      "text": "Data",
+      "role": "inspectorLabel",
+      "note": "A field's name in the header of a program file for Linux: how numbers are written.",
+      "deferred": true
+    },
+    "TwosComplementLittleEndian": {
+      "text": "two's complement, little-endian",
+      "role": "inspectorValue",
+      "note": "How numbers are written in a program file: the usual form for negative numbers, and the byte of least value first.",
+      "deferred": true
+    },
+    "TwosComplementBigEndian": {
+      "text": "two's complement, big-endian",
+      "role": "inspectorValue",
+      "note": "How numbers are written in a program file: the usual form for negative numbers, and the byte of most value first.",
+      "deferred": true
+    },
+    "CurrentVersion": {
+      "text": "{version} (current)",
+      "args": { "version": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "The version of the file's format: the one that is in use today.",
+      "deferred": true
+    },
+    "ProgramHeaders": {
+      "text": "Program headers",
+      "role": "inspectorLabel",
+      "note": "A field's name: the entries that say which parts of the file are loaded into memory.",
+      "deferred": true
+    },
+    "SectionHeaders": {
+      "text": "Section headers",
+      "role": "inspectorLabel",
+      "note": "A field's name: the entries that describe the sections of a program file.",
+      "deferred": true
+    },
+    "HeadersAtOffset": {
+      "text": "{count} at offset {offset}, {size} each",
+      "args": { "count": "count", "offset": "code", "size": { "type": "size", "style": "exact" } },
+      "role": "inspectorValue",
+      "note": "The value of “Program headers” and “Section headers”. {offset}: where the first one stands in the file, for example “0x40”.",
+      "deferred": true
+    },
+    "SectionNamesIn": {
+      "text": "Section names in",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is the section that holds the names of all sections, for example “section 12”.",
+      "deferred": true
+    },
+    "SectionNumber": {
+      "text": "section {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "The value of “Section names in”.",
+      "deferred": true
+    },
+    "HeaderSize": {
+      "text": "Header size",
+      "role": "inspectorLabel",
+      "note": "A field's name in the header of a program file: how long the header is.",
+      "deferred": true
+    },
+    "ProgramHeadersTable": {
+      "text": "Program headers ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: the parts of the file that are loaded into memory.",
+      "deferred": true
+    },
+    "VirtualAddress": {
+      "text": "Virtual address",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: where in memory a part of a program is loaded.",
+      "deferred": true
+    },
+    "FileSize": {
+      "text": "File size",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how many bytes a part of a program takes in the file.",
+      "deferred": true
+    },
+    "MemorySize": {
+      "text": "Memory size",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how many bytes a part of a program takes in memory.",
+      "deferred": true
+    },
+    "SectionsTable": {
+      "text": "Sections ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: the parts that a program file is divided into.",
+      "deferred": true
+    },
+    "NoName": {
+      "text": "(no name)",
+      "role": "inspectorValue",
+      "note": "Stands in place of a section's name that is empty.",
+      "deferred": true
+    },
+    "Link": {
+      "text": "Link",
+      "role": "inspectorLabel",
+      "note": "The heading of a column in the table of sections: the number of another section that belongs to this one.",
+      "deferred": true
+    },
+    "DynamicSectionEntries": {
+      "text": { "one": "Dynamic section ({count} entry)", "other": "Dynamic section ({count} entries)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorLabel",
+      "note": "The title of a table: what the program that loads this one must know. “Dynamic section” is the term of the ELF format.",
+      "deferred": true
+    },
+    "Tag": {
+      "text": "Tag",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the name of an entry, for example “NEEDED”.",
+      "deferred": true
+    },
+    "Notes": {
+      "text": "Notes",
+      "role": "inspectorLabel",
+      "note": "The title of a section of a report: remarks that the compiler or the system's packager left in the program.",
+      "deferred": true
+    },
+    "Binding": {
+      "text": "Binding",
+      "role": "inspectorLabel",
+      "note": "The heading of a column in a table of symbols; the values are “global”, “weak”, “local” and “unique”.",
+      "deferred": true
+    },
+    "SymbolTable": {
+      "text": "Symbol table ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: every named function and variable of a program.",
+      "deferred": true
+    },
+    "SymbolKindName": {
+      "text": {
+        "object": "object",
+        "function": "function",
+        "common": "common",
+        "threadLocal": "thread-local",
+        "indirectFunction": "indirect function"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.ElfSymbolKind",
+          "members": ["object", "function", "common", "threadLocal", "indirectFunction"]
+        }
+      },
+      "select": "kind",
+      "role": "inspectorValue",
+      "note": "In the column “Type” of a table of symbols: what a name in a program stands for. Object: a variable. Thread-local: a variable that each thread has for itself. Common: a variable whose place is not decided yet. Indirect function: a function that is chosen when the program starts.",
+      "deferred": true
+    },
+    "SymbolBindingName": {
+      "text": { "local": "local", "global": "global", "weak": "weak", "unique": "unique" },
+      "args": { "binding": { "type": "enum", "of": "FileCat.Core.Inspect.ElfSymbolBinding", "members": ["local", "global", "weak", "unique"] } },
+      "select": "binding",
+      "role": "inspectorValue",
+      "note": "In the column “Binding” of a table of symbols: who sees a name. Global: every file of a program. Local: only its own file. Weak: like global, but another definition may replace it. Unique: only one of it exists in a process.",
+      "deferred": true
+    },
+    "SymbolPlaceName": {
+      "text": { "undefined": "undefined", "absolute": "absolute", "common": "common" },
+      "args": { "place": { "type": "enum", "of": "FileCat.Core.Inspect.ElfSymbolPlace", "members": ["undefined", "absolute", "common"] } },
+      "select": "place",
+      "role": "inspectorValue",
+      "note": "In the column “Section” of a table of symbols, in place of a section's name. Undefined: the symbol comes from another file. Absolute: its address is fixed. Common: its place is not decided yet.",
+      "deferred": true
+    },
+    "AbiTag": {
+      "text": "ABI tag",
+      "role": "inspectorLabel",
+      "note": "A field's name: the oldest system that a program runs on. ABI: application binary interface.",
+      "deferred": true
+    },
+    "OsVersionOrLater": {
+      "text": "{system} {version} or later",
+      "args": { "system": "msg", "version": "code" },
+      "role": "inspectorValue",
+      "note": "The value of “ABI tag”. {system}: an operating system, for example “Linux”. {version}: its version, for example “3.2.0”.",
+      "deferred": true
+    },
+    "OsNumber": {
+      "text": "OS {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "Stands in place of the name of an operating system that FileCat does not know. {number}: its number in the ELF format.",
+      "deferred": true
+    },
+    "GoldLinkerVersion": {
+      "text": "Gold linker version",
+      "role": "inspectorLabel",
+      "note": "A field's name. Gold is the name of a program, a linker.",
+      "deferred": true
+    },
+    "ProcessorFeatures": {
+      "text": "{processor} features",
+      "args": { "processor": "code" },
+      "role": "inspectorLabel",
+      "note": "A field's name: the protections that a program supports on a kind of processor, for example “x86 features”.",
+      "deferred": true
+    },
+    "X8664LevelNeeded": {
+      "text": "x86-64 level needed",
+      "role": "inspectorLabel",
+      "note": "A field's name: the newest group of instructions of x86-64 processors that a program uses; its value is for example “v3”.",
+      "deferred": true
+    },
+    "Baseline": {
+      "text": "baseline",
+      "role": "inspectorValue",
+      "note": "The value of “x86-64 level needed”: any x86-64 processor will do.",
+      "deferred": true
+    },
+    "NoneStated": {
+      "text": "none stated",
+      "role": "inspectorValue",
+      "note": "The value of “x86-64 level needed”: the file names no level.",
+      "deferred": true
+    },
+    "GoBuildId": {
+      "text": "Go build ID",
+      "role": "inspectorLabel",
+      "note": "A field's name. Go is a programming language.",
+      "deferred": true
+    },
+    "Package": {
+      "text": "Package",
+      "role": "inspectorLabel",
+      "note": "A field's name and the title of a section: the package of a Linux distribution that a program came from, or the package of an Android app.",
+      "deferred": true
+    },
+    "AndroidApiLevel": {
+      "text": "Android API level",
+      "role": "inspectorLabel",
+      "note": "A field's name: the number of the Android version that a program was built for.",
+      "deferred": true
+    },
+    "SystemTapProbe": {
+      "text": "SystemTap probe",
+      "role": "inspectorLabel",
+      "note": "A field's name: a place in a program that the tracing tool SystemTap can watch.",
+      "deferred": true
+    },
+    "Present": {
+      "text": "present",
+      "role": "inspectorValue",
+      "note": "The value of a field: the file has such data. Its name is for example “SystemTap probe” or “EXIF”.",
+      "deferred": true
+    },
+    "ProcessorType": {
+      "text": "processor {type}",
+      "args": { "type": "code" },
+      "role": "inspectorValue",
+      "note": "In the column “Type” of a table of a program's parts: a kind that only one kind of processor knows. {type}: its number.",
+      "deferred": true
+    },
+    "OsType": {
+      "text": "OS {type}",
+      "args": { "type": "code" },
+      "role": "inspectorValue",
+      "note": "In the column “Type” of a table of a program's parts: a kind that only one operating system knows. {type}: its number.",
+      "deferred": true
+    },
+    "EabiVersion": {
+      "text": "EABI version {version}",
+      "args": { "version": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the flags of a program for ARM processors. EABI: embedded application binary interface.",
+      "deferred": true
+    },
+    "FloatAbiName": {
+      "text": { "soft": "soft float", "hard": "hard float", "single": "single float", "double": "double float", "quad": "quad float" },
+      "args": { "abi": { "type": "enum", "of": "FileCat.Core.Inspect.ElfFloatAbi", "members": ["soft", "hard", "single", "double", "quad"] } },
+      "select": "abi",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the flags of a program: how it passes fractional numbers. Soft: without a floating-point unit. Hard: in its registers. Single, double, quad: the precision that the registers hold.",
+      "deferred": true
+    },
+    "CompressedInstructions": {
+      "text": "compressed instructions",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the flags of a program for RISC-V processors: the program uses short forms of instructions.",
+      "deferred": true
+    },
+    "JavaClassFileReport": {
+      "text": "Java class file · {java}",
+      "args": { "java": "msg" },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a compiled Java program. {java}: the version of Java that it needs, for example “Java 17”, or “unknown”.",
+      "deferred": true
+    },
+    "ClassFile": {
+      "text": "Class file",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a compiled Java program.",
+      "deferred": true
+    },
+    "HeaderDeclaresArchitectures": {
+      "text": {
+        "one": "The header declares {count} architecture; only the first {max} are read.",
+        "other": "The header declares {count} architectures; only the first {max} are read."
+      },
+      "args": { "count": "count", "max": { "type": "number", "style": "integer" } },
+      "plural": "count",
+      "role": "error"
+    },
+    "SizeAtOffset": {
+      "text": "{size} at offset {offset}",
+      "args": { "size": { "type": "size", "style": "exact" }, "offset": { "type": "number", "style": "integer" } },
+      "role": "inspectorValue",
+      "note": "Where a part of a file lies: how long it is and how far from the start of the file it begins.",
+      "deferred": true
+    },
+    "SizeAtAddress": {
+      "text": "{size} at {offset}",
+      "args": { "size": { "type": "size", "style": "exact" }, "offset": "code" },
+      "role": "inspectorValue",
+      "note": "Where a part of a file lies: how long it is and how far from the start of the file it begins. {offset}: for example “0x4000”.",
+      "deferred": true
+    },
+    "Architectures": {
+      "text": "Architectures ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a program for macOS that holds one program for each kind of processor.",
+      "deferred": true
+    },
+    "Cpu": {
+      "text": "CPU",
+      "role": "inspectorLabel",
+      "note": "A field's name and the heading of a column: the kind of processor, for example ARM64.",
+      "deferred": true
+    },
+    "Subtype": {
+      "text": "Subtype",
+      "role": "inspectorLabel",
+      "note": "The heading of a column beside “CPU”: which processors of that kind a program is for.",
+      "deferred": true
+    },
+    "AllProcessors": {
+      "text": "all",
+      "role": "inspectorValue",
+      "note": "In the column “Subtype”: the program is for every processor of its kind.",
+      "deferred": true
+    },
+    "MachOUniversalReport": {
+      "text": "Mach-O universal binary · {architectures}",
+      "args": { "architectures": "msg" },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a program for macOS that holds one program for each kind of processor. {architectures}: a list, for example “x86-64, ARM64”.",
+      "deferred": true
+    },
+    "MachOReport": {
+      "text": "Mach-O {bits}-bit · {architecture}",
+      "args": { "bits": { "type": "number", "style": "plain" }, "architecture": "msg" },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a program for macOS or iOS. {architecture}: the kind of processor, for example “ARM64 (arm64e)”.",
+      "deferred": true
+    },
+    "MachOFileTypeName": {
+      "text": {
+        "object": "Object",
+        "executable": "Executable",
+        "fixedLibrary": "Fixed VM library",
+        "coreDump": "Core dump",
+        "preloadedExecutable": "Preloaded executable",
+        "dynamicLibrary": "Dynamic library",
+        "dynamicLinker": "Dynamic linker",
+        "bundle": "Bundle",
+        "stubLibrary": "Stub library",
+        "debugSymbols": "Debug symbols (dSYM)",
+        "kernelExtension": "Kernel extension",
+        "fileSet": "File set"
+      },
+      "args": {
+        "type": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.MachOFileType",
+          "members": [
+            "object",
+            "executable",
+            "fixedLibrary",
+            "coreDump",
+            "preloadedExecutable",
+            "dynamicLibrary",
+            "dynamicLinker",
+            "bundle",
+            "stubLibrary",
+            "debugSymbols",
+            "kernelExtension",
+            "fileSet"
+          ]
+        }
+      },
+      "select": "type",
+      "role": "inspectorValue",
+      "note": "The kind of a program file for macOS. Object: what a compiler writes for the linker. dSYM is the name of a file format. File set: the kernel with its extensions in one file.",
+      "deferred": true
+    },
+    "Heap": {
+      "text": "Heap",
+      "role": "inspectorLabel",
+      "note": "A field's name: the memory that a program asks for while it runs.",
+      "deferred": true
+    },
+    "NotExecutableNoHeapExecution": {
+      "text": "not executable (MH_NO_HEAP_EXECUTION)",
+      "role": "inspectorValue",
+      "note": "The value of “Heap”: no code can run from this memory. MH_NO_HEAP_EXECUTION is a name of the format.",
+      "deferred": true
+    },
+    "HeaderDeclaresLoadCommands": {
+      "text": {
+        "one": "The header declares {count} load command; only the first {max} are read.",
+        "other": "The header declares {count} load commands; only the first {max} are read."
+      },
+      "args": { "count": "count", "max": { "type": "number", "style": "integer" } },
+      "plural": "count",
+      "role": "error"
+    },
+    "LoadCommandDamagedRestNotRead": {
+      "text": "A load command is damaged; the rest are not read.",
+      "role": "error"
+    },
+    "SegmentWithSections": {
+      "text": { "one": "{segment}, {count} section", "other": "{segment}, {count} sections" },
+      "args": { "segment": "name", "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a program and how many sections it has. {segment}: its name, for example “__TEXT”.",
+      "deferred": true
+    },
+    "SymbolCount": {
+      "text": { "one": "{count} symbol", "other": "{count} symbols" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many functions and variables a table of a program names.",
+      "deferred": true
+    },
+    "LocalSymbols": {
+      "text": { "one": "{count} local", "other": "{count} local" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list such as “12 exported, 30 imported, 400 local”: symbols that only the program itself uses.",
+      "deferred": true
+    },
+    "DefinedExternalSymbols": {
+      "text": { "one": "{count} defined external", "other": "{count} defined external" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list such as “400 local, 12 defined external, 30 undefined”: symbols that the program offers to others.",
+      "deferred": true
+    },
+    "UndefinedSymbols": {
+      "text": { "one": "{count} undefined", "other": "{count} undefined" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list such as “400 local, 12 defined external, 30 undefined”: symbols that the program takes from others.",
+      "deferred": true
+    },
+    "ExportedSymbolCount": {
+      "text": { "one": "{count} exported", "other": "{count} exported" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list such as “12 exported, 30 imported, 400 local”: symbols that the program offers to others.",
+      "deferred": true
+    },
+    "ImportedSymbolCount": {
+      "text": { "one": "{count} imported", "other": "{count} imported" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list such as “12 exported, 30 imported, 400 local”: symbols that the program takes from others.",
+      "deferred": true
+    },
+    "LibraryLinkName": {
+      "text": { "load": "load", "weak": "weak", "reExport": "re-export", "lazy": "lazy", "upward": "upward" },
+      "args": {
+        "link": { "type": "enum", "of": "FileCat.Core.Inspect.MachOLibraryLink", "members": ["load", "weak", "reExport", "lazy", "upward"] }
+      },
+      "select": "link",
+      "role": "inspectorValue",
+      "note": "In the column “How”: how a program asks for a library. Load: when it starts. Weak: it runs without it too. Re-export: it offers the library's functions as its own. Lazy: at the first use. Upward: from a library below it.",
+      "deferred": true
+    },
+    "LibraryName": {
+      "text": "Library name",
+      "role": "inspectorLabel",
+      "note": "A field's name: the name by which programs ask for this library.",
+      "deferred": true
+    },
+    "LibraryVersion": {
+      "text": "Library version",
+      "role": "inspectorLabel",
+      "note": "A field's name.",
+      "deferred": true
+    },
+    "VersionCompatibleWith": {
+      "text": "{version} (compatible with {oldest})",
+      "args": { "version": "code", "oldest": "code" },
+      "role": "inspectorValue",
+      "note": "The version of a library. {oldest}: the oldest version whose programs can use this one.",
+      "deferred": true
+    },
+    "DynamicLinker": {
+      "text": "Dynamic linker",
+      "role": "inspectorLabel",
+      "note": "A field's name: the program that loads this one and its libraries, for example “/usr/lib/dyld”.",
+      "deferred": true
+    },
+    "Encrypted": {
+      "text": "encrypted",
+      "role": "inspectorValue",
+      "note": "A detail of a program's load command: its code is stored encrypted.",
+      "deferred": true
+    },
+    "NotEncrypted": {
+      "text": "not encrypted",
+      "role": "inspectorValue",
+      "note": "A detail of a program's load command: its code is stored as it is.",
+      "deferred": true
+    },
+    "EntryPointOffset": {
+      "text": "Entry point offset",
+      "role": "inspectorLabel",
+      "note": "A field's name: where in the file the program's first instruction is.",
+      "deferred": true
+    },
+    "StackSize": {
+      "text": "Stack size",
+      "role": "inspectorLabel",
+      "note": "A field's name: how much memory a program asks for its stack.",
+      "deferred": true
+    },
+    "EntryAt": {
+      "text": "entry {address}",
+      "args": { "address": "code" },
+      "role": "inspectorValue",
+      "note": "A detail of a program's load command: where the program's first instruction is. {address}: for example “0x3F20”.",
+      "deferred": true
+    },
+    "Platform": {
+      "text": "Platform",
+      "role": "inspectorLabel",
+      "note": "A field's name: the system that a program is for, for example macOS or iOS.",
+      "deferred": true
+    },
+    "UnknownPlatform": {
+      "text": "platform {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "Stands in place of the name of a system that FileCat does not know. {number}: its number in the file's format.",
+      "deferred": true
+    },
+    "MinimumOs": {
+      "text": "Minimum OS",
+      "role": "inspectorLabel",
+      "note": "A field's name: the oldest version of the system that a program runs on.",
+      "deferred": true
+    },
+    "UnknownTool": {
+      "text": "tool {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "Stands in place of the name of a compiler or another tool that FileCat does not know. {number}: its number in the file's format.",
+      "deferred": true
+    },
+    "SourceVersion": {
+      "text": "Source version",
+      "role": "inspectorLabel",
+      "note": "A field's name: the version of the source code that a program was made from.",
+      "deferred": true
+    },
+    "ThisImage": {
+      "text": "this image",
+      "role": "inspectorValue",
+      "note": "In the column “From”: the symbol is in the program file itself. Image: a program file as it is loaded into memory.",
+      "deferred": true
+    },
+    "LookedUpAtRunTime": {
+      "text": "looked up at run time",
+      "role": "inspectorValue",
+      "note": "In the column “From”: the program looks for the symbol while it runs.",
+      "deferred": true
+    },
+    "MainExecutable": {
+      "text": "the main executable",
+      "role": "inspectorValue",
+      "note": "In the column “From”: the symbol comes from the program that loads this library.",
+      "deferred": true
+    },
+    "LibraryAtPosition": {
+      "text": "library #{number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "In the column “From”, in place of a library's name: its position in the list of libraries, which is shorter.",
+      "deferred": true
+    },
+    "SymbolNamesExceedBudget": {
+      "text": "Symbol names exceed the {max}-character budget; the rest are not listed.",
+      "args": { "max": { "type": "number", "style": "integer" } },
+      "role": "error"
+    },
+    "SymbolTableLarger": {
+      "text": {
+        "one": "The symbol table has {count} entry; only {read} fit the binary's {max}-symbol budget.",
+        "other": "The symbol table has {count} entries; only {read} fit the binary's {max}-symbol budget."
+      },
+      "args": { "count": "count", "read": { "type": "number", "style": "integer" }, "max": { "type": "number", "style": "integer" } },
+      "plural": "count",
+      "role": "error"
+    },
+    "Status": {
+      "text": "Status",
+      "role": "inspectorLabel",
+      "note": "A field's name: whether a file is signed, and whether the signature was checked.",
+      "deferred": true
+    },
+    "SignaturePresentNotVerified": {
+      "text": "Present, not verified: FileCat does not check signatures or trust here",
+      "role": "inspectorValue",
+      "note": "The value of “Status” in the section “Signature”: the file has a signature.",
+      "deferred": true
+    },
+    "NoCodeSignature": {
+      "text": "No code signature",
+      "role": "inspectorValue",
+      "note": "The value of “Status” in the section “Signature” of a program for macOS.",
+      "deferred": true
+    },
+    "EncryptedLabel": {
+      "text": "Encrypted",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Signature” of a program for macOS; the value is “no” or “yes (App Store encryption)”.",
+      "deferred": true
+    },
+    "YesAppStoreEncryption": {
+      "text": "yes (App Store encryption)",
+      "role": "inspectorValue",
+      "note": "The value of “Encrypted”: Apple's App Store encrypted the program.",
+      "deferred": true
+    },
+    "Build": {
+      "text": "Build",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a program for macOS: with which tools and for which system it was made.",
+      "deferred": true
+    },
+    "Libraries": {
+      "text": "Libraries ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a program for macOS: the libraries that it needs.",
+      "deferred": true
+    },
+    "RunPath": {
+      "text": "Run path",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is a folder in which a program looks for its libraries.",
+      "deferred": true
+    },
+    "How": {
+      "text": "How",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how a program asks for a library. Its values are “load”, “weak”, “re-export”, “lazy” and “upward”.",
+      "deferred": true
+    },
+    "CurrentVersionOfLibrary": {
+      "text": "Current version",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the version of a library that a program was built with.",
+      "deferred": true
+    },
+    "Compatibility": {
+      "text": "Compatibility",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the oldest version of a library that a program can use.",
+      "deferred": true
+    },
+    "Library": {
+      "text": "Library",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the path of a library.",
+      "deferred": true
+    },
+    "NonExecutableHeap": {
+      "text": "Non-executable heap",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection that keeps a program from running code from the memory it asked for.",
+      "deferred": true
+    },
+    "NotRequested": {
+      "text": "not requested",
+      "role": "inspectorValue",
+      "note": "The answer to “Non-executable heap”: the program does not ask for this protection.",
+      "deferred": true
+    },
+    "ExecutableStack": {
+      "text": "Executable stack",
+      "role": "inspectorLabel",
+      "note": "A field's name: whether a program may run code from its stack, which is less safe.",
+      "deferred": true
+    },
+    "AllowedStackExecution": {
+      "text": "allowed (MH_ALLOW_STACK_EXECUTION)",
+      "role": "inspectorValue",
+      "note": "The answer to “Executable stack”. MH_ALLOW_STACK_EXECUTION is a name of the format.",
+      "deferred": true
+    },
+    "HardenedRuntime": {
+      "text": "Hardened runtime",
+      "role": "inspectorLabel",
+      "note": "A field's name: a set of protections of macOS that a program's signature asks for.",
+      "deferred": true
+    },
+    "NoNotSigned": {
+      "text": "no (not signed)",
+      "role": "inspectorValue",
+      "note": "The answer to “Hardened runtime”: the program has no signature that could ask for it.",
+      "deferred": true
+    },
+    "PointerAuthentication": {
+      "text": "Pointer authentication",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection of ARM processors that signs the addresses a program jumps to.",
+      "deferred": true
+    },
+    "RestrictedSegment": {
+      "text": "Restricted segment",
+      "role": "inspectorLabel",
+      "note": "A field's name: a mark in a program that keeps other libraries out of it.",
+      "deferred": true
+    },
+    "YesDyldIgnoresEnvironment": {
+      "text": "yes: dyld ignores DYLD_ environment variables",
+      "role": "inspectorValue",
+      "note": "The answer to “Restricted segment”. dyld is the program of macOS that loads programs.",
+      "deferred": true
+    },
+    "Signature": {
+      "text": "Signature",
+      "role": "inspectorLabel",
+      "note": "The title of a section of a report: what a file's digital signature says.",
+      "deferred": true
+    },
+    "MachHeader": {
+      "text": "Mach header",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a program for macOS: every field of the file's header. Mach is a name.",
+      "deferred": true
+    },
+    "CpuType": {
+      "text": "CPU type",
+      "role": "inspectorLabel",
+      "note": "A field's name in the header of a program for macOS: the kind of processor.",
+      "deferred": true
+    },
+    "CpuSubtype": {
+      "text": "CPU subtype",
+      "role": "inspectorLabel",
+      "note": "A field's name in the header of a program for macOS: which processors of the kind.",
+      "deferred": true
+    },
+    "FileType": {
+      "text": "File type",
+      "role": "inspectorLabel",
+      "note": "A field's name in the header of a program for macOS.",
+      "deferred": true
+    },
+    "LoadCommands": {
+      "text": "Load commands",
+      "role": "inspectorLabel",
+      "note": "A field's name in the header of a program for macOS: instructions to the program that loads it.",
+      "deferred": true
+    },
+    "CountAndSize": {
+      "text": "{count} ({size})",
+      "args": { "count": "count", "size": { "type": "size", "style": "exact" } },
+      "role": "inspectorValue",
+      "note": "How many load commands a program has and how much room they take.",
+      "deferred": true
+    },
+    "LoadCommandsTable": {
+      "text": "Load commands ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table in the report about a program for macOS: instructions to the program that loads it.",
+      "deferred": true
+    },
+    "Command": {
+      "text": "Command",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the name of a load command, for example “LC_SEGMENT_64”.",
+      "deferred": true
+    },
+    "Detail": {
+      "text": "Detail",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the most important part of a load command.",
+      "deferred": true
+    },
+    "Segments": {
+      "text": "Segments ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: the parts of a program that are loaded into memory.",
+      "deferred": true
+    },
+    "VmAddress": {
+      "text": "VM address",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: where in memory a part of a program is loaded. VM: virtual memory.",
+      "deferred": true
+    },
+    "VmSize": {
+      "text": "VM size",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how many bytes a part of a program takes in memory. VM: virtual memory.",
+      "deferred": true
+    },
+    "FileOffset": {
+      "text": "File offset",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how far from the start of the file a part begins.",
+      "deferred": true
+    },
+    "AccessNowMost": {
+      "text": "Access (now/most)",
+      "role": "inspectorLabel",
+      "note": "The heading of a column; its values are for example “r-x/rwx”: what a program may do with a part of its memory at the start, and at most.",
+      "deferred": true
+    },
+    "Sections": {
+      "text": "Sections",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how many sections a part of a program has.",
+      "deferred": true
+    },
+    "Segment": {
+      "text": "Segment",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the part of a program that a section belongs to.",
+      "deferred": true
+    },
+    "Attributes": {
+      "text": "Attributes",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: properties of a section of a program.",
+      "deferred": true
+    },
+    "From": {
+      "text": "From",
+      "role": "inspectorLabel",
+      "note": "The heading of a column in the table of imported symbols: the library that a symbol comes from.",
+      "deferred": true
+    },
+    "Identifier": {
+      "text": "Identifier",
+      "role": "inspectorLabel",
+      "note": "A field's name: the name that a program's signature gives it, for example “com.apple.ls”.",
+      "deferred": true
+    },
+    "TeamId": {
+      "text": "Team ID",
+      "role": "inspectorLabel",
+      "note": "A field's name: the letters and digits by which Apple knows the developer.",
+      "deferred": true
+    },
+    "CodeSigningFlags": {
+      "text": "Code signing flags",
+      "role": "inspectorLabel",
+      "note": "A field's name: what a program's signature asks the system for.",
+      "deferred": true
+    },
+    "Hashes": {
+      "text": "Hashes",
+      "role": "inspectorLabel",
+      "note": "A field's name: the checksums in a program's signature.",
+      "deferred": true
+    },
+    "PagesOfSize": {
+      "text": { "one": "{count} page of {size}, {hash}", "other": "{count} pages of {size}, {hash}" },
+      "args": { "count": "count", "size": { "type": "size", "style": "exact" }, "hash": "msg" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Hashes”: how many pieces of the program have a checksum and how long each piece is. {hash}: the kind of checksum, for example “SHA-256”.",
+      "deferred": true
+    },
+    "Truncated": {
+      "text": "truncated",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the name of a kind of checksum: only its first part is kept.",
+      "deferred": true
+    },
+    "CodeDirectoryVersion": {
+      "text": "Code directory version",
+      "role": "inspectorLabel",
+      "note": "A field's name: the version of the main part of a program's signature.",
+      "deferred": true
+    },
+    "Signed": {
+      "text": "Signed",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Signature”: how a program is signed when no certificate stands behind it.",
+      "deferred": true
+    },
+    "AdHocNoCertificateNoIdentity": {
+      "text": "ad hoc: no certificate, so no identity",
+      "role": "inspectorValue",
+      "note": "The value of “Signed”. Ad hoc: the signature only proves that the program was not changed; it names nobody.",
+      "deferred": true
+    },
+    "WithoutCertificate": {
+      "text": "without a certificate",
+      "role": "inspectorValue",
+      "note": "The value of “Signed”.",
+      "deferred": true
+    },
+    "Entitlements": {
+      "text": "Entitlements",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a program for macOS: the rights that its signature asks for.",
+      "deferred": true
+    },
+    "SignedBy": {
+      "text": "Signed by",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is the name of a person or a company.",
+      "deferred": true
+    },
+    "Certificates": {
+      "text": "Certificates ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: the certificates that come with a signature.",
+      "deferred": true
+    },
+    "Subject": {
+      "text": "Subject",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the person or the company that a certificate is for.",
+      "deferred": true
+    },
+    "Issuer": {
+      "text": "Issuer",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: who gave out a certificate.",
+      "deferred": true
+    },
+    "ValidFrom": {
+      "text": "Valid from",
+      "role": "inspectorLabel",
+      "note": "The heading of a column; its values are dates.",
+      "deferred": true
+    },
+    "ValidTo": {
+      "text": "Valid to",
+      "role": "inspectorLabel",
+      "note": "The heading of a column; its values are dates.",
+      "deferred": true
+    },
+    "ThumbprintSha1": {
+      "text": "Thumbprint (SHA-1)",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the checksum by which a certificate is recognized.",
+      "deferred": true
+    },
+    "SigningFlagName": {
+      "text": {
+        "adHoc": "ad hoc",
+        "installer": "installer",
+        "forcedLibraryValidation": "forced library validation",
+        "hard": "hard",
+        "kill": "kill",
+        "checkExpiration": "check expiration",
+        "restrict": "restrict",
+        "enforcement": "enforcement",
+        "libraryValidation": "library validation",
+        "hardenedRuntime": "hardened runtime",
+        "linkerSigned": "linker-signed"
+      },
+      "args": {
+        "flag": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.MachOSigningFlag",
+          "members": [
+            "adHoc",
+            "installer",
+            "forcedLibraryValidation",
+            "hard",
+            "kill",
+            "checkExpiration",
+            "restrict",
+            "enforcement",
+            "libraryValidation",
+            "hardenedRuntime",
+            "linkerSigned"
+          ]
+        }
+      },
+      "select": "flag",
+      "role": "inspectorValue",
+      "note": "One of the flags of a program's signature, in a list. Ad hoc: signed without a certificate. Hard, kill: the system refuses the page, or stops the program, when its code was changed. Linker-signed: the linker made the signature.",
+      "deferred": true
+    },
+    "SegmentFlagName": {
+      "text": {
+        "highVm": "high VM",
+        "fixedVmLibrary": "fixed VM library",
+        "noRelocations": "no relocations",
+        "protected": "protected",
+        "readOnlyAfterFixups": "read-only after fixups"
+      },
+      "args": {
+        "flag": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.MachOSegmentFlag",
+          "members": ["highVm", "fixedVmLibrary", "noRelocations", "protected", "readOnlyAfterFixups"]
+        }
+      },
+      "select": "flag",
+      "role": "inspectorValue",
+      "note": "In the column “Flags” of the table of segments: a property of a part of a program. VM: virtual memory. Fixups: changes that the system makes while it loads the program.",
+      "deferred": true
+    },
+    "SectionTypeName": {
+      "text": {
+        "regular": "regular",
+        "zeroFill": "zero fill",
+        "cStrings": "C strings",
+        "fourByteLiterals": "4-byte literals",
+        "eightByteLiterals": "8-byte literals",
+        "literalPointers": "literal pointers",
+        "nonLazySymbolPointers": "non-lazy symbol pointers",
+        "lazySymbolPointers": "lazy symbol pointers",
+        "symbolStubs": "symbol stubs",
+        "initializers": "initializers",
+        "terminators": "terminators",
+        "coalesced": "coalesced",
+        "largeZeroFill": "zero fill (large)",
+        "interposing": "interposing",
+        "sixteenByteLiterals": "16-byte literals",
+        "lazyDylibPointers": "lazy dylib pointers",
+        "threadLocalData": "thread-local data",
+        "threadLocalZeroFill": "thread-local zero fill",
+        "threadLocalVariables": "thread-local variables",
+        "threadLocalPointers": "thread-local pointers",
+        "threadLocalInitializers": "thread-local initializers",
+        "initializerOffsets": "initializer offsets"
+      },
+      "args": {
+        "type": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.MachOSectionType",
+          "members": [
+            "regular",
+            "zeroFill",
+            "cStrings",
+            "fourByteLiterals",
+            "eightByteLiterals",
+            "literalPointers",
+            "nonLazySymbolPointers",
+            "lazySymbolPointers",
+            "symbolStubs",
+            "initializers",
+            "terminators",
+            "coalesced",
+            "largeZeroFill",
+            "interposing",
+            "sixteenByteLiterals",
+            "lazyDylibPointers",
+            "threadLocalData",
+            "threadLocalZeroFill",
+            "threadLocalVariables",
+            "threadLocalPointers",
+            "threadLocalInitializers",
+            "initializerOffsets"
+          ]
+        }
+      },
+      "select": "type",
+      "role": "inspectorValue",
+      "note": "In the column “Type” of the table of sections of a program for macOS: what a section holds. Zero fill: it starts as zeros. Literals: fixed values. Stubs: short pieces of code that jump to a library. Coalesced: equal pieces are kept once. Interposing: functions that replace others.",
+      "deferred": true
+    },
+    "SectionAttributeName": {
+      "text": {
+        "instructionsOnly": "instructions only",
+        "someInstructions": "some instructions",
+        "debug": "debug",
+        "selfModifying": "self-modifying",
+        "noDeadStrip": "no dead strip"
+      },
+      "args": {
+        "attribute": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.MachOSectionAttribute",
+          "members": ["instructionsOnly", "someInstructions", "debug", "selfModifying", "noDeadStrip"]
+        }
+      },
+      "select": "attribute",
+      "role": "inspectorValue",
+      "note": "In the column “Attributes” of the table of sections of a program for macOS. Instructions: the section holds code. No dead strip: the linker must keep it even when nothing uses it.",
+      "deferred": true
+    },
+    "UnknownCpu": {
+      "text": "cpu {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "Stands in place of the name of a kind of processor that FileCat does not know. {number}: its number in the file's format.",
+      "deferred": true
+    },
+    "CabinetSignatureAreaExceeds4Mib": {
+      "text": "The cabinet signature area exceeds 4 MiB.",
+      "role": "error"
+    },
+    "CabinetSignatureHasInvalidPadding": {
+      "text": "The cabinet signature has invalid padding.",
+      "role": "error"
+    },
+    "CabinetSignatureNotSignedData": {
+      "text": "The cabinet signature does not contain SignedData.",
+      "role": "error"
+    },
+    "CabinetSignatureMoreThanEight": {
+      "text": "The cabinet signature contains more than eight signatures.",
+      "role": "error"
+    },
+    "CabinetSignatureMoreThan32Certificates": {
+      "text": "The cabinet signature contains more than 32 certificates in one signature.",
+      "role": "error"
+    },
+    "NestedSignature": {
+      "text": "Nested signature",
+      "role": "inspectorLabel",
+      "note": "Stands before a colon and the name of a field, for example “Nested signature: Signed by”: the field belongs to a second signature inside the first one.",
+      "deferred": true
+    },
+    "IssuedBy": {
+      "text": "Issued by",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is the name of the company that gave out a certificate.",
+      "deferred": true
+    },
+    "CertificateValid": {
+      "text": "Certificate valid",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is for example “2024-01-31 to 2026-01-31”.",
+      "deferred": true
+    },
+    "DayToDay": {
+      "text": "{first} to {last}",
+      "args": { "first": "code", "last": "code" },
+      "role": "inspectorValue",
+      "note": "From the first to the last day on which a certificate is valid. The days are written as in “2024-01-31”.",
+      "deferred": true
+    },
+    "Hash": {
+      "text": "Hash",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is the name of a kind of checksum, for example “SHA-256”.",
+      "deferred": true
+    },
+    "ProgramName": {
+      "text": "Program name",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is the name that a signature gives to the signed program.",
+      "deferred": true
+    },
+    "TimeStamp": {
+      "text": "Time stamp",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is the time at which a service confirmed the signature.",
+      "deferred": true
+    },
+    "MicrosoftCabinetReport": {
+      "text": "Microsoft cabinet (CAB), version {version}",
+      "args": { "version": { "type": "code", "example": "1.3" } },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a cabinet, an archive format of Microsoft. {version}: the version of the format.",
+      "deferred": true,
+      "ref": "CAB-D-01"
+    },
+    "Cabinet": {
+      "text": "Cabinet",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a cabinet, an archive format of Microsoft.",
+      "deferred": true
+    },
+    "SizeStatedInHeaderFileHas": {
+      "text": "{stated} stated in the header; the file has {actual}",
+      "args": { "stated": { "type": "size", "style": "unit" }, "actual": { "type": "size", "style": "unit" } },
+      "role": "inspectorValue",
+      "note": "The value of “Size” in the report about a cabinet. The two sizes differ when a file was cut short or has more data at its end.",
+      "deferred": true,
+      "ref": "CAB-D-02"
+    },
+    "Contents": {
+      "text": "Contents",
+      "role": "inspectorLabel",
+      "note": "A field's name (how many files a cabinet holds) and the title of a section (how many scripts, links and pictures a web page holds).",
+      "deferred": true
+    },
+    "FilesInCabinet": {
+      "text": { "one": "{count} file", "other": "{count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The first words of the value of “Contents”: “3 files in 2 CAB folders (…)”.",
+      "deferred": true,
+      "ref": "CAB-D-03"
+    },
+    "FilesInCabFolders": {
+      "text": {
+        "one": "{files} in {count} CAB folder (a CAB folder is a group of files compressed together)",
+        "other": "{files} in {count} CAB folders (a CAB folder is a group of files compressed together)"
+      },
+      "args": { "files": { "type": "msg", "phrase": "counted" }, "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Contents” of a cabinet. {files}: how many files it holds, “3 files”.",
+      "deferred": true,
+      "ref": "CAB-D-03"
+    },
+    "CabinetSet": {
+      "text": "Set",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a cabinet: which part of a set of cabinets it is. Set: a group of files that belong together.",
+      "deferred": true
+    },
+    "CabinetNumberOfSet": {
+      "text": "cabinet number {number} of a set (set ID {id})",
+      "args": { "number": { "type": "number", "style": "integer" }, "id": { "type": "number", "style": "integer" } },
+      "role": "inspectorValue",
+      "note": "The value of “Set”. {id}: the number that all cabinets of the set share.",
+      "deferred": true,
+      "ref": "CAB-D-04"
+    },
+    "PreviousCabinet": {
+      "text": "previous: “{cabinet}” on the disk “{disk}”",
+      "args": { "cabinet": "name", "disk": "name" },
+      "role": "inspectorValue",
+      "note": "A part of the value of “Set”, after a semicolon: the cabinet before this one. {cabinet}: its file name. {disk}: the name of the disk that it is on.",
+      "deferred": true,
+      "ref": "CAB-D-04"
+    },
+    "NextCabinet": {
+      "text": "next: “{cabinet}” on the disk “{disk}”",
+      "args": { "cabinet": "name", "disk": "name" },
+      "role": "inspectorValue",
+      "note": "A part of the value of “Set”, after a semicolon: the cabinet after this one. {cabinet}: its file name. {disk}: the name of the disk that it is on.",
+      "deferred": true,
+      "ref": "CAB-D-04"
+    },
+    "HeaderFlags": {
+      "text": "Header flags",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a cabinet; its value is a number of the format.",
+      "deferred": true
+    },
+    "UnknownFlags": {
+      "text": "unknown flags: {flags}",
+      "args": { "flags": { "type": "code", "example": "0x0008" } },
+      "role": "inspectorValue",
+      "note": "A part of the value of “Header flags”, after a semicolon: the bits that FileCat does not know.",
+      "deferred": true,
+      "ref": "CAB-D-05"
+    },
+    "ReservedHeaderFieldsInUse": {
+      "text": "Reserved header fields in use",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a cabinet: fields that the format keeps for later, with the numbers that they hold.",
+      "deferred": true
+    },
+    "ReservedSpace": {
+      "text": "Reserved space",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a cabinet: room that the cabinet keeps for other programs.",
+      "deferred": true
+    },
+    "HeaderReserveBytes": {
+      "text": { "one": "header {count} byte", "other": "header {count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list, the value of “Reserved space”: how much room the cabinet's header keeps.",
+      "deferred": true,
+      "ref": "CAB-D-07"
+    },
+    "EachCabFolderReserveBytes": {
+      "text": { "one": "each CAB folder {count} byte", "other": "each CAB folder {count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list, the value of “Reserved space”: how much room each CAB folder keeps. A CAB folder is a group of files compressed together.",
+      "deferred": true,
+      "ref": "CAB-D-07"
+    },
+    "EachDataBlockReserveBytes": {
+      "text": { "one": "each data block {count} byte", "other": "each data block {count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list, the value of “Reserved space”: how much room each block of compressed data keeps.",
+      "deferred": true,
+      "ref": "CAB-D-07"
+    },
+    "HeaderReserveFirst64Bytes": {
+      "text": "Header reserve (first 64 bytes)",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a cabinet: what stands in the room that its header keeps for other programs.",
+      "deferred": true
+    },
+    "Names": {
+      "text": "Names",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a cabinet: how the names of its files are encoded.",
+      "deferred": true
+    },
+    "NamesMarkedAsUtf8": {
+      "text": { "one": "{count} marked as UTF-8", "other": "{count} marked as UTF-8" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list, the value of “Names”: how many file names say that they are in UTF-8.",
+      "deferred": true,
+      "ref": "CAB-D-11"
+    },
+    "NamesOutsideAsciiWithoutMark": {
+      "text": {
+        "one": "{count} with bytes outside ASCII and no mark (shown as Western European text)",
+        "other": "{count} with bytes outside ASCII and no mark (shown as Western European text)"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list, the value of “Names”: how many file names do not say in which encoding their letters are.",
+      "deferred": true,
+      "ref": "CAB-D-11"
+    },
+    "AttributesUsed": {
+      "text": "Attributes used",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a cabinet; its value is a list such as “read-only, archive”.",
+      "deferred": true
+    },
+    "ReservedAttributeBits": {
+      "text": "reserved attribute bits: {bits}",
+      "args": { "bits": { "type": "code", "example": "0x0008" } },
+      "role": "inspectorValue",
+      "note": "A part of the value of “Attributes used”, after a semicolon: bits that the format keeps for later.",
+      "deferred": true,
+      "ref": "CAB-D-12"
+    },
+    "DataAfterCabinet": {
+      "text": "Data after the cabinet",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a cabinet; its value is a size.",
+      "deferred": true
+    },
+    "FileList": {
+      "text": "File list",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a cabinet; its value says that the list of files is damaged.",
+      "deferred": true
+    },
+    "DamagedAfterFiles": {
+      "text": { "one": "damaged after {count} file ({problem})", "other": "damaged after {count} files ({problem})" },
+      "args": { "count": "count", "problem": "msg" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “File list”. {count}: how many files could be read before the damage. {problem}: what is wrong.",
+      "deferred": true,
+      "ref": "CAB-D-14"
+    },
+    "CabFolderLine": {
+      "text": {
+        "one": "CAB folder {number}: {method}, {count} data block, data at offset {offset}",
+        "other": "CAB folder {number}: {method}, {count} data blocks, data at offset {offset}"
+      },
+      "args": {
+        "number": { "type": "number", "style": "integer" },
+        "method": "msg",
+        "count": "count",
+        "offset": { "type": "number", "style": "integer" }
+      },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A line of the report about a cabinet. A CAB folder is a group of files compressed together. {method}: how it is compressed, for example “LZX 2 MiB”. {offset}: how far from the start of the file the data begins.",
+      "deferred": true,
+      "ref": "CAB-D-09"
+    },
+    "FolderReserve": {
+      "text": "reserve: {bytes}",
+      "args": { "bytes": { "type": "code", "example": "3C 3D 3E 3F" } },
+      "role": "inspectorValue",
+      "note": "A part of a line about a CAB folder, after a semicolon: the bytes in the room that it keeps for other programs.",
+      "deferred": true,
+      "ref": "CAB-D-09"
+    },
+    "MoreCabFolders": {
+      "text": { "one": "… and {count} more CAB folder", "other": "… and {count} more CAB folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The last line of a list that is not shown whole. A CAB folder is a group of files compressed together.",
+      "deferred": true,
+      "ref": "CAB-D-09a"
+    },
+    "CabFolders": {
+      "text": "CAB folders",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a cabinet. A CAB folder is a group of files compressed together.",
+      "deferred": true
+    },
+    "Kind": {
+      "text": "Kind",
+      "role": "inspectorLabel",
+      "note": "A field's name: the kind of a program file or of a signature.",
+      "deferred": true
+    },
+    "SignatureCouldNotBeRead": {
+      "text": "The signature could not be read: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: what is wrong, a whole sentence."
+    },
+    "Signatures": {
+      "text": "Signatures",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Signature”: how many signatures a file has.",
+      "deferred": true
+    },
+    "OthersNestedInFirst": {
+      "text": { "one": "{count} (the others nested in the first)", "other": "{count} (the others nested in the first)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Signatures”: how many there are; every one after the first is stored inside the first one.",
+      "deferred": true
+    },
+    "SignerFieldsAreFileCatsReading": {
+      "text": "The signer, time stamp and certificate fields are FileCat's own reading of the file. The Windows helper reports its verification result separately. The certificate and nested signature details come from the file.",
+      "role": "inspectorValue",
+      "deferred": true,
+      "ref": "CAB-S-10"
+    },
+    "SignedHashMatchesFile": {
+      "text": "Signed hash matches the file",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Signature”: whether the checksum that was signed is the checksum of the file.",
+      "deferred": true
+    },
+    "RecordedDigestMatches": {
+      "text": "yes, the recorded digest matches the bytes FileCat covers",
+      "role": "inspectorValue",
+      "note": "The answer to “Signed hash matches the file”. Digest: a checksum. FileCat covers: the bytes that FileCat computed the checksum over.",
+      "deferred": true,
+      "ref": "CAB-S-20"
+    },
+    "RecordedDigestDiffers": {
+      "text": "no, the recorded digest differs from the bytes FileCat covers",
+      "role": "inspectorValue",
+      "note": "The answer to “Signed hash matches the file”. Digest: a checksum. FileCat covers: the bytes that FileCat computed the checksum over.",
+      "deferred": true,
+      "ref": "CAB-S-21"
+    },
+    "NotCompared": {
+      "text": "not compared: {reason}",
+      "args": { "reason": "msg" },
+      "role": "inspectorValue",
+      "note": "The answer to “Signed hash matches the file”. {reason}: why, for example “the cabinet is part of a set”.",
+      "deferred": true,
+      "ref": "CAB-S-22"
+    },
+    "ComparesOnlyRecordedContentDigest": {
+      "text": "This compares only the recorded content digest. FileCat does not verify its signature, the signer, or the separate cabinet-size hash.",
+      "role": "inspectorValue",
+      "deferred": true,
+      "ref": "CAB-S-23"
+    },
+    "ComparisonDisagreesWithWindows": {
+      "text": "FileCat's own comparison disagrees with Windows' result; rely on Windows' result.",
+      "role": "inspectorValue",
+      "deferred": true,
+      "ref": "CAB-S-24"
+    },
+    "HeaderRefersToMisplacedSignature": {
+      "text": "The header refers to a signature that is not where it says. FileCat reads no signature from this file.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-32"
+    },
+    "WindowsVerificationUnavailable": {
+      "text": "Signature area present. Windows verification is unavailable on this platform.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-30"
+    },
+    "NoSignatureInFile": {
+      "text": "No signature in the file.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-34"
+    },
+    "VerificationNeedsLocalFile": {
+      "text": "Signature area present. Windows verification requires the original cabinet as a file on a local NTFS or ReFS volume.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-33"
+    },
+    "NoSignatureCatalogMayListIt": {
+      "text": "No signature in the file (a catalog on this computer may still list it).",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-36"
+    },
+    "NoSignatureCatalogAccepted": {
+      "text": "There is no signature area in the file. FileCat's Windows verification helper reports an accepted catalog covering this file. Revocation was not checked. The catalog signer is not shown.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-03"
+    },
+    "NoSignatureNoCatalogAccepted": {
+      "text": "There is no signature area in the file. FileCat's Windows verification helper found no catalog that Windows accepted in this check.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-04"
+    },
+    "SignatureAndCatalogAccepted": {
+      "text": "FileCat's Windows verification helper reports that Windows accepted the embedded signature and a catalog covering this file. Revocation was not checked.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-02"
+    },
+    "SignatureAccepted": {
+      "text": "FileCat's Windows verification helper reports that Windows accepted the embedded signature. Revocation was not checked.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-01"
+    },
+    "SignatureDigestMismatch": {
+      "text": "FileCat's Windows verification helper reports a digest mismatch.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-05"
+    },
+    "SignatureNotAcceptedCatalogAccepted": {
+      "text": "FileCat's Windows verification helper did not accept the embedded signature (code {code}) and reports an accepted catalog covering this file. Revocation was not checked.",
+      "args": { "code": { "type": "code", "example": "0x800B0100" } },
+      "role": "status",
+      "note": "The value of “Status” in the section “Signature”. {code}: the number by which Windows names the reason.",
+      "deferred": true,
+      "ref": "CAB-S-12"
+    },
+    "SignatureNotAccepted": {
+      "text": "FileCat's Windows verification helper did not accept the embedded signature (code {code}).",
+      "args": { "code": { "type": "code", "example": "0x800B0100" } },
+      "role": "status",
+      "note": "The value of “Status” in the section “Signature”. {code}: the number by which Windows names the reason.",
+      "deferred": true,
+      "ref": "CAB-S-09"
+    },
+    "CertificateChainEndsInUntrustedRoot": {
+      "text": "FileCat's Windows verification helper reports that the certificate chain ends in an untrusted root.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-06"
+    },
+    "CertificateChainNotBuiltOffline": {
+      "text": "FileCat's Windows verification helper could not build the certificate chain with the information available offline.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-07"
+    },
+    "CertificateOutsideValidityPeriod": {
+      "text": "FileCat's Windows verification helper reports a certificate was outside its validity period at the time Windows used.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-08a"
+    },
+    "SigningCertificateDistrusted": {
+      "text": "FileCat's Windows verification helper reports the signing certificate is explicitly distrusted on this computer.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-08c"
+    },
+    "SignerNotTrustedForPurpose": {
+      "text": "FileCat's Windows verification helper reports Windows does not trust the signer for this purpose.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-08d"
+    },
+    "SignatureNotCheckedRootMissing": {
+      "text": "Present, not checked: Windows might add a root certificate to this computer to check it.",
+      "role": "status",
+      "note": "The value of “Status” in the section “Signature”: the file has a signature, and FileCat did not ask Windows about it.",
+      "deferred": true,
+      "ref": "CAB-S-31"
+    },
+    "SignatureNotCheckedDistrusted": {
+      "text": "Present, not checked: a certificate of the signature is distrusted on this computer.",
+      "role": "status",
+      "note": "The value of “Status” in the section “Signature”: the file has a signature, and FileCat did not ask Windows about it.",
+      "deferred": true,
+      "ref": "CAB-S-31"
+    },
+    "SignatureNotChecked": {
+      "text": {
+        "timedOut": "Present, not checked: Windows did not answer in time.",
+        "fileChanged": "Present, not checked: the file changed during the check, or another program was writing it.",
+        "notACabinet": "Present, not checked: Windows does not treat this file as a cabinet.",
+        "unavailable": "Present, not checked: FileCat's helper for this check is not available."
+      },
+      "args": {
+        "outcome": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.SignatureTrustOutcome",
+          "members": ["timedOut", "fileChanged", "notACabinet", "unavailable"]
+        }
+      },
+      "select": "outcome",
+      "role": "status",
+      "note": "The value of “Status” in the section “Signature”: the file has a signature, and Windows gave no answer about it.",
+      "deferred": true,
+      "ref": "CAB-S-31"
+    },
+    "CatalogNotCheckedRootMissing": {
+      "text": "No signature in the file. Whether a catalog on this computer lists it was not checked: Windows might add a root certificate to this computer to check it.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-37"
+    },
+    "CatalogNotCheckedDistrusted": {
+      "text": "No signature in the file. Whether a catalog on this computer lists it was not checked: a certificate of its signature is distrusted on this computer.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-S-37"
+    },
+    "CatalogNotChecked": {
+      "text": {
+        "timedOut": "No signature in the file. Whether a catalog on this computer lists it was not checked: Windows did not answer in time.",
+        "fileChanged": "No signature in the file. Whether a catalog on this computer lists it was not checked: the file changed during the check, or another program was writing it.",
+        "notACabinet": "No signature in the file. Whether a catalog on this computer lists it was not checked: Windows does not treat this file as a cabinet.",
+        "unavailable": "No signature in the file. Whether a catalog on this computer lists it was not checked: FileCat's helper for this check is not available."
+      },
+      "args": {
+        "outcome": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.SignatureTrustOutcome",
+          "members": ["timedOut", "fileChanged", "notACabinet", "unavailable"]
+        }
+      },
+      "select": "outcome",
+      "role": "status",
+      "note": "The value of “Status” in the section “Signature”. Catalog: a list of files that Windows trusts.",
+      "deferred": true,
+      "ref": "CAB-S-37"
+    },
+    "Mp4QuickTimeReport": {
+      "text": "MP4 / QuickTime ({brand})",
+      "args": { "brand": "text" },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a video or audio file whose header is missing. {brand}: the four letters by which the file names its kind, for example “isom”.",
+      "deferred": true
+    },
+    "Mp4QuickTimeVideoReport": {
+      "text": "MP4 / QuickTime video ({brand})",
+      "args": { "brand": "text" },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a video or audio file. {brand}: the four letters by which the file names its kind, for example “isom”.",
+      "deferred": true
+    },
+    "WebmVideoReport": {
+      "text": "WebM video",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a video file. WebM is the name of the format.",
+      "deferred": true
+    },
+    "MatroskaVideoReport": {
+      "text": "Matroska video",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a video file. Matroska is the name of the format.",
+      "deferred": true
+    },
+    "FlacAudioReport": {
+      "text": "FLAC audio",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a sound file. FLAC is the name of the format.",
+      "deferred": true
+    },
+    "WavAudioReport": {
+      "text": "WAV audio",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a sound file. WAV is the name of the format.",
+      "deferred": true
+    },
+    "AviVideoReport": {
+      "text": "AVI video",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a video file. AVI is the name of the format.",
+      "deferred": true
+    },
+    "OggReport": {
+      "text": "Ogg {codec}",
+      "args": { "codec": "msg" },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a sound or video file. Ogg is the name of the format. {codec}: how the sound is encoded, for example “Vorbis”, or “unknown”.",
+      "deferred": true
+    },
+    "Mp3AudioReport": {
+      "text": "MP3 audio",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a sound file. MP3 is the name of the format.",
+      "deferred": true
+    },
+    "MovieHeaderUnusuallyLarge": {
+      "text": "The movie header is unusually large; only its beginning is read.",
+      "role": "error"
+    },
+    "NoMovieHeaderFound": {
+      "text": "No movie header (moov) was found: the file is incomplete or fragmented.",
+      "role": "error"
+    },
+    "MatroskaExceedsNestingLimit": {
+      "text": "Matroska metadata exceeds the {max}-level nesting limit; the rest is not inspected.",
+      "args": { "max": { "type": "number", "style": "integer" } },
+      "role": "error"
+    },
+    "MatroskaExceedsElementLimit": {
+      "text": "Matroska metadata exceeds the {max}-element limit; the rest is not inspected.",
+      "args": { "max": { "type": "number", "style": "integer" } },
+      "role": "error"
+    },
+    "FileTooShort": {
+      "text": "The file is too short.",
+      "role": "error"
+    },
+    "Brand": {
+      "text": "Brand",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a video file; its value is the four letters by which the file names its kind, for example “isom”.",
+      "deferred": true
+    },
+    "General": {
+      "text": "General",
+      "role": "inspectorLabel",
+      "note": "The title of a section of a report: what the whole file is.",
+      "deferred": true
+    },
+    "Duration": {
+      "text": "Duration",
+      "role": "inspectorLabel",
+      "note": "A field's name: how long a sound or a video plays. Its value is for example “3:25.0” or “unknown”.",
+      "deferred": true
+    },
+    "Tracks": {
+      "text": "Tracks ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a video file: its pictures, its sound in each language, its subtitles.",
+      "deferred": true
+    },
+    "VideoTrack": {
+      "text": "Video",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Tracks”: this track holds moving pictures.",
+      "deferred": true
+    },
+    "Audio": {
+      "text": "Audio",
+      "role": "inspectorLabel",
+      "note": "A field's name: this track holds sound, or how the sound of a file is stored.",
+      "deferred": true
+    },
+    "SubtitlesTrack": {
+      "text": "Subtitles",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Tracks”: this track holds subtitles.",
+      "deferred": true
+    },
+    "HintTrack": {
+      "text": "Hint",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Tracks”: this track tells a server how to send the others over a network.",
+      "deferred": true
+    },
+    "MetadataTrack": {
+      "text": "Metadata",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Tracks”: this track holds data about the video, not pictures or sound.",
+      "deferred": true
+    },
+    "LogoTrack": {
+      "text": "Logo",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Tracks”: this track holds a small picture that a player shows over the video.",
+      "deferred": true
+    },
+    "OtherTrack": {
+      "text": "Track",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Tracks”: a track of a video file whose kind FileCat does not know.",
+      "deferred": true
+    },
+    "TrackOfNoKind": {
+      "text": "track",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Tracks”: a track of a video file that does not say what it holds.",
+      "deferred": true
+    },
+    "TrackInLanguage": {
+      "text": "{track} [{language}]",
+      "args": { "track": "msg", "language": "text" },
+      "role": "inspectorValue",
+      "note": "The value of a field of the section “Tracks”. {track}: how the track is stored, for example “A_OPUS, 2 channels, 48,000 Hz”. {language}: the short code of its language, for example “eng”.",
+      "deferred": true
+    },
+    "ChannelsAtRate": {
+      "text": { "one": "{count} channel, {rate} Hz", "other": "{count} channels, {rate} Hz" },
+      "args": { "count": "count", "rate": { "type": "number", "style": "integer" } },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How a sound is stored. Channels: 1 for mono, 2 for stereo. {rate}: how often in a second the sound was measured, for example “48,000”.",
+      "deferred": true
+    },
+    "ChannelsAtRateWithBits": {
+      "text": { "one": "{count} channel, {rate} Hz, {bits}-bit", "other": "{count} channels, {rate} Hz, {bits}-bit" },
+      "args": { "count": "count", "rate": { "type": "number", "style": "integer" }, "bits": { "type": "number", "style": "plain" } },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How a sound is stored. Channels: 1 for mono, 2 for stereo. {rate}: how often in a second the sound was measured. {bits}: how finely, for example 16 or 24.",
+      "deferred": true
+    },
+    "ChannelsOriginallyAtRate": {
+      "text": { "one": "{count} channel, originally {rate} Hz", "other": "{count} channels, originally {rate} Hz" },
+      "args": { "count": "count", "rate": { "type": "number", "style": "integer" } },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How a sound is stored. Channels: 1 for mono, 2 for stereo. {rate}: how often in a second the sound was measured before it was encoded.",
+      "deferred": true
+    },
+    "MuxingApplication": {
+      "text": "Muxing application",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a video file: the program part that put pictures and sound together.",
+      "deferred": true
+    },
+    "WritingApplication": {
+      "text": "Writing application",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a video file: the program that made it.",
+      "deferred": true
+    },
+    "Title": {
+      "text": "Title",
+      "role": "inspectorLabel",
+      "note": "A field's name: the title of a song, of a video or of a web page.",
+      "deferred": true
+    },
+    "Artist": {
+      "text": "Artist",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a song.",
+      "deferred": true
+    },
+    "Album": {
+      "text": "Album",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a song: the record it is from.",
+      "deferred": true
+    },
+    "Year": {
+      "text": "Year",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a song.",
+      "deferred": true
+    },
+    "Date": {
+      "text": "Date",
+      "role": "inspectorLabel",
+      "note": "A field's name: when a song came out or a picture was taken.",
+      "deferred": true
+    },
+    "TrackNumber": {
+      "text": "Track",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a song: its position on the album.",
+      "deferred": true
+    },
+    "Genre": {
+      "text": "Genre",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a song, for example “Jazz”.",
+      "deferred": true
+    },
+    "Encoder": {
+      "text": "Encoder",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a song or a video: the program that encoded it.",
+      "deferred": true
+    },
+    "Tags": {
+      "text": "Tags",
+      "role": "inspectorLabel",
+      "note": "The title of a section of a report: the named values that a song or a picture holds, such as its title, artist or camera.",
+      "deferred": true
+    },
+    "Encoding": {
+      "text": "Encoding",
+      "role": "inspectorLabel",
+      "note": "A field's name: how the sound of a WAV file or the picture of a JPEG or WebP file is stored, for example “PCM” or “progressive”.",
+      "deferred": true
+    },
+    "Extensible": {
+      "text": "extensible",
+      "role": "inspectorValue",
+      "note": "The value of “Encoding” in the report about a WAV file: the kind is named elsewhere in the file. From the name of the constant WAVE_FORMAT_EXTENSIBLE.",
+      "deferred": true
+    },
+    "UnknownFormatNumber": {
+      "text": "format {number}",
+      "args": { "number": { "type": "code", "example": "0x31" } },
+      "role": "inspectorValue",
+      "note": "The value of “Encoding” in the report about a WAV file: a kind that FileCat does not know. {number}: its number.",
+      "deferred": true
+    },
+    "Dimensions": {
+      "text": "Dimensions",
+      "role": "inspectorLabel",
+      "note": "A field's name: the width and the height of a picture or a video, for example “1920 × 1080”.",
+      "deferred": true
+    },
+    "FrameRate": {
+      "text": "Frame rate",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a video.",
+      "deferred": true
+    },
+    "FramesPerSecond": {
+      "text": "{rate} fps",
+      "args": { "rate": { "type": "number", "style": "decimal2" } },
+      "role": "inspectorValue",
+      "note": "The value of “Frame rate”. fps: frames per second.",
+      "deferred": true
+    },
+    "VideoCodec": {
+      "text": "Video codec",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a video: how its pictures are encoded.",
+      "deferred": true
+    },
+    "Codec": {
+      "text": "Codec",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a sound file: how the sound is encoded.",
+      "deferred": true
+    },
+    "TheoraVideo": {
+      "text": "Theora video",
+      "role": "inspectorValue",
+      "note": "The value of “Codec”. Theora is the name of the format.",
+      "deferred": true
+    },
+    "Id3Tag": {
+      "text": "ID3 tag",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an MP3 file: the block that holds the title, the artist and so on. ID3 is a name.",
+      "deferred": true
+    },
+    "Id3Version": {
+      "text": "version {version}",
+      "args": { "version": { "type": "code", "example": "2.3" } },
+      "role": "inspectorValue",
+      "note": "The value of “ID3 tag”.",
+      "deferred": true
+    },
+    "MpegAudio": {
+      "text": "MPEG {version} layer {layer}, {bitrate} kbit/s, {rate} Hz, {mode}",
+      "args": {
+        "version": { "type": "code", "example": "1" },
+        "layer": { "type": "number", "style": "plain" },
+        "bitrate": { "type": "number", "style": "plain" },
+        "rate": { "type": "number", "style": "integer" },
+        "mode": "msg"
+      },
+      "role": "inspectorValue",
+      "note": "How the sound of an MP3 file is stored. {rate}: how often in a second the sound was measured. {mode}: “stereo”, “joint stereo”, “dual channel” or “mono”.",
+      "deferred": true
+    },
+    "MpegChannelModeName": {
+      "text": { "stereo": "stereo", "jointStereo": "joint stereo", "dualChannel": "dual channel", "mono": "mono" },
+      "args": {
+        "mode": { "type": "enum", "of": "FileCat.Core.Inspect.MpegChannelMode", "members": ["stereo", "jointStereo", "dualChannel", "mono"] }
+      },
+      "select": "mode",
+      "role": "inspectorValue",
+      "note": "The last part of a list that says how the sound of an MP3 file is stored. Joint stereo: what both channels share is stored once. Dual channel: two independent channels, for example two languages.",
+      "deferred": true
+    },
+    "EstimatedFromBitRate": {
+      "text": "estimated from the bit rate",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the duration of a song: it was not in the file, FileCat computed it from the file's size.",
+      "deferred": true
+    },
+    "HtmlPageReport": {
+      "text": "HTML page",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a web page stored as a file.",
+      "deferred": true
+    },
+    "OnlyFirstPartRead": {
+      "text": "Only the first {size} were read.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "Page": {
+      "text": "Page",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a web page: its title, language and so on.",
+      "deferred": true
+    },
+    "Language": {
+      "text": "Language",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a web page; its value is a short code such as “en”.",
+      "deferred": true
+    },
+    "CharacterSet": {
+      "text": "Character set",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a web page: how its letters are encoded, for example “utf-8”.",
+      "deferred": true
+    },
+    "Description": {
+      "text": "Description",
+      "role": "inspectorLabel",
+      "note": "A field's name: what a page, a program or a file says about itself.",
+      "deferred": true
+    },
+    "Generator": {
+      "text": "Generator",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a web page: the program that made it.",
+      "deferred": true
+    },
+    "Scripts": {
+      "text": "Scripts",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a web page: how many programs it holds or loads.",
+      "deferred": true
+    },
+    "ExternalScripts": {
+      "text": { "one": "{count} external", "other": "{count} external" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list, the value of “Scripts”: “2 external, 1 inline”. External: the page loads them from other files.",
+      "deferred": true
+    },
+    "InlineScripts": {
+      "text": { "one": "{count} inline", "other": "{count} inline" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list, the value of “Scripts”: “2 external, 1 inline”. Inline: they stand in the page itself.",
+      "deferred": true
+    },
+    "Stylesheets": {
+      "text": "Stylesheets",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a web page: how many files with colors, fonts and layout it loads.",
+      "deferred": true
+    },
+    "Links": {
+      "text": "Links",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a web page: how many links it has.",
+      "deferred": true
+    },
+    "Images": {
+      "text": "Images",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a web page: how many pictures it shows.",
+      "deferred": true
+    },
+    "Forms": {
+      "text": "Forms",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a web page: how many forms to fill in it has.",
+      "deferred": true
+    },
+    "Frames": {
+      "text": "Frames",
+      "role": "inspectorLabel",
+      "note": "A field's name: how many other pages a web page shows inside itself, or how many pictures an animated picture has.",
+      "deferred": true
+    },
+    "LoadsFromOtherSites": {
+      "text": "Loads from other sites ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a web page: the names of the sites from which it loads scripts, pictures and other parts.",
+      "deferred": true
+    },
+    "ImageReport": {
+      "text": "{format} image",
+      "args": { "format": { "type": "code", "example": "PNG" } },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a picture. {format}: the name of its format.",
+      "deferred": true
+    },
+    "DimensionsCouldNotBeRead": {
+      "text": "The dimensions could not be read from the header.",
+      "role": "error"
+    },
+    "ExifBlockCouldNotBeRead": {
+      "text": "The EXIF block could not be read.",
+      "role": "error"
+    },
+    "Format": {
+      "text": "Format",
+      "role": "inspectorLabel",
+      "note": "A field's name: the name of a file's format, for example “PNG” or “PE32+”.",
+      "deferred": true
+    },
+    "WidthAndHeightInPixels": {
+      "text": "{width} × {height} pixels",
+      "args": { "width": { "type": "number", "style": "integer" }, "height": { "type": "number", "style": "integer" } },
+      "role": "inspectorValue",
+      "note": "The value of “Dimensions” in the report about a picture.",
+      "deferred": true
+    },
+    "Pixels": {
+      "text": "Pixels",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: its width times its height.",
+      "deferred": true
+    },
+    "PixelCount": {
+      "text": { "one": "{count} pixel", "other": "{count} pixels" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Pixels” for a small picture.",
+      "deferred": true
+    },
+    "Megapixels": {
+      "text": "{value} megapixels",
+      "args": { "value": { "type": "number", "style": "decimal2" } },
+      "role": "inspectorValue",
+      "note": "The value of “Pixels” for a larger picture: millions of pixels, for example “12.19 megapixels”.",
+      "deferred": true
+    },
+    "Image": {
+      "text": "Image",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a picture.",
+      "deferred": true
+    },
+    "BitDepth": {
+      "text": "Bit depth",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: how many bits hold one color value.",
+      "deferred": true
+    },
+    "BitsPerPixel": {
+      "text": "Bits per pixel",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture.",
+      "deferred": true
+    },
+    "BitsPerSample": {
+      "text": "Bits per sample",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: how many bits hold one color value.",
+      "deferred": true
+    },
+    "Components": {
+      "text": "Components",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: from how many values each color is made, for example “3 (color)”.",
+      "deferred": true
+    },
+    "Color": {
+      "text": "Color",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: how its colors are stored, for example “RGB with alpha”.",
+      "deferred": true
+    },
+    "Grayscale": {
+      "text": "grayscale",
+      "role": "inspectorValue",
+      "note": "How the colors of a picture are stored: only shades of gray.",
+      "deferred": true
+    },
+    "GrayscaleWithAlpha": {
+      "text": "grayscale with alpha",
+      "role": "inspectorValue",
+      "note": "How the colors of a picture are stored: shades of gray, and how transparent each pixel is.",
+      "deferred": true
+    },
+    "Palette": {
+      "text": "palette",
+      "role": "inspectorValue",
+      "note": "How the colors of a picture are stored: each pixel names one color of a table.",
+      "deferred": true
+    },
+    "RgbWithAlpha": {
+      "text": "RGB with alpha",
+      "role": "inspectorValue",
+      "note": "How the colors of a picture are stored: red, green and blue, and how transparent each pixel is.",
+      "deferred": true
+    },
+    "InColor": {
+      "text": "color",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the number 3: a picture whose colors are made of three values. The opposite is “grayscale”.",
+      "deferred": true
+    },
+    "Interlaced": {
+      "text": "Interlaced",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: whether it appears roughly at first and gets finer as it loads.",
+      "deferred": true
+    },
+    "Animation": {
+      "text": "Animation",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture that moves.",
+      "deferred": true
+    },
+    "FramesOfApng": {
+      "text": { "one": "{count} frame (APNG)", "other": "{count} frames (APNG)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Animation”: how many pictures the animation has. APNG is the name of the format.",
+      "deferred": true
+    },
+    "ColorProfile": {
+      "text": "Color profile",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: exactly which colors its numbers mean.",
+      "deferred": true
+    },
+    "EmbeddedIccProfileNamed": {
+      "text": "embedded ICC profile “{name}”",
+      "args": { "name": "text" },
+      "role": "inspectorValue",
+      "note": "The value of “Color profile”. ICC is the name of the format. {name}: the profile's own name.",
+      "deferred": true
+    },
+    "EmbeddedIccProfile": {
+      "text": "embedded ICC profile",
+      "role": "inspectorValue",
+      "note": "The value of “Color profile”. ICC is the name of the format.",
+      "deferred": true
+    },
+    "ColorSpace": {
+      "text": "Color space",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture; its value is the name of a standard, “sRGB”.",
+      "deferred": true
+    },
+    "Resolution": {
+      "text": "Resolution",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: how large it is meant to be printed.",
+      "deferred": true
+    },
+    "DotsPerInch": {
+      "text": "{horizontal} × {vertical} dpi",
+      "args": { "horizontal": { "type": "number", "style": "plain" }, "vertical": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "The value of “Resolution”. dpi: dots per inch.",
+      "deferred": true
+    },
+    "TextInImage": {
+      "text": "Text",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a picture: texts that its file holds, such as an author or a comment.",
+      "deferred": true
+    },
+    "AtLeastFramesCounted": {
+      "text": "{count}+ (counted in the first {size})",
+      "args": { "count": { "type": "number", "style": "integer" }, "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "inspectorValue",
+      "note": "The value of “Frames” when FileCat read only the first part of the file. “+”: or more.",
+      "deferred": true
+    },
+    "Loops": {
+      "text": "loops",
+      "role": "inspectorValue",
+      "note": "The last part of the value of “Frames”: “12, loops”. The animation starts again when it ends.",
+      "deferred": true
+    },
+    "PictureEncodingName": {
+      "text": {
+        "baseline": "baseline",
+        "extendedSequential": "extended sequential",
+        "progressive": "progressive",
+        "lossless": "lossless",
+        "lossy": "lossy",
+        "extended": "extended"
+      },
+      "args": {
+        "encoding": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PictureEncoding",
+          "members": ["baseline", "extendedSequential", "progressive", "lossless", "lossy", "extended"]
+        }
+      },
+      "select": "encoding",
+      "role": "inspectorValue",
+      "note": "The value of “Encoding” in the report about a JPEG or a WebP picture. Baseline and extended sequential: from top to bottom. Progressive: roughly at first, then finer. Extended: a WebP file with more than a picture.",
+      "deferred": true
+    },
+    "PresentWithoutShownFields": {
+      "text": "present; no orientation, camera or date fields in the main directory",
+      "role": "inspectorValue",
+      "note": "The value of “EXIF” in the report about a picture. EXIF is the name of a format. Main directory: the first table of its fields.",
+      "deferred": true
+    },
+    "Orientation": {
+      "text": "Orientation",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: how a program must turn it before it shows it.",
+      "deferred": true
+    },
+    "ExifOrientationName": {
+      "text": {
+        "normal": "normal",
+        "mirroredHorizontally": "mirrored horizontally",
+        "rotated180": "rotated 180°",
+        "mirroredVertically": "mirrored vertically",
+        "mirroredHorizontallyRotated270": "mirrored horizontally, rotated 270° clockwise",
+        "rotated90": "rotated 90° clockwise",
+        "mirroredHorizontallyRotated90": "mirrored horizontally, rotated 90° clockwise",
+        "rotated270": "rotated 270° clockwise"
+      },
+      "args": {
+        "orientation": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.ExifOrientation",
+          "members": [
+            "normal",
+            "mirroredHorizontally",
+            "rotated180",
+            "mirroredVertically",
+            "mirroredHorizontallyRotated270",
+            "rotated90",
+            "mirroredHorizontallyRotated90",
+            "rotated270"
+          ]
+        }
+      },
+      "select": "orientation",
+      "role": "inspectorValue",
+      "note": "The value of “Orientation” in the report about a picture.",
+      "deferred": true
+    },
+    "UnknownValue": {
+      "text": "value {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "Stands in place of a word for a number that FileCat does not know.",
+      "deferred": true
+    },
+    "CameraMaker": {
+      "text": "Camera maker",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture.",
+      "deferred": true
+    },
+    "CameraModel": {
+      "text": "Camera model",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture.",
+      "deferred": true
+    },
+    "Software": {
+      "text": "Software",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: the program that made it.",
+      "deferred": true
+    },
+    "Alpha": {
+      "text": "Alpha",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a picture: whether parts of it are transparent.",
+      "deferred": true
+    },
+    "AndroidPackageReport": {
+      "text": "Android package (APK)",
+      "role": "inspectorValue",
+      "note": "The first line of the report about an app for Android. APK is the name of the format.",
+      "deferred": true
+    },
+    "AndroidAppBundleReport": {
+      "text": "Android App Bundle (AAB)",
+      "role": "inspectorValue",
+      "note": "The first line of the report about an app for Android as its developer sends it to the store. Android App Bundle is the name of the format.",
+      "deferred": true
+    },
+    "ManifestCannotBeRead": {
+      "text": "The manifest cannot be read: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: what is wrong. Manifest: the file in an Android app that describes the app."
+    },
+    "ManifestDamaged": {
+      "text": "The manifest is damaged: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: what is wrong. Manifest: the file in an Android app that describes the app."
+    },
+    "ManifestTooLargeToRead": {
+      "text": "The manifest is too large to read here.",
+      "role": "error"
+    },
+    "NotBinaryXml": {
+      "text": "not binary XML",
+      "role": "inspectorValue",
+      "note": "Stands after “The manifest is damaged:”. XML is the name of a format.",
+      "deferred": true
+    },
+    "AndroidStringPoolTooManyEntries": {
+      "text": "The Android string pool has too many entries.",
+      "role": "error"
+    },
+    "AndroidStringPoolOffsetsDamaged": {
+      "text": "The Android string pool offset table is damaged.",
+      "role": "error"
+    },
+    "AndroidStringOffsetOutsidePool": {
+      "text": "An Android string offset is outside its pool.",
+      "role": "error"
+    },
+    "AndroidStringPoolExceedsTextBudget": {
+      "text": "The Android string pool exceeds its decoded-text budget.",
+      "role": "error"
+    },
+    "AndroidManifestExceedsNodeBudget": {
+      "text": "The Android manifest exceeds its node or depth budget.",
+      "role": "error"
+    },
+    "AndroidManifestTooManyFields": {
+      "text": "The Android manifest has too many fields.",
+      "role": "error"
+    },
+    "AndroidManifestExceedsByteBudget": {
+      "text": "The Android manifest exceeds its parsed-byte budget.",
+      "role": "error"
+    },
+    "VersionWithCode": {
+      "text": "{name} (code {code})",
+      "args": { "name": "text", "code": "text" },
+      "role": "inspectorValue",
+      "note": "The value of “Version” in the report about an Android app. {name}: the version that people see, for example “1.2.3”. {code}: the number that Android compares, for example “12”.",
+      "deferred": true
+    },
+    "MinimumSdk": {
+      "text": "Minimum SDK",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an Android app: the oldest version of Android that it runs on. SDK: software development kit.",
+      "deferred": true
+    },
+    "TargetSdk": {
+      "text": "Target SDK",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an Android app: the version of Android that it was made for. SDK: software development kit.",
+      "deferred": true
+    },
+    "Android16OrLater": {
+      "text": "Android 16 or later",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the number of a version of Android's programming interface.",
+      "deferred": true
+    },
+    "ApplicationLabel": {
+      "text": "Application label",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an Android app: the name under its icon.",
+      "deferred": true
+    },
+    "Debuggable": {
+      "text": "Debuggable",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an Android app: whether a debugger may look into it.",
+      "deferred": true
+    },
+    "YesDebugBuild": {
+      "text": "yes: a debug build",
+      "role": "inspectorValue",
+      "note": "The value of “Debuggable”: the app was built for its developers, not for its users.",
+      "deferred": true
+    },
+    "AllowsBackup": {
+      "text": "Allows backup",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an Android app: whether Android may back up its data. The value is “yes” or “no”.",
+      "deferred": true
+    },
+    "AppComponents": {
+      "text": "Components",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about an Android app: how many screens, services and other entry points it has.",
+      "deferred": true
+    },
+    "ExportedComponents": {
+      "text": { "one": "{count} exported", "other": "{count} exported" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after a number of parts of an Android app: how many of them other apps may start.",
+      "deferred": true
+    },
+    "Permissions": {
+      "text": "Permissions ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about an Android app: the rights that it asks for.",
+      "deferred": true
+    },
+    "DexFiles": {
+      "text": "Dex files",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an Android app: how many files with program code it has. Dex is the name of the format.",
+      "deferred": true
+    },
+    "NativeCode": {
+      "text": "Native code",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an Android app; its value lists the kinds of processors for which it has compiled code.",
+      "deferred": true
+    },
+    "Modules": {
+      "text": "Modules",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an Android app; its value lists the parts of which the app consists.",
+      "deferred": true
+    },
+    "Entries": {
+      "text": "Entries",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about an Android app: how many files the package holds.",
+      "deferred": true
+    },
+    "NoSignature": {
+      "text": "No signature",
+      "role": "inspectorValue",
+      "note": "The value of “Status” in the section “Signature”.",
+      "deferred": true
+    },
+    "Schemes": {
+      "text": "Schemes",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Signature” of the report about an Android app: in which ways it is signed.",
+      "deferred": true
+    },
+    "ApkSigningBlock": {
+      "text": "APK Signing Block (v2 or later)",
+      "role": "inspectorValue",
+      "note": "A part of the value of “Schemes”. APK Signing Block is the name of a signature's format; v2: its version.",
+      "deferred": true
+    },
+    "DosHeader": {
+      "text": "DOS header",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: the first bytes of the file, which MS-DOS reads.",
+      "deferred": true
+    },
+    "BytesOnLastPage": {
+      "text": "Bytes on the last page",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program.",
+      "deferred": true
+    },
+    "Pages": {
+      "text": "Pages",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program: how many blocks of 512 bytes the file has.",
+      "deferred": true
+    },
+    "Relocations": {
+      "text": "Relocations",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program: how many addresses must be changed when the program is loaded.",
+      "deferred": true
+    },
+    "Paragraphs": {
+      "text": { "one": "{count} paragraph", "other": "{count} paragraphs" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Header size” in the DOS header of a program. A paragraph is 16 bytes of memory, not a part of a text.",
+      "deferred": true
+    },
+    "ExtraParagraphs": {
+      "text": "Extra paragraphs",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program: how much memory it needs. A paragraph is 16 bytes of memory.",
+      "deferred": true
+    },
+    "MinimumAndMaximum": {
+      "text": "{minimum} minimum, {maximum} maximum",
+      "args": { "minimum": { "type": "number", "style": "integer" }, "maximum": { "type": "number", "style": "integer" } },
+      "role": "inspectorValue",
+      "note": "The value of “Extra paragraphs”: how much memory a program needs at least and wants at most.",
+      "deferred": true
+    },
+    "InitialSsSp": {
+      "text": "Initial SS:SP",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program. SS and SP are the names of two processor registers.",
+      "deferred": true
+    },
+    "InitialCsIp": {
+      "text": "Initial CS:IP",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program. CS and IP are the names of two processor registers.",
+      "deferred": true
+    },
+    "Checksum": {
+      "text": "Checksum",
+      "role": "inspectorLabel",
+      "note": "A field's name: a number computed from the bytes of a file or of its header.",
+      "deferred": true
+    },
+    "RelocationTable": {
+      "text": "Relocation table",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program: where the list of its relocations begins.",
+      "deferred": true
+    },
+    "OverlayNumber": {
+      "text": "Overlay number",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program. Overlay: a part of a program that is loaded when it is needed.",
+      "deferred": true
+    },
+    "OemIdentifierAndInformation": {
+      "text": "OEM identifier and information",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program. OEM: the maker of a computer.",
+      "deferred": true
+    },
+    "PeHeaderOffset": {
+      "text": "PE header offset",
+      "role": "inspectorLabel",
+      "note": "A field's name in the DOS header of a program: where the header for Windows begins. PE is the name of the format.",
+      "deferred": true
+    },
+    "StubMessage": {
+      "text": "Stub message",
+      "role": "inspectorLabel",
+      "note": "A field's name; its value is what MS-DOS shows when the program is started there. Stub: a very short program.",
+      "deferred": true
+    },
+    "RichHeaderStartMissing": {
+      "text": "The Rich header's end is there but not its start: it was damaged or edited.",
+      "role": "error"
+    },
+    "RichHeader": {
+      "text": "Rich header (build tools)",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: which tools made it. Rich is the word that marks this header in the file, a name.",
+      "deferred": true
+    },
+    "Key": {
+      "text": "Key",
+      "role": "inspectorLabel",
+      "note": "A field's name: the number with which a header is encoded.",
+      "deferred": true
+    },
+    "ChecksumAsLinkerWrote": {
+      "text": "matches: the header is as the linker wrote it",
+      "role": "inspectorValue",
+      "note": "The value of “Checksum” in the section “Rich header”. Linker: the tool that puts a program together.",
+      "deferred": true
+    },
+    "ChecksumDoesNotMatch": {
+      "text": "does not match ({checksum}): the header was edited or forged",
+      "args": { "checksum": { "type": "code", "example": "0x1A2B3C4D" } },
+      "role": "inspectorValue",
+      "note": "The value of “Checksum” in the section “Rich header”. {checksum}: the number that FileCat computed.",
+      "deferred": true
+    },
+    "Padding": {
+      "text": "Padding",
+      "role": "inspectorLabel",
+      "note": "A field's name: bytes without a meaning that fill a space in the file.",
+      "deferred": true
+    },
+    "PaddingZero": {
+      "text": "zero, as written",
+      "role": "inspectorValue",
+      "note": "The value of “Padding”: the bytes are as the tool that made the file writes them.",
+      "deferred": true
+    },
+    "PaddingNotZero": {
+      "text": "not zero: unusual, possibly edited",
+      "role": "inspectorValue",
+      "note": "The value of “Padding”: the bytes differ from what the tool that made the file writes.",
+      "deferred": true
+    },
+    "Location": {
+      "text": "Location",
+      "role": "inspectorLabel",
+      "note": "A field's name: where in the file a header lies.",
+      "deferred": true
+    },
+    "PlaceAndEntries": {
+      "text": { "one": "{from} to {to} ({count} entry)", "other": "{from} to {to} ({count} entries)" },
+      "args": { "from": "code", "to": "code", "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Location”: the first and the last place in the file, and how many entries lie between them.",
+      "deferred": true
+    },
+    "Tool": {
+      "text": "Tool",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: a program that took part in making another one, for example “Linker”.",
+      "deferred": true
+    },
+    "Toolset": {
+      "text": "Toolset",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the version of Visual Studio that a tool came with.",
+      "deferred": true
+    },
+    "BuildNumber": {
+      "text": "Build",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the exact version of a tool, a number.",
+      "deferred": true
+    },
+    "Objects": {
+      "text": "Objects",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how many parts of a program a tool made (object files).",
+      "deferred": true
+    },
+    "Product": {
+      "text": "Product",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the number by which a header names a tool.",
+      "deferred": true
+    },
+    "ObjectsWithoutToolRecord": {
+      "text": "Objects without a tool record",
+      "role": "inspectorValue",
+      "note": "In the column “Tool”: parts of a program that do not say which tool made them.",
+      "deferred": true
+    },
+    "UnknownProduct": {
+      "text": "product {number}",
+      "args": { "number": { "type": "code", "example": "0x0117" } },
+      "role": "inspectorValue",
+      "note": "In the column “Tool”: a tool that FileCat does not know. {number}: its number.",
+      "deferred": true
+    },
+    "NewerThanFileCatKnows": {
+      "text": "newer than FileCat knows",
+      "role": "inspectorValue",
+      "note": "In the column “Toolset”: the tool came out after this version of FileCat.",
+      "deferred": true
+    },
+    "RichToolName": {
+      "text": {
+        "olderImports": "Imports (older import libraries)",
+        "resources": "Resources",
+        "ilAssembler": "IL assembler",
+        "phoenixCompiler": "Phoenix compiler (prerelease)",
+        "linker": "Linker",
+        "resourceConverter": "Resource converter",
+        "omfConverter": "OMF converter",
+        "profileConverter": "Profile database converter",
+        "assembler": "Assembler (MASM)",
+        "importLibrary": "Import library",
+        "exports": "Exports",
+        "aliasObject": "Alias object"
+      },
+      "args": {
+        "tool": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.RichTool",
+          "members": [
+            "olderImports",
+            "resources",
+            "ilAssembler",
+            "phoenixCompiler",
+            "linker",
+            "resourceConverter",
+            "omfConverter",
+            "profileConverter",
+            "assembler",
+            "importLibrary",
+            "exports",
+            "aliasObject"
+          ]
+        }
+      },
+      "select": "tool",
+      "role": "inspectorValue",
+      "note": "In the column “Tool”: a program that took part in making a Windows program. OMF is the name of a file format, MASM and Phoenix are names of tools; IL: the code of .NET programs. Alias object: a part that gives a function a second name.",
+      "deferred": true
+    },
+    "CompilerWithMode": {
+      "text": {
+        "plain": "{language} compiler",
+        "wholeProgram": "{language} compiler (whole-program optimization)",
+        "profileInstrumented": "{language} compiler (profile instrumented)",
+        "profileOptimized": "{language} compiler (profile optimized)",
+        "cil": "{language} compiler (CIL)",
+        "standardEdition": "{language} compiler (standard edition)",
+        "learningEdition": "{language} compiler (learning edition)"
+      },
+      "args": {
+        "mode": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.CompilerMode",
+          "members": ["plain", "wholeProgram", "profileInstrumented", "profileOptimized", "cil", "standardEdition", "learningEdition"]
+        },
+        "language": { "type": "code", "example": "C++" }
+      },
+      "select": "mode",
+      "role": "inspectorValue",
+      "note": "In the column “Tool”. {language}: a programming language, for example “C++”. Profile: a record of how a program ran, by which a compiler makes it faster; instrumented: built so that it writes this record. CIL: the code of .NET programs.",
+      "deferred": true
+    },
+    "VisualCpp6OrEarlier": {
+      "text": "Visual C++ 6.0 or earlier",
+      "role": "inspectorValue",
+      "note": "In the column “Toolset”. Visual C++ is the name of a product.",
+      "deferred": true
+    },
+    "VisualStudioNet2003Prerelease": {
+      "text": "Visual Studio .NET 2003 (prerelease)",
+      "role": "inspectorValue",
+      "note": "In the column “Toolset”. Visual Studio .NET 2003 is the name of a product.",
+      "deferred": true
+    },
+    "VisualStudio2015Preview": {
+      "text": "Visual Studio 2015 (preview)",
+      "role": "inspectorValue",
+      "note": "In the column “Toolset”. Visual Studio 2015 is the name of a product; preview: a version for trying it out before it was finished.",
+      "deferred": true
+    },
+    "VisualStudio2015OrLater": {
+      "text": "Visual Studio 2015 or later",
+      "role": "inspectorValue",
+      "note": "In the column “Toolset”. Visual Studio 2015 is the name of a product.",
+      "deferred": true
+    },
+    "ThemidaOrWinLicense": {
+      "text": "Themida or WinLicense",
+      "role": "inspectorValue",
+      "note": "The value of “Packed or protected”: the names of two programs that protect other programs.",
+      "deferred": true
+    },
+    "NsisInstaller": {
+      "text": "an NSIS installer",
+      "role": "inspectorValue",
+      "note": "The value of “Packed or protected”: the program installs another one. NSIS is the name of the tool that made it.",
+      "deferred": true
+    },
+    "BoundImports": {
+      "text": "Bound imports ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: libraries whose functions a program has already looked up, so that it starts faster.",
+      "deferred": true
+    },
+    "TimeDateStamp": {
+      "text": "Time date stamp",
+      "role": "inspectorLabel",
+      "note": "A field's name and the heading of a column: when a part of a program was made, as the file says it.",
+      "deferred": true
+    },
+    "Forwarders": {
+      "text": "Forwarders",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how many functions a library takes from other libraries.",
+      "deferred": true
+    }
+  }
+}

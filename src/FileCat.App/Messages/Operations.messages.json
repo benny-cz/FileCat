@@ -1,0 +1,758 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Operations",
+  "messages": {
+    "DeviceNotResponding": {
+      "text": "{device} is not responding. Other drives keep working; its operations continue when it responds again.",
+      "args": { "device": "name" },
+      "role": "notification",
+      "note": "{device}: a drive such as “D:”, a network share or a server."
+    },
+    "DeviceRespondsAgain": {
+      "text": "{device} responds again.",
+      "args": { "device": "name" },
+      "role": "notification",
+      "note": "{device}: a drive such as “D:”, a network share or a server."
+    },
+    "ClosingStopsOperations": {
+      "text": "Closing FileCat stops these operations at their next safe step. Completed steps stay completed; nothing is rolled back.",
+      "role": "dialogBody",
+      "note": "Question at the exit of FileCat; the operations follow, one on each line.",
+      "safety": true
+    },
+    "OperationInState": {
+      "text": "{title} — {state}",
+      "args": { "title": "msg", "state": "msg" },
+      "role": "label",
+      "note": "One operation in a list: {title} is such as “Copy 3 items to “Backup””, {state} such as “Running” or “Paused”.",
+      "deferred": true
+    },
+    "OperationsStillRunning": {
+      "text": "Operations are still running",
+      "role": "title",
+      "note": "Title of the question at the exit of FileCat.",
+      "safety": true
+    },
+    "KeepFileCatOpen": {
+      "text": "Keep FileCat open",
+      "role": "button",
+      "note": "Button of the question at the exit of FileCat: the operations go on.",
+      "safety": true
+    },
+    "ExitWhenFinished": {
+      "text": "Exit when they finish",
+      "role": "button",
+      "note": "Button of the question at the exit of FileCat: FileCat closes itself after the last operation.",
+      "safety": true
+    },
+    "StopAndExit": {
+      "text": "Stop them and exit",
+      "role": "button",
+      "note": "Button of the question at the exit of FileCat: the operations stop at their next safe step.",
+      "safety": true
+    },
+    "HiddenMarksExcluded": {
+      "text": {
+        "one": "{count} marked item hidden from this panel is excluded. Clear quick search to include it.",
+        "other": "{count} marked items hidden from this panel are excluded. Clear quick search to include them."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Quick search hides the items of a panel that do not match what was typed."
+    },
+    "ItemCannotGoToBin": {
+      "text": {
+        "recycleBin": "This item cannot go to the Recycle Bin.",
+        "macTrash": "This item cannot go to the Trash.",
+        "trash": "This item cannot go to the Trash."
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "label",
+      "note": "Follows a sentence that says why, such as “This location has no Recycle Bin (network shares and most removable drives).”",
+      "safety": true,
+      "deferred": true
+    },
+    "ItemsCannotGoToBin": {
+      "text": {
+        "recycleBin": "These items cannot go to the Recycle Bin.",
+        "macTrash": "These items cannot go to the Trash.",
+        "trash": "These items cannot go to the Trash."
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "label",
+      "note": "Follows a sentence that says why, such as “This location has no Recycle Bin (network shares and most removable drives).”",
+      "safety": true,
+      "deferred": true
+    },
+    "DeletePermanentlyQuestion": {
+      "text": "Delete permanently: {summary}?",
+      "args": { "summary": "msg" },
+      "role": "label",
+      "note": "{summary}: what would be deleted, such as “3 files and 2 folders (1.5 GB + folder contents)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "UseCopyInstead": {
+      "text": "Use {copy} to copy instead.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "label",
+      "note": "Follows a sentence that says why the items of this place cannot be moved.",
+      "deferred": true
+    },
+    "SelectionChangedOpeningCopy": {
+      "text": "The selection changed while opening copy. Press {copy} to review it again.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification"
+    },
+    "SelectionChangedOpeningMove": {
+      "text": "The selection changed while opening move. Press {move} to review it again.",
+      "args": { "move": { "type": "command", "id": "file.move" } },
+      "role": "notification"
+    },
+    "ReviewExpired": {
+      "text": { "copy": "The copy review expired. Open a new review.", "move": "The move review expired. Open a new review." },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "notification",
+      "note": "The dialog of a copy or a move was open while the marked items or the destination changed."
+    },
+    "SourcePanel": {
+      "text": "Source panel {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Names a panel in the list of destinations of a copy: the items come from it.",
+      "deferred": true,
+      "safety": true
+    },
+    "TargetPanel": {
+      "text": "Target panel {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Names a panel in the list of destinations of a copy: FileCat proposes its folder.",
+      "deferred": true,
+      "safety": true
+    },
+    "OtherPanel": {
+      "text": "Panel {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Names a panel in the list of destinations of a copy.",
+      "deferred": true
+    },
+    "NeedsProviderDestination": {
+      "text": "Needs a provider-specific destination",
+      "role": "label",
+      "note": "Why the folder of a panel cannot be chosen as the destination of a copy: the place that it shows, such as a server, needs a path of its own kind.",
+      "deferred": true
+    },
+    "PanelAsDestination": {
+      "text": "panel {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Stands in parentheses in the label of the destination box of a copy: “To (panel 2):”.",
+      "deferred": true
+    },
+    "DropTarget": {
+      "text": "drop target",
+      "role": "label",
+      "note": "Stands in parentheses in the label of the destination box of a copy: “To (drop target):”. It is the place where dragged items were released.",
+      "deferred": true,
+      "safety": true
+    },
+    "PanelAsDropTarget": {
+      "text": "panel {number} (drop target)",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Stands in parentheses in the label of the destination box of a copy: “To (panel 2 (drop target)):”. It is the panel where dragged items were released.",
+      "deferred": true,
+      "safety": true
+    },
+    "CursorOnParent": {
+      "text": "The cursor is on \"..\" (the folder above): move it to an item, or mark items.",
+      "role": "status",
+      "note": "Why a command has nothing to act on.",
+      "deferred": true
+    },
+    "NothingFocusedOrMarked": {
+      "text": "Nothing is focused or marked.",
+      "role": "status",
+      "note": "Why a command has nothing to act on.",
+      "deferred": true
+    },
+    "EnterDestination": {
+      "text": "Enter a destination folder.",
+      "role": "error",
+      "note": "Below the destination box of a copy."
+    },
+    "ToPlace": {
+      "text": "→ {place}",
+      "args": { "place": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Below the destination box of a copy: how FileCat understands the text of the box.",
+      "safety": true,
+      "deferred": true
+    },
+    "ToPlaceInArchive": {
+      "text": "→ {place}. The whole archive will be rebuilt and checked.",
+      "args": { "place": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Below the destination box of a copy: how FileCat understands the text of the box.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotRecognizedDestination": {
+      "text": "This is not a recognized destination location.",
+      "role": "error",
+      "note": "Below the destination box of a copy."
+    },
+    "DestinationCannotBeParsed": {
+      "text": "This destination cannot be parsed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "Below the destination box of a copy. {detail}: a whole sentence that says why."
+    },
+    "DestinationPartInvalid": {
+      "text": "The destination path component “{part}” is invalid: {detail}",
+      "args": { "part": "name", "detail": "msg" },
+      "role": "error",
+      "note": "Below the destination box of a copy. {part}: one folder name of the path that was typed; {detail}: a whole sentence that says why."
+    },
+    "IntoArchiveFolder": {
+      "text": "→ into the archive folder {folder}",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Below the destination box of a copy: how FileCat understands the text of the box.",
+      "safety": true,
+      "deferred": true
+    },
+    "IntoArchiveFolderRebuilt": {
+      "text": "→ into the archive folder {folder}. The whole archive will be rebuilt and checked.",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Below the destination box of a copy: how FileCat understands the text of the box.",
+      "safety": true,
+      "deferred": true
+    },
+    "AsNameIn": {
+      "text": "→ as “{name}” in {folder}",
+      "args": { "name": { "type": "name", "max": 400 }, "folder": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Below the destination box of a copy of one item: the copy gets this name, in this folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "AsNameInArchive": {
+      "text": "→ as “{name}” in {folder}. The whole archive will be rebuilt and checked.",
+      "args": { "name": { "type": "name", "max": 400 }, "folder": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Below the destination box of a copy of one item: the copy gets this name, in this folder of an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveFileUsesFolderName": {
+      "text": "An archive file already uses this folder name. Choose another folder.",
+      "role": "error",
+      "note": "Below the destination box of a copy into an archive: a file of the archive has the name that was typed as a folder."
+    },
+    "ArchiveFolderWillBeCreated": {
+      "text": "→ the archive folder {folder} will be created",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Below the destination box of a copy: how FileCat understands the text of the box.",
+      "safety": true,
+      "deferred": true
+    },
+    "IntoFolder": {
+      "text": "→ into the folder {folder}",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Below the destination box of a copy: how FileCat understands the text of the box.",
+      "safety": true,
+      "deferred": true
+    },
+    "FolderWillBeCreated": {
+      "text": "→ the folder {folder} will be created",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Below the destination box of a copy: how FileCat understands the text of the box.",
+      "safety": true,
+      "deferred": true
+    },
+    "NameExistsHere": {
+      "text": "An item with this name already exists here.",
+      "role": "error",
+      "note": "Below the box for a name."
+    },
+    "FolderNamePrompt": {
+      "text": "Folder name (use {separator} for nested folders):",
+      "args": { "separator": { "type": "code", "example": "\\" } },
+      "role": "label",
+      "note": "{separator}: the character that stands between folder names on this system. A name that contains it creates a folder in a folder."
+    },
+    "CheckingItemsForBin": {
+      "text": {
+        "recycleBin": { "one": "Checking {count} item for the Recycle Bin…", "other": "Checking {count} items for the Recycle Bin…" },
+        "macTrash": { "one": "Checking {count} item for the Trash…", "other": "Checking {count} items for the Trash…" },
+        "trash": { "one": "Checking {count} item for the Trash…", "other": "Checking {count} items for the Trash…" }
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] }, "count": "count" },
+      "plural": "count",
+      "select": "bin",
+      "role": "notification",
+      "note": "FileCat looks which of the marked items the bin can take. {count}: a number of 10,000 or more.",
+      "safety": true
+    },
+    "RemovedFromWorkingSet": {
+      "text": {
+        "one": "Removed {count} item from the working set “{set}”. Nothing was deleted.",
+        "other": "Removed {count} items from the working set “{set}”. Nothing was deleted."
+      },
+      "args": { "count": "count", "set": "name" },
+      "plural": "count",
+      "role": "notification",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovedFromResultSet": {
+      "text": {
+        "one": "Removed {count} item from the result set. Nothing was deleted.",
+        "other": "Removed {count} items from the result set. Nothing was deleted."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Result set: a list of found items that a panel shows.",
+      "safety": true,
+      "deferred": true
+    },
+    "StorageResultUnavailable": {
+      "text": "Storage result unavailable.",
+      "role": "status",
+      "note": "Stands after “title: ”, where the outcome of a change of how files are stored stands otherwise.",
+      "deferred": true
+    },
+    "ReviewStorageChangesInOperations": {
+      "text": "Review storage changes in Operations ({operations}).",
+      "args": { "operations": { "type": "command", "id": "app.operations" } },
+      "role": "label",
+      "note": "Follows the outcome of a change of how files are stored.",
+      "deferred": true,
+      "quotes": ["App.OperationCenter.ReviewStorageChanges", "Core.CommandTitles.Operations"]
+    },
+    "UndoFinished": {
+      "text": "{title}: {summary}. Open Undo report in Operations ({operations}) for every outcome.",
+      "args": { "title": "msg", "summary": "msg", "operations": { "type": "command", "id": "app.operations" } },
+      "role": "notification",
+      "note": "{title}: the title of the operation that undid another one; {summary}: how many steps it undid, such as “3 undone, 1 kept”.",
+      "safety": true,
+      "quotes": ["App.Undo.ReportTitle", "Core.CommandTitles.Operations", "App.MainWindow.UndoReport"]
+    },
+    "ArchiveTestFinished": {
+      "text": "{title}: {summary}.",
+      "args": { "title": "msg", "summary": "msg" },
+      "role": "notification",
+      "note": "{title}: the title of the operation; {summary}: what the test of an archive found, such as “12 passed, 0 damaged”."
+    },
+    "OperationDone": {
+      "text": "{title}: done.",
+      "args": { "title": "msg" },
+      "role": "notification",
+      "note": "{title}: the title of an operation that finished, such as “Copy 3 items to “Backup””."
+    },
+    "OperationDoneWithSize": {
+      "text": "{title}: done ({size}).",
+      "args": { "title": "msg", "size": "size" },
+      "role": "notification",
+      "note": "{title}: the title of an operation that finished, such as “Copy 3 items to “Backup””; {size}: how much it copied."
+    },
+    "OperationNotClean": {
+      "text": {
+        "completedWithIssues": "{title}: completed with issues — {issue} ({operations} shows details)",
+        "failed": "{title}: failed — {issue} ({operations} shows details)"
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.Jobs.JobState", "members": ["completedWithIssues", "failed"] },
+        "title": "msg",
+        "issue": "msg",
+        "operations": { "type": "command", "id": "app.operations" }
+      },
+      "select": "state",
+      "role": "notification",
+      "note": "{title}: the title of an operation; {issue}: its most serious problem, one or more sentences."
+    },
+    "CanceledAfterArchiveSaved": {
+      "text": "{title}: the cancellation arrived after the archive was saved; the saved archive is kept. {summary}",
+      "args": { "title": "msg", "summary": "msg" },
+      "role": "notification",
+      "note": "{title}: the title of an operation; {summary}: what it did, such as “3 done, 1 skipped”.",
+      "safety": true
+    },
+    "OperationCanceled": {
+      "text": "{title}: canceled. Steps already completed were kept. {summary}",
+      "args": { "title": "msg", "summary": "msg" },
+      "role": "notification",
+      "note": "{title}: the title of an operation; {summary}: what it did, such as “3 done, 1 skipped”.",
+      "safety": true
+    },
+    "RunningOperationsBlockSignOut": {
+      "text": {
+        "one": "FileCat is running {count} file operation; signing out interrupts it and FileCat reviews it at the next start.",
+        "other": "FileCat is running {count} file operations; signing out interrupts them and FileCat reviews them at the next start."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Windows shows it when the person signs out or shuts the computer down.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnsavedHexEditors": {
+      "text": { "one": "{count} hex editor has unsaved changes.", "other": "{count} hex editors have unsaved changes." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Windows shows it when the person signs out or shuts the computer down.",
+      "safety": true,
+      "deferred": true
+    },
+    "DecisionRequired": {
+      "text": "{title}: a decision is required. Choose Review decision in Operations ({operations}).",
+      "args": { "title": "msg", "operations": { "type": "command", "id": "app.operations" } },
+      "role": "notification",
+      "note": "{title}: the title of an operation that waits for an answer. Review decision: a button in the list of operations.",
+      "quotes": ["Core.CommandTitles.Operations", "App.MainWindow.ReviewDecision"]
+    },
+    "ViewNeedsFile": {
+      "text": "{view} views files. Folder sizes are computed with {count}.",
+      "args": { "view": { "type": "command", "id": "file.view" }, "count": { "type": "command", "id": "mark.toggle" } },
+      "role": "notification"
+    },
+    "ViewAsAdministratorQuestion": {
+      "text": "Open {path} in FileCat’s internal viewer.",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "dialogBody",
+      "note": "What an administrator window would do, in the question before Windows asks for permission.",
+      "safety": true,
+      "deferred": true
+    },
+    "CannotView": {
+      "text": "Cannot view “{name}”: {detail}",
+      "args": { "name": "name", "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or two whole sentences that say why."
+    },
+    "ViewCanceled": {
+      "text": "canceled.",
+      "role": "label",
+      "note": "Stands after “Cannot view “name”: ”.",
+      "deferred": true
+    },
+    "LinkTargetGone": {
+      "text": "The link, its target, or its folder no longer exists. Check the link target in Properties.",
+      "role": "error",
+      "note": "Stands after “Cannot view “name”: ”. Properties: the command of that name."
+    },
+    "EditValuesOnly": {
+      "text": "{edit} edits a selected value. Keys have no editable data property; use {create} to create a key or value.",
+      "args": { "edit": { "type": "command", "id": "file.edit" }, "create": { "type": "command", "id": "file.mkdir" } },
+      "role": "notification",
+      "note": "In the Registry of Windows."
+    },
+    "EditNeedsFile": {
+      "text": "{edit} edits files. Folders have no content to edit.",
+      "args": { "edit": { "type": "command", "id": "file.edit" } },
+      "role": "notification"
+    },
+    "NoEditableFiles": {
+      "text": "This location has no editable files. Copy the item to a folder with {copy} to edit it.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification"
+    },
+    "NoEditorChosenElevated": {
+      "text": {
+        "administrator": "FileCat is running as administrator, so it will not choose an external editor automatically. Reopen FileCat without elevation to edit this file.",
+        "root": "FileCat is running as root, so it will not choose an external editor automatically. Start FileCat as your usual user to edit this file."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "notification",
+      "safety": true
+    },
+    "ExternalToolRefusedElevated": {
+      "text": {
+        "administrator": "FileCat is running as administrator and will not launch the configured external tool “{tool}” from user settings. Reopen FileCat without elevation to use it.",
+        "root": "FileCat is running as root and will not launch the configured external tool “{tool}” from user settings. Start FileCat as your usual user to use it."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] }, "tool": "name" },
+      "select": "account",
+      "role": "notification",
+      "safety": true
+    },
+    "UncPathsCopied": {
+      "text": { "one": "Copied {count} UNC path to the clipboard.", "other": "Copied {count} UNC paths to the clipboard." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "UNC path: a path that begins with the name of a computer, such as \\\\\\\\server\\\\share."
+    },
+    "RegistryDragCopies": {
+      "text": "Dragging Registry items copies them. Use {move} for a reviewed move.",
+      "args": { "move": { "type": "command", "id": "file.move" } },
+      "role": "notification"
+    },
+    "DropFolderGone": {
+      "text": "The drop folder is no longer available. Reconnect or choose another destination with {copy}.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification"
+    },
+    "DriveFolderName": {
+      "text": "Drive {letter}",
+      "args": { "letter": { "type": "text", "max": 1, "example": "D" } },
+      "role": "proposedName",
+      "note": "The name of the folder into which the contents of a whole drive are copied. {letter}: the letter of the drive."
+    },
+    "CopyDriveQuestion": {
+      "text": "Copy the contents of {drive} into a new “{folder}” folder at {destination}? This can be very large and may include protected files. Review the destination and job report before relying on the copy.",
+      "args": {
+        "drive": { "type": "path", "max": 32000 },
+        "folder": { "type": "name", "max": 400 },
+        "destination": { "type": "path", "max": 32000 }
+      },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "DriveContents": {
+      "text": "the contents of {drive} (size not fully counted)",
+      "args": { "drive": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "What a copy is about, where “3 files and 2 folders” stands otherwise.",
+      "deferred": true
+    },
+    "ManifestListsChecksums": {
+      "text": "“{name}” lists checksums of other files. Verify those files against it, or calculate checksums of the manifest itself?",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "question",
+      "note": "Manifest: a file that lists checksums of other files.",
+      "deferred": true
+    },
+    "ManifestsListChecksums": {
+      "text": {
+        "one": "{count} file lists checksums of other files. Verify those files against it, or calculate checksums of the manifest itself?",
+        "other": "These {count} files list checksums of other files. Verify those files against it, or calculate checksums of the manifest itself?"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "question",
+      "note": "Manifest: a file that lists checksums of other files.",
+      "deferred": true
+    },
+    "FileCatClosesWhenRunningOperationsFinish": {
+      "text": "FileCat closes when the running operations finish. Questions they ask are still shown.",
+      "role": "notification",
+      "safety": true
+    },
+    "ClosesAfterCurrentStep": {
+      "text": "Stop requested. FileCat will close after the current safe step finishes; completed changes remain.",
+      "role": "notification",
+      "safety": true
+    },
+    "SelectedResultChanged": {
+      "text": "A selected result changed since it was listed. Search or refresh the results, then review the current item before copying or moving.",
+      "role": "notification",
+      "safety": true
+    },
+    "SelectedResultUnsupported": {
+      "text": "A selected result is a link or unsupported item. Reviewed Windows result copying accepts ordinary files and bounded folder trees.",
+      "role": "notification"
+    },
+    "DestinationChanged": {
+      "text": "The destination changed before this transfer was submitted. Review it again.",
+      "role": "notification",
+      "safety": true
+    },
+    "ItemsAlreadyInThatFolder": {
+      "text": "The items are already in that folder.",
+      "role": "notification"
+    },
+    "DuplicateHere": {
+      "text": "Duplicate here",
+      "role": "title",
+      "note": "Title of the dialog that copies an item into its own folder under another name."
+    },
+    "CopyHereAs": {
+      "text": "Copy “{name}” in this folder as:",
+      "args": { "name": "name" },
+      "role": "dialogBody",
+      "note": "Label of the box for the name of the copy. {name}: the item that is copied."
+    },
+    "Duplicate": {
+      "text": "Duplicate",
+      "role": "button",
+      "note": "Button of the dialog that copies an item into its own folder under another name."
+    },
+    "NameUnchanged": {
+      "text": "The name is unchanged.",
+      "role": "error",
+      "note": "Below the box for a name."
+    },
+    "RenameTitle": {
+      "text": "Rename",
+      "role": "title",
+      "note": "Title of the dialog that gives an item another name."
+    },
+    "NewNameFor": {
+      "text": "New name for “{name}”:",
+      "args": { "name": "name" },
+      "role": "dialogBody",
+      "note": "Label of the box for a new name. {name}: the item that gets it."
+    },
+    "CreateFolderTitle": {
+      "text": "Create folder",
+      "role": "title",
+      "note": "Title of the dialog that creates a folder."
+    },
+    "NameCannotBeEmpty": {
+      "text": "The name cannot be empty.",
+      "role": "error",
+      "note": "Below the box for a name."
+    },
+    "EditNewFileTitle": {
+      "text": "Edit new file",
+      "role": "title",
+      "note": "Title of the dialog that creates a file and opens it in the editor."
+    },
+    "NewFileName": {
+      "text": "File name (an existing file is opened instead):",
+      "role": "dialogBody",
+      "note": "Label of the box for the name of a new file."
+    },
+    "FolderWithThisNameExists": {
+      "text": "A folder with this name exists.",
+      "role": "error",
+      "note": "Below the box for the name of a new file."
+    },
+    "CreateAndEdit": {
+      "text": "Create and edit",
+      "role": "button",
+      "note": "Button of the dialog that creates a file: the file then opens in the editor."
+    },
+    "DeletingFileSystemItemsOnly": {
+      "text": "Deleting is supported for file-system items here.",
+      "role": "notification"
+    },
+    "DeletePermanentlyTitle": {
+      "text": "Delete permanently?",
+      "role": "title",
+      "note": "Title of the question whether to delete items without the Recycle Bin or the Trash.",
+      "safety": true
+    },
+    "FinishOpenDialogFirst": {
+      "text": "Finish or cancel the open dialog, then review this operation's decision.",
+      "role": "notification"
+    },
+    "ChangeJournalEntry": {
+      "text": "Change journal entry",
+      "role": "title",
+      "note": "Title of a window with the facts about one entry of the change journal of a Windows drive (NTFS).",
+      "deferred": true
+    },
+    "NoViewableContent": {
+      "text": "This item has no viewable content.",
+      "role": "notification"
+    },
+    "ViewAsAdministrator": {
+      "text": "View as administrator",
+      "role": "title",
+      "note": "Title of the question before FileCat opens a file with administrator rights.",
+      "safety": true
+    },
+    "NoUncPaths": {
+      "text": "None of the selected items has a UNC path. Use Copy full paths for local files.",
+      "role": "notification",
+      "note": "UNC path: a path that begins with the name of a computer, such as \\\\server\\share. Copy full paths: the command of that name.",
+      "quotes": ["Core.CommandTitles.CopyPaths"]
+    },
+    "DragSourceChanged": {
+      "text": "The drag source changed or its selection is too large. Select it again.",
+      "role": "notification"
+    },
+    "DropFolderUnavailable": {
+      "text": "The drop folder is no longer available. Choose another destination.",
+      "role": "notification"
+    },
+    "UseRegistryImport": {
+      "text": "Use File → Import .reg to review a file before changing the Registry.",
+      "role": "notification",
+      "note": "The person dropped a file onto the Registry. File → Import .reg: a menu and its command.",
+      "quotes": ["App.MainMenu.File"]
+    },
+    "DroppedItemsAlreadyHere": {
+      "text": "The dropped items are already in this folder.",
+      "role": "notification"
+    },
+    "DriveCopiedNotMoved": {
+      "text": "A whole drive can be copied, not moved. Release {shift} and drag again.",
+      "args": { "shift": { "type": "key", "chord": "Shift" } },
+      "role": "notification"
+    },
+    "DropOneDrive": {
+      "text": "Select one available Windows drive and drop it onto a local folder.",
+      "role": "notification"
+    },
+    "DriveUnavailable": {
+      "text": "The selected drive is no longer available.",
+      "role": "notification"
+    },
+    "DriveIntoItself": {
+      "text": "A drive cannot be copied into itself. Choose a folder on another drive.",
+      "role": "notification"
+    },
+    "CopyEntireDrive": {
+      "text": "Copy an entire drive",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the question whether to copy everything that a drive holds."
+    },
+    "ReviewDriveCopy": {
+      "text": "Review drive copy",
+      "role": "button",
+      "note": "Button of the question whether to copy everything that a drive holds: the dialog of the copy follows.",
+      "safety": true
+    },
+    "DriveDestinationMustBeElsewhere": {
+      "text": "The reviewed drive destination must be on another local drive.",
+      "role": "notification"
+    },
+    "ChecksumsNeedFiles": {
+      "text": "Checksums are computed for files; mark files or focus one.",
+      "role": "notification"
+    },
+    "ChecksumManifestTitle": {
+      "text": "Checksum manifest",
+      "role": "title",
+      "note": "Title of a question. Manifest: a file that lists checksums of other files."
+    },
+    "ChecksumTheManifest": {
+      "text": "Checksum the manifest",
+      "role": "button",
+      "note": "Button of a question about a file that lists checksums of other files: FileCat calculates the checksum of that file itself. The other button: “Verify listed files”."
+    },
+    "VerifyListedFiles": {
+      "text": "Verify listed files",
+      "role": "button",
+      "note": "Button of a question about a file that lists checksums of other files: FileCat checks those files. The other button: “Checksum the manifest”."
+    },
+    "DeleteLimit": {
+      "text": { "one": "Delete at most {count} member at a time.", "other": "Delete at most {count} members at a time." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "safety": true,
+      "note": "Members: the files and folders in an archive."
+    }
+  }
+}

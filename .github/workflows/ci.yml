@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    # Candidates and previews (v1.2.0-rc.1). A stable tag builds nothing: its release is a candidate's tested packages,
+    # promoted. Its run could only fail at "Refuse stable tag production", which stays for a run started by hand.
+    tags: ["v*-*"]
     # Records-only pushes (the release ledgers and evidence) build nothing; "Release records" validates them. Tag pushes
     # always run: path filters do not apply to tags.
     paths-ignore: ["docs/release/**"]
@@ -27,6 +29,8 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   AVALONIA_TELEMETRY_OPTOUT: 1
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+  FileCatTestLanguages: true # MSBuild reads it as a property. The packaging scripts say false on their command lines.
 
 jobs:
   producer-policy:
@@ -67,7 +71,9 @@ jobs:
         shell: pwsh
         run: ./eng/validation/validate-producer-reference.ps1 -EvidenceDirectory "${{ runner.temp }}/filecat-producer-reference-controls"
       - name: Validate release tracking tables
-        run: python3 eng/validation/validate-release-issue-register.py
+        run: |
+          python3 eng/validation/validate-release-issue-register.py
+          python3 eng/validation/validate-release-issue-register.py --release 1.1.0 --selection read,write
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: producer-reference-controls
@@ -76,6 +82,62 @@ jobs:
       - name: Refuse stable tag production
         shell: pwsh
         run: ./eng/Assert-ProducerReference.ps1 -Reference $env:GITHUB_REF -EventName $env:GITHUB_EVENT_NAME
+
+  # The message catalogs and the texts of the interface. Unlike the matrix below, this job has no full condition: it runs
+  # for every pull request and every push, so that no change passes with a stale accessor or a broken catalog.
+  localization:
+    name: Localization (catalogs, tool, tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+        with:
+          global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
+      - name: Record exact build toolchain
+        shell: pwsh
+        run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}
+          path: ${{ runner.temp }}/filecat-build-provenance/build.json
+          if-no-files-found: error
+      - run: dotnet build FileCat.slnx -c Release -p:RestoreLockedMode=true
+      - name: Check the message catalogs and the generated accessors
+        run: |
+          tool=eng/localization/tool/bin/Release/net10.0/filecat-l10n.dll
+          dotnet "$tool" generate --check
+          dotnet "$tool" sync --check
+          dotnet "$tool" validate
+          dotnet "$tool" docs --check
+      # The texts that the code still holds. In the files that eng/localization/ratchet.json lists as converted there may be none.
+      - name: Check the texts in the code
+        run: |
+          tool=eng/localization/tool/bin/Release/net10.0/filecat-l10n.dll
+          dotnet "$tool" check --counts artifacts/l10n/counts.json
+          dotnet "$tool" ratchet --counts artifacts/l10n/counts.json
+      # The packages have no test language. One test looks into this assembly, which is built as they are.
+      - run: dotnet build src/FileCat.Core -c Release -p:RestoreLockedMode=true -p:FileCatTestLanguages=false -o artifacts/l10n/release-form
+      # Methods with the trait Gate=release run once per release candidate, not in CI.
+      - env:
+          FILECAT_RELEASE_FORM: ${{ github.workspace }}/artifacts/l10n/release-form
+        run: |
+          test -s "$FILECAT_RELEASE_FORM/FileCat.Core.dll"
+          dotnet test tests/FileCat.Localization.Tests -c Release --no-build --filter "Gate!=release" --logger "trx;LogFileName=localization-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: localization-test-results
+          path: |
+            artifacts/l10n/*.json
+            tests/FileCat.Localization.Tests/TestResults/*.trx
+            tests/FileCat.Localization.Tests/TestResults/**/Sequence_*.xml
+            tests/FileCat.Localization.Tests/TestResults/**/*.dmp
 
   windows:
     if: needs.producer-policy.outputs.full == 'true'
@@ -93,6 +155,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -140,7 +205,7 @@ jobs:
       # FTP and FTPS tests run against pyftpdlib (MIT); they skip where it is missing.
       - run: python -m pip install --quiet pyftpdlib pyopenssl
       - run: python tests/FileCat.NativeAcceptance/test_win_ftp_owned_stage.py
-      # Run the three remaining inventories serially and keep every TRX even
+      # Run the six remaining inventories serially and keep every TRX even
       # when an earlier project fails. App and Core have their own runners below.
       - name: Windows test projects, sequential with complete receipts
         shell: pwsh
@@ -165,6 +230,7 @@ jobs:
             ${{ runner.temp }}/filecat-windows-instances/**/ready.json
             ${{ runner.temp }}/filecat-windows-instances/**/received.json
       # D-56: an item's raw FAT32 directory entry (Windows' own case bits included), read from a virtual disk made here.
+      # The same disk holds a CAB set (sets resolve without 128-bit file IDs) and a signed cabinet (no trust check there).
       - shell: pwsh
         run: |
           $letter = [char[]](75..90) | Where-Object { -not (Test-Path "$($_):\") } | Select-Object -Last 1
@@ -175,6 +241,8 @@ jobs:
           diskpart /s $script
           $env:FILECAT_TEST_FAT_DRIVE = "$($letter):\"
           dotnet test tests/FileCat.Platform.Windows.Tests -c Release --no-build --filter "FullyQualifiedName~FatDriveRecordTests"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter "FullyQualifiedName~CabFatVolumeTests"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
@@ -187,6 +255,7 @@ jobs:
             src/FileCat.PrivilegedHost/obj/**/bootstrap-build.json
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/compiler-*.log
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/source-dependencies.json
+            src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/filecat_text.h
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.map
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.rc
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.res
@@ -194,18 +263,21 @@ jobs:
             src/FileCat.App/obj/**/administrator-launcher/launcher-build.json
             src/FileCat.App/obj/**/administrator-launcher/compiler-*.log
             src/FileCat.App/obj/**/administrator-launcher/source-dependencies.json
+            src/FileCat.App/obj/**/administrator-launcher/filecat_text.h
             src/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.map
             src/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.rc
             src/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.res
             src/FileCat.App/bin/Release/net10.0/FileCat.AdminLauncher.exe
-      # The package job compiles the x64 installer only on tags; this compiles every change to it. The unsigned 0.0.0
-      # Setup is kept a week, to try an installer change on a test machine before a candidate is tagged.
-      - name: The x64 installer compiles
+      # The package job compiles the x64 installers only on tags; this compiles every change to them. The desktop's
+      # unsigned 0.0.0 Setup is kept a week, to try an installer change on a test machine before a candidate is tagged.
+      - name: The x64 installers compile
         shell: pwsh
         run: |
           ./eng/publish.ps1 -Version 0.0.0-x64check
+          ./eng/package-terminal-windows.ps1 0.0.0-x64check win-x64 -ArtifactDirectory artifacts -SetupPayloadSbom
           $compiler = ./eng/Acquire-InnoSetup.ps1 -ToolRoot (Join-Path $env:RUNNER_TEMP ('FileCat-Inno-' + [guid]::NewGuid().ToString('N'))) -ReceiptDirectory (Join-Path $PWD 'artifacts/toolchains/inno-setup')
           ./eng/Compile-WindowsInstaller.ps1 -Version 0.0.0 -CompilerRoot $compiler.ToolRoot -ReceiptDirectory $compiler.ReceiptDirectory
+          ./eng/Compile-WindowsInstaller.ps1 -Version 0.0.0 -Product Terminal -CompilerRoot $compiler.ToolRoot -ReceiptDirectory $compiler.ReceiptDirectory
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
@@ -239,6 +311,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -278,6 +353,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -324,6 +402,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -385,6 +466,7 @@ jobs:
             src/FileCat.PrivilegedHost/obj/**/bootstrap-build.json
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/compiler-*.log
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/source-dependencies.json
+            src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/filecat_text.h
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.map
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.rc
             src/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.res
@@ -392,6 +474,7 @@ jobs:
             src/FileCat.App/obj/**/administrator-launcher/launcher-build.json
             src/FileCat.App/obj/**/administrator-launcher/compiler-*.log
             src/FileCat.App/obj/**/administrator-launcher/source-dependencies.json
+            src/FileCat.App/obj/**/administrator-launcher/filecat_text.h
             src/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.map
             src/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.rc
             src/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.res
@@ -438,6 +521,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -473,6 +559,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -500,7 +589,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-26]
     runs-on: ${{ matrix.os }}
     # This is the aggregate job budget. The macOS App suite runs on its own runner.
     timeout-minutes: 90
@@ -511,6 +600,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -583,7 +675,7 @@ jobs:
         if: always() && runner.os == 'Linux' && steps.linux_dependency_controls.outcome != 'skipped'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: linux-dependency-launcher-controls
+          name: linux-dependency-launcher-controls${{ runner.arch == 'ARM64' && '-arm64' || '' }}
           path: |
             ${{ runner.temp }}/linux-dependency-controls
             ${{ runner.temp }}/linux-dependency-controls-mirror
@@ -599,7 +691,9 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo mkdir -p /srv/filecat-public && echo hello | sudo tee /srv/filecat-public/hello.txt > /dev/null && sudo chmod -R a+rX /srv/filecat-public
-          printf '[filecat-public]\n  path = /srv/filecat-public\n  guest ok = yes\n  read only = yes\n' | sudo tee -a /etc/samba/smb.conf > /dev/null
+          # Once per machine: a kept runner (GitLab) already has the share from an earlier job.
+          grep -qxF '[filecat-public]' /etc/samba/smb.conf ||
+            printf '[filecat-public]\n  path = /srv/filecat-public\n  guest ok = yes\n  read only = yes\n' | sudo tee -a /etc/samba/smb.conf > /dev/null
           sudo systemctl restart smbd
           export XDG_RUNTIME_DIR="$(mktemp -d)" && chmod 700 "$XDG_RUNTIME_DIR"
           FILECAT_TEST_SAMBA=1 FILECAT_TEST_GVFS=1 dbus-run-session -- dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter "FullyQualifiedName~UnixNetworkTests"
@@ -641,6 +735,14 @@ jobs:
       # Pixels drawn with Skia (scaled icons), read back.
       - if: runner.os == 'Linux'
         run: dotnet test tests/FileCat.Rendering.Tests -c Release --no-build --logger "trx;LogFileName=rendering-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
+      # The terminal, the services both interfaces share, and localization. Methods with the trait Gate=release run once
+      # per release candidate, not here.
+      - if: runner.os == 'Linux'
+        run: dotnet test tests/FileCat.Terminal.Tests -c Release --no-build --filter "Gate!=release" --logger "trx;LogFileName=terminal-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
+      - if: runner.os == 'Linux'
+        run: dotnet test tests/FileCat.Application.Tests -c Release --no-build --filter "Gate!=release" --logger "trx;LogFileName=application-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
+      - if: runner.os == 'Linux'
+        run: dotnet test tests/FileCat.Localization.Tests -c Release --no-build --filter "Gate!=release" --logger "trx;LogFileName=localization-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
       # D-51: web pages drawn by WebKitGTK, on a virtual X display; a missing engine fails here instead of skipping.
       - if: runner.os == 'Linux'
         run: |
@@ -689,7 +791,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always() && runner.os == 'Linux'
         with:
-          name: linux-desktop-launcher-results
+          name: linux-desktop-launcher-results${{ runner.arch == 'ARM64' && '-arm64' || '' }}
           path: ${{ runner.temp }}/filecat-desktop-results.tar.gz
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
@@ -716,6 +818,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -726,6 +831,9 @@ jobs:
           if-no-files-found: error
       - run: dotnet build tests/FileCat.Remote.Tests -c Release -p:RestoreLockedMode=true
       - run: dotnet build tests/FileCat.Rendering.Tests -c Release -p:RestoreLockedMode=true
+      - run: dotnet build tests/FileCat.Terminal.Tests -c Release -p:RestoreLockedMode=true
+      - run: dotnet build tests/FileCat.Application.Tests -c Release -p:RestoreLockedMode=true
+      - run: dotnet build tests/FileCat.Localization.Tests -c Release -p:RestoreLockedMode=true
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
         with:
           python-version: "3.12"
@@ -761,6 +869,21 @@ jobs:
         run: ./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Rendering.Tests -LogFileName rendering-results.trx -BlameHang
       - if: runner.os == 'macOS'
         run: dotnet test tests/FileCat.Rendering.Tests -c Release --no-build --logger "trx;LogFileName=rendering-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Terminal.Tests -LogFileName terminal-results.trx -Filter 'Gate!=release' -BlameHang
+      - if: runner.os == 'macOS'
+        run: dotnet test tests/FileCat.Terminal.Tests -c Release --no-build --filter "Gate!=release" --logger "trx;LogFileName=terminal-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Application.Tests -LogFileName application-results.trx -Filter 'Gate!=release' -BlameHang
+      - if: runner.os == 'macOS'
+        run: dotnet test tests/FileCat.Application.Tests -c Release --no-build --filter "Gate!=release" --logger "trx;LogFileName=application-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Localization.Tests -LogFileName localization-results.trx -Filter 'Gate!=release' -BlameHang
+      - if: runner.os == 'macOS'
+        run: dotnet test tests/FileCat.Localization.Tests -c Release --no-build --filter "Gate!=release" --logger "trx;LogFileName=localization-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
@@ -772,6 +895,15 @@ jobs:
             tests/FileCat.Rendering.Tests/TestResults/*.trx
             tests/FileCat.Rendering.Tests/TestResults/**/Sequence_*.xml
             tests/FileCat.Rendering.Tests/TestResults/**/*.dmp
+            tests/FileCat.Terminal.Tests/TestResults/*.trx
+            tests/FileCat.Terminal.Tests/TestResults/**/Sequence_*.xml
+            tests/FileCat.Terminal.Tests/TestResults/**/*.dmp
+            tests/FileCat.Application.Tests/TestResults/*.trx
+            tests/FileCat.Application.Tests/TestResults/**/Sequence_*.xml
+            tests/FileCat.Application.Tests/TestResults/**/*.dmp
+            tests/FileCat.Localization.Tests/TestResults/*.trx
+            tests/FileCat.Localization.Tests/TestResults/**/Sequence_*.xml
+            tests/FileCat.Localization.Tests/TestResults/**/*.dmp
           if-no-files-found: warn
 
   portable-core:
@@ -781,7 +913,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -791,6 +923,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -800,38 +935,37 @@ jobs:
           path: ${{ runner.temp }}/filecat-build-provenance/build.json
           if-no-files-found: error
       - run: dotnet build tests/FileCat.Core.Tests -c Release -p:RestoreLockedMode=true
+      # R3-7: a file call on a FAT32 test image that never returned (macOS 26's user-space FSKit driver, under load) kept
+      # this job silent until its one-hour limit. The four-minute hang bound of windows-core ends such a run in minutes,
+      # with a dump and the test sequence naming the hung test.
       - if: runner.os == 'macOS'
-        run: dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter "FullyQualifiedName!~SevenZip&FullyQualifiedName!~Rar&FullyQualifiedName!~ArchivePassword" --logger "trx;LogFileName=core-results.trx"
+        run: dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter "FullyQualifiedName!~SevenZip&FullyQualifiedName!~Rar&FullyQualifiedName!~ArchivePassword&FullyQualifiedName!~Cab" --logger "trx;LogFileName=core-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
       - if: runner.os == 'Linux'
-        run: dotnet test tests/FileCat.Core.Tests -c Release --no-build --logger "trx;LogFileName=core-results.trx"
+        run: dotnet test tests/FileCat.Core.Tests -c Release --no-build --logger "trx;LogFileName=core-results.trx" --blame-hang-timeout 4m --blame-hang-dump-type mini
       - name: Require the macOS nonarchive Core partition
         if: runner.os == 'macOS'
-        shell: pwsh
-        run: |
-          $reader = [Xml.XmlReader]::Create((Resolve-Path tests/FileCat.Core.Tests/TestResults/core-results.trx))
-          $total = 0
-          try {
-            while ($reader.Read()) {
-              if ($reader.NodeType -eq [Xml.XmlNodeType]::Element -and $reader.LocalName -eq 'Counters') {
-                $total = [int]$reader.GetAttribute('total')
-                break
-              }
-            }
-          } finally { $reader.Dispose() }
-          if ($total -lt 1000) {
-            throw 'The macOS nonarchive Core partition did not execute its expected test population.'
-          }
+        run: python3 eng/validation/cab-archive/check-ci-partition.py --inventory eng/validation/cab-archive/test-cases.json --trx tests/FileCat.Core.Tests/TestResults/core-results.trx --partition ordinary
+      - name: Check CAB CI case pin failures
+        if: runner.os == 'macOS'
+        run: python3 eng/validation/cab-archive/test_check_ci_partition.py
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
           name: portable-core-test-results-${{ matrix.os }}
-          path: tests/FileCat.Core.Tests/TestResults/*.trx
+          path: |
+            tests/FileCat.Core.Tests/TestResults/*.trx
+            tests/FileCat.Core.Tests/TestResults/**/Sequence_*.xml
+            tests/FileCat.Core.Tests/TestResults/**/*.dmp
 
   ubuntu-app:
     if: needs.producer-policy.outputs.full == 'true'
-    name: ubuntu-24.04 (App tests)
+    name: ${{ matrix.os }} (App tests)
     needs: producer-policy
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -840,6 +974,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -859,7 +996,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
-          name: linux-dependency-launcher-controls-app
+          name: linux-dependency-launcher-controls-app${{ runner.arch == 'ARM64' && '-arm64' || '' }}
           path: |
             ${{ runner.temp }}/linux-dependency-controls
             ${{ runner.temp }}/linux-dependency-controls-mirror
@@ -868,7 +1005,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
-          name: app-test-results-ubuntu-24.04
+          name: app-test-results-${{ matrix.os }}
           path: |
             tests/FileCat.App.Tests/TestResults/*.trx
             tests/FileCat.App.Tests/TestResults/**/Sequence_*.xml
@@ -892,6 +1029,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -931,6 +1071,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      - name: Install the .NET runtime that the packages ship
+        shell: pwsh
+        run: ./eng/Install-ShippedRuntime.ps1
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -940,23 +1083,9 @@ jobs:
           path: ${{ runner.temp }}/filecat-build-provenance/build.json
           if-no-files-found: error
       - run: dotnet build tests/FileCat.Core.Tests -c Release -p:RestoreLockedMode=true
-      - run: dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter "FullyQualifiedName~SevenZip|FullyQualifiedName~Rar|FullyQualifiedName~ArchivePassword" --logger "trx;LogFileName=core-archive-results.trx"
+      - run: dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter "FullyQualifiedName~SevenZip|FullyQualifiedName~Rar|FullyQualifiedName~ArchivePassword|FullyQualifiedName~Cab" --logger "trx;LogFileName=core-archive-results.trx"
       - name: Require the macOS archive Core partition
-        shell: pwsh
-        run: |
-          $reader = [Xml.XmlReader]::Create((Resolve-Path tests/FileCat.Core.Tests/TestResults/core-archive-results.trx))
-          $total = 0
-          try {
-            while ($reader.Read()) {
-              if ($reader.NodeType -eq [Xml.XmlNodeType]::Element -and $reader.LocalName -eq 'Counters') {
-                $total = [int]$reader.GetAttribute('total')
-                break
-              }
-            }
-          } finally { $reader.Dispose() }
-          if ($total -lt 100) {
-            throw 'The macOS archive Core partition did not execute its expected test population.'
-          }
+        run: python3 eng/validation/cab-archive/check-ci-partition.py --inventory eng/validation/cab-archive/test-cases.json --trx tests/FileCat.Core.Tests/TestResults/core-archive-results.trx --partition archive
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
@@ -966,7 +1095,7 @@ jobs:
   package:
     name: Package (tags only)
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [producer-policy, windows, windows-app, windows-core, windows-arm64, windows-arm64-app, windows-arm64-core, portable, remote-rendering, portable-core, ubuntu-app, macos-app, macos-archive-core]
+    needs: [producer-policy, localization, windows, windows-app, windows-core, windows-arm64, windows-arm64-app, windows-arm64-core, portable, remote-rendering, portable-core, ubuntu-app, macos-app, macos-archive-core]
     runs-on: windows-2025-vs2026
     outputs:
       manifest_sha256: ${{ steps.assets.outputs.manifest_sha256 }}
@@ -978,6 +1107,10 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      # The terminal payload's notice check (eng/TerminalNotices) runs on Python.
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.12"
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -995,24 +1128,29 @@ jobs:
           name: dependency-restore-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}
           path: ${{ runner.temp }}/filecat-dependency-restore/**
           if-no-files-found: error
-      # A v1.0.0-rc.N tag publishes only the unsigned candidate payload here: the sign-candidate job below checks it
+      # An admitted RC tag publishes only the unsigned candidate payload here: the sign-candidate job below checks it
       # byte for byte, signs it, packages it and drafts the candidate (Section 10.4 steps 5 and 6). Every other tag keeps
-      # the unsigned packages and, for previews, the draft-preview path.
+      # the unsigned packages and, for previews, the draft-preview path. The release line is named in these conditions
+      # (GitLab's translation of job conditions reads only literal startsWith prefixes); the scripts take any vX.Y.Z-rc.N.
+      # Add a new prefix only after the owner selects that feature candidate's version and protected ref (1.2.0: 17 Dec 2026).
       - name: Check the signing environment before a candidate requests it (RC tags)
-        if: startsWith(github.ref, 'refs/tags/v1.0.0-rc.')
+        if: (startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./eng/signing/Assert-SigningEnvironment.ps1 -Repository $env:GITHUB_REPOSITORY -Environment signing
+        # -Preflight: this automatic job is not the hand-started signing job, so on GitLab it checks the protected ref,
+        # the ref kind and the approver list only; the sign-candidate job checks the hand start and its starter too.
+        run: ./eng/signing/Assert-SigningEnvironment.ps1 -Repository $env:GITHUB_REPOSITORY -Environment signing -Preflight
       - name: Publish the unsigned candidate payload (win-x64 and win-arm64, RC tags)
         id: payload
-        if: startsWith(github.ref, 'refs/tags/v1.0.0-rc.')
+        if: (startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))
         shell: pwsh
         run: |
           $v = "${{ github.ref_name }}".TrimStart('v')
-          ./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Build -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -Version $v -Runtimes win-x64,win-arm64 -ProductVersion 1.0.0 -CandidateRef $env:GITHUB_REF
+          # A candidate is built as its release version, the numeric part of the RC version (I634).
+          ./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Build -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -Version $v -Runtimes win-x64,win-arm64 -ProductVersion ($v.Split('-')[0]) -CandidateRef $env:GITHUB_REF
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        if: startsWith(github.ref, 'refs/tags/v1.0.0-rc.')
+        if: (startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))
         with:
           name: unsigned-candidate-payload
           path: |
@@ -1022,27 +1160,37 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       # After the upload, so nothing this start could leave behind reaches the payload the signing job checks.
-      - name: The candidate calls itself FileCat 1.0.0 (RC tags, I634)
-        if: startsWith(github.ref, 'refs/tags/v1.0.0-rc.')
+      - name: The candidate calls itself its release version (RC tags, I634)
+        if: (startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))
         shell: pwsh
         run: |
+          $product = "${{ github.ref_name }}".TrimStart('v').Split('-')[0]
           $exe = Join-Path $env:RUNNER_TEMP 'signing-run/artifacts/publish/win-x64/FileCat.exe'
           $out = Join-Path $env:RUNNER_TEMP 'candidate-version.txt'
           $p = Start-Process $exe -ArgumentList '--version' -Wait -PassThru -RedirectStandardOutput $out
           $text = (Get-Content -LiteralPath $out -Raw).Trim()
           $informational = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
-          if ($p.ExitCode -ne 0 -or $text -cne 'FileCat 1.0.0' -or $informational -cne "1.0.0+$env:GITHUB_SHA") {
-            throw "The candidate payload reports '$text' and product version '$informational', not FileCat 1.0.0 at $env:GITHUB_SHA."
+          if ($p.ExitCode -ne 0 -or $text -cne "FileCat $product" -or $informational -cne "$product+$env:GITHUB_SHA") {
+            throw "The candidate payload reports '$text' and product version '$informational', not FileCat $product at $env:GITHUB_SHA."
+          }
+          # The terminal frontend's payload too, for each runtime this x64 runner can start.
+          $tui = Join-Path $env:RUNNER_TEMP 'signing-run/artifacts/publish/win-x64-terminal/filecat-tui.exe'
+          $tuiText = (& $tui --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $tuiText.Contains("$product+$env:GITHUB_SHA", [StringComparison]::Ordinal)) {
+            throw "The candidate's terminal payload reports '$tuiText', not $product at $env:GITHUB_SHA."
           }
       - name: Publish portable, framework-dependent, and installer payloads (x64 and ARM64, D-48)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v1.0.0-rc.') }}
+        if: ${{ !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}
         shell: pwsh
         run: |
           $v = "${{ github.ref_name }}".TrimStart('v')
           ./eng/publish.ps1 -Version $v
           ./eng/publish.ps1 -Version $v -Runtime win-arm64
+          # The terminal frontend's console ZIPs, beside the desktop's (unsigned, as these prerelease packages are).
+          ./eng/package-terminal-windows.ps1 $v win-x64 -ArtifactDirectory artifacts
+          ./eng/package-terminal-windows.ps1 $v win-arm64 -ArtifactDirectory artifacts
       - name: Build installers
-        if: ${{ !startsWith(github.ref, 'refs/tags/v1.0.0-rc.') }}
+        if: ${{ !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}
         shell: pwsh
         run: |
           $compiler = ./eng/Acquire-InnoSetup.ps1 -ToolRoot (Join-Path $env:RUNNER_TEMP ('FileCat-Inno-' + [guid]::NewGuid().ToString('N'))) -ReceiptDirectory (Join-Path $PWD 'artifacts/toolchains/inno-setup')
@@ -1050,32 +1198,32 @@ jobs:
           ./eng/Compile-WindowsInstaller.ps1 -Version $v -CompilerRoot $compiler.ToolRoot -ReceiptDirectory $compiler.ReceiptDirectory
           ./eng/Compile-WindowsInstaller.ps1 -Version $v -Architecture arm64 -CompilerRoot $compiler.ToolRoot -ReceiptDirectory $compiler.ReceiptDirectory
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        if: ${{ always() && !startsWith(github.ref, 'refs/tags/v1.0.0-rc.') }}
+        if: ${{ always() && !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}
         with:
           name: inno-setup-provenance-windows-package
           path: artifacts/toolchains/inno-setup/**
       # These unsigned packages serve previews and other prerelease tags; the draft-preview job never consumes an RC tag.
       - name: Select exact Windows release assets
         id: assets
-        if: ${{ !startsWith(github.ref, 'refs/tags/v1.0.0-rc.') }}
+        if: ${{ !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}
         shell: pwsh
         env:
           PACKAGE_VERSION: ${{ github.ref_name }}
         run: ./eng/Select-ReleaseAssets.ps1 -Platform windows -Version $env:PACKAGE_VERSION.Substring(1) -SourceCommit $env:GITHUB_SHA -GitHubOutputPath $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        if: ${{ !startsWith(github.ref, 'refs/tags/v1.0.0-rc.') }}
+        if: ${{ !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}
         with:
           name: filecat-release
           path: ${{ steps.assets.outputs.files }}
           if-no-files-found: error
 
-  package-linux:
-    name: Package Linux (tags and manual runs)
+  package-linux-arm64:
+    # The Linux arm64 packages, built and checked natively (owner's decision of 18 December 2026); package-linux takes
+    # them into the Linux release selection.
+    name: Package Linux arm64 (tags and manual runs)
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-    needs: [producer-policy, windows, windows-app, windows-core, windows-arm64, windows-arm64-app, windows-arm64-core, portable, remote-rendering, portable-core, ubuntu-app, macos-app, macos-archive-core]
-    runs-on: ubuntu-24.04
-    outputs:
-      manifest_sha256: ${{ steps.assets.outputs.manifest_sha256 }}
+    needs: [producer-policy, localization, windows, windows-app, windows-core, windows-arm64, windows-arm64-app, windows-arm64-core, portable, remote-rendering, portable-core, ubuntu-app, macos-app, macos-archive-core]
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1104,23 +1252,148 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends appstream
+      - name: Build the arm64 tarball, .deb, and AppImage
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || v="1.2.0-dev.${GITHUB_RUN_NUMBER}"
+          product="$v"
+          candidate_ref=""
+          # A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634), as the x64 packages are.
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then
+            product="${BASH_REMATCH[1]}"
+            candidate_ref="$GITHUB_REF"
+          fi
+          ./eng/package-linux.sh "$v" linux-arm64 "$product" "$candidate_ref"
+      - name: Install and start each arm64 package
+        run: |
+          # Each package calls itself what it is: a candidate its release version (I634), anything else its own version.
+          v="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.2.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then v="${BASH_REMATCH[1]}"; fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./artifacts/filecat_*_arm64.deb
+          test "$(dpkg-query -W -f='${Architecture}' filecat)" = arm64
+          test "$(filecat --version)" = "FileCat $v"
+          test "$(dpkg-query -W -f='${Version}' filecat)" = "${v/-/\~}"
+          for s in 16 24 32 48 64 128 256; do test -s "/usr/share/icons/hicolor/${s}x${s}/apps/filecat.png"; done
+          test "$(APPIMAGE_EXTRACT_AND_RUN=1 "./artifacts/FileCat-$v-aarch64.AppImage" --version)" = "FileCat $v"
+          mkdir unpacked && tar -xzf "artifacts/FileCat-$v-linux-arm64.tar.gz" -C unpacked
+          test "$(unpacked/FileCat-$v/FileCat --version)" = "FileCat $v"
+          test -x "unpacked/FileCat-$v/install-launch-guard.sh" && test -s "unpacked/FileCat-$v/filecat-launch-guard.conf"
+          sudo "unpacked/FileCat-$v/install-launch-guard.sh"
+          test "$(stat -c '%U:%G %a' /run/lock/filecat-launch-v1.admission /run/lock/filecat-launch-v1.active | sort -u)" = "root:root 644"
+          # Past the guard, a start without a display must stop at the window, not at the guard.
+          start_check() {
+            local out code data
+            data="$(mktemp -d "$RUNNER_TEMP/fc-start-XXXXXX")"
+            set +e; out="$(env -u DISPLAY -u WAYLAND_DISPLAY "$@" --data "$data" 2>&1)"; code=$?; set -e
+            if [ "$code" != 1 ] || [[ "$out" != *"FileCat could not open a window: no X display is set"* ]]; then
+              echo "Unexpected start of $* (exit $code): $out" >&2; return 1
+            fi
+          }
+          start_check "unpacked/FileCat-$v/FileCat"
+          start_check env APPIMAGE_EXTRACT_AND_RUN=1 "./artifacts/FileCat-$v-aarch64.AppImage"
+          sudo "unpacked/FileCat-$v/install-launch-guard.sh" --remove
+          # The AppImage runtime's corresponding source (EXT-04) unpacks and matches its own checksums.
+          mkdir runtime-source && tar -xzf artifacts/FileCat-*-linux-arm64-appimage-runtime-source.tar.gz -C runtime-source
+          (cd runtime-source/appimage-runtime-source && sha256sum -c --strict SHA256SUMS && bash -n rebuild.sh)
+      - name: Build the arm64 terminal tarball and .deb
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || v="1.2.0-dev.${GITHUB_RUN_NUMBER}"
+          product="$v"
+          candidate_ref=""
+          # A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634), as the x64 packages are.
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then
+            product="${BASH_REMATCH[1]}"
+            candidate_ref="$GITHUB_REF"
+          fi
+          ./eng/package-terminal-linux.sh "$v" linux-arm64 "$product" "$candidate_ref"
+      - name: Install, use, remove and unpack the arm64 terminal packages (disposable runner)
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.2.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then v="${BASH_REMATCH[1]}"; fi
+          python3 -m pip install -q --target "$RUNNER_TEMP/pty-lib" --require-hashes -r eng/TerminalHostComparison/requirements-pty.txt
+          export FILECAT_PYTE_PATH="$RUNNER_TEMP/pty-lib"
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -q filecat
+          FILECAT_DISPOSABLE_MACHINE=1 bash eng/TerminalHostComparison/test-terminal-deb.sh \
+            "artifacts/terminal/filecat-tui_${v}_arm64.deb" "artifacts/terminal/filecat-tui-${v}-linux-arm64.tar.gz" "$v"
+          cp artifacts/terminal/filecat-tui-"$v"-linux-arm64.tar.gz artifacts/terminal/filecat-tui_"$v"_arm64.deb \
+            artifacts/terminal/sbom-"$v"-linux-arm64-terminal-tar.spdx.json artifacts/terminal/sbom-"$v"-linux-arm64-terminal-deb.spdx.json artifacts/
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: filecat-linux-arm64
+          path: |
+            artifacts/FileCat-*-linux-arm64.tar.gz
+            artifacts/filecat_*_arm64.deb
+            artifacts/FileCat-*-aarch64.AppImage
+            artifacts/FileCat-*-linux-arm64-appimage-runtime-source.tar.gz
+            artifacts/sbom-*-linux-arm64-*.spdx.json
+            artifacts/filecat-tui-*-linux-arm64.tar.gz
+            artifacts/filecat-tui_*_arm64.deb
+          if-no-files-found: error
+
+  package-linux:
+    name: Package Linux (tags and manual runs)
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [producer-policy, localization, windows, windows-app, windows-core, windows-arm64, windows-arm64-app, windows-arm64-core, portable, remote-rendering, portable-core, ubuntu-app, macos-app, macos-archive-core, package-linux-arm64]
+    runs-on: ubuntu-24.04
+    outputs:
+      manifest_sha256: ${{ steps.assets.outputs.manifest_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+        with:
+          global-json-file: global.json
+      - name: Record exact build toolchain
+        shell: pwsh
+        run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}
+          path: ${{ runner.temp }}/filecat-build-provenance/build.json
+          if-no-files-found: error
+      # Before the x64 builds: a pipeline without the arm64 packages (no linux-arm64 runner) stops here, not after them.
+      - name: Take the Linux arm64 packages built and checked on arm64
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: filecat-linux-arm64
+          path: ${{ runner.temp }}/filecat-linux-arm64
+      - name: Verify every tracked dependency lock and restored graph
+        shell: pwsh
+        run: ./eng/Validate-DependencyRestore.ps1 -EvidenceDirectory "${{ runner.temp }}/filecat-dependency-restore"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: dependency-restore-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}
+          path: ${{ runner.temp }}/filecat-dependency-restore/**
+          if-no-files-found: error
+      - name: Install the AppStream metadata validator
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends appstream
       - name: Build the tarball, .deb, and AppImage
         run: |
           v="${GITHUB_REF_NAME#v}"
-          [[ "$GITHUB_REF" == refs/tags/v* ]] || v="1.0.0-dev.${GITHUB_RUN_NUMBER}"
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || v="1.2.0-dev.${GITHUB_RUN_NUMBER}"
           product="$v"
           candidate_ref=""
-          if [[ "$GITHUB_REF" =~ ^refs/tags/v1\.0\.0-rc\.[1-9][0-9]*$ ]]; then
-            product="1.0.0"
+          # A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634); package-linux.sh checks the pair.
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then
+            product="${BASH_REMATCH[1]}"
             candidate_ref="$GITHUB_REF"
           fi
           ./eng/package-linux.sh "$v" linux-x64 "$product" "$candidate_ref"
       - name: Install and start each package
         run: |
-          # Each package calls itself what it is: a candidate FileCat 1.0.0 (I634), anything else its own version.
+          # Each package calls itself what it is: a candidate its release version (I634), anything else its own version.
           v="${GITHUB_REF_NAME#v}"
-          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.0.0-dev.${GITHUB_RUN_NUMBER}"; fi
-          if [[ "$GITHUB_REF" =~ ^refs/tags/v1\.0\.0-rc\.[1-9][0-9]*$ ]]; then v="1.0.0"; fi
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.2.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then v="${BASH_REMATCH[1]}"; fi
           sudo apt-get update -qq
           sudo apt-get install -y -qq ./artifacts/filecat_*.deb
           test "$(filecat --version)" = "FileCat $v"
@@ -1130,9 +1403,89 @@ jobs:
           test "$(APPIMAGE_EXTRACT_AND_RUN=1 "./artifacts/FileCat-$v-x86_64.AppImage" --version)" = "FileCat $v"
           mkdir unpacked && tar -xzf "artifacts/FileCat-$v-linux-x64.tar.gz" -C unpacked
           test "$(unpacked/FileCat-$v/FileCat --version)" = "FileCat $v"
+          # A real start, which --version is answered before: FileCat opens the machine launch guard first, which only the
+          # .deb provisions by itself. The tarball ships the guard's rule and script for the documented one-time step.
+          test -x "unpacked/FileCat-$v/install-launch-guard.sh" && test -s "unpacked/FileCat-$v/filecat-launch-guard.conf"
+          sudo "unpacked/FileCat-$v/install-launch-guard.sh"
+          test "$(stat -c '%U:%G %a' /run/lock/filecat-launch-v1.admission /run/lock/filecat-launch-v1.active | sort -u)" = "root:root 644"
+          # Past the guard, a start without a display must stop at the window, not at the guard.
+          start_check() {
+            local out code data
+            data="$(mktemp -d "$RUNNER_TEMP/fc-start-XXXXXX")"
+            set +e; out="$(env -u DISPLAY -u WAYLAND_DISPLAY "$@" --data "$data" 2>&1)"; code=$?; set -e
+            if [ "$code" != 1 ] || [[ "$out" != *"FileCat could not open a window: no X display is set"* ]]; then
+              echo "Unexpected start of $* (exit $code): $out" >&2; return 1
+            fi
+          }
+          start_check "unpacked/FileCat-$v/FileCat"
+          start_check env APPIMAGE_EXTRACT_AND_RUN=1 "./artifacts/FileCat-$v-x86_64.AppImage"
+          sudo "unpacked/FileCat-$v/install-launch-guard.sh" --remove
           # The AppImage runtime's corresponding source (EXT-04) unpacks and matches its own checksums.
           mkdir runtime-source && tar -xzf artifacts/FileCat-*-linux-x64-appimage-runtime-source.tar.gz -C runtime-source
           (cd runtime-source/appimage-runtime-source && sha256sum -c --strict SHA256SUMS && bash -n rebuild.sh)
+      - name: Build the terminal tarball and .deb
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || v="1.2.0-dev.${GITHUB_RUN_NUMBER}"
+          product="$v"
+          candidate_ref=""
+          # A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634), as the desktop packages are.
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then
+            product="${BASH_REMATCH[1]}"
+            candidate_ref="$GITHUB_REF"
+          fi
+          ./eng/package-terminal-linux.sh "$v" linux-x64 "$product" "$candidate_ref"
+      - name: Install, use, remove and unpack the terminal packages (disposable runner)
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.2.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then v="${BASH_REMATCH[1]}"; fi
+          # The system Python is externally managed: the pinned screen parser goes into a private folder (pip skips
+          # that check for --target), which the tests put first on their path.
+          python3 -m pip install -q --target "$RUNNER_TEMP/pty-lib" --require-hashes -r eng/TerminalHostComparison/requirements-pty.txt
+          export FILECAT_PYTE_PATH="$RUNNER_TEMP/pty-lib"
+          sudo apt-get update -qq
+          # The lifecycle test starts from a machine without FileCat packages: the desktop package, checked above, goes.
+          sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -q filecat
+          FILECAT_DISPOSABLE_MACHINE=1 bash eng/TerminalHostComparison/test-terminal-deb.sh \
+            "artifacts/terminal/filecat-tui_${v}_amd64.deb" "artifacts/terminal/filecat-tui-${v}-linux-x64.tar.gz" "$v"
+          # The release selection takes the terminal's files from beside the desktop's.
+          cp artifacts/terminal/filecat-tui-"$v"-linux-x64.tar.gz artifacts/terminal/filecat-tui_"$v"_amd64.deb \
+            artifacts/terminal/sbom-"$v"-linux-x64-terminal-tar.spdx.json artifacts/terminal/sbom-"$v"-linux-x64-terminal-deb.spdx.json artifacts/
+      - name: Build the launch service of the Flatpak, then install, update and remove it (disposable runner)
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.2.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then v="${BASH_REMATCH[1]}"; fi
+          ./eng/flatpak-bridge/package-host.sh "$v" artifacts
+          # The test updates from another version, and runs FileCat's own client against the installed service.
+          mkdir "$RUNNER_TEMP/older-service"
+          ./eng/flatpak-bridge/package-host.sh 0.0.1 "$RUNNER_TEMP/older-service"
+          dotnet publish eng/validation/FlatpakClientProbe -c Release -r linux-x64 --self-contained -o "$RUNNER_TEMP/flatpak-client"
+          sudo FILECAT_DISPOSABLE_MACHINE=1 python3 -B eng/validation/flatpak-bridge-package-lifecycle.py --account "$(id -un)" \
+            --client "$RUNNER_TEMP/flatpak-client/FileCat.FlatpakBridgeProbe" \
+            "$RUNNER_TEMP/older-service/filecat-flatpak-bridge_0.0.1_all.deb" "artifacts/filecat-flatpak-bridge_${v}_all.deb"
+      - name: Build the Flatpak
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.2.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then v="${BASH_REMATCH[1]}"; fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends appstream appstream-compose desktop-file-utils flatpak imagemagick ostree
+          ./eng/flatpak/build.sh "$v" artifacts
+      - name: Build and check the Fedora RPMs from the x64 tarballs
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.2.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then v="${BASH_REMATCH[1]}"; fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends podman
+          # rpmbuild in a pinned Fedora 45 image, then a fresh minimal one installs the RPMs and starts both clients.
+          # Rootful: FileCat's GitLab runner user has no subordinate IDs for rootless containers.
+          CONTAINER_ENGINE="sudo podman" ./eng/fedora/build-rpms.sh "$v" artifacts
+          cp artifacts/rpm/*.rpm artifacts/rpm/*.spdx.json artifacts/
+      - name: Add the Linux arm64 packages to the release selection
+        run: cp "$RUNNER_TEMP/filecat-linux-arm64/"* artifacts/
       - name: Select exact Linux release assets
         id: assets
         shell: pwsh
@@ -1140,10 +1493,10 @@ jobs:
           PACKAGE_REF: ${{ github.ref }}
           PACKAGE_REF_NAME: ${{ github.ref_name }}
         run: |
-          $v = if ($env:PACKAGE_REF.StartsWith('refs/tags/v')) { $env:PACKAGE_REF_NAME.Substring(1) } else { "1.0.0-dev.$env:GITHUB_RUN_NUMBER" }
-          # A candidate's packages are FileCat 1.0.0, selected with the tag that built them (I634).
+          $v = if ($env:PACKAGE_REF.StartsWith('refs/tags/v')) { $env:PACKAGE_REF_NAME.Substring(1) } else { "1.2.0-dev.$env:GITHUB_RUN_NUMBER" }
+          # A candidate's packages are its release version, selected with the tag that built them (I634).
           $candidate = @{}
-          if ($env:PACKAGE_REF -cmatch '^refs/tags/v1\.0\.0-rc\.[1-9][0-9]*$') { $v = '1.0.0'; $candidate.CandidateRef = $env:PACKAGE_REF }
+          if ($env:PACKAGE_REF -cmatch '^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$') { $v = $Matches[1]; $candidate.CandidateRef = $env:PACKAGE_REF }
           ./eng/Select-ReleaseAssets.ps1 -Platform linux -Version $v -SourceCommit $env:GITHUB_SHA -GitHubOutputPath $env:GITHUB_OUTPUT @candidate
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
@@ -1151,10 +1504,55 @@ jobs:
           path: ${{ steps.assets.outputs.files }}
           if-no-files-found: error
 
+  package-terminal-windows:
+    name: Terminal console ZIP for Windows (manual runs)
+    # Not a release asset yet: built on request. Hosted runners are elevated, which filecat-tui refuses by design, so
+    # the interactive ConPTY qualification (eng/TerminalHostComparison/test-windows-terminal.py) needs an ordinary session.
+    if: github.event_name == 'workflow_dispatch'
+    needs: [producer-policy, localization]
+    runs-on: windows-2025-vs2026
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.12"
+      - name: Build the console ZIP
+        shell: pwsh
+        run: ./eng/package-terminal-windows.ps1 "1.2.0-dev.$env:GITHUB_RUN_NUMBER" win-x64
+      - name: Unpack and check the console ZIP
+        shell: pwsh
+        run: |
+          $v = "1.2.0-dev.$env:GITHUB_RUN_NUMBER"
+          foreach ($line in Get-Content "artifacts/terminal/SHA256SUMS-terminal-$v-win-x64") {
+            $hash, $name = $line -split '  '
+            if ((Get-FileHash -Algorithm SHA256 "artifacts/terminal/$name").Hash.ToLowerInvariant() -ne $hash) { throw "$name differs from SHA256SUMS." }
+          }
+          $unpacked = Join-Path $env:RUNNER_TEMP 'filecat-tui-zip'
+          Expand-Archive "artifacts/terminal/filecat-tui-$v-win-x64.zip" -DestinationPath $unpacked
+          $exe = Join-Path $unpacked "filecat-tui-$v/filecat-tui.exe"
+          $version = & $exe --version
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch [regex]::Escape($v)) { throw "--version did not name $v." }
+          & $exe --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw '--help failed.' }
+          if (Get-ChildItem $unpacked -Recurse -File -Filter '*WebView2*.dll') { throw 'WebView2 shipped with the terminal.' }
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: filecat-terminal-windows
+          path: |
+            artifacts/terminal/filecat-tui-*-win-x64.zip
+            artifacts/terminal/sbom-*-terminal-zip.spdx.json
+            artifacts/terminal/SHA256SUMS-terminal-*-win-x64
+          if-no-files-found: error
+
   package-macos:
     name: Package macOS (tags and manual runs)
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-    needs: [producer-policy, windows, windows-app, windows-core, windows-arm64, windows-arm64-app, windows-arm64-core, portable, remote-rendering, portable-core, ubuntu-app, macos-app, macos-archive-core]
+    needs: [producer-policy, localization, windows, windows-app, windows-core, windows-arm64, windows-arm64-app, windows-arm64-core, portable, remote-rendering, portable-core, ubuntu-app, macos-app, macos-archive-core]
     runs-on: macos-26
     outputs:
       manifest_sha256: ${{ steps.assets.outputs.manifest_sha256 }}
@@ -1165,6 +1563,10 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      # The terminal archive's notice check (eng/TerminalNotices) runs on Python.
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.12"
       - name: Record exact build toolchain
         shell: pwsh
         run: ./eng/Write-BuildProvenance.ps1 -OutputPath "${{ runner.temp }}/filecat-build-provenance/build.json" -RequireCleanCheckout
@@ -1185,26 +1587,50 @@ jobs:
       - name: Build the app (ad-hoc signed, not notarized)
         run: |
           v="${GITHUB_REF_NAME#v}"
-          [[ "$GITHUB_REF" == refs/tags/v* ]] || v="1.0.0-dev.${GITHUB_RUN_NUMBER}"
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || v="1.2.0-dev.${GITHUB_RUN_NUMBER}"
           product="$v"
           candidate_ref=""
-          if [[ "$GITHUB_REF" =~ ^refs/tags/v1\.0\.0-rc\.[1-9][0-9]*$ ]]; then
-            product="1.0.0"
+          # A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634); package-macos.sh checks the pair.
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then
+            product="${BASH_REMATCH[1]}"
             candidate_ref="$GITHUB_REF"
           fi
           ./eng/package-macos.sh "$v" "$product" "$candidate_ref"
       - name: Start the packaged app
         run: |
-          # The app calls itself what it is: a candidate FileCat 1.0.0 (I634), anything else its own version.
+          # The app calls itself what it is: a candidate its release version (I634), anything else its own version.
           v="${GITHUB_REF_NAME#v}"
-          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.0.0-dev.${GITHUB_RUN_NUMBER}"; fi
-          if [[ "$GITHUB_REF" =~ ^refs/tags/v1\.0\.0-rc\.[1-9][0-9]*$ ]]; then v="1.0.0"; fi
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then v="1.2.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then v="${BASH_REMATCH[1]}"; fi
           mkdir unpacked && ditto -x -k "artifacts/FileCat-$v-osx-arm64.zip" unpacked
           codesign --verify --deep --strict unpacked/FileCat.app
           test "$(unpacked/FileCat.app/Contents/MacOS/FileCat --version)" = "FileCat $v"
+          test -x unpacked/FileCat.app/Contents/Resources/install-launch-guard.sh
+          cmp eng/macos/filecat-tui-install-launch-guard.sh unpacked/FileCat.app/Contents/Resources/install-launch-guard.sh
+          test -s unpacked/FileCat.app/Contents/Resources/LAUNCH-GUARD.txt
           # The icon at every size macOS asks for, the small ones from the frames drawn for them.
           iconutil -c iconset unpacked/FileCat.app/Contents/Resources/FileCat.icns -o icon-check.iconset
           test "$(ls icon-check.iconset | wc -l)" -eq 7
+      - name: Build and check the terminal console archive
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || v="1.2.0-dev.${GITHUB_RUN_NUMBER}"
+          product="$v"
+          candidate_ref=""
+          # A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634), as the app is.
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]; then
+            product="${BASH_REMATCH[1]}"
+            candidate_ref="$GITHUB_REF"
+          fi
+          ./eng/package-terminal-macos.sh "$v" "$product" "$candidate_ref"
+          (cd artifacts/terminal && shasum -a 256 -c "SHA256SUMS-terminal-$product-osx-arm64")
+          mkdir tui-unpacked && tar -xzf "artifacts/terminal/filecat-tui-$product-osx-arm64.tar.gz" -C tui-unpacked
+          version_line="$(tui-unpacked/filecat-tui-$product/filecat-tui --version)"
+          [[ "$version_line" == *"$product+$GITHUB_SHA"* ]] || { echo "filecat-tui reports '$version_line', not $product at $GITHUB_SHA" >&2; exit 1; }
+          test -x "tui-unpacked/filecat-tui-$product/install-launch-guard.sh"
+          test -s "tui-unpacked/filecat-tui-$product/filecat-tui.1"
+          # The release selection takes the terminal's files from beside the app's.
+          cp "artifacts/terminal/filecat-tui-$product-osx-arm64.tar.gz" "artifacts/terminal/sbom-$product-osx-arm64-terminal-tar.spdx.json" artifacts/
       - name: Select exact macOS release assets
         id: assets
         shell: pwsh
@@ -1212,10 +1638,10 @@ jobs:
           PACKAGE_REF: ${{ github.ref }}
           PACKAGE_REF_NAME: ${{ github.ref_name }}
         run: |
-          $v = if ($env:PACKAGE_REF.StartsWith('refs/tags/v')) { $env:PACKAGE_REF_NAME.Substring(1) } else { "1.0.0-dev.$env:GITHUB_RUN_NUMBER" }
-          # A candidate's package is FileCat 1.0.0, selected with the tag that built it (I634).
+          $v = if ($env:PACKAGE_REF.StartsWith('refs/tags/v')) { $env:PACKAGE_REF_NAME.Substring(1) } else { "1.2.0-dev.$env:GITHUB_RUN_NUMBER" }
+          # A candidate's package is its release version, selected with the tag that built it (I634).
           $candidate = @{}
-          if ($env:PACKAGE_REF -cmatch '^refs/tags/v1\.0\.0-rc\.[1-9][0-9]*$') { $v = '1.0.0'; $candidate.CandidateRef = $env:PACKAGE_REF }
+          if ($env:PACKAGE_REF -cmatch '^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$') { $v = $Matches[1]; $candidate.CandidateRef = $env:PACKAGE_REF }
           ./eng/Select-ReleaseAssets.ps1 -Platform macos -Version $v -SourceCommit $env:GITHUB_SHA -GitHubOutputPath $env:GITHUB_OUTPUT @candidate
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
@@ -1226,7 +1652,7 @@ jobs:
 
   draft-preview:
     name: Draft preview (consume this run's artifacts only)
-    if: startsWith(github.ref, 'refs/tags/v1.0.0-preview.')
+    if: startsWith(github.ref, 'refs/tags/v1.1.0-preview.')
     needs: [producer-policy, windows, windows-app, windows-core, windows-arm64, windows-arm64-app, windows-arm64-core, portable, portable-core, ubuntu-app, package, package-linux, package-macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -1292,11 +1718,11 @@ jobs:
 
   sign-candidate:
     name: Sign and draft the release candidate (RC tags only)
-    if: startsWith(github.ref, 'refs/tags/v1.0.0-rc.')
+    if: (startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))
     needs: [package, package-linux, package-macos]
     runs-on: windows-2025-vs2026
     timeout-minutes: 150
-    # Section 10.4 steps 5-8 for a v1.0.0-rc.N tag. FileCat's SSL.com certificate signs through eSigner only in the
+    # Section 10.4 steps 5-8 for an admitted RC tag. FileCat's SSL.com certificate signs through eSigner only in the
     # protected `signing` environment (DEC-12, DEC-13): the owner approves each run, administrator bypass is off, and only
     # main and v* tags deploy. The credentials reach only the two signing steps, on a machine that never built FileCat.
     # This owner-approved job also creates the candidate's private draft (DEC-09, as amended for RC tags), so signed bytes
@@ -1340,7 +1766,7 @@ jobs:
       - name: Write SBOMs and archives of the signed payloads
         shell: pwsh
         run: ./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Package -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')
-      - name: Sign both Setups and their uninstallers
+      - name: Sign each product's Setups and their uninstallers
         shell: pwsh
         env:
           FILECAT_ESIGNER_USERNAME: ${{ secrets.ESIGNER_USERNAME }}
@@ -1352,18 +1778,7 @@ jobs:
       - name: Verify against Windows' roots with revocation, a silent install and the negative controls
         id: verify
         shell: pwsh
-        run: |
-          $work = Join-Path $env:RUNNER_TEMP 'signing-run'
-          $run = Get-Content -LiteralPath (Join-Path $work 'run.json') -Raw | ConvertFrom-Json
-          $verify = @{
-            Path = @($run.Outputs.Payload) + @($run.Outputs.Zips) + @($run.Outputs.Installers)
-            ExpectedSignerSha256 = $run.ExpectedSignerSHA256
-            SigningManifest = @(@($run.Runtimes) | ForEach-Object { Join-Path $work "artifacts/signing/$_/signed-outputs.json" })
-            # The silent install round trip needs a Setup this x64 runner can run; the arm64 Setup is verified as a file.
-            Installer = @($run.Outputs.Installers) | Where-Object { $_ -like '*-win-x64-setup.exe' } | Select-Object -First 1
-            ReportPath = Join-Path $work 'verification.json'
-          }
-          ./eng/signing/Test-WindowsSignatures.ps1 @verify -CheckRevocation -PrivateIdentity
+        run: ./eng/signing/Test-WindowsSigningRun.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -CheckRevocation -PrivateIdentity
       - name: Keep the signing records in a private draft
         if: always() && steps.sign-payload.outcome == 'success'
         shell: pwsh
@@ -1371,11 +1786,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERIFICATION_OUTCOME: ${{ steps.verify.outcome }}
         run: ./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Draft -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -VerificationOutcome $env:VERIFICATION_OUTCOME
-      # The candidate's Windows files are FileCat 1.0.0, selected with the tag that built them (I634).
+      # The candidate's Windows files are its release version, selected with the tag that built them (I634).
       - name: Select the signed Windows release assets
         id: windows-assets
         shell: pwsh
-        run: ./eng/Select-ReleaseAssets.ps1 -Platform windows -Version 1.0.0 -CandidateRef $env:GITHUB_REF -SourceCommit $env:GITHUB_SHA -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'signing-run/artifacts') -GitHubOutputPath $env:GITHUB_OUTPUT
+        run: ./eng/Select-ReleaseAssets.ps1 -Platform windows -Version ($env:GITHUB_REF_NAME.TrimStart('v').Split('-')[0]) -CandidateRef $env:GITHUB_REF -SourceCommit $env:GITHUB_SHA -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'signing-run/artifacts') -GitHubOutputPath $env:GITHUB_OUTPUT
       - name: Stage the signed Windows assets beside the other platforms
         shell: pwsh
         env:
@@ -1384,7 +1799,10 @@ jobs:
           $windows = Join-Path $env:RUNNER_TEMP 'filecat-draft-inputs/windows'
           [void][IO.Directory]::CreateDirectory($windows)
           foreach ($path in @($env:WINDOWS_ASSETS -split "`n" | Where-Object { $_ })) { Copy-Item -LiteralPath $path -Destination $windows }
-          if (@(Get-ChildItem -LiteralPath $windows -File).Count -ne 13) { throw 'The signed Windows selection is not the 13-file contract.' }
+          $stagedManifest = @(Get-ChildItem -LiteralPath $windows -File -Filter '*-windows-assets.json')
+          if ($stagedManifest.Count -ne 1) { throw 'The Windows package selection needs exactly one manifest.' }
+          $expected = @( (Get-Content -LiteralPath $stagedManifest[0].FullName -Raw | ConvertFrom-Json).Files ).Count + 1
+          if (@(Get-ChildItem -LiteralPath $windows -File).Count -ne $expected) { throw 'The staged files differ from the Windows selection.' }
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: filecat-linux

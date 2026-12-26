@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -31,7 +32,7 @@ public static class ArchiveTarFeatures
             _ => false,
         };
         if (!valid || features[1] is not (1 or 2))
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The TAR dialect or compression wrapper cannot be preserved by this profile.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.TarDialectCompressionWrapperCannotPreservedText);
     }
     public static byte Flags(int level) => level switch { 0 or 2 => 0, 1 => 4, 3 => 2, _ => throw new ArgumentOutOfRangeException(nameof(level)) };
     public static CompressionLevel Level(byte flags) => flags switch

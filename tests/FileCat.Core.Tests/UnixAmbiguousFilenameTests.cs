@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using FileCat.Core.Verification;
@@ -22,15 +23,16 @@ public sealed class UnixAmbiguousFilenameTests
     private sealed class Sink : IEnumerationSink
     {
         public readonly List<EntryData> Entries = [];
+        public readonly List<string> Issues = [];
         public void AddBatch(ReadOnlySpan<EntryData> batch)
         {
             foreach (var entry in batch) Entries.Add(entry);
         }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 
     [Fact]
-    public void Linux_listing_refuses_names_that_alias_a_different_valid_file()
+    public async Task Linux_listing_refuses_names_that_alias_a_different_valid_file()
     {
         if (!OperatingSystem.IsLinux()) return;
         using var temp = new TempDir();
@@ -55,12 +57,15 @@ public sealed class UnixAmbiguousFilenameTests
             Assert.All(managed, path => Assert.Equal(valid, path));
             Assert.All(managed, path => Assert.Equal("valid replacement file", File.ReadAllText(path)));
 
+            // The listing leaves the three names out before reading their metadata and says so; an ordinary name beside
+            // them still lists (one such name used to hide the whole folder).
+            File.WriteAllText(Path.Combine(folder, "plain.txt"), "plain");
             var sink = new Sink();
             var provider = new LocalFileSystemProvider();
-            var refusal = Assert.Throws<AmbiguousUnixNameException>(() =>
-                provider.EnumerateAsync(Location.FileSystem(folder), sink, CancellationToken.None).GetAwaiter().GetResult());
-            Assert.Contains("U+FFFD", refusal.Message);
-            Assert.Empty(sink.Entries);
+            await provider.EnumerateAsync(Location.FileSystem(folder), sink, TestContext.Current.CancellationToken);
+            Assert.Equal(["plain.txt"], sink.Entries.Select(entry => entry.Name));
+            Assert.Equal([LocalFileSystemProvider.AmbiguousNamesLeftOut(3)], sink.Issues);
+            File.Delete(Path.Combine(folder, "plain.txt"));
             Assert.Null(new PortableFileOperations().TryGetInfo(valid));
             Assert.Null(UnixFiles.Stat(valid));
             Assert.Null(UnixFiles.RealPath(valid));
@@ -83,7 +88,7 @@ public sealed class UnixAmbiguousFilenameTests
             session.Run(CancellationToken.None);
             Assert.Empty(results.Snapshot());
             Assert.False(results.IsComplete);
-            Assert.Contains(session.Log, entry => entry.Kind == SearchLogKind.Warning && entry.Detail!.Contains("U+FFFD"));
+            Assert.Contains(session.Log, entry => entry.Kind == SearchLogKind.Warning && entry.Detail!.ToString().Contains("U+FFFD"));
         }
         finally
         {

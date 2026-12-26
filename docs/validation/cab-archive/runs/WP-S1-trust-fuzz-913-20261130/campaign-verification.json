@@ -1,0 +1,34 @@
+{
+  "candidate": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+  "transports": 1,
+  "cpu_hours_by_family": {
+    "cab-signature": 2.436
+  },
+  "cpu_hours_by_target": {
+    "cab-trust-answer": 2.436
+  },
+  "executions": 167142618,
+  "targets_below_floor": [],
+  "families_below_floor": [],
+  "reach": {},
+  "reach_below_floor": {},
+  "floors_met": true,
+  "runs": [
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-trust-answer-long-913-2",
+      "target": "cab-trust-answer",
+      "family": "cab-signature",
+      "cpu_seconds": 8769.476262,
+      "executions": 167142618,
+      "accepted": 5596789,
+      "refused": 161545829,
+      "oracle_skipped": 0,
+      "methods": 14,
+      "seeds": 27,
+      "slow_units": 0,
+      "reach": {},
+      "transport_sha256": "fe9f38116d0046ee1f0ae3d874171dcdf8b62af0c4a712d172304595704f6b73"
+    }
+  ]
+}

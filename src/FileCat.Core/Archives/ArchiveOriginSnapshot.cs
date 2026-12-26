@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -27,7 +29,7 @@ public sealed class ArchiveOriginSnapshot
         if (!Enum.IsDefined(format) || !Enum.IsDefined(state) || !Enum.IsDefined(failure) || bytes.Length > MaxBytes ||
             state != ArchiveOriginState.Present && !bytes.IsEmpty ||
             (state == ArchiveOriginState.Unavailable) != (failure != ArchiveOriginFailure.None))
-            throw new ArgumentException("Invalid archive origin evidence.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.InvalidArchiveOriginEvidenceText);
         Format = format; State = state; Failure = failure; this.bytes = bytes.ToArray();
         Span<byte> header = stackalloc byte[20];
         BinaryPrimitives.WriteInt32LittleEndian(header, 1);

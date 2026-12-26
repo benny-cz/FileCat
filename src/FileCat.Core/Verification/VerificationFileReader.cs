@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Verification;
@@ -63,7 +65,7 @@ internal static class VerificationFileReader
             var file = new FileStream(path, FileMode.Open, FileAccess.Read, share, bufferSize, options);
             if (file.CanSeek) return file;
             file.Dispose();
-            throw new NotAFileException("It is not a file (a device).");
+            throw Fault.New<NotAFileException>(VerificationMsg.ItNotFileDeviceText);
         }
 
         // Ordinary links are followed. O_NONBLOCK makes a FIFO's open return at once; the descriptor's own type then decides.
@@ -76,16 +78,16 @@ internal static class VerificationFileReader
             // ENOENT and ENOTDIR: gone (a vanished file is missing, not unreadable); EACCES and EPERM: not allowed.
             throw errno switch
             {
-                2 or 20 => new FileNotFoundException("It is not there.", path),
-                1 or 13 => new UnauthorizedAccessException("Access to it is denied."),
-                _ => new IOException($"It could not be opened (errno {errno})."),
+                2 or 20 => Fault.Attach(new FileNotFoundException(VerificationMsg.ItNotThere, path), VerificationMsg.ItNotThereText),
+                1 or 13 => Fault.New<UnauthorizedAccessException>(VerificationMsg.AccessToItDeniedText),
+                _ => Fault.New<IOException>(VerificationMsg.ItCouldNotOpenedErrnoErrorText(errno)),
             };
         }
         var handle = new SafeFileHandle((IntPtr)fd, ownsHandle: true);
         try
         {
             if (UnixFiles.Stat(handle) is not { IsRegular: true })
-                throw new NotAFileException("It is not a regular file (a pipe, a socket, or a device).");
+                throw Fault.New<NotAFileException>(VerificationMsg.ItNotRegularFilePipeSocketText);
             // Read through once (hashing): Linux may read ahead, as Windows does for FileOptions.SequentialScan (macOS does anyway).
             if ((options & FileOptions.SequentialScan) != 0 && OperatingSystem.IsLinux())
                 try { _ = AdviseLinux(fd, 0, 0, 2 /* POSIX_FADV_SEQUENTIAL */); }

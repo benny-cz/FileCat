@@ -127,7 +127,7 @@ public sealed class LinkTests : IDisposable
 
         var again = await RunAsync(Request());
         Assert.Equal(JobState.Failed, again.State);
-        Assert.Contains(again.Issues, i => i.Message.Contains("exists", StringComparison.Ordinal));
+        Assert.Contains(again.Issues, i => i.Message.ToString().Contains("exists", StringComparison.Ordinal));
         Assert.Equal("two", File.ReadAllText(Path.Combine(links, "h2.txt")));
     }
 }

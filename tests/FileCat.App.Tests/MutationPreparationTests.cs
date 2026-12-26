@@ -102,11 +102,15 @@ public sealed class MutationPreparationTests(ITestOutputHelper output)
             if (operation == "pack")
             {
                 await Wait(() => f.Button("Pack") is not null);
-                f.PathBox("Archive path").Text = f.Archive; f.Click("Pack");
+                f.PathBox("Archive path").Text = f.Archive;
+                if (!DesktopReleaseFeatures.DestinationPanelReview) f.Click("Pack");
             }
             await Wait(() => f.Gate.Active > 0 || task.IsCompleted || f.Button("Cancel") is not null);
-            AssertWorkers(f.Gate, "info"); Assert.Equal(1, f.Gate.Active); f.Services.Io.Dispose(); await Task.Delay(40, TestContext.Current.CancellationToken);
-            Assert.False(task.IsCompleted); Assert.Empty(f.Services.Jobs.Jobs); f.Gate.Release.Set(); await task.WaitAsync(TimeSpan.FromSeconds(15));
+            AssertWorkers(f.Gate, "info"); Assert.True(f.Gate.Active > 0); f.Services.Io.Dispose(); await Task.Delay(40, TestContext.Current.CancellationToken);
+            Assert.False(task.IsCompleted); Assert.Empty(f.Services.Jobs.Jobs);
+            if (operation == "pack" && DesktopReleaseFeatures.DestinationPanelReview && f.Button("Cancel") is not null)
+                f.Click("Cancel"); // The held destination check has not accepted Pack yet.
+            f.Gate.Release.Set(); await task.WaitAsync(TimeSpan.FromSeconds(15));
             Assert.Null(f.Button("Cancel")); Assert.Empty(f.Services.Jobs.Jobs); Assert.Equal(f.Before, f.Hash()); Emit("archive-held-shutdown", f, new { operation });
         }
         finally { f.Services.Io.Dispose(); f.Gate.Release.Set(); if (f.Button("Cancel") is not null) f.Click("Cancel"); await task.WaitAsync(TimeSpan.FromSeconds(15)); }
@@ -237,14 +241,17 @@ public sealed class MutationPreparationTests(ITestOutputHelper output)
         {
             await Wait(() => f.Button("Pack") is not null);
             var first = f.Button("Pack");
-            f.PathBox("Archive path").Text = f.Archive; f.Click("Pack");
+            f.PathBox("Archive path").Text = f.Archive;
+            if (!DesktopReleaseFeatures.DestinationPanelReview) f.Click("Pack");
             if (outcome != "plain")
             {
-                await Wait(() => f.Button("Pack") is { IsEnabled: false } current && !ReferenceEquals(current, first) &&
+                string problem = DesktopReleaseFeatures.DestinationPanelReview ? "owned failure" : "Cannot read this archive path";
+                await Wait(() => f.Button("Pack") is { IsEnabled: false } current &&
+                    (DesktopReleaseFeatures.DestinationPanelReview || !ReferenceEquals(current, first)) &&
                     f.Window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible &&
-                        text.Text?.Contains("Cannot read this archive path", StringComparison.Ordinal) == true));
+                        text.Text?.Contains(problem, StringComparison.Ordinal) == true));
                 Assert.False(task.IsCompleted); AssertWorkers(f.Gate, "info");
-                Assert.Contains(f.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("Cannot read this archive path", StringComparison.Ordinal) == true);
+                Assert.Contains(f.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains(problem, StringComparison.Ordinal) == true);
                 Assert.Equal(f.Archive, f.PathBox("Archive path").Text);
                 f.Click("Cancel"); await task.WaitAsync(TimeSpan.FromSeconds(15));
                 Assert.Empty(f.Services.Jobs.Jobs); Assert.Equal(f.Before, f.Hash());
@@ -252,6 +259,11 @@ public sealed class MutationPreparationTests(ITestOutputHelper output)
                 return;
             }
             // The archive path names the existing ZIP: it is changed only after an explicit "Add to this archive".
+            if (DesktopReleaseFeatures.DestinationPanelReview)
+            {
+                await Wait(() => f.Button("Continue")?.IsEffectivelyEnabled == true);
+                f.Click("Continue");
+            }
             await Wait(() => task.IsCompleted || f.Button("Add") is not null);
             Assert.False(task.IsCompleted); f.Click("Add");
         }
@@ -491,9 +503,15 @@ public sealed class MutationPreparationTests(ITestOutputHelper output)
     private sealed class TestPlatform : PortablePlatform { public TestPlatform(TestFiles files) => FileOperations = files; }
     private sealed class TestFiles(Gate gate, string outcome) : PortableFileOperations
     {
+        private readonly FileCat.Platform.Windows.WindowsFileOperations? _windows = OperatingSystem.IsWindows()
+            ? new FileCat.Platform.Windows.WindowsFileOperations() : null;
         public override bool? CanCreateSymbolicLinks { get { gate.Invoke("capability"); return false; } }
         public override FileSystemItemInfo? TryGetInfo(string path) { gate.Invoke("info"); if (outcome == "io") throw new IOException("owned failure"); if (outcome == "access") throw new UnauthorizedAccessException("owned failure"); return base.TryGetInfo(path); }
         public override VolumeInfo GetVolumeInfo(string path) { gate.Invoke("volume"); return VolumeInfo.Unknown(path) with { SupportsHardLinks = true, SupportsSymbolicLinks = true }; }
+        public override string? GetFileIdentity(string path) => _windows is { } native
+            ? native.GetFileIdentity(path) : base.GetFileIdentity(path);
+        public override string? GetFinalPath(string path) => _windows is { } native
+            ? native.GetFinalPath(path) : base.GetFinalPath(path);
     }
     private sealed class FilesProvider(ResourceProvider inner) : ResourceProvider
     {

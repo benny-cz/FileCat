@@ -1,0 +1,4 @@
+{
+  "group": "zip",
+  "verifierStderr": "Traceback (most recent call last):\n  File \"{repo}\\.tmp\\worktrees\\cab-8c59-package\\eng\\validation\\archive-writing\\verify_structured_lanes.py\", line 58, in <module>\n    main()\n    ~~~~^^\n  File \"{repo}\\.tmp\\worktrees\\cab-8c59-package\\eng\\validation\\archive-writing\\verify_structured_lanes.py\", line 51, in main\n    assert cpu >= minimum * 3600, cpu\n           ^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 10591.671875\n"
+}

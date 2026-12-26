@@ -7,12 +7,19 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
+using FileCat.Core.Commands;
 using FileCat.Core.Compare;
 using FileCat.Core.Content;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Controls;
+
+/// <summary>One of the two files that a comparison shows beside each other.</summary>
+internal enum ComparedSide { Left, Right }
 
 /// <summary>
 /// Two files' bytes side by side (plan §16.2, TV-08; after Salamander's File Comparator): offsets, hex in groups of four
@@ -22,8 +29,11 @@ namespace FileCat.App.Controls;
 /// through paged readers and never block the UI thread (bytes not read yet show as "··"). Dragging over bytes selects
 /// them on that side, for copying.
 /// </summary>
-public sealed class HexCompareView : Control
+public sealed class HexCompareView : Control, ILayoutReportText
 {
+    /// <summary>All it draws is offsets and the two files' bytes; its messages are text blocks around it.</summary>
+    IEnumerable<LayoutReportedText> ILayoutReportText.ReportTexts() => [];
+
     /// <summary>At most this many selected bytes are copied.</summary>
     public const int MaxCopy = 4 << 20;
     private const double Gutter = 10;
@@ -32,7 +42,8 @@ public sealed class HexCompareView : Control
 
     private readonly ScrollBar _vbar;
     private readonly WheelRowAccumulator _wheelRows = new();
-    private readonly Typeface _typeface = new(new FontFamily("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"));
+    private Typeface _typeface = new(new FontFamily(Services.ContentFontPolicy.UsualFamilies));
+    private string? _contentFontName;
     private double _fontSize = 12;
     private double _charWidth = 7, _rowHeight = 17;
     private PagedReader? _left, _right;
@@ -54,7 +65,7 @@ public sealed class HexCompareView : Control
     private readonly IBrush[] _diffCurrentFill = [Brushes.Transparent, Brushes.Gray, Brushes.Gray, Brushes.Gray, Brushes.Gray];
     private readonly IBrush[] _diffText = [Brushes.Black, Brushes.Black, Brushes.Black, Brushes.Black, Brushes.Black];
     private readonly IBrush[] _diffCurrentText = [Brushes.Black, Brushes.Black, Brushes.Black, Brushes.Black, Brushes.Black];
-    private string _status = "";
+    private LocalizedText _status = LocalizedText.Empty;
     private long _contentGeneration, _selectionGeneration, _copyRequest;
     private CancellationTokenSource? _copyStop;
     private readonly SemaphoreSlim _clipboardGate = new(1, 1);
@@ -86,7 +97,7 @@ public sealed class HexCompareView : Control
     public event Action<int>? DifferenceClicked;
 
     /// <summary>What the view says about the selection or the last copy (shown under it).</summary>
-    public string Status
+    public LocalizedText Status
     {
         get => _status;
         private set
@@ -100,9 +111,15 @@ public sealed class HexCompareView : Control
 
     public event Action? StatusChanged;
 
+    [DisplayText]
     internal string SemanticValue => Selection is { } selection
-        ? $"{(selection.Side == 0 ? "Left" : "Right")} file, offset 0x{selection.Start:X}, {selection.Length:N0} selected bytes. {Status}"
-        : "No byte range selected. Use Select byte range to choose a side, offset and count, or select bytes with the pointer.";
+        ? Fmt.Sentences(ControlsMsg.BytesOfSideSelectedText(SideOf(selection.Side), Offset(selection.Start), selection.Length), Status)
+        : ControlsMsg.NoByteRangeSelectedText;
+
+    private static ComparedSide SideOf(int side) => side == 0 ? ComparedSide.Left : ComparedSide.Right;
+
+    [return: Technical]
+    private static string Offset(long offset) => "0x" + offset.ToString("X", CultureInfo.InvariantCulture);
 
     protected override AutomationPeer OnCreateAutomationPeer() => _automationPeer = new HexCompareViewAutomationPeer(this);
 
@@ -196,7 +213,7 @@ public sealed class HexCompareView : Control
         _current = null;
         _selectionSide = -1;
         _topRow = 0;
-        Status = "";
+        Status = LocalizedText.Empty;
         _automationPeer?.AnnounceSelection();
         Layout(Bounds.Width, keepTop: false, force: true);
         InvalidateVisual();
@@ -243,7 +260,20 @@ public sealed class HexCompareView : Control
 
     private void ResolveBrushes()
     {
-        IBrush B(string k, IBrush f) => this.TryFindResource(k, ActualThemeVariant, out var v) && v is IBrush b ? b : f;
+        var family = ThemeManager.ContentFontFamily;
+        if (_contentFontName != family.Name)
+        {
+            _contentFontName = family.Name;
+            _typeface = new Typeface(family);
+            _wheelRows.Reset();
+            var sample = new FormattedText("0", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                _typeface, _fontSize, Brushes.Black);
+            _charWidth = sample.WidthIncludingTrailingWhitespace;
+            _rowHeight = Math.Ceiling(_fontSize * 1.45);
+            Layout(Bounds.Width, keepTop: true, force: true);
+            InvalidateMeasure();
+        }
+        IBrush B(string key, IBrush fallback) => this.TryFindResource(key, ActualThemeVariant, out var v) && v is IBrush b ? b : fallback;
         _text = B("FcText", Brushes.Black);
         _muted = B("FcTextMuted", Brushes.Gray);
         _selection = B("FcFocusBackground", Brushes.LightBlue);
@@ -252,6 +282,7 @@ public sealed class HexCompareView : Control
         _bg = B("FcPanel", Brushes.White);
         _divider = B("FcBorder", Brushes.Gray);
         _gapFill = B("FcDiffGapFill", Brushes.LightGray);
+        // l10n: technical (parts of the keys of the theme's colors)
         string[] names = ["", "Changed", "Left", "Right", "Unaligned"];
         for (int i = 1; i < names.Length; i++)
         {
@@ -652,8 +683,9 @@ public sealed class HexCompareView : Control
         _caret = caret;
         long length = Math.Abs(caret - anchor) + 1;
         long start = Math.Min(anchor, caret);
-        Status = $"{(side == 0 ? "Left" : "Right")} file: {Size(length)} selected at 0x{start:X}" +
-                 (length > 1 ? $"–0x{start + length - 1:X}" : "") + ". Ctrl+C copies them as hex; the context menu has more.";
+        var place = LocalizedText.Of(MessageArg.Code(Offset(start)));
+        if (length > 1) place = Fmt.Range(place, LocalizedText.Of(MessageArg.Code(Offset(start + length - 1))));
+        Status = Fmt.Sentences(ControlsMsg.BytesSelectedAtText(SideOf(side), length, place), ControlsMsg.CopiesThemAsHexText());
         _automationPeer?.AnnounceSelection();
         InvalidateVisual();
     }
@@ -665,8 +697,6 @@ public sealed class HexCompareView : Control
         long length = (side == 0 ? _left : _right)?.Length ?? 0;
         if (length > 0) Select(side, 0, length - 1);
     }
-
-    private static string Size(long bytes) => bytes == 1 ? "1 byte" : $"{bytes:N0} bytes";
 
     /// <summary>The listed difference whose bytes include this one.</summary>
     private int? DifferenceAt(int side, long offset, AlignedRange stretch)
@@ -701,9 +731,10 @@ public sealed class HexCompareView : Control
 
     private ContextMenu BuildMenu()
     {
-        MenuItem Item(string header, string? gesture, string icon, Action run)
+        MenuItem Item([DisplayText] string header, [Technical] string? gesture, [Technical] string icon, Action run)
         {
-            var item = new MenuItem { Header = header, InputGesture = gesture is null ? null : KeyGesture.Parse(gesture), Tag = icon, Icon = MenuIcon(icon) };
+            var item = new MenuItem { Header = header, Tag = icon, Icon = MenuIcon(icon) };
+            if (KeyChord.TryParse(gesture, out var chord)) MenuKeyText.SetChord(item, chord);
             item.Click += (_, _) => run();
             return item;
         }
@@ -711,11 +742,11 @@ public sealed class HexCompareView : Control
         {
             Items =
             {
-                Item("Copy as hex", "Ctrl+C", "compare.copyHex", () => _ = CopyAsync(asText: false)),
-                Item("Copy as text", null, "compare.copyText", () => _ = CopyAsync(asText: true)),
-                Item("Copy offset", null, "compare.copyOffset", () => _ = CopyOffsetAsync()),
+                Item(ControlsMsg.CopyAsHex, "Ctrl+C", "compare.copyHex", () => _ = CopyAsync(asText: false)),
+                Item(ControlsMsg.CopyAsText, null, "compare.copyText", () => _ = CopyAsync(asText: true)),
+                Item(ControlsMsg.CopyOffset, null, "compare.copyOffset", () => _ = CopyOffsetAsync()),
                 new Separator(),
-                Item("Select all on this side", "Ctrl+A", "compare.selectAll", SelectAll),
+                Item(ControlsMsg.SelectAllOnThisSide, "Ctrl+A", "compare.selectAll", SelectAll),
             },
         };
         menu.Opening += (_, _) =>
@@ -753,36 +784,37 @@ public sealed class HexCompareView : Control
                 long beforeLength = 0, afterLength = 0;
                 reader.WithSource(source => { before = source.GetRevision(); beforeLength = source.Length; });
                 if (beforeLength != reader.Length || reader.Revision is { } expected && before != expected)
-                    throw new InvalidDataException("The source changed before Copy. Compare the files again.");
+                    throw Fault.New<InvalidDataException>(ControlsMsg.SourceChangedBeforeCompareCopyText);
                 var buffer = new byte[length];
                 int n = reader.Read(selection.Start, buffer, stop.Token);
                 stop.Token.ThrowIfCancellationRequested();
                 reader.WithSource(source => { after = source.GetRevision(); afterLength = source.Length; });
                 if (before != after || beforeLength != afterLength)
-                    throw new InvalidDataException("The source changed during Copy. Compare the files again.");
+                    throw Fault.New<InvalidDataException>(ControlsMsg.SourceChangedDuringCompareCopyText);
                 return buffer[..n];
             });
             if (!Current()) return;
             if (result.Length == 0)
             {
-                Status = "No bytes could be read from the selected range. Nothing was copied.";
+                Status = ControlsMsg.NoBytesReadFromSelectionText;
                 return;
             }
             string text = asText ? new string(result.Select(Printable).ToArray()) : HexText(result);
             await _clipboardGate.WaitAsync(stop.Token);
             admitted = true;
             if (!Current()) return;
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, text);
+            await TextClipboard.SetExactAsync(clipboard, text);
             if (!Current()) return;
-            Status = (result.Length < selection.Length
-                ? $"Copied the first {Size(result.Length)} of the {Size(selection.Length)} selected{(result.Length < length ? " (the rest could not be read)" : "")}."
-                : $"Copied {Size(result.Length)} as {(asText ? "text" : "hex")}.") +
-                (reader.Revision is null ? " The source has no revision evidence; compare again if it may have changed." : "");
+            Status = Fmt.Sentences(
+                result.Length < length ? ControlsMsg.CopiedFirstOfSelectedRestUnreadText(result.Length, selection.Length)
+                    : result.Length < selection.Length ? ControlsMsg.CopiedFirstOfSelectedText(result.Length, selection.Length)
+                    : asText ? ControlsMsg.BytesCopiedAsTextText(result.Length) : ControlsMsg.BytesCopiedAsHexText(result.Length),
+                reader.Revision is null ? ControlsMsg.SourceHasNoRevisionText : null);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException or InvalidDataException)
         {
-            if (Current()) Status = "The bytes could not be copied: " + ex.Message;
+            if (Current()) Status = ControlsMsg.BytesCouldNotBeCopiedText(ErrorText.ForPeople(ex));
         }
         finally
         {
@@ -800,15 +832,15 @@ public sealed class HexCompareView : Control
         long request = ++_copyRequest, content = _contentGeneration, selected = _selectionGeneration;
         bool Current() => !stop.IsCancellationRequested && request == _copyRequest && content == _contentGeneration &&
             selected == _selectionGeneration && Selection == selection;
-        string offset = "0x" + selection.Start.ToString("X", CultureInfo.InvariantCulture);
+        string offset = Offset(selection.Start);
         bool admitted = false;
         try
         {
             await _clipboardGate.WaitAsync(stop.Token);
             admitted = true;
             if (!Current()) return;
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, offset);
-            if (Current()) Status = $"Copied the offset {offset}.";
+            await TextClipboard.SetExactAsync(clipboard, offset);
+            if (Current()) Status = ControlsMsg.CopiedOffsetText(offset);
         }
         catch (OperationCanceledException) { }
         finally
@@ -823,6 +855,7 @@ public sealed class HexCompareView : Control
     {
         if (bytes.IsEmpty) return "";
         var chars = new char[bytes.Length * 3 - 1];
+        // l10n: technical (the hexadecimal digits of a byte)
         const string digits = "0123456789ABCDEF";
         for (int i = 0; i < bytes.Length; i++)
         {

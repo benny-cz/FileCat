@@ -60,7 +60,7 @@ public sealed class WindowsAllocatedRangeDetailsTests
         Assert.Equal(2, calls);
         Assert.Equal(FactState.Partial, result.State);
         Assert.Equal(new WindowsStorageTransforms.AllocatedRange(0, 1), Assert.Single(result.Value!));
-        Assert.NotEmpty(result.Reason!);
+        Assert.NotEmpty(result.Reason!.ToString());
     }
 
     [Fact]

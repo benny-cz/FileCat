@@ -1,7 +1,10 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 using FileCat.Platform.Windows.Analysis;
 
@@ -17,7 +20,7 @@ public sealed partial class DiskSpaceViewModel
     private readonly AnalysisViewWork _actualWork = new();
     internal Task CloseCompletion { get; private set; } = Task.CompletedTask;
     internal Task HistoryObservation { get; private set; } = Task.CompletedTask;
-    public string? HistoryNotice { get; internal set; }
+    public LocalizedText? HistoryNotice { get; internal set; }
     internal AppServices? HistoryServices => _services;
     internal CancellationToken HistoryLifetime => _selectionLifetime.Token;
     internal long? ScratchReservedBytes => _session?.ScratchReservedBytes;
@@ -32,7 +35,7 @@ public sealed partial class DiskSpaceViewModel
         {
             if (source.RootEntry.Kind != kind || PathUtil.IsOnNetwork(source.Root.CanonicalLocator) ||
                 OperatingSystem.IsWindows() && source.Root.CanonicalLocator.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
-                throw new IOException("The chosen item changed type or resolves to a network location. Choose a current local item again.");
+                throw Fault.New<IOException>(DiskUsageMsg.ChosenItemChangedTypeResolvesToText);
             return source;
         }
         catch { source.Dispose(); throw; }
@@ -42,7 +45,7 @@ public sealed partial class DiskSpaceViewModel
     {
         var session = acquisition.RuntimeSession;
         if (!session.Completion.IsCompletedSuccessfully || session.DatasetDescriptor is not null)
-            throw new InvalidOperationException("Adopt only a completed bounded-memory acquisition here.");
+            throw Fault.New<InvalidOperationException>(DiskUsageMsg.AdoptOnlyCompletedBoundedMemoryAcquisitionText);
         var settings = acquisition.RuntimeSettings;
         var model = new DiskSpaceViewModel(services, acquisition.IndexedStorage)
         {
@@ -59,19 +62,21 @@ public sealed partial class DiskSpaceViewModel
             model.Sort = view.Sort; model.SortDescending = view.SortDescending;
             // Numeric IDs from an indexed predecessor are never reused for a memory fallback.
         }
-        model.SetStatus("Viewing the captured result. Rescan all opens refreshed observations in another tab.");
+        model.SetStatus(DiskUsageMsg.ViewingCapturedResultRescanAllOpens);
         return model;
     }
 
-    private static string? PrivateBoundaryNotice(AnalysisSnapshot observations)
+    private static LocalizedText? PrivateBoundaryNotice(AnalysisSnapshot observations)
     {
         var unavailable = observations.Roots.Where(r => r.Disposition == AnalysisRootDisposition.UnavailablePrivateBoundary).ToArray();
-        return unavailable.Length == 0 ? null : "Not read because a private-state boundary could not be verified: " +
-            string.Join(", ", unavailable.Select(r => AnalysisNames.Display(r.Label, 120) + " [" + AnalysisNames.Display(r.Id, 64) + "]")) + ". Other verified locations remain available.";
+        return unavailable.Length == 0 ? null : DiskUsageMsg.NotReadPrivateBoundaryText(
+            Fmt.List(unavailable.Select(r => DiskUsageMsg.LocationWithIdText(r.Label, r.Id)), ListKind.Plain));
     }
 
-    internal string? AcquisitionWarning => _privateStorageUnavailable ? AcquisitionNotice :
+    internal LocalizedText? AcquisitionWarning => _privateStorageUnavailable ? AcquisitionNotice :
         Tree is { } tree ? PrivateBoundaryNotice(tree.Snapshot) : null;
+    /// <summary>The acquisition warning in two or three words, for the summary line's warning chip (H-01, M-03).</summary>
+    internal LocalizedText? AcquisitionWarningTitle => AcquisitionWarning is null ? null : _privateStorageUnavailable ? DiskUsageMsg.BoundedMemoryText : DiskUsageMsg.SomeLocationsLeftOutText;
 
     internal string? OfferedPanelFilter { get; init; }
     internal string? PanelFilter { get; set; }
@@ -80,8 +85,25 @@ public sealed partial class DiskSpaceViewModel
     public Task StartAsync(IReadOnlyList<string> roots, ImmutableArray<AnalysisFolderExclusion> exclusions = default, bool usePanelFilter = false) =>
         StartAnalysisAsync(roots, null, exclusions, usePanelFilter);
 
+    /// <summary>
+    /// Review round 1, #3: the locations bound and held for review ("Review the resolved locations shown above, then
+    /// choose Start analysis again"): a link, a junction, a subst drive or macOS's /tmp resolved elsewhere. Starting the
+    /// same locations again uses that binding; empty when nothing waits for review.
+    /// </summary>
+    internal ImmutableArray<string> LocationsUnderReview => _session is null && !IsPreparing && _prepared.Count > 0 ? _preparedInput : [];
+
     internal Task StartAsync(IReadOnlyList<string> roots, ImmutableArray<AnalysisFolderExclusion> exclusions, bool usePanelFilter, bool usePrivateIndex) =>
         StartAnalysisAsync(roots, null, exclusions, usePanelFilter, usePrivateIndex: usePrivateIndex);
+
+    /// <summary>L-12: why these locations cannot start a scan.</summary>
+    internal static LocalizedText LocationCountProblem(IReadOnlyList<string> roots) =>
+        roots.Count > AnalysisLimits.Roots ? DiskUsageMsg.ChooseAtMostLocationsText(AnalysisLimits.Roots)
+        : roots.Count == 0 || roots.All(string.IsNullOrWhiteSpace) ? DiskUsageMsg.EnterLocationToScanChooseFoldersText
+        : DiskUsageMsg.LocationBlankEnterItRemoveItText;
+
+    /// <summary>M-18: a bare drive ("C:") means that drive's root, not its current folder; any other path stays as typed.</summary>
+    internal static string TypedRoot(string path) =>
+        OperatingSystem.IsWindows() && path.Length == 2 && char.IsAsciiLetter(path[0]) && path[1] == ':' ? path + "\\" : path;
 
     internal Task StartReviewedCurrentSourceAsync(string path, Func<string, CancellationToken, Task<bool>> review, CancellationToken cancellation) =>
         StartAnalysisAsync([path], null, [], false, review, cancellation);
@@ -91,15 +113,14 @@ public sealed partial class DiskSpaceViewModel
         bool usePrivateIndex = false)
     {
         if (_disposed || IsPreparing || Running || _services is null) return;
-        if (_bindingCloseError is not null) { SetStatus("Analysis handles could not be closed. Close this analysis before starting another."); return; }
+        if (_bindingCloseError is not null) { SetStatus(DiskUsageMsg.AnalysisHandlesCouldNotClosedClose); return; }
         // A tab owns one acquisition; numeric selections cannot be retagged to another dataset.
         if (_session is not null || _inventory is not null || _observation is not null || Comparison is not null)
-        { SetStatus("Choose New analysis to start another scan. This view and its selections keep their existing observations."); return; }
-        if (roots.Count is < 1 or > AnalysisLimits.Roots)
-        { SetStatus("Choose between one and 32 explicit locations."); return; }
-        roots = roots.Take(AnalysisLimits.Roots + 1).ToImmutableArray();
+        { SetStatus(DiskUsageMsg.ChooseNewAnalysisToStartAnother); return; }
+        // L-12: the message says what is wrong: no location at all, a blank one (the form leaves its blank rows out), or too many.
         if (roots.Count is < 1 or > AnalysisLimits.Roots || roots.Any(string.IsNullOrWhiteSpace))
-        { SetStatus("Choose between one and 32 explicit locations."); return; }
+        { SetStatus(LocationCountProblem(roots)); return; }
+        roots = roots.Take(AnalysisLimits.Roots + 1).ToImmutableArray();
         if (AnalysisAdmission.Refusal() is { } refusal) { SetStatus(refusal); return; }
         string? selection = null;
         if (fast is not null)
@@ -107,13 +128,13 @@ public sealed partial class DiskSpaceViewModel
             if (!exclusions.IsDefaultOrEmpty) { SetStatus(FastNtfsFolderExclusionsReason); return; }
             if (FastNtfsUnavailableReason is { } unavailable) { SetStatus(unavailable); return; }
             if (roots.Count != 1 || (selection = NtfsMetadataVolume.NormalizeSelection(roots[0])) is null)
-            { SetStatus("Fast NTFS scan needs one whole local NTFS volume. Enter a drive root such as C:\\ or its volume GUID. Use standard analysis for files and folders."); return; }
+            { SetStatus(DiskUsageMsg.FastNtfsScanNeedsOneWhole); return; }
         }
         using var preparation = cancellation.CanBeCanceled ? CancellationTokenSource.CreateLinkedTokenSource(cancellation) : new CancellationTokenSource();
         _preparationCancel = preparation;
         var binding = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); _bindingCompletion = binding;
         bool keepReview = false;
-        IsPreparing = true; SetStatus("Binding the selected locations…");
+        IsPreparing = true; SetStatus(DiskUsageMsg.BindingSelectedLocations);
         void HealthChanged(string device, DeviceHealth health)
         {
             if (health != DeviceHealth.NotResponding) return;
@@ -121,7 +142,7 @@ public sealed partial class DiskSpaceViewModel
             {
                 if (_disposed || !ReferenceEquals(_preparationCancel, preparation) || device != _preparationDevice) return;
                 preparation.Cancel();
-                SetStatus("Location binding stopped because the device is not responding. Its native request remains owned until it returns.");
+                SetStatus(DiskUsageMsg.LocationBindingStoppedBecauseDeviceNot);
             });
         }
         _services.Io.HealthChanged += HealthChanged;
@@ -142,8 +163,8 @@ public sealed partial class DiskSpaceViewModel
                 SetContinuityNotice(_acquisition.Profile);
                 _privateStorageUnavailable = _acquisition.MemoryPreparationNotice is not null;
                 AcquisitionNotice = _acquisition.MemoryPreparationNotice ?? (_acquisition.IndexedStorage
-                    ? "A private index retains recorded paths. The live preview is bounded."
-                    : "This analysis uses bounded memory. It stops with partial results if the memory limit is reached.");
+                    ? DiskUsageMsg.PrivateIndexRetainsRecordedPathsLiveText
+                    : DiskUsageMsg.AnalysisUsesBoundedMemoryText);
                 if (fast is not null)
                 {
                     _preparationDevice = PathUtil.GetDeviceKey(selection!);
@@ -153,14 +174,14 @@ public sealed partial class DiskSpaceViewModel
                     if (_disposed) return;
                     var scope = new FastNtfsScopeReview(selection!, ntfs.Volume.GuidPath, components);
                     if (!await fast.Confirm(scope, preparation.Token))
-                    { SetStatus("Fast NTFS scan canceled. Standard analysis is available."); return; }
+                    { SetStatus(DiskUsageMsg.FastNtfsScanCanceledStandardAnalysis); return; }
                 }
                 else
                 {
                     foreach (string path in roots)
                     {
                         preparation.Token.ThrowIfCancellationRequested();
-                        string requested = Path.GetFullPath(path);
+                        string requested = Path.GetFullPath(TypedRoot(path));
                         _preparationDevice = PathUtil.GetDeviceKey(requested);
                         var source = await AnalysisIo.Run(_services.Io, _preparationDevice, _ => _prepareSource(requested), preparation.Token);
                         if (_disposed || preparation.IsCancellationRequested)
@@ -173,12 +194,15 @@ public sealed partial class DiskSpaceViewModel
                     {
                         // The review names the object we already hold. Start transfers that same binding.
                         if (!await reviewCurrentSource(RuntimeReopenLocator(_prepared.Single()), preparation.Token))
-                        { SetStatus("Current source review canceled."); return; }
+                        { SetStatus(DiskUsageMsg.CurrentSourceReviewCanceled); return; }
                     }
-                    else if (_prepared.Where((p, i) => !SameLocator(p.Root.CanonicalLocator, Path.GetFullPath(roots[i]))).Any())
+                    // M-18: the resolved locations are shown for review whenever resolving changed what was typed: a link
+                    // or case change, or a path that was not fully qualified ("C:foo", "folder") and took a current folder.
+                    else if (_prepared.Where((p, i) => !SameLocator(p.Root.CanonicalLocator, Path.GetFullPath(TypedRoot(roots[i]))) ||
+                        !Path.IsPathFullyQualified(TypedRoot(roots[i]))).Any())
                     {
                         keepReview = true;
-                        SetStatus("Review the resolved locations shown below, then choose Start analysis again to use those captured targets."); return;
+                        SetStatus(DiskUsageMsg.ReviewResolvedLocationsShownAboveThen); return;
                     }
                 }
             }
@@ -186,15 +210,15 @@ public sealed partial class DiskSpaceViewModel
             if (_disposed) return;
             // Publish the initial state before Start can dispatch a fast terminal progress report.
             Phase = AnalysisPhase.Scanning; SourceCloseFailures = 0; Dirty = true;
-            SetStatus(ntfs is null ? "Scanning metadata. Known results so far; allocation can share physical blocks." :
-                "Waiting for authorization to read the approved NTFS volume. You can stop the scan.");
+            SetStatus(ntfs is null ? DiskUsageMsg.ScanningMetadataKnownResultsSoFar :
+                DiskUsageMsg.WaitingAuthorizationToReadApprovedNtfs);
             // Changed subscribers may synchronously stop/close the tab at this notification.
             // That request must win before any source ownership or scan work transfers.
             preparation.Token.ThrowIfCancellationRequested();
             if (_disposed) return;
             var runtimeRoots = ntfs is null ? _prepared.Select(RuntimeReopenLocator).ToImmutableArray() : [];
             var progress = new LatestProgress(_services.Ui, UpdateProgress);
-            _fastNtfs = ntfs is not null;
+            _fastNtfs = ntfs is not null; StartScanProgress();
             _session = ntfs is null ? _acquisition!.Start(_prepared.ToArray(), progress, components, exclusions) :
                 _acquisition!.StartNtfs(ntfs, progress, components);
             PanelFilter = usePanelFilter && OfferedPanelFilter is { Length: > 0 } ? OfferedPanelFilter : null;
@@ -204,9 +228,9 @@ public sealed partial class DiskSpaceViewModel
             _prepared.Clear(); _preparedInput = [];
         }
         catch (OperationCanceledException) when (preparation.IsCancellationRequested)
-        { if (_session is null) Phase = AnalysisPhase.Ready; SetStatus("Location binding stopped. No new scan was started."); }
+        { if (_session is null) Phase = AnalysisPhase.Ready; SetStatus(DiskUsageMsg.LocationBindingStoppedNoNewScan); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
-        { if (_session is null) Phase = AnalysisPhase.Ready; SetStatus("Analysis could not start: " + AnalysisNames.Display(ex.Message, 500) + (fast is null ? "" : " Standard analysis is available.")); }
+        { if (_session is null) Phase = AnalysisPhase.Ready; SetStatus(Fmt.Sentences(DiskUsageMsg.AnalysisCouldNotStartText(ErrorText.ForPeople(ex)), fast is null ? null : DiskUsageMsg.StandardAnalysisAvailableText)); }
         finally
         {
             try
@@ -216,7 +240,7 @@ public sealed partial class DiskSpaceViewModel
             catch (Exception error)
             {
                 _bindingCloseError ??= error;
-                SetStatus("Analysis handles could not be closed: " + error.GetType().Name);
+                SetStatus(DiskUsageMsg.HandlesCouldNotBeClosed(ErrorText.ForPeople(error)));
             }
             finally
             {
@@ -238,7 +262,7 @@ public sealed partial class DiskSpaceViewModel
 
     private async Task ReleasePreparedSourceAsync(IAnalysisBackend source)
     {
-        if (_services is null) throw new InvalidOperationException("A prepared source requires its owning I/O scheduler.");
+        if (_services is null) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PreparedSourceRequiresItsOwningSchedulerText);
         await AnalysisIo.ReleaseAsync(_services.Io, source);
     }
     private async Task ReleaseUnstartedAsync()

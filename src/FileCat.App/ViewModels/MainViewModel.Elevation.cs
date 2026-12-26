@@ -2,8 +2,10 @@ using System.ComponentModel;
 using System.Diagnostics;
 using FileCat.App.Services;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.App.Messages;
 
 namespace FileCat.App.ViewModels;
 
@@ -23,12 +25,10 @@ public sealed partial class MainViewModel
         _openingAdministratorWindow = true;
         try
         {
-            const string title = "Open FileCat as administrator";
-            string reason = journal is not null ? $"Reading the change journal on {Formatters.SafeName(journal.Path)} requires administrator rights. "
-                : folder is { } denied ? $"Reopen {Formatters.SafeName(denied.Folder)} with administrator rights? " : "";
-            if (linkDraft is null && task is null && !await Dialogs.ConfirmAsync(title, reason +
-                "Windows will ask for approval to open a separate FileCat window with full administrator rights. Your current window stays open.",
-                "Open as administrator", danger: true)) return false;
+            var reason = journal is not null ? ElevationMsg.JournalNeedsRightsText(PathValue.Local(journal.Path))
+                : folder is { } denied ? ElevationMsg.ReopenFolderText(PathValue.Local(denied.Folder)) : null;
+            if (linkDraft is null && task is null && !await Dialogs.ConfirmAsync(ElevationMsg.OpenTitle,
+                Fmt.Sentences(reason, ElevationMsg.WindowsWillAskText), AdministratorTasksMsg.OpenAsAdministrator, danger: true)) return false;
 
             if (retryJob is not null)
             {
@@ -50,12 +50,12 @@ public sealed partial class MainViewModel
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            Notify("Administrator approval was canceled.");
+            Notify(ElevationMsg.ApprovalCanceledText);
         }
         catch (Exception ex) when (ex is Win32Exception or IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException
                                    or NotSupportedException or ArgumentException)
         {
-            await Dialogs.AlertAsync("Could not open FileCat as administrator", ex.Message);
+            await Dialogs.AlertAsync(ElevationMsg.OpenFailed, ErrorText.ForPeople(ex));
         }
         finally { _openingAdministratorWindow = false; }
         return false;
@@ -76,7 +76,7 @@ public sealed partial class MainViewModel
         if (string.Equals(AdministratorWindow.LocalVolume(folder), volume, StringComparison.OrdinalIgnoreCase))
             panel.OpenTab(Location.FileSystem(folder));
         else
-            Notify("Windows could not find the original local drive for this folder. Open it again from the ordinary window.", true);
+            Notify(ElevationMsg.DriveNotFoundText, true);
     }
 
     /// <summary>
@@ -102,22 +102,21 @@ public sealed partial class MainViewModel
                     Paths = job.FailedRootIndices.Select(index => request.Sources[index].FileSystemPath!).ToArray(),
                     Attributes = request.Attributes,
                 };
-            if (await RequestAdministratorTaskAsync(administratorTask, "Review as administrator",
-                "Review the selected operation in the administrator window before applying it."))
+            if (await RequestAdministratorTaskAsync(administratorTask, ElevationMsg.ReviewTitle, ElevationMsg.ReviewBodyText))
                 job.MarkRetriedAsAdministrator();
             return;
         }
         if (!ElevationPlanBuilder.OffersRetry(job)) return;
         if (ElevationBroker.Locate(Services.Paths.IsPortable, out var reason) is null)
         {
-            await Dialogs.AlertAsync("Administrator retry is not available", reason!);
+            await Dialogs.AlertAsync(ElevationMsg.RetryUnavailable, reason!);
             return;
         }
         ElevationRetry retry;
         try { retry = await Task.Run(() => ElevationPlanBuilder.Build(job, Environment.ProcessId)); }
         catch (Exception ex) when (ElevationPlanBuilder.IsExplainable(ex))
         {
-            await Dialogs.AlertAsync("Cannot retry as administrator", ex.Message);
+            await Dialogs.AlertAsync(ElevationMsg.CannotRetry, ErrorText.ForPeople(ex));
             return;
         }
         job.MarkRetriedAsAdministrator();
@@ -127,14 +126,14 @@ public sealed partial class MainViewModel
             Elevation = retry.Plan,
             Sources = retry.Sources,
             Destination = retry.Destination,
-            Description = "As administrator: " + retry.Plan.Title,
+            Description = ElevationMsg.JobTitleText(retry.Plan.ShownTitle),
         });
         if (ActiveTab is { } tab) Track(elevated, tab);
-        Notify("Windows asks for administrator approval; then the FileCat administrator window shows the exact steps for you to approve.");
+        Notify(ElevationMsg.WindowsAsksText);
     }
 
     internal bool CanDeferAdministratorFileRetry(Job job, ErrorRequest error) => CanRequestAdministratorTask &&
-        error.ErrorClass == "access" && AdministratorFileRetry.CanReview(job.Request) && AdministratorWindow.LocalVolume(error.Path) is not null;
+        error.ErrorClass == ErrorClass.Access.Token() && AdministratorFileRetry.CanReview(job.Request) && AdministratorWindow.LocalVolume(error.Path) is not null;
 
     internal void DeferAdministratorFileRetry(Job job) => _requestedAdministratorFileRetries.Add(job);
 
@@ -145,12 +144,12 @@ public sealed partial class MainViewModel
         if (!_requestedAdministratorFileRetries.Remove(job) || job.State == JobState.Canceled) return;
         if (!AdministratorFileRetry.HasDeniedWork(job))
         {
-            Notify("The operation has no untouched access-denied items to retry. Review the results in Operations (Ctrl+J).", true);
+            Notify(ElevationMsg.NothingToRetryText(), true);
             return;
         }
         if (Dialogs.IsOpen || _exitWhenIdle)
         {
-            Notify("The access-denied items are ready for administrator review in Operations (Ctrl+J).");
+            Notify(ElevationMsg.ReadyForReviewText());
             return;
         }
         _ = RetryFileOperationAsync(job);
@@ -170,7 +169,7 @@ public sealed partial class MainViewModel
             });
             if (Dialogs.IsOpen)
             {
-                Notify("The access-denied items are ready for administrator review in Operations (Ctrl+J).");
+                Notify(ElevationMsg.ReadyForReviewText());
                 return;
             }
             if (plan is not null)
@@ -178,24 +177,24 @@ public sealed partial class MainViewModel
                 var sources = job.Kind is JobKind.Copy or JobKind.Move
                     ? job.AccessDeniedRoots.Select(index => job.Request.Sources[index]).ToArray() : job.Request.Sources;
                 var elevated = Services.Jobs.Submit(new JobRequest { Kind = JobKind.Elevated, Elevation = plan,
-                    Sources = sources, Destination = job.Request.Destination, Description = plan.Title });
+                    Sources = sources, Destination = job.Request.Destination, Description = plan.ShownTitle });
                 _brokerFileRetries.Add(elevated, job);
                 job.MarkRetriedAsAdministrator();
                 if (ActiveTab is { } tab) Track(elevated, tab);
-                Notify("Windows will ask for approval, then the FileCat helper will show the remaining items for review.");
+                Notify(ElevationMsg.HelperShowsItemsText);
                 return;
             }
             await OpenAdministratorWindowAsync(task: new(AdministratorTaskKind.FileRetry) { Paths = draft.Paths, FileRetry = draft }, retryJob: job);
         }
         catch (Exception ex) when (ElevationPlanBuilder.IsExplainable(ex))
         {
-            await Dialogs.AlertAsync("Cannot retry as administrator", Formatters.SafeName(ex.Message));
+            await Dialogs.AlertAsync(ElevationMsg.CannotRetry, ErrorText.ForPeople(ex));
         }
         finally { _startingAdministratorFileRetries.Remove(job); }
     }
 
     internal static bool OffersAdministratorWindowRetry(Job job) =>
-        job.State.IsFinished() && !job.RetriedAsAdministrator && job.Issues.Any(issue => issue.Cause is "access" or "privilege") &&
+        job.State.IsFinished() && !job.RetriedAsAdministrator && job.Issues.Any(issue => issue.Cause == ErrorClass.Access.Token() || issue.Cause == ErrorClass.Privilege.Token()) &&
         (job.Request.Kind == JobKind.CreateFile && job.Request.Destination is { IsFileSystem: true } &&
             job.Request.NewName is { Length: > 0 } ||
          job.Request.Kind == JobKind.Attributes && job.Request.Attributes is { ChangesPermissions: false } change &&

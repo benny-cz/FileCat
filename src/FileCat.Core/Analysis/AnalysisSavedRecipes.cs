@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -25,13 +27,13 @@ internal sealed class AnalysisSavedRecipes(AnalysisPrivateInventoryStore store)
         using var verifiedWriter = new AnalysisWorkerClose(store.OpenCatalogLock(cancellation));
         string[] names = store.Entries(cancellation);
         if (names.Length >= AnalysisPrivateNames.DirectoryEntries)
-            throw new IOException("The private analysis store has reached its entry limit.");
+            throw Fault.New<IOException>(AnalysisMsg.PrivateAnalysisStoreHasReachedItsText);
         var previous = Read(names, cancellation, out int storedBytes);
-        if (previous.Length >= MaximumRecipes) throw new IOException("The private saved recipe limit was reached.");
-        if (encoded.Length > MaximumMetadataBytes - storedBytes) throw new IOException("The private saved recipe byte limit was reached.");
+        if (previous.Length >= MaximumRecipes) throw Fault.New<IOException>(AnalysisMsg.PrivateSavedRecipeLimitReachedText);
+        if (encoded.Length > MaximumMetadataBytes - storedBytes) throw Fault.New<IOException>(AnalysisMsg.PrivateSavedRecipeByteLimitReachedText);
         if (previous.Any(stored => stored.Id == recipe.Id || stored.Session == recipe.Session && stored.Epoch == recipe.Epoch &&
             stored.Name.Equals(recipe.Name, StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("Choose a different recipe name for these captured observations.");
+            throw Fault.New<IOException>(AnalysisMsg.ChooseDifferentRecipeNameTheseCapturedText);
         store.WriteMetadataNew(AnalysisPrivateNames.Recipe(recipe.Id), encoded, cancellation);
     }
 
@@ -43,12 +45,12 @@ internal sealed class AnalysisSavedRecipes(AnalysisPrivateInventoryStore store)
         {
             cancellation.ThrowIfCancellationRequested();
             if (!AnalysisPrivateNames.TryRecipe(name, out Guid id)) continue;
-            if (output.Count >= MaximumRecipes) throw new InvalidDataException("The private saved recipe limit was reached.");
+            if (output.Count >= MaximumRecipes) throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateSavedRecipeLimitReachedText);
             byte[] data = store.ReadMetadata(name, cancellation, AnalysisSavedRecipe.MaximumBytes);
-            if (data.Length > MaximumMetadataBytes - bytes) throw new InvalidDataException("The private saved recipe byte limit was reached.");
+            if (data.Length > MaximumMetadataBytes - bytes) throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateSavedRecipeByteLimitReachedText);
             bytes += data.Length;
             var recipe = AnalysisSavedRecipe.Decode(data);
-            if (recipe.Id != id) throw new InvalidDataException("The saved recipe and its generated name have different identities.");
+            if (recipe.Id != id) throw Fault.New<InvalidDataException>(AnalysisMsg.SavedRecipeItsGeneratedNameHaveText);
             output.Add(recipe);
         }
         return output.ToImmutable();

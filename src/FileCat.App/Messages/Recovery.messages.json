@@ -1,0 +1,914 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Recovery",
+  "messages": {
+    "SearchFreeSpaceChoice": {
+      "text": "Search this volume's free space",
+      "role": "choice",
+      "note": "An entry of the list “Recover deleted files”."
+    },
+    "SearchFreeSpaceDetail": {
+      "text": "{volume}: reads its {size} of free space for deleted folders' contents that FAT no longer points to",
+      "args": { "volume": "msg", "size": "size" },
+      "role": "label",
+      "note": "Under the entry “Search this volume's free space”. {volume}: the name of the volume. FAT: the file system.",
+      "deferred": true
+    },
+    "SearchDiskChoice": {
+      "text": "Search this disk for deleted partitions",
+      "role": "choice",
+      "note": "An entry of the list “Recover deleted files”."
+    },
+    "SearchDiskDetail": {
+      "text": "Reads all {size} that lie in no partition, a megabyte at a time, for partitions that were deleted or whose table was lost",
+      "args": { "size": "size" },
+      "role": "label",
+      "note": "Under the entry “Search this disk for deleted partitions”. Table: the disk's list of its partitions.",
+      "deferred": true
+    },
+    "ImageUnderCursor": {
+      "text": "The disk image under the cursor",
+      "role": "label",
+      "note": "Under an entry of the list “Recover deleted files”, whose name is the image's file name."
+    },
+    "ImageMark": {
+      "text": "image",
+      "role": "label",
+      "note": "A short word at the right of an entry of the list “Recover deleted files”: the entry is a disk image, not a drive."
+    },
+    "ThisFoldersDrive": {
+      "text": "this folder's drive",
+      "role": "label",
+      "note": "A few words at the right of an entry of the list “Recover deleted files”: the drive holds the folder that the panel shows."
+    },
+    "UnderCursor": {
+      "text": "under the cursor",
+      "role": "label",
+      "note": "A few words at the right of an entry of the list “Recover deleted files”: the drive is the row under the cursor in the panel."
+    },
+    "SizeOnBus": {
+      "text": "{size} {bus}",
+      "args": { "size": "size", "bus": "msg" },
+      "role": "label",
+      "note": "A disk's size and how it is connected, such as “2 TB USB”.",
+      "deferred": true
+    },
+    "WholeDisk": {
+      "text": "Whole disk, {size}",
+      "args": { "size": "msg" },
+      "role": "label",
+      "note": "Under an entry of the list “Recover deleted files”. {size}: such as “2 TB” or “2 TB USB”.",
+      "deferred": true
+    },
+    "MappedSource": {
+      "text": "Mapped source, {size}",
+      "args": { "size": "msg" },
+      "role": "label",
+      "note": "Under an entry of the list “Recover deleted files”. Mapped source: a Linux device that stands for another one, such as an unlocked encrypted partition. {size}: such as “2 TB” or “2 TB USB”.",
+      "deferred": true
+    },
+    "DiskTitle": {
+      "text": "Disk {disk}",
+      "args": { "disk": { "type": "code", "example": "4" } },
+      "role": "choice",
+      "note": "An entry of the list “Recover deleted files”: a whole disk. {disk}: its number or its device name, such as “4” or “sdb”.",
+      "deferred": true
+    },
+    "DiskAndModelTitle": {
+      "text": "Disk {disk}: {model}",
+      "args": { "disk": { "type": "code", "example": "4" }, "model": { "type": "name", "max": 400 } },
+      "role": "choice",
+      "note": "An entry of the list “Recover deleted files”: a whole disk. {disk}: its number or its device name, such as “4” or “sdb”.",
+      "deferred": true
+    },
+    "MappedTitle": {
+      "text": "Mapped source {device}",
+      "args": { "device": { "type": "code", "example": "luks-data" } },
+      "role": "choice",
+      "note": "An entry of the list “Recover deleted files”. Mapped source: a Linux device that stands for another one, such as an unlocked encrypted partition.",
+      "deferred": true
+    },
+    "MappedAndModelTitle": {
+      "text": "Mapped source {device}: {model}",
+      "args": { "device": { "type": "code", "example": "luks-data" }, "model": { "type": "name", "max": 400 } },
+      "role": "choice",
+      "note": "An entry of the list “Recover deleted files”. Mapped source: a Linux device that stands for another one, such as an unlocked encrypted partition.",
+      "deferred": true
+    },
+    "MountedAt": {
+      "text": "mounted at {paths}",
+      "args": { "paths": "msg" },
+      "role": "label",
+      "note": "Under a disk of the list “Recover deleted files”. {paths}: the folders at which its volumes are mounted.",
+      "deferred": true
+    },
+    "NotMounted": {
+      "text": "not mounted",
+      "role": "label",
+      "note": "Under a mapped source of the list “Recover deleted files”: its file system is not in use.",
+      "deferred": true
+    },
+    "NoPartitions": {
+      "text": "no partitions",
+      "role": "label",
+      "note": "Under a disk of the list “Recover deleted files”.",
+      "deferred": true
+    },
+    "NothingMounted": {
+      "text": "nothing mounted",
+      "role": "label",
+      "note": "Under a disk of the list “Recover deleted files”: no file system of the disk is in use.",
+      "deferred": true
+    },
+    "AlsoFindsPartitions": {
+      "text": "also finds deleted partitions",
+      "role": "label",
+      "note": "Under a whole disk of the list “Recover deleted files”: what its scan finds too.",
+      "deferred": true
+    },
+    "AlsoFindsUnreadable": {
+      "text": "also finds deleted partitions and ones Windows cannot read",
+      "role": "label",
+      "note": "Under a whole disk of the list “Recover deleted files”: what its scan finds too.",
+      "deferred": true
+    },
+    "NoDrives": {
+      "text": "no drives",
+      "role": "label",
+      "note": "Under a disk of the list “Recover deleted files”: Windows shows no drive letter for it.",
+      "deferred": true
+    },
+    "DrivesOnDisk": {
+      "text": { "one": "drive {drives}", "many": "drives {drives}" },
+      "args": { "drives": "msg", "number": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] } },
+      "select": "number",
+      "role": "label",
+      "note": "Under a disk of the list “Recover deleted files”. {drives}: one drive letter, such as “D:”, or several.",
+      "deferred": true
+    },
+    "WindowsRunsFromDisk": {
+      "text": "Windows runs from it",
+      "role": "label",
+      "note": "Under a disk of the list “Recover deleted files”: Windows is installed on it.",
+      "deferred": true
+    },
+    "DriveSize": {
+      "text": "{size} drive",
+      "args": { "size": "size" },
+      "role": "label",
+      "note": "Under a drive of the list “Recover deleted files”: its size, such as “512 GB drive”.",
+      "deferred": true
+    },
+    "RemovableDriveSize": {
+      "text": "{size} removable drive",
+      "args": { "size": "size" },
+      "role": "label",
+      "note": "Under a drive of the list “Recover deleted files”: its size, such as “64 GB removable drive”.",
+      "deferred": true
+    },
+    "WindowsRunsFromDrive": {
+      "text": "Windows runs from it and keeps writing to it",
+      "role": "label",
+      "note": "Under a drive of the list “Recover deleted files”.",
+      "deferred": true,
+      "safety": true
+    },
+    "ImageFileChoice": {
+      "text": "Disk image file…",
+      "role": "choice",
+      "note": "An entry of the list “Recover deleted files”: the system's dialog asks for the file."
+    },
+    "ImageFileDetail": {
+      "text": "Choose a raw .img, .dd, or .bin file, or a fixed .vhd, on any drive",
+      "role": "label",
+      "note": "Under the entry “Disk image file…”. Raw: the bytes of the disk one after the other. Fixed: a .vhd file that holds the whole disk."
+    },
+    "Title": {
+      "text": "Recover deleted files",
+      "role": "title",
+      "note": "Title of the dialogs of the command “Recover deleted files”."
+    },
+    "ChooseSourceHint": {
+      "text": "Where were the files deleted? · {enter} scans it; nothing there is changed · {esc} closes",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Above or below the list “Recover deleted files”.",
+      "deferred": true,
+      "safety": true
+    },
+    "FlatpakOnlyImages": {
+      "text": "FileCat's Flatpak cannot read drives and disks, only their images",
+      "role": "dialogBody",
+      "note": "Last part of the row below the list “Recover deleted files”. Flatpak: the packaged form of FileCat that this is.",
+      "deferred": true
+    },
+    "OfferDrive": {
+      "text": "Recover deleted files from this drive…",
+      "role": "menuItem"
+    },
+    "OfferImage": {
+      "text": "Recover deleted files from this disk image…",
+      "role": "menuItem"
+    },
+    "NotLocalVolume": {
+      "text": "{drive} is not a local volume FileCat can read directly.",
+      "args": { "drive": "path" },
+      "role": "notification"
+    },
+    "RecoverFailed": {
+      "text": "Recover deleted files failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "“Recover deleted files” is the command. {detail}: one or more whole sentences."
+    },
+    "ChooseImageTitle": {
+      "text": "Disk image to recover deleted files from",
+      "role": "title",
+      "note": "Title of the system's dialog that asks for a file."
+    },
+    "DiskImages": {
+      "text": "Disk images",
+      "role": "label",
+      "note": "A kind of file in the system's dialog that asks for a file: .img, .dd, .bin and .vhd files."
+    },
+    "ImageNotLocal": {
+      "text": "Choose a disk image on a drive of this computer.",
+      "role": "notification"
+    },
+    "NotDiskImage": {
+      "text": "“{image}” cannot be read as a disk image: {detail}",
+      "args": { "image": "name", "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "ImageShowsNothing": {
+      "text": "“{image}” shows no partition table and no NTFS, FAT, or exFAT file system where partitions usually start. Recover deleted files in its tab searches all of it for deleted partitions.",
+      "args": { "image": "name" },
+      "role": "notification",
+      "note": "“Recover deleted files” is the command. {image}: the file name of a disk image."
+    },
+    "LostPartitionFound": {
+      "text": "A partition that the partition table no longer lists was found: its files are in a new tab. Mark what to recover and copy it ({copy}) to a folder on another drive.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification",
+      "deferred": true,
+      "safety": true
+    },
+    "LostPartitionFoundAmongOthers": {
+      "text": "A partition that the partition table no longer lists was found: the image's partitions are in a new tab. Mark what to recover and copy it ({copy}) to a folder on another drive.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification",
+      "note": "Image: a file with the content of a whole disk.",
+      "deferred": true,
+      "safety": true
+    },
+    "LostPartitionsFound": {
+      "text": {
+        "one": "{count} partition that the partition table no longer lists was found: the image's partitions are in a new tab. Mark what to recover and copy it ({copy}) to a folder on another drive.",
+        "other": "{count} partitions that the partition table no longer lists were found: the image's partitions are in a new tab. Mark what to recover and copy it ({copy}) to a folder on another drive."
+      },
+      "args": { "count": "count", "copy": { "type": "command", "id": "file.copy" } },
+      "plural": "count",
+      "role": "notification",
+      "note": "Image: a file with the content of a whole disk.",
+      "deferred": true,
+      "safety": true
+    },
+    "DeletedItemsInTab": {
+      "text": "The deleted items are in a new tab: mark what to recover and copy it ({copy}) to a folder on another drive.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification",
+      "deferred": true,
+      "safety": true
+    },
+    "OpenVolumeFirst": {
+      "text": "Open a volume first: its free space can then be searched for more deleted items.",
+      "role": "notification"
+    },
+    "OnlyFatLosesTrack": {
+      "text": "Only FAT volumes lose track of deleted folders' contents; this volume's scan already shows all it records.",
+      "role": "notification",
+      "note": "FAT: the file system."
+    },
+    "FreeSpaceSearchedAlready": {
+      "text": "This volume's free space was searched already.",
+      "role": "notification"
+    },
+    "SearchFreeSpaceBody": {
+      "text": "The scan read what the file system records. Searching free space also reads all {size} of free space on {volume}, once and in order, for deleted folders' lists of contents that FAT no longer points to.",
+      "args": { "size": "size", "volume": "msg" },
+      "role": "dialogBody",
+      "note": "{volume}: the name of the volume. FAT: the file system.",
+      "deferred": true,
+      "safety": true
+    },
+    "OpenListings": {
+      "text": {
+        "one": "{count} deleted folder's list of contents may go on there.",
+        "other": "{count} deleted folders' lists of contents may go on there."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Follows a sentence about the free space of a volume: “there” is the free space.",
+      "deferred": true
+    },
+    "SearchFreeSpaceTakes": {
+      "text": "That takes minutes on a USB stick and longer on large drives; nothing is written, and {esc} stops it.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "dialogBody",
+      "note": "Follows sentences about the search of a volume's free space.",
+      "deferred": true
+    },
+    "SearchFreeSpaceTitle": {
+      "text": "Search free space",
+      "role": "title",
+      "note": "Title of the question whether to read a volume's free space for deleted files."
+    },
+    "SearchFreeSpacePoint": {
+      "text": "Read {size} of free space on {volume}",
+      "args": { "size": "size", "volume": "msg" },
+      "role": "label",
+      "note": "One of the key points of the question “Search free space”: what the search does. {volume}: the name of the volume.",
+      "deferred": true
+    },
+    "FreeSpaceReadOnly": {
+      "text": "Read-only search; it may take minutes or longer",
+      "role": "label",
+      "note": "One of the key points of the question “Search free space”.",
+      "deferred": true,
+      "safety": true
+    },
+    "EscStopsSearch": {
+      "text": "{esc} stops the search",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "label",
+      "note": "One of the key points of a question before a long search.",
+      "deferred": true
+    },
+    "Search": {
+      "text": "Search",
+      "role": "button",
+      "note": "Button of the question before a long search for deleted files: the search starts. The other button is “Cancel”."
+    },
+    "DriveScanNotAvailable": {
+      "text": "Scanning drives directly is not available here. Make an image of the drive on another drive (for example with dd), then recover deleted files from the image.",
+      "role": "error",
+      "note": "dd: a program that copies a drive into a file.",
+      "deferred": true,
+      "safety": true
+    },
+    "PortableHasNoHelper": {
+      "text": "Reading a drive needs administrator rights, and portable FileCat has no installed helper to ask Windows for them.",
+      "role": "error",
+      "note": "Portable FileCat: a FileCat that runs from a folder and is not installed.",
+      "safety": true,
+      "deferred": true
+    },
+    "BuildHasNoHelper": {
+      "text": "Reading a drive needs administrator rights, and this FileCat build has no installed helper to ask Windows for them.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "OpenAsAdministratorFirst": {
+      "text": "Choose Tools → Open FileCat as administrator and close this window before scanning a drive. You can also recover from a disk image.",
+      "role": "error",
+      "note": "“Tools → Open FileCat as administrator” is a menu and its command.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.Elevation.OpenTitle", "App.MainMenu.Tools"]
+    },
+    "DriveCannotBeScanned": {
+      "text": "{drive} cannot be scanned for deleted files: only local drives with NTFS, FAT, or exFAT can.",
+      "args": { "drive": "path" },
+      "role": "notification"
+    },
+    "VolumeChanged": {
+      "text": "The selected volume changed. Select the drive again.",
+      "role": "notification",
+      "safety": true
+    },
+    "DriveNotVerified": {
+      "text": "{drive} cannot be scanned: Windows did not provide one backing disk interface and identity FileCat can verify when it opens the volume. Select the drive again.",
+      "args": { "drive": "path" },
+      "role": "notification",
+      "safety": true
+    },
+    "BackingDiskChanged": {
+      "text": "The selected drive’s backing disk changed. Select the drive again.",
+      "role": "notification",
+      "note": "Backing disk: the disk that holds the drive.",
+      "safety": true
+    },
+    "DriveSource": {
+      "text": "drive {drive}",
+      "args": { "drive": { "type": "code", "example": "D:" } },
+      "role": "label",
+      "note": "Names what is scanned, inside sentences such as “Scan drive D: for deleted files?”.",
+      "deferred": true
+    },
+    "DriveSourceWithLabel": {
+      "text": "drive {drive} ({label})",
+      "args": { "drive": { "type": "code", "example": "D:" }, "label": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "Names what is scanned, inside sentences such as “Scan drive D: (Data) for deleted files?”. {label}: the name that the drive has.",
+      "deferred": true
+    },
+    "DiskSource": {
+      "text": "disk {disk}",
+      "args": { "disk": { "type": "code", "example": "4" } },
+      "role": "label",
+      "note": "Names what is scanned, inside sentences such as “Scan disk 4 for deleted files?”. {disk}: its number or its device name, such as “4” or “sdb”.",
+      "deferred": true
+    },
+    "DiskSourceWithModel": {
+      "text": "disk {disk} ({model})",
+      "args": { "disk": { "type": "code", "example": "4" }, "model": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "Names what is scanned, inside sentences such as “Scan disk 4 (Kingston XS1000) for deleted files?”.",
+      "deferred": true
+    },
+    "MappedSourceName": {
+      "text": "mapped source {device}",
+      "args": { "device": { "type": "code", "example": "luks-data" } },
+      "role": "label",
+      "note": "Names what is scanned, inside sentences such as “Scan mapped source luks-data for deleted files?”. Mapped source: a Linux device that stands for another one, such as an unlocked encrypted partition.",
+      "deferred": true
+    },
+    "MappedSourceNameWithModel": {
+      "text": "mapped source {device} ({model})",
+      "args": { "device": { "type": "code", "example": "luks-data" }, "model": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "Names what is scanned, inside sentences such as “Scan mapped source luks-data for deleted files?”. Mapped source: a Linux device that stands for another one.",
+      "deferred": true
+    },
+    "VolumeSource": {
+      "text": "{path} ({device})",
+      "args": { "path": { "type": "path", "max": 400 }, "device": { "type": "code", "example": "sdb1" } },
+      "role": "label",
+      "note": "Names what is scanned, inside sentences such as “Scan /media/USB (sdb1) for deleted files?”: the folder at which a volume is mounted, and its device.",
+      "deferred": true
+    },
+    "ScanQuestion": {
+      "text": "Scan {source} for deleted files?",
+      "args": { "source": "msg" },
+      "role": "question",
+      "note": "{source}: such as “drive D: (Data)”, “disk 4 (Kingston XS1000)” or “/media/USB (sdb1)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "AdministratorReadsDrive": {
+      "text": "FileCat runs as administrator and reads the drive itself, only reading: FileCat changes nothing on it.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "HelperReadsDrive": {
+      "text": "Windows asks for administrator approval, and FileCat's helper then only reads the drive: FileCat changes nothing on it.",
+      "role": "dialogBody",
+      "note": "Helper: a small program of FileCat that runs as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsKeepsWritingDrive": {
+      "text": "Windows runs from this drive and keeps writing to it, so deleted files can be overwritten at any moment; for the best chance, image the drive from another computer.",
+      "role": "dialogBody",
+      "note": "To image a drive: to copy all of it into a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsKeepsMounted": {
+      "text": "Windows keeps it mounted and may still write its own pending changes to it while FileCat reads; for the best chance, scan it while nothing else uses it, or image it.",
+      "role": "dialogBody",
+      "note": "It: the drive that is scanned. To image a drive: to copy all of it into a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "ScanOpensInTab": {
+      "text": "The scan opens in a new tab. Recover files to another disk, and write nothing to this one meanwhile.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SourcePoint": {
+      "text": "Source: {source}",
+      "args": { "source": "msg" },
+      "role": "label",
+      "note": "One of the key points of the question whether to scan: what is scanned, such as “drive D: (Data)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyReadsDrive": {
+      "text": "FileCat only reads the drive; Windows may still write to a mounted drive",
+      "role": "label",
+      "note": "One of the key points of the question whether to scan a drive.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoverToAnotherDisk": {
+      "text": "Recover files to another disk; write nothing to this one",
+      "role": "label",
+      "note": "One of the key points of the question whether to scan a drive or a disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "Scan": {
+      "text": "Scan",
+      "role": "button",
+      "note": "Button of the question whether to scan a drive for deleted files: FileCat begins to read it. The other button is “Cancel”.",
+      "safety": true
+    },
+    "DiskNotVerified": {
+      "text": "Disk {disk} cannot be scanned: Windows did not provide a device interface and identity FileCat can verify when it opens the disk.",
+      "args": { "disk": { "type": "code", "example": "4" } },
+      "role": "notification",
+      "note": "{disk}: the number that Windows gives the disk.",
+      "safety": true
+    },
+    "ScanListsPartitions": {
+      "text": "The scan lists the disk's partitions, and looks where partitions usually start for ones that were deleted or whose table was lost.",
+      "role": "dialogBody",
+      "note": "Table: the disk's list of its partitions.",
+      "deferred": true,
+      "safety": true
+    },
+    "AdministratorReadsDisk": {
+      "text": "FileCat runs as administrator and reads the disk itself, only reading: FileCat changes nothing on it.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "HelperReadsDisk": {
+      "text": "Windows asks for administrator approval, and FileCat's helper then only reads the disk: FileCat changes nothing on it.",
+      "role": "dialogBody",
+      "note": "Helper: a small program of FileCat that runs as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsKeepsWritingDisk": {
+      "text": "Windows runs from this disk and keeps writing to it, so deleted files can be overwritten at any moment; for the best chance, image the disk from another computer.",
+      "role": "dialogBody",
+      "note": "To image a disk: to copy all of it into a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsKeepsDrivesMounted": {
+      "text": "Windows keeps its drives mounted ({drives}) and may still write its own pending changes to them while FileCat reads; for the best chance, take them offline in Disk Management first (the disk stays in this list).",
+      "args": { "drives": "msg" },
+      "role": "dialogBody",
+      "note": "Its: the disk's. {drives}: such as “D:, E:”. Disk Management: a program of Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyReadsDisk": {
+      "text": "FileCat only reads the disk; mounted Windows drives may still be written to",
+      "role": "label",
+      "note": "One of the key points of the question whether to scan a disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "PartitionsInTab": {
+      "text": "The disk's partitions are in a new tab, lost ones marked as such: open one, mark what to recover, and copy it ({copy}) to a folder on another disk.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification",
+      "deferred": true,
+      "safety": true
+    },
+    "AdministratorTitle": {
+      "text": "Review recovery as administrator",
+      "role": "title",
+      "note": "Title of the question whether to open a second FileCat window that runs as administrator, for a scan for deleted files.",
+      "safety": true
+    },
+    "CarryIntoAdministratorWindow": {
+      "text": "Carry {source} into the administrator window. Close the original FileCat window before starting the scan.",
+      "args": { "source": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: what is scanned, such as “drive D: (Data)”. The other window opens with the same drive or disk chosen.",
+      "safety": true,
+      "deferred": true
+    },
+    "HeldOffPicturesAndChecks": {
+      "text": "While the scan is open, FileCat asks Windows for no file pictures and runs no GnuPG checks: both write into folders on this disk.",
+      "role": "dialogBody",
+      "note": "GnuPG: a program that checks signatures.",
+      "safety": true,
+      "deferred": true
+    },
+    "HeldOffPictures": {
+      "text": "While the scan is open, FileCat asks Windows for no file pictures: Windows writes them into a cache on this disk.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "HeldOffChecks": {
+      "text": "While the scan is open, FileCat runs no GnuPG checks: gpg writes into its folder on this disk.",
+      "role": "dialogBody",
+      "note": "GnuPG: a program that checks signatures; gpg is its command.",
+      "safety": true,
+      "deferred": true
+    },
+    "OwnFolder": {
+      "text": "{what} ({folder})",
+      "args": { "what": { "type": "text", "max": 400 }, "folder": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "One of FileCat's own folders in a list, such as “settings and history (C:\\\\Users\\\\Eva\\\\AppData\\\\Roaming\\\\FileCat)”.",
+      "deferred": true
+    },
+    "InstanceConnection": {
+      "text": "the instance connection",
+      "role": "label",
+      "note": "What a folder of FileCat holds, in a list such as “settings and history (…); the instance connection (…)”: the files through which the FileCat windows of one user reach each other.",
+      "deferred": true
+    },
+    "DoesNotScan": {
+      "text": "FileCat does not scan {source}.",
+      "args": { "source": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: such as “drive D: (Data)” or “disk 4 (Kingston XS1000)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "OwnFilesOnDisk": {
+      "text": "It keeps files of its own on that disk and writes to them while it works, and each write can land where deleted files still lie: {folders}.",
+      "args": { "folders": "msg" },
+      "role": "dialogBody",
+      "note": "It: FileCat. {folders}: a list such as “settings and history (…); the instance connection (…)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "OwnFilesUnknown": {
+      "text": "It cannot tell whether these files of its own, which it writes to while it works, are on that disk: {folders}.",
+      "args": { "folders": "msg" },
+      "role": "dialogBody",
+      "note": "It: FileCat. {folders}: a list such as “settings and history (…); the instance connection (…)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "StartElsewhere": {
+      "text": "To recover from that disk, close FileCat and start it with all of its files in a folder on another disk (a USB stick, say), then scan the disk there and recover to another disk:",
+      "role": "dialogBody",
+      "note": "A command to copy follows on its own line.",
+      "safety": true,
+      "deferred": true
+    },
+    "SaferStill": {
+      "text": "Safer still: make an image of the disk from another computer, and recover from the image.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "OtherProcessesRunning": {
+      "text": "FileCat does not scan {source} yet: other FileCat processes may still write to this disk. Close other FileCat windows, wait for their helpers to finish, then ask for the scan again. If none are open, check that process information is accessible.",
+      "args": { "source": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: such as “drive D: (Data)”. Helpers: small programs of FileCat.",
+      "safety": true,
+      "deferred": true
+    },
+    "UsualFilesUnknown": {
+      "text": "FileCat does not scan {source} yet: it cannot tell whether another FileCat is writing to its usual files. Close other FileCat windows and check access to those folders first.",
+      "args": { "source": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: such as “drive D: (Data)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "UsualConnectionUnknown": {
+      "text": "FileCat does not scan {source} yet: the FileCat that keeps its files in their usual places is still running, and FileCat cannot tell where its instance connection and temporary files are kept. Close that FileCat first.",
+      "args": { "source": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: such as “drive D: (Data)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "UsualFileCatRunning": {
+      "text": "FileCat does not scan {source} yet: the FileCat that keeps its files in their usual places is still running, and it writes to them while it works.",
+      "args": { "source": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: such as “drive D: (Data)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "TheseOnDisk": {
+      "text": "These are on that disk: {folders}.",
+      "args": { "folders": "msg" },
+      "role": "dialogBody",
+      "note": "Files of FileCat. {folders}: a list such as “settings and history (…); the instance connection (…)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "TheseMaybeOnDisk": {
+      "text": "These may be on that disk: {folders}.",
+      "args": { "folders": "msg" },
+      "role": "dialogBody",
+      "note": "Files of FileCat. {folders}: a list such as “settings and history (…); the instance connection (…)”.",
+      "safety": true,
+      "deferred": true
+    },
+    "CloseAndAskAgain": {
+      "text": "Close it, then ask for the scan again here.",
+      "role": "dialogBody",
+      "note": "It: the other FileCat that is still running.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyCommand": {
+      "text": "Copy the command",
+      "role": "button",
+      "note": "Button of the dialog that says why a disk is not scanned: the command that starts FileCat with its files elsewhere goes to the clipboard."
+    },
+    "CommandCopied": {
+      "text": "The command is on the clipboard: close FileCat, then run it (the folder it names must be on another disk).",
+      "role": "notification"
+    },
+    "NoLaunchGuard": {
+      "text": "FileCat does not scan {source}: this FileCat was started without the machine launch guard, and on Linux a disk is read for deleted files only under its exclusive scan. Start the installed FileCat, or open a disk image instead.",
+      "args": { "source": "msg" },
+      "role": "dialogBody",
+      "note": "Launch guard: what makes sure that no other FileCat runs during a scan. {source}: such as “disk sdb”.",
+      "safety": true
+    },
+    "DoesNotScanYet": {
+      "text": "FileCat does not scan {source} yet. {detail}",
+      "args": { "source": "msg", "detail": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: such as “drive D: (Data)”. {detail}: one or more whole sentences that say why.",
+      "safety": true
+    },
+    "DataFolderName": {
+      "text": "FileCat data",
+      "role": "proposedName",
+      "note": "Name of the folder that FileCat proposes for its own files on another disk, in a command that the person copies."
+    },
+    "DeviceNotVerified": {
+      "text": "{device} cannot be scanned: Unix did not provide a device identity FileCat can verify when it opens the device. Select it again.",
+      "args": { "device": { "type": "code", "example": "sdb1" } },
+      "role": "notification",
+      "safety": true,
+      "note": "{device}: the name of a disk or a partition. Identity: how the system tells one device from another."
+    },
+    "NotOpenedForReading": {
+      "text": "Could not open {source} for reading. {detail}",
+      "args": { "source": "msg", "detail": "msg" },
+      "role": "notification",
+      "note": "{source}: such as “/media/USB (sdb1)” or “disk sdb”. {detail}: one or more whole sentences that say why."
+    },
+    "MacMayAsk": {
+      "text": "macOS may ask you to approve read-only access to this device.",
+      "role": "label",
+      "safety": true,
+      "deferred": true,
+      "note": "In the question whether to scan, and among its key points. macOS is a name and keeps its small letter."
+    },
+    "LinuxMayAsk": {
+      "text": "Linux may ask you to approve read-only access to this device.",
+      "role": "label",
+      "safety": true,
+      "deferred": true,
+      "note": "In the question whether to scan, and among its key points."
+    },
+    "ScanListsSourcePartitions": {
+      "text": "The scan lists this source's partitions, and looks where partitions usually start for ones that were deleted or whose table was lost.",
+      "role": "dialogBody",
+      "note": "Source: the disk or the device that is scanned. Table: its list of its partitions.",
+      "deferred": true,
+      "safety": true
+    },
+    "HeldExclusively": {
+      "text": "While FileCat reads it, it holds the device exclusively: no file system on it can be mounted, so no FileCat, of this version or an older one, and no other program writes files to it.",
+      "role": "dialogBody",
+      "note": "The first “it” is the device; “it holds”: FileCat holds.",
+      "safety": true,
+      "deferred": true
+    },
+    "SystemKeepsWriting": {
+      "text": "The system runs from this disk and keeps writing to it, so deleted files can be overwritten at any moment; for the best chance, image the disk from another computer.",
+      "role": "dialogBody",
+      "note": "To image a disk: to copy all of it into a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "MountedSoWritten": {
+      "text": "It is mounted ({mounts}), so programs can write to it while FileCat reads: unmounting it first keeps it unchanged (its disk stays in this list).",
+      "args": { "mounts": "msg" },
+      "role": "dialogBody",
+      "note": "It: the volume or the disk that is scanned. {mounts}: the folders at which it is mounted.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyReadsSource": {
+      "text": "FileCat only reads this source.",
+      "role": "label",
+      "note": "One of the key points of the question whether to scan. Source: the disk or the device that is scanned.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoverWhileHeld": {
+      "text": "Recover files to another disk. FileCat holds this one so that nothing can mount it.",
+      "role": "label",
+      "note": "One of the key points of the question whether to scan.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoverWhileMounted": {
+      "text": "Recover files to another disk. Mounted programs may still write to this one.",
+      "role": "label",
+      "note": "One of the key points of the question whether to scan.",
+      "safety": true,
+      "deferred": true
+    },
+    "AuthorizeAndScan": {
+      "text": "Authorize and scan",
+      "role": "button",
+      "note": "Button of the question whether to scan a disk for deleted files: the system asks for a password first. The other button is “Cancel”.",
+      "safety": true
+    },
+    "ReadingNotApproved": {
+      "text": "FileCat did not scan {source}: reading it was not approved.",
+      "args": { "source": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: such as “disk sdb”.",
+      "safety": true
+    },
+    "DidNotScan": {
+      "text": "FileCat did not scan {source}: {detail}",
+      "args": { "source": "msg", "detail": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: such as “disk sdb”. {detail}: one or more whole sentences that say why.",
+      "safety": true
+    },
+    "InUse": {
+      "text": "FileCat does not scan {source} while it is in use: {uses}. FileCat reads a disk for deleted files only while it can hold the disk exclusively: then nothing can mount it, and no FileCat, of this version or an older one, and no other program writes files to it during the scan.",
+      "args": { "source": "msg", "uses": "msg" },
+      "role": "dialogBody",
+      "note": "{source}: such as “disk sdb”. {uses}: a list of what uses the disk, such as “sdb1 is mounted at /media/USB”.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnmountThenChooseDisk": {
+      "text": "Unmount it first (Unmount or Eject in Files, or udisksctl unmount -b with the partition), stop what else uses it, then choose the disk {disk} in Recover deleted files.",
+      "args": { "disk": { "type": "code", "example": "sdb" } },
+      "role": "dialogBody",
+      "note": "“Files” is the file manager of the Linux desktop, “udisksctl unmount -b” a command, “Recover deleted files” a command of FileCat.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.Recovery.Title"]
+    },
+    "UnmountThenChooseAgain": {
+      "text": "Unmount it first (Unmount or Eject in Files, or udisksctl unmount -b with the partition), stop what else uses it, then choose it again.",
+      "role": "dialogBody",
+      "note": "“Files” is the file manager of the Linux desktop, “udisksctl unmount -b” a command.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoSpaceToSearch": {
+      "text": "This disk has no space outside its partitions to search.",
+      "role": "notification"
+    },
+    "DiskSearchedAlready": {
+      "text": "This disk was searched for deleted partitions already.",
+      "role": "notification"
+    },
+    "SearchDiskBody": {
+      "text": "The scan looked where partitions usually start. Searching the disk also reads every megabyte of the {size} that lie in no partition, for partitions that were deleted or whose table was lost, and for ones whose first sector is damaged. That takes minutes on a USB stick and can take hours on a large hard disk; nothing is written, and {esc} stops it (what was found before stays).",
+      "args": { "size": "size", "esc": { "type": "key", "chord": "Escape" } },
+      "role": "dialogBody",
+      "note": "Table: the disk's list of its partitions.",
+      "safety": true,
+      "deferred": true
+    },
+    "SearchDiskTitle": {
+      "text": "Search for deleted partitions",
+      "role": "title",
+      "note": "Title of the question whether to read the space of a disk that lies in no partition."
+    },
+    "SearchDiskPoint": {
+      "text": "Read {size} outside known partitions",
+      "args": { "size": "size" },
+      "role": "label",
+      "note": "One of the key points of the question “Search for deleted partitions”: what the search does.",
+      "deferred": true
+    },
+    "DiskReadOnly": {
+      "text": "Read-only search; it may take hours on a large disk",
+      "role": "label",
+      "note": "One of the key points of the question “Search for deleted partitions”.",
+      "deferred": true,
+      "safety": true
+    },
+    "EscStopsFindingsRemain": {
+      "text": "{esc} stops the search; findings already made remain",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "label",
+      "note": "One of the key points of the question “Search for deleted partitions”.",
+      "deferred": true
+    },
+    "ReadingDrivesNotAvailable": {
+      "text": "Reading drives directly is not available here.",
+      "role": "error"
+    }
+  }
+}

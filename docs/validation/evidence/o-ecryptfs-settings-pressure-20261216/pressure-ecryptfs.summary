@@ -1,0 +1,15 @@
+stage=ecryptfs
+start_utc=2026-12-16T00:18:13Z
+end_utc=2026-12-16T00:20:53Z
+guest=filecat-ecryptfs-pressure kernel=6.8.0-155-generic arch=x86_64 user=uid=1000(fcqa) gid=1000(fcqa) groups=1000(fcqa),27(sudo)
+package=filecat	1.1.1~dev.ecryptfs.1
+home_fs=65 ecryptfs /var/lib/filecat-ecryptfs-retry-20261216/lower /tmp/filecat-ecryptfs-retry-20261216/home
+config_fs=65 ecryptfs /var/lib/filecat-ecryptfs-retry-20261216/lower /tmp/filecat-ecryptfs-retry-20261216/home
+data_fs=65 ecryptfs /var/lib/filecat-ecryptfs-retry-20261216/lower /tmp/filecat-ecryptfs-retry-20261216/home
+window_id=2097165
+window_name=home — FileCat — fcqa
+theme_actions_sent=30
+settings_sha256_before=absent
+settings_sha256_after=absent
+settings_error_count=1
+workspace_pause_count=1

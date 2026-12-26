@@ -1,5 +1,6 @@
-using System.Globalization;
+using FileCat.App.Messages;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -27,42 +28,43 @@ internal static class SpokenReport
         }
 
         Add(report.Format, report.Format);
-        foreach (string warning in report.Warnings) Add("Warning: " + warning, warning);
+        foreach (LocalizedText warning in report.Warnings) Add(ReportTextMsg.SpokenWarning(warning), warning);
         foreach (var section in report.Sections) Section(section, depth: 0);
         return spoken.Count == text.AsSpan().Count('\n') ? spoken.ToArray() : null;
 
         void Section(InspectionSection section, int depth)
         {
             spoken.Add(null); // the blank line before every title
-            Add((depth == 0 ? "Section: " : "Subsection: ") + section.Title, section.Title);
-            foreach (var (name, value) in section.Fields) Add($"{name}: {value}", name, value);
+            Add(depth == 0 ? ReportTextMsg.SpokenSection(section.Title) : ReportTextMsg.SpokenSubsection(section.Title), section.Title);
+            foreach (var (name, value) in section.Fields) Add(Fmt.LabelValue(name, value), name, value);
             if (section.Table is { } table)
             {
                 if (section.Fields.Count > 0) spoken.Add(null);
                 var columns = table.Columns;
-                string rows = table.Rows.Count switch { 0 => "no rows", 1 => "1 row", var n => n.ToString("N0", CultureInfo.CurrentCulture) + " rows" };
-                Add($"Table with {rows}. Columns: {string.Join(", ", columns)}.", [.. columns]);
-                spoken.Add("Table rule.");
+                LocalizedText names = Fmt.List(columns, ListKind.Plain);
+                Add(table.Rows.Count == 0 ? ReportTextMsg.SpokenTableWithoutRows(names) : ReportTextMsg.SpokenTable(table.Rows.Count, names), [.. columns]);
+                spoken.Add(ReportTextMsg.SpokenTableRule);
                 for (int r = 0; r < table.Rows.Count; r++)
                 {
-                    string[] row = table.Rows[r];
-                    var cells = new List<string>();
+                    LocalizedText[] row = table.Rows[r];
+                    var cells = new List<LocalizedText>();
                     var parts = new List<string>();
                     for (int c = 0; c < columns.Count; c++)
                     {
                         // As the text lays it out: cells past the last column are not shown.
-                        string cell = c < row.Length ? row[c] : "";
+                        string cell = c < row.Length ? row[c].ToString() : "";
                         parts.Add(cell);
-                        if (cell.Length > 0) cells.Add($"{columns[c]}: {cell}");
+                        if (cell.Length > 0) cells.Add(Fmt.LabelValue(columns[c], row[c]));
                     }
-                    Add($"Row {r + 1:N0} of {table.Rows.Count:N0}. {(cells.Count == 0 ? "(empty)" : string.Join("; ", cells))}", [.. parts]);
+                    Add(cells.Count == 0 ? ReportTextMsg.SpokenEmptyRow(r + 1, table.Rows.Count)
+                        : ReportTextMsg.SpokenRow(r + 1, table.Rows.Count, Fmt.Clauses([.. cells])), [.. parts]);
                 }
                 if (table.More is { } more) Add(more, more);
             }
             if (section.Lines.Count > 0)
             {
                 if (section.Fields.Count > 0 || section.Table is not null) spoken.Add(null);
-                foreach (string line in section.Lines) Add(line, line);
+                foreach (LocalizedText line in section.Lines) Add(line, line);
             }
             foreach (var child in section.Children) Section(child, depth + 1);
         }

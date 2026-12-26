@@ -58,6 +58,10 @@ public sealed class ViewerToolbarHierarchyTests
             Assert.Contains("Checksum…", actions);
             Assert.Contains("Copy visible source text", actions);
             Assert.Contains("Copy displayed text", actions);
+            var pathCopy = menuItems.Single(item => item.Header as string == "Copy full path");
+            Assert.Null(viewer.ViewedPath);
+            Assert.False(pathCopy.IsEnabled);
+            Assert.Equal("note.txt — FileCat Viewer", viewer.Title);
             menuItems.Single(item => item.Header as string == "Checksum…")
                 .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Assert.True(Field<Border>(viewer, "_checksumPanel").IsVisible);
@@ -75,6 +79,34 @@ public sealed class ViewerToolbarHierarchyTests
                 AssertInside(viewer, find);
                 Assert.True(Field<TextViewer>(viewer, "_info").Bounds.Height > 100);
             }
+        }
+        finally { viewer.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task Provider_viewer_titles_and_copies_its_FileCat_path_not_its_memory_source_name()
+    {
+        using var fixture = new Fixture();
+        const string path = "archive:/home/marek/reports.zip/inside/report.txt";
+        var viewer = new ViewerWindow(fixture.Services,
+            new MemoryContentSource("temporary content", "report"u8.ToArray()), "report.txt", hex: false,
+            deviceKey: null, preparedReader: null, viewedPath: path, viewedPathIsProvider: true);
+        viewer.Show();
+        try
+        {
+            Assert.Equal(path, viewer.ViewedPath);
+            Assert.Equal($"{path} [FileCat path] — FileCat Viewer", viewer.Title);
+            var more = Named<Button>(viewer, "More viewer actions");
+            var pathCopy = Assert.IsAssignableFrom<IEnumerable<Control>>(more.ContextMenu!.ItemsSource)
+                .OfType<MenuItem>().Single(item => item.Header as string == "Copy full path");
+            Assert.True(pathCopy.IsEnabled);
+            more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Contains("FileCat provider path", AutomationProperties.GetHelpText(pathCopy) ?? "");
+            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(viewer.Clipboard!, "before");
+            pathCopy.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            for (int i = 0; i < 50 && await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(viewer.Clipboard!) != path; i++)
+                await Task.Delay(10, TestContext.Current.CancellationToken);
+            Assert.Equal(path, await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(viewer.Clipboard!));
         }
         finally { viewer.Close(); }
     }

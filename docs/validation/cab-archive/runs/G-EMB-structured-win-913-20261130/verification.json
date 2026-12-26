@@ -1,0 +1,65 @@
+{
+  "passes": [
+    "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass1.tar.gz",
+    "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass2.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 4.474,
+  "calls": 539685438,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ],
+    [
+      "Windows-11-10.0.26320-SP0",
+      "AMD64"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cab-host-reader",
+      "calls": 153983941,
+      "cpu_seconds": 4924.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cfb-msi",
+      "calls": 369126150,
+      "cpu_seconds": 5429.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass1.tar.gz",
+      "target": "pe-cabinet-locator",
+      "calls": 1995547,
+      "cpu_seconds": 5116.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cab-host-reader",
+      "calls": 4940941,
+      "cpu_seconds": 200.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cfb-msi",
+      "calls": 9554490,
+      "cpu_seconds": 203.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass2.tar.gz",
+      "target": "pe-cabinet-locator",
+      "calls": 84369,
+      "cpu_seconds": 232,
+      "oracle_skipped": 0
+    }
+  ]
+}

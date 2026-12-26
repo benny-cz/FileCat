@@ -1,0 +1,39 @@
+{
+  "passes": [
+    "{repo}\\.tmp\\cab-legacy-structured-win-sevenzip-823-1-reports-v2.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 4.767,
+  "calls": 75909912,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-sevenzip-823-1-reports-v2.tar.gz",
+      "target": "sevenzip-password",
+      "calls": 812296,
+      "cpu_seconds": 5688.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-sevenzip-823-1-reports-v2.tar.gz",
+      "target": "sevenzip-strict",
+      "calls": 74988606,
+      "cpu_seconds": 5686.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-sevenzip-823-1-reports-v2.tar.gz",
+      "target": "sevenzip-writer",
+      "calls": 109010,
+      "cpu_seconds": 5786.7,
+      "oracle_skipped": 0
+    }
+  ]
+}

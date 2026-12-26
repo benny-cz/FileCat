@@ -1,8 +1,17 @@
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Tests;
+
+/// <summary>
+/// The details admission (eight permits, four a device) and the process's one record slot are process-wide. These tests
+/// fill and hold them on purpose, so they run alone: beside other classes in a WSL exact-commit run their 30-second waits
+/// timed out, and a run hung with the permits still held (6-7 December 2026).
+/// </summary>
+[CollectionDefinition("Details admission capacity", DisableParallelization = true)]
+public sealed class DetailsAdmissionCapacityCollection;
 
 /// <summary>
 /// DEC-05: the full file-system record (D-56, <see cref="IFileRecords.Read"/>) read through the details reader. It runs on
@@ -10,6 +19,7 @@ namespace FileCat.Core.Tests;
 /// process's one record reservation, shares the reader's single running and pending request with the details tiers, and
 /// carries the output rule the details window applies before Copy or Save.
 /// </summary>
+[Collection("Details admission capacity")]
 public sealed class FileRecordReadTests
 {
     private static readonly DateTimeOffset At = DateTimeOffset.Parse("2026-11-25T09:00:00Z");
@@ -33,8 +43,8 @@ public sealed class FileRecordReadTests
             Calls.Enqueue("summary");
             return new(path, At.AddMinutes(call), Guid.NewGuid())
             {
-                Identity = ObservedFact<DetailsIdentity>.Known(new("volume", "object"), FactScope.Entry, "fixture"),
-                FileEncryption = ObservedFact<bool>.Known(false, FactScope.Entry, "fixture"),
+                Identity = ObservedFact<DetailsIdentity>.Known(new("volume", "object"), FactScope.Entry, LocalizedText.Rendered("fixture")),
+                FileEncryption = ObservedFact<bool>.Known(false, FactScope.Entry, LocalizedText.Rendered("fixture")),
             };
         }
 
@@ -53,7 +63,7 @@ public sealed class FileRecordReadTests
                 Entered.Set();
                 Release.Wait(TimeSpan.FromSeconds(30));
             }
-            return new InspectionReport("File-system record · fixture", [new("Item", [("Read", "#" + call)])], []);
+            return new InspectionReport(LocalizedText.Rendered("File-system record · fixture"), [new(LocalizedText.Rendered("Item"), [(LocalizedText.Rendered("Read"), LocalizedText.Rendered("#" + call))])], []);
         }
 
         public void Dispose() { Release.Set(); Entered.Dispose(); Release.Dispose(); }
@@ -61,14 +71,14 @@ public sealed class FileRecordReadTests
 
     private static FileDetailsSnapshot Snapshot(string id, ObservedFact<bool> efs, FactState identity = FactState.Known) => new("item", At, Guid.NewGuid())
     {
-        Identity = identity == FactState.Known ? ObservedFact<DetailsIdentity>.Known(new("volume", id), FactScope.Entry, "fixture")
-            : ObservedFact<DetailsIdentity>.Unavailable(identity, FactScope.Entry, "fixture", "fixture"),
+        Identity = identity == FactState.Known ? ObservedFact<DetailsIdentity>.Known(new("volume", id), FactScope.Entry, LocalizedText.Rendered("fixture"))
+            : ObservedFact<DetailsIdentity>.Unavailable(identity, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("fixture")),
         FileEncryption = efs,
     };
 
-    private static ObservedFact<bool> Efs(bool encrypted) => ObservedFact<bool>.Known(encrypted, FactScope.Entry, "fixture");
-    private static ObservedFact<bool> Efs(FactState state) => ObservedFact<bool>.Unavailable(state, FactScope.Entry, "fixture", "fixture");
-    private static readonly InspectionReport Empty = new("File-system record · fixture", [], []);
+    private static ObservedFact<bool> Efs(bool encrypted) => ObservedFact<bool>.Known(encrypted, FactScope.Entry, LocalizedText.Rendered("fixture"));
+    private static ObservedFact<bool> Efs(FactState state) => ObservedFact<bool>.Unavailable(state, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("fixture"));
+    private static readonly InspectionReport Empty = new(LocalizedText.Rendered("File-system record · fixture"), [], []);
 
     [Fact]
     public async Task The_record_is_read_on_the_device_worker_between_two_summaries_of_the_same_path()
@@ -265,7 +275,7 @@ public sealed class FileRecordReadTests
             if (OperatingSystem.IsLinux() && System.Text.RegularExpressions.Regex.IsMatch(observation.Record.Format, "· ext[234]$"))
             {
                 // The raw part is reached the same way: root reads the inode from the volume, anyone else is told it needs root.
-                var inode = Assert.Single(observation.Record.Sections, s => s.Title.StartsWith("Inode on disk (", StringComparison.Ordinal));
+                var inode = Assert.Single(observation.Record.Sections, s => s.Title.ToString().StartsWith("Inode on disk (", StringComparison.Ordinal));
                 if (Environment.IsPrivilegedProcess) Assert.NotEmpty(inode.Fields);
                 else Assert.EndsWith("which needs root.", string.Join(" ", inode.Lines), StringComparison.Ordinal);
             }

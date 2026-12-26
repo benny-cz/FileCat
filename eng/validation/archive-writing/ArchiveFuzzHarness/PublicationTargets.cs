@@ -7,6 +7,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 /// <summary>
 /// FZ10 (plan §13.3), <c>publication-races</c>: the real Unix archive job route (review, capture, journaled preparation
@@ -82,7 +83,7 @@ static class PublicationRaces
             box = Path.Combine(root, "box"); keep = Path.Combine(root, "keep"); journals = Path.Combine(root, "journals");
             target = Path.Combine(box, "a.tar"); input = Path.Combine(root, "src", "added.txt");
             foreach (string folder in new[] { Base, root, box, keep, Path.Combine(root, "src") })
-            { Directory.CreateDirectory(folder); File.SetUnixFileMode(folder, (UnixFileMode)0x1c0); }
+            { Directory.CreateDirectory(folder); if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(folder, (UnixFileMode)0x1c0); }
             File.WriteAllBytes(input, Added); File.SetLastWriteTimeUtc(input, DateTime.UnixEpoch.AddSeconds(1700000100));
             if (!update) return;
             using (var stream = new FileStream(target, FileMode.CreateNew, FileAccess.Write))
@@ -116,7 +117,7 @@ static class PublicationRaces
             // As JobManager.SubmitArchive does: the archive's folder is resolved once, at submission.
             plan = plan with { ArchivePath = ArchiveLocalPath.ResolveParent(plan.ArchivePath) };
             if (plan.ArchivePath != target) throw new InvalidOperationException("FZ10 fixture: the archive path is not link-free.");
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "FZ10 publication race", "owned", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("FZ10 publication race"), "owned", [], []);
             Exception? failure = null;
             using (var journal = JobJournal.Create(journals, job))
             {
@@ -135,7 +136,7 @@ static class PublicationRaces
             }
             if (Environment.GetEnvironmentVariable("FILECAT_FZ10_TRACE") == "1")
                 Console.Error.WriteLine($"FZ10 {(update ? "update" : "creation")}: {(failure is null ? "published" : failure.GetType().Name + ": " +
-                    (failure.Data[ArchiveWriteMessages.UserMessageKey] ?? "") + " | " + failure)}; issues: " +
+                    (ArchiveWriteMessages.Attached(failure)?.ToEnglish() ?? "") + " | " + failure)}; issues: " +
                     string.Join(" | ", job.Issues.Select(issue => issue.Severity + " " + issue.Message)) + "; points: " + string.Join(" ", points));
             Check(job, failure);
             return failure is null;
@@ -172,7 +173,8 @@ static class PublicationRaces
                         if (PrivateFolders().FirstOrDefault() is { } first) Directory.Move(first, Path.Combine(box, "fz10-moved-" + versions++));
                         break;
                     case Act.ShareFolder:
-                        File.SetUnixFileMode(box, (UnixFileMode)0x1ff); break;
+                        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(box, (UnixFileMode)0x1ff);
+                        break;
                     case Act.ReplaceStage:
                         if (PrivateFolders().SelectMany(folder => Directory.EnumerateFiles(folder)).FirstOrDefault(IsRegular) is { } stage)
                         {
@@ -302,7 +304,7 @@ static class PublicationRaces
             {
                 if (!Directory.Exists(root)) return;
                 foreach (string folder in Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories).Prepend(root))
-                    try { File.SetUnixFileMode(folder, (UnixFileMode)0x1c0); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    try { if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(folder, (UnixFileMode)0x1c0); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 Directory.Delete(root, recursive: true);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }

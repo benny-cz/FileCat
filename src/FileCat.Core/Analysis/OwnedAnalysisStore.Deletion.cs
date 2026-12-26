@@ -1,3 +1,7 @@
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class OwnedAnalysisStore
@@ -12,8 +16,8 @@ public sealed partial class OwnedAnalysisStore
     private Task<OwnedAnalysisDeletionOutcome> ChangeNamedAsync(OwnedAnalysisDeleteReview review, bool restore, CancellationToken cancellation, AnalysisPrivateFile? inheritedWriter = null)
     {
         ArgumentNullException.ThrowIfNull(review);
-        if (restore && (!review.IsRecovery || !review.PayloadPresent)) throw new InvalidOperationException("Only a pending analysis whose saved file is present can be restored.");
-        if (restore && review.OpaqueBytes is not null) throw new InvalidOperationException("Restore requires a fresh valid-inventory review.");
+        if (restore && (!review.IsRecovery || !review.PayloadPresent)) throw Fault.New<InvalidOperationException>(Analysis2Msg.OnlyPendingAnalysisWhoseSavedFileText);
+        if (restore && review.OpaqueBytes is not null) throw Fault.New<InvalidOperationException>(Analysis2Msg.RestoreRequiresFreshValidInventoryReviewText);
         review.Consume(this);
         return FinishDeletionAsync(review.Entry.InventoryId, review.Entry.Name, () => _owned.UseAsync<OwnedAnalysisDeletionOutcome>(async data =>
         {
@@ -25,24 +29,24 @@ public sealed partial class OwnedAnalysisStore
             {
                 await AnalysisIo.Run(_io, _device, token =>
                 {
-                    if (review.OpaqueBytes is not null && !data.Rolling) throw new InvalidOperationException("Opaque removal requires an isolated history owner.");
-                    if (review.OpaqueBytes is not null && review.Entry.Name != RollingName(review.Entry.InventoryId)) throw new InvalidDataException("Opaque removal is limited to generated history names.");
+                    if (review.OpaqueBytes is not null && !data.Rolling) throw Fault.New<InvalidOperationException>(Analysis2Msg.OpaqueRemovalRequiresIsolatedHistoryOwnerText);
+                    if (review.OpaqueBytes is not null && review.Entry.Name != RollingName(review.Entry.InventoryId)) throw Fault.New<InvalidDataException>(Analysis2Msg.OpaqueRemovalLimitedToGeneratedHistoryText);
                     work.Writer = inheritedWriter ?? data.Store!.OpenCatalogLock(token); work.InheritedWriter = inheritedWriter is not null;
                     work.Writer.Verify();
                     var selected = Select(data, review.Entry.InventoryId, token);
                     if (selected.Catalog != review.CatalogId || selected.Entry != review.Entry || selected.PayloadPresent != review.PayloadPresent ||
                         (selected.Pending?.OperationId ?? Guid.Empty) != review.ExistingOperation)
-                        throw new InvalidDataException("The reviewed saved analysis changed. Obtain a fresh review.");
+                        throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedSavedAnalysisChangedObtainFreshText);
                     using var directory = data.Store!.BorrowDirectory();
                     work.Metadata = directory.OpenMaintenance(selected.MetadataName);
                     var metadata = MetadataIdentity(work.Metadata);
                     if (metadata.Identity != review.MetadataIdentity || metadata.Sha256 != review.MetadataSha256)
-                        throw new InvalidDataException("The reviewed metadata object or bytes changed. Obtain a fresh review.");
+                        throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedMetadataObjectBytesChangedObtainText);
                     if (review.PayloadPresent)
                     {
                         work.Payload = directory.OpenMaintenance(review.Entry.Name);
                         if (work.Payload.Identity != review.PayloadIdentity || work.Payload.Stream.Length != (review.OpaqueBytes ?? review.Entry.Bytes))
-                            throw new InvalidDataException("The reviewed inventory object changed. Obtain a fresh review.");
+                            throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedInventoryObjectChangedObtainFreshText);
                     }
                     else RequireAbsent(directory, review.Entry.Name, token);
                     return true;
@@ -52,14 +56,14 @@ public sealed partial class OwnedAnalysisStore
                     if (review.OpaqueBytes is { } opaqueBytes)
                     {
                         var raw = await InspectOpaqueBytesAsync(work.Payload.Stream, work.Payload.Verify, cancellation).ConfigureAwait(false);
-                        if (raw.Bytes != opaqueBytes || raw.Sha256 != review.PayloadSha256) throw new InvalidDataException("The reviewed private history bytes changed. Review them again.");
+                        if (raw.Bytes != opaqueBytes || raw.Sha256 != review.PayloadSha256) throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedPrivateHistoryBytesChangedReviewText);
                     }
                     else
                     {
                         var inspected = await AnalysisInventoryFormat.InspectContainerAsync(work.Payload.Stream, work.Payload.Verify,
                             _io, _device, cancellation).ConfigureAwait(false);
                         ValidateContainer(review.Entry, inspected);
-                        if (inspected.Sha256 != review.PayloadSha256) throw new InvalidDataException("The reviewed saved bytes changed. Obtain a fresh review.");
+                        if (inspected.Sha256 != review.PayloadSha256) throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedSavedBytesChangedObtainFreshText);
                     }
                 }
                 await AnalysisIo.Run(_io, _device, token =>
@@ -127,21 +131,21 @@ public sealed partial class OwnedAnalysisStore
             }
             if (failure is null)
                 return restore
-                    ? new(OwnedAnalysisDeletionState.Restored, review.Entry.InventoryId, review.Entry.Name, false, null, "The named analysis was restored. Its saved file was kept.")
-                    : new(OwnedAnalysisDeletionState.Deleted, review.Entry.InventoryId, review.Entry.Name, true, null, "The named analysis and its private catalog record were deleted. Source files were not changed.");
+                    ? new(OwnedAnalysisDeletionState.Restored, review.Entry.InventoryId, review.Entry.Name, false, null, Analysis2Msg.NamedAnalysisRestoredText)
+                    : new(OwnedAnalysisDeletionState.Deleted, review.Entry.InventoryId, review.Entry.Name, true, null, Analysis2Msg.NamedAnalysisDeletedText);
 
             bool uncertain = AnalysisCloseUnconfirmedException.IsPresent(failure) || work.RollbackUnconfirmed ||
                 work.DataRemovalAttempted && !work.PayloadAbsent || work.MetadataRemovalRequested && !work.MetadataAbsent ||
                 restore && work.MutationAttempted && !work.Restored;
             bool needsRecovery = review.IsRecovery && !work.Restored && !work.MetadataAbsent || work.NewPending || work.DataRemovalAttempted && !work.MetadataAbsent;
             var state = uncertain ? OwnedAnalysisDeletionState.Uncertain : needsRecovery ? OwnedAnalysisDeletionState.RecoveryRequired : OwnedAnalysisDeletionState.Kept;
-            string detail = state switch
+            LocalizedText detail = state switch
             {
-                OwnedAnalysisDeletionState.Uncertain => "The private-store outcome could not be confirmed. Keep remaining files and inspect pending maintenance before retrying.",
+                OwnedAnalysisDeletionState.Uncertain => Analysis2Msg.StoreOutcomeUnconfirmedText,
                 OwnedAnalysisDeletionState.RecoveryRequired => work.PayloadAbsent
-                    ? "The saved inventory was removed, but its private catalog cleanup is incomplete. Select its pending entry to finish deletion."
-                    : "The saved inventory was kept. Its catalog record needs attention; select the pending entry to restore it or review deletion again.",
-                _ => "The saved analysis was kept; deletion was not completed. " + failure.Message
+                    ? Analysis2Msg.SavedInventoryRemovedCleanupIncompleteText
+                    : Analysis2Msg.SavedInventoryKeptNeedsAttentionText,
+                _ => Fmt.Sentences(Analysis2Msg.SavedAnalysisKeptText, ErrorText.ForPeople(failure))
             };
             if (failure is OperationCanceledException && state == OwnedAnalysisDeletionState.Kept)
             { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw(); }
@@ -152,7 +156,7 @@ public sealed partial class OwnedAnalysisStore
     private static void RequireAbsent(AnalysisPrivateDirectory directory, string name, CancellationToken cancellation)
     {
         if (directory.Entries(cancellation).Any(candidate => candidate.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidDataException("A saved file appeared after review. Obtain a fresh review; no replacement is permitted.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.SavedFileAppearedAfterReviewObtainText);
     }
     private sealed class DeletionWork : IAnalysisScratchOwned
     {

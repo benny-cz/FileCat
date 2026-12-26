@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 
 namespace FileCat.Platform.Windows.Native;
 
@@ -32,6 +33,7 @@ internal static class ShellCom
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
     public static extern void SHCreateItemFromParsingName(string pszPath, nint pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, out IShellItem ppv);
 
+    [Technical]
     public const string RecycleBinParsingName = "::{645FF040-5081-101B-9F08-00AA002F954E}";
     public static readonly Guid BHID_EnumItems = new("94f60519-2850-4924-aa5a-d15e84868039");
     public static readonly Guid IID_IEnumShellItems = new("70629033-e363-4a28-a567-0db78006e6d7");

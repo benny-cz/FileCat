@@ -1,0 +1,11 @@
+{
+  "component": "FileCat.Native",
+  "area": "Launcher",
+  "messages": {
+    "CouldNotStart": {
+      "text": "FileCat could not start {path}: error {number}.",
+      "args": { "path": "path", "number": { "type": "number", "style": "plain" } },
+      "role": "native"
+    }
+  }
+}

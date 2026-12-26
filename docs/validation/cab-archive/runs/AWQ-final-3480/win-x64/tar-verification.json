@@ -1,0 +1,53 @@
+{
+  "passes": [
+    "tar-evidence.tar.gz"
+  ],
+  "targets": 5,
+  "skipped": [],
+  "cpu_hours": 5.266,
+  "calls": 99779342,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "tar-evidence.tar.gz",
+      "target": "create-inputs",
+      "calls": 906484,
+      "cpu_seconds": 4047.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "tar-evidence.tar.gz",
+      "target": "member-keys",
+      "calls": 2314661,
+      "cpu_seconds": 3810.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "tar-evidence.tar.gz",
+      "target": "tar-strict",
+      "calls": 90412996,
+      "cpu_seconds": 3621.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "tar-evidence.tar.gz",
+      "target": "update-changes",
+      "calls": 3708032,
+      "cpu_seconds": 3780.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "tar-evidence.tar.gz",
+      "target": "verify-output",
+      "calls": 2437169,
+      "cpu_seconds": 3698.6,
+      "oracle_skipped": 0
+    }
+  ]
+}

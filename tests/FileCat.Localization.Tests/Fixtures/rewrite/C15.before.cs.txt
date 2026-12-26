@@ -1,0 +1,13 @@
+namespace FileCat.Terminal;
+
+public sealed partial class LocalTerminalSession
+{
+    private void DrawRow(TerminalFrame frame, int width, bool isLast)
+    {
+        frame.Put(0, 0, FitKeys(width, "Enter Edit/Review Commit   F4 Editor   F8 Discard   Esc Keep edit", "Enter Commit   F8 Discard   Esc Keep", "F8 Discard   Esc Keep"));
+        frame.Put(1, 0, FitKeys(width, "The archive is checked before it is replaced.", "The archive is checked first."));
+        frame.Put(2, 0, FitKeys(width, isLast ? "Enter Finish   Esc Back" : "Enter Next   Esc Back"));
+    }
+
+    private static object Help() => HelpTable(("Tab", "switch which panel you use"), ("F5", "copy the marked files"));
+}

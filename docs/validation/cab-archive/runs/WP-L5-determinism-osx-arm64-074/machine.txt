@@ -1,0 +1,15 @@
+Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+8
+10.0.101
+/dev/disk3s5   926Gi   328Gi   574Gi    37%    5.7M  6.0G    0%   /System/Volumes/Data
+packet=468d3c94ae1bb8711b6f2c01f5d404acd09a6530245a31fc0c96e93cb174a0d2
+filter=FullyQualifiedName~CabLzxEncoderTests.Output_is_identical_across_runs_and_platforms
+entry=env:FILECAT_CAB_CORPUS_DIR={mac-home}/FileCatValidation/cab-corpus-six
+entry=hang:60
+entry=tests/FileCat.Core.Tests/FileCat.Core.Tests.csproj
+env=FILECAT_CAB_CORPUS_DIR={mac-home}/FileCatValidation/cab-corpus-six
+hang=60m
+test FileCat.Core.Tests: FullyQualifiedName~CabLzxEncoderTests.Output_is_identical_across_runs_and_platforms

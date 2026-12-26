@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using FileCat.Core.State;
@@ -11,7 +12,7 @@ public sealed class WorkingSetTests : IDisposable
 
     public void Dispose() => _dir.Dispose();
 
-    private string StateFile => Path.Combine(_dir.Path, "state", "working-sets.json");
+    private string StateFile => AppPaths.Resolve(dataRoot: _dir.Path).WorkingSetsFile;
 
     private (ResultSetProvider Provider, WorkingSets Sets) Open(IFileSystemOperations? files = null)
     {
@@ -29,7 +30,7 @@ public sealed class WorkingSetTests : IDisposable
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private static async Task<List<EntryData>> List(ResultSetProvider provider, Location location)
@@ -37,6 +38,102 @@ public sealed class WorkingSetTests : IDisposable
         var list = new List<EntryData>();
         await provider.EnumerateAsync(location, new Sink(list), TestContext.Current.CancellationToken);
         return list;
+    }
+
+    [Fact]
+    public async Task Refreshed_working_set_row_retains_the_collected_metadata_for_transfer_review()
+    {
+        string path = _dir.File("changed.bin", "old");
+        long collectedTime = File.GetLastWriteTimeUtc(path).Ticks;
+        var (provider, sets) = Open();
+        using (sets)
+        {
+            var set = sets.Create("Changed source");
+            sets.Add(set, [new ItemRef(Location.FileSystem(_dir.Path), "changed.bin", EntryKind.File, 3, collectedTime)]);
+            File.WriteAllText(path, "new bytes");
+            var location = ResultSetProvider.LocationOf(set);
+            var row = Assert.Single(await List(provider, location));
+            Assert.Equal(9, row.Size); // The panel shows the current length.
+            var selected = provider.GetItemRef(location, row);
+            Assert.Equal(3, selected.Size); // The transfer still validates the collected reference.
+            Assert.Equal(collectedTime, selected.Modified);
+            Assert.False(SourcePathReview.MatchesSelectionMetadata(selected, new PortableFileOperations()));
+        }
+    }
+
+    [Fact]
+    public void Separate_sessions_merge_new_sets_by_id_without_replacing_either_list()
+    {
+        StateWriteTestAuthority.RequireOrdinaryProcess();
+        var (_, first) = Open();
+        var (_, second) = Open();
+        using (first)
+        using (second)
+        {
+            first.Create("From first session");
+            first.Flush();
+            second.Create("From second session");
+            second.Flush();
+
+            var retained = JsonFileStore.Load(StateFile, StateJsonContext.Default.WorkingSetState,
+                WorkingSetState.CurrentSchema, () => new WorkingSetState(), out _);
+            Assert.Equal(["From first session", "From second session"],
+                retained.Sets.Select(set => set.Name).Order(StringComparer.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void Same_set_conflicts_but_an_unrelated_change_keeps_its_unknown_record_fields()
+    {
+        StateWriteTestAuthority.RequireOrdinaryProcess();
+        _ = StateFile;
+        File.WriteAllText(StateFile, """
+            { "SchemaVersion": 1, "Sets": [
+                { "Id": "seed", "Name": "Seed", "Items": [], "FutureField": { "Keep": true } }
+            ] }
+            """);
+        var (_, first) = Open();
+        var (_, second) = Open();
+        using (first)
+        using (second)
+        {
+            var failures = new List<Exception>();
+            second.SaveFailed += failures.Add;
+            first.Rename(Assert.Single(first.All), "First name");
+            first.Flush();
+            second.Rename(Assert.Single(second.All), "Second name");
+            second.Flush();
+            Assert.Contains("seed", Assert.Single(failures).Message);
+            Assert.Equal("First name", Assert.Single(JsonFileStore.Load(StateFile,
+                StateJsonContext.Default.WorkingSetState, WorkingSetState.CurrentSchema,
+                () => new WorkingSetState(), out _).Sets).Name);
+        }
+        Assert.Contains("\"Keep\": true", File.ReadAllText(StateFile));
+    }
+
+    [Fact]
+    public void Deleting_a_set_conflicts_with_a_peer_edit_to_that_set()
+    {
+        StateWriteTestAuthority.RequireOrdinaryProcess();
+        var (_, seed) = Open();
+        seed.Create("Keep or remove");
+        seed.Flush();
+        seed.Dispose();
+        var (_, first) = Open();
+        var (_, second) = Open();
+        using (first)
+        using (second)
+        {
+            var failures = new List<Exception>();
+            second.SaveFailed += failures.Add;
+            Assert.Equal(1, first.Delete(first.All));
+            first.Flush();
+            second.Rename(Assert.Single(second.All), "Peer edit");
+            second.Flush();
+            Assert.Single(failures);
+            Assert.Empty(JsonFileStore.Load(StateFile, StateJsonContext.Default.WorkingSetState,
+                WorkingSetState.CurrentSchema, () => new WorkingSetState(), out _).Sets);
+        }
     }
 
     [Fact]

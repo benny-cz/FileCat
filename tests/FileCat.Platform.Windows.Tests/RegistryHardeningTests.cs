@@ -129,6 +129,81 @@ public sealed partial class RegistryHardeningTests
     }
 
     [Fact]
+    public void Guarded_key_rename_refuses_changed_subtrees_and_changed_undo_targets()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Native Windows Registry views and permissions require Windows.");
+        string path = @"Software\FileCat-Tests\" + Guid.NewGuid().ToString("N");
+        using var fixture = Registry.CurrentUser.CreateSubKey(path)!;
+        try
+        {
+            using (var source = fixture.CreateSubKey("source")!)
+            {
+                source.SetValue("data", 1, RegistryValueKind.DWord);
+                using var nested = source.CreateSubKey("nested")!;
+                nested.SetValue("inside", 2, RegistryValueKind.DWord);
+            }
+            var parent = new Location(Schemes.Registry, @"HKCU\" + path, session: "default");
+            var sourceLocation = parent.WithPath(parent.Path + @"\source");
+            string stale = RegistryTree.Digest(RegistryTree.Scan(sourceLocation, TestContext.Current.CancellationToken));
+            using (var source = fixture.OpenSubKey("source", writable: true)!)
+                source.SetValue("data", 3, RegistryValueKind.DWord);
+            Assert.Throws<RegistryConflictException>(() => RegistryChangeRunner.Apply(
+                new RegistryChange(RegistryAction.RenameKey, parent, "source", TargetName: "renamed", TreeDigest: stale),
+                new Log(), () => { }, TestContext.Current.CancellationToken));
+            Assert.NotNull(fixture.OpenSubKey("source"));
+            Assert.Null(fixture.OpenSubKey("renamed"));
+
+            string fresh = RegistryTree.Digest(RegistryTree.Scan(sourceLocation, TestContext.Current.CancellationToken));
+            var inverse = RegistryChangeRunner.Apply(new RegistryChange(RegistryAction.RenameKey, parent, "source",
+                TargetName: "renamed", TreeDigest: fresh), new Log(), () => { }, TestContext.Current.CancellationToken);
+            Assert.Equal(fresh, inverse!.TreeDigest);
+            using (var nested = fixture.OpenSubKey(@"renamed\nested", writable: true)!)
+                nested.SetValue("inside", 4, RegistryValueKind.DWord);
+            Assert.Throws<RegistryConflictException>(() => RegistryChangeRunner.Apply(inverse,
+                new Log(), () => { }, TestContext.Current.CancellationToken));
+            Assert.Null(fixture.OpenSubKey("source"));
+            Assert.NotNull(fixture.OpenSubKey("renamed"));
+            using (var nested = fixture.OpenSubKey(@"renamed\nested", writable: true)!)
+                nested.SetValue("inside", 2, RegistryValueKind.DWord);
+            RegistryChangeRunner.Apply(inverse, new Log(), () => { }, TestContext.Current.CancellationToken);
+            Assert.NotNull(fixture.OpenSubKey("source"));
+            Assert.Null(fixture.OpenSubKey("renamed"));
+        }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
+    }
+
+    [Fact]
+    public void Key_copy_refuses_targets_inside_its_source_even_through_the_HKCU_alias()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Native Windows Registry views and permissions require Windows.");
+        string path = @"Software\FileCat-Tests\" + Guid.NewGuid().ToString("N");
+        using var fixture = Registry.CurrentUser.CreateSubKey(path)!;
+        try
+        {
+            using (var source = fixture.CreateSubKey("source")!)
+            using (source.CreateSubKey("nested")) { }
+            var parent = new Location(Schemes.Registry, @"HKCU\" + path, session: "default");
+            var sourceLocation = parent.WithPath(parent.Path + @"\source");
+            var target = sourceLocation.WithPath(sourceLocation.Path + @"\nested");
+            string digest = RegistryTree.Digest(RegistryTree.Scan(sourceLocation, TestContext.Current.CancellationToken));
+            Assert.True(RegistryChangeRunner.CopyTargetWithinSource(parent, "source", target));
+            string sid = WindowsIdentity.GetCurrent().User!.Value;
+            var targetAlias = target.WithPath(@"HKU\" + sid + target.Path[4..]);
+            Assert.True(RegistryChangeRunner.CopyTargetWithinSource(parent, "source", targetAlias));
+            foreach (var destination in new[] { target, targetAlias })
+            {
+                Assert.Throws<RegistryConflictException>(() => RegistryChangeRunner.Apply(
+                    new RegistryChange(RegistryAction.CopyKey, parent, "source", TargetKey: destination,
+                        TargetName: "copied", TreeDigest: digest), new Log(), () => { },
+                    TestContext.Current.CancellationToken));
+                using var nested = fixture.OpenSubKey(@"source\nested");
+                Assert.Null(nested!.OpenSubKey("copied"));
+            }
+        }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
+    }
+
+    [Fact]
     public async Task Plans_stop_at_the_first_failure_but_keep_undo_for_completed_changes()
     {
         Assert.SkipWhen(!OperatingSystem.IsWindows(), "Native Windows Registry views, links and permissions require Windows.");
@@ -241,7 +316,7 @@ public sealed partial class RegistryHardeningTests
     }
 
     /// <summary>A volatile Registry symbolic link (REG_OPTION_CREATE_LINK); false where the system refuses them.</summary>
-    private static bool TryCreateLink(RegistryKey parent, string name, string nativeTarget)
+    internal static bool TryCreateLink(RegistryKey parent, string name, string nativeTarget)
     {
         const uint CreateLink = 0x2, Volatile = 0x1;
         const int AllAccess = 0xF003F | 0x20;

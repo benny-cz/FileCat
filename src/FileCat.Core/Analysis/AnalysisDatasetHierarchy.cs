@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Runtime.ExceptionServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -441,7 +443,7 @@ public sealed partial class AnalysisDatasetHierarchy : IAsyncDisposable
                         var path = _graph.ReadPath(value.Id, token);
                         long cost = 1024L + path.Name.Length * 2L + path.RawName.Length + path.RootId.Length * 2L +
                             (path.ObjectId?.Length ?? 0) * 2L + (path.ObservedIdentity?.Length ?? 0) * 2L;
-                        if (cost > AnalysisScratchVector.MaximumRecordBytes) throw new IOException("A captured table-order row exceeds the bounded work payload.");
+                        if (cost > AnalysisScratchVector.MaximumRecordBytes) throw Fault.New<IOException>(AnalysisMsg.CapturedTableOrderRowExceedsBoundedText);
                         bytes = (int)cost;
                         if (kind == 6)
                         {
@@ -449,7 +451,7 @@ public sealed partial class AnalysisDatasetHierarchy : IAsyncDisposable
                             // The source record carries the raw name once. Charge that input and
                             // its separate derived key, without counting decoded name text twice.
                             bytes -= path.Name.Length * 2;
-                            if ((long)bytes + key.Length + 128 > AnalysisLimits.BatchBytes) throw new IOException("A captured name exceeds the bounded table-order work payload.");
+                            if ((long)bytes + key.Length + 128 > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.CapturedNameExceedsBoundedTableOrderText);
                             yield return new(new(key, row), bytes); continue;
                         }
                         bool nonFile = !path.IncludedByPolicy || path.Kind is not (AnalysisKind.File or AnalysisKind.Directory);
@@ -558,5 +560,5 @@ public sealed partial class AnalysisDatasetHierarchy : IAsyncDisposable
     private static void Write128(Span<byte> bytes, UInt128 value)
     { BinaryPrimitives.WriteUInt64BigEndian(bytes, (ulong)(value >> 64)); BinaryPrimitives.WriteUInt64BigEndian(bytes[8..], (ulong)value); }
     private static UInt128 Read128(ReadOnlySpan<byte> bytes) => ((UInt128)BinaryPrimitives.ReadUInt64BigEndian(bytes) << 64) | BinaryPrimitives.ReadUInt64BigEndian(bytes[8..]);
-    private static InvalidDataException Invalid() => new("Invalid dataset hierarchy structure.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidDatasetHierarchyStructureText);
 }

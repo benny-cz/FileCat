@@ -1,5 +1,8 @@
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.ViewModels;
@@ -15,7 +18,7 @@ public sealed partial class MainViewModel
     {
         if (ActiveTab is not { } tab || FocusedFileSystemPath() is not { } path)
         {
-            Notify("Streams and attributes belong to files and folders on disk.", true);
+            Notify(HiddenDataMsg.OnDiskOnlyText, true);
             return;
         }
         OpenHiddenDataForPath(path, newWorkspaceTab: Scope is not null);
@@ -26,7 +29,7 @@ public sealed partial class MainViewModel
         var location = HiddenDataProvider.Of(path);
         if (!Services.Providers.IsRegistered(Schemes.HiddenData) || Services.Providers.For(location) is not HiddenDataProvider { Data.IsSupported: true })
         {
-            Notify("This system keeps no streams or attributes beside files.", true);
+            Notify(HiddenDataMsg.NoneHereText, true);
             return;
         }
         if (newWorkspaceTab)
@@ -39,9 +42,6 @@ public sealed partial class MainViewModel
         else ActiveTab?.Navigate(location);
     }
 
-    private static string HiddenNames(IReadOnlyList<ItemRef> items) =>
-        items.Count == 1 ? $"“{items[0].Name}”" : $"{items.Count} streams and attributes";
-
     private async Task DeleteHiddenDataAsync(TabViewModel tab, IReadOnlyList<ItemRef> items)
     {
         var location = tab.Location;
@@ -50,17 +50,17 @@ public sealed partial class MainViewModel
             tab.Listing.Provider is not HiddenDataProvider provider ||
             inventory is not { CanDelete: true, Identity: { } reviewed })
         {
-            Notify(inventory is { CanDelete: false, Notice: { } reason } ? reason :
-                "Deleting supplementary data requires a current inventory of the file. Refresh the inventory and try again.", true);
+            Notify(inventory is { CanDelete: false, Notice: { } reason } ? reason : HiddenDataMsg.InventoryNeededText, true);
             return;
         }
         string file = container.Path;
-        string text = $"Delete {HiddenNames(items)} of {Path.GetFileName(file)}? This cannot be undone.";
-        if (items.Any(IsDownloadMark))
-            text += " Without its download mark the file opens without the warning the system gives downloaded files.";
-        if (!await Dialogs.ConfirmAsync("Delete", text, "Delete", danger: true)) return;
-        var failures = new List<string>();
-        var uncertain = new List<string>();
+        string name = Path.GetFileName(file);
+        var question = items.Count == 1 ? HiddenDataMsg.DeleteOneText(items[0].Name, name) : HiddenDataMsg.DeleteManyText(items.Count, name);
+        if (items.Any(IsDownloadMark)) question = Fmt.Sentences(question, HiddenDataMsg.WithoutDownloadMarkText);
+        if (!await Dialogs.ConfirmAsync(HiddenDataMsg.DeleteTitle, question, DialogContractsMsg.Delete, danger: true)) return;
+        var failures = new List<LocalizedText>();
+        var uncertain = new List<LocalizedText>();
+        static LocalizedText Problem(ItemRef item, Exception error) => Fmt.LabelValue(DialogText.WholeName(item.Name), ErrorText.ForPeople(error));
         string device = Services.Providers.For(Core.Resources.Location.FileSystem(file)).GetDeviceKey(Core.Resources.Location.FileSystem(file));
         await Core.Records.FileObservationRequests.RunOwned(Services.Io, device, Core.Threading.IoPriority.Interactive, ct =>
         {
@@ -73,12 +73,12 @@ public sealed partial class MainViewModel
                 }
                 catch (HiddenDataMutationUncertainException ex)
                 {
-                    uncertain.Add($"{item.Name}: {ex.Message}");
+                    uncertain.Add(Problem(item, ex));
                     break;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
                 {
-                    failures.Add($"{item.Name}: {ex.Message}");
+                    failures.Add(Problem(item, ex));
                 }
             }
             return true;
@@ -88,8 +88,8 @@ public sealed partial class MainViewModel
         // failure so the next visible row reads the provider's actual current count.
         Services.Metadata.Forget("hidden", file);
         if (Equals(tab.Location, location)) tab.Refresh();
-        if (uncertain.Count > 0) Notify("Deletion needs review: " + string.Join("; ", uncertain), true);
-        else if (failures.Count > 0) Notify("Not deleted: " + string.Join("; ", failures), true);
-        else Notify(items.Count == 1 ? $"Deleted “{items[0].Name}”." : $"Deleted {items.Count} streams and attributes.");
+        if (uncertain.Count > 0) Notify(HiddenDataMsg.NeedsReviewText(Fmt.Clauses([.. uncertain])), true);
+        else if (failures.Count > 0) Notify(HiddenDataMsg.NotDeletedText(Fmt.Clauses([.. failures])), true);
+        else Notify(items.Count == 1 ? HiddenDataMsg.DeletedOneText(items[0].Name) : HiddenDataMsg.DeletedManyText(items.Count));
     }
 }

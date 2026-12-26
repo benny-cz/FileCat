@@ -48,7 +48,7 @@ public sealed class CompareTextInteractionTests
         {
             await Until(() => !window.IsComparing && window.Rows.OfType<CompareRow>().Any(r => r.LeftText == "needle"));
             var search = window.GetVisualDescendants().OfType<TextBox>().Single(c =>
-                AutomationProperties.GetName(c) == "Find text in comparison (Ctrl+F)");
+                AutomationProperties.GetName(c) == "Find text in comparison (Control+F)");
             var status = window.GetVisualDescendants().OfType<TextBlock>().Single(c =>
                 AutomationProperties.GetAutomationId(c) == "Comparison match status");
             var scope = window.GetVisualDescendants().OfType<ComboBox>().Single(c =>
@@ -109,7 +109,7 @@ public sealed class CompareTextInteractionTests
             await Until(() => !window.IsComparing && window.Rows.OfType<CompareRow>().Any());
             ButtonNamed(window, "Find…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var search = window.GetVisualDescendants().OfType<TextBox>().Single(c =>
-                AutomationProperties.GetName(c) == "Find text in comparison (Ctrl+F)");
+                AutomationProperties.GetName(c) == "Find text in comparison (Control+F)");
             var status = window.GetVisualDescendants().OfType<TextBlock>().Single(c =>
                 AutomationProperties.GetAutomationId(c) == "Comparison match status");
             var view = window.GetVisualDescendants().OfType<CompareTextView>().Single();
@@ -374,7 +374,7 @@ public sealed class CompareTextInteractionTests
             await Until(() => !window.IsComparing && window.CurrentDifference == 0);
             Layout(window);
             var search = window.GetVisualDescendants().OfType<TextBox>().Single(c =>
-                AutomationProperties.GetName(c) == "Find text in comparison (Ctrl+F)");
+                AutomationProperties.GetName(c) == "Find text in comparison (Control+F)");
             var status = window.GetVisualDescendants().OfType<TextBlock>().Single(c =>
                 AutomationProperties.GetAutomationId(c) == "Comparison match status");
             // A click on a row's line number gives that row the keyboard, as in I637's observation.
@@ -449,7 +449,7 @@ public sealed class CompareTextInteractionTests
                 AutomationProperties.GetName(c) == "Wrap long source lines in the aligned comparison").IsChecked = true;
             Layout(window);
             var search = window.GetVisualDescendants().OfType<TextBox>().Single(c =>
-                AutomationProperties.GetName(c) == "Find text in comparison (Ctrl+F)");
+                AutomationProperties.GetName(c) == "Find text in comparison (Control+F)");
             var status = window.GetVisualDescendants().OfType<TextBlock>().Single(c =>
                 AutomationProperties.GetAutomationId(c) == "Comparison match status");
             window.KeyPress(Key.F, RawInputModifiers.Control, PhysicalKey.F, null);

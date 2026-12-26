@@ -28,7 +28,7 @@ from gi.repository import Atspi
 
 
 WARNING_START = "Another app can change this remote file"
-WARNING_PARTS = ("after FileCat's final check", "newer change could be lost", "Choose Keep both")
+WARNING_PARTS = ("after FileCat's final check", "newer change could be lost", 'Choose "Keep both')
 
 
 def descendants(node):

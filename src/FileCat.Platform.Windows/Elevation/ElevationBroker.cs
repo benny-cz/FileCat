@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Native.NativeMethods;
@@ -15,34 +17,37 @@ namespace FileCat.Platform.Windows.Elevation;
 /// </summary>
 public static partial class ElevationBroker
 {
+    [Technical]
     public const string ExecutableName = "FileCat.PrivilegedHost.exe";
+    [Technical]
     public const string RequesterExecutableName = "FileCat.exe";
     internal const int ConsentDeclinedExitCode = 1;
+    [Technical]
     private const string NonceKey = @"SOFTWARE\FileCat\PrivilegedHost\UsedPlans";
 
-    /// <summary>The installed broker, or null and why administrator retry is unavailable here.</summary>
-    public static string? Locate(bool portable, out string? reason)
+    /// <summary>The installed broker, or null and why what it is wanted for is unavailable here.</summary>
+    public static string? Locate(bool portable, out LocalizedText? reason, BrokerPurpose purpose = BrokerPurpose.AdministratorOperations)
     {
         reason = null;
         if (!OperatingSystem.IsWindows())
         {
-            reason = "Administrator retry is available on Windows.";
+            reason = ElevationMsg.HelperNeedsWindowsText;
             return null;
         }
         if (portable)
         {
-            reason = "Portable FileCat cannot run operations as administrator: its files are in a folder you can change, so a helper there could be replaced (ADR-14). The installed FileCat offers administrator retry.";
+            reason = ElevationMsg.HelperNotInPortableText(purpose);
             return null;
         }
         string broker = Path.Combine(AppContext.BaseDirectory, ExecutableName);
         if (!File.Exists(broker))
         {
-            reason = "This FileCat build has no administrator helper; administrator retry is part of the installed FileCat.";
+            reason = ElevationMsg.HelperMissingText(purpose);
             return null;
         }
         if (!HasTrustedExecutable(broker))
         {
-            reason = "FileCat's administrator helper needs an administrator-protected executable and program folder in Program Files. Reinstall FileCat if their permissions could not be verified.";
+            reason = ElevationMsg.HelperUntrustedText;
             return null;
         }
         return broker;
@@ -76,20 +81,20 @@ public static partial class ElevationBroker
     /// Defense in depth for the broker: the plan must come from the installed FileCat of the user it names. A same-user
     /// program can still ask; the displayed plan is the consent boundary (ADR-14), not this check.
     /// </summary>
-    public static string? CheckRequester(ElevationPlan plan, string brokerDirectory)
+    public static LocalizedText? CheckRequester(ElevationPlan plan, string brokerDirectory)
     {
         using var process = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, (uint)plan.RequesterProcessId);
-        if (process.IsInvalid) return "The FileCat window that asked for this operation is no longer running.";
+        if (process.IsInvalid) return ElevationMsg.RequesterClosedText;
         string? image = ImagePath(process);
-        if (image is null) return "The requesting program could not be identified.";
+        if (image is null) return ElevationMsg.RequesterUnidentifiedText;
         string expected = Path.Combine(brokerDirectory, RequesterExecutableName);
         if (!string.Equals(image, expected, StringComparison.OrdinalIgnoreCase))
-            return "The request did not come from the installed FileCat.";
-        if (!OpenProcessToken(process, 0x0008 /* TOKEN_QUERY */, out var token)) return "The requesting user could not be identified.";
+            return ElevationMsg.RequesterNotInstalledText;
+        if (!OpenProcessToken(process, 0x0008 /* TOKEN_QUERY */, out var token)) return ElevationMsg.RequesterUserUnidentifiedText;
         using (token)
         using (var identity = new WindowsIdentity(token.DangerousGetHandle()))
             return string.Equals(identity.User?.Value, plan.UserSid, StringComparison.OrdinalIgnoreCase)
-                ? null : "The plan names a different user than the FileCat that asked for it.";
+                ? null : ElevationMsg.RequesterUserDiffersText;
     }
 
     private static unsafe string? ImagePath(SafeProcessHandle process)
@@ -101,6 +106,11 @@ public static partial class ElevationBroker
         return ok ? new string(image, 0, (int)size) : null;
     }
 
+    /// <summary>The broker's command line. It reads no settings, so the language of its questions comes with it, after the plan.</summary>
+    [return: Technical]
+    internal static string Arguments(string volumePlanPath, string hash) =>
+        string.Join(' ', [$"--plan \"{volumePlanPath}\"", $"--sha256 {hash}", .. LanguageArguments.ForChild()]);
+
     /// <summary>
     /// Starts the broker through UAC with the plan's volume path and hash. Throws <see cref="OperationCanceledException"/>
     /// when the user declines the Windows prompt (nothing was changed).
@@ -109,11 +119,10 @@ public static partial class ElevationBroker
     {
         // The helper cannot establish its own executable's trust after Windows has already started it.
         if (!HasTrustedExecutable(broker))
-            throw new IOException("The administrator helper's executable or program folder could not be verified as administrator-protected. Reinstall FileCat. Nothing was run.");
-        string arguments = $"--plan \"{volumePlanPath}\" --sha256 {hash}";
+            throw Fault.New<IOException>(ElevationMsg.HelperLocationNotVerifiedText);
         var verb = Marshal.StringToHGlobalUni("runas");
         var file = Marshal.StringToHGlobalUni(broker);
-        var parameters = Marshal.StringToHGlobalUni(arguments);
+        var parameters = Marshal.StringToHGlobalUni(Arguments(volumePlanPath, hash));
         // The broker starts in its own folder, never in a folder the requester chose.
         var directory = Marshal.StringToHGlobalUni(Path.GetDirectoryName(broker)!);
         try
@@ -132,10 +141,10 @@ public static partial class ElevationBroker
             if (!ShellExecuteEx(ref info))
             {
                 int error = Marshal.GetLastPInvokeError();
-                if (error == 1223) throw new OperationCanceledException("Windows did not get administrator approval, so nothing was changed.");
+                if (error == 1223) throw Fault.New<OperationCanceledException>(ElevationMsg.ApprovalNotGivenText);
                 throw new Win32Exception(error);
             }
-            if (info.hProcess == 0) throw new IOException("The administrator helper did not start.");
+            if (info.hProcess == 0) throw Fault.New<IOException>(ElevationMsg.HelperNotStartedText);
             return new ElevatedProcess(new SafeProcessHandle(info.hProcess, ownsHandle: true));
         }
         finally
@@ -183,7 +192,7 @@ public sealed partial class ElevatedProcess(SafeProcessHandle handle) : IDisposa
         uint expected = GetProcessId(handle);
         if (expected == 0 || WaitForSingleObject(handle, 0) != 0x102 /* WAIT_TIMEOUT */ ||
             !GetNamedPipeServerProcessId(pipe, out uint actual) || actual != expected)
-            throw new IOException("The administrator helper's read session could not be verified. Nothing was read.");
+            throw Fault.New<IOException>(ElevationMsg.ReadSessionNotVerifiedText);
     }
 
     public void Dispose() => handle.Dispose();

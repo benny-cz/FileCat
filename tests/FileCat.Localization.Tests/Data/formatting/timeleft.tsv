@@ -1,0 +1,49 @@
+# FORMATTING.md §6.2: left, language, regional format, the likely and the pessimistic seconds, text.
+left	en	en-US	0	0	a few seconds
+left	en	en-US	3	7	a few seconds
+left	en	en-US	60	60	about 1 min
+left	en	en-US	30	20	about 30 s
+left	en	en-US	100	110	about 1 min 40 s
+left	en	en-US	3	30	up to 30 s
+left	en	en-US	0	7200	up to 2 h
+left	en	en-US	20	45	20–45 s
+left	en	en-US	120	240	2–4 min
+left	en	en-US	150	240	2 min 30 s – 4 min
+left	en	en-US	90	180	1 min 30 s – 3 min
+left	en	en-US	3000	4200	50 min – 1 h 10 min
+left	en	en-US	36000	50000	10 h – 14 h
+left	cs	cs-CZ	20	45	20–45{00A0}s
+left	cs	cs-CZ	120	240	2–4{00A0}min
+left	cs	cs-CZ	3000	4200	50{00A0}min – 1{00A0}h 10{00A0}min
+left	de	de-DE	20	45	20–45 s
+left	de	de-DE	120	240	2–4 min
+left	de	de-DE	3000	4200	50 min – 1 h 10 min
+left	es	es-ES	20	45	20–45 s
+left	es	es-ES	120	240	2–4 min
+left	es	es-ES	3000	4200	50 min – 1 h 10 min
+left	fr	fr-FR	20	45	20–45 s
+left	fr	fr-FR	120	240	2–4 min
+left	fr	fr-FR	3000	4200	50 min – 1 h 10 min
+left	pl	pl-PL	20	45	20–45{00A0}s
+left	pl	pl-PL	120	240	2–4{00A0}min
+left	pl	pl-PL	3000	4200	50{00A0}min – 1{00A0}godz. 10{00A0}min
+left	pt-BR	pt-BR	20	45	20–45 s
+left	pt-BR	pt-BR	120	240	2–4 min
+left	pt-BR	pt-BR	3000	4200	50 min – 1 h 10 min
+left	sk	sk-SK	20	45	20 – 45{00A0}s
+left	sk	sk-SK	120	240	2 – 4{00A0}min
+left	sk	sk-SK	3000	4200	50{00A0}min – 1{00A0}h 10{00A0}min
+left	ru	ru-RU	20	45	20–45 с
+left	ru	ru-RU	120	240	2–4 мин
+left	ru	ru-RU	3000	4200	50 мин – 1 ч 10 мин
+left	uk	uk-UA	20	45	20–45 с
+left	uk	uk-UA	120	240	2–4 хв
+left	uk	uk-UA	3000	4200	50 хв – 1 год 10 хв
+left	he	he-IL	20	45	20–45 שנ׳
+left	he	he-IL	120	240	2–4 דק׳
+left	he	he-IL	3000	4200	50 דק׳ – 1 שע׳ 10 דק׳
+left	zh-Hans	zh-CN	20	45	20–45 秒
+left	zh-Hans	zh-CN	120	240	2–4 分钟
+left	zh-Hans	zh-CN	3000	4200	50 分钟 – 1 小时 10 分钟
+left	ru	ru-RU	120	120	примерно 2 мин
+left	uk	uk-UA	120	120	приблизно 2 хв

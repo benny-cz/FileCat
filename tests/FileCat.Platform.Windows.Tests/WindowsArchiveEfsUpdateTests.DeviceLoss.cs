@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using Microsoft.Win32.SafeHandles;
 
@@ -70,7 +71,7 @@ public sealed partial class WindowsArchiveEfsUpdateTests
             var files = new ZipDeviceLossFileOperations(phase, Detach);
             string identity = Assert.IsType<string>(files.GetFileIdentity(target));
             var plan = new ArchivePlan(target, ArchiveBaseline.Of(target), [new(ArchiveChangeKind.CreateFolderEntry, "new-folder")]);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "ZIP device-loss fixture", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("ZIP device-loss fixture"), "", [], []);
             string journalPath;
             using (var journal = JobJournal.Create(evidence, job))
             {
@@ -79,13 +80,13 @@ public sealed partial class WindowsArchiveEfsUpdateTests
                 {
                     Assert.ThrowsAny<IOException>(executor.Execute);
                     Assert.Contains(job.Issues, issue => issue.Outcome == StepOutcome.Uncertain && issue.Severity == IssueSeverity.Error &&
-                        issue.Message.Contains("could not verify the hard-linked ZIP publication", StringComparison.Ordinal));
+                        issue.Message.ToString().Contains("could not verify the hard-linked ZIP publication", StringComparison.Ordinal));
                 }
                 else
                 {
                     executor.Execute();
                     Assert.Contains(job.Issues, issue => issue.Outcome == StepOutcome.Committed &&
-                        issue.Severity == IssueSeverity.Warning && issue.Message.Contains("ZIP update was published", StringComparison.Ordinal));
+                        issue.Severity == IssueSeverity.Warning && issue.Message.ToString().Contains("ZIP update was published", StringComparison.Ordinal));
                 }
                 Assert.Equal(1, boundariesReached);
                 Assert.True(journal.NeedsRecovery);

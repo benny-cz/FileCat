@@ -1,4 +1,5 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -35,6 +36,20 @@ public sealed class JobRateLimitTests
         job.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => waiting.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_worker_waiting_for_the_limit_reports_pacing_until_it_is_released()
+    {
+        var job = NewJob(1);
+        Assert.False(job.IsPacing);
+        var waiting = Task.Run(() => job.Throttle(1_000_000, new TransferPace()), TestContext.Current.CancellationToken);
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!job.IsPacing && DateTime.UtcNow < deadline) await Task.Delay(10, TestContext.Current.CancellationToken);
+        Assert.True(job.IsPacing);
+        job.RateLimit = 0;
+        await waiting.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.False(job.IsPacing);
     }
 
     // Review finding R-M4: the live limit paced each file from its start, so lowering it stalled for the bytes sent at the
@@ -87,5 +102,5 @@ public sealed class JobRateLimitTests
     {
         Kind = JobKind.Copy,
         Options = new TransferOptions { RateLimit = rate },
-    }, "rate test", "test device", [], []);
+    }, LocalizedText.Rendered("rate test"), "test device", [], []);
 }

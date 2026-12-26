@@ -4,8 +4,11 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -40,7 +43,7 @@ public partial class WindowsFileOperations
 
             // The transacted source holds its exact selected name against writers, EFS and removal.
             // NTFS returns EAs through the ordinary handles, which remain bound to the same objects.
-            using var sourceMetadata = OpenOrThrow(directory, archive, GenericRead | Synchronize, ShareAll, Open, ZipLinkFileOptions, "Read the original ZIP extended attributes");
+            using var sourceMetadata = OpenOrThrow(directory, archive, GenericRead | Synchronize, ShareAll, Open, ZipLinkFileOptions, WindowsMsg.ReadOriginalZipExtendedAttributesText);
             RequireZipLinkIdentity(sourceMetadata, source);
             byte[]? eas = WindowsHiddenData.ReadArchiveCopyEas(sourceMetadata);
             if (eas is null) return null;
@@ -50,7 +53,7 @@ public partial class WindowsFileOperations
             string sourceName = WindowsFileTransaction.HeldPath(source);
             if (originalMark.State == ArchiveOriginState.Present)
             {
-                using var zone = transaction.OpenExisting(sourceName + ZoneStream, GenericRead | Synchronize, ShareRead | ShareDelete, "Inspect the held ZIP download mark");
+                using var zone = transaction.OpenExisting(sourceName + ZoneStream, GenericRead | Synchronize, ShareRead | ShareDelete, WindowsMsg.InspectHeldZipDownloadMarkText);
                 RequireZipLinkIdentity(zone, source);
                 if (!OrdinaryZipLinkFile(zone)) return null;
             }
@@ -58,18 +61,19 @@ public partial class WindowsFileOperations
             foreach (var item in inventory.Items.Where(item => item.Role != HiddenMetadataRole.DownloadMark))
             {
                 checkpoint();
+                // l10n: technical (the notation of a stream's name)
                 string name = ":" + item.Name + ":$DATA";
-                using var input = transaction.OpenExisting(sourceName + name, GenericRead | Synchronize, ShareRead | ShareDelete, "Inspect a held ZIP stream");
+                using var input = transaction.OpenExisting(sourceName + name, GenericRead | Synchronize, ShareRead | ShareDelete, WindowsMsg.InspectHeldZipStreamText);
                 RequireZipLinkIdentity(input, source);
                 if (!OrdinaryZipLinkFile(input) || RandomAccess.GetLength(input) != item.Size) return null;
                 streams.Add(new(name, item.Size, DigestZipLinkStream(input, item.Size, checkpoint)));
             }
 
-            using var stageMetadata = OpenOrThrow(directory, stage, GenericRead | Synchronize, ShareAll, Open, ZipLinkFileOptions, "Hold the rebuild metadata through publication");
+            using var stageMetadata = OpenOrThrow(directory, stage, GenericRead | Synchronize, ShareAll, Open, ZipLinkFileOptions, WindowsMsg.HoldRebuildMetadataThroughPublicationText);
             RequireZipLinkIdentity(stageMetadata, stagePin);
             ArchiveOriginSnapshot publishedMark;
             using (var working = OpenOrThrow(directory, stage, GenericRead | GenericWrite | Synchronize, ShareRead, Open, ZipLinkFileOptions,
-                "Prepare the verified ZIP rebuild for namespace replacement"))
+                WindowsMsg.PrepareVerifiedZipRebuildNamespaceReplacementText))
             {
                 RequireZipLinkIdentity(working, stagePin);
                 WindowsArchiveNative.Regular(working, rebuilt.Version.Length, artifact: true, mayRename: true);
@@ -82,17 +86,17 @@ public partial class WindowsFileOperations
                 if (publishedMark.Digest != rebuiltMark.Digest)
                 {
                     using var zone = OpenOrThrow(working, ZoneStream, GenericWrite | ReadAttributes | Synchronize, ShareAll, Open, ZipLinkFileOptions,
-                        "Keep the exact original ZIP download mark");
+                        WindowsMsg.KeepExactOriginalZipDownloadMarkText);
                     WriteZipPublicationOrigin(working, zone, publishedMark);
                 }
                 foreach (var stream in streams)
                 {
                     checkpoint();
-                    using var input = transaction.OpenExisting(sourceName + stream.Name, GenericRead | Synchronize, ShareRead | ShareDelete, "Open the held ZIP stream");
+                    using var input = transaction.OpenExisting(sourceName + stream.Name, GenericRead | Synchronize, ShareRead | ShareDelete, WindowsMsg.OpenHeldZipStreamText);
                     RequireZipLinkIdentity(input, source);
                     CheckLegacyZipRollbackProtection(working, encrypted: false);
                     using var output = OpenOrThrow(working, stream.Name, GenericRead | GenericWrite | Synchronize, ShareAll, Create, ZipLinkFileOptions,
-                        "Preserve a stream on the held ZIP rebuild");
+                        WindowsMsg.PreserveStreamHeldZipRebuildText);
                     RequireZipLinkIdentity(output, working);
                     CopyLegacyZipPublicationBytes(input, output, stream.Length, checkpoint);
                     WindowsArchiveNative.Flush(output);
@@ -111,28 +115,28 @@ public partial class WindowsFileOperations
                 Rename(source, directory, backup, replace: false);
                 Rename(output, directory, archive, replace: false);
                 if (!WindowsArchiveNative.HasNoDistinctShortName(output, archive))
-                    throw new IOException("The rebuilt ZIP acquired a different short name during publication.");
+                    throw Fault.New<IOException>(WindowsMsg.RebuiltZipAcquiredDifferentShortNameText);
                 beforeCommit?.Invoke();
                 checkpoint();
             }
             source.Dispose();
             commitAttempted = true;
-            transaction.Commit("Windows could not confirm publication of the hard-linked ZIP update.");
+            transaction.Commit(WindowsMsg.WindowsCouldNotConfirmPublicationHardText);
             afterCommit?.Invoke();
 
-            using var adopted = OpenOrThrow(directory, archive, GenericRead | Synchronize, ShareRead, Open, ZipLinkFileOptions, "Verify the published ZIP rebuild");
+            using var adopted = OpenOrThrow(directory, archive, GenericRead | Synchronize, ShareRead, Open, ZipLinkFileOptions, WindowsMsg.VerifyPublishedZipRebuildText);
             VerifyZipLinkMetadata(adopted, adopted, null, rebuilt, publishedMark, metadata, security, eas, streams, static () => { });
             using var retained = OpenLegacyZipRollbackFile(directory, backup, allowDelete: false);
             VerifyLegacyZipRollbackFile(retained, original, allowMissingOrigin: false);
             if (WindowsArchiveNative.Regular(retained, original.Version.Length, artifact: false, mayRename: true) != links)
-                throw new IOException("FileCat could not confirm the original ZIP's link count after publication.");
-            return new(true, "FileCat retained the original ZIP at the backup path because other names still link to it.");
+                throw Fault.New<IOException>(WindowsMsg.FileCatCouldNotConfirmOriginalZIPsText);
+            return new(true, WindowsMsg.FileCatRetainedOriginalZipAtBackupText);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or OperationCanceledException or NotSupportedException)
         {
-            string? review = commitAttempted ? "FileCat could not verify the hard-linked ZIP publication. Check the selected archive and its backup."
-                : prepared ? "The ZIP transaction stopped before commit. The prepared rebuild requires review." : null;
-            return new(false, review, error is Win32Exception ? new IOException(error.Message, error) : error);
+            LocalizedText? review = commitAttempted ? WindowsMsg.FileCatCouldNotVerifyHardLinkedText
+                : prepared ? WindowsMsg.ZipTransactionStoppedBeforeCommitPreparedText : null;
+            return new(false, review, error is Win32Exception ? Fault.New<IOException>(ErrorText.ForPeople(error), error) : error);
         }
     }
 
@@ -146,18 +150,18 @@ public partial class WindowsFileOperations
         var mark = transaction is null ? VerifyLegacyZipRollbackFile(file, expected, allowMissingOrigin: false, checkpoint: checkpoint)
             : VerifyTransactedPublicationInput(file, transaction, expected, checkpoint);
         if (mark.Digest != expectedMark.Digest || !HasNoZipObjectId(file))
-            throw new IOException("The exact ZIP download mark or object ID changed during publication.");
+            throw Fault.New<IOException>(WindowsMsg.ExactZipDownloadMarkObjectIdText);
         RequirePreservedLegacyZipMetadata(file, expected.Version.Length, original, security);
         var inventory = WindowsHiddenData.ReadStreamInventory(file, CancellationToken.None);
         if (inventory.State != HiddenInventoryState.Complete || inventory.Items.Length != streams.Count + (mark.State == ArchiveOriginState.Present ? 1 : 0) ||
             WindowsHiddenData.ReadArchiveCopyEas(metadataReader) is not { } actualEas || !actualEas.AsSpan().SequenceEqual(eas))
-            throw new IOException("The ZIP rebuild's streams or extended attributes changed during publication.");
+            throw Fault.New<IOException>(WindowsMsg.ZipRebuildsStreamsExtendedAttributesChangedText);
         foreach (var stream in streams)
         {
             checkpoint();
             using var input = transaction is null
-                ? OpenOrThrow(file, stream.Name, GenericRead | Synchronize, ShareAll, Open, ZipLinkFileOptions, "Verify a published ZIP stream")
-                : transaction.OpenExisting(WindowsFileTransaction.HeldPath(file) + stream.Name, GenericRead | Synchronize, ShareAll, "Verify a transacted ZIP stream");
+                ? OpenOrThrow(file, stream.Name, GenericRead | Synchronize, ShareAll, Open, ZipLinkFileOptions, WindowsMsg.VerifyPublishedZipStreamText)
+                : transaction.OpenExisting(WindowsFileTransaction.HeldPath(file) + stream.Name, GenericRead | Synchronize, ShareAll, WindowsMsg.VerifyTransactedZipStreamText);
             RequireZipLinkIdentity(input, file);
             if (!OrdinaryZipLinkFile(input) || !DigestMatches(input, stream.Sha256, stream.Length, CancellationToken.None, () =>
                 {
@@ -165,7 +169,7 @@ public partial class WindowsFileOperations
                     CheckLegacyZipRollbackProtection(file, encrypted: false);
                     CheckLegacyZipRollbackProtection(input, encrypted: false);
                 }))
-                throw new IOException("A preserved ZIP stream changed during publication.");
+                throw Fault.New<IOException>(WindowsMsg.PreservedZipStreamChangedDuringPublicationText);
         }
     }
 
@@ -173,7 +177,7 @@ public partial class WindowsFileOperations
     {
         CheckLegacyZipRollbackProtection(file, encrypted: false);
         if (ProtectedHexFile.Identity(file) != ProtectedHexFile.Identity(expected))
-            throw new IOException("The held ZIP file or stream no longer identifies the reviewed object.");
+            throw Fault.New<IOException>(WindowsMsg.HeldZipFileStreamNoLongerText);
     }
 
     private static bool OrdinaryZipLinkFile(SafeFileHandle file) =>
@@ -187,7 +191,7 @@ public partial class WindowsFileOperations
         {
             checkpoint();
             int read = RandomAccess.Read(file, buffer.AsSpan(0, (int)Math.Min(buffer.Length, length - offset)), offset);
-            if (read == 0) throw new IOException("The reviewed ZIP stream changed length.");
+            if (read == 0) throw Fault.New<IOException>(WindowsMsg.ReviewedZipStreamChangedLengthText);
             digest.AppendData(buffer.AsSpan(0, read));
             offset += read;
         }

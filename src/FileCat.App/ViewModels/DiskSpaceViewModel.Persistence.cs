@@ -1,5 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 
 namespace FileCat.App.ViewModels;
@@ -15,6 +17,19 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
     public bool HasPrivateStorage => _services is not null && !_services.Io.IsStopped && !_privateStorageUnavailable && !_actualWork.HasUnconfirmedClose;
     public bool CanSave => !_disposed && HasPrivateStorage && Tree is not null && _lease is not null && !IsSaving;
     public bool CanExport => !_disposed && _services is not null && !_services.Io.IsStopped && !_actualWork.HasUnconfirmedClose && Tree is not null && _lease is not null && !IsSaving;
+    /// <summary>M-16: why this tab cannot use the profile's private analysis storage, or null when it can.</summary>
+    internal LocalizedText? PrivateStorageRefusal => _disposed ? DiskUsageMsg.ThisAnalysisClosedText :
+        _services is null ? DiskUsageMsg.ThisWindowHasNoFileCatProfileText :
+        _services.Io.IsStopped ? DiskUsageMsg.FileCatStoppingItsStorageWorkText :
+        _privateStorageUnavailable ? DiskUsageMsg.ThisProfilesPrivateAnalysisStorageCouldText :
+        _actualWork.HasUnconfirmedClose ? DiskUsageMsg.ClosingSourceCouldNotConfirmedKeepText : null;
+    /// <summary>Why the result cannot be saved, compared or exported yet, when the storage itself is usable.</summary>
+    private LocalizedText? ResultRefusal => Tree is null || _lease is null ? DiskUsageMsg.WaitUntilFirstResultsShownText :
+        IsSaving ? DiskUsageMsg.SaveThisAnalysisRunningText : null;
+    internal LocalizedText? SaveRefusal => PrivateStorageRefusal ?? ResultRefusal;
+    internal LocalizedText? ExportRefusal => _disposed ? DiskUsageMsg.ThisAnalysisClosedText : _services is null ? DiskUsageMsg.ThisWindowHasNoFileCatProfileToText :
+        _services.Io.IsStopped ? DiskUsageMsg.FileCatStoppingItsStorageWorkText :
+        _actualWork.HasUnconfirmedClose ? DiskUsageMsg.ClosingSourceCouldNotConfirmedKeepText : ResultRefusal;
     public string? SavedInventoryName { get; private set; }
     public string? SavedDirectory => _services?.Paths.AnalysisSnapshotsDirectory;
     public string RootDisplayId(string rootId) => _rootDisplayIds?.GetValueOrDefault(rootId) ?? rootId;
@@ -39,16 +54,16 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
             _savedInventoryId = null; SavedInventoryName = null; _savedRevision = null;
             _savedCopyLost = true;
         }
-        SetStatus("These observations no longer have a confirmed saved copy. Save a new copy to keep them.");
+        SetStatus(DiskUsageMsg.TheseObservationsNoLongerHaveConfirmed);
     }
 
     internal AnalysisSnapshotLease CaptureDisplayedRevision()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (Tree is null || _lease is null) throw new InvalidOperationException("Wait for a published analysis revision before saving.");
+        if (Tree is null || _lease is null) throw Fault.New<InvalidOperationException>(DiskUsageMsg.WaitPublishedAnalysisRevisionBeforeSavingText);
         return _lease.Retain();
     }
-    internal AnalysisSavedView PublishedReportView => _publishedView ?? throw new InvalidOperationException("Wait for a published report view.");
+    internal AnalysisSavedView PublishedReportView => _publishedView ?? throw Fault.New<InvalidOperationException>(DiskUsageMsg.WaitPublishedReportViewText);
 
     public async Task<AnalysisInventoryReceipt> SaveNewAsync(string name, CancellationToken cancellation = default)
     {
@@ -60,17 +75,17 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         using var actualWork = _actualWork.Enter();
-        if (!HasPrivateStorage || IsSaving) throw new InvalidOperationException("Private inventory storage is unavailable or already saving.");
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (!HasPrivateStorage || IsSaving) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateInventoryStorageUnavailableAlreadySavingText);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         AnalysisPrivateInventoryStore.ValidateName(name);
         using var revision = captured.Retain(); var snapshot = revision.Snapshot;
         if (Tree?.Snapshot.Identity != snapshot.Identity || _publishedView is not { } shown)
-            throw new InvalidOperationException("The displayed revision has changed. Capture it again before saving its view settings.");
+            throw Fault.New<InvalidOperationException>(DiskUsageMsg.DisplayedRevisionHasChangedCaptureItText);
         // Capture the displayed accounting/filter/grouping, not a newer request still waiting
         // for publication. Chart/color and navigation already operate on this displayed tree.
         var view = AnalysisSavedCatalog.ViewForInventory(snapshot, shown with { Chart = Chart, Scope = Selection.Scope, ColorDimension = ColorDimension });
         string path = _services!.Paths.AnalysisSnapshotsDirectory;
-        IsSaving = true; SetStatus("Saving the captured inventory revision. The live scan can continue.");
+        IsSaving = true; SetStatus(DiskUsageMsg.SavingCapturedInventoryRevisionLiveScan);
         try
         {
             var receipt = await RunPrivateIoAsync(path, token =>
@@ -79,20 +94,20 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
                 return new AnalysisSavedCatalog(store).SaveNew(name, snapshot, Guid.NewGuid(), view, token);
             }, cancellation);
             _savedRevision = snapshot.Identity; SavedInventoryName = receipt.Name; _savedInventoryId = receipt.InventoryId; _savedCopyLost = false;
-            SetStatus("Saved " + AnalysisNames.Display(name, 240) + (snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "." : " · partial observations."));
+            SetStatus(snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? DiskUsageMsg.SavedAnalysisStatus(name) : DiskUsageMsg.SavedPartialAnalysis(name));
             return receipt;
         }
         catch (AnalysisPublicationUncertainException)
-        { SetStatus("The inventory name was published, but durability is uncertain. Keep the file and inspect it before retrying."); throw; }
+        { SetStatus(DiskUsageMsg.InventoryNamePublishedButDurabilityUncertain); throw; }
         catch (AnalysisCatalogUpdateException ex)
         {
             _savedRevision = snapshot.Identity; SavedInventoryName = ex.Receipt.Name; _savedInventoryId = ex.Receipt.InventoryId; _savedCopyLost = false;
-            SetStatus("The inventory was saved, but indexing is incomplete. Keep it and open it by filename."); throw;
+            SetStatus(DiskUsageMsg.InventorySavedButIndexingIncompleteKeep); throw;
         }
         catch (OperationCanceledException)
-        { SetStatus("Inventory save canceled. No successful save is claimed."); throw; }
+        { SetStatus(DiskUsageMsg.InventorySaveCanceledNoSuccessfulSave); throw; }
         catch (Exception)
-        { SetStatus("Inventory save failed. The existing destination is preserved; no successful save is claimed."); throw; }
+        { SetStatus(DiskUsageMsg.InventorySaveFailedExistingDestinationPreserved); throw; }
         finally { IsSaving = false; if (!_disposed) Changed?.Invoke(); }
     }
 
@@ -103,7 +118,7 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         using var actualWork = _actualWork.Enter();
-        if (!HasPrivateStorage) throw new InvalidOperationException("Private inventory storage is unavailable.");
+        if (!HasPrivateStorage) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateInventoryStorageUnavailableText);
         string path = _services!.Paths.AnalysisSnapshotsDirectory;
         return await RunPrivateIoAsync(path, token => { using var store = OpenPrivateStore(path); return new AnalysisSavedCatalog(store).Read(token); }, cancellation);
     }
@@ -112,7 +127,7 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         using var actualWork = _actualWork.Enter();
-        if (!HasPrivateStorage) throw new InvalidOperationException("Private inventory storage is unavailable.");
+        if (!HasPrivateStorage) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateInventoryStorageUnavailableText);
         try { return await Services.AnalysisOwnedStoreAccess.InspectAsync(_services!, inventoryId, cancellation); }
         catch (Exception error) { _actualWork.RecordUnconfirmedClose(error); throw; }
     }
@@ -120,7 +135,7 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
     internal Task<Services.AnalysisOwnedMaintenanceCapture> PrepareSavedMaintenanceAsync(Guid inventoryId, CancellationToken cancellation)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (!HasPrivateStorage) throw new InvalidOperationException("Private inventory storage is unavailable.");
+        if (!HasPrivateStorage) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateInventoryStorageUnavailableText);
         return Services.AnalysisOwnedStoreAccess.PrepareAsync(_services!, inventoryId, _actualWork, cancellation);
     }
 
@@ -128,20 +143,20 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         using var actualWork = _actualWork.Enter();
-        if (!HasPrivateStorage) throw new InvalidOperationException("Private inventory storage is unavailable.");
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (!HasPrivateStorage) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateInventoryStorageUnavailableText);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         AnalysisPrivateInventoryStore.ValidateName(name);
         string path = _services!.Paths.AnalysisSnapshotsDirectory;
         var inventory = await RunPrivateIoAsync(path, token =>
         {
             using var store = OpenPrivateStore(path);
-            if (entry is not null && entry.Name != name) throw new InvalidDataException("The selected catalog entry does not match the reviewed filename.");
+            if (entry is not null && entry.Name != name) throw Fault.New<InvalidDataException>(DiskUsageMsg.SelectedCatalogEntryDoesNotMatchText);
             return entry is null ? store.Load(name, token) : new AnalysisSavedCatalog(store).Load(entry, token);
         }, cancellation);
         DiskSpaceViewModel? model = null;
         try
         {
-            model = new DiskSpaceViewModel(_services, inventory); string? notice = null;
+            model = new DiskSpaceViewModel(_services, inventory); LocalizedText? notice = null;
             if (entry is not null)
             {
                 var view = entry.View; AnalysisSavedCatalog.ValidateView(view);
@@ -150,42 +165,42 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
                 model.CaseSensitive = view.CaseSensitive; model.ShowUnknownFilterResults = view.ShowUnknown;
                 model.Sort = view.Sort; model.SortDescending = view.SortDescending; model.Grouping = view.Grouping;
                 model.RootFilter = inventory.Snapshot.Roots.Any(r => r.Id == view.Root) ? view.Root : null;
-                if (view.Root is not null && model.RootFilter is null) notice = "The saved location is absent. Showing all captured locations.";
+                if (view.Root is not null && model.RootFilter is null) notice = DiskUsageMsg.SavedLocationAbsentShowingAllCapturedText;
                 string scope;
                 try
                 {
                     var aggregate = AnalysisSavedCatalog.SplitAggregationScope(view.Scope); scope = aggregate.Scope;
                     if (view.Grouping != AnalysisGroupingDimension.FolderHierarchy || scope == AnalysisTree.RootKey ||
                         inventory.Snapshot.Nodes.Any(n => n.Kind == AnalysisKind.Directory && AnalysisTree.Key(n.Id) == scope)) model.Selection.Navigate(view.Scope);
-                    else AddNotice("The saved folder is absent or unavailable. Showing the captured top level.");
+                    else AddNotice(DiskUsageMsg.SavedFolderAbsentUnavailableShowingCapturedText);
                 }
                 catch (Exception error) when (error is InvalidDataException or OverflowException)
-                { AddNotice("The saved display scope is unavailable. Showing the captured top level."); }
+                { AddNotice(DiskUsageMsg.SavedDisplayScopeUnavailableShowingCapturedText); }
             }
             await model.RebuildAsync(true, cancellation); cancellation.ThrowIfCancellationRequested();
-            if (model.Tree is null) throw new InvalidDataException("The saved filter cannot be restored. Open the inventory by filename to use default view settings.");
+            if (model.Tree is null) throw Fault.New<InvalidDataException>(DiskUsageMsg.SavedFilterCannotRestoredOpenInventoryText);
             if (entry is { } saved)
             {
                 if (model.Selection.Scope != saved.View.Scope && saved.View.Grouping != AnalysisGroupingDimension.FolderHierarchy)
-                    AddNotice("The saved group is absent from these matching observations. Showing all groups.");
+                    AddNotice(DiskUsageMsg.SavedGroupAbsentFromTheseMatchingText);
                 var aggregate = AnalysisSavedCatalog.SplitAggregationScope(model.Selection.Scope);
                 if (aggregate.Skipped != 0 && model.Tree.ChildrenOf(model.Selection.Scope).IsEmpty)
                 {
                     model.Selection.ResetNavigation(aggregate.Scope); await model.RebuildAsync(true, cancellation); cancellation.ThrowIfCancellationRequested();
-                    AddNotice("The saved small-item page is absent. Showing its captured folder or group.");
+                    AddNotice(DiskUsageMsg.SavedSmallItemPageAbsentShowingText);
                 }
             }
             if (notice is not null) model.SetStatus(notice);
             model._savedRevision = inventory.Snapshot.Identity; model._savedInventoryId = inventory.InventoryId; model.SavedInventoryName = name;
             return model;
-            void AddNotice(string text) => notice = notice is null ? text : notice + " " + text;
+            void AddNotice(LocalizedText text) => notice = Fmt.Sentences(notice, text);
         }
         catch { if (model is null) inventory.Dispose(); else { model.Dispose(); await model.CloseCompletion; } throw; }
     }
 
     internal async Task<T> RunPrivateIoAsync<T>(string path, Func<CancellationToken, T> work, CancellationToken cancellation)
     {
-        var services = _services ?? throw new InvalidOperationException("Private inventory storage is unavailable.");
+        var services = _services ?? throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateInventoryStorageUnavailableText);
         string device = PathUtil.GetDeviceKey(path);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         object sync = new(); bool finished = false;
@@ -196,7 +211,7 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
             services.Ui.Post(() =>
             {
                 lock (sync) { if (finished) return; }
-                SetStatus("Inventory work stopped because the device is not responding. Its outstanding request remains owned until it returns.");
+                SetStatus(DiskUsageMsg.InventoryWorkStoppedBecauseDeviceNot);
             });
         }
         services.Io.HealthChanged += HealthChanged;
@@ -211,7 +226,7 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
 
     private static AnalysisPrivateInventoryStore OpenPrivateStore(string path)
     {
-        string parent = Path.GetDirectoryName(path) ?? throw new IOException("The private profile parent is unavailable.");
+        string parent = Path.GetDirectoryName(path) ?? throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateProfileParentUnavailableText);
         string name = Path.GetFileName(path);
         AnalysisPrivateDirectory directory = OperatingSystem.IsWindows()
             ? new FileCat.Platform.Windows.WindowsAnalysisPrivateDirectory(parent, name)

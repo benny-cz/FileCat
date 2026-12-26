@@ -1,6 +1,8 @@
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -40,7 +42,7 @@ public sealed partial class DiskSpaceWindow
         Func<CancellationToken, Task<AnalysisSavedIndexedComparison>> load, CancellationToken cancellation, string? savedName = null)
     {
         Dispatcher.UIThread.VerifyAccess(); ObjectDisposedException.ThrowIf(_closed, this);
-        if (AnalysisIndexedComparison.IndexCapacityRefusal is { } refusal) throw new InvalidOperationException(refusal);
+        if (AnalysisIndexedComparison.IndexCapacityRefusal is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         AnalysisSessionAdmission.Slot? admission = _admissionPool.Acquire();
         if (_pendingIndexed++ == 0) _indexedIdle = new(TaskCreationOptions.RunContinuationsAsynchronously);
         AnalysisSavedIndexedComparison? saved = null; AnalysisDatasetLease? a = null, b = null;
@@ -78,7 +80,7 @@ public sealed partial class DiskSpaceWindow
                 try { if (admission is not null) await admission.CloseAfterAsync(close); else await close; }
                 catch (Exception error) when (AnalysisCloseUnconfirmedException.IsPresent(error)) { RecordIndexedCloseFailure(error); throw; }
             }
-            finally { if (--_pendingIndexed == 0) { _indexedIdle.TrySetResult(); if (_closed) _indexedLifetime.Dispose(); } }
+            finally { if (--_pendingIndexed == 0) { _indexedIdle.TrySetResult(); if (_closed) _indexedLifetime.Dispose(); else CloseIfLeftEmpty(); } }
         }
         async Task ClosePreparedAsync()
         {
@@ -96,7 +98,7 @@ public sealed partial class DiskSpaceWindow
         internal void RememberUnconfirmedClose(Exception error) => _work.RecordUnconfirmedClose(error);
         internal async Task RestoreAsync(AnalysisComparisonView view, CancellationToken token)
         {
-            if (_result is null) throw new InvalidOperationException("The comparison is unavailable.");
+            if (_result is null) throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.ComparisonUnavailableText);
             _chartChoice.SelectedIndex = (int)view.Chart; _chartSide.SelectedIndex = view.PreviousChart ? 1 : 0;
             if (view.Chart != AnalysisComparisonChartMode.Table)
             {
@@ -110,23 +112,23 @@ public sealed partial class DiskSpaceWindow
             if (view.FocusNode != 0)
             {
                 var row = await _result.FindRowForPathAsync(view.PreviousFocus, view.FocusNode, token)
-                    ?? throw new InvalidDataException("The saved comparison focus is absent from its captured accounting rows.");
+                    ?? throw Fault.New<InvalidDataException>(DiskUsageWindowMsg.SavedComparisonFocusAbsentFromItsText);
                 bool visible = await LocateComparisonRowAsync(row, token); await InspectRowAsync(row, token);
                 await SelectFocusedMemberAsync(view.PreviousFocus, view.FocusNode, token);
-                if (!visible) _status.Text = "Saved focus is outside the applied table filter; both captured sides are shown in the inspector. The filter is kept.";
+                if (!visible) _status.Text = DiskUsageWindowMsg.SavedFocusOutsideAppliedTableFilter;
             }
             token.ThrowIfCancellationRequested(); Refresh();
         }
         private async Task SelectFocusedMemberAsync(bool previous, ulong pathId, CancellationToken token)
         {
-            var result = _result ?? throw new InvalidOperationException("The comparison is unavailable.");
+            var result = _result ?? throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.ComparisonUnavailableText);
             var side = previous ? _before : _after;
-            if (side.Entity is null) throw new InvalidDataException("The saved comparison focus has no recorded accounting side.");
+            if (side.Entity is null) throw Fault.New<InvalidDataException>(DiskUsageWindowMsg.SavedComparisonFocusHasNoRecordedText);
             ulong offset = await result.FindMemberOffsetAsync(side.Previous, side.Entity.Id, pathId, token);
             var page = await result.ReadMembersAsync(side.Previous, side.Entity.Id, offset, PageSize, token);
             var selected = page.Rows.FirstOrDefault(path => path.Id == pathId)
-                ?? throw new InvalidDataException("The saved comparison alias is absent from its captured member page.");
-            string location = await new AnalysisReportLineage(side.Previous ? _previousSource : _currentSource).ResolveAsync(selected, token);
+                ?? throw Fault.New<InvalidDataException>(DiskUsageWindowMsg.SavedComparisonAliasAbsentFromItsText);
+            string? location = await new AnalysisReportLineage(side.Previous ? _previousSource : _currentSource).ResolveAsync(selected, token);
             token.ThrowIfCancellationRequested();
             _publishing = true;
             try { ShowMembers(side, page); side.Members.SelectedItem = selected; }

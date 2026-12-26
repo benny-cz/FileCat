@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Remote.Ftp;
 
 namespace FileCat.Remote.Tests;
@@ -16,7 +17,26 @@ public sealed class CertificateTrustInputBudgetTests : IDisposable
 
     private static readonly string Pin = new('A', 64);
     private static readonly CertificateInfo Certificate = new("subject", "issuer", DateTime.UtcNow,
-        DateTime.UtcNow.AddDays(1), Pin, ["self-signed"]);
+        DateTime.UtcNow.AddDays(1), Pin, [LocalizedText.Rendered("self-signed")]);
+
+    [Fact]
+    public void Stale_certificate_consent_refuses_a_changed_pin_but_merges_other_servers()
+    {
+        string path = Path.Combine(_root, "shared-pins");
+        var first = new CertificateTrust(path);
+        var peer = new CertificateTrust(path);
+        CertificateCheck stale = first.Check("same.example", 21, Certificate);
+        peer.Remember("same.example", 21, new string('B', 64));
+        var error = Assert.Throws<IOException>(() => first.Remember(stale));
+        Assert.Contains("changed in another session", error.Message);
+        Assert.Equal(CertificateStatus.Changed, first.Check("same.example", 21, Certificate).Status);
+
+        CertificateCheck separate = first.Check("separate.example", 21, Certificate);
+        peer.Remember("peer.example", 21, new string('C', 64));
+        first.Remember(separate);
+        Assert.Equal(CertificateStatus.Pinned, peer.Check("separate.example", 21, Certificate).Status);
+        Assert.Contains("peer.example:21 " + new string('C', 64), File.ReadAllText(path));
+    }
 
     private static void WriteLargePins(string path)
     {

@@ -1,0 +1,80 @@
+{
+  "projects": [
+    {
+      "project": "filecat.app.tests.dll",
+      "passed": 4036,
+      "failed": 0,
+      "skipped": 493,
+      "total": 4529,
+      "trx": "_BENNY-WORKSTATION_2026-12-16_17_15_39.trx",
+      "trx_sha256": "bb42d3d0998dd2c081c7aad840cef3e17de40d5adb25ffdc55e4fa857aa2b51b",
+      "test_dll_sha256": "3c74b7aa6ea79e422948ebc4c57814d047b066cbb52a2571ff1be5380448d7f3"
+    },
+    {
+      "project": "filecat.application.tests.dll",
+      "passed": 45,
+      "failed": 0,
+      "skipped": 2,
+      "total": 47,
+      "trx": "_BENNY-WORKSTATION_2026-12-16_17_44_55.trx",
+      "trx_sha256": "fcc7634c45b99e64cbc30384c32553faffdf7b4bcc33eda992aac7d05b4fbc2e",
+      "test_dll_sha256": "ff31d061f6288b115742d28cd55649a4914303417f65d3189ac2a9ab1009d151"
+    },
+    {
+      "project": "filecat.core.tests.dll",
+      "passed": 13513,
+      "failed": 0,
+      "skipped": 656,
+      "total": 14169,
+      "trx": "_BENNY-WORKSTATION_2026-12-16_17_45_08.trx",
+      "trx_sha256": "38f01e0ce23a32d1d17642d9b879b8b6756365c2c09a3541a5bbcd932418d6e1",
+      "test_dll_sha256": "cbbb11c1ff9eeaf1f6c8599727fa97e21835205a3c7189ae977cfe0f2af3405e"
+    },
+    {
+      "project": "filecat.platform.windows.tests.dll",
+      "passed": 438,
+      "failed": 0,
+      "skipped": 2479,
+      "total": 2917,
+      "trx": "_BENNY-WORKSTATION_2026-12-16_18_15_12.trx",
+      "trx_sha256": "37b4160acc91b22df665dfd4f01032c77b747dbb323161f914d00c04713cb8d1",
+      "test_dll_sha256": "7a0202d6d3e940ddf4276bc423f5354091ab0c6b8f3ecc19caa8381a1023ba30"
+    },
+    {
+      "project": "filecat.remote.tests.dll",
+      "passed": 2496,
+      "failed": 0,
+      "skipped": 342,
+      "total": 2838,
+      "trx": "_BENNY-WORKSTATION_2026-12-16_18_15_21.trx",
+      "trx_sha256": "43425f70dfd786bc9256fc2bb7662ccad02e3dce81e3592812aa907bbd2add06",
+      "test_dll_sha256": "e627cf5035dcec64c26fc3f2da4af7338f32b8a2ac7a22f711d40e94b227883b"
+    },
+    {
+      "project": "filecat.rendering.tests.dll",
+      "passed": 1143,
+      "failed": 0,
+      "skipped": 14,
+      "total": 1157,
+      "trx": "_BENNY-WORKSTATION_2026-12-16_18_16_00.trx",
+      "trx_sha256": "86ec6e99e5becd6a0022049012ceddd844f6257c49ddccc769a007bad72dac14",
+      "test_dll_sha256": "a5a9c5202015b67b95a7d6c4940b4653e4c7f5bb5c42209148d7360e3342084b"
+    },
+    {
+      "project": "filecat.terminal.tests.dll",
+      "passed": 1043,
+      "failed": 0,
+      "skipped": 37,
+      "total": 1080,
+      "trx": "_BENNY-WORKSTATION_2026-12-16_18_25_09.trx",
+      "trx_sha256": "5be1e0c77a6dfcdf8ff83d5bf53903d525d51950b113eacaa61c4e2d5ca2e426",
+      "test_dll_sha256": "3a44b20eb0b72e7f60b42ca4463bd0a421430ead384fd883519389b46e24c876"
+    }
+  ],
+  "totals": {
+    "passed": 22714,
+    "failed": 0,
+    "skipped": 4023,
+    "total": 26737
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Notifications",
+  "messages": {
+    "ErrorAt": {
+      "text": "[{time}] Error",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "First line of an entry in the list of recent notifications: when it was shown, and that it reported a fault.",
+      "deferred": true
+    },
+    "NoticeAt": {
+      "text": "[{time}] Notice",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "First line of an entry in the list of recent notifications: when it was shown, and that it was no fault.",
+      "deferred": true
+    },
+    "Action": {
+      "text": "Action: {command}",
+      "args": { "command": { "type": "msg", "example": "Restore previous workspace" } },
+      "role": "label",
+      "note": "Last line of an entry in the list of recent notifications. {command}: the title of the command that the notification offered.",
+      "deferred": true
+    },
+    "NoneYet": {
+      "text": "No notifications yet.",
+      "role": "label",
+      "note": "Stands in the place of the list of recent notifications while it is empty."
+    },
+    "BoxName": {
+      "text": "Recent notifications, newest first; {selectAll} selects all and {copy} copies",
+      "args": { "selectAll": { "type": "key", "chord": "Ctrl+A" }, "copy": { "type": "key", "chord": "Ctrl+C" } },
+      "role": "accessibleName"
+    },
+    "Title": {
+      "text": "Recent notifications",
+      "role": "title",
+      "note": "Title of the window that lists what FileCat reported lately."
+    }
+  }
+}

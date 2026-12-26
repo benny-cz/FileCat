@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -10,7 +11,7 @@ internal sealed class CompleteDeflateWriteStream(Stream output, CompressionLevel
     public override void Write(ReadOnlySpan<byte> bytes)
     {
         ObjectDisposedException.ThrowIf(disposed, this); ct.ThrowIfCancellationRequested();
-        if (failed) throw new IOException("The Deflate encoder has failed."); if (bytes.IsEmpty) return;
+        if (failed) throw Fault.New<IOException>(WritingMsg.DeflateEncoderHasFailedText); if (bytes.IsEmpty) return;
         try { (codec ??= new(output, level, leaveOpen: true)).Write(bytes); }
         catch { failed = true; throw; }
     }

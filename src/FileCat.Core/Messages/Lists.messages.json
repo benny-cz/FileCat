@@ -1,0 +1,157 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Lists",
+  "messages": {
+    "ListAndTwo": {
+      "text": { "ownScript": "{a} and {b}", "other": "{a} and {b}" },
+      "args": { "next": { "type": "enum", "of": "FileCat.Core.Localization.ListNext", "members": ["ownScript", "other"] }, "a": "msg", "b": "msg" },
+      "select": "next",
+      "role": "label",
+      "note": "A list of two items joined by \"and\". The second variant is used when {b} begins with a digit or with a letter of another script.",
+      "deferred": true
+    },
+    "ListAndStart": {
+      "text": "{a}, {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "A list of three or more joined by \"and\": the first item and the rest.",
+      "deferred": true
+    },
+    "ListAndMiddle": {
+      "text": "{a}, {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "A list of three or more joined by \"and\": an item in the middle and the rest.",
+      "deferred": true
+    },
+    "ListAndEnd": {
+      "text": { "ownScript": "{a}, and {b}", "other": "{a}, and {b}" },
+      "args": { "next": { "type": "enum", "of": "FileCat.Core.Localization.ListNext", "members": ["ownScript", "other"] }, "a": "msg", "b": "msg" },
+      "select": "next",
+      "role": "label",
+      "note": "The last two items of a list of three or more. The second variant is used when {b} begins with a digit or with a letter of another script.",
+      "deferred": true
+    },
+    "ListOrTwo": {
+      "text": "{a} or {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "A list of two items joined by \"or\".",
+      "deferred": true
+    },
+    "ListOrStart": {
+      "text": "{a}, {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "A list of three or more joined by \"or\": the first item and the rest.",
+      "deferred": true
+    },
+    "ListOrMiddle": {
+      "text": "{a}, {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "A list of three or more joined by \"or\": an item in the middle and the rest.",
+      "deferred": true
+    },
+    "ListOrEnd": {
+      "text": "{a}, or {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "The last two items of a list of three or more joined by \"or\".",
+      "deferred": true
+    },
+    "ListPlain": {
+      "text": "{a}, {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "Two items of a list that is not a sentence.",
+      "deferred": true
+    },
+    "CountMore": {
+      "text": { "one": "{count} more", "other": "{count} more" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The last item of a shortened list: how many items are not shown.",
+      "deferred": true
+    },
+    "Sentences": {
+      "text": "{a} {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "Two whole sentences, one after the other.",
+      "deferred": true
+    },
+    "Lines": {
+      "text": "{a}\n{b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "Two lines. Keep as it is.",
+      "deferred": true
+    },
+    "Parts": {
+      "text": "{a} · {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "Two parts of a status row or a caption.",
+      "deferred": true
+    },
+    "Clauses": {
+      "text": "{a}; {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "label",
+      "note": "Two clauses, notes or reasons in one line, where each may hold commas.",
+      "deferred": true
+    },
+    "Gap": {
+      "text": "{a}  {b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "hint",
+      "note": "Two texts on one row with a gap between them. Keep as it is.",
+      "deferred": true
+    },
+    "LabelValue": {
+      "text": "{label}: {value}",
+      "args": { "label": "msg", "value": "msg" },
+      "role": "label",
+      "note": "A label and its value.",
+      "deferred": true
+    },
+    "Bullet": {
+      "text": "• {item}",
+      "args": { "item": "msg" },
+      "role": "label",
+      "note": "One line of a bulleted list.",
+      "deferred": true
+    },
+    "Route": {
+      "text": "{from} → {to}",
+      "args": { "from": "msg", "to": "msg" },
+      "role": "label",
+      "note": "A source and its destination, an old and a new value, or a path through menus. A right-to-left language writes \"←\".",
+      "deferred": true
+    },
+    "Range": {
+      "text": "{low}–{high}",
+      "args": { "low": "msg", "high": "msg" },
+      "role": "label",
+      "note": "A range of two values, for example \"3–7\".",
+      "deferred": true
+    },
+    "TitleWithEnglish": {
+      "text": "{title} ({english})",
+      "args": { "title": { "type": "msg", "example": "Kopieren" }, "english": { "type": "msg", "example": "Copy" } },
+      "role": "label",
+      "note": "A command's title in the interface language with its English title after it: a result of the command search that only the English words have found.",
+      "deferred": true
+    },
+    "LanguageLine": {
+      "text": "Language: {endonym} ({id})",
+      "args": { "endonym": "text", "id": "code" },
+      "role": "label",
+      "note": "The line in the head of a report that says which language the report is written in, for example \"Language: Deutsch (de)\".",
+      "deferred": true
+    }
+  }
+}

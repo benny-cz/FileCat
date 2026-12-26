@@ -1,0 +1,25 @@
+{
+  "passes": [
+    "cab-trust-evidence.tar.gz"
+  ],
+  "targets": 1,
+  "skipped": [],
+  "cpu_hours": 4.488,
+  "calls": 10201120314,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "cab-trust-evidence.tar.gz",
+      "target": "cab-trust-answer",
+      "calls": 10201120314,
+      "cpu_seconds": 16156.8,
+      "oracle_skipped": 0
+    }
+  ]
+}

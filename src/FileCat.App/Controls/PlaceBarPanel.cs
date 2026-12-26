@@ -58,6 +58,7 @@ public sealed class PlaceBarPanel : Panel
         int shown = 0;
         used = 0;
         while (shown < items && used + Children[shown].DesiredSize.Width <= room) used += Children[shown++].DesiredSize.Width;
+        // l10n: technical (a style class of the panel)
         while (shown > 0 && Children[shown - 1].Classes.Contains("placeGap")) used -= Children[--shown].DesiredSize.Width;
         return shown;
     }

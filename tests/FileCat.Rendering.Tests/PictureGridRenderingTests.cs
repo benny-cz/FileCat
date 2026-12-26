@@ -64,6 +64,7 @@ public sealed class PictureGridRenderingTests
     [AvaloniaFact]
     public async Task Grid_renders_mixed_items_and_decoded_thumbnails_in_a_bounded_viewport()
     {
+        string previous = ThemeManager.RequestedName;
         string root = Path.Combine(Path.GetTempPath(), "filecat-picture-render", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         string folder = Directory.CreateDirectory(Path.Combine(root, "files")).FullName;
@@ -72,6 +73,7 @@ public sealed class PictureGridRenderingTests
         TabViewModel? tab = null;
         try
         {
+            ThemeManager.Apply("ClassicDark");
             File.WriteAllBytes(Path.Combine(folder, "picture-a.bmp"), Bmp(35));
             File.WriteAllBytes(Path.Combine(folder, "picture-b.bmp"), Bmp(180));
             File.WriteAllText(Path.Combine(folder, "notes.txt"), "kept in the grid");
@@ -110,12 +112,35 @@ public sealed class PictureGridRenderingTests
             target.Render(list);
             if (Environment.GetEnvironmentVariable("FILECAT_PICTURE_GRID_SHOT") is { Length: > 0 } shot)
                 target.Save(shot, PngBitmapEncoderOptions.Default);
+
+            int picture = Enumerable.Range(0, tab.Listing.VisibleCount)
+                .Single(row => tab.Listing.GetVisible(row).Name == "picture-a.bmp");
+            tab.Listing.SetFocus(picture);
+            tab.Listing.SetMark(picture, true);
+            long loads = list.PictureThumbnailLoadCount;
+            foreach (string theme in new[] { "ClassicDark", "Terminal", "HighContrast", "ClassicDark" })
+            foreach (int size in new[] { 9, 24 })
+            {
+                ThemeManager.Apply(theme);
+                list.FontSize = size;
+                window.UpdateLayout();
+                var pixels = Frames.Render(list, scaling: 1, units: 640);
+                var tile = list.VisibleRowBounds(picture);
+                Assert.True(tile.Height >= 90);
+                int thumbnailPixel = ((int)(tile.Top + 35) * 640 + (int)tile.Center.X) * 4;
+                Assert.Equal(new byte[] { 35, 0, 0, 255 }, pixels[thumbnailPixel..(thumbnailPixel + 4)]);
+                Assert.Equal(2, list.CachedPictureThumbnailCount);
+                Assert.Equal(loads, list.PictureThumbnailLoadCount);
+                Assert.Equal(picture, tab.Listing.FocusedIndex);
+                Assert.True(tab.Listing.IsVisibleMarked(picture));
+            }
         }
         finally
         {
             window?.Close();
             tab?.Dispose();
             services.Dispose();
+            ThemeManager.Apply(previous);
             try { Directory.Delete(root, true); } catch (IOException) { }
         }
     }

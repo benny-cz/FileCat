@@ -3,6 +3,8 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -20,15 +22,15 @@ internal static unsafe partial class WindowsEfsAssociations
             try
             {
                 ct.ThrowIfCancellationRequested(); validate(ct);
-                if (error != 0) throw Failure("efs-users-" + error, "The actual EFS users could not be read: " + new Win32Exception((int)error).Message);
-                if (users == 0) throw Failure("efs-users-empty", "Windows returned no complete EFS certificate association.");
+                if (error != 0) throw Failure("efs-users-" + error, WindowsMsg.ActualEfsUsersCouldNotReadText(ErrorText.ForPeople(new Win32Exception((int)error))));
+                if (users == 0) throw Failure("efs-users-empty", WindowsMsg.WindowsReturnedNoCompleteEfsCertificateText);
                 var header = *(WindowsFileRecords.EfsHashList*)users;
                 if (header.Count is 0 or > WindowsFileRecords.MaxEfsEntries || header.Entries == 0)
-                    throw Failure("efs-users-limit", "The complete EFS user list is empty, incomplete or exceeds its 256-entry limit.");
-                var problems = new List<string>();
+                    throw Failure("efs-users-limit", WindowsMsg.CompleteEfsUserListEmptyIncompleteText);
+                var problems = new List<LocalizedText>();
                 var entries = WindowsFileRecords.ReadEfsList(users, problems);
                 if (problems.Count != 0 || entries.Count != header.Count || entries.Any(entry => entry.Thumbprint.Length != 40 || entry.Thumbprint.Any(c => !char.IsAsciiHexDigitUpper(c))))
-                    throw Failure("efs-users-incomplete", "The actual EFS user associations could not be established completely; no partial list authorizes setup.");
+                    throw Failure("efs-users-incomplete", WindowsMsg.ActualEfsUserAssociationsCouldNotText);
                 associations = entries.Select(entry => new StorageEfsCertificateAssociation(entry.Sid, entry.Thumbprint, entry.Display)).ToImmutableArray();
             }
             finally { if (users != 0) FreeUsers(users); }
@@ -43,7 +45,7 @@ internal static unsafe partial class WindowsEfsAssociations
         validate(ct); ct.ThrowIfCancellationRequested();
         return new(identity, invokerSid, associations, evidence.ToImmutable());
     }
-    private static StorageInspectionException Failure(string code, string message) => new(new(StorageReasonKind.Unknown, code, message, true));
+    private static StorageInspectionException Failure([Technical] string code, LocalizedText text) => new(new(StorageReasonKind.Unknown, code, text, true));
     [LibraryImport("advapi32.dll", EntryPoint = "QueryUsersOnEncryptedFile", StringMarshalling = StringMarshalling.Utf16)] private static partial uint QueryUsers(string file, out nint users);
     [LibraryImport("advapi32.dll", EntryPoint = "FreeEncryptionCertificateHashList")] private static partial void FreeUsers(nint users);
 }

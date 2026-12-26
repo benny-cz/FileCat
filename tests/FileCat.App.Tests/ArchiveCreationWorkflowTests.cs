@@ -3,13 +3,17 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
@@ -17,9 +21,11 @@ using FileCat.Core.Archives;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
+using FileCat.Tests;
 using Location = FileCat.Core.Resources.Location;
 
 namespace FileCat.App.Tests;
@@ -27,6 +33,124 @@ namespace FileCat.App.Tests;
 public sealed partial class ArchiveCreationWorkflowTests
 {
     private const string Secret = "  Public creation é e\u0301 🔐  ";
+
+    [AvaloniaFact]
+    public async Task Pack_panel_choices_keep_the_captured_locations_and_the_edited_filename()
+    {
+        Assert.SkipUnless(DesktopReleaseFeatures.DestinationPanelReview, "Use an H staging build.");
+        using var f = await Fixture.Open(nativeWindowsOriginMarks: true);
+        string target = Directory.CreateDirectory(Path.Combine(f.Root, "pack-target")).FullName;
+        string nextTab = Directory.CreateDirectory(Path.Combine(f.Root, "next-target")).FullName;
+        var targetTab = f.Vm.Workspace.ActiveTarget!.ActiveTab!;
+        targetTab.Navigate(Location.FileSystem(target));
+        await Wait(() => targetTab.Listing.State == ListingState.Complete);
+        var pending = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        var path = f.Input("Archive path");
+        path.Text = Path.Join(target, "chosen.zip");
+        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        targetTab.Navigate(Location.FileSystem(nextTab));
+        Button Choice(string role, string folder) => f.Window.GetVisualDescendants().OfType<Button>().Single(button =>
+            AutomationProperties.GetName(button) is { } name && name.StartsWith(role, StringComparison.Ordinal) && name.Contains(folder, StringComparison.Ordinal));
+        Choice("Source panel", f.Files).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Wait(() => path.Text == Path.Join(f.Files, "chosen.zip") && f.Button("Pack")?.IsEffectivelyEnabled == true);
+        Assert.Same(path, f.Window.FocusManager!.GetFocusedElement());
+        Choice("Target panel", target).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Wait(() => path.Text == Path.Join(target, "chosen.zip") && f.Button("Pack")?.IsEffectivelyEnabled == true);
+        f.Click("Pack");
+        await f.Complete(pending);
+        var job = Assert.Single(f.Services.Jobs.Jobs);
+        await Wait(() => job.State.IsFinished());
+        Assert.Equal(JobState.Completed, job.State);
+        using var zip = ZipFile.OpenRead(Path.Join(target, "chosen.zip"));
+        Assert.NotNull(zip.GetEntry("a.txt"));
+        Assert.Empty(Directory.GetFileSystemEntries(nextTab));
+    }
+
+    [AvaloniaFact]
+    public async Task Pack_requires_a_fresh_confirmation_if_the_destination_folder_is_replaced()
+    {
+        Assert.SkipUnless(DesktopReleaseFeatures.DestinationPanelReview, "Use an H staging build.");
+        using var f = await Fixture.Open(nativeWindowsOriginMarks: true);
+        string target = Directory.CreateDirectory(Path.Combine(f.Root, "pack-target")).FullName;
+        var pending = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        f.Input("Archive path").Text = Path.Join(target, "new.zip");
+        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        string retired = target + "-retained";
+        Directory.Move(target, retired);
+        Directory.CreateDirectory(target);
+        f.Click("Pack");
+        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true &&
+            f.Text().Contains("The archive path or writer changed", StringComparison.Ordinal));
+        Assert.Empty(f.Services.Jobs.Jobs);
+        Assert.Empty(Directory.GetFileSystemEntries(retired));
+        Assert.Empty(Directory.GetFileSystemEntries(target));
+        f.Click("Cancel");
+        await f.Complete(pending);
+    }
+
+    [AvaloniaFact]
+    public async Task Pack_explains_the_current_linked_destination_and_refuses_a_late_junction()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows() && DesktopReleaseFeatures.LinkedArchiveReview, "Use a Windows G staging build.");
+        using var links = new TemporaryLinkFixture();
+        using var f = await Fixture.Open(nativeWindowsOriginMarks: true);
+        string direct = links.Dir("direct");
+        string junction = links.FolderLink(Path.Combine(links.Root, "junction"), direct);
+        string unrelated = links.Dir("unrelated");
+        var pending = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        f.SelectFormat(ArchiveWriteFormat.SevenZip);
+        var path = f.Input("Archive path");
+        path.Text = Path.Combine(junction, "capture.7z");
+        await Wait(() => Refused(junction));
+        Assert.False(f.Button("Pack")!.IsEffectivelyEnabled);
+        Assert.Equal(ArchiveWriteFormat.SevenZip, Assert.IsType<ArchiveCreationFormat>(f.Combo("Archive format").SelectedItem).Format);
+
+        path.Text = Path.Combine(direct, "capture.7z");
+        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        Assert.False(Refused(junction));
+        f.Combo("Password protection").SelectedIndex = 2;
+        f.Input("Archive password").Text = f.Input("Confirm archive password").Text = Secret;
+        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        string retained = Path.Combine(links.Root, "retained");
+        Directory.Move(direct, retained);
+        links.FolderLink(direct, unrelated);
+        f.Click("Pack");
+        await Wait(() => Refused(direct));
+        Assert.False(f.Button("Pack")!.IsEffectivelyEnabled);
+        Assert.Empty(f.Input("Archive password").Text!);
+        Assert.Empty(f.Input("Confirm archive password").Text!);
+        Assert.Empty(f.Services.Jobs.Jobs);
+        Assert.Empty(Directory.GetFileSystemEntries(retained));
+        Assert.Empty(Directory.GetFileSystemEntries(unrelated));
+        f.Click("Cancel");
+        await f.Complete(pending);
+
+        bool Refused(string folder) => f.Text().Contains($"Destination {folder} is reached through a link", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Pack_estimate_retains_the_largest_relative_name_and_counted_sizes()
+    {
+        string root = Directory.CreateTempSubdirectory("filecat-cab-estimate-").FullName;
+        try
+        {
+            string selected = Directory.CreateDirectory(Path.Combine(root, "selected")).FullName;
+            string nested = Directory.CreateDirectory(Path.Combine(selected, "nested")).FullName;
+            File.WriteAllBytes(Path.Combine(selected, "small.bin"), new byte[2]);
+            File.WriteAllBytes(Path.Combine(nested, "large.bin"), new byte[9]);
+            var result = PackEstimate.Measure([(selected, true)], root, TestContext.Current.CancellationToken);
+            Assert.Equal(2, result.Files);
+            Assert.Equal(11, result.Bytes);
+            Assert.Equal(9, result.LargestFile);
+            Assert.Equal(Path.Combine("nested", "large.bin"), result.LargestFileName);
+            Assert.False(result.Partial);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     public static IEnumerable<object[]> Profiles()
     {
         foreach (var format in ArchiveCreationFormat.All)
@@ -82,6 +206,106 @@ public sealed partial class ArchiveCreationWorkflowTests
     }
 
     [AvaloniaFact]
+    public async Task Pack_shows_the_reason_for_a_refused_archive_plan_before_starting_a_job()
+    {
+        using var f = await Fixture.Open();
+        var operation = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        f.SelectFormat(ArchiveWriteFormat.Tar);
+        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        var firstPack = f.Button("Pack");
+        const string reason = "The systemd user session is missing cgroup delegation for CPU.";
+        f.Backends.Single(backend => backend.Format == ArchiveWriteFormat.Tar).SubmissionAvailability = new(false, LocalizedText.Rendered(reason));
+
+        f.Click("Pack");
+        await Wait(() => f.Button("Pack") is { } current && !ReferenceEquals(current, firstPack));
+        Assert.Contains(reason, f.Text());
+        Assert.False(f.Button("Pack")!.IsEffectivelyEnabled);
+        Assert.Empty(f.Services.Jobs.Jobs);
+        f.Click("Cancel");
+        await f.Complete(operation);
+    }
+
+    [AvaloniaFact]
+    public async Task Alt_F5_keeps_the_format_and_path_when_the_dropdown_is_dismissed()
+    {
+        using var f = await Fixture.Open();
+        Assert.True(f.Window.GetVisualDescendants().OfType<FileListControl>().First(list => list.Tab == f.Vm.ActiveTab).Focus());
+        f.Window.KeyPress(Key.F5, RawInputModifiers.Alt, PhysicalKey.F5, null);
+        f.Window.KeyRelease(Key.F5, RawInputModifiers.Alt, PhysicalKey.F5, null);
+        await f.Ready();
+
+        f.SelectFormat(ArchiveWriteFormat.TarZstd);
+        string path = Path.Combine(f.Files, "chosen.tar.zst");
+        f.Input("Archive path").Text = path;
+        var format = f.Combo("Archive format");
+        format.IsDropDownOpen = true;
+        f.Window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+
+        var backdrop = new Point(5, 5);
+        for (int click = 0; click < 2; click++)
+        {
+            f.Window.MouseDown(backdrop, MouseButton.Left);
+            f.Window.MouseUp(backdrop, MouseButton.Left);
+            Assert.False(format.IsDropDownOpen);
+            Assert.True(f.Vm.Dialogs.IsOpen);
+        }
+        Assert.Equal(ArchiveWriteFormat.TarZstd, Assert.IsType<ArchiveCreationFormat>(format.SelectedItem).Format);
+        Assert.Equal(path, f.Input("Archive path").Text);
+        Assert.Empty(f.Services.Jobs.Jobs);
+        f.Click("Cancel");
+        Assert.False(f.Vm.Dialogs.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public async Task Fixed_methods_are_visible_and_only_supported_levels_are_offered()
+    {
+        using var f = await Fixture.Open();
+        var operation = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        (ArchiveWriteFormat Format, string Method, bool HasLevels)[] cases =
+        [
+            (ArchiveWriteFormat.Tar, "Uncompressed", false),
+            (ArchiveWriteFormat.TarGzip, "gzip (Deflate)", true),
+            (ArchiveWriteFormat.Gzip, "gzip (Deflate)", true),
+            (ArchiveWriteFormat.TarBzip2, "bzip2", false),
+            (ArchiveWriteFormat.Bzip2, "bzip2", false),
+            (ArchiveWriteFormat.TarZstd, "Zstandard", true),
+            (ArchiveWriteFormat.Zstd, "Zstandard", true),
+        ];
+        foreach (var (format, method, hasLevels) in cases)
+        {
+            f.SelectFormat(format);
+            Assert.Contains(f.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == method);
+            Assert.False(f.Combo("Compression method").IsEffectivelyVisible);
+            Assert.Equal(hasLevels, f.Combo("Compression level").IsEffectivelyVisible);
+        }
+        f.Click("Cancel");
+        await f.Complete(operation);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, ArchiveRar5Compression.Best)]
+    [InlineData(true, ArchiveRar5Compression.Store)]
+    public async Task Rar5_dispatches_the_selected_method_and_level(bool store, ArchiveRar5Compression expected)
+    {
+        using var f = await Fixture.Open();
+        var operation = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        f.SelectFormat(ArchiveWriteFormat.Rar5);
+        var method = f.Combo("Compression method");
+        Assert.Equal("RAR5 compression", method.SelectedItem?.ToString());
+        var level = f.Combo("Compression level");
+        level.SelectedIndex = 4;
+        if (store) method.SelectedIndex = 1;
+        Assert.Equal(!store, level.IsEffectivelyVisible);
+        f.Click("Pack");
+        await f.Complete(operation);
+        Assert.Equal((int)expected, Assert.Single(f.Services.Jobs.Jobs).Request.Archive!.Profile!.CompressionLevel);
+    }
+
+    [AvaloniaFact]
     public async Task Format_changes_only_replace_generated_suffixes_and_manual_conflicts_remain_editable()
     {
         using var f = await Fixture.Open(); var operation = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready();
@@ -100,14 +324,29 @@ public sealed partial class ArchiveCreationWorkflowTests
     public async Task Existing_nonzip_targets_keep_the_creation_draft_and_never_become_replacement(ArchiveWriteFormat format)
     {
         using var f = await Fixture.Open(); var operation = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready(); f.SelectFormat(format);
-        string target = f.Input("Archive path").Text!; File.WriteAllText(target, "concurrent existing file");
+        bool reviewedDestination = DesktopReleaseFeatures.DestinationPanelReview;
+        string target = f.Input("Archive path").Text!;
+        if (!reviewedDestination) File.WriteAllText(target, "concurrent existing file");
         f.Combo("Password protection").SelectedIndex = 2; f.Input("Archive password").Text = f.Input("Confirm archive password").Text = Secret;
-        var first = f.Button("Pack"); await Wait(() => first!.IsEffectivelyEnabled); f.Click("Pack");
-        await Wait(() => operation.IsCompleted || f.Button("Pack") is { } current && !ReferenceEquals(current, first) &&
+        var first = f.Button("Pack"); await Wait(() => first!.IsEffectivelyEnabled);
+        if (reviewedDestination) File.WriteAllText(target, "concurrent existing file");
+        f.Click("Pack");
+        string action = "Pack";
+        if (reviewedDestination)
+        {
+            action = "Continue";
+            await Wait(() => f.Button(action)?.IsEffectivelyEnabled == true);
+            Assert.Empty(f.Input("Archive password").Text!);
+            Assert.Empty(f.Services.Jobs.Jobs);
+            first = f.Button(action);
+            f.Click(action);
+        }
+        await Wait(() => operation.IsCompleted || f.Button(action) is { } current && !ReferenceEquals(current, first) &&
             f.Text().Contains("filename already exists", StringComparison.Ordinal));
         if (operation.IsCompleted) await f.Complete(operation);
         Assert.False(operation.IsCompleted);
-        Assert.Contains("filename already exists", f.Text()); Assert.Equal(Secret, f.Input("Archive password").Text);
+        Assert.Contains("filename already exists", f.Text());
+        Assert.Equal(reviewedDestination ? "" : Secret, f.Input("Archive password").Text);
         Assert.Equal("concurrent existing file", File.ReadAllText(target)); Assert.Empty(f.Services.Jobs.Jobs);
         f.Click("Cancel"); await f.Complete(operation);
     }
@@ -140,7 +379,8 @@ public sealed partial class ArchiveCreationWorkflowTests
         using var f = await Fixture.Open(); var operation = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready(); f.SelectFormat(format);
         f.Combo("Password protection").SelectedIndex = 1;
         f.Input("Archive password").Text = Secret; f.Input("Confirm archive password").Text = Secret.Trim();
-        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == false); Assert.Contains("do not match", f.Text());
+        // The format's destination check may still be running, with Pack off through it: wait for the reason itself.
+        await Wait(() => f.Text().Contains("do not match", StringComparison.Ordinal)); Assert.False(Assert.IsType<Button>(f.Button("Pack")).IsEffectivelyEnabled);
         string oversized = string.Concat(Enumerable.Repeat(unit, count)); f.Input("Archive password").Text = f.Input("Confirm archive password").Text = oversized;
         Assert.Contains("encoded length", f.Text()); Assert.Equal(oversized, f.Input("Archive password").Text); Assert.Empty(f.Services.Jobs.Jobs);
         f.Click("Cancel"); await f.Complete(operation);
@@ -150,7 +390,7 @@ public sealed partial class ArchiveCreationWorkflowTests
     public async Task Every_7z_method_and_filter_maps_to_explicit_effective_options()
     {
         using var f = await Fixture.Open();
-        using var dialog = new ArchiveCreationDialog(Path.Combine(f.Files,"matrix.zip"),"one selected file",ArchiveCreationFormat.All,_=>ArchiveJobAvailability.Ready);
+        using var dialog = new ArchiveCreationDialog(Path.Combine(f.Files,"matrix.zip"),LocalizedText.Rendered("one selected file"),ArchiveCreationFormat.All,_=>ArchiveJobAvailability.Ready);
         ComboBox Combo(string name) => dialog.Content.GetLogicalDescendants().OfType<ComboBox>().Single(value=>AutomationProperties.GetName(value)==name);
         var formats=Combo("Archive format");formats.SelectedItem=formats.Items.Cast<ArchiveCreationFormat>().Single(value=>value.Format==ArchiveWriteFormat.SevenZip);
         var methods = Combo("7z compression method"); var filters = Combo("7z preprocessing");
@@ -170,6 +410,79 @@ public sealed partial class ArchiveCreationWorkflowTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task Formats_the_destination_cannot_take_are_left_out_with_their_reason()
+    {
+        // Fedora 45 Workstation (btrfs home, 18 December 2026): only ZIP was offered, with nothing to say why.
+        using var f = await Fixture.Open();
+        const string reason = "Writing this archive format is not available on this drive: safe saving is not qualified for its filesystem.";
+        TextBlock Note(ArchiveCreationDialog dialog) => dialog.Content.GetLogicalDescendants().OfType<TextBlock>()
+            .Single(value => AutomationProperties.GetAutomationId(value) == "Formats not offered here");
+        var zipOnly = ArchiveCreationFormat.All.Where(value => value.Format == ArchiveWriteFormat.Zip).ToArray();
+        using (var dialog = new ArchiveCreationDialog(Path.Combine(f.Files, "matrix.zip"), LocalizedText.Rendered("one selected file"), zipOnly,
+            plan => plan.ArchivePath.EndsWith(".zip", StringComparison.Ordinal) ? ArchiveJobAvailability.Ready : new(false, LocalizedText.Rendered(reason))))
+        {
+            Assert.True(Note(dialog).IsVisible);
+            Assert.Equal("Other formats are not offered here. " + reason, Note(dialog).Text);
+        }
+        using (var dialog = new ArchiveCreationDialog(Path.Combine(f.Files, "matrix.zip"), LocalizedText.Rendered("one selected file"),
+            ArchiveCreationFormat.All, _ => ArchiveJobAvailability.Ready))
+            Assert.False(Note(dialog).IsVisible);
+        // Ubuntu 26.04 ARM64 (18 December 2026): no writer at all for the other formats. The note gives the system's reason,
+        // not the job refusal's "The archive was not changed".
+        using (var dialog = new ArchiveCreationDialog(Path.Combine(f.Files, "matrix.zip"), LocalizedText.Rendered("one selected file"), zipOnly,
+            plan => plan.ArchivePath.EndsWith(".zip", StringComparison.Ordinal) ? ArchiveJobAvailability.Ready : ArchiveJobAvailability.Unqualified))
+            Assert.Equal("Other formats are not offered here. Writing this archive format is not available on this system yet: " +
+                "its worker and safe-save support are not qualified here.", Note(dialog).Text);
+    }
+
+    [AvaloniaFact]
+    public async Task CAB_options_and_early_limits_produce_the_requested_profile_and_refusals()
+    {
+        using var f = await Fixture.Open();
+        using var dialog = new ArchiveCreationDialog(Path.Combine(f.Files, "matrix.zip"), LocalizedText.Rendered("one selected file"),
+            ArchiveCreationFormat.All, _ => ArchiveJobAvailability.Ready);
+        ComboBox Combo(string name) => dialog.Content.GetLogicalDescendants().OfType<ComboBox>()
+            .Single(value => AutomationProperties.GetName(value) == name);
+        var formats = Combo("Archive format");
+        formats.SelectedItem = formats.Items.Cast<ArchiveCreationFormat>().Single(value => value.Format == ArchiveWriteFormat.Cab);
+        Dispatcher.UIThread.RunJobs();
+        var method = Combo("CAB method"); var window = Combo("LZX window"); var level = Combo("Compression level");
+        Assert.Equal(ArchiveWriteProfile.ForCab(ArchiveCabMethod.Lzx, 21, 2), dialog.Selection?.Profile);
+        Assert.Equal(CabUiText.Text("CAB-P-04"), ToolTip.GetTip(method));
+        Assert.Equal(CabUiText.Text("CAB-P-05"), ToolTip.GetTip(window));
+        window.SelectedIndex = 6;
+        method.SelectedIndex = 1;
+        Assert.Equal(ArchiveWriteProfile.ForCab(ArchiveCabMethod.Mszip, level: 2), dialog.Selection?.Profile);
+        level.SelectedIndex = 1;
+        Assert.Equal(ArchiveWriteProfile.ForCab(ArchiveCabMethod.Mszip, level: 1), dialog.Selection?.Profile);
+        method.SelectedIndex = 0;
+        Assert.Equal(ArchiveWriteProfile.ForCab(ArchiveCabMethod.Lzx, 15, 2), dialog.Selection?.Profile);
+        method.SelectedIndex = 2;
+        Assert.Equal(ArchiveWriteProfile.ForCab(ArchiveCabMethod.Stored), dialog.Selection?.Profile);
+        Assert.False(((Control)level.Parent!).IsVisible);
+        method.SelectedIndex = 0;
+
+        dialog.SetEstimate(new(65_536, 0, 0, "", true, LocalizedText.Rendered("At least 65,536 files")));
+        Assert.False(dialog.CanConfirm);
+        Assert.Contains("A cabinet can hold at most 65,535 files.", Text());
+        dialog.SetEstimate(new(1, 0, 0x7fff_8001, "large.dat", false, LocalizedText.Rendered("one file")));
+        Assert.False(dialog.CanConfirm);
+        Assert.Contains("“large.dat” is larger than a cabinet", Text());
+        dialog.SetEstimate(new(1, 2_000_000_000, 2_000_000_000, "large.dat", false, LocalizedText.Rendered("one file")));
+        Assert.False(dialog.CanConfirm);
+        Assert.Contains("cannot be sure that this cabinet stays within", Text());
+        dialog.SetEstimate(new(1, 7, 7, "a.txt", false, LocalizedText.Rendered("one file")));
+        Assert.True(dialog.CanConfirm);
+        dialog.MarkExistingTarget();
+        Assert.Equal(ArchiveWriteProfile.ForCab(ArchiveCabMethod.Preserve, level: 3), dialog.Selection?.Profile);
+        Assert.False(method.IsEnabled); Assert.False(window.IsEnabled); Assert.False(level.IsEnabled);
+        Assert.Contains(CabUiText.Text("CAB-P-06"), Text());
+
+        string Text() => string.Join(' ', dialog.Content.GetLogicalDescendants().OfType<TextBlock>()
+            .Select(item => item.Text));
+    }
+
     // Multi-member creation and "Add" flows; the standalone formats have their own replacement workflow (ArchiveStandaloneUiTests).
     public static IEnumerable<object[]> NativeProfiles() => Profiles().Where(row => (ArchiveWriteFormat)row[0] != ArchiveWriteFormat.Zip &&
         !ArchiveStandalone.IsStandalone((ArchiveWriteFormat)row[0]));
@@ -186,14 +499,14 @@ public sealed partial class ArchiveCreationWorkflowTests
         string executable=Path.Combine(assets,"FileCat.exe");
         var backends=new ArchiveJobBackends(ArchiveCreationFormat.All.Where(value=>value.Format!=ArchiveWriteFormat.Zip)
             .Select(value=>WindowsArchiveJobBackend.Create(value.Format,executable)));
-        using var f=await Fixture.Open(customBackends:backends);
+        using var f=await Fixture.Open(customBackends:backends, nativeWindowsOriginMarks:true);
         string source=Path.Combine(f.Files,"a.txt");File.SetLastWriteTimeUtc(source,DateTime.UnixEpoch.AddSeconds(1700000000));
         // The mark a browser writes, ending in a NUL: FileCat refused it before I688, so no download could be packed.
         File.WriteAllText(source+":Zone.Identifier","[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://example.test/r\r\nHostUrl=https://example.test/h\0");
         var operation=f.Vm.ExecuteAsync(CommandIds.Pack);await f.Ready();f.SelectFormat(format);
         if(mode!=0){f.Combo("Password protection").SelectedIndex=mode;f.Input("Archive password").Text=f.Input("Confirm archive password").Text=Secret;}
         await Wait(()=>f.Button("Pack")?.IsEffectivelyEnabled==true);f.Click("Pack");await f.Complete(operation);
-        var job=Assert.Single(f.Services.Jobs.Jobs);await Wait(()=>job.State.IsFinished());
+        var job=Assert.Single(f.Services.Jobs.Jobs);await WaitForWorker(()=>job.State.IsFinished());
         Assert.True(job.State==JobState.Completed,job.State+": "+job.Summary+" "+JobIssue.Summarize(job.Issues));
         var plan=job.Request.Archive!;Assert.Equal(format,plan.Profile!.Format);Assert.Equal((ArchiveEncryptionMode)mode,plan.Profile.Encryption.Mode);
         var planning=new ArchiveJobPlanning(plan,ct);
@@ -221,22 +534,34 @@ public sealed partial class ArchiveCreationWorkflowTests
         await Wait(()=>f.Vm.ActiveTab!.Listing.State==ListingState.Complete);Dispatcher.UIThread.RunJobs();
         Assert.True(f.Vm.ActiveTab!.Listing.FocusName("b.txt"));
         var adding=f.Vm.ExecuteAsync(CommandIds.Pack);await f.Ready();f.SelectFormat(format);f.Input("Archive path").Text=plan.ArchivePath;
-        if(mode!=0)
+        if(mode!=0 && !DesktopReleaseFeatures.DestinationPanelReview)
         {
             // The protection setting used to create a new file must never convert an existing archive's mode.
             f.Combo("Password protection").SelectedIndex=mode==1?2:1;
             f.Input("Archive password").Text=f.Input("Confirm archive password").Text=Secret;
         }
         var updatePassword=f.Input("Archive password");var updateConfirmation=f.Input("Confirm archive password");
-        await Wait(()=>f.Button("Pack")?.IsEffectivelyEnabled==true);f.Click("Pack");await Wait(()=>f.Button("Add") is not null);
+        string submit = DesktopReleaseFeatures.DestinationPanelReview ? "Continue" : "Pack";
+        await Wait(()=>f.Button(submit)?.IsEffectivelyEnabled==true);
+        if(mode!=0 && DesktopReleaseFeatures.DestinationPanelReview) updatePassword.Text=Secret;
+        f.Click(submit);await Wait(()=>f.Button("Add") is not null);
         f.Click("Add");await f.Complete(adding);
-        var added=Assert.Single(f.Services.Jobs.Jobs,value=>!ReferenceEquals(value,job));await Wait(()=>added.State.IsFinished());
+        var added=Assert.Single(f.Services.Jobs.Jobs,value=>!ReferenceEquals(value,job));await WaitForWorker(()=>added.State.IsFinished());
         Assert.True(added.State==JobState.Completed,added.State+": "+added.Summary+" "+JobIssue.Summarize(added.Issues));
         var updatedPlan=added.Request.Archive!;Assert.NotNull(updatedPlan.NativeBaseline);Assert.NotNull(updatedPlan.ReviewedManifestDigest);
-        Assert.Equal(plan.Profile,updatedPlan.Profile);Assert.Equal("",updatePassword.Text);Assert.Equal("",updateConfirmation.Text);
+        if (format == ArchiveWriteFormat.Cab)
+            Assert.Equal(ArchiveWriteProfile.ForCab(ArchiveCabMethod.Preserve, level: 3), updatedPlan.Profile);
+        else
+            Assert.Equal(plan.Profile, updatedPlan.Profile);
+        Assert.Equal("",updatePassword.Text);Assert.Equal("",updateConfirmation.Text);
+        var baseline = format == ArchiveWriteFormat.Cab
+            ? await new ArchiveAssessmentClient((nonce,cpu)=>ArchiveAppContainer.StartAssessment(executable,nonce,cpu,2),protocolVersion:2)
+                .AssessAsync(new(updatedPlan.Profile!,bytes.Length,Convert.ToHexString(SHA256.HashData(bytes))),
+                    ()=>new MemoryStream(bytes,false),ct)
+            : actual;
         var updatePlanning=new ArchiveJobPlanning(updatedPlan,ct);
         using var incoming=ArchiveSelectionForest.Capture(updatePlanning.Sources,WindowsArchiveSelectionTree.Open,ct,updatePlanning.RetainedNameChars,updatePlanning.RetainedHeapBytes);
-        var updatedExpected=updatePlanning.Review(actual,incoming,incoming.Inputs,ct).CreatePlan(false,false,ct).Expected;
+        var updatedExpected=updatePlanning.Review(baseline,incoming,incoming.Inputs,ct).CreatePlan(false,false,ct).Expected;
         byte[] updatedBytes=File.ReadAllBytes(updatedPlan.ArchivePath);
         using var updateSecret=mode==0?null:new ArchiveJobPassword(Secret);
         var checkedUpdate=await new ArchiveAssessmentClient((nonce,cpu)=>ArchiveAppContainer.StartAssessment(executable,nonce,cpu,2),protocolVersion:2)
@@ -260,12 +585,24 @@ public sealed partial class ArchiveCreationWorkflowTests
                 format=(int)format,mode,revision=Convert.ToHexString(SHA256.HashData(updatedBytes)),features=Convert.ToHexString(updatedExpected.Features),
                 members=updatedExpected.Members.Select(member=>new{name=member.Name,type=(int)member.Type,length=member.Length,sha256=member.Sha256,metadata=Convert.ToHexString(member.Metadata)})}));
         }
+        if (format == ArchiveWriteFormat.Cab)
+            await VerifyCabDeleteAndTest(f, updatedPlan.ArchivePath,
+                (nonce, cpu) => ArchiveAppContainer.StartAssessment(executable, nonce, cpu, 2));
     }
 
-    private static async Task Wait(Func<bool> condition)
+    private static Task Wait(Func<bool> condition) => Wait(condition, TimeSpan.FromSeconds(20));
+
+    // A real worker's job spans its start, which may take the session's whole start-up allowance (a freshly installed
+    // runtime that a busy computer scans): the installed routes lost first attempts to shorter waits (the second final
+    // candidate's lost its first test of the run after 20 s).
+    internal static readonly TimeSpan WorkerJobWait = ArchiveWorkerSession.StartupAllowance + TimeSpan.FromMinutes(1);
+
+    private static Task WaitForWorker(Func<bool> condition) => Wait(condition, WorkerJobWait);
+
+    private static async Task Wait(Func<bool> condition, TimeSpan limit)
     {
         var watch = Stopwatch.StartNew();
-        while (!condition()) { Dispatcher.UIThread.RunJobs(); if (watch.Elapsed > TimeSpan.FromSeconds(20)) throw new TimeoutException("Archive creation UI did not reach the expected state."); await Task.Delay(10); }
+        while (!condition()) { Dispatcher.UIThread.RunJobs(); if (watch.Elapsed > limit) throw new TimeoutException("Archive creation UI did not reach the expected state."); await Task.Delay(10); }
     }
 
     internal sealed class Fixture : IDisposable
@@ -296,7 +633,13 @@ public sealed partial class ArchiveCreationWorkflowTests
             try { await operation.WaitAsync(TimeSpan.FromSeconds(25), TestContext.Current.CancellationToken); }
             catch (TimeoutException error) { throw new TimeoutException("Creation command is pending. Visible text: " + Text(), error); }
         }
-        internal async Task Ready() { await Wait(() => Button("Pack") is not null); Dispatcher.UIThread.RunJobs(); Window.UpdateLayout(); }
+        // The dialog is up once its confirm button is. With destination review that button reads "Continue" as soon as
+        // the destination check finds an archive at the suggested path, which can happen before the first look here.
+        internal async Task Ready()
+        {
+            await Wait(() => Button("Pack") is not null || Button("Continue") is not null);
+            Dispatcher.UIThread.RunJobs(); Window.UpdateLayout();
+        }
         internal void SelectFormat(ArchiveWriteFormat format)
         {
             var box = Combo("Archive format"); box.SelectedItem = box.Items.Cast<ArchiveCreationFormat>().Single(value => value.Format == format);
@@ -305,7 +648,9 @@ public sealed partial class ArchiveCreationWorkflowTests
         internal static async Task<Fixture> Open(bool registered = true, ArchiveJobBackends? customBackends = null, bool nativeWindowsOriginMarks = false)
         {
             var backends = ArchiveCreationFormat.All.Where(value => value.Format != ArchiveWriteFormat.Zip).Select(value => new RecordingBackend(value.Format)).ToArray();
-            var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(archiveBackends: customBackends ?? (registered ? new(backends) : null), nativeWindowsOriginMarks: nativeWindowsOriginMarks);
+            var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(
+                archiveBackends: customBackends ?? (registered ? new(backends) : null),
+                nativeWindowsOriginMarks: nativeWindowsOriginMarks || DesktopReleaseFeatures.DestinationPanelReview);
             var fixture = new Fixture { Services = services, Vm = vm, Window = window, Root = root, Backends = backends };
             await Wait(() => vm.ActiveTab!.Listing.State == ListingState.Complete); Assert.True(vm.ActiveTab!.Listing.FocusName("a.txt")); return fixture;
         }
@@ -317,7 +662,8 @@ public sealed partial class ArchiveCreationWorkflowTests
     {
         public ArchiveWriteFormat Format => format;
         internal ArchivePlan? Plan; internal char[]? Buffer; internal bool SecretMatched;
-        public ArchiveJobAvailability Availability(ArchivePlan plan) => ArchiveJobAvailability.Ready;
+        internal ArchiveJobAvailability SubmissionAvailability { get; set; } = ArchiveJobAvailability.Ready;
+        public ArchiveJobAvailability Availability(ArchivePlan plan) => plan.Changes.Count == 0 ? ArchiveJobAvailability.Ready : SubmissionAvailability;
         public void Execute(ArchiveJobExecution execution)
         {
             Plan = execution.Plan;
@@ -327,7 +673,7 @@ public sealed partial class ArchiveCreationWorkflowTests
                 using var grant = secret.CreateGrant(); SecretMatched = grant.UseOnce(value => value.SequenceEqual(Secret));
             }
             // Dispatch fixture only: codec/publication assertions live in the actual confined-worker UI lane.
-            File.WriteAllText(Plan.ArchivePath, "owned UI dispatch fixture"); execution.Job.SetSummary("Creation dispatch observed.");
+            File.WriteAllText(Plan.ArchivePath, "owned UI dispatch fixture"); execution.Job.SetSummary(LocalizedText.Rendered("Creation dispatch observed."));
         }
     }
 }

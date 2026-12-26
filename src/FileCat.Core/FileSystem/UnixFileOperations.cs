@@ -1,6 +1,10 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
+using FileCat.Core.Edit;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
@@ -10,12 +14,67 @@ namespace FileCat.Core.FileSystem;
 /// Linux it is freedesktop's <c>user.xdg.origin.url</c>, which file managers show. Inside FileCat a mark is
 /// Zone.Identifier-style text, so the job engine carries it the same way on every platform.
 /// </summary>
-public class UnixFileOperations : PortableFileOperations
+public class UnixFileOperations : PortableFileOperations, IStrictNoReplaceFileOperations
 {
+    [Technical]
     public const string QuarantineAttribute = "com.apple.quarantine";
+    [Technical]
     public const string OriginAttribute = "user.xdg.origin.url";
 
     public override bool CanRetainRenameTarget(string destination) => true;
+
+    /// <summary>Where an item's trash is; tests point it at a private trash folder.</summary>
+    internal Func<string, UnixTrash.Location?> TrashFor { get; init; } = UnixTrash.For;
+
+    public override RecycleClassification ClassifyRecycle(string path, long size) =>
+        TrashFor(path) is null ? RecycleClassification.NoRecycleBin : RecycleClassification.Recyclable;
+
+    public override BoundDeletion? DeleteIdentifiedFile(string path, string expectedIdentity, CancellationToken ct) =>
+        UnixIdentifiedRemoval.Supported ? UnixIdentifiedRemoval.DeleteFile(path, expectedIdentity, ct) : null;
+
+    public override BoundTreeDeletion? DeleteIdentifiedTree(string path, string expectedIdentity, Action checkpoint,
+        Func<string, bool>? deleteReadOnly, CancellationToken ct) =>
+        UnixIdentifiedRemoval.Supported
+            ? UnixIdentifiedRemoval.DeleteTree(path, expectedIdentity, checkpoint, deleteReadOnly, ct) : null;
+
+    public override BoundMove? MoveIdentified(string source, string destination, string expectedIdentity, CancellationToken ct) =>
+        UnixIdentifiedRemoval.Supported ? UnixIdentifiedRemoval.MoveIdentified(source, destination, expectedIdentity, ct) : null;
+
+    public override BoundMove? MoveIdentifiedReviewed(string source, string destination, string expectedIdentity,
+        string sourceParentIdentity, string destinationParentIdentity, CancellationToken ct,
+        ReviewedMoveContent? content = null) =>
+        UnixIdentifiedRemoval.Supported
+            ? UnixIdentifiedRemoval.MoveIdentified(source, destination, expectedIdentity, ct,
+                sourceParentIdentity, destinationParentIdentity)
+            : null;
+
+    public override IReadOnlyList<RecycleResult>? RecycleIdentified(IReadOnlyList<(string Path, string Identity)> items,
+        Action<string>? itemStarted, CancellationToken ct)
+    {
+        if (!UnixIdentifiedRemoval.Supported) return null;
+        var results = new List<RecycleResult>(items.Count);
+        foreach (var (path, identity) in items)
+        {
+            if (ct.IsCancellationRequested)
+            {
+                results.Add(new RecycleResult(path, RecycleOutcome.NotAttempted));
+                continue;
+            }
+            itemStarted?.Invoke(path);
+            results.Add(TrashFor(path) is { } trash
+                ? UnixIdentifiedRemoval.Trash(path, identity, trash, ct)
+                : new RecycleResult(path, RecycleOutcome.Aborted, null, FileSystemMsg.NoTrashAvailableThisLocationText));
+        }
+        return results;
+    }
+
+    public override RecycleResult? RecycleIdentifiedAs(string path, string identity, string recordAs, CancellationToken ct)
+    {
+        if (!UnixIdentifiedRemoval.Supported) return null;
+        return TrashFor(path) is { } trash
+            ? UnixIdentifiedRemoval.Trash(path, identity, trash, ct, recordAs)
+            : new RecycleResult(path, RecycleOutcome.Aborted, null, FileSystemMsg.NoTrashAvailableThisLocationText);
+    }
 
     public override void MoveToFreeName(string source, string destination)
     {
@@ -23,6 +82,21 @@ public class UnixFileOperations : PortableFileOperations
         PathUtil.RefuseAmbiguousUnixName(destination);
         int errno = UnixRename.NoReplace(source, destination);
         if (errno != 0) throw UnixRename.Failure(errno, source, destination);
+    }
+
+    void IStrictNoReplaceFileOperations.MoveStrictNoReplace(string source, string destination)
+    {
+        PathUtil.RefuseAmbiguousUnixName(source);
+        PathUtil.RefuseAmbiguousUnixName(destination);
+        if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(source)), Path.GetDirectoryName(Path.GetFullPath(destination)),
+            StringComparison.Ordinal)) throw Fault.New<IOException>(FileSystemMsg.SavedCopyMustPublishedFromItsText);
+        int errno = UnixRename.NoReplace(source, destination);
+        if (errno == 0) return;
+        if (errno == 17)
+            throw EditSaveRefusal.NewNameNeeded();
+        if (UnixRename.Unsupported(errno))
+            throw EditSaveRefusal.OtherLocationNeeded();
+        throw UnixRename.Failure(errno, source, destination);
     }
 
     /// <summary>
@@ -37,7 +111,7 @@ public class UnixFileOperations : PortableFileOperations
         PathUtil.RefuseAmbiguousUnixName(source);
         PathUtil.RefuseAmbiguousUnixName(destination);
         if (replaceExisting && Directory.Exists(source) && new DirectoryInfo(source).LinkTarget is null)
-            throw new IOException("Directories are merged item by item, never replaced wholesale.");
+            throw Fault.New<IOException>(FileSystemMsg.DirectoriesMergedItemByItemNeverText);
         if (!replaceExisting)
         {
             int errno = ClaimName(source, destination);
@@ -71,11 +145,11 @@ public class UnixFileOperations : PortableFileOperations
         if (errno != 0) return errno;
         errno = ClaimName(temporary, destination);
         if (errno != 0 && ClaimName(temporary, source) != 0)
-            throw new IOException($"\"{Path.GetFileName(destination)}\" was taken while \"{Path.GetFileName(source)}\" was being renamed to it; "
-                + $"the item is now named \"{Path.GetFileName(temporary)}\".", errno);
+            throw Fault.Attach(new IOException(FileSystemMsg.DestinationTakenWhileSourceBeingRenamed(Path.GetFileName(destination), Path.GetFileName(source), Path.GetFileName(temporary)), errno), FileSystemMsg.DestinationTakenWhileSourceBeingRenamedText(Path.GetFileName(destination), Path.GetFileName(source), Path.GetFileName(temporary)));
         return errno;
     }
 
+    [return: Technical]
     public override string? ReadOriginMark(string path)
     {
         PathUtil.RefuseAmbiguousUnixName(path);
@@ -84,6 +158,20 @@ public class UnixFileOperations : PortableFileOperations
         if (OperatingSystem.IsLinux())
             return Xattr.Get(path, OriginAttribute) is { Length: > 0 } url ? $"[ZoneTransfer]\r\nZoneId=3\r\nHostUrl={url}\r\n" : null;
         return null;
+    }
+
+    /// <summary>Read a Linux origin mark from the already held source file.</summary>
+    [return: Technical]
+    internal static string? ReadLinuxOriginMark(SafeFileHandle file) =>
+        Xattr.Get(file, OriginAttribute) is { Length: > 0 } url
+            ? $"[ZoneTransfer]\r\nZoneId=3\r\nHostUrl={url}\r\n" : null;
+
+    /// <summary>Write a Linux origin mark to an unnamed output stage.</summary>
+    internal static bool WriteLinuxOriginMark(SafeFileHandle file, string mark)
+    {
+        var (zone, hostUrl, _) = Parse(mark);
+        if (zone < 3) return true;
+        return !string.IsNullOrWhiteSpace(hostUrl) && Xattr.WriteReadable(file, OriginAttribute, hostUrl);
     }
 
     public override bool WriteOriginMark(string path, string mark)
@@ -95,6 +183,7 @@ public class UnixFileOperations : PortableFileOperations
         if (OperatingSystem.IsMacOS())
         {
             // flags;hex time;agent;event id — 0081 as browsers write for downloads.
+            // l10n: technical (the format of macOS's quarantine attribute)
             string value = string.IsNullOrWhiteSpace(quarantine)
                 ? $"0081;{DateTimeOffset.UtcNow.ToUnixTimeSeconds():x8};FileCat;" : quarantine;
             return Xattr.WriteReadable(path, QuarantineAttribute, value);
@@ -132,7 +221,7 @@ internal static partial class Xattr
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
     private static IOException ReadFailure(string name, int error) =>
-        new($"The origin attribute '{name}' could not be read (errno {error}).");
+        Fault.New<IOException>(FileSystemMsg.OriginAttributeNameCouldNotReadText(name, error));
 
     private static bool MissingAttribute(int error) =>
         OperatingSystem.IsMacOS() ? error == 93 /* ENOATTR */ : error == 61 /* ENODATA */;
@@ -149,25 +238,62 @@ internal static partial class Xattr
                 throw ReadFailure(name, error);
             }
             if (size == 0 || size > MaxValueBytes)
-                throw new IOException($"The origin attribute '{name}' is empty or exceeds {MaxValueBytes} bytes.");
+                throw Fault.New<IOException>(FileSystemMsg.OriginAttributeNameEmptyExceedsSizeText(name, MaxValueBytes));
             var buffer = new byte[size];
             nint read = OperatingSystem.IsMacOS() ? MacGet(path, name, buffer, size, 0, MacNoFollow) : LinuxGet(path, name, buffer, size);
             if (read < 0) throw ReadFailure(name, Marshal.GetLastPInvokeError());
-            if (read != size) throw new IOException($"The origin attribute '{name}' changed while it was read.");
+            if (read != size) throw Fault.New<IOException>(FileSystemMsg.OriginAttributeNameChangedWhileItText(name));
             string value;
             try { value = StrictUtf8.GetString(buffer).TrimEnd('\0'); }
-            catch (DecoderFallbackException ex) { throw new IOException($"The origin attribute '{name}' is not valid UTF-8.", ex); }
-            if (value.Length == 0) throw new IOException($"The origin attribute '{name}' is empty.");
+            catch (DecoderFallbackException ex) { throw Fault.New<IOException>(FileSystemMsg.OriginAttributeNameNotValidUtfText(name), ex); }
+            if (value.Length == 0) throw Fault.New<IOException>(FileSystemMsg.OriginAttributeNameEmptyText(name));
             return value;
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
-        { throw new IOException($"The origin attribute '{name}' cannot be read on this system.", ex); }
+        { throw Fault.New<IOException>(FileSystemMsg.OriginAttributeNameCannotReadThisText(name), ex); }
     }
 
     public static bool WriteReadable(string path, string name, string value)
     {
         if (string.IsNullOrWhiteSpace(value) || StrictUtf8.GetByteCount(value) > MaxValueBytes) return false;
         return Set(path, name, value) && string.Equals(Get(path, name), value, StringComparison.Ordinal);
+    }
+
+    /// <summary>Read the value through the source file held by a reviewed Linux copy.</summary>
+    public static string? Get(SafeFileHandle file, string name)
+    {
+        int descriptor = checked((int)file.DangerousGetHandle());
+        nint size = LinuxFGet(descriptor, name, null, 0);
+        if (size < 0)
+        {
+            int error = Marshal.GetLastPInvokeError();
+            if (MissingAttribute(error)) return null;
+            throw ReadFailure(name, error);
+        }
+        if (size == 0 || size > MaxValueBytes)
+            throw Fault.New<IOException>(FileSystemMsg.OriginAttributeNameEmptyExceedsSizeText(name, MaxValueBytes));
+        var buffer = new byte[size];
+        nint read = LinuxFGet(descriptor, name, buffer, size);
+        if (read < 0) throw ReadFailure(name, Marshal.GetLastPInvokeError());
+        if (read != size) throw Fault.New<IOException>(FileSystemMsg.OriginAttributeNameChangedWhileItText(name));
+        try
+        {
+            var value = StrictUtf8.GetString(buffer).TrimEnd('\0');
+            return value.Length > 0 ? value : throw Fault.New<IOException>(FileSystemMsg.OriginAttributeNameEmptyText(name));
+        }
+        catch (DecoderFallbackException error)
+        {
+            throw Fault.New<IOException>(FileSystemMsg.OriginAttributeNameNotValidUtfText(name), error);
+        }
+    }
+
+    public static bool WriteReadable(SafeFileHandle file, string name, string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || StrictUtf8.GetByteCount(value) > MaxValueBytes) return false;
+        var bytes = StrictUtf8.GetBytes(value);
+        int descriptor = checked((int)file.DangerousGetHandle());
+        return LinuxFSet(descriptor, name, bytes, bytes.Length, 0) == 0 &&
+            string.Equals(Get(file, name), value, StringComparison.Ordinal);
     }
 
     public static bool Set(string path, string name, string value)
@@ -192,4 +318,10 @@ internal static partial class Xattr
 
     [LibraryImport("libc", EntryPoint = "lsetxattr", StringMarshalling = StringMarshalling.Utf8)]
     private static partial int LinuxSet(string path, string name, byte[] value, nint size, int flags);
+
+    [LibraryImport("libc", EntryPoint = "fgetxattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    private static partial nint LinuxFGet(int descriptor, string name, byte[]? value, nint size);
+
+    [LibraryImport("libc", EntryPoint = "fsetxattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    private static partial int LinuxFSet(int descriptor, string name, byte[] value, nint size, int flags);
 }

@@ -1,16 +1,18 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.HiddenData;
 
 public enum HiddenInventoryState { Complete, Partial, NotInspected, Denied, Unsupported, Changed, Failed }
 public enum HiddenMetadataRole { Ordinary, DownloadMark, StorageBacking, SecurityMetadata, RequiredMetadata, Unqualified, StoragePolicy }
 public sealed record HiddenInventoryRequest(bool IncludeEaValues = false, bool ShowCompressionBacking = true);
-public sealed record HiddenCategoryInventory(HiddenKind Kind, HiddenInventoryState State, int Count, string Scope, string? Reason = null);
+public sealed record HiddenCategoryInventory(HiddenKind Kind, HiddenInventoryState State, int Count, LocalizedText Scope, LocalizedText? Reason = null);
 
 /// <summary>Names, types and lengths from one explicit acquisition; no value excerpts are retained.</summary>
 public sealed record HiddenInventory(string Path, DateTimeOffset ObservedAt, ImmutableArray<HiddenItem> Items,
-    ImmutableArray<HiddenCategoryInventory> Categories, string Source)
+    ImmutableArray<HiddenCategoryInventory> Categories, LocalizedText Source)
 {
     public const int MaxEntries = 1024, MaxNameBytes = 1024 * 1024;
     public FileIdentity? Identity { get; init; }
@@ -20,15 +22,15 @@ public sealed record HiddenInventory(string Path, DateTimeOffset ObservedAt, Imm
     public bool DeletionAvailable { get; init; } = true;
     public bool CanDelete => CanAct && DeletionAvailable;
     public bool ValueBearingQueryIssued { get; init; }
-    public string? Notice { get; init; }
+    public LocalizedText? Notice { get; init; }
     /// <summary>
     /// Why this observation's values are not read, copied or deleted, for F3, F5, Delete and Enter to say (I651); null
     /// where they are. <see cref="ValueRefusalSummary"/> is its short form on each row.
     /// </summary>
-    public string? ValueRefusal { get; init; }
-    public string? ValueRefusalSummary { get; init; }
+    public LocalizedText? ValueRefusal { get; init; }
+    public LocalizedText? ValueRefusalSummary { get; init; }
     /// <summary>What a value action says when this observation cannot act on its values.</summary>
-    public string ActionRefusalText => ValueRefusal ?? Notice ?? "FileCat could not bind this list to its object. Refresh it and try again.";
+    public LocalizedText ActionRefusalText => ValueRefusal ?? Notice ?? HiddenDataMsg.ListNotBoundText;
     public bool IsComplete => Categories.Length > 0 && Categories.All(c => c.State == HiddenInventoryState.Complete);
     public int? ExactCount => IsComplete ? Items.Length : null;
     /// <summary>At least this many: the listed items, or the categories' counts where a category knows of more than it lists.</summary>
@@ -37,24 +39,31 @@ public sealed record HiddenInventory(string Path, DateTimeOffset ObservedAt, Imm
     /// An exact count, a lower bound ("2+"), or what kept a count from being known: no category qualified here ("—"),
     /// access denied, a failed read, a change while it was read, or a category deliberately left unread ("Not inspected").
     /// </summary>
-    public string CountText => ExactCount is { } n ? n.ToString(System.Globalization.CultureInfo.CurrentCulture)
-        : LowerBound > 0 ? LowerBound.ToString(System.Globalization.CultureInfo.CurrentCulture) + "+"
-        : Categories.Any(c => c.State == HiddenInventoryState.Denied) ? "no access"
-        : Categories.Any(c => c.State == HiddenInventoryState.Failed) ? "error"
-        : Categories.Any(c => c.State == HiddenInventoryState.Changed) ? "changed"
+    public string CountText => ExactCount is { } n ? Fmt.Count(n)
+        : LowerBound > 0 ? HiddenDataMsg.AtLeastCell(LowerBound)
+        : Categories.Any(c => c.State == HiddenInventoryState.Denied) ? HiddenDataMsg.NoAccess
+        : Categories.Any(c => c.State == HiddenInventoryState.Failed) ? HiddenDataMsg.ReadError
+        : Categories.Any(c => c.State == HiddenInventoryState.Changed) ? HiddenDataMsg.ChangedWhileRead
         : Categories.Length > 0 && Categories.All(c => c.State is HiddenInventoryState.Unsupported or HiddenInventoryState.Complete) ? "—"
-        : "Not inspected";
-    public string Description => string.Join("; ", DescriptionLines);
+        : HiddenDataMsg.NotInspected;
+    public LocalizedText Description => Fmt.Clauses([.. DescriptionLines]);
     /// <summary>Each category on a line of its own, a reason kept to one line: what the Extra data tooltip lists.</summary>
-    public IEnumerable<string> DescriptionLines => Categories.Select(c => c.State == HiddenInventoryState.Complete
-        ? $"{c.Count} {CategoryName(c.Kind)} ({c.Scope})"
-        : $"{CategoryName(c.Kind)}: {StateText(c.State)}{(c.Count > 0 ? $", at least {c.Count}" : "")}{(c.Reason is { } reason ? " — " + reason.ReplaceLineEndings(" ") : "")}");
-    public static string CategoryName(HiddenKind kind) => kind switch
-    { HiddenKind.Stream => "named streams", HiddenKind.NtfsAttribute => "extended attributes", HiddenKind.ResourceFork => "resource forks", _ => "attributes" };
-    public static string StateText(HiddenInventoryState state) => state switch
-    { HiddenInventoryState.NotInspected => "not inspected", _ => state.ToString().ToLowerInvariant() };
-    public static HiddenInventory Unavailable(string path, HiddenInventoryState state, string reason) => new(path, DateTimeOffset.UtcNow, [],
-        [new(HiddenKind.Attribute, state, 0, "not qualified", reason)], "FileCat") { Notice = reason };
+    public IEnumerable<LocalizedText> DescriptionLines => Categories.Select(Describe);
+
+    private static LocalizedText Describe(HiddenCategoryInventory category)
+    {
+        if (category.State == HiddenInventoryState.Complete) return HiddenDataMsg.CategoryCountText(category.Kind, category.Count, category.Scope);
+        var state = HiddenDataMsg.CategoryStateText(category.State);
+        if (category.Count > 0) state = Fmt.List([state, HiddenDataMsg.CategoryAtLeastText(category.Count)], ListKind.Plain);
+        if (category.Reason is { } reason) state = HiddenDataMsg.CategoryReasonText(state, reason);
+        return Fmt.LabelValue(HiddenDataMsg.CategoryNameText(category.Kind), state);
+    }
+
+    public static HiddenInventory Unavailable(string path, HiddenInventoryState state, LocalizedText reason) => new(path, DateTimeOffset.UtcNow, [],
+        [new(HiddenKind.Attribute, state, 0, HiddenDataMsg.ScopeNotQualifiedText, reason)], OwnSource) { Notice = reason };
+
+    // l10n: technical (the program's own name as the source of an observation)
+    private static LocalizedText OwnSource => LocalizedText.Of(MessageArg.Code("FileCat"));
 }
 
 public static class HiddenIdentities
@@ -84,13 +93,10 @@ public static class HiddenMetadataRoles
         return DownloadMarks.IsDownloadMark(item, OperatingSystem.IsWindows(), OperatingSystem.IsMacOS()) ? HiddenMetadataRole.DownloadMark : HiddenMetadataRole.Ordinary;
     }
 
-    public static string? DeleteRefusal(HiddenItem item) => item.Role switch
+    public static LocalizedText? DeleteRefusal(HiddenItem item) => item.Role switch
     {
-        HiddenMetadataRole.StorageBacking => "This is filesystem-managed storage backing; it cannot be deleted as an attachment.",
-        HiddenMetadataRole.StoragePolicy => "This attribute controls filesystem storage policy and cannot be deleted here.",
-        HiddenMetadataRole.SecurityMetadata => "This is managed security or operating-system metadata; use the responsible system tool.",
-        HiddenMetadataRole.RequiredMetadata => "The filesystem marks this extended attribute as required; generic deletion is unavailable.",
-        HiddenMetadataRole.Unqualified => "The role of this metadata is not qualified; deletion is unavailable.",
+        HiddenMetadataRole.StorageBacking or HiddenMetadataRole.StoragePolicy or HiddenMetadataRole.SecurityMetadata
+            or HiddenMetadataRole.RequiredMetadata or HiddenMetadataRole.Unqualified => HiddenDataMsg.DeleteRefusalText(item.Role),
         _ => null,
     };
 }

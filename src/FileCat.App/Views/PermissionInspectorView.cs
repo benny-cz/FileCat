@@ -8,9 +8,11 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.State;
 
@@ -22,9 +24,10 @@ internal enum PermissionInspectorArea { Summary, Ownership, Mode, Flags, Access,
 /// <summary>An action offered in one of the inspector's sections. Choosing it ends the dialog with <see cref="Result"/>.</summary>
 /// <param name="IsAvailable">Whether it acts on the subject at this index: cheap and side-effect free, asked again while the
 /// dialog is open.</param>
-internal sealed record PermissionInspectorAction(string Text, string Result, PermissionInspectorArea Area, Func<int, bool> IsAvailable)
+internal sealed record PermissionInspectorAction([DisplayText] string Text, [Technical] string Result, PermissionInspectorArea Area,
+    Func<int, bool> IsAvailable)
 {
-    internal string? HelpText { get; init; }
+    internal LocalizedText? HelpText { get; init; }
 }
 
 /// <summary>
@@ -37,20 +40,26 @@ internal sealed class PermissionInspectorView : StackPanel
     // Names looked up when the dialog opens. The resolver queues 25 requests at most and serves two at once (plan §4).
     private const int NameLookupLimit = 24, NameLookupsAtOnce = 6;
 
-    private static readonly TableShape EntryShape = new(["Type", "Account", "Access", "Applies to", "Source"],
+    // The protocol, and its request that reads an item's own facts without following a link.
+    [Technical] private const string SftpRequest = "SFTP LSTAT";
+
+    private static readonly LocalizedText[] RuleColumns = [PermissionsUiMsg.TypeColumnText, PermissionsUiMsg.AccountColumnText,
+        PermissionsUiMsg.AccessColumnText, PermissionsUiMsg.ReachColumnText, PermissionsUiMsg.SourceColumnText];
+    private static readonly TableShape EntryShape = new(RuleColumns,
         [0.9, 2.2, 1.5, 2.4, 1.0], [3.5, 6, 6, 7.5, 4.5], SourceColumn: 4);
-    private static readonly TableShape AuditShape = new(["Type", "Account", "Access", "Applies to", "Source"],
+    private static readonly TableShape AuditShape = new(RuleColumns,
         [1.6, 2.0, 1.4, 2.2, 1.0], [7, 6, 6, 7.5, 4.5], SourceColumn: 4);
-    private static readonly TableShape PosixShape = new(["Entry", "Account", "Rights", "Effective"],
+    private static readonly TableShape PosixShape = new([PermissionsUiMsg.EntryColumnText, PermissionsUiMsg.AccountColumnText,
+            PermissionsUiMsg.RightsColumnText, PermissionsUiMsg.EffectiveColumnText],
         [1.6, 2.6, 0.9, 0.9], [7, 7, 3.5, 4.5], SourceColumn: -1);
 
     private readonly StackPanel _subject = new() { Spacing = 12 };
     private readonly Func<string, Task>? _copy;
-    private readonly string?[]? _editRefusals;
+    private readonly LocalizedText?[]? _editRefusals;
     private readonly PermissionPrincipalNames? _principalNames;
     private readonly IReadOnlyList<PermissionInspectorAction> _actions;
     private readonly DialogCloser? _closer;
-    private readonly string? _notice;
+    private readonly LocalizedText? _notice;
     private readonly List<(Button Button, PermissionInspectorAction Action)> _actionButtons = [];
     private readonly HashSet<PermissionInspectorAction> _placed = [];
     private readonly Dictionary<Principal, PrincipalName> _names = [];
@@ -65,8 +74,8 @@ internal sealed class PermissionInspectorView : StackPanel
     /// <param name="actions">Actions offered in the sections they change; they end the dialog through <paramref name="closer"/>.</param>
     /// <param name="notice">A note shown under the summary for every subject (an administrator window's read-only view).</param>
     internal PermissionInspectorView((string Name, PermissionSnapshot Snapshot)[] subjects, Func<string, Task>? copy,
-        string?[]? editRefusals = null, PermissionPrincipalNames? principalNames = null,
-        IReadOnlyList<PermissionInspectorAction>? actions = null, DialogCloser? closer = null, string? notice = null)
+        LocalizedText?[]? editRefusals = null, PermissionPrincipalNames? principalNames = null,
+        IReadOnlyList<PermissionInspectorAction>? actions = null, DialogCloser? closer = null, LocalizedText? notice = null)
     {
         _copy = copy;
         _editRefusals = editRefusals;
@@ -77,9 +86,9 @@ internal sealed class PermissionInspectorView : StackPanel
         Spacing = 12;
         if (subjects.Length > 1)
         {
-            Children.Add(Label(Formatters.Plural(subjects.Length, "selected object", "selected objects")));
+            Children.Add(Label(PermissionsMsg.SelectedObjectsText(subjects.Length)));
             var target = new ComboBox { ItemsSource = subjects.Select(item => Formatters.SafeName(item.Name)).ToArray(), SelectedIndex = 0 };
-            AutomationProperties.SetName(target, "Permission subject");
+            AutomationProperties.SetName(target, PermissionsUiMsg.SubjectBox);
             target.SelectionChanged += (_, _) =>
             {
                 if (target.SelectedIndex < 0) return;
@@ -94,25 +103,52 @@ internal sealed class PermissionInspectorView : StackPanel
 
     internal int SelectedSubject { get; private set; }
 
+    /// <summary>
+    /// Why the selected subject could not be read (its binding problem, as the note shows it), or null once it was read.
+    /// The note is visual only, so the dialog's Close button speaks it too: Orca read just the dialog's title and "Close
+    /// button" (R2-22, Ubuntu 26.04 ARM64, 20 December 2026).
+    /// </summary>
+    internal LocalizedText? Unreadable { get; private set; }
+
+    /// <summary>Raised when <see cref="Unreadable"/> changes with the selected subject.</summary>
+    internal event Action? UnreadableChanged;
+
+    /// <summary>The inspector dialog's Close button; while the selected subject could not be read, it also says why.</summary>
+    internal DialogButton CloseButton()
+    {
+        DialogButtonSnapshot Text() => new(DialogContractsMsg.Close,
+            HelpText: Unreadable is { } reason ? Fmt.Sentences(PermissionsUiMsg.NotReadText, reason) : null);
+        var presentation = new DialogButtonPresentation(Text());
+        UnreadableChanged += () => presentation.Update(Text());
+        return new(DialogContractsMsg.Close, "close", IsDefault: true, IsCancel: true) { Presentation = presentation };
+    }
+
+    private void SetUnreadable(LocalizedText? reason)
+    {
+        if (reason == Unreadable) return;
+        Unreadable = reason;
+        UnreadableChanged?.Invoke();
+    }
+
     /// <summary>One rule of a shown ACL: its cells in plain language and its exact entry.</summary>
     internal sealed class AclRow
     {
         /// <summary>The row's cells; the account column shows the account's name (see <see cref="Principal"/>).</summary>
-        internal required string[] Cells { get; init; }
+        internal required LocalizedText[] Cells { get; init; }
         internal Principal? Principal { get; init; }
         /// <summary>What the account column says for a row without a principal (a POSIX mask, Others).</summary>
-        internal string AccountFallback { get; init; } = "";
+        internal LocalizedText AccountFallback { get; init; } = LocalizedText.Empty;
         /// <summary>The entry's exact form: type, ID, mask or rights and flags.</summary>
-        internal required string Exact { get; init; }
+        internal required LocalizedText Exact { get; init; }
         /// <summary>The row in one line of plain language, for the chosen rule's details.</summary>
-        internal required string Summary { get; init; }
-        internal IReadOnlyList<string> Rights { get; init; } = [];
+        internal required LocalizedText Summary { get; init; }
+        internal IReadOnlyList<LocalizedText> Rights { get; init; } = [];
         internal bool Deny { get; init; }
         internal bool Inherited { get; init; }
         internal Action? Refresh { get; set; }
     }
 
-    private sealed record TableShape(string[] Columns, double[] Weights, double[] MinimumEms, int SourceColumn);
+    private sealed record TableShape(LocalizedText[] Columns, double[] Weights, double[] MinimumEms, int SourceColumn);
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -180,15 +216,16 @@ internal sealed class PermissionInspectorView : StackPanel
         if (_notice is not null) _subject.Children.Add(Note([_notice], warning: false));
         if (snapshot.BindingProblem is { } problem)
         {
-            var lines = new List<string> { problem };
+            var lines = new List<LocalizedText> { problem };
             if (snapshot.Subject.LastMountObservation is { } observedAt)
-            {
-                string source = snapshot.Subject.Authority.Kind == PermissionAuthorityKind.MountedServer ? "mounted client" : "filesystem";
-                lines.Add($"Last observation from the {source} at {observedAt.ToLocalTime():g}.");
-            }
+                lines.Add(snapshot.Subject.Authority.Kind == PermissionAuthorityKind.MountedServer
+                    ? PermissionsUiMsg.LastSeenByClientText(observedAt.ToLocalTime().DateTime)
+                    : PermissionsUiMsg.LastSeenByFileSystemText(observedAt.ToLocalTime().DateTime));
             _subject.Children.Add(Note(lines, warning: true));
+            SetUnreadable(Fmt.Sentences([.. lines]));
             return;
         }
+        SetUnreadable(null);
         if (snapshot.Ftp is { } ftp)
         {
             _subject.Children.Add(FtpSection(snapshot, ftp));
@@ -200,11 +237,11 @@ internal sealed class PermissionInspectorView : StackPanel
             return;
         }
         if (snapshot.Mount is { } mount) _subject.Children.Add(MountNote(snapshot, mount));
-        else if (_editRefusals is null && snapshot.Binding?.ReadOnly == true) _subject.Children.Add(Note(["This volume is read-only."], warning: false));
+        else if (_editRefusals is null && snapshot.Binding?.ReadOnly == true) _subject.Children.Add(Note([PermissionsUiMsg.VolumeReadOnlyText], warning: false));
         else if (_editRefusals?[SelectedSubject] is { } refusal) _subject.Children.Add(Note([refusal], warning: false));
         if (snapshot.Model == PermissionModel.DarwinAcl && snapshot.Flags.Value is { } darwinFlags &&
             (darwinFlags.Bits & MacMaterializationPolicy.DatalessFlag) != 0)
-            _subject.Children.Add(Note(["Dataless item. Showing metadata without downloading content."], warning: false));
+            _subject.Children.Add(Note([PermissionsUiMsg.DatalessItemText], warning: false));
         // The ways to read more (authorization, an administrator window) sit with what this read could not show: under the
         // unread audit rules, or in a note at the top when part of the item itself is unreadable.
         bool denied = snapshot.Owner.Status == PermissionReadStatus.Denied || snapshot.Group.Status == PermissionReadStatus.Denied ||
@@ -214,12 +251,12 @@ internal sealed class PermissionInspectorView : StackPanel
         _subject.Children.Add(OwnershipSection(snapshot));
         if (snapshot.Mode.Value is ushort mode) _subject.Children.Add(ModeSection(snapshot, mode));
         if (FlagsSection(snapshot) is { } flags) _subject.Children.Add(flags);
-        _subject.Children.Add(AclSection("Access now", snapshot.Access, snapshot, directory, PermissionInspectorArea.Access));
+        _subject.Children.Add(AclSection(PermissionsUiMsg.AccessNow, snapshot.Access, snapshot, directory, PermissionInspectorArea.Access));
         if (snapshot.Binding?.Identity.Kind is PermissionObjectKind.Directory or PermissionObjectKind.VolumeRoot && snapshot.Model == PermissionModel.PosixAcl)
-            _subject.Children.Add(AclSection("Defaults for new children", snapshot.Defaults, snapshot, directory, PermissionInspectorArea.Defaults));
+            _subject.Children.Add(AclSection(PermissionsUiMsg.DefaultsForChildren, snapshot.Defaults, snapshot, directory, PermissionInspectorArea.Defaults));
         if (snapshot.Inheritance.Value is { } control) _subject.Children.Add(InheritanceSection(snapshot, control, kind, directory));
         if (snapshot.Model == PermissionModel.WindowsDescriptor && snapshot.Audit.Status != PermissionReadStatus.Unloaded)
-            _subject.Children.Add(AclSection("Auditing", snapshot.Audit, snapshot, directory, PermissionInspectorArea.Auditing));
+            _subject.Children.Add(AclSection(PermissionsUiMsg.Auditing, snapshot.Audit, snapshot, directory, PermissionInspectorArea.Auditing));
     }
 
     // ---- Summary and notes ----
@@ -233,21 +270,21 @@ internal sealed class PermissionInspectorView : StackPanel
         });
         if (snapshot.Binding is { } binding)
         {
-            string kind = binding.Identity.Kind == PermissionObjectKind.VolumeRoot ? "Volume root" : binding.Identity.Kind.ToString();
-            lines.Children.Add(Muted($"{kind} · {binding.FileSystem} · {ModelLabel(snapshot.Model)}"));
-            if (snapshot.Mount is null) lines.Children.Add(Small(Muted("Authority: " + Formatters.SafeName(binding.Identity.Authority.Id))));
+            lines.Children.Add(Muted(Fmt.Parts(PermissionsUiMsg.ObjectKindText(binding.Identity.Kind),
+                LocalizedText.Of(MessageArg.Code(binding.FileSystem)), PermissionsUiMsg.PermissionModelNameText(snapshot.Model))));
+            if (snapshot.Mount is null) lines.Children.Add(Small(Muted(PermissionsUiMsg.AuthorityText(binding.Identity.Authority.Id))));
         }
-        var times = new List<string>();
-        if (snapshot.Times?.Value?.Modified is { } modified) times.Add($"Modified: {modified.ToLocalTime():g}");
-        if (snapshot.Times?.Value?.Created is { } created) times.Add($"Created: {created.ToLocalTime():g}");
-        if (times.Count > 0) lines.Children.Add(Small(Muted(string.Join(" · ", times))));
+        var times = Fmt.Parts(
+            snapshot.Times?.Value?.Modified is { } modified ? PermissionsUiMsg.ModifiedAtText(modified.ToLocalTime().DateTime) : null,
+            snapshot.Times?.Value?.Created is { } created ? PermissionsUiMsg.CreatedAtText(created.ToLocalTime().DateTime) : null);
+        if (!times.IsEmpty) lines.Children.Add(Small(Muted(times)));
         if (_editRefusals is null && _notice is null && snapshot.Mount is null && snapshot.BindingProblem is null && snapshot.Binding?.ReadOnly != true)
-            lines.Children.Add(Small(Muted("This view shows the observed permissions.")));
+            lines.Children.Add(Small(Muted(PermissionsUiMsg.OnlyObservedText)));
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
         grid.Children.Add(lines);
         if (_copy is not null)
         {
-            var copy = CopyButton("Copy exact path", snapshot.Subject.DisplayPath);
+            var copy = CopyButton(PermissionsUiMsg.CopyPath, snapshot.Subject.DisplayPath);
             copy.VerticalAlignment = VerticalAlignment.Top;
             Grid.SetColumn(copy, 1);
             grid.Children.Add(copy);
@@ -255,10 +292,10 @@ internal sealed class PermissionInspectorView : StackPanel
         return new Border { Classes = { "permissionSummary" }, Child = grid };
     }
 
-    private static Border Note(IEnumerable<string> lines, bool warning, Control? trailing = null)
+    private static Border Note(IEnumerable<LocalizedText> lines, bool warning, Control? trailing = null)
     {
         var stack = new StackPanel { Spacing = 3 };
-        foreach (string line in lines) stack.Children.Add(Label(line));
+        foreach (var line in lines) stack.Children.Add(Label(line));
         if (trailing is not null) stack.Children.Add(trailing);
         var note = new Border { Classes = { "permissionNote" }, Child = stack };
         if (warning) note.Classes.Add("warning");
@@ -267,24 +304,14 @@ internal sealed class PermissionInspectorView : StackPanel
 
     private static Control MountNote(PermissionSnapshot snapshot, PermissionMountObservation mount)
     {
-        var lines = new List<string>
-        {
-            mount.Presentation switch
-            {
-                PermissionMountPresentation.Synthetic => "Mount-derived permissions",
-                PermissionMountPresentation.Translated => "Permissions presented by the mounted client",
-                PermissionMountPresentation.Native => "Permissions reported by the filesystem",
-                _ => "The mount's permission model is unidentified"
-            }
-        };
-        if (mount.Source is { } source) lines.Add("Mount source · " + Formatters.SafeName(source));
-        if (mount.Root != "/") lines.Add("Filesystem root · " + Formatters.SafeName(mount.Root));
+        var lines = new List<LocalizedText> { PermissionsUiMsg.MountPermissionsText(mount.Presentation) };
+        if (mount.Source is { } source) lines.Add(PermissionsUiMsg.MountSourceText(PathValue.Shown(source)));
+        if (mount.Root != "/") lines.Add(PermissionsUiMsg.MountRootText(PathValue.Shown(mount.Root)));
         if (mount.Protocol is { } protocol) lines.Add(protocol);
         if (mount.ClientPolicy is { } policyNote) lines.Add(policyNote);
         if (mount.IsServerProjection)
-            lines.Add($"Read from the mounted client at {snapshot.Mode.ObservedAt.ToLocalTime():g}. The client may use cached metadata. " +
-                "Server reachability and freshness are unverified.");
-        if (snapshot.Binding?.ReadOnly == true) lines.Add("This mount is read-only.");
+            lines.Add(PermissionsUiMsg.ReadFromClientText(snapshot.Mode.ObservedAt.ToLocalTime().DateTime));
+        if (snapshot.Binding?.ReadOnly == true) lines.Add(PermissionsUiMsg.MountReadOnlyText);
         lines.Add(mount.ChangeRefusal);
         var note = Note(lines, warning: false);
         if (note.Child is StackPanel stack && stack.Children.Count > 0 && stack.Children[0] is TextBlock first) first.FontWeight = FontWeight.SemiBold;
@@ -296,10 +323,9 @@ internal sealed class PermissionInspectorView : StackPanel
     {
         var buttons = ActionButtons(PermissionInspectorArea.Summary);
         if (buttons is null) return null;
-        string text = denied ? "This account cannot read part of this item's security information."
-            : snapshot.Model == PermissionModel.WindowsDescriptor
-                ? "Auditing rules need administrator rights to read."
-                : "An authorized inspection reads what this account cannot.";
+        var text = denied ? PermissionsUiMsg.PartUnreadableText
+            : snapshot.Model == PermissionModel.WindowsDescriptor ? PermissionsUiMsg.AuditNeedsAdministratorText
+                : PermissionsUiMsg.AuthorizedReadsMoreText;
         return Note([text], warning: denied, buttons);
     }
 
@@ -308,19 +334,23 @@ internal sealed class PermissionInspectorView : StackPanel
     private Control OwnershipSection(PermissionSnapshot snapshot)
     {
         bool projectsOwnership = snapshot.Mount is not null || snapshot.VolumePolicy.Value is { HonorsOwnership: false };
-        var section = Section("Ownership", out var content);
+        var section = Section(PermissionsUiMsg.Ownership, out var content);
         if (snapshot.VolumePolicy.Value is { } policy)
-            content.Children.Add(Muted(policy.HonorsOwnership ? "This volume honors file ownership." : "This volume ignores file ownership."));
+            content.Children.Add(Muted(policy.HonorsOwnership ? PermissionsUiMsg.HonorsOwnership : PermissionsUiMsg.IgnoresOwnership));
         // Label, name and copy button in columns, or flowing onto lines in a narrow dialog.
         var rows = new StackPanel { Spacing = 8 };
-        rows.Children.Add(PrincipalRow(projectsOwnership ? "Presented owner" : "Owner", snapshot.Owner));
-        rows.Children.Add(PrincipalRow(projectsOwnership ? "Presented primary group" : "Primary group", snapshot.Group));
+        rows.Children.Add(projectsOwnership
+            ? PrincipalRow(PermissionsUiMsg.PresentedOwner, PermissionsUiMsg.CopyPresentedOwnerId, snapshot.Owner)
+            : PrincipalRow(PermissionsUiMsg.OwnerOfItem, PermissionsUiMsg.CopyOwnerId, snapshot.Owner));
+        rows.Children.Add(projectsOwnership
+            ? PrincipalRow(PermissionsUiMsg.PresentedPrimaryGroup, PermissionsUiMsg.CopyPresentedPrimaryGroupId, snapshot.Group)
+            : PrincipalRow(PermissionsUiMsg.PrimaryGroup, PermissionsUiMsg.CopyPrimaryGroupId, snapshot.Group));
         content.Children.Add(rows);
         AddActions(content, PermissionInspectorArea.Ownership);
         return section;
     }
 
-    private Control PrincipalRow(string label, PermissionObservation<Principal> principal)
+    private Control PrincipalRow(string label, string copyText, PermissionObservation<Principal> principal)
     {
         var row = new PermissionTablePanel([0.8, 3.2, 1.8], [6, 10, 13]);
         row.Children.Add(Muted(label));
@@ -335,8 +365,7 @@ internal sealed class PermissionInspectorView : StackPanel
         void Show()
         {
             title.Text = PrincipalTitle(value);
-            subtitle.Text = PrincipalSubtitle(value);
-            subtitle.IsVisible = subtitle.Text.Length > 0;
+            ShowOrHide(subtitle, PrincipalSubtitle(value));
         }
         Show();
         _nameListeners.Add(Show);
@@ -347,7 +376,7 @@ internal sealed class PermissionInspectorView : StackPanel
             row.Children.Add(new TextBlock());
             return row;
         }
-        var copy = CopyButton("Copy exact " + label.ToLowerInvariant() + " ID", value.Id);
+        var copy = CopyButton(copyText, value.Id);
         copy.ContentTemplate = DialogLayout.WrappingText;
         copy.HorizontalAlignment = HorizontalAlignment.Right;
         copy.VerticalAlignment = VerticalAlignment.Top;
@@ -358,13 +387,14 @@ internal sealed class PermissionInspectorView : StackPanel
     private Control ModeSection(PermissionSnapshot snapshot, ushort mode)
     {
         var bits = (UnixFileMode)mode;
-        var section = Section($"{(snapshot.Mount is null ? "Mode" : "Presented mode")}: {UnixPermissions.Octal(bits)} · {UnixPermissions.Format(bits)}",
-            out var content);
+        var section = Section(snapshot.Mount is null ? PermissionsUiMsg.ModeHeading(UnixPermissions.Octal(bits), UnixPermissions.Format(bits))
+            : PermissionsUiMsg.PresentedModeHeading(UnixPermissions.Octal(bits), UnixPermissions.Format(bits)), out var content);
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 12, RowSpacing = 2 };
-        AddFact(grid, "Owner", PermissionPresentation.UnixClassRights(mode, 6));
-        AddFact(grid, "Group", PermissionPresentation.UnixClassRights(mode, 3));
-        AddFact(grid, "Others", PermissionPresentation.UnixClassRights(mode, 0));
-        if (PermissionPresentation.UnixSpecialBits(mode) is { Count: > 0 } special) AddFact(grid, "Special", string.Join(", ", special));
+        AddFact(grid, PermissionsUiMsg.OwnerClass, PermissionPresentation.UnixClassRights(mode, 6));
+        AddFact(grid, PermissionsUiMsg.GroupClass, PermissionPresentation.UnixClassRights(mode, 3));
+        AddFact(grid, PermissionsUiMsg.OthersClass, PermissionPresentation.UnixClassRights(mode, 0));
+        if (PermissionPresentation.UnixSpecialBits(mode) is { Count: > 0 } special)
+            AddFact(grid, PermissionsUiMsg.SpecialBits, Fmt.List(special, ListKind.Plain));
         content.Children.Add(grid);
         AddActions(content, PermissionInspectorArea.Mode);
         return section;
@@ -372,39 +402,39 @@ internal sealed class PermissionInspectorView : StackPanel
 
     private Control? FlagsSection(PermissionSnapshot snapshot)
     {
-        var set = new List<string>();
-        var details = new List<string>();
+        var set = new List<LocalizedText>();
+        var details = new List<LocalizedText>();
         if (snapshot.Model == PermissionModel.DarwinAcl && snapshot.Flags.Value is { } flags)
         {
-            if ((flags.Bits & DarwinPermissionService.UserLocked) != 0) set.Add("Finder Locked");
-            if ((flags.Bits & DarwinPermissionService.UserAppendOnly) != 0) set.Add("User append-only");
-            if ((flags.Bits & DarwinPermissionService.SystemImmutable) != 0) set.Add("System immutable · read only");
-            if ((flags.Bits & DarwinPermissionService.SystemAppendOnly) != 0) set.Add("System append-only · read only");
-            if ((flags.Bits & 0x8000) != 0) set.Add("Finder Hidden");
-            details.Add($"BSD flags · 0x{flags.Bits:X8}");
+            if ((flags.Bits & DarwinPermissionService.UserLocked) != 0) set.Add(PermissionsUiMsg.FlagFinderLockedText);
+            if ((flags.Bits & DarwinPermissionService.UserAppendOnly) != 0) set.Add(PermissionsUiMsg.FlagUserAppendOnlyText);
+            if ((flags.Bits & DarwinPermissionService.SystemImmutable) != 0) set.Add(PermissionsUiMsg.FlagSystemImmutableText);
+            if ((flags.Bits & DarwinPermissionService.SystemAppendOnly) != 0) set.Add(PermissionsUiMsg.FlagSystemAppendOnlyText);
+            if ((flags.Bits & 0x8000) != 0) set.Add(PermissionsUiMsg.FlagFinderHiddenText);
+            details.Add(PermissionsUiMsg.BsdFlagsText(PermissionPresentation.Hex(flags.Bits, 8)));
         }
         else if (snapshot.Model is PermissionModel.PosixAcl or PermissionModel.UnixMode && snapshot.Flags.Status != PermissionReadStatus.Unloaded)
         {
             if (snapshot.Flags.Value is { } inode)
             {
-                if ((inode.Bits & LinuxPermissionService.ImmutableInode) != 0) set.Add("Immutable");
-                if ((inode.Bits & LinuxPermissionService.AppendOnlyInode) != 0) set.Add("Append-only");
-                if (inode.KnownBits == uint.MaxValue) details.Add($"Inode flags · 0x{inode.Bits:X8}");
+                if ((inode.Bits & LinuxPermissionService.ImmutableInode) != 0) set.Add(PermissionsUiMsg.FlagImmutableText);
+                if ((inode.Bits & LinuxPermissionService.AppendOnlyInode) != 0) set.Add(PermissionsUiMsg.FlagAppendOnlyText);
+                if (inode.KnownBits == uint.MaxValue) details.Add(PermissionsUiMsg.InodeFlagsText(PermissionPresentation.Hex(inode.Bits, 8)));
             }
-            if (snapshot.Flags.Reason is { } reason) details.Add(Formatters.SafeName(reason));
+            if (snapshot.Flags.Reason is { } reason) details.Add(reason);
         }
         bool offered = _actions.Any(action => action.Area == PermissionInspectorArea.Flags);
         if (set.Count == 0 && details.Count == 0 && !offered) return null;
-        var section = Section("File flags", out var content);
+        var section = Section(PermissionsUiMsg.FileFlags, out var content);
         // "None set" only from a read that succeeded; otherwise the reason below says why nothing is known.
-        if (set.Count == 0 && snapshot.Flags.Value is not null) content.Children.Add(Label("No protection or visibility flags are set."));
+        if (set.Count == 0 && snapshot.Flags.Value is not null) content.Children.Add(Label(PermissionsUiMsg.NoFlags));
         else if (set.Count > 0)
         {
             var chosen = new WrapPanel { ItemSpacing = 12, LineSpacing = 2 };
-            foreach (string flag in set) chosen.Children.Add(new TextBlock { Text = flag, FontWeight = FontWeight.SemiBold });
+            foreach (var flag in set) chosen.Children.Add(new TextBlock { Text = flag, FontWeight = FontWeight.SemiBold });
             content.Children.Add(chosen);
         }
-        foreach (string detail in details) content.Children.Add(Small(Muted(detail)));
+        foreach (var detail in details) content.Children.Add(Small(Muted(detail)));
         AddActions(content, PermissionInspectorArea.Flags);
         return section;
     }
@@ -426,22 +456,24 @@ internal sealed class PermissionInspectorView : StackPanel
             _ => ((TableShape?)null, new List<AclRow>())
         };
         var section = Section(title, out var content,
-            shape is null ? null : Formatters.Plural(rows.Count, acl is PosixAcl ? "entry" : "rule", acl is PosixAcl ? "entries" : "rules"));
-        if (acl is DarwinAcl darwinAcl) content.Children.Add(Small(Muted($"Extended ACL flags · 0x{darwinAcl.Flags:X8}")));
-        if (acl is WindowsSacl { Present: true } sacl) content.Children.Add(Small(Muted($"System ACL flags · 0x{sacl.Control.Flags:X4}")));
+            shape is null ? null : acl is PosixAcl ? PermissionsUiMsg.EntryCount(rows.Count) : PermissionsUiMsg.RuleCount(rows.Count));
+        if (acl is DarwinAcl darwinAcl)
+            content.Children.Add(Small(Muted(PermissionsUiMsg.ExtendedAclFlags(PermissionPresentation.Hex(darwinAcl.Flags, 8)))));
+        if (acl is WindowsSacl { Present: true } sacl)
+            content.Children.Add(Small(Muted(PermissionsUiMsg.SystemAclFlags(PermissionPresentation.Hex(sacl.Control.Flags, 4)))));
         if (shape is null)
         {
             var (text, warning) = acl switch
             {
-                WindowsDacl { Form: WindowsDaclForm.Null } => ("NULL DACL · unrestricted discretionary access", true),
-                WindowsDacl { Form: WindowsDaclForm.Absent } => ("DACL absent · unrestricted discretionary access", true),
-                WindowsDacl => ("Empty DACL · no discretionary grants", false),
-                WindowsSacl { Present: false } => ("System ACL absent", false),
-                WindowsSacl { Revision: null } => ("NULL system ACL", false),
-                WindowsSacl => ("Empty system ACL", false),
-                DarwinAcl => ("Empty extended ACL", false),
-                PosixAcl => ("No ACL entries", false),
-                OpaquePermissionAcl => ("This ACL uses a format FileCat cannot interpret.", false),
+                WindowsDacl { Form: WindowsDaclForm.Null } => (PermissionsUiMsg.NullDaclText, true),
+                WindowsDacl { Form: WindowsDaclForm.Absent } => (PermissionsUiMsg.AbsentDaclText, true),
+                WindowsDacl => (PermissionsUiMsg.EmptyDaclText, false),
+                WindowsSacl { Present: false } => (PermissionsUiMsg.AbsentSaclText, false),
+                WindowsSacl { Revision: null } => (PermissionsUiMsg.NullSaclText, false),
+                WindowsSacl => (PermissionsUiMsg.EmptySaclText, false),
+                DarwinAcl => (PermissionsUiMsg.EmptyExtendedAclText, false),
+                PosixAcl => (PermissionsUiMsg.NoAclEntriesText, false),
+                OpaquePermissionAcl => (PermissionsUiMsg.UnknownAclFormatText, false),
                 _ => (ObservationText(observation.Status, observation.Reason), false)
             };
             var line = Label(text);
@@ -467,7 +499,7 @@ internal sealed class PermissionInspectorView : StackPanel
         var table = new StackPanel { Spacing = 4 };
         // The heading row sits where the rows' cells do: past the list's frame, a row's frame and its padding.
         var heading = new PermissionTablePanel(shape.Weights, shape.MinimumEms, heading: true) { Margin = new Thickness(10, 0, 10, 0) };
-        foreach (string column in shape.Columns)
+        foreach (var column in shape.Columns)
             heading.Children.Add(new TextBlock
             {
                 Text = column, Classes = { "muted", "small" }, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis
@@ -543,11 +575,13 @@ internal sealed class PermissionInspectorView : StackPanel
 
     private string Spoken(AclRow row, TableShape shape)
     {
-        string account = AccountText(row);
+        var account = AccountText(row);
         var cells = row.Cells;
-        if (ReferenceEquals(shape, PosixShape))
-            return $"{cells[0]}{(account.Length > 0 ? " " + account : "")}: {cells[2]}{(cells[3] != cells[2] ? $", effective {cells[3]}" : "")}";
-        return $"{cells[0]} {account}: {string.Join("; ", cells.Skip(2).Where(cell => cell.Length > 0))}";
+        if (!ReferenceEquals(shape, PosixShape)) return PermissionsUiMsg.SpokenRule(cells[0], account, cells[2], cells[3], cells[4]);
+        bool limited = cells[3] != cells[2];
+        return account.IsEmpty
+            ? limited ? PermissionsUiMsg.SpokenEntryEffective(cells[0], cells[2], cells[3]) : PermissionsUiMsg.SpokenEntry(cells[0], cells[2])
+            : limited ? PermissionsUiMsg.SpokenEntryEffectiveOf(cells[0], account, cells[2], cells[3]) : PermissionsUiMsg.SpokenEntryOf(cells[0], account, cells[2]);
     }
 
     // The chosen rule: its account, plain-language summary, every right, and the exact entry, with the account actions.
@@ -563,15 +597,11 @@ internal sealed class PermissionInspectorView : StackPanel
         void Show()
         {
             var row = Selected();
-            title.Text = row is null ? "No rule chosen" : $"{row.Cells[0]} · {AccountText(row)}".TrimEnd(' ', '·');
-            subtitle.Text = row?.Principal is { } principal ? PrincipalSubtitle(principal) : "";
-            subtitle.IsVisible = subtitle.Text.Length > 0;
-            summary.Text = row?.Summary ?? "";
-            summary.IsVisible = summary.Text.Length > 0;
-            rights.Text = row is { Rights.Count: > 0 } ? "Rights: " + string.Join(", ", row.Rights) : "";
-            rights.IsVisible = rights.Text.Length > 0;
-            exact.Text = row is null ? "" : "Exact entry: " + row.Exact;
-            exact.IsVisible = row is not null;
+            title.Text = row is null ? PermissionsUiMsg.NoRuleText : Fmt.Parts(row.Cells[0], AccountText(row));
+            ShowOrHide(subtitle, row?.Principal is { } principal ? PrincipalSubtitle(principal) : null);
+            ShowOrHide(summary, row?.Summary);
+            ShowOrHide(rights, row is { Rights.Count: > 0 } ? Fmt.LabelValue(PermissionsUiMsg.RightsText, Fmt.List(row.Rights, ListKind.Plain)) : null);
+            ShowOrHide(exact, row is null ? null : Fmt.LabelValue(PermissionsUiMsg.ExactEntryText, row.Exact));
         }
         _nameListeners.Add(Show);
         list.SelectionChanged += (_, _) => Show();
@@ -588,9 +618,9 @@ internal sealed class PermissionInspectorView : StackPanel
         var status = Label(string.Empty);
         status.IsVisible = false;
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
-        var copy = new Button { Content = "Copy exact account ID", IsVisible = _copy is not null };
+        var copy = new Button { Content = PermissionsUiMsg.CopyAccountId, IsVisible = _copy is not null };
         copy.Click += async (_, _) => { if (_copy is not null && selected() is { } principal) await _copy(principal.Id); };
-        var lookup = new Button { Content = "Look up account", IsVisible = canLookUp };
+        var lookup = new Button { Content = PermissionsUiMsg.LookUpAccount, IsVisible = canLookUp };
         CancellationTokenSource? activeForControls = null;
         lookup.Click += async (_, _) =>
         {
@@ -600,7 +630,7 @@ internal sealed class PermissionInspectorView : StackPanel
             _lookup = request;
             activeForControls = request;
             lookup.IsEnabled = false;
-            status.Text = "Looking up the account…";
+            status.Text = PermissionsUiMsg.LookingUpAccount;
             status.IsVisible = true;
             try
             {
@@ -608,9 +638,9 @@ internal sealed class PermissionInspectorView : StackPanel
                 if (request.IsCancellationRequested || selected() != principal) return;
                 status.Text = answer.Status switch
                 {
-                    NameStatus.Resolved when answer.Name is { } name => $"{answer.Type ?? "Account"} · {Formatters.SafeName(name)}",
-                    NameStatus.NotFound => "No account name was found for this ID.",
-                    _ => answer.Reason is { } reason ? Formatters.SafeName(reason) : "The account name is unavailable."
+                    NameStatus.Resolved when answer.Name is { } name => Fmt.Parts(answer.Type ?? PermissionsUiMsg.AccountText, DialogText.WholeName(name)),
+                    NameStatus.NotFound => PermissionsUiMsg.NoNameFoundText,
+                    _ => answer.Reason ?? PermissionsUiMsg.NameUnavailableText
                 };
                 if (answer.Status is NameStatus.Resolved or NameStatus.NotFound)
                 {
@@ -646,45 +676,47 @@ internal sealed class PermissionInspectorView : StackPanel
 
     private static AclRow WindowsRow(WindowsAce entry, bool directory)
     {
-        string type = PermissionPresentation.WindowsType(entry);
-        string access = entry.Mask is uint mask ? PermissionPresentation.WindowsAccess(mask, entry.Flags, directory) : "Not interpreted";
-        string applies = AppliesTo(entry.Flags, directory);
-        string source = PermissionPresentation.WindowsSource(entry.Flags);
+        bool inherited = (entry.Flags & 0x10) != 0;
+        var access = entry.Mask is uint mask ? PermissionPresentation.WindowsAccess(mask, entry.Flags, directory) : PermissionsUiMsg.NotInterpretedText;
         return new AclRow
         {
-            Cells = [type, "", access, applies, source],
+            Cells = [PermissionPresentation.WindowsType(entry), LocalizedText.Empty, access, AppliesTo(entry.Flags, directory),
+                PermissionPresentation.Source(inherited)],
             Principal = entry.Principal,
-            AccountFallback = "Not interpreted",
+            AccountFallback = PermissionsUiMsg.NotInterpretedText,
             Exact = WindowsRule(entry),
-            Summary = $"{access} · applies to {Lower(applies)} · {Lower(source)}",
+            Summary = RuleSummary(access, entry.Flags, directory, inherited),
             Rights = entry.Mask is uint rights ? PermissionPresentation.WindowsRights(rights, directory) : [],
             Deny = entry.Kind == WindowsAceKind.Deny,
-            Inherited = (entry.Flags & 0x10) != 0,
+            Inherited = inherited,
         };
     }
 
     private static AclRow AuditRow(WindowsAuditAce entry, bool directory)
     {
-        string type = PermissionPresentation.AuditType(entry);
-        string access = entry switch
+        bool inherited = (entry.Flags & 0x10) != 0;
+        var access = entry switch
         {
             { Type: 0x11, Mask: uint policy, Principal: { } label } => PermissionPresentation.IntegrityLabel(label.Id, policy),
             { Type: 2, Mask: uint mask } => PermissionPresentation.WindowsAccess(mask, entry.Flags, directory),
-            _ => "Not interpreted"
+            _ => PermissionsUiMsg.NotInterpretedText
         };
-        string applies = AppliesTo(entry.Flags, directory);
-        string source = PermissionPresentation.WindowsSource(entry.Flags);
         return new AclRow
         {
-            Cells = [type, "", access, applies, source],
+            Cells = [PermissionPresentation.AuditType(entry), LocalizedText.Empty, access, AppliesTo(entry.Flags, directory),
+                PermissionPresentation.Source(inherited)],
             Principal = entry.Principal,
-            AccountFallback = "Not interpreted",
+            AccountFallback = PermissionsUiMsg.NotInterpretedText,
             Exact = WindowsAuditEditor.Describe(entry),
-            Summary = $"{access} · applies to {Lower(applies)} · {Lower(source)}",
+            Summary = RuleSummary(access, entry.Flags, directory, inherited),
             Rights = entry is { Type: 2, Mask: uint rights } ? PermissionPresentation.WindowsRights(rights, directory) : [],
-            Inherited = (entry.Flags & 0x10) != 0,
+            Inherited = inherited,
         };
     }
+
+    private static LocalizedText RuleSummary(LocalizedText access, byte flags, bool directory, bool inherited) =>
+        Fmt.Parts(access, PermissionPresentation.Words(Reach(flags, directory), PermissionsUiMsg.RuleAppliesToPartText),
+            PermissionPresentation.SourcePart(inherited));
 
     private static List<AclRow> PosixRows(PosixAcl acl, PermissionSnapshot snapshot)
     {
@@ -692,21 +724,20 @@ internal sealed class PermissionInspectorView : StackPanel
         return acl.Entries.Select(entry =>
         {
             bool groupClass = entry.Tag is PosixAclTag.OwningGroup or PosixAclTag.NamedUser or PosixAclTag.NamedGroup;
-            string configured = Rwx(entry.Rights);
-            string effective = groupClass ? Rwx(PosixAccessDraft.EffectiveRights(entry, mask)) : configured;
+            byte given = groupClass ? PosixAccessDraft.EffectiveRights(entry, mask) : entry.Rights;
             return new AclRow
             {
                 Cells =
                 [
                     entry.Tag switch
                     {
-                        PosixAclTag.Owner => "Owner",
-                        PosixAclTag.NamedUser => "User",
-                        PosixAclTag.OwningGroup => "Owning group",
-                        PosixAclTag.NamedGroup => "Group",
-                        PosixAclTag.Mask => "Group-class limit",
-                        _ => "Others"
-                    }, "", configured, effective
+                        PosixAclTag.Owner => PermissionsUiMsg.EntryOwnerText,
+                        PosixAclTag.NamedUser => PermissionsUiMsg.EntryUserText,
+                        PosixAclTag.OwningGroup => PermissionsUiMsg.EntryOwningGroupText,
+                        PosixAclTag.NamedGroup => PermissionsUiMsg.EntryGroupText,
+                        PosixAclTag.Mask => PermissionsUiMsg.EntryLimitText,
+                        _ => PermissionsUiMsg.EntryOthersText
+                    }, LocalizedText.Empty, LocalizedText.Of(MessageArg.Code(Rwx(entry.Rights))), LocalizedText.Of(MessageArg.Code(Rwx(given)))
                 ],
                 Principal = entry.Tag switch
                 {
@@ -717,18 +748,17 @@ internal sealed class PermissionInspectorView : StackPanel
                 },
                 AccountFallback = entry.Tag switch
                 {
-                    PosixAclTag.Owner => "File owner",
-                    PosixAclTag.OwningGroup => "File group",
-                    _ => ""
+                    PosixAclTag.Owner => PermissionsUiMsg.FileOwnerText,
+                    PosixAclTag.OwningGroup => PermissionsUiMsg.FileGroupText,
+                    _ => LocalizedText.Empty
                 },
-                Exact = $"{PosixAccessEditor.PrincipalLabel(entry)} · {PosixAccessEditor.DescribeRights(entry, mask)}",
+                Exact = Fmt.Parts(PosixAccessEditor.PrincipalLabel(entry), PosixAccessEditor.DescribeRights(entry, mask)),
                 Summary = entry.Tag switch
                 {
-                    PosixAclTag.Mask => "The most named users, the owning group and named groups get: " + Lower(RightWords(entry.Rights)),
-                    PosixAclTag.Other => "Everyone else: " + Lower(RightWords(entry.Rights)),
-                    _ when effective != configured =>
-                        $"Configured {Lower(RightWords(entry.Rights))}; effective {Lower(RightWords(PosixAccessDraft.EffectiveRights(entry, mask)))}",
-                    _ => RightWords(entry.Rights)
+                    PosixAclTag.Mask => PermissionsUiMsg.MostRightsText(InSentence(entry.Rights)),
+                    PosixAclTag.Other => PermissionsUiMsg.EveryoneElseText(InSentence(entry.Rights)),
+                    _ when (given & 7) != (entry.Rights & 7) => PermissionsUiMsg.ConfiguredAndEffectiveText(InSentence(entry.Rights), InSentence(given)),
+                    _ => PermissionsUiMsg.UnixRightsLineText((UnixRights)(entry.Rights & 7))
                 },
             };
         }).ToList();
@@ -737,75 +767,73 @@ internal sealed class PermissionInspectorView : StackPanel
     private static AclRow DarwinRow(DarwinAce entry, bool directory)
     {
         var names = DarwinRights(directory).Where(right => (entry.Rights & right.Bit) != 0).Select(right => right.Label).ToList();
-        if ((entry.Rights & ~DarwinPermissionAcl.EditableRights) != 0) names.Add($"Other rights 0x{entry.Rights & ~DarwinPermissionAcl.EditableRights:X8}");
-        string access = names.Count switch
+        if ((entry.Rights & ~DarwinPermissionAcl.EditableRights) is uint other and not 0)
+            names.Add(PermissionsUiMsg.OtherRightsText(PermissionPresentation.Hex(other, 8)));
+        var access = names.Count switch
         {
-            0 => $"Rights 0x{entry.Rights:X8}",
-            1 or 2 => string.Join(", ", names),
-            _ => $"{names[0]}, {names[1]} and {names.Count - 2} more"
+            0 => PermissionsUiMsg.RightsNumberText(PermissionPresentation.Hex(entry.Rights, 8)),
+            1 or 2 => Fmt.List(names, ListKind.Plain),
+            _ => PermissionsUiMsg.TwoRightsAndMoreText(names[0], names[1], names.Count - 2)
         };
         // Darwin's inheritance flags as Windows' (file → object, directory → container, limit → no propagation, only).
         byte flags = (byte)(((entry.Flags & 0x20) != 0 ? 1 : 0) | ((entry.Flags & 0x40) != 0 ? 2 : 0) |
             ((entry.Flags & 0x80) != 0 ? 4 : 0) | ((entry.Flags & 0x100) != 0 ? 8 : 0));
-        string applies = AppliesTo(flags, directory);
-        string source = (entry.Flags & 0x10) != 0 ? "Inherited" : "Explicit";
-        string type = entry.Kind switch { DarwinAceKind.Allow => "Allow", DarwinAceKind.Deny => "Deny", _ => "Other" };
+        bool inherited = (entry.Flags & 0x10) != 0;
         return new AclRow
         {
-            Cells = [type, "", access, applies, source],
+            Cells = [PermissionPresentation.DarwinType(entry.Kind), LocalizedText.Empty, access, AppliesTo(flags, directory),
+                PermissionPresentation.Source(inherited)],
             Principal = entry.Principal,
             Exact = DarwinRule(entry, directory),
-            Summary = $"Applies to {Lower(applies)} · {Lower(source)}",
+            Summary = Fmt.Parts(PermissionPresentation.Words(Reach(flags, directory), PermissionsUiMsg.RuleAppliesToText),
+                PermissionPresentation.SourcePart(inherited)),
             Rights = names,
             Deny = entry.Kind == DarwinAceKind.Deny,
-            Inherited = (entry.Flags & 0x10) != 0,
+            Inherited = inherited,
         };
     }
 
     // An inherit-only rule on a file reaches nothing: a file has no children.
-    private static string AppliesTo(byte flags, bool directory) =>
-        !directory && (flags & 8) != 0 ? "Nothing (inherit only)" : PermissionPresentation.WindowsAppliesTo(flags, directory);
+    private static (RuleReach Reach, bool OneLevel) Reach(byte flags, bool directory) =>
+        !directory && (flags & 8) != 0 ? (RuleReach.NothingOnFile, false) : PermissionPresentation.WindowsReach(flags, directory);
 
-    // "This folder only" inside a sentence; an acronym ("NULL") keeps its case.
-    private static string Lower(string text) =>
-        text.Length > 1 && char.IsUpper(text[0]) && !char.IsUpper(text[1]) ? char.ToLowerInvariant(text[0]) + text[1..] : text;
+    private static LocalizedText AppliesTo(byte flags, bool directory) =>
+        PermissionPresentation.Words(Reach(flags, directory), PermissionsUiMsg.ReachNameText);
 
-    private static string Rwx(int bits) => $"{((bits & 4) != 0 ? 'r' : '-')}{((bits & 2) != 0 ? 'w' : '-')}{((bits & 1) != 0 ? 'x' : '-')}";
+    [return: Technical]
+    internal static string Rwx(int bits) => $"{((bits & 4) != 0 ? 'r' : '-')}{((bits & 2) != 0 ? 'w' : '-')}{((bits & 1) != 0 ? 'x' : '-')}";
 
-    private static string RightWords(int bits)
-    {
-        var words = new List<string>();
-        if ((bits & 4) != 0) words.Add("read");
-        if ((bits & 2) != 0) words.Add("write");
-        if ((bits & 1) != 0) words.Add("execute");
-        return words.Count == 0 ? "No rights" : char.ToUpperInvariant(words[0][0]) + string.Join(", ", words)[1..];
-    }
+    private static LocalizedText InSentence(int bits) => PermissionsUiMsg.UnixRightsInSentenceText((UnixRights)(bits & 7));
 
     // ---- Inheritance ----
 
     private Control InheritanceSection(PermissionSnapshot snapshot, WindowsAclControl control, PermissionObjectKind kind, bool directory)
     {
         bool legacy = snapshot.Model == PermissionModel.WindowsDescriptor && !control.IsAutoInherited;
-        var section = Section((control.IsProtected ? "Inheritance: protected" : "Inheritance: enabled") + (legacy ? ", legacy form" : ""), out var content);
-        string item = directory ? "folder" : "file";
-        if (kind == PermissionObjectKind.VolumeRoot) content.Children.Add(Muted("A volume root has no parent folder to inherit from."));
+        var section = Section(PermissionsUiMsg.InheritanceHeading((control.IsProtected, legacy) switch
+        {
+            (true, false) => InheritanceState.Protected,
+            (true, true) => InheritanceState.ProtectedLegacy,
+            (false, true) => InheritanceState.EnabledLegacy,
+            _ => InheritanceState.Enabled
+        }), out var content);
+        var item = directory ? InspectedItem.Folder : InspectedItem.File;
+        if (kind == PermissionObjectKind.VolumeRoot) content.Children.Add(Muted(PermissionsUiMsg.RootHasNoParent));
         else if (!legacy)
-            content.Children.Add(Muted(control.IsProtected
-                ? $"The parent folder's rules do not reach this {item}: only its own entries apply."
-                : $"The parent folder's inheritable rules reach this {item} as inherited entries."));
+            content.Children.Add(Muted(control.IsProtected ? PermissionsUiMsg.ParentRulesStop(item) : PermissionsUiMsg.ParentRulesReach(item)));
         if (legacy) content.Children.Add(Muted(LegacyDaclNote(control, kind)));
         // Beside the stored entries: how Windows tools read them against the parent (WindowsInheritedReading).
         if (legacy && snapshot.WindowsReading is { } reading)
         {
-            string title = reading.Control.IsProtected ? "Windows tools read this DACL as protected" : "Windows tools read this DACL as";
+            string title = reading.Control.IsProtected ? PermissionsUiMsg.ToolsReadProtected : PermissionsUiMsg.ToolsRead;
             var rows = reading.Acl.Entries.Select(entry => WindowsRow(entry, directory)).ToList();
             var shown = new StackPanel { Spacing = 6, IsVisible = false };
             var readingTitle = new TextBlock { Text = title, Classes = { "permissionHeading" }, TextWrapping = TextWrapping.Wrap };
             AutomationProperties.SetHeadingLevel(readingTitle, 3);
             shown.Children.Add(readingTitle);
-            if (rows.Count == 0) shown.Children.Add(Label("No entries"));
+            if (rows.Count == 0) shown.Children.Add(Label(PermissionsUiMsg.NoEntries));
             else shown.Children.Add(Table(title, EntryShape, rows, snapshot.Subject.Authority, details: false));
-            var toggle = new CheckBox { Content = "Show how Windows tools read this DACL" };
+            var toggle = new CheckBox { Content = PermissionsUiMsg.ShowToolsRead };
             toggle.IsCheckedChanged += (_, _) => shown.IsVisible = toggle.IsChecked == true;
             content.Children.Add(toggle);
             content.Children.Add(shown);
@@ -816,52 +844,47 @@ internal sealed class PermissionInspectorView : StackPanel
 
     // A DACL stored without SE_DACL_AUTO_INHERITED. FileCat reads and writes the stored form; Explorer and other Windows tools
     // read and rewrite it differently (see WindowsPermissionService.ReadSecurityDescriptor and HasLegacyDacl).
-    internal static string LegacyDaclNote(WindowsAclControl control, PermissionObjectKind kind) => kind switch
+    internal static LocalizedText LegacyDaclNote(WindowsAclControl control, PermissionObjectKind kind) => kind switch
     {
-        PermissionObjectKind.VolumeRoot => "Stored without the automatic-inheritance mark, as format leaves a volume root. Windows tools add the mark " +
-            "when they change this DACL. FileCat keeps the stored form and offers no native propagation here.",
-        _ when control.IsProtected => "Stored without the automatic-inheritance mark. Windows tools add the mark when they change this DACL. " +
-            (kind == PermissionObjectKind.Directory ? "FileCat keeps the stored form and offers no native propagation or inheritance change here."
-                : "FileCat keeps the stored form."),
-        _ => "Stored without inheritance marks, as format and older tools leave it. Explorer shows the entries that match the parent's " +
-            "inheritable rules as inherited, and Windows tools convert the DACL when they change it. " +
-            (kind == PermissionObjectKind.Directory
-                ? "FileCat shows and keeps the stored entries and offers no native propagation or inheritance change here."
-                : "FileCat shows and keeps the stored entries.")
+        PermissionObjectKind.VolumeRoot => PermissionsUiMsg.LegacyRootText,
+        PermissionObjectKind.Directory => control.IsProtected ? PermissionsUiMsg.LegacyProtectedFolderText : PermissionsUiMsg.LegacyFolderText,
+        _ => control.IsProtected ? PermissionsUiMsg.LegacyProtectedFileText : PermissionsUiMsg.LegacyFileText
     };
 
     // ---- Remote servers ----
 
     private Control FtpSection(PermissionSnapshot snapshot, FtpPermissionObservation ftp)
     {
-        var section = Section("Server permissions", out var content);
-        content.Children.Add(Muted($"{RemoteProtocols.Describe(ftp.Protocol)} · {ftp.Source} · Observed at the server path {ftp.ObservedAt.ToLocalTime():g}"));
-        AddServerPrincipal(content, "Server owner ID", snapshot.Owner);
-        AddServerPrincipal(content, "Server group ID", snapshot.Group);
-        if (ftp.OwnerName is { } owner) AddServerValue(content, owner, "Copy exact server owner name", "Server owner name · ");
-        if (ftp.GroupName is { } group) AddServerValue(content, group, "Copy exact server group name", "Server group name · ");
+        var section = Section(PermissionsUiMsg.ServerPermissions, out var content);
+        content.Children.Add(Muted(Fmt.Parts(RemoteProtocols.Describe(ftp.Protocol), LocalizedText.Of(MessageArg.Code(ftp.Source)),
+            PermissionsUiMsg.ObservedAtServerPathText(ftp.ObservedAt.ToLocalTime().DateTime))));
+        AddServerPrincipal(content, PermissionsUiMsg.ServerOwnerIdText, PermissionsUiMsg.CopyServerOwnerId, snapshot.Owner);
+        AddServerPrincipal(content, PermissionsUiMsg.ServerGroupIdText, PermissionsUiMsg.CopyServerGroupId, snapshot.Group);
+        if (ftp.OwnerName is { } owner) AddServerName(content, PermissionsUiMsg.ServerOwnerNameText, PermissionsUiMsg.CopyServerOwnerName, owner);
+        if (ftp.GroupName is { } group) AddServerName(content, PermissionsUiMsg.ServerGroupNameText, PermissionsUiMsg.CopyServerGroupName, group);
         content.Children.Add(Label(ServerMode(snapshot)));
-        content.Children.Add(Label("Reported FTP action codes · " + (ftp.TransferRights switch
+        content.Children.Add(Label(Fmt.Parts(PermissionsUiMsg.FtpActionCodesText, ftp.TransferRights switch
         {
-            null => "Unreported",
-            "" => "None",
-            { } rights => rights
+            null => PermissionsUiMsg.CodesUnreportedText,
+            "" => PermissionsUiMsg.NoCodesText,
+            { } rights => LocalizedText.Of(MessageArg.Code(rights))
         })));
-        if (ftp.Unique is { } unique) AddServerValue(content, unique, "Copy exact server identifier", "Server identifier · ");
-        content.Children.Add(Label("Exact-item changes are unavailable over FTP and FTPS."));
+        if (ftp.Unique is { } unique) AddServerName(content, PermissionsUiMsg.ServerIdentifierText, PermissionsUiMsg.CopyServerIdentifier, unique);
+        content.Children.Add(Label(PermissionsUiMsg.NoChangesOverFtp));
         AddActions(content, PermissionInspectorArea.Server);
         return section;
     }
 
     private Control SftpSection(PermissionSnapshot snapshot, SftpPermissionObservation sftp)
     {
-        var section = Section("Server permissions", out var content);
-        content.Children.Add(Muted($"{sftp.ObjectType} · SFTP LSTAT · Observed at the server path {sftp.ObservedAt.ToLocalTime():g}"));
-        if (sftp.Connection is { } connection) content.Children.Add(Muted("Connection · " + Formatters.SafeName(connection)));
-        AddServerPrincipal(content, "Server owner ID", snapshot.Owner);
-        AddServerPrincipal(content, "Server group ID", snapshot.Group);
-        if (sftp.UserName is { } ownerName) AddServerValue(content, ownerName, "Copy exact server owner name", "Server owner name · ");
-        if (sftp.GroupName is { } groupName) AddServerValue(content, groupName, "Copy exact server group name", "Server group name · ");
+        var section = Section(PermissionsUiMsg.ServerPermissions, out var content);
+        content.Children.Add(Muted(Fmt.Parts(sftp.ObjectType, LocalizedText.Of(MessageArg.Code(SftpRequest)),
+            PermissionsUiMsg.ObservedAtServerPathText(sftp.ObservedAt.ToLocalTime().DateTime))));
+        if (sftp.Connection is { } connection) content.Children.Add(Muted(PermissionEditorMsg.Connection(connection)));
+        AddServerPrincipal(content, PermissionsUiMsg.ServerOwnerIdText, PermissionsUiMsg.CopyServerOwnerId, snapshot.Owner);
+        AddServerPrincipal(content, PermissionsUiMsg.ServerGroupIdText, PermissionsUiMsg.CopyServerGroupId, snapshot.Group);
+        if (sftp.UserName is { } ownerName) AddServerName(content, PermissionsUiMsg.ServerOwnerNameText, PermissionsUiMsg.CopyServerOwnerName, ownerName);
+        if (sftp.GroupName is { } groupName) AddServerName(content, PermissionsUiMsg.ServerGroupNameText, PermissionsUiMsg.CopyServerGroupName, groupName);
         content.Children.Add(Label(ServerMode(snapshot)));
         if (sftp.ChangeRefusal is { } serverRefusal) content.Children.Add(Label(serverRefusal));
         else if (sftp.ModeChangeRefusal is { } modeRefusal) content.Children.Add(Label(modeRefusal));
@@ -869,19 +892,23 @@ internal sealed class PermissionInspectorView : StackPanel
         return section;
     }
 
-    private static string ServerMode(PermissionSnapshot snapshot) => snapshot.Mode.Value is ushort mode
-        ? $"Server mode · {UnixPermissions.Octal((UnixFileMode)mode)} · {UnixPermissions.Format((UnixFileMode)mode)}"
-        : "Server mode · " + ObservationText(snapshot.Mode.Status, snapshot.Mode.Reason);
+    private static LocalizedText ServerMode(PermissionSnapshot snapshot) => snapshot.Mode.Value is ushort mode
+        ? Fmt.Parts(PermissionsUiMsg.ServerModeText, LocalizedText.Of(MessageArg.Code(UnixPermissions.Octal((UnixFileMode)mode))),
+            LocalizedText.Of(MessageArg.Code(UnixPermissions.Format((UnixFileMode)mode))))
+        : Fmt.Parts(PermissionsUiMsg.ServerModeText, ObservationText(snapshot.Mode.Status, snapshot.Mode.Reason));
 
-    private void AddServerPrincipal(Panel target, string label, PermissionObservation<Principal> principal)
+    private void AddServerPrincipal(Panel target, LocalizedText label, string copyText, PermissionObservation<Principal> principal)
     {
-        if (principal.Value is { } value) AddServerValue(target, value.Id, "Copy exact " + label.ToLowerInvariant() + " ID", label + ": ");
-        else target.Children.Add(Label(label + ": " + ObservationText(principal.Status, principal.Reason)));
+        if (principal.Value is { } value) AddServerValue(target, Fmt.LabelValue(label, DialogText.WholeName(value.Id)), copyText, value.Id);
+        else target.Children.Add(Label(Fmt.LabelValue(label, ObservationText(principal.Status, principal.Reason))));
     }
 
-    private void AddServerValue(Panel target, string value, string copyText, string prefix)
+    private void AddServerName(Panel target, LocalizedText label, string copyText, string name) =>
+        AddServerValue(target, Fmt.Parts(label, DialogText.WholeName(name)), copyText, name);
+
+    private void AddServerValue(Panel target, LocalizedText text, string copyText, string value)
     {
-        var line = Label(prefix + Formatters.SafeName(value));
+        var line = Label(text);
         if (_copy is null)
         {
             target.Children.Add(line);
@@ -923,7 +950,7 @@ internal sealed class PermissionInspectorView : StackPanel
     {
         var rest = _actions.Where(action => !_placed.Contains(action)).ToList();
         if (rest.Count == 0) return;
-        var section = Section("Actions", out var content);
+        var section = Section(PermissionsUiMsg.Actions, out var content);
         var row = DialogLayout.Actions();
         foreach (var action in rest)
         {
@@ -937,7 +964,7 @@ internal sealed class PermissionInspectorView : StackPanel
     private Button ActionButton(PermissionInspectorAction action)
     {
         var button = new Button { Content = action.Text, ContentTemplate = DialogLayout.WrappingText, IsEnabled = action.IsAvailable(SelectedSubject) };
-        if (!string.IsNullOrWhiteSpace(action.HelpText)) AutomationProperties.SetHelpText(button, action.HelpText);
+        if (action.HelpText is { IsEmpty: false } help) AutomationProperties.SetHelpText(button, help);
         button.Click += (_, _) =>
         {
             if (action.IsAvailable(SelectedSubject)) _closer?.Close(action.Result);
@@ -991,83 +1018,93 @@ internal sealed class PermissionInspectorView : StackPanel
         await Task.WhenAll(pending.Select(One));
     }
 
-    private static string IdText(Principal principal) => principal.Kind switch
+    private static LocalizedText IdText(Principal principal) => principal.Kind switch
     {
-        PrincipalKind.UnixUser => "UID " + principal.Id,
-        PrincipalKind.UnixGroup => "GID " + principal.Id,
-        _ => principal.Id
+        PrincipalKind.UnixUser => PermissionsUiMsg.UserIdText(principal.Id),
+        PrincipalKind.UnixGroup => PermissionsUiMsg.GroupIdText(principal.Id),
+        _ => LocalizedText.Of(MessageArg.Code(principal.Id))
     };
 
     private static string ShortName(Principal principal, string name) =>
         principal.Kind == PrincipalKind.WindowsSid && name.LastIndexOf('\\') is int slash and >= 0 && slash < name.Length - 1 ? name[(slash + 1)..] : name;
 
-    private string PrincipalTitle(Principal principal)
+    private LocalizedText PrincipalTitle(Principal principal)
     {
         if (_names.TryGetValue(principal, out var answer) && answer is { Status: NameStatus.Resolved, Name: { Length: > 0 } name })
-            return Formatters.SafeName(ShortName(principal, name));
-        if (principal.Kind == PrincipalKind.WindowsSid && PermissionPresentation.WellKnownWindowsName(principal.Id) is { } known) return known;
-        return principal.Kind == PrincipalKind.WindowsSid ? principal.DisplayId : IdText(principal);
+            return DialogText.WholeName(ShortName(principal, name));
+        if (principal.Kind != PrincipalKind.WindowsSid) return IdText(principal);
+        return PermissionPresentation.WellKnownWindowsName(principal.Id) is { } known ? DialogText.WholeName(known)
+            : LocalizedText.Of(MessageArg.Code(principal.DisplayId));
     }
 
-    private string PrincipalSubtitle(Principal principal)
+    private LocalizedText PrincipalSubtitle(Principal principal)
     {
-        var parts = new List<string>();
+        var parts = new List<LocalizedText>();
         if (_names.TryGetValue(principal, out var answer))
         {
             if (answer is { Status: NameStatus.Resolved, Name: { Length: > 0 } name })
             {
-                if (ShortName(principal, name) != name) parts.Add(Formatters.SafeName(name));
-                if (answer.Type is { Length: > 0 } type) parts.Add(type);
+                if (ShortName(principal, name) != name) parts.Add(DialogText.WholeName(name));
+                if (answer.Type is { } type) parts.Add(type);
             }
-            else if (answer.Status == NameStatus.NotFound) parts.Add("No account name was found for this ID");
+            else if (answer.Status == NameStatus.NotFound) parts.Add(PermissionsUiMsg.NoNameFoundPartText);
         }
-        string id = Formatters.SafeName(IdText(principal));
+        var id = IdText(principal);
         if (id != PrincipalTitle(principal)) parts.Add(id);
-        return string.Join(" · ", parts);
+        return Fmt.Parts([.. parts]);
     }
 
-    private string AccountText(AclRow row) => row.Principal is { } principal ? PrincipalTitle(principal) : row.AccountFallback;
+    private LocalizedText AccountText(AclRow row) => row.Principal is { } principal ? PrincipalTitle(principal) : row.AccountFallback;
 
-    private string AccountTip(Principal principal) =>
-        PrincipalSubtitle(principal) is { Length: > 0 } subtitle ? PrincipalTitle(principal) + " · " + subtitle : PrincipalTitle(principal);
+    private string AccountTip(Principal principal) => Fmt.Parts(PrincipalTitle(principal), PrincipalSubtitle(principal));
 
     // ---- Exact entries (also used by the editors and reviews) ----
 
-    internal static string WindowsRule(WindowsAce entry)
+    internal static LocalizedText WindowsRule(WindowsAce entry)
     {
-        string identity = entry.Principal is { } principal ? " · " + Formatters.SafeName(principal.Id) : string.Empty;
-        string rights = entry.Mask is uint mask ? $" · mask 0x{mask:X8}" : string.Empty;
-        string type = entry.Kind == WindowsAceKind.Opaque ? $"Opaque ACE 0x{entry.Type:X2}" : entry.Kind.ToString();
-        var inheritance = new List<string> { (entry.Flags & 0x10) != 0 ? "inherited · source unknown" : "explicit" };
-        if ((entry.Flags & 1) != 0) inheritance.Add("files inherit");
-        if ((entry.Flags & 2) != 0) inheritance.Add("subfolders inherit");
-        if ((entry.Flags & 4) != 0) inheritance.Add("limit to immediate children");
-        if ((entry.Flags & 8) != 0) inheritance.Add("inherit only");
-        return $"{type}{identity}{rights} · {string.Join(" · ", inheritance)} · flags 0x{entry.Flags:X2}";
+        bool inherited = (entry.Flags & 0x10) != 0;
+        return Fmt.Parts(entry.Kind == WindowsAceKind.Opaque ? PermissionsUiMsg.OpaqueAceText(PermissionPresentation.Hex(entry.Type, 2))
+                : PermissionPresentation.WindowsType(entry),
+            entry.Principal is { } principal ? LocalizedText.Of(MessageArg.Code(principal.Id)) : null,
+            entry.Mask is uint mask ? PermissionsUiMsg.AccessMaskText(PermissionPresentation.Hex(mask, 8)) : null,
+            PermissionPresentation.SourcePart(inherited),
+            inherited ? PermissionsUiMsg.SourceUnknownText : null,
+            (entry.Flags & 1) != 0 ? PermissionsUiMsg.FilesInheritText : null,
+            (entry.Flags & 2) != 0 ? PermissionsUiMsg.SubfoldersInheritText : null,
+            (entry.Flags & 4) != 0 ? PermissionsUiMsg.ImmediateChildrenOnlyText : null,
+            (entry.Flags & 8) != 0 ? PermissionsUiMsg.InheritOnlyPartText : null,
+            PermissionsUiMsg.RuleFlagsText(PermissionPresentation.Hex(entry.Flags, 2)));
     }
 
-    internal static IEnumerable<(uint Bit, string Label)> DarwinRights(bool directory)
+    internal static IEnumerable<(uint Bit, LocalizedText Label)> DarwinRights(bool directory)
     {
-        string[] labels = [string.Empty, directory ? "List directory" : "Read data", directory ? "Add file" : "Write data",
-            directory ? "Search" : "Execute", "Delete", directory ? "Add subdirectory" : "Append data", "Delete child",
-            "Read attributes", "Write attributes", "Read extended attributes", "Write extended attributes",
-            "Read security", "Write security", "Change owner"];
+        LocalizedText[] labels = [LocalizedText.Empty,
+            directory ? PermissionsUiMsg.RightListDirectoryText : PermissionsUiMsg.RightReadDataText,
+            directory ? PermissionsUiMsg.RightAddFileText : PermissionsUiMsg.RightWriteDataText,
+            directory ? PermissionsUiMsg.RightSearchText : PermissionsUiMsg.RightExecuteText,
+            PermissionsUiMsg.RightDeleteText,
+            directory ? PermissionsUiMsg.RightAddSubdirectoryText : PermissionsUiMsg.RightAppendDataText,
+            PermissionsUiMsg.RightDeleteChildText, PermissionsUiMsg.RightReadAttributesText, PermissionsUiMsg.RightWriteAttributesText,
+            PermissionsUiMsg.RightReadExtendedAttributesText, PermissionsUiMsg.RightWriteExtendedAttributesText,
+            PermissionsUiMsg.RightReadSecurityText, PermissionsUiMsg.RightWriteSecurityText, PermissionsUiMsg.RightChangeOwnerText];
         for (int bit = 1; bit < labels.Length; bit++) yield return (1u << bit, labels[bit]);
-        yield return (1u << 20, "Synchronize");
+        yield return (1u << 20, PermissionsUiMsg.RightSynchronizeText);
     }
 
-    internal static string DarwinRule(DarwinAce entry, bool directory)
+    internal static LocalizedText DarwinRule(DarwinAce entry, bool directory)
     {
         var rights = DarwinRights(directory).Where(right => (entry.Rights & right.Bit) != 0).Select(right => right.Label).ToList();
-        if ((entry.Rights & ~DarwinPermissionAcl.EditableRights) != 0 || rights.Count == 0) rights.Add($"Rights 0x{entry.Rights:X8}");
-        var flags = new List<string>();
-        flags.Add((entry.Flags & 0x10) != 0 ? "Inherited" : "Explicit");
-        if ((entry.Flags & 0x20) != 0) flags.Add("File inherit");
-        if ((entry.Flags & 0x40) != 0) flags.Add("Directory inherit");
-        if ((entry.Flags & 0x80) != 0) flags.Add("Limit inheritance");
-        if ((entry.Flags & 0x100) != 0) flags.Add("Inherit only");
-        if (entry.Kind == DarwinAceKind.Opaque || (entry.Flags & ~0x1ffu) != 0) flags.Add($"Flags 0x{entry.Flags:X8}");
-        return $"{entry.Kind} · {Formatters.SafeName(entry.Principal.Id)} · {string.Join(", ", rights)} · {string.Join(", ", flags)}";
+        if ((entry.Rights & ~DarwinPermissionAcl.EditableRights) != 0 || rights.Count == 0)
+            rights.Add(PermissionsUiMsg.RightsNumberText(PermissionPresentation.Hex(entry.Rights, 8)));
+        var flags = new List<LocalizedText> { PermissionPresentation.Source((entry.Flags & 0x10) != 0) };
+        if ((entry.Flags & 0x20) != 0) flags.Add(PermissionsUiMsg.FileInheritText);
+        if ((entry.Flags & 0x40) != 0) flags.Add(PermissionsUiMsg.DirectoryInheritText);
+        if ((entry.Flags & 0x80) != 0) flags.Add(PermissionsUiMsg.LimitInheritanceText);
+        if ((entry.Flags & 0x100) != 0) flags.Add(PermissionsUiMsg.InheritOnlyText);
+        if (entry.Kind == DarwinAceKind.Opaque || (entry.Flags & ~0x1ffu) != 0)
+            flags.Add(PermissionsUiMsg.DarwinFlagsText(PermissionPresentation.Hex(entry.Flags, 8)));
+        return Fmt.Parts(entry.Kind == DarwinAceKind.Opaque ? PermissionsUiMsg.RuleOpaqueText : PermissionPresentation.DarwinType(entry.Kind),
+            LocalizedText.Of(MessageArg.Code(entry.Principal.Id)), Fmt.List(rights, ListKind.Plain), Fmt.List(flags, ListKind.Plain));
     }
 
     // ---- Small parts ----
@@ -1116,6 +1153,12 @@ internal sealed class PermissionInspectorView : StackPanel
         return button;
     }
 
+    private static void ShowOrHide(TextBlock block, LocalizedText? text)
+    {
+        block.Text = text;
+        block.IsVisible = text is { IsEmpty: false };
+    }
+
     private static TextBlock Label(string value) => new() { Text = value, TextWrapping = TextWrapping.Wrap };
 
     private static TextBlock Muted(string value) => new() { Text = value, TextWrapping = TextWrapping.Wrap, Classes = { "muted" } };
@@ -1126,21 +1169,6 @@ internal sealed class PermissionInspectorView : StackPanel
         return text;
     }
 
-    private static string ModelLabel(PermissionModel model) => model switch
-    {
-        PermissionModel.WindowsDescriptor => "Windows security descriptor",
-        PermissionModel.PosixAcl => "POSIX ACL",
-        PermissionModel.UnixMode => "Unix mode",
-        PermissionModel.DarwinAcl => "Darwin extended ACL",
-        PermissionModel.Projected => "Mount observation",
-        _ => model.ToString()
-    };
-
-    private static string ObservationText(PermissionReadStatus status, string? reason) => reason ?? status switch
-    {
-        PermissionReadStatus.Absent => "No extended ACL or separate value is present.",
-        PermissionReadStatus.Denied => "Access was denied.",
-        PermissionReadStatus.Unloaded => "This section is not loaded.",
-        _ => status.ToString()
-    };
+    private static LocalizedText ObservationText(PermissionReadStatus status, LocalizedText? reason) =>
+        reason ?? PermissionsUiMsg.ReadStatusText(status);
 }

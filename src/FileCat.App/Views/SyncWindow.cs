@@ -8,6 +8,8 @@ using FileCat.App.Services;
 using FileCat.Core.Compare;
 using FileCat.Core.Jobs;
 using FileCat.Core.Resources;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -15,13 +17,13 @@ namespace FileCat.App.Views;
 /// <param name="Submit">Starts the jobs (source is left: true) and returns false when nothing was started.</param>
 public sealed record SyncContext(
     string LeftName, string RightName,
-    bool LeftWritable, bool RightWritable, bool LeftRecycles, bool RightRecycles, bool IgnoresCase,
+    bool LeftWritable, bool RightWritable, bool LeftRecycles, bool RightRecycles,
     Func<IReadOnlyList<SyncItem>, bool, bool, bool> Submit, bool LeftReplaces = true, bool RightReplaces = true)
 {
     /// <summary>Why the side cannot receive a synchronization, or null.</summary>
-    public string? WhyNotTarget(bool left) => (left ? LeftWritable : RightWritable)
+    public LocalizedText? WhyNotTarget(bool left) => (left ? LeftWritable : RightWritable)
         ? null
-        : "Synchronizing into a server folder or an archive is not supported yet; open the differences as results and copy them.";
+        : CompareMsg.TargetNotSupportedText;
 }
 
 /// <summary>
@@ -40,8 +42,8 @@ public sealed class SyncWindow : Window
     private bool _closed;
     private readonly ComboBox _direction = new() { MinWidth = 320 };
     private readonly ComboBox _mode = new() { MinWidth = 300 };
-    private readonly CheckBox _showAll = new() { Content = "Also show items left alone" };
-    private readonly CheckBox _permanent = new() { Content = $"Delete permanently: the target has no {RecycleText.BareDestination}", IsVisible = false };
+    private readonly CheckBox _showAll = new() { Content = CompareMsg.ShowItemsLeftAlone };
+    private readonly CheckBox _permanent = new() { IsVisible = false };
     private readonly TextBox _warning = new()
     {
         Classes = { "warning" }, IsReadOnly = true, AcceptsReturn = true,
@@ -56,30 +58,30 @@ public sealed class SyncWindow : Window
         Interval = TimeSpan.FromMilliseconds(350),
     };
     private readonly ListBox _list = new() { SelectionMode = SelectionMode.Multiple };
-    private readonly Button _run = new() { Content = "Synchronize", Classes = { "primary" } };
+    private readonly Button _run = new() { Content = CompareMsg.SynchronizeButton, Classes = { "primary" } };
     private List<SyncItem> _items = [];
     private readonly Dictionary<(TreeDiffEntry Entry, bool SourceIsLeft, SyncAction Action), bool> _reviewedChoices = [];
-    private string? _acknowledgedRemovalScope;
-    private string _planNotice = string.Empty;
+    [Technical] private string? _acknowledgedRemovalScope;
+    private LocalizedText? _planNotice;
+    private LocalizedText _shownWarning = LocalizedText.Empty;
     private bool _planBuilt, _updatingConsent;
 
     public SyncWindow(TreeCompareResult comparison, SyncContext context)
     {
         _comparison = comparison;
         _context = context;
-        Title = "Synchronize folders";
+        Title = CompareMsg.SynchronizeTitle;
         Width = 1000; Height = 680; MinWidth = 600; MinHeight = 320;
         WindowFit.Attach(this);
         try { Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://FileCat/Assets/filecat.ico"))); } catch (Exception) { }
-        Avalonia.Automation.AutomationProperties.SetName(_direction, "Direction");
-        Avalonia.Automation.AutomationProperties.SetName(_mode, "Mode");
-        Avalonia.Automation.AutomationProperties.SetName(_list, "Synchronization steps");
+        Avalonia.Automation.AutomationProperties.SetName(_mode, CompareMsg.Mode);
+        Avalonia.Automation.AutomationProperties.SetName(_list, CompareMsg.SynchronizationSteps);
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_warning, Avalonia.Automation.AutomationLiveSetting.Polite);
         ScrollViewer.SetHorizontalScrollBarVisibility(_warning, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollBarVisibility(_warning, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
-        _direction.ItemsSource = new[] { "Left → right", "Right → left" };
+        _direction.ItemsSource = new[] { CompareMsg.LeftToRight, CompareMsg.RightToLeft };
         _direction.SelectedIndex = context.RightWritable || !context.LeftWritable ? 0 : 1;
-        _mode.ItemsSource = new[] { "Update: copy new and newer items", "Mirror: make the target like the source" };
+        _mode.ItemsSource = new[] { CompareMsg.UpdateMode, CompareMsg.MirrorMode };
         _mode.SelectedIndex = 0;
         _mirrorWarningTimer.Tick += (_, _) =>
         {
@@ -116,7 +118,7 @@ public sealed class SyncWindow : Window
             Controls.ListKeys.Focus(_list); // the refreshed list has new rows: keep the keyboard in it
             return true;
         });
-        var cancel = new Button { Content = "Cancel" };
+        var cancel = new Button { Content = DialogContractsMsg.Cancel };
         cancel.Click += (_, _) => Close();
         _run.Click += (_, _) => Run();
         var options = new WrapPanel
@@ -131,8 +133,8 @@ public sealed class SyncWindow : Window
             Grid.SetRow(label, row); endpoints.Children.Add(label);
             Grid.SetRow(path, row); Grid.SetColumn(path, 1); endpoints.Children.Add(path);
         }
-        Endpoint(0, "Source", _sourcePath);
-        Endpoint(1, "Target", _targetPath);
+        Endpoint(0, CompareMsg.SourceHeading, _sourcePath);
+        Endpoint(1, CompareMsg.TargetHeading, _targetPath);
         var info = new StackPanel { Margin = new Thickness(8, 0, 8, 6), Spacing = 4,
             Children = { _warning, _permanent, _summary } };
         var buttons = new StackPanel
@@ -199,9 +201,9 @@ public sealed class SyncWindow : Window
         if (_planBuilt)
         {
             ClearPermanentConsent();
-            _planNotice = "Plan rebuilt for the current direction and mode. Choices for matching actions were kept; changed actions returned to their defaults. Review the included steps again.";
+            _planNotice = CompareMsg.PlanRebuiltText;
         }
-        _items = SyncPlanner.Propose(_comparison, SourceIsLeft, Mode, _context.IgnoresCase,
+        _items = SyncPlanner.Propose(_comparison, SourceIsLeft, Mode,
             SourceIsLeft ? _context.RightReplaces : _context.LeftReplaces);
         foreach (var item in _items)
             if (_reviewedChoices.TryGetValue((item.Entry, SourceIsLeft, item.Action), out bool include)) item.Include = include;
@@ -217,6 +219,7 @@ public sealed class SyncWindow : Window
         finally { _updatingConsent = false; }
     }
 
+    [return: Technical]
     private string? RemovalScope()
     {
         if (TargetRecycles) return null;
@@ -243,9 +246,10 @@ public sealed class SyncWindow : Window
         string target = SourceIsLeft ? _context.RightName : _context.LeftName;
         _sourcePath.Text = source;
         _targetPath.Text = target;
-        Avalonia.Automation.AutomationProperties.SetName(_sourcePath, "Source folder: " + source);
-        Avalonia.Automation.AutomationProperties.SetName(_targetPath, "Target folder: " + target);
-        Avalonia.Automation.AutomationProperties.SetName(_direction, $"Synchronization direction: from {source} to {target}");
+        var (sourcePath, targetPath) = (PathValue.Shown(source), PathValue.Shown(target));
+        Avalonia.Automation.AutomationProperties.SetName(_sourcePath, CompareMsg.SourceFolderName(sourcePath));
+        Avalonia.Automation.AutomationProperties.SetName(_targetPath, CompareMsg.TargetFolderName(targetPath));
+        Avalonia.Automation.AutomationProperties.SetName(_direction, CompareMsg.DirectionName(sourcePath, targetPath));
         ToolTip.SetTip(_sourcePath, source);
         ToolTip.SetTip(_targetPath, target);
         var whyNot = _context.WhyNotTarget(!SourceIsLeft);
@@ -255,39 +259,38 @@ public sealed class SyncWindow : Window
             ClearPermanentConsent();
         _permanent.Content = new TextBlock
         {
-            Text = $"Delete permanently from target \"{Formatters.SafeName(target)}\" (no {RecycleText.BareDestination})",
+            Text = CompareMsg.DeletePermanentlyFromTarget(RecycleText.Kind, targetPath),
             TextWrapping = TextWrapping.Wrap,
         };
-        Avalonia.Automation.AutomationProperties.SetName(_permanent, "Allow permanent deletion from target " + target + " for the currently included removals");
+        Avalonia.Automation.AutomationProperties.SetName(_permanent, CompareMsg.AllowPermanentDeletion(targetPath));
         _permanent.IsVisible = removals && !TargetRecycles;
-        var warnings = new List<string>();
-        if (_planNotice.Length > 0) warnings.Add(_planNotice);
+        var warnings = new List<LocalizedText?> { _planNotice };
         if (Mode == SyncMode.Mirror)
-            warnings.Add($"Mirror changes the target \"{target}\": items only in this target are removed" + (TargetRecycles ? $" (to {RecycleText.Destination})" : "") +
-                         ", and differing files are replaced by the source's.");
+            warnings.Add(TargetRecycles ? CompareMsg.MirrorChangesTargetToBinText(RecycleText.Kind, targetPath) : CompareMsg.MirrorChangesTargetText(targetPath));
         if (removals && !TargetRecycles && (_permanent.IsChecked != true || _acknowledgedRemovalScope != removalScope))
-            warnings.Add($"The target has no {RecycleText.BareDestination}: removals run only if you choose to delete permanently.");
-        if (!_comparison.Complete) warnings.Add("The comparison did not finish: only what was compared is listed.");
-        if (whyNot is not null) warnings.Add(whyNot);
-        string warning = string.Join(" ", warnings);
-        bool warningChanged = _warning.Text != warning;
+            warnings.Add(CompareMsg.TargetHasNoBinText(RecycleText.Kind));
+        if (!_comparison.Complete) warnings.Add(CompareMsg.ComparisonUnfinishedText);
+        warnings.Add(whyNot);
+        var warning = Fmt.Sentences([.. warnings]);
+        bool warningChanged = _shownWarning != warning;
         if (warningChanged) _mirrorWarningTimer.Stop();
-        _warning.Text = warning;
+        _warning.Text = _shownWarning = warning;
         Avalonia.Automation.AutomationProperties.SetName(_warning, _warning.Text);
-        _warning.IsVisible = warnings.Count > 0;
+        _warning.IsVisible = !warning.IsEmpty;
         if (warningChanged && OperatingSystem.IsMacOS() && Mode == SyncMode.Mirror && IsVisible)
         {
             _mirrorWarningTimer.Start();
         }
 
-        string plan = SyncPlanner.Describe(RunnableItems());
+        var runnable = RunnableItems();
+        var plan = SyncPlanner.Describe(runnable);
+        bool nothingToDo = SyncPlanner.IsEmpty(runnable);
         int leftAlone = _items.Count(i => !i.Include || !i.CanInclude);
-        _summary.Text = (plan == "nothing to do" ? "Nothing to do." : $"Will {plan}.") +
-                        (leftAlone > 0 ? $" {leftAlone:N0} differences are left alone." : "") +
-                        " Nothing changes until you press Synchronize; Space includes or excludes the selected steps.";
-        _run.IsEnabled = whyNot is null && plan != "nothing to do";
-        _run.Content = plan == "nothing to do" ? "Synchronize" : "Synchronize: " + plan;
-        Avalonia.Automation.AutomationProperties.SetName(_run, $"Synchronize from {source} to {target}: {plan}");
+        _summary.Text = Fmt.Sentences(nothingToDo ? CompareMsg.NothingToDoText : CompareMsg.PlannedStepsText(plan),
+            leftAlone > 0 ? CompareMsg.LeftAloneText(leftAlone) : null, CompareMsg.NothingChangesUntilText());
+        _run.IsEnabled = whyNot is null && !nothingToDo;
+        _run.Content = nothingToDo ? CompareMsg.SynchronizeButton : CompareMsg.SynchronizePlan(plan);
+        Avalonia.Automation.AutomationProperties.SetName(_run, CompareMsg.SynchronizeName(sourcePath, targetPath, plan));
     }
 
     /// <summary>Included steps that may run: removals only to a Recycle Bin or with permanent deletion chosen.</summary>
@@ -317,20 +320,11 @@ public sealed class SyncWindow : Window
         return box;
     }
 
-    private static string Verb(SyncAction action) => action switch
-    {
-        SyncAction.Copy => "copy",
-        SyncAction.ReplaceOlder => "replace older",
-        SyncAction.Replace => "replace",
-        SyncAction.Remove => "remove",
-        _ => "leave",
-    };
-
     private Control Row(SyncItem item)
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("28,110,3*,3*"), Margin = new Thickness(0, 1) };
         var box = new CheckBox { IsChecked = item.Include, IsEnabled = item.CanInclude, Focusable = false, VerticalAlignment = VerticalAlignment.Center };
-        Avalonia.Automation.AutomationProperties.SetName(box, $"{Verb(item.Action)} {item.Entry.RelativePath}");
+        Avalonia.Automation.AutomationProperties.SetName(box, CompareMsg.StepOnItem(item.Action, PathValue.Shown(item.Entry.RelativePath)));
         box.IsCheckedChanged += (_, _) =>
         {
             if (_closed || box.DataContext is not SyncItem current) return;
@@ -346,7 +340,7 @@ public sealed class SyncWindow : Window
             Grid.SetColumn(t, column);
             grid.Children.Add(t);
         }
-        Cell(1, Verb(item.Action), item.Action == SyncAction.Remove ? "warning" : item.CanInclude ? null : "muted");
+        Cell(1, CompareMsg.StepAction(item.Action), item.Action == SyncAction.Remove ? "warning" : item.CanInclude ? null : "muted");
         Cell(2, item.Entry.RelativePath + (item.Entry.IsFolder ? "/" : ""));
         Cell(3, item.Reason, "muted");
         return grid;

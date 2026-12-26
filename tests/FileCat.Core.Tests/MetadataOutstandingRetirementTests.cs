@@ -1,4 +1,5 @@
 using System.Reflection;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -20,7 +21,7 @@ public sealed class MetadataOutstandingRetirementTests
             },
         };
         using var metadata = new MetadataService(io);
-        metadata.Register(new MetadataField("owned", "Owned", MetadataCost.Cheap, _ => true,
+        metadata.Register(new MetadataField("owned", LocalizedText.Rendered("Owned"), MetadataCost.Cheap, _ => true,
             (_, _) => 37, value => value?.ToString() ?? ""));
         var entry = new EntryData("item.bin", EntryKind.File, 1, 1);
         const string path = "owned-item.bin", device = "owned-device";
@@ -39,7 +40,7 @@ public sealed class MetadataOutstandingRetirementTests
     {
         using var io = new DeviceIoScheduler { IdleQueueTimeout = TimeSpan.FromMilliseconds(80) };
         var metadata = new MetadataService(io);
-        metadata.Register(new MetadataField("owned", "Owned", MetadataCost.Cheap, _ => true,
+        metadata.Register(new MetadataField("owned", LocalizedText.Rendered("Owned"), MetadataCost.Cheap, _ => true,
             (_, _) => 37, value => value?.ToString() ?? ""));
         var entry = new EntryData("item.bin", EntryKind.File, 1, 1);
         for (int i = 0; i < 12; i++)

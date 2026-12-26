@@ -1,0 +1,39 @@
+{
+  "passes": [
+    "sevenzip-evidence.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 4.806,
+  "calls": 148922903,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "sevenzip-evidence.tar.gz",
+      "target": "sevenzip-password",
+      "calls": 1256871,
+      "cpu_seconds": 5519.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "sevenzip-evidence.tar.gz",
+      "target": "sevenzip-strict",
+      "calls": 147468821,
+      "cpu_seconds": 5519.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "sevenzip-evidence.tar.gz",
+      "target": "sevenzip-writer",
+      "calls": 197211,
+      "cpu_seconds": 6263.3,
+      "oracle_skipped": 0
+    }
+  ]
+}

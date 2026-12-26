@@ -1,3 +1,7 @@
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>One-use review of an exact comparison bundle in the current owned private directory.</summary>
@@ -19,16 +23,21 @@ public sealed class OwnedAnalysisComparisonDeleteReview
     public AnalysisTaint Taint { get; }
     internal void Consume(OwnedAnalysisStore owner)
     {
-        if (!ReferenceEquals(owner, Owner)) throw new ArgumentException("This comparison review belongs to another private-store capability.");
-        if (Interlocked.Exchange(ref _used, 1) != 0) throw new InvalidOperationException("This comparison review was already used. Obtain a fresh review.");
+        if (!ReferenceEquals(owner, Owner)) throw Fault.New<ArgumentException>(Analysis2Msg.ThisComparisonReviewBelongsToAnotherText);
+        if (Interlocked.Exchange(ref _used, 1) != 0) throw Fault.New<InvalidOperationException>(Analysis2Msg.ThisComparisonReviewAlreadyUsedObtainText);
     }
 }
 
 public sealed record OwnedAnalysisComparisonDeletionOutcome(OwnedAnalysisDeletionState State, Guid ComparisonId,
-    string Name, bool RemovalConfirmed, string Detail);
-public sealed class OwnedAnalysisComparisonDeletionException(OwnedAnalysisComparisonDeletionOutcome outcome, Exception inner) : IOException(outcome.Detail, inner)
+    string Name, bool RemovalConfirmed, LocalizedText Detail);
+public sealed class OwnedAnalysisComparisonDeletionException : IOException
 {
-    public OwnedAnalysisComparisonDeletionOutcome Outcome { get; } = outcome;
+    public OwnedAnalysisComparisonDeletionException(OwnedAnalysisComparisonDeletionOutcome outcome, Exception inner) : base(outcome.Detail.ToString(), inner)
+    {
+        Outcome = outcome;
+        Fault.Attach(this, outcome.Detail);
+    }
+    public OwnedAnalysisComparisonDeletionOutcome Outcome { get; }
 }
 
 public sealed partial class OwnedAnalysisStore
@@ -37,7 +46,7 @@ public sealed partial class OwnedAnalysisStore
     {
         RequireProfile(data, cancellation);
         if (!data.Store!.ComparisonNames(cancellation).Contains(name, StringComparer.Ordinal))
-            throw new FileNotFoundException("The selected comparison is absent from this private profile.");
+            throw Fault.New<FileNotFoundException>(Analysis2Msg.SelectedComparisonAbsentFromThisPrivateText);
     }
     private static AnalysisPrivateFile OpenComparison(Contents data, string name, bool maintenance)
     {
@@ -56,17 +65,17 @@ public sealed partial class OwnedAnalysisStore
                 var basis = await AnalysisIo.Run(_io, _device, token =>
                 {
                     RequireComparison(data, name, token); work.Payload = OpenComparison(data, name, maintenance: false);
-                    if (work.Payload.Stream.Length is < 1 or > AnalysisLimits.InventoryBytes) throw new InvalidDataException("The saved comparison exceeds its size limit.");
+                    if (work.Payload.Stream.Length is < 1 or > AnalysisLimits.InventoryBytes) throw Fault.New<InvalidDataException>(Analysis2Msg.SavedComparisonExceedsItsSizeLimitText);
                     return (Identity: work.Payload.Identity, Bytes: work.Payload.Stream.Length);
                 }, cancellation).ConfigureAwait(false);
                 var inspected = await AnalysisComparisonFormat.InspectContainerAsync(work.Payload!.Stream, work.Payload.Verify, _io, _device, cancellation).ConfigureAwait(false);
-                if (inspected.Bytes != basis.Bytes) throw new InvalidDataException("The saved comparison size changed during review.");
+                if (inspected.Bytes != basis.Bytes) throw Fault.New<InvalidDataException>(Analysis2Msg.SavedComparisonSizeChangedDuringReviewText);
                 await AnalysisIo.Run(_io, _device, token =>
                 {
                     RequireComparison(data, name, token); work.Payload!.Verify(); work.ClosePayload();
                     work.Payload = OpenComparison(data, name, maintenance: true);
                     if (work.Payload.Identity != basis.Identity || work.Payload.Stream.Length != basis.Bytes)
-                        throw new InvalidDataException("The selected comparison object changed. Obtain a fresh review.");
+                        throw Fault.New<InvalidDataException>(Analysis2Msg.SelectedComparisonObjectChangedObtainFreshText);
                     work.ClosePayload(); return true;
                 }, cancellation).ConfigureAwait(false);
                 return new(this, name, basis.Identity, inspected);
@@ -88,12 +97,12 @@ public sealed partial class OwnedAnalysisStore
                     work.Writer = data.Store!.OpenCatalogLock(token); RequireComparison(data, review.Name, token);
                     work.Payload = OpenComparison(data, review.Name, maintenance: true);
                     if (work.Payload.Identity != review.NativeIdentity || work.Payload.Stream.Length != review.Bytes)
-                        throw new InvalidDataException("The reviewed comparison object changed. Obtain a fresh review.");
+                        throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedComparisonObjectChangedObtainFreshText);
                     return true;
                 }, cancellation).ConfigureAwait(false);
                 var inspected = await AnalysisComparisonFormat.InspectContainerAsync(work.Payload!.Stream, work.Payload.Verify, _io, _device, cancellation).ConfigureAwait(false);
                 if (inspected.Id != review.ComparisonId || inspected.Bytes != review.Bytes || inspected.Sha256 != review.Sha256)
-                    throw new InvalidDataException("The reviewed comparison bytes changed. Obtain a fresh review.");
+                    throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedComparisonBytesChangedObtainFreshText);
                 await AnalysisIo.Run(_io, _device, token =>
                 {
                     RequireProfile(data, token); work.Writer!.Verify(); work.Payload!.Verify(); token.ThrowIfCancellationRequested();
@@ -111,13 +120,13 @@ public sealed partial class OwnedAnalysisStore
                 catch (Exception close) { failure = failure is null ? close : new AggregateException(failure, close); }
             }
             if (failure is null) return new(OwnedAnalysisDeletionState.Deleted, review.ComparisonId, review.Name, true,
-                "The saved comparison, its two captured inputs and its saved view were deleted. Source files and independent open observations were not changed.");
+                Analysis2Msg.SavedComparisonDeletedText);
             bool uncertain = attempted && !removed || AnalysisCloseUnconfirmedException.IsPresent(failure);
             if (!uncertain && failure is OperationCanceledException) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            var detail = uncertain ? AnalysisMsg.ComparisonRemovalUnconfirmedText
+                : Fmt.Sentences(AnalysisMsg.SavedComparisonKeptText, ErrorText.ForPeople(failure));
             throw new OwnedAnalysisComparisonDeletionException(new(uncertain ? OwnedAnalysisDeletionState.Uncertain : OwnedAnalysisDeletionState.Kept,
-                review.ComparisonId, review.Name, removed, uncertain
-                    ? "The comparison removal outcome could not be confirmed. Keep remaining files and inspect this private profile before retrying."
-                    : "The saved comparison was kept; removal was not completed. " + AnalysisNames.Display(failure.Message, 400)), failure);
+                review.ComparisonId, review.Name, removed, detail), failure);
         });
     }
 }

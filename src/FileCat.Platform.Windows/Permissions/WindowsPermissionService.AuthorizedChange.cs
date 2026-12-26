@@ -2,13 +2,18 @@ using System.Collections.Immutable;
 using System.ComponentModel;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Analysis;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
+
+/// <summary>What a reviewed rule does: the text of the rule is chosen by it.</summary>
+internal enum ReviewedRuleKind { Allow, Deny, AuditSuccess, AuditFailure, AuditBoth }
 
 internal sealed unsafe partial class WindowsPermissionService
 {
@@ -45,6 +50,7 @@ internal sealed unsafe partial class WindowsPermissionService
             if (discretionary && !noBackup || audit && !noAudit) return null;
             return new(FileSecurityOutcome.Inspected, new(Denied(discretionary), Denied(audit)));
         }
+        // l10n: technical (names of Windows' own privileges)
         string[] required = scope.Sections switch
         {
             PermissionSections.Owner => ["SeBackupPrivilege"],
@@ -87,7 +93,7 @@ internal sealed unsafe partial class WindowsPermissionService
         }
         if (delta is not ChangeWindowsAuditAce audit) return Project(original, delta);
         if (original.Audit.Value?.Acl is not WindowsSacl baseline)
-            throw new NotSupportedException("The complete system ACL is required to edit an audit entry.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.CompleteSystemAclRequiredToEditText);
         var projected = WindowsPermissionAuditPatch.ProjectFile(baseline, audit, original.Subject.Authority.Id);
         return (original with
         {
@@ -97,7 +103,7 @@ internal sealed unsafe partial class WindowsPermissionService
 
     private static PermissionRevision RequireAuthorizedRevision(PermissionSnapshot snapshot, PermissionSections changeSection) =>
         PermissionRevision.Read(snapshot, AuthorizedRevisionSections(changeSection)) ??
-        throw new IOException("The security sections needed to verify the Windows change are unavailable.");
+        throw Fault.New<IOException>(PermissionsMsg.SecuritySectionsNeededToVerifyWindowsText);
 
     internal readonly record struct OwnerAssignment(Principal Principal, WindowsPermissionToken.Stamp RequesterToken,
         WindowsPermissionToken.Stamp ActingToken, bool CanUseWriteOwner)
@@ -105,7 +111,7 @@ internal sealed unsafe partial class WindowsPermissionService
         internal static OwnerAssignment Review(Principal requested, WindowsPermissionToken.OwnerSet requester, WindowsPermissionToken.OwnerSet actor)
         {
             if (!requester.Choices.Contains(requested))
-                throw new UnauthorizedAccessException("The selected owner is not assignable by the authenticated requesting token.");
+                throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.SelectedOwnerNotAssignableByAuthenticatedText);
             return new(requested, requester.Stamp, actor.Stamp, actor.Choices.Contains(requested));
         }
 
@@ -113,11 +119,11 @@ internal sealed unsafe partial class WindowsPermissionService
         {
             if (RequesterToken != requester.Stamp || ActingToken != actor.Stamp ||
                 !requester.Choices.Contains(Principal) || CanUseWriteOwner != actor.Choices.Contains(Principal))
-                throw new PermissionBindingConflictException("A Windows token or its assignable owner choices changed during authorization.");
+                throw new PermissionBindingConflictException(PermissionsMsg.WindowsTokenItsAssignableOwnerChoicesText);
         }
     }
 
-    internal static (string Description, OwnerAssignment? Owner) DescribeAuthorizedChange(ElevatedStep step,
+    internal static (LocalizedText Description, OwnerAssignment? Owner) DescribeAuthorizedChange(ElevatedStep step,
         NtfsMetadataPeer requester, NtfsMetadataPeer actor, CancellationToken cancellation)
     {
         var (root, names, subject) = AuthorizedChangeSubject(step);
@@ -127,7 +133,7 @@ internal sealed unsafe partial class WindowsPermissionService
             ? OwnerAssignment.Review(new(PrincipalKind.WindowsSid, ownerSid, subject.Authority.Id),
                 requester.ReadOwnerChoices(subject.Authority.Id), actor.ReadOwnerChoices(subject.Authority.Id))
             : null;
-        string description = WindowsFileSecurityPrivilege.Read(audit, () =>
+        var description = WindowsFileSecurityPrivilege.Read(audit, () =>
         {
             using var file = Walk(root, names, subject.Authority, cancellation, out var parent, out var chain, out var binding,
                 leafReadAccess: ReadControl | (audit ? AccessSystemSecurity : 0), backupIntent: true);
@@ -136,10 +142,16 @@ internal sealed unsafe partial class WindowsPermissionService
                 var (snapshot, _, _, _) = CheckAuthorizedChange(reviewed, requester.UserSid.Value, owner?.Principal,
                     subject, file, binding, chain, cancellation);
                 var change = reviewed.Change!;
-                return change.Operation == ElevatedFileSecurityOperation.AssignOwner
-                    ? $"Owner {snapshot.Owner.Value!.Value.Id} → {change.OwnerSid}."
-                    : $"{(audit ? "Audit" : "Discretionary ACL")} entry{(change.Index is int index ? $" {index + 1}" : "")}\n" +
-                      $"Before {DescribeRule(change.OldRule)}\nAfter {DescribeRule(change.NewRule)}";
+                if (change.Operation == ElevatedFileSecurityOperation.AssignOwner)
+                    return PermissionsMsg.OwnerChangeText(snapshot.Owner.Value!.Value.Id, change.OwnerSid!);
+                var entry = (audit, change.Index) switch
+                {
+                    (true, { } index) => PermissionsMsg.AuditEntryChangeAtText(index + 1),
+                    (true, null) => PermissionsMsg.AuditEntryChangeText,
+                    (false, { } index) => PermissionsMsg.AccessEntryChangeAtText(index + 1),
+                    (false, null) => PermissionsMsg.AccessEntryChangeText,
+                };
+                return Fmt.Lines(entry, PermissionsMsg.RuleBeforeText(DescribeRule(change.OldRule)), PermissionsMsg.RuleAfterText(DescribeRule(change.NewRule)));
             }
         });
         return (description, owner);
@@ -158,7 +170,7 @@ internal sealed unsafe partial class WindowsPermissionService
             bool audit = reviewed.Sections == PermissionSections.Audit;
             bool volumeRoot = reviewed.Kind == PermissionObjectKind.VolumeRoot;
             if (owner != ownerAssignment.HasValue)
-                throw new UnauthorizedAccessException("The owner change requires verified requester and administrator tokens.");
+                throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.OwnerChangeRequiresVerifiedRequesterText);
             if (ownerAssignment is { CanUseWriteOwner: true } &&
                 WindowsFileSecurityPrivilege.WithOwnerAccess(() => Attempt(useRestore: false)) is { } applied)
                 return applied;
@@ -259,7 +271,7 @@ internal sealed unsafe partial class WindowsPermissionService
     private static (string Root, string[] Names, PermissionSubject Subject) AuthorizedChangeSubject(ElevatedStep step)
     {
         if (!ElevationBroker.IsNativeFileSecurityHost || !SupportsAuthorizedChange(step))
-            throw new NotSupportedException("The installed helper requires a reviewed security change on a local NTFS file or volume root.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.InstalledHelperRequiresReviewedSecurityChangeText);
         string path = step.Path!;
         var (root, names) = SplitLocalPath(path);
         var authority = new PermissionAuthority(PermissionAuthorityKind.Local, "local", 0);
@@ -271,25 +283,25 @@ internal sealed unsafe partial class WindowsPermissionService
         PermissionBinding binding, FileStamp[] chain, CancellationToken cancellation)
     {
         RequireReviewedTarget(reviewed, chain, binding);
-        if (binding.ReadOnly != false) throw new NotSupportedException("The reviewed Windows volume is read-only.");
+        if (binding.ReadOnly != false) throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewedWindowsVolumeReadOnlyText);
         bool audit = reviewed.Sections == PermissionSections.Audit;
         var original = ReadAuthorizedChangeSnapshot(subject, binding, file, chain[^1], audit, cancellation);
         var change = reviewed.Change!;
         if (RequireAuthorizedRevision(original, reviewed.Sections).Digest != change.Before)
-            throw new PermissionBindingConflictException("The reviewed security descriptor changed.");
+            throw new PermissionBindingConflictException(PermissionsMsg.ReviewedSecurityDescriptorChangedText);
 
-        string ownerSid = original.Owner.Value?.Id ?? throw new IOException("The reviewed owning SID could not be read.");
+        string ownerSid = original.Owner.Value?.Id ?? throw Fault.New<IOException>(PermissionsMsg.ReviewedOwningSidCouldNotReadText);
         PermissionDelta delta;
         if (change.Operation == ElevatedFileSecurityOperation.AssignOwner)
         {
             if (assignedOwner is not { } principal || principal.Id != change.OwnerSid)
-                throw new UnauthorizedAccessException("This operation requires the independently reviewed owner from the requesting token.");
+                throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.ThisOperationRequiresIndependentlyReviewedOwnerText);
             delta = new AssignPermissionPrincipal(true, principal);
         }
         else if (audit)
         {
             if (original.Audit.Value?.Acl is not WindowsSacl sacl)
-                throw new NotSupportedException("The complete system ACL is required to edit an audit entry.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.CompleteSystemAclRequiredToEditText);
             var replacement = change.NewRule is { } newRule ? WindowsPermissionAuditPatch.FileEntry(
                 new(PrincipalKind.WindowsSid, newRule.Sid, subject.Authority.Id), newRule.Rights, newRule.Flags) : null;
             WindowsAuditAce? existing = null;
@@ -297,18 +309,18 @@ internal sealed unsafe partial class WindowsPermissionService
             {
                 var old = change.OldRule!;
                 if ((uint)index >= sacl.Entries.Length)
-                    throw new PermissionBindingConflictException("The reviewed audit entry occurrence is no longer present.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.ReviewedAuditEntryOccurrenceNoLongerText);
                 existing = sacl.Entries[index];
                 if (!WindowsPermissionAuditPatch.CanEditFileEntry(existing) ||
                     existing.Flags != old.Flags || existing.Mask != old.Rights || existing.Principal?.Id != old.Sid)
-                    throw new PermissionBindingConflictException("The reviewed audit entry occurrence changed.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.ReviewedAuditEntryOccurrenceChangedText);
             }
             delta = new ChangeWindowsAuditAce(change.Index, existing, replacement);
         }
         else
         {
             if (original.Access.Value?.Acl is not WindowsDacl { Form: WindowsDaclForm.Entries } acl)
-                throw new NotSupportedException("A readable discretionary ACL with known entry structure is required.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.ReadableDiscretionaryAclWithKnownEntryText);
             var replacement = change.NewRule is { } added ? WindowsPermissionAclPatch.SimpleEntry(
                 added.Type == ElevatedFileSecurityRuleType.Allow ? WindowsAceKind.Allow : WindowsAceKind.Deny,
                 new(PrincipalKind.WindowsSid, added.Sid, subject.Authority.Id), added.Rights, added.Flags) : null;
@@ -316,11 +328,11 @@ internal sealed unsafe partial class WindowsPermissionService
             {
                 var old = change.OldRule!;
                 if ((uint)index >= acl.Entries.Length)
-                    throw new PermissionBindingConflictException("The reviewed access rule occurrence is no longer present.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.ReviewedAccessRuleOccurrenceNoLongerText);
                 var existing = acl.Entries[index];
                 byte type = old.Type == ElevatedFileSecurityRuleType.Allow ? (byte)0 : (byte)1;
                 if (existing.Type != type || existing.Flags != old.Flags || existing.Mask != old.Rights || existing.Principal?.Id != old.Sid)
-                    throw new PermissionBindingConflictException("The reviewed access rule occurrence changed.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.ReviewedAccessRuleOccurrenceChangedText);
                 delta = new ChangeWindowsAce(index, existing, replacement);
             }
             else
@@ -330,11 +342,11 @@ internal sealed unsafe partial class WindowsPermissionService
         }
         if (reviewed.Kind == PermissionObjectKind.File && reviewed.LinkCount > 1 && ownerSid != requesterSid &&
             !StrictlyRestrictsFileAccess(original.Access.Value?.Acl as WindowsDacl, delta))
-            throw new UnauthorizedAccessException("A file owned by another account has additional hard-link names. Only a strictly restrictive change can be approved.");
+            throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.FileOwnedByAnotherAccountHasText);
 
         var projection = ProjectAuthorizedChange(original, delta);
         if (RequireAuthorizedRevision(projection.Expected, reviewed.Sections).Digest != change.Expected)
-            throw new PermissionBindingConflictException("The projected descriptor differs from the reviewed result.");
+            throw new PermissionBindingConflictException(PermissionsMsg.ProjectedDescriptorDiffersFromReviewedResultText);
         // Audit changes are always written as a SACL-only descriptor (see WindowsPermissionDescriptor.SaclWriteDescriptor).
         return (original, projection.Section, projection.Bytes, WritesAuthorizedDescriptor(original, delta) || delta is ChangeWindowsAuditAce);
     }
@@ -355,7 +367,7 @@ internal sealed unsafe partial class WindowsPermissionService
             })
             : ReadHeldDescriptor(candidate, DiscretionarySections, file, cancellation);
         if (Screen(file, binding.Identity.MountInstance, binding.Identity.Kind == PermissionObjectKind.VolumeRoot, subject.Authority, cancellation) != stamp)
-            throw new PermissionBindingConflictException("The held Windows item changed while reading security.");
+            throw new PermissionBindingConflictException(PermissionsMsg.HeldWindowsItemChangedWhileReadingText);
         return snapshot;
     }
 
@@ -378,11 +390,20 @@ internal sealed unsafe partial class WindowsPermissionService
     private static bool StrictMaskChange(WindowsAceKind kind, uint before, uint after) => before != after &&
         (kind == WindowsAceKind.Allow && (after & ~before) == 0 || kind == WindowsAceKind.Deny && (before & ~after) == 0);
 
-    private static string DescribeRule(ElevatedFileSecurityRule? rule)
+    private static LocalizedText DescribeRule(ElevatedFileSecurityRule? rule)
     {
-        if (rule is null) return "no entry";
-        string kind = rule.Type != ElevatedFileSecurityRuleType.Audit ? rule.Type.ToString() :
-            (rule.Flags & 0xc0) switch { 0x40 => "Audit success", 0x80 => "Audit failure", _ => "Audit success and failure" };
-        return $"{kind} {rule.Sid}, mask 0x{rule.Rights:X8}, flags 0x{rule.Flags:X2}";
+        if (rule is null) return PermissionsMsg.NoRuleText;
+        var kind = rule.Type switch
+        {
+            ElevatedFileSecurityRuleType.Allow => ReviewedRuleKind.Allow,
+            ElevatedFileSecurityRuleType.Deny => ReviewedRuleKind.Deny,
+            _ => (rule.Flags & 0xc0) switch
+            {
+                0x40 => ReviewedRuleKind.AuditSuccess,
+                0x80 => ReviewedRuleKind.AuditFailure,
+                _ => ReviewedRuleKind.AuditBoth,
+            },
+        };
+        return PermissionsMsg.RuleInWordsText(kind, rule.Sid, $"0x{rule.Rights:X8}", $"0x{rule.Flags:X2}");
     }
 }

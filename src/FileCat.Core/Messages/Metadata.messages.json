@@ -1,0 +1,376 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Metadata",
+  "messages": {
+    "Version": {
+      "text": "Version",
+      "role": "column",
+      "note": "The heading of a column: the version number that a program file states.",
+      "deferred": true
+    },
+    "Dimensions": {
+      "text": "Dimensions",
+      "role": "column",
+      "note": "The heading of a column: a picture's width and height in pixels.",
+      "deferred": true
+    },
+    "LinkTarget": {
+      "text": "Link target",
+      "role": "column",
+      "note": "The heading of a column: where a symbolic link or a junction points.",
+      "deferred": true
+    },
+    "Permissions": {
+      "text": "Permissions",
+      "role": "column",
+      "note": "The heading of a column on Linux and macOS: the permissions as ls writes them, for example “rwxr-xr-x”.",
+      "deferred": true
+    },
+    "Owner": {
+      "text": "Owner",
+      "role": "column",
+      "note": "The heading of a column: the account that owns a file.",
+      "deferred": true
+    },
+    "Group": {
+      "text": "Group",
+      "role": "column",
+      "note": "The heading of a column on Linux and macOS: the group that owns a file.",
+      "deferred": true
+    },
+    "Origin": {
+      "text": "Origin",
+      "role": "column",
+      "note": "The heading of a column: where a file came from, for example “Internet”.",
+      "deferred": true
+    },
+    "Hidden": {
+      "text": "Extra data",
+      "role": "column",
+      "note": "The heading of a column: how many streams and attributes a file carries beside its contents.",
+      "deferred": true
+    },
+    "Verified": {
+      "text": "Verified",
+      "role": "column",
+      "note": "The heading of a column: whether a file matches the checksum or the signature beside it.",
+      "deferred": true
+    },
+    "Allocated": {
+      "text": "Allocated",
+      "role": "column",
+      "note": "The heading of a column: how much space a file takes on the disk.",
+      "deferred": true
+    },
+    "HardLinks": {
+      "text": "Hard links",
+      "role": "column",
+      "note": "The heading of a column: how many names a file has on its disk.",
+      "deferred": true
+    },
+    "ReparseType": {
+      "text": "Reparse type",
+      "role": "column",
+      "note": "The heading of a column on Windows: what kind of link or placeholder an item is.",
+      "deferred": true
+    },
+    "ZoneName": {
+      "text": {
+        "thisComputer": "Local",
+        "localIntranet": "Intranet",
+        "trustedSites": "Trusted",
+        "internet": "Internet",
+        "restrictedSites": "Restricted",
+        "other": "Zone {id}",
+        "unknown": "Marked"
+      },
+      "args": {
+        "zone": {
+          "type": "enum",
+          "of": "FileCat.Core.HiddenData.DownloadZone",
+          "members": ["thisComputer", "localIntranet", "trustedSites", "internet", "restrictedSites", "other", "unknown"]
+        },
+        "id": { "type": "number", "style": "plain" }
+      },
+      "select": "zone",
+      "role": "label",
+      "note": "A cell of the column “Origin”: the security zone of Windows that a file came from. “Marked”: the file has a mark that names no zone. {id}: the zone's number.",
+      "deferred": true
+    },
+    "ZoneExplained": {
+      "text": {
+        "thisComputer": "Zone.Identifier: ZoneId={id}, this computer.",
+        "localIntranet": "Zone.Identifier: ZoneId={id}, the local intranet.",
+        "trustedSites": "Zone.Identifier: ZoneId={id}, trusted sites.",
+        "internet": "Zone.Identifier: ZoneId={id}, the Internet.",
+        "restrictedSites": "Zone.Identifier: ZoneId={id}, restricted sites.",
+        "other": "Zone.Identifier: ZoneId={id}, not one of Windows' zones (0 to 4).",
+        "unknown": "A Zone.Identifier stream is present but names no zone."
+      },
+      "args": {
+        "zone": {
+          "type": "enum",
+          "of": "FileCat.Core.HiddenData.DownloadZone",
+          "members": ["thisComputer", "localIntranet", "trustedSites", "internet", "restrictedSites", "other", "unknown"]
+        },
+        "id": { "type": "number", "style": "plain" }
+      },
+      "select": "zone",
+      "role": "tooltip",
+      "note": "Explains the column “Origin”. Zone.Identifier and ZoneId are names that Windows gives. {id}: the zone's number."
+    },
+    "DownloadedFrom": {
+      "text": "Downloaded from: {address}",
+      "args": { "address": { "type": "text", "max": 400 } },
+      "role": "tooltip",
+      "note": "A line that explains the column “Origin”. {address}: a web address."
+    },
+    "LinkedFrom": {
+      "text": "Linked from: {address}",
+      "args": { "address": { "type": "text", "max": 400 } },
+      "role": "tooltip",
+      "note": "A line that explains the column “Origin”. {address}: the web page that held the link."
+    },
+    "MarkedBy": {
+      "text": "Marked by: {app}",
+      "args": { "app": { "type": "text", "max": 400 } },
+      "role": "tooltip",
+      "note": "A line that explains the column “Origin”. {app}: the program that marked the file as downloaded."
+    },
+    "MarkedOn": {
+      "text": "Marked on: {time}",
+      "args": { "time": { "type": "dateTime", "style": "columnMinutes" } },
+      "role": "tooltip",
+      "note": "A line that explains the column “Origin”: when the file was marked as downloaded."
+    },
+    "ZoneStreamTooLarge": {
+      "text": "A Zone.Identifier stream larger than {size} is present; FileCat does not read it.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "tooltip",
+      "note": "Explains the column “Origin”. Zone.Identifier: the name of the stream in which Windows marks a download."
+    },
+    "InternetOrigin": {
+      "text": "Internet",
+      "role": "label",
+      "note": "A cell of the column “Origin” on Linux: the file came from the internet.",
+      "deferred": true
+    },
+    "Quarantined": {
+      "text": "Quarantined",
+      "role": "label",
+      "note": "A cell of the column “Origin” on macOS: the system marked the file as downloaded.",
+      "deferred": true
+    },
+    "QuarantineExplained": {
+      "text": "com.apple.quarantine: macOS checks this file when it is first opened.",
+      "role": "tooltip",
+      "note": "Explains the column “Origin” on macOS. com.apple.quarantine: the name of an attribute."
+    },
+    "OpenStreamsStep": {
+      "text": "Press {hiddenData} to open Streams and attributes.",
+      "args": { "hiddenData": { "type": "command", "id": "file.hiddenData" } },
+      "role": "tooltip",
+      "note": "The first of three steps that explain the column “Extra data” on Windows. {hiddenData}: the key of the command Streams and attributes."
+    },
+    "ReadAttributesStep": {
+      "text": "Click Read extended attributes… and confirm.",
+      "role": "tooltip",
+      "note": "The second of three steps that explain the column “Extra data” on Windows. “Read extended attributes…” is a button's text."
+    },
+    "ViewValueStep": {
+      "text": "Select an attribute and press {f3} to view its value.",
+      "args": { "f3": { "type": "key", "chord": "F3" } },
+      "role": "tooltip",
+      "note": "The third of three steps that explain the column “Extra data” on Windows."
+    },
+    "ObservedAt": {
+      "text": "Observed {time}",
+      "args": { "time": { "type": "dateTime", "style": "columnSeconds" } },
+      "role": "tooltip",
+      "note": "The last line of an explanation: when FileCat looked."
+    },
+    "ValueSource": {
+      "text": "Scope: {scope} · Source: {source} · Observed {time}",
+      "args": { "scope": "msg", "source": "msg", "time": { "type": "dateTime", "style": "columnSeconds" } },
+      "role": "tooltip",
+      "note": "The last line of an explanation. {scope}: what the value is about, for example “entry”. {source}: the function of the system that gave it.",
+      "deferred": true
+    },
+    "UserId": {
+      "text": "UID {id}",
+      "args": { "id": { "type": "code", "example": "1000" } },
+      "role": "tooltip",
+      "note": "UID: the number of a user on Linux and macOS.",
+      "deferred": true
+    },
+    "GroupId": {
+      "text": "GID {id}",
+      "args": { "id": { "type": "code", "example": "1000" } },
+      "role": "tooltip",
+      "note": "GID: the number of a group on Linux and macOS.",
+      "deferred": true
+    },
+    "NameLookupRunning": {
+      "text": "Name lookup in progress.",
+      "role": "tooltip",
+      "note": "FileCat asks the system for the name of a user or a group.",
+      "deferred": true
+    },
+    "NoUserName": {
+      "text": "This system has no user name for {id}.",
+      "args": { "id": "msg" },
+      "role": "tooltip",
+      "note": "{id}: the number of a user, for example “UID 1000”.",
+      "deferred": true
+    },
+    "NoGroupName": {
+      "text": "This system has no group name for {id}.",
+      "args": { "id": "msg" },
+      "role": "tooltip",
+      "note": "{id}: the number of a group, for example “GID 1000”.",
+      "deferred": true
+    },
+    "NoAccountName": {
+      "text": "This computer has no name for this ID. It may belong to another computer or domain, or to an account that no longer exists.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "NameUnavailable": {
+      "text": "The name is unavailable just now. It becomes eligible for retry after 30 seconds, when ownership is next read.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "NameNotCached": {
+      "text": "No name is cached. The next ownership read can request it.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "ThisDirectoryObjectsAllocationContentsNot": {
+      "text": "This directory object's allocation; contents are not counted.",
+      "role": "status"
+    },
+    "FilesystemServerReportedAllocationNotExclusive": {
+      "text": "Filesystem/server-reported allocation; not exclusive ownership or a deletion-saving estimate.",
+      "role": "status"
+    },
+    "NamesThisRegularFileSharingExtents": {
+      "text": "Names for this regular file; sharing of extents is not inferred.",
+      "role": "status"
+    },
+    "HardLinkCountsShownOnlyQualified": {
+      "text": "Hard-link counts are shown only for a qualified regular-file observation.",
+      "role": "inspectorValue"
+    },
+    "QualifiedFilesystemMetadataReaderUnavailable": {
+      "text": "A qualified filesystem metadata reader is unavailable.",
+      "role": "inspectorValue"
+    },
+    "OriginalFilesystemItemNoLongerAvailable": {
+      "text": "The original filesystem item is no longer available.",
+      "role": "inspectorValue"
+    },
+    "NativeAllocationNegativeNoNumericValue": {
+      "text": "The native allocation was negative; no numeric value is available.",
+      "role": "inspectorValue"
+    },
+    "Partial": {
+      "text": "Partial",
+      "role": "label",
+      "note": "A cell of a column: the system told only a part of the value."
+    },
+    "NotComputedAutomaticallySlowLocations": {
+      "text": "Not computed automatically on slow locations.",
+      "role": "inspectorValue"
+    },
+    "UnknownField": {
+      "text": "Unknown field.",
+      "role": "inspectorValue",
+      "note": "A mistake inside FileCat: it asked for a column that does not exist. Normally nobody sees this."
+    },
+    "NotReadDetectedCloudPlaceholder": {
+      "text": "Not read for a detected cloud placeholder.",
+      "role": "inspectorValue"
+    },
+    "ObservationAdmissionBelongsToDifferentDevice": {
+      "text": "The observation admission belongs to a different device.",
+      "role": "inspectorValue"
+    },
+    "NativeObservationRequiresAdmissionOriginalDevice": {
+      "text": "The native observation requires admission on the original device before entering a worker.",
+      "role": "inspectorValue"
+    },
+    "CouldNotReadJustNow": {
+      "text": "Could not be read just now.",
+      "role": "inspectorValue"
+    },
+    "OwnershipSourceRequired": {
+      "text": "An ownership source is required.",
+      "role": "inspectorValue"
+    },
+    "WslSymbolicLinkProgramsWslFollow": {
+      "text": "WSL symbolic link: programs in WSL follow this Linux path; Windows programs do not, and FileCat does not.",
+      "role": "status"
+    },
+    "PermissionsReadLinuxMacOS": {
+      "text": "Permissions are read on Linux and macOS.",
+      "role": "inspectorValue"
+    },
+    "ItsPermissionsCannotReadFolderWay": {
+      "text": "Its permissions cannot be read: a folder on the way does not let this user look items up in it (no search permission, x).",
+      "role": "inspectorValue"
+    },
+    "ItemGoneItRemovedRenamedAfter": {
+      "text": "The item is gone: it was removed or renamed after the list was read.",
+      "role": "inspectorValue"
+    },
+    "NoReparseType": {
+      "text": "none",
+      "role": "label",
+      "note": "The cell of the column “Reparse type” for an ordinary file or folder: it has no reparse type.",
+      "deferred": true
+    },
+    "NoReparsePointObserved": {
+      "text": "No reparse point observed: Windows reports no reparse tag here, so no link redirects this item.",
+      "role": "tooltip",
+      "note": "Explains the cell “none” of the column “Reparse type”."
+    },
+    "WofHidesItsTag": {
+      "text": "WOF compression (compact.exe /EXE, CompactOS) hides its tag, so a file it compresses shows none too; File-system details → Read full record shows that backing.",
+      "role": "tooltip",
+      "note": "Explains the cell “none” of the column “Reparse type”. WOF: a part of Windows that compresses program files. “File-system details” and “Read full record” are a menu entry and a button of FileCat.",
+      "quotes": ["App.Reports.ReadFullRecord"]
+    },
+    "ObservationExpired": {
+      "text": "The observation interval expired; refresh is required for a current value.",
+      "role": "status"
+    },
+    "ShowingLastValueRead": {
+      "text": "Showing the last value read.",
+      "role": "tooltip",
+      "note": "Follows the sentence that says why a value could not be read again.",
+      "deferred": true
+    },
+    "ModeBitsOnly": {
+      "text": "Octal {mode} · mode bits only; an ACL or the mount can allow or deny more.",
+      "args": { "mode": { "type": "code", "example": "755" } },
+      "role": "tooltip",
+      "note": "The tooltip of a file's permissions on Linux and macOS. {mode}: the permissions as octal digits. Mount: how the disk was attached."
+    },
+    "PermissionsNotRead": {
+      "text": "Its permissions cannot be read: {reason} (error {error}).",
+      "args": { "reason": { "type": "text", "example": "Input/output error" }, "error": { "type": "number", "style": "plain" } },
+      "role": "tooltip",
+      "note": "{reason}: the system's own words."
+    },
+    "AppExecutionAlias": {
+      "text": "App execution alias: Windows starts this program for {id}, from the package {package}. FileCat neither starts nor follows it.",
+      "args": {
+        "id": { "type": "code", "example": "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App" },
+        "package": { "type": "code", "example": "Microsoft.WindowsTerminal_8wekyb3d8bbwe" }
+      },
+      "role": "tooltip",
+      "note": "App execution alias: a small file of Windows that stands for a program from the Store. {id}: the app's identifier. {package}: the identifier of its package."
+    }
+  }
+}

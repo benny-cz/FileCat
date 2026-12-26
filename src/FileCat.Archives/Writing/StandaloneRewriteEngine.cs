@@ -17,7 +17,7 @@ internal static class StandaloneRewriteEngine
         var first = Read(source, profile, ct);
         var second = Read(source, profile, ct); // A decoder or wrapper that differs between passes is not admitted.
         if (first.Length != second.Length || first.Sha256 != second.Sha256 || !first.Features.AsSpan().SequenceEqual(second.Features))
-            throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The compressed file decoded differently between passes.");
+            throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CompressedFileDecodedDifferentlyBetweenPassesText);
         return ArchiveStandalone.Manifest(profile, first.Length, first.Sha256, first.Features);
     }
 
@@ -42,11 +42,11 @@ internal static class StandaloneRewriteEngine
             {
                 using var zstd = new StrictZstdReadStream(source, ct);
                 if (!zstd.Header.Checksum)
-                    throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This Zstandard file has no content checksum, which this writing profile requires.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.ThisZstandardFileHasNoContentText);
                 var (length, sha) = Hash(zstd, ct);
                 return new(length, sha, ArchiveStandalone.Features(profile, zstdChecksum: 1));
             }
-            default: throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Not a standalone compressed-file profile.");
+            default: throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.NotStandaloneCompressedFileProfileText);
         }
     }
 
@@ -60,17 +60,17 @@ internal static class StandaloneRewriteEngine
         IReadOnlyList<ArchiveTransformInput> inputs, Func<int, Stream> openInput, CancellationToken ct)
     {
         if (!ArchiveStandalone.IsStandalone(profile.Format) || !stage.CanWrite || stage.CanSeek && stage.Length != 0 || ReferenceEquals(stage, original))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A compressed-file transform requires its own empty stage and explicit profile.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.CompressedFileTransformRequiresItsOwnText);
         if (inputs.Count != 1) throw ArchiveStandalone.OneFileOnly();
         var input = inputs[0];
         Observation? source = null;
         if (original is not null)
         {
             if (!original.CanRead || !original.CanSeek || original.Length > ArchiveWritePolicy.MaxPhysicalBytes || expectedPhysicalRevision is null)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A compressed-file update requires its bounded retained source and revision.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.CompressedFileUpdateRequiresItsBoundedText);
             original.Position = 0;
             if (ArchiveAssessmentWorker.PhysicalDigest(original, ct) != expectedPhysicalRevision)
-                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The retained compressed file differs from its reviewed physical revision.");
+                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.RetainedCompressedFileDiffersFromItsText);
             source = Read(original, profile, ct);
             if (additions.Count != 0 || edits.Count != 1 || edits[0].Kind != ArchiveChangeKind.Replace ||
                 edits[0].Key.RawPath != ArchiveStandalone.MemberName || edits[0].Key.Occurrence != 0 || edits[0].InputId != input.Id)
@@ -92,10 +92,10 @@ internal static class StandaloneRewriteEngine
             using (var payload = openInput(input.Id))
             {
                 (length, sha) = Copy(payload, encoder, ct);
-                if (payload.ReadByte() != -1) throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The input grew while it was compressed.");
+                if (payload.ReadByte() != -1) throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.InputGrewWhileItCompressedText);
             }
             if (length != input.Length || !string.Equals(sha, input.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The input changed while it was compressed.");
+                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.InputChangedWhileItCompressedText);
         }
         catch
         {

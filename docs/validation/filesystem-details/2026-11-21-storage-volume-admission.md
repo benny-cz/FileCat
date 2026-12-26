@@ -137,6 +137,10 @@ Allocation fell to 11,249,999,872 bytes. The small preflight case passed in the 
 - [run log](receipts/2026-11-21-storage-admission-x64/dense-enable-boundary-run.log)
 - [seeding progress](receipts/2026-11-21-storage-admission-x64/dense-enable-boundary-progress.log)
 
+## Update, 18 December 2026 (1.2.0)
+
+Hot-plug transports and removable NTFS media are admitted like fixed drives, at the owner's report that compressing a folder on an external USB drive was refused while every other file operation worked there. `hot-plug-unqualified` and `removable-media-unqualified` are gone; `device-attachment-unknown` remains. The device-loss behavior these drives add is the one qualified with detached virtual disks (before, during and after the native call); physical unplugging was not exercised.
+
 ## Limits
 
 - This qualifies Windows 11 x64 on an Insider build only. ARM64 needs its own results.

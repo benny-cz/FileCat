@@ -1,12 +1,17 @@
 using System.ComponentModel;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32;
 
 namespace FileCat.Platform.Windows;
 
+/// <summary>Whose key an alias view shows: the user's own classes, those of all users, or the current hardware profile.</summary>
+public enum RegistryTargetKind { User, Machine, Hardware }
+
 /// <summary>A concrete key that an alias view (HKCR, HKCC) shows, and whether it exists yet.</summary>
 /// <param name="Existing">The deepest existing key on the way (the target itself when it exists).</param>
-public sealed record RegistryWriteTarget(string Label, string Note, Location Target, bool Exists, Location Existing);
+public sealed record RegistryWriteTarget(RegistryTargetKind Kind, LocalizedText Label, LocalizedText Note, Location Target, bool Exists, Location Existing);
 
 /// <summary>
 /// HKCR merges per-user and machine class registrations and HKCC aliases the current hardware profile (plan §12.3).
@@ -15,12 +20,14 @@ public sealed record RegistryWriteTarget(string Label, string Note, Location Tar
 public static class RegistryAliases
 {
     private const int MaxLinkHops = 8;
+    [Technical]
+    private const string UserClasses = @"HKCU\Software\Classes", MachineClasses = @"HKLM\SOFTWARE\Classes",
+        HardwareProfile = @"HKLM\SYSTEM\CurrentControlSet\Hardware Profiles\Current";
 
     public static bool IsAliasPath(string path) => path is "HKCR" or "HKCC" ||
         path.StartsWith("HKCR\\", StringComparison.Ordinal) || path.StartsWith("HKCC\\", StringComparison.Ordinal);
 
-    public const string ReadOnlyReason =
-        "HKCR and HKCC are merged or alias views and are read-only here. Use File → Open writable Registry location… to edit the key they show.";
+    public static LocalizedText ReadOnlyReason => WindowsMsg.RegistryAliasReadOnlyText;
 
     public static IReadOnlyList<RegistryWriteTarget> WritableTargets(Location alias)
     {
@@ -31,17 +38,17 @@ public static class RegistryAliases
         var candidates = alias.Path.StartsWith("HKCR", StringComparison.Ordinal)
             ? new[]
             {
-                ("Current user", "Per-user registration; it takes precedence over the machine entry.", @"HKCU\Software\Classes" + rest),
-                ("All users", "Machine registration; changing it usually needs administrator rights.", @"HKLM\SOFTWARE\Classes" + rest),
+                (RegistryTargetKind.User, WindowsMsg.RegistryTargetUserText, WindowsMsg.RegistryTargetUserNoteText, UserClasses + rest),
+                (RegistryTargetKind.Machine, WindowsMsg.RegistryTargetMachineText, WindowsMsg.RegistryTargetMachineNoteText, MachineClasses + rest),
             }
-            : [("Current hardware profile", "HKCC aliases this key through Registry links.", @"HKLM\SYSTEM\CurrentControlSet\Hardware Profiles\Current" + rest)];
+            : [(RegistryTargetKind.Hardware, WindowsMsg.RegistryTargetHardwareText, WindowsMsg.RegistryTargetHardwareNoteText, HardwareProfile + rest)];
         var result = new List<RegistryWriteTarget>();
-        foreach (var (label, note, path) in candidates)
-            if (ResolveLinks(alias.WithPath(path)) is { } resolved) result.Add(Target(label, note, resolved));
+        foreach (var (kind, label, note, path) in candidates)
+            if (ResolveLinks(alias.WithPath(path)) is { } resolved) result.Add(Target(kind, label, note, resolved));
         return result;
     }
 
-    private static RegistryWriteTarget Target(string label, string note, Location target)
+    private static RegistryWriteTarget Target(RegistryTargetKind kind, LocalizedText label, LocalizedText note, Location target)
     {
         var existing = target;
         while (true)
@@ -49,12 +56,12 @@ public static class RegistryAliases
             try
             {
                 using (WindowsRegistryProvider.Open(existing, writable: false)) { }
-                return new RegistryWriteTarget(label, note, target, ReferenceEquals(existing, target), existing);
+                return new RegistryWriteTarget(kind, label, note, target, ReferenceEquals(existing, target), existing);
             }
             catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException or System.Security.SecurityException)
             {
                 int slash = existing.Path.LastIndexOf('\\');
-                if (slash < 0) return new RegistryWriteTarget(label, note, target, false, existing);
+                if (slash < 0) return new RegistryWriteTarget(kind, label, note, target, false, existing);
                 existing = existing.WithPath(existing.Path[..slash]);
             }
         }
@@ -103,8 +110,10 @@ public static class RegistryAliases
     }
 
     /// <summary>Kernel Registry paths (\REGISTRY\MACHINE\…, \REGISTRY\USER\…) as HKLM/HKU paths.</summary>
+    [return: Technical]
     public static string? MapNativePath(string target)
     {
+        // l10n: technical (the kernel's names of the Registry's roots)
         const string machine = @"\Registry\Machine", user = @"\Registry\User";
         string trimmed = target.TrimEnd('\\');
         if (trimmed.StartsWith(machine, StringComparison.OrdinalIgnoreCase) && (trimmed.Length == machine.Length || trimmed[machine.Length] == '\\'))

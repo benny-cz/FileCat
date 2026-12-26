@@ -1,15 +1,43 @@
 using System.Globalization;
 using System.Text;
+using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
 /// <summary>One access-control entry in words, as Windows' own Security tab would say it.</summary>
 /// <param name="AppliesTo">For a folder: "This folder, subfolders and files" and the like; empty for a file.</param>
-public sealed record AccessEntry(string Type, string Who, string Rights, string AppliesTo, bool Inherited);
+public sealed record AccessEntry(LocalizedText Type, LocalizedText Who, LocalizedText Rights, LocalizedText AppliesTo, bool Inherited);
+
+/// <summary>One right that an entry gives or refuses (winnt.h, FILE_READ_DATA and the like).</summary>
+internal enum AccessRight : uint
+{
+    ReadData = 0x1,
+    WriteData = 0x2,
+    AppendData = 0x4,
+    ReadEas = 0x8,
+    WriteEas = 0x10,
+    Execute = 0x20,
+    DeleteChildren = 0x40,
+    ReadAttributes = 0x80,
+    WriteAttributes = 0x100,
+    Delete = 0x1_0000,
+    ReadPermissions = 0x2_0000,
+    ChangePermissions = 0x4_0000,
+    TakeOwnership = 0x8_0000,
+    SystemSecurity = 0x100_0000,
+}
+
+/// <summary>The rights that the Security tab names together.</summary>
+internal enum AccessLevel { FullControl, Modify, ReadWriteAndExecute, ReadAndExecute, Read, Write, Execute }
+
+/// <summary>Where an entry of a folder's access list holds.</summary>
+internal enum AccessScope { ThisFolder, ThisFolderSubfoldersAndFiles, ThisFolderAndSubfolders, ThisFolderAndFiles, SubfoldersAndFiles, Subfolders, Files }
 
 /// <summary>What a security descriptor allows, in words (D-56), and what stands out in it.</summary>
 /// <param name="Dacl">What the list as a whole says when that matters (none, empty, protected from inheritance), or null.</param>
-public sealed record AccessSummary(IReadOnlyList<AccessEntry> Entries, string? Dacl, IReadOnlyList<RecordFinding> Findings);
+public sealed record AccessSummary(IReadOnlyList<AccessEntry> Entries, LocalizedText? Dacl, IReadOnlyList<RecordFinding> Findings);
 
 /// <summary>
 /// Windows security descriptors (SDDL) in words: each entry's rights named as the Security tab names them (in folder
@@ -32,23 +60,16 @@ public static class AccessText
     };
 
     /// <summary>Who counts as "anyone": everyone, all users, guests, anonymous and interactive logons, domain users, and apps in any AppContainer.</summary>
+    [FormatIdentifiers]
     private static readonly HashSet<string> Broad = new(StringComparer.OrdinalIgnoreCase)
     {
         "WD", "AU", "BU", "BG", "AN", "IU", "DU", "AC",
         "S-1-1-0", "S-1-5-11", "S-1-5-32-545", "S-1-5-32-546", "S-1-5-7", "S-1-5-4", "S-1-15-2-1", "S-1-15-2-2",
     };
 
-    private static readonly (uint Bit, string File, string Folder)[] Bits =
-    [
-        (0x1, "read data", "list"), (0x2, "write data", "add files"), (0x4, "append", "add subfolders"), (0x8, "read EAs", "read EAs"),
-        (0x10, "write EAs", "write EAs"), (0x20, "execute", "traverse"), (0x40, "delete children", "delete what is in it"),
-        (0x80, "read attributes", "read attributes"), (0x100, "write attributes", "write attributes"), (Delete, "delete", "delete"),
-        (0x2_0000, "read permissions", "read permissions"), (WriteDac, "change permissions", "change permissions"),
-        (WriteOwner, "take ownership", "take ownership"), (0x100_0000, "system security", "system security"),
-    ];
-
     /// <summary>The SDDL one part per line (owner, group, DACL and SACL with their flags), each ACE on a line of its own.</summary>
-    public static List<string> SddlLines(string sddl) => [.. Parts(sddl).Select(p => p.IsAce ? "  " + p.Text : p.Text)];
+    public static List<LocalizedText> SddlLines(string sddl, int indent = 0) =>
+        [.. Parts(sddl).Select(p => ReportValues.Code(new string(' ', indent + (p.IsAce ? 2 : 0)) + p.Text))];
 
     /// <summary>
     /// The DACL's entries (and the integrity label, from the SACL) in words. <paramref name="account"/> names a SID string
@@ -58,7 +79,7 @@ public static class AccessText
     {
         var entries = new List<AccessEntry>();
         var findings = new List<RecordFinding>();
-        string? dacl = null;
+        LocalizedText? dacl = null;
         char part = ' ';
         int inDacl = 0;
         bool hasDacl = false;
@@ -72,10 +93,10 @@ public static class AccessText
                 string flags = text[2..];
                 if (flags.Contains("NO_ACCESS_CONTROL", StringComparison.Ordinal))
                 {
-                    dacl = "none: everyone has full access";
-                    findings.Add(new(true, "It has no access list at all, so everyone has full access to it."));
+                    dacl = RecordsMsg.NoAccessListEveryoneHasFullAccessText;
+                    findings.Add(new(true, RecordsMsg.NoAccessListAtAllText));
                 }
-                else if (flags.Contains('P')) dacl = "protected: it inherits nothing from its folder";
+                else if (flags.Contains('P')) dacl = RecordsMsg.AccessListProtectedText;
                 continue;
             }
             var f = text[1..^1].Split(';');
@@ -89,14 +110,24 @@ public static class AccessText
             inDacl++;
             string who = account(f[5]) ?? f[5];
             uint? mask = Mask(f[2]);
-            string type = f[0] switch { "A" => "allow", "D" => "deny", "OA" => "allow (object)", "OD" => "deny (object)", "XA" => "allow if", "XD" => "deny if", _ => f[0] };
-            entries.Add(new AccessEntry(type, who, mask is { } m ? Words(m, folder) : f[2], folder ? AppliesTo(f[1]) : "", f[1].Contains("ID", StringComparison.Ordinal)));
+            var type = f[0] switch
+            {
+                "A" => RecordsMsg.EntryAllowText,
+                "D" => RecordsMsg.EntryDenyText,
+                "OA" => RecordsMsg.EntryAllowObjectText,
+                "OD" => RecordsMsg.EntryDenyObjectText,
+                "XA" => RecordsMsg.EntryAllowIfText,
+                "XD" => RecordsMsg.EntryDenyIfText,
+                _ => ReportValues.Code(f[0]),
+            };
+            entries.Add(new AccessEntry(type, ReportValues.Outside(who), mask is { } m ? Words(m, folder) : ReportValues.Code(f[2]),
+                folder ? AppliesTo(f[1]) : LocalizedText.Empty, f[1].Contains("ID", StringComparison.Ordinal)));
             if (f[0] == "A" && mask is { } allowed && !f[1].Contains("IO", StringComparison.Ordinal) && Broad.Contains(f[5]))
                 Weak(findings, who, Specific(allowed), folder);
         }
         if (hasDacl && inDacl == 0 && dacl is null)
         {
-            dacl = "empty: no one has access (its owner can still change the permissions)";
+            dacl = RecordsMsg.AccessListEmptyText;
         }
         return new AccessSummary(entries, dacl, findings);
     }
@@ -104,32 +135,40 @@ public static class AccessText
     /// <summary>What anyone may do to the item that changes it: the weak permissions privilege escalation looks for.</summary>
     private static void Weak(List<RecordFinding> findings, string who, uint mask, bool folder)
     {
-        var strong = new List<string>();
-        var notable = new List<string>();
+        var strong = new List<LocalizedText>();
+        var notable = new List<LocalizedText>();
         if (folder)
         {
-            if ((mask & WriteData) != 0) notable.Add("add files to it");
-            if ((mask & AppendData) != 0) notable.Add("add subfolders");
-            if ((mask & DeleteChild) != 0) strong.Add("delete anything in it");
+            if ((mask & WriteData) != 0) notable.Add(RecordsMsg.AddFilesToItText);
+            if ((mask & AppendData) != 0) notable.Add(RecordsMsg.AddSubfoldersText);
+            if ((mask & DeleteChild) != 0) strong.Add(RecordsMsg.DeleteAnythingInItText);
         }
-        else if ((mask & (WriteData | AppendData)) != 0) strong.Add("change its content");
-        if ((mask & Delete) != 0) (folder ? notable : strong).Add("delete it");
-        if ((mask & WriteDac) != 0) strong.Add("change its permissions");
-        if ((mask & WriteOwner) != 0) strong.Add("take ownership of it");
-        if (strong.Count > 0) findings.Add(new(true, $"{who} can {Join([.. strong, .. notable])}."));
-        else if (notable.Count > 0) findings.Add(new(false, $"{who} can {Join(notable)}."));
+        else if ((mask & (WriteData | AppendData)) != 0) strong.Add(RecordsMsg.ChangeItsContentText);
+        if ((mask & Delete) != 0) (folder ? notable : strong).Add(RecordsMsg.DeleteItText);
+        if ((mask & WriteDac) != 0) strong.Add(RecordsMsg.ChangeItsPermissionsText);
+        if ((mask & WriteOwner) != 0) strong.Add(RecordsMsg.TakeOwnershipOfItText);
+        if (strong.Count > 0 || notable.Count > 0)
+            findings.Add(new(strong.Count > 0, RecordsMsg.AccountCanDoThisText(who, Fmt.List([.. strong, .. notable], ListKind.And))));
     }
-
-    private static string Join(List<string> parts) => parts.Count <= 1 ? string.Concat(parts) : string.Join(", ", parts[..^1]) + " and " + parts[^1];
 
     private static AccessEntry Label(string[] f)
     {
-        string level = f[5] switch { "LW" => "low", "ME" => "medium", "MP" => "medium plus", "HI" => "high", "SI" => "system", "UT" => "untrusted", _ => f[5] };
-        var policy = new List<string>();
-        if (f[2].Contains("NW", StringComparison.Ordinal)) policy.Add("no write up");
-        if (f[2].Contains("NR", StringComparison.Ordinal)) policy.Add("no read up");
-        if (f[2].Contains("NX", StringComparison.Ordinal)) policy.Add("no execute up");
-        return new AccessEntry("integrity", level, string.Join(", ", policy), "", f[1].Contains("ID", StringComparison.Ordinal));
+        var level = f[5] switch
+        {
+            "LW" => RecordsMsg.IntegrityLowText,
+            "ME" => RecordsMsg.IntegrityMediumText,
+            "MP" => RecordsMsg.IntegrityMediumPlusText,
+            "HI" => RecordsMsg.IntegrityHighText,
+            "SI" => RecordsMsg.IntegritySystemText,
+            "UT" => RecordsMsg.IntegrityUntrustedText,
+            _ => ReportValues.Code(f[5]),
+        };
+        var policy = new List<LocalizedText>();
+        if (f[2].Contains("NW", StringComparison.Ordinal)) policy.Add(RecordsMsg.NoWriteUpText);
+        if (f[2].Contains("NR", StringComparison.Ordinal)) policy.Add(RecordsMsg.NoReadUpText);
+        if (f[2].Contains("NX", StringComparison.Ordinal)) policy.Add(RecordsMsg.NoExecuteUpText);
+        return new AccessEntry(RecordsMsg.IntegrityEntryText, level, Fmt.List(policy, ListKind.Plain), LocalizedText.Empty,
+            f[1].Contains("ID", StringComparison.Ordinal));
     }
 
     /// <summary>An ACE's rights as a mask: hex, or SDDL's two-letter names run together ("FRFX"); null when unknown.</summary>
@@ -159,43 +198,44 @@ public static class AccessText
     }
 
     /// <summary>The rights as the Security tab names them ("modify", "read and execute"), or bit by bit.</summary>
-    internal static string Words(uint mask, bool folder)
+    internal static LocalizedText Words(uint mask, bool folder)
     {
         uint m = Specific(mask) & ~Synchronize;
-        if ((m & 0x000F_01FF) == 0x000F_01FF) return "full control";
-        string? named = m switch
+        AccessLevel? named = (m & 0x000F_01FF) == 0x000F_01FF ? AccessLevel.FullControl : m switch
         {
-            0x0003_01BF => "modify",
-            0x0002_01BF => folder ? "read, write, and traverse" : "read, write, and execute",
-            0x0002_00A9 => folder ? "list and traverse" : "read and execute",
-            0x0002_0089 => folder ? "list" : "read",
-            0x0000_0116 or 0x0002_0116 => folder ? "add files and subfolders" : "write",
-            0x0002_00A0 => folder ? "traverse" : "execute",
+            0x0003_01BF => AccessLevel.Modify,
+            0x0002_01BF => AccessLevel.ReadWriteAndExecute,
+            0x0002_00A9 => AccessLevel.ReadAndExecute,
+            0x0002_0089 => AccessLevel.Read,
+            0x0000_0116 or 0x0002_0116 => AccessLevel.Write,
+            0x0002_00A0 => AccessLevel.Execute,
             _ => null,
         };
-        if (named is not null) return named;
-        var words = Bits.Where(b => (m & b.Bit) != 0).Select(b => folder ? b.Folder : b.File).ToList();
-        uint known = Bits.Aggregate(0u, (all, b) => all | b.Bit);
-        if ((m & ~known) != 0) words.Add($"0x{m & ~known:X}");
-        return words.Count > 0 ? string.Join(", ", words) : "nothing";
+        if (named is { } level) return folder ? RecordsMsg.RightsOnFolderText(level) : RecordsMsg.RightsOnFileText(level);
+        var rights = Enum.GetValues<AccessRight>();
+        var words = rights.Where(right => (m & (uint)right) != 0)
+            .Select(right => folder ? RecordsMsg.RightOnFolderText(right) : RecordsMsg.RightOnFileText(right)).ToList();
+        uint known = rights.Aggregate(0u, (all, right) => all | (uint)right);
+        if ((m & ~known) != 0) words.Add(ReportValues.Code($"0x{m & ~known:X}"));
+        return words.Count > 0 ? Fmt.List(words, ListKind.Plain) : RecordsMsg.NoRightsText;
     }
 
     /// <summary>Where a folder's entry applies, in the Security tab's words.</summary>
-    internal static string AppliesTo(string flags)
+    internal static LocalizedText AppliesTo(string flags)
     {
         bool oi = flags.Contains("OI", StringComparison.Ordinal), ci = flags.Contains("CI", StringComparison.Ordinal);
         bool io = flags.Contains("IO", StringComparison.Ordinal), np = flags.Contains("NP", StringComparison.Ordinal);
-        string where = (oi, ci, io) switch
+        var where = RecordsMsg.EntryAppliesToText((oi, ci, io) switch
         {
-            (false, false, _) => "This folder only",
-            (true, true, false) => "This folder, subfolders and files",
-            (false, true, false) => "This folder and subfolders",
-            (true, false, false) => "This folder and files",
-            (true, true, true) => "Subfolders and files only",
-            (false, true, true) => "Subfolders only",
-            (true, false, true) => "Files only",
-        };
-        return np && (oi || ci) ? where + " (one level)" : where;
+            (false, false, _) => AccessScope.ThisFolder,
+            (true, true, false) => AccessScope.ThisFolderSubfoldersAndFiles,
+            (false, true, false) => AccessScope.ThisFolderAndSubfolders,
+            (true, false, false) => AccessScope.ThisFolderAndFiles,
+            (true, true, true) => AccessScope.SubfoldersAndFiles,
+            (false, true, true) => AccessScope.Subfolders,
+            (true, false, true) => AccessScope.Files,
+        });
+        return np && (oi || ci) ? RecordsMsg.AppliesToOneLevelText(where) : where;
     }
 
     /// <summary>The SDDL's parts at the top level: "O:…", "G:…", "D:flags", "S:flags", and each "(ACE)".</summary>

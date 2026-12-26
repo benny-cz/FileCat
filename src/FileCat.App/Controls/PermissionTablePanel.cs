@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -21,7 +23,10 @@ internal sealed class PermissionTablePanel : Panel
     internal PermissionTablePanel(double[] weights, double[] minimumEms, bool heading = false)
     {
         if (weights.Length != minimumEms.Length || weights.Length == 0 || weights.Any(weight => !(weight > 0)))
-            throw new ArgumentException("Every column needs a positive weight and a minimum.", nameof(weights));
+        {
+            var text = ControlsMsg.ColumnNeedsWeightAndMinimumText;
+            throw Fault.Attach(new ArgumentException(text.ToString(), nameof(weights)), text);
+        }
         _weights = weights;
         _minimumEms = minimumEms;
         _heading = heading;

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C01",
+  "messages": {
+    "AlreadyThisCommandsShortcut": {
+      "text": "Already this command's shortcut.",
+      "role": "label"
+    },
+    "Stop": {
+      "text": "Stop",
+      "role": "label",
+      "note": "Label in the window of rule C01."
+    },
+    "StopsAfterFileThatBeingCopied": {
+      "text": "Stops after the file that is being copied.",
+      "role": "tooltip"
+    },
+    "StopCopying": {
+      "text": "Stop copying",
+      "role": "accessibleName",
+      "note": "Name for screen readers in the window of rule C01."
+    }
+  }
+}

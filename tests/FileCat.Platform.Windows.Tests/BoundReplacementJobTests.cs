@@ -185,7 +185,7 @@ public sealed class BoundReplacementJobTests
             Assert.Equal(b, File.ReadAllBytes(target));
             Assert.Equal(a, File.ReadAllBytes(Path.Combine(root, "retired-A.bin")));
             Assert.Equal(incoming, File.ReadAllBytes(source));
-            Assert.Contains(job.Issues, i => i.Message.Contains("Not replaced", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => i.Message.ToString().Contains("Not replaced", StringComparison.Ordinal));
         }
         finally { Directory.Delete(root, recursive: true); }
     }

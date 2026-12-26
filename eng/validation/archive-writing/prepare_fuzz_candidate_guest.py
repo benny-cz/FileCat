@@ -113,6 +113,12 @@ def main():
                 "FileCat.Core.Archives.ArchiveTarTransformPlan", "FileCat.Core.Archives.ArchiveWorkerProtocol",
                 "FileCat.Core.Archives.ArchiveNewFilePublication"}.issubset(core_types):
             raise ValueError("Production recovery parser/write guard was not instrumented")
+        if not {"FileCat.Core.Archives.Cab.CabHeader", "FileCat.Core.Archives.Cab.CabRules",
+                "FileCat.Core.Archives.Cab.CabNames", "FileCat.Core.Archives.Cab.CabSignatureLocator",
+                "FileCat.Core.Archives.Cab.CabAuthenticodeDigest", "FileCat.Core.Inspect.AuthenticodeSignature",
+                "FileCat.Core.Inspect.CabInspector", "FileCat.Core.Archives.ArchiveCabTransformPlan",
+                "FileCat.Core.Archives.ArchiveCabFeatures", "FileCat.Core.Archives.ArchiveCabMetadata"}.issubset(core_types):
+            raise ValueError("CAB header, inspection and planner types were not instrumented")
         with (root / f"instrument-tar-{phase}.log").open("x") as log:
             subprocess.run([str(dotnet), str(root / phase / "FileCat.ArchiveFuzzHarness.dll"),
                             "instrument-tar", str(root / phase / "FileCat.Archives.dll"),
@@ -139,6 +145,14 @@ def main():
                 "FileCat.Archives.Writing.Rar5RewriteEngine",
                 "FileCat.Archives.Writing.StandaloneRewriteEngine"}.issubset(types):
             raise ValueError("Strict TAR, wrapper, 7z or RAR5 scanner or a rewrite engine was not instrumented")
+        if not {"FileCat.Archives.Writing.CabMszipDecoder", "FileCat.Archives.Writing.CabLzxDecoder",
+                "FileCat.Archives.Writing.CabFolderDecoder", "FileCat.Archives.Cab.CabReader",
+                "FileCat.Archives.Cab.CabSetResolver", "FileCat.Archives.Cab.CabTester"}.issubset(types):
+            raise ValueError("CAB archive reader and codec types were not instrumented")
+        if not {"FileCat.Archives.Writing.StrictCabCatalog", "FileCat.Archives.Writing.CabLzxEncoder",
+                "FileCat.Archives.Writing.CabMszipEncoder", "FileCat.Archives.Writing.CabArchiveWriter",
+                "FileCat.Archives.Writing.CabRewriteEngine"}.issubset(types):
+            raise ValueError("CAB catalog, encoder and writer types were not instrumented")
         # The vendored codecs feed coverage only, so they are instrumented without the per-branch method callback.
         codec_env = {key: value for key, value in env.items() if key != "SHARPFUZZ_ENABLE_ON_BRANCH_CALLBACK"}
         with (root / f"instrument-codecs-{phase}.log").open("x") as log:

@@ -2,7 +2,9 @@ using System.Collections.Immutable;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -10,7 +12,7 @@ public sealed partial class DiskSpaceWindow
 {
     private sealed partial class SessionView
     {
-        private readonly Expander _folderExclusionSetup = new() { Header = "Exclude folders…" };
+        private readonly Expander _folderExclusionSetup = new() { Header = DiskUsageWindowMsg.ExcludeFolders };
         private readonly StackPanel _folderExclusionRows = new() { Spacing = 6 };
         private readonly Dictionary<TextBox, (StackPanel Row, TextBlock Label, TextBox Paths)> _folderExclusionEditors = [];
 
@@ -18,11 +20,11 @@ public sealed partial class DiskSpaceWindow
         {
             _folderExclusionRows.Children.Insert(0, new TextBlock
             {
-                Text = "Enter one folder path per line, relative to its location. Use exact spelling and / between folders. Excluded folders and their contents are outside the scan totals.",
+                Text = DiskUsageWindowMsg.EnterOneFolderPathPerLine,
                 TextWrapping = TextWrapping.Wrap
             });
             _folderExclusionSetup.Content = _folderExclusionRows;
-            _setup.Children.Add(_folderExclusionSetup);
+            _setupOptionsPanel.Children.Add(_folderExclusionSetup);
         }
 
         private void AddFolderExclusionEditor(TextBox location)
@@ -30,7 +32,7 @@ public sealed partial class DiskSpaceWindow
             var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
             var paths = new TextBox
             {
-                AcceptsReturn = true, MaxHeight = 105, PlaceholderText = "Projects/Cache",
+                AcceptsReturn = true, MaxHeight = 105, PlaceholderText = DiskUsageWindowMsg.ProjectsCache,
                 MaxLength = AnalysisFolderExclusions.Maximum * (AnalysisFolderExclusions.PathCharacters + 1)
             };
             var row = new StackPanel { Spacing = 3, Children = { label, paths } };
@@ -49,17 +51,20 @@ public sealed partial class DiskSpaceWindow
         private void NameFolderExclusionEditor(TextBox location, int index)
         {
             if (!_folderExclusionEditors.TryGetValue(location, out var editor)) return;
-            string name = $"Excluded folders for location {index + 1}";
-            editor.Label.Text = string.IsNullOrEmpty(location.Text) ? name : $"{name} ({AnalysisNames.Display(location.Text, 90, true)})";
+            string name = DiskUsageWindowMsg.ExcludedFoldersOfLocation(index + 1);
+            editor.Label.Text = string.IsNullOrEmpty(location.Text) ? name
+                : DiskUsageWindowMsg.ExcludedFoldersOfPlace(index + 1, PathValue.Shown(AnalysisNames.Display(location.Text, escapeTrailing: true)));
             AutomationProperties.SetName(editor.Paths, name);
         }
 
-        private ImmutableArray<AnalysisFolderExclusion> CaptureFolderExclusions()
+        /// <param name="rows">The form's rows that are scanned, in order (L-12: blank rows are left out); every row when null.</param>
+        private ImmutableArray<AnalysisFolderExclusion> CaptureFolderExclusions(IReadOnlyList<int>? rows = null)
         {
             var rules = ImmutableArray.CreateBuilder<AnalysisFolderExclusion>();
-            for (int i = 0; i < _rootEditors.Count; i++)
+            rows ??= [.. Enumerable.Range(0, _rootEditors.Count)];
+            for (int i = 0; i < rows.Count; i++)
             {
-                var text = _folderExclusionEditors[_rootEditors[i]].Paths.Text ?? "";
+                var text = _folderExclusionEditors[_rootEditors[rows[i]]].Paths.Text ?? "";
                 foreach (string path in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
                 {
                     rules.Add(new(i, path));

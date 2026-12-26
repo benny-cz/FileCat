@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
@@ -27,7 +28,7 @@ public sealed class ArchiveDiscardTests
             Folder = Path.Combine(temp.Path, "archives"); Archive = Path.Combine(Folder, "new.tar");
             Stage = Path.Combine(Folder, ".fc-stage"); Expected = Path.Combine(Folder, ".fc-expected"); Origin = Path.Combine(Folder, ".fc-origin");
             Verified = Path.Combine(Folder, ".fc-verified"); Metadata = Path.Combine(Folder, ".fc-metadata");
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = new(Archive, null, [], Profile: profile) }, "discard", "owned", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = new(Archive, null, [], Profile: profile) }, LocalizedText.Rendered("discard"), "owned", [], []);
             Journal = JobJournal.Create(Path.Combine(temp.Path, "journals"), job);
             Facts = new(Guid.NewGuid(), 1, profile, ArchiveTransactionPhase.Reserved, Archive, "parent-object", null, Stage, null, stageMaximumLength: 1 << 20,
                 sidecars: [new(ArchiveSidecarRole.ExpectedOutput, Expected, 4096), new(ArchiveSidecarRole.OriginEvidence, Origin, 4096, originSources: 1),

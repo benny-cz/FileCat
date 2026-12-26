@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 /// <summary>A retained read-only target. This role has no stage, reservation, publication or deletion methods.</summary>
@@ -21,7 +24,7 @@ internal sealed class ArchiveTargetReview
         if (!System.IO.Path.IsPathFullyQualified(path) || profile != assessment.Manifest.Profile ||
             native.Version.Length != assessment.SourceLength || native.Version.Sha256 != assessment.SourceSha256 ||
             native.LeafName != System.IO.Path.GetFileName(path) || native.MemberModified is not { } modified)
-            throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The archive review does not describe the requested native target.");
+            throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.ArchiveReviewDoesNotDescribeRequestedText);
         ArchiveWritePolicy.ValidateDigest(assessment.CatalogRevision);
         Path = System.IO.Path.GetFullPath(path); Profile = profile; Native = native; Assessment = assessment;
         // The legacy baseline has tick precision; the accompanying native observation retains exact nanoseconds.
@@ -33,7 +36,7 @@ internal sealed class ArchiveTargetReview
     {
         ArgumentNullException.ThrowIfNull(changes);
         if (changes.Count > ArchiveWritePolicy.MaxMembers)
-            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "Too many changes to the reviewed archive.");
+            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, ArchivesMsg.TooManyChangesToReviewedArchiveText);
         var plan = new ArchivePlan(Path, Baseline, Array.AsReadOnly(changes.ToArray()), ReplaceExisting: replaceExisting, Profile: Profile)
         { NativeBaseline = Native, ReviewedManifestDigest = Assessment.Manifest.Digest, MoveSources = moveSources };
         _ = new ArchiveJobPlanning(plan, CancellationToken.None); // Validate and bound the frozen public intent before queueing.
@@ -45,7 +48,7 @@ internal sealed class ArchiveTargetReview
         ct.ThrowIfCancellationRequested();
         var plan = CreatePlan(changes);
         if (plan.Changes.Any(change => change.Kind is not (ArchiveChangeKind.Delete or ArchiveChangeKind.Rename or ArchiveChangeKind.CreateFolderEntry)))
-            throw new ArgumentException("Member-only review cannot capture local inputs.", nameof(changes));
+            throw Fault.Attach(new ArgumentException(ArchivesMsg.MemberOnlyReviewCannotCaptureLocal, nameof(changes)), ArchivesMsg.MemberOnlyReviewCannotCaptureLocalText);
         if (ArchiveStandalone.IsStandalone(Profile.Format))
             throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchiveStandalone.MemberChangesUnavailable);
         using var empty = new ArchiveCapturedInputs(); empty.Seal(ct);
@@ -72,7 +75,7 @@ internal sealed class ArchiveTargetReviewer(Func<string, CancellationToken, IArc
         bool preserveEncryption = false, string? expectedSourceSha256 = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        if (!System.IO.Path.IsPathFullyQualified(path)) throw new ArgumentException("An absolute archive target is required.", nameof(path));
+        if (!System.IO.Path.IsPathFullyQualified(path)) throw Fault.Attach(new ArgumentException(ArchivesMsg.AbsoluteArchiveTargetRequired, nameof(path)), ArchivesMsg.AbsoluteArchiveTargetRequiredText);
         ArchiveJobPassword.Require(profile, password); ct.ThrowIfCancellationRequested();
         if (expectedSourceSha256 is not null)
         {
@@ -84,7 +87,7 @@ internal sealed class ArchiveTargetReviewer(Func<string, CancellationToken, IArc
         using var lease = open(path, ct);
         var observed = lease.File.Observe(ct);
         if (expectedSourceSha256 is not null && !string.Equals(observed.Version.Sha256, expectedSourceSha256, StringComparison.OrdinalIgnoreCase))
-            throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The archive changed since these members were listed. Refresh it and select them again.");
+            throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.ArchiveChangedSinceTheseMembersListedText);
         ArchiveAssessment result;
         try
         {
@@ -94,15 +97,22 @@ internal sealed class ArchiveTargetReviewer(Func<string, CancellationToken, IArc
         catch (ArchiveWriteException error) when (preserveEncryption && (profile.Format is ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip) &&
             ProtectionMismatch(error.Reason) is { } actual)
         {
-            if (actual == profile.Encryption.Mode) throw new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, "The worker reported a protection mismatch without a different mode.");
+            if (actual == profile.Encryption.Mode) throw new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, ArchivesMsg.WorkerReportedProtectionMismatchWithoutDifferentText);
             if (actual != ArchiveEncryptionMode.None && password is null)
-                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "Enter the archive's existing password to review this update.");
+                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.EnterExistingPasswordToReviewText)
+                    { PasswordProblem = ArchivePasswordProblem.ExistingPasswordNeeded };
             // At most one retry over the same retained target. Only a complete second assessment approves
             // the observed mode; a refusal alone never supplies a catalog or publication authority.
             var encryption = actual == ArchiveEncryptionMode.None ? ArchiveEncryptionOptions.None : new(actual, profile.Encryption.CountPower == 0 ? 19 : profile.Encryption.CountPower);
             profile = new(profile.Format, profile.Version, profile.CompressionLevel, profile.DictionaryBytes, profile.SevenZip, profile.Rar5, encryption);
             result = await assessor.AssessAsync(new(profile, observed.Version.Length, observed.Version.Sha256),
                 () => lease.File.OpenReadView(observed, ct), ct, actual == ArchiveEncryptionMode.None ? null : password?.CreateGrant()).ConfigureAwait(false);
+        }
+        catch (ArchiveWriteException error)
+        {
+            ArchiveWriteMessages.ExplainCabRefusal(error, profile,
+                () => lease.File.OpenReadView(observed, ct), ct);
+            throw;
         }
         ct.ThrowIfCancellationRequested();
         lease.File.Review(observed, ct);

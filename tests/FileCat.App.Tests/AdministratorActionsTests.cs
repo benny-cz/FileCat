@@ -13,6 +13,7 @@ using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Platform;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
@@ -382,8 +383,8 @@ public sealed class AdministratorActionsTests
             await Run(new JobRequest { Kind = JobKind.CreateDirectory, Destination = Location.FileSystem(target),
                 NewName = installed ? "new folder" : @"new folder\nested" }, []);
 
-            var recycle = new Job(new JobRequest { Kind = JobKind.Recycle, Sources = [rename] }, "Recycle", "local", [], []);
-            recycle.AddIssue(new JobIssue(IssueSeverity.Error, rename.FileSystemPath!, "denied", StepOutcome.Failed) { Cause = "access" });
+            var recycle = new Job(new JobRequest { Kind = JobKind.Recycle, Sources = [rename] }, LocalizedText.Rendered("Recycle"), "local", [], []);
+            recycle.AddIssue(new JobIssue(IssueSeverity.Error, rename.FileSystemPath!, LocalizedText.Rendered("denied"), StepOutcome.Failed) { Cause = "access" });
             recycle.SetState(JobState.Failed);
             Assert.False(ElevationPlanBuilder.OffersRetry(recycle));
             Assert.False(vm.CanDeferAdministratorFileRetry(recycle, new("Could not recycle", "denied", rename.FileSystemPath!, true, "access")));
@@ -515,7 +516,7 @@ public sealed class AdministratorActionsTests
                         var result = Assert.IsType<ElevationResult>(staged.ReadResult());
                         Assert.Equal(staged.Hash, result.Nonce);
                         Assert.False(result.Consented);
-                        Assert.Equal(ElevationMessages.Declined, result.Refused);
+                        Assert.Equal(RefusalKind.Declined, result.Kind);
                     }
                     var review = vm.ReviewAdministratorTaskAsync(task);
                     var accept = await ButtonAsync(window, "Retry as administrator");

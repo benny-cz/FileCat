@@ -1,4 +1,6 @@
+// l10n-file: technical (names of classes and methods of AppKit and Avalonia, and lines of the log)
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -70,7 +72,7 @@ internal static unsafe class MacLayoutNotices
         }
         catch (Exception ex)
         {
-            return Refuse(ex.Message);
+            return Refuse(Fault.English(ex));
         }
     }
 

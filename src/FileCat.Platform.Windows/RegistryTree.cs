@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32;
 
 namespace FileCat.Platform.Windows;
@@ -34,7 +36,7 @@ public static class RegistryTree
 
     public static RegistryTreeSnapshot Scan(Location root, CancellationToken ct = default)
     {
-        if (root.Scheme != Schemes.Registry || root.Path.Length == 0) throw new ArgumentException("A Registry key is required.");
+        if (root.Scheme != Schemes.Registry || root.Path.Length == 0) throw Fault.New<ArgumentException>(WindowsMsg.RegistryKeyRequiredText);
         var entries = new List<RegistryTreeEntry>();
         var pending = new Stack<string>();
         pending.Push("");
@@ -43,7 +45,7 @@ public static class RegistryTree
         while (pending.Count > 0)
         {
             ct.ThrowIfCancellationRequested();
-            if (entries.Count >= MaxKeys) throw new IOException($"Registry subtree exceeds {MaxKeys:N0} keys.");
+            if (entries.Count >= MaxKeys) throw Fault.New<IOException>(WindowsMsg.RegistrySubtreeExceedsCountKeysText(MaxKeys));
             var relative = pending.Pop();
             var location = relative.Length == 0 ? root : root.WithPath(root.Path + "\\" + relative);
             var parent = location.Path[..location.Path.LastIndexOf('\\')];
@@ -60,12 +62,12 @@ public static class RegistryTree
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             foreach (var valueName in RegistryRaw.ValueNames(key).Take(MaxValues - values + 1).Order(StringComparer.OrdinalIgnoreCase))
             {
-                if (values >= MaxValues) throw new IOException($"Registry subtree exceeds {MaxValues:N0} values.");
+                if (values >= MaxValues) throw Fault.New<IOException>(WindowsMsg.RegistrySubtreeExceedsCountValuesText(MaxValues));
                 ct.ThrowIfCancellationRequested();
                 var value = RegistryRaw.Read(key, valueName);
-                if (value.Data.Length != value.Length) throw new IOException("A Registry value is too large for guarded subtree work.");
+                if (value.Data.Length != value.Length) throw Fault.New<IOException>(WindowsMsg.RegistryValueTooLargeGuardedSubtreeText);
                 bytes = checked(bytes + value.Length);
-                if (bytes > MaxDataBytes) throw new IOException($"Registry subtree exceeds {MaxDataBytes / (1024 * 1024)} MiB of data.");
+                if (bytes > MaxDataBytes) throw Fault.New<IOException>(WindowsMsg.RegistrySubtreeOverSizeText(MaxDataBytes));
                 values++;
                 hash.AppendData(Encoding.UTF8.GetBytes(valueName));
                 hash.AppendData([0]);
@@ -77,7 +79,7 @@ public static class RegistryTree
             foreach (var child in RegistryRaw.SubKeyNames(key).Take(MaxKeys - entries.Count + 1).OrderDescending(StringComparer.OrdinalIgnoreCase))
                 pending.Push(relative.Length == 0 ? child : relative + "\\" + child);
             if (pending.Count + entries.Count > MaxKeys)
-                throw new IOException($"Registry subtree exceeds {MaxKeys:N0} keys.");
+                throw Fault.New<IOException>(WindowsMsg.RegistrySubtreeExceedsCountKeysText(MaxKeys));
         }
         return new RegistryTreeSnapshot(entries, values, bytes, links);
     }
@@ -95,9 +97,9 @@ public static class RegistryTree
         int count = 0;
         foreach (var valueName in RegistryRaw.ValueNames(key).Take(MaxValues + 1).Order(StringComparer.OrdinalIgnoreCase))
         {
-            if (++count > MaxValues) throw new IOException($"Registry key exceeds {MaxValues:N0} values.");
+            if (++count > MaxValues) throw Fault.New<IOException>(WindowsMsg.RegistryKeyExceedsCountValuesText(MaxValues));
             var value = RegistryRaw.Read(key, valueName);
-            if (value.Data.Length != value.Length) throw new IOException("A Registry value is too large to compare.");
+            if (value.Data.Length != value.Length) throw Fault.New<IOException>(WindowsMsg.RegistryValueTooLargeToCompareText);
             hash.AppendData(Encoding.UTF8.GetBytes(valueName));
             hash.AppendData([0]);
             hash.AppendData(BitConverter.GetBytes(value.Type));

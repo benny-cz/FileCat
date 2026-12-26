@@ -74,11 +74,11 @@ try {
             CancelCount = @($buttons | Where-Object { $_.Current.Name -eq 'Cancel' }).Count
             CopyReviewCount = @($all | Where-Object {
                 $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Text -and
-                $_.Current.Name -like 'Copy "a.txt"*'
+                $_.Current.Name -like 'Copy ?a.txt?*'
             }).Count
             MoveReviewCount = @($all | Where-Object {
                 $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Text -and
-                $_.Current.Name -like 'Move "a.txt"*'
+                $_.Current.Name -like 'Move ?a.txt?*'
             }).Count
             DeleteReviewCount = @($all | Where-Object {
                 $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Text -and

@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
 namespace FileCat.Platform.Windows;
@@ -28,13 +30,13 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
         internal ReviewedOutputFolder(string folder, IReadOnlySet<string>? protectedDirectories)
         {
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-            if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+            if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
             AnalysisExportDestination.ValidateFolder(folder);
             string drive = Path.GetPathRoot(folder) ?? "";
             if (drive.Length != 3 || drive[1] != ':' || drive[2] != '\\' || GetDriveType(drive) is not (2 or 3) || folder.Contains('/'))
-                throw new NotSupportedException("Choose an output folder on a directly accessible local NTFS drive.");
+                throw Fault.New<NotSupportedException>(WindowsMsg.ChooseOutputFolderDirectlyAccessibleLocalText);
             DisplayPath = folder;
-            using var identity = WindowsIdentity.GetCurrent(); _owner = identity.User ?? throw new IOException("The output owner is unavailable.");
+            using var identity = WindowsIdentity.GetCurrent(); _owner = identity.User ?? throw Fault.New<IOException>(WindowsMsg.OutputOwnerUnavailableText);
             try
             {
                 string[] parts = folder[drive.Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries);
@@ -43,7 +45,7 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
                 for (int i = 0; i < parts.Length; i++)
                 {
                     string component = parts[i];
-                    if (!AnalysisNames.IsOrdinaryChild(component, windows: true)) throw new IOException("The output ancestry has an unsupported spelling.");
+                    if (!AnalysisNames.IsOrdinaryChild(component, windows: true)) throw Fault.New<IOException>(WindowsMsg.OutputAncestryHasUnsupportedSpellingText);
                     RejectReparse(Parent);
                     _parents.Add(OpenOwned(Parent, component, (i == parts.Length - 1 ? GenericRead | GenericWrite : Traverse | ReadAttributes) | ReadControl | Synchronize,
                         ShareRead | ShareWrite, Open, DirectoryFile | OpenReparsePoint));
@@ -51,7 +53,7 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
                 Verify();
                 _ = ReadSpace(Parent);
                 Identity = Analysis.WindowsAnalysisBackend.CaptureDirectoryIdentity(Parent) ??
-                    throw new IOException("The output folder has no verified identity.");
+                    throw Fault.New<IOException>(WindowsMsg.OutputFolderHasNoVerifiedIdentityText);
                 if (protectedDirectories is not null) VerifyProtection(protectedDirectories);
             }
             catch { AnalysisIo.CloseOnWorker(this); throw; }
@@ -66,10 +68,10 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
         internal void VerifyProtection(IReadOnlySet<string> protectedDirectories)
         {
             Verify();
-            if (protectedDirectories.Count > 64) throw new NotSupportedException("The protected output boundary exceeds its finite limit.");
+            if (protectedDirectories.Count > 64) throw Fault.New<NotSupportedException>(WindowsMsg.ProtectedOutputBoundaryExceedsItsFiniteText);
             foreach (var parent in _parents)
                 if (Analysis.WindowsAnalysisBackend.CaptureDirectoryIdentity(parent.Handle) is not { } id || protectedDirectories.Contains(id))
-                    throw new IOException("The chosen folder is within protected FileCat artifacts. Choose another folder.");
+                    throw Fault.New<IOException>(WindowsMsg.ChosenFolderWithinProtectedFileCatArtifactsText);
             if (Analysis.WindowsAnalysisBackend.CaptureDirectoryIdentity(Parent) != Identity)
                 throw new AnalysisSourceChangedException();
         }
@@ -91,17 +93,18 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
                 int status = TryOpen(Parent, name, ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, out var handle);
                 using var opened = handle;
                 if (status == NameNotFound) return;
-                if (status < 0) throw Error(status, "Check the reviewed output name");
+                if (status < 0) throw Error(status, WindowsMsg.CheckReviewedOutputNameText);
                 existing = new(opened, reservation);
             }
             finally { if (existing is null) reservation.Dispose(); }
             existing.Dispose();
-            throw new AnalysisExportTargetExistsException(name, new IOException("The destination name is already in use."));
+            throw new AnalysisExportTargetExistsException(name, Fault.New<IOException>(WindowsMsg.DestinationNameAlreadyUseText));
         }
 
         internal StagedOutput CreateStage(bool forExport)
         {
             Verify();
+            // l10n: technical (the start of a temporary file's name)
             string prefix = forExport ? ".filecat-export-" : ".filecat-copy-";
             var file = OpenOwned(Parent, prefix + Guid.NewGuid().ToString("N"), GenericRead | GenericWrite | Delete | ReadControl | Synchronize,
                 0, Create, NonDirectoryFile | OpenReparsePoint | 0x1000, DescriptorForOwner(_owner, directory: false));
@@ -162,25 +165,25 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
         }
         internal override void PublishNew(string name)
         {
-            if (!_forExport) throw new InvalidOperationException("Use the reviewed copy publication boundary.");
+            if (!_forExport) throw Fault.New<InvalidOperationException>(WindowsMsg.UseReviewedCopyPublicationBoundaryText);
             ValidateName(name);
             Publish(name);
         }
         internal void PublishCopy(string name)
         {
-            if (_forExport) throw new InvalidOperationException("Use the reviewed export publication boundary.");
+            if (_forExport) throw Fault.New<InvalidOperationException>(WindowsMsg.UseReviewedExportPublicationBoundaryText);
             ValidateCopyName(name);
             Publish(name);
         }
         internal static void ValidateCopyName(string name)
         {
             if (!AnalysisNames.IsOrdinaryChild(name, windows: true) || name.Length > 255 || !AnalysisPrivateInventoryStore.WellFormedText(name))
-                throw new ArgumentException("Choose one ordinary NTFS filename.", nameof(name));
+                throw Fault.Attach(new ArgumentException(WindowsMsg.ChooseOneOrdinaryNtfsFilename, nameof(name)), WindowsMsg.ChooseOneOrdinaryNtfsFilenameText);
         }
         private void Publish(string name)
         {
             Verify();
-            if (_attempted) throw new InvalidOperationException("Choose a fresh output owner after any publication attempt.");
+            if (_attempted) throw Fault.New<InvalidOperationException>(WindowsMsg.ChooseFreshOutputOwnerAfterAnyText);
             _attempted = true;
             try { Rename(_file, _folder.Parent, name, replace: false); }
             catch (IOException error) when ((error.HResult & 0xffff) is 80 or 183)

@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>Process-wide analysis handle admission, including prepared roots and quarantined requests.</summary>
@@ -10,7 +13,7 @@ public static class AnalysisNativeHandles
         while (true)
         {
             int count = Volatile.Read(ref s_count);
-            if (count >= AnalysisLimits.NativeHandles) throw new IOException("The analysis native-handle budget is in use. Close or stop another analysis.");
+            if (count >= AnalysisLimits.NativeHandles) throw Fault.New<IOException>(AnalysisMsg.AnalysisNativeHandleBudgetUseCloseText);
             if (Interlocked.CompareExchange(ref s_count, count + 1, count) == count) return new Reservation();
         }
     }

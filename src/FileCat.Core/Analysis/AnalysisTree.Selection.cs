@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -29,13 +31,13 @@ public sealed partial class AnalysisTree
         {
             if (!Projection.MatchingNodes.Contains(id) || Items[Key(id)] is not { Kind: AnalysisKind.File, IncludedByPolicy: true }) continue;
             if (ids.Add(id) && ids.Count > AnalysisLimits.ReviewPaths)
-                throw new InvalidOperationException("Refine this scope to at most 100,000 matching file paths. No matches were added.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineScopeMatchesText(AnalysisLimits.ReviewPaths));
         }
         var identity = Snapshot.Identity;
         return new(identity.SessionId, identity.Epoch, identity.Revision, ids.Order().ToImmutableArray())
-        { Kind = AnalysisSelectionKind.VisibleMatches, ScopeSummary = "Matching files in captured scope: " + NameOf(scope), FilterSummary = Projection.FilterText +
-            (Projection.UsesPanelFilter ? " · captured panel filter" : "") +
-            (Projection.IncludesUnknownFilterResults ? " · uncertain results" : "") };
+        { Kind = AnalysisSelectionKind.VisibleMatches, ScopeSummary = AnalysisMsg.MatchingFilesInCapturedScopeText(TitleOf(scope)), FilterSummary = Fmt.Parts(
+            AnalysisFilterRequest.Query(Projection.FilterText), Projection.UsesPanelFilter ? AnalysisMsg.AndCapturedPanelFilterText : null,
+            Projection.IncludesUnknownFilterResults ? AnalysisMsg.UncertainResultsText : null) };
     }
 
     private IEnumerable<ulong> ScopeIds(string scope, CancellationToken cancellation)
@@ -46,7 +48,7 @@ public sealed partial class AnalysisTree
         {
             cancellation.ThrowIfCancellationRequested();
             if (Other(key, out _, out _)) { foreach (var child in ChildrenOf(key)) pending.Push(child.Key); continue; }
-            if (!Items.TryGetValue(key, out var item)) throw new InvalidOperationException("That captured scope is absent from this revision.");
+            if (!Items.TryGetValue(key, out var item)) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThatCapturedScopeAbsentFromThisText);
             if (item.NodeId is { } id) yield return id;
             foreach (ulong member in item.Members) { cancellation.ThrowIfCancellationRequested(); yield return member; }
             foreach (string child in item.Children) pending.Push(child);

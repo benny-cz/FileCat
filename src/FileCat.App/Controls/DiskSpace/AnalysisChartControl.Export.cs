@@ -6,9 +6,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls.DiskSpace;
 
@@ -27,56 +29,60 @@ public abstract partial class AnalysisChartControl
     {
         Dispatcher.UIThread.VerifyAccess();
         AnalysisChartScene.ValidateSize(width, height);
-        if (_view is not { } view) throw new InvalidOperationException("Choose a captured chart first.");
+        if (_view is not { } view) throw Fault.New<InvalidOperationException>(DiskUsageChartMsg.ChooseCapturedChartFirstText);
         if (view.Tree is IAnalysisComparisonChartData recorded)
         {
             if (comparison is null || comparison != recorded.Context ||
                 comparison.Previous.ObservedUtc < comparison.Previous.StartedUtc || comparison.Current.ObservedUtc < comparison.Current.StartedUtc ||
                 !Enum.IsDefined(comparison.PreviousCoverage) || !Enum.IsDefined(comparison.CurrentCoverage) || !Enum.IsDefined(comparison.PreviousFreshness) || !Enum.IsDefined(comparison.CurrentFreshness) ||
                 comparison.Taint == 0 || (comparison.Taint & ~AnalysisPrivacy.All) != 0 || (comparison.Taint & header.Taint) != header.Taint)
-                throw new InvalidOperationException("The comparison chart captions must describe both exact captured inputs and the selected side.");
+                throw Fault.New<InvalidOperationException>(DiskUsageChartMsg.ComparisonChartCaptionsMustDescribeBothText);
             header = header with { Taint = comparison.Taint, Coverage = comparison.PreviousCoverage == NamespaceCoverage.CompleteUnderPolicy && comparison.CurrentCoverage == NamespaceCoverage.CompleteUnderPolicy
                 ? NamespaceCoverage.CompleteUnderPolicy : NamespaceCoverage.Partial };
         }
-        else if (comparison is not null) throw new InvalidOperationException("Comparison captions require a captured comparison chart.");
+        else if (comparison is not null) throw Fault.New<InvalidOperationException>(DiskUsageChartMsg.ComparisonCaptionsRequireCapturedComparisonChartText);
         if (view.Tree.Metric != header.Metric || view.Tree.ObservedUtc != header.ObservedUtc)
-            throw new InvalidOperationException("The chart and captured report describe different observations.");
+            throw Fault.New<InvalidOperationException>(DiskUsageChartMsg.ChartCapturedReportDescribeDifferentObservationsText);
         AnalysisChartControl layout = this is SunburstControl ? new SunburstControl() : new TreemapControl();
         layout.SetView(view.Tree, view.Scope, null, [], view.Color);
         int extra = comparison is null ? 0 : 72;
         layout.Arrange(new Rect(0, 0, width - 280, height - 240 - extra - (comparison is null ? 0 : 24)));
         layout._labelLineHeight = 16; layout.SunburstHoleRatio = .32;
         UInt128 total = view.Tree.ScopeValue(view.Scope);
-        if (total != AnalysisGroupedChart.Area(header.Totals, header.Metric)) throw new InvalidOperationException("The chart and report describe different captured scopes.");
+        if (total != AnalysisGroupedChart.Area(header.Totals, header.Metric)) throw Fault.New<InvalidOperationException>(DiskUsageChartMsg.ChartReportDescribeDifferentCapturedScopesText);
         double pixels = layout is SunburstControl ? Math.PI * Math.Min(layout.PlotBounds.Width, layout.PlotBounds.Height) : layout.PlotBounds.Width * layout.PlotBounds.Height;
         var rows = layout.DisplayRows(view.Scope, total, (layout is SunburstControl ? 3 : 24) / Math.Max(1, pixels), 2048);
         var parts = layout.Layout(rows.Where(row => row.Value > 0).ToImmutableArray(), layout.PlotBounds, total);
+        layout.SunburstLevels = parts.Length == 0 ? 1 : parts.Max(part => part.Depth) + 1;
         var palette = ThemeManager.Current;
         string ColorText(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
         var shapes = ImmutableArray.CreateBuilder<AnalysisChartShape>();
         var texts = ImmutableArray.CreateBuilder<AnalysisChartText>();
         var offset = new Vector(12, 142 + extra);
         string ink = ColorText(AnalysisChartPalette.On(AnalysisChartPalette.Panel(palette), Color.Parse(palette.Text)));
-        void Text(string value, double x, double y, double available, double size = 13, string? color = null, bool centered = false) =>
+        // A text of FileCat's own; names stand in it as they are shown. The marks that keep values apart would be written out here, so they are left out.
+        void Text(LocalizedText value, double x, double y, double available, double size = 13, string? color = null, bool centered = false) =>
+            Name(AnalysisNames.Shown(value), x, y, available, size, color, centered);
+        void Name(string value, double x, double y, double available, double size = 13, string? color = null, bool centered = false) =>
             texts.Add(new(AnalysisNames.Display(AnalysisChartScene.XmlText(AnalysisNames.Display(value, 512)), 512), new Rect(x, y, Math.Max(1, available), size + 6), color ?? ink, size, centered));
-        Text((comparison is null ? "FileCat disk space · " : "FileCat comparison · ") + ViewName, 20, 16, width - 240, 22);
-        if (header.Coverage != NamespaceCoverage.CompleteUnderPolicy) Text("PARTIAL", width - 200, 16, 180, 22);
-        string metric = header.Metric switch { AnalysisMetric.FileSize => "File size (bytes)", AnalysisMetric.UniqueFileSize => "Unique file size (bytes)", AnalysisMetric.OnDisk => "On disk — reported (bytes)", _ => "Files (paths)" };
-        Text("Metric: " + metric + " · Known scope value: " + total.ToString(CultureInfo.InvariantCulture), 20, 50, width - 40);
-        Text("Scope: " + (redact ? "Captured scope (names and locations omitted)" : header.ScopeLabel), 20, 74, width - 40);
-        if (comparison is null) Text("Observed UTC: " + header.StartedUtc.ToUniversalTime().ToString("u") + " – " + header.ObservedUtc.ToUniversalTime().ToString("u"), 20, 98, width - 40);
+        Text(Fmt.Parts(comparison is null ? DiskUsageChartMsg.FileCatDiskUsageText : DiskUsageChartMsg.FileCatComparisonText, DiskUsageMsg.ChartNameText(Chart)), 20, 16, width - 240, 22);
+        if (header.Coverage != NamespaceCoverage.CompleteUnderPolicy) Text(DiskUsageChartMsg.PartialStampText, width - 200, 16, 180, 22);
+        Text(Fmt.Parts(DiskUsageChartMsg.PictureMetricText(Enum.IsDefined(header.Metric) ? header.Metric : AnalysisMetric.Files),
+            DiskUsageChartMsg.KnownScopeValueText(DiskSpaceViewModel.NumberText(total))), 20, 50, width - 40);
+        Text(redact ? DiskUsageChartMsg.PictureScopeOmittedText : DiskUsageWindowMsg.ReviewScopeText(header.ScopeLabel), 20, 74, width - 40);
+        if (comparison is null) Text(DiskUsageChartMsg.ObservedUtcText(Utc(header.StartedUtc), Utc(header.ObservedUtc)), 20, 98, width - 40);
         else
         {
-            string Interval(SessionIdentity identity) => identity.StartedUtc.ToUniversalTime().ToString("u") + " – " + identity.ObservedUtc.ToUniversalTime().ToString("u");
-            Text("Previous UTC: " + Interval(comparison.Previous), 20, 98, width - 40);
-            Text("Current UTC: " + Interval(comparison.Current), 20, 122, width - 40);
-            Text((comparison.PreviousSide ? "Previous" : "Current") + " recorded amounts · " + (comparison.Structural ? "Explicit structural comparison" : comparison.Compatibility.VerifiedIdentityContext ? "Compatible identity context" : "Path-based observations") +
-                (comparison.Compatibility.ComparableTotals ? "" : " · LIMITED comparison"), 20, 146, width - 40);
-            string Coverage(NamespaceCoverage value) => value == NamespaceCoverage.CompleteUnderPolicy ? "traversal complete under policy" : value == NamespaceCoverage.Unknown ? "unknown" : "partial";
-            Text("Previous coverage: " + Coverage(comparison.PreviousCoverage) + " · Current coverage: " + Coverage(comparison.CurrentCoverage), 20, 170, width - 40);
+            Text(DiskUsageChartMsg.SideObservedUtcText(ComparedCapture.Previous, Utc(comparison.Previous.StartedUtc), Utc(comparison.Previous.ObservedUtc)), 20, 98, width - 40);
+            Text(DiskUsageChartMsg.SideObservedUtcText(ComparedCapture.Current, Utc(comparison.Current.StartedUtc), Utc(comparison.Current.ObservedUtc)), 20, 122, width - 40);
+            Text(Fmt.Parts(DiskUsageMsg.RecordedAmountsText(comparison.PreviousSide ? ComparedCapture.Previous : ComparedCapture.Current),
+                DiskUsageChartMsg.ComparisonBasisText(comparison.Structural ? AnalysisComparisonEvidence.Structural
+                    : comparison.Compatibility.VerifiedIdentityContext ? AnalysisComparisonEvidence.CompatibleIdentityAndVersion : AnalysisComparisonEvidence.PathBased),
+                comparison.Compatibility.ComparableTotals ? null : DiskUsageChartMsg.LimitedComparisonText), 20, 146, width - 40);
+            Text(Fmt.Parts(DiskUsageChartMsg.PreviousCoverageIsText(comparison.PreviousCoverage), DiskUsageChartMsg.CurrentCoverageIsText(comparison.CurrentCoverage)), 20, 170, width - 40);
         }
         bool partial = header.Coverage != NamespaceCoverage.CompleteUnderPolicy;
-        Text(partial ? "PARTIAL OBSERVATIONS — not a complete inventory" : "Traversal complete under captured policy", 20, 121 + extra, width - 40);
+        Text(partial ? DiskUsageChartMsg.PartialObservationsText : DiskUsageChartMsg.TraversalCompleteText, 20, 121 + extra, width - 40);
         int ordinal = 0;
         foreach (var part in parts)
         {
@@ -86,22 +92,25 @@ public abstract partial class AnalysisChartControl
             string? path = null;
             if (layout is SunburstControl)
             {
-                double radius = Math.Min(bounds.Width, bounds.Height) / 2, ring = (1 - layout.SunburstHoleRatio) / 4;
+                double radius = Math.Min(bounds.Width, bounds.Height) / 2, ring = layout.SunburstRing;
                 double outer = radius * (layout.SunburstHoleRatio + (part.Depth + 1) * ring), inner = radius * (layout.SunburstHoleRatio + part.Depth * ring);
                 double sweep = Math.Min(part.Sweep, 2 * Math.PI - .000001), end = part.Start + sweep;
                 string Point(double angle, double r) => F(bounds.Center.X + Math.Cos(angle) * r) + " " + F(bounds.Center.Y + Math.Sin(angle) * r);
                 string large = sweep > Math.PI ? "1" : "0";
+                // l10n: technical (the drawing commands of an SVG path)
                 path = $"M {Point(part.Start, outer)} A {F(outer)} {F(outer)} 0 {large} 1 {Point(end, outer)} L {Point(end, inner)} A {F(inner)} {F(inner)} 0 {large} 0 {Point(part.Start, inner)} Z";
             }
             shapes.Add(new(bounds, path, ColorText(paint.Fill), ColorText(paint.Border), item.Synthetic || item.IdentityUnverified > 0));
-            string label = redact ? "Item " + (++ordinal).ToString(CultureInfo.InvariantCulture) : AnalysisNames.Display(item.Name, 90);
-            if (layout is TreemapControl && bounds.Width > 72 && bounds.Height >= 30)
+            string? name = redact ? null : AnalysisNames.Display(item.Name, 90);
+            if (redact) ordinal++;
+            if (layout is TreemapControl && (!part.Branch || part.Band) && bounds.Width > 72 && bounds.Height >= 30)
             {
-                Text(label, bounds.X + 7, bounds.Y + 5, bounds.Width - 14, color: ColorText(paint.Text));
+                if (name is null) Text(DiskUsageChartMsg.ItemNumberText(ordinal), bounds.X + 7, bounds.Y + 5, bounds.Width - 14, color: ColorText(paint.Text));
+                else Name(name, bounds.X + 7, bounds.Y + 5, bounds.Width - 14, color: ColorText(paint.Text));
                 if (bounds.Height >= 48) Text(DiskSpaceViewModel.ValueText(item, view.Tree.Metric), bounds.X + 7, bounds.Y + 24, bounds.Width - 14, color: ColorText(paint.Text));
             }
         }
-        if (parts.Length == 0) Text("No positive chart area. Zero, unknown and shared entries remain in the table.", 28, 172 + extra, width - 320);
+        if (parts.Length == 0) Text(DiskUsageChartMsg.NoPositiveChartAreaText, 28, 172 + extra, width - 320);
         if (layout is SunburstControl)
         {
             var center = layout.PlotBounds.Center + offset;
@@ -109,28 +118,49 @@ public abstract partial class AnalysisChartControl
             // Keep both lines inside a square inscribed in the hole, including
             // minimum-size comparison exports with their additional captions.
             double captionWidth = Math.Min(136, Math.Max(1, (holeRadius - 2) * Math.Sqrt(2)));
-            Text(redact ? "Captured scope" : AnalysisNames.Display(view.Tree.NameOf(view.Scope), 24), center.X - captionWidth / 2, center.Y - 20, captionWidth, centered: true);
-            Text(total.ToString(CultureInfo.InvariantCulture), center.X - captionWidth / 2, center.Y + 2, captionWidth, centered: true);
+            if (redact) Text(DiskUsageChartMsg.CapturedScopeText, center.X - captionWidth / 2, center.Y - 20, captionWidth, centered: true);
+            else Name(AnalysisNames.Display(view.Tree.NameOf(view.Scope), 24), center.X - captionWidth / 2, center.Y - 20, captionWidth, centered: true);
+            Text(DiskSpaceViewModel.NumberText(total), center.X - captionWidth / 2, center.Y + 2, captionWidth, centered: true);
         }
-        Text("Colors: " + AnalysisChartColors.Title(view.Color), width - 250, 154 + extra, 230, 14);
+        Text(Fmt.LabelValue(DiskUsageChartMsg.ColorsLabelText, AnalysisChartColors.Title(view.Color)), width - 250, 154 + extra, 230, 14);
         int legendRow = 0;
         foreach (var category in AnalysisChartColors.Legend(view.Color))
         {
             double y = 184 + extra + legendRow++ * 25;
             var paint = AnalysisChartPalette.For(category.Key, palette);
-            shapes.Add(new(new Rect(width - 250, y, 14, 14), null, ColorText(paint.Fill), ColorText(paint.Border), false));
-            Text(category.Label, width - 230, y - 2, 210, 12);
+            // H-02: as in the window's legend, each entry is a rounded chip in its color, its name on it in the chip's text color.
+            var chip = new Rect(width - 250, y - 2, 230, 20);
+            shapes.Add(new(chip, AnalysisChartChips.RoundedChip(chip, 10), ColorText(paint.Fill), ColorText(paint.Border), false));
+            Text(category.Label, chip.X + 10, chip.Y + 1, chip.Width - 20, 12, ColorText(paint.Text));
         }
-        if (comparison is not null) Text("Growth colors describe observed changes, not signed area. Full captured hierarchy; table filters do not restrict this image.", 20, height - 110, width - 40, 12);
-        Text("Areas show known captured measures; unknown values are not zero. Shared charges are not reclaimable space.", 20, height - 86, width - 40, 12);
-        Text(comparison is null ? "Small items may be aggregated; this chart does not replace the complete table or inventory. Freshness: " + header.Freshness
-            : "Small items may be aggregated. Previous freshness: " + comparison.PreviousFreshness + " · Current freshness: " + comparison.CurrentFreshness, 20, height - 64, width - 40, 12);
-        Text((redact ? "Names, locations and source identifiers omitted." : "Sensitive displayed names and scope included.") +
-            (header.Taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? " Includes privileged-derived observations." : "") +
-            (header.Taint.HasFlag(AnalysisTaint.ImportedUnverified) ? " Imported, unverified observations." : ""), 20, height - 42, width - 40, 12);
+        if (comparison is not null) Text(DiskUsageChartMsg.GrowthColorsNoteText, 20, height - 110, width - 40, 12);
+        Text(DiskUsageChartMsg.AreasShowKnownMeasuresText, 20, height - 86, width - 40, 12);
+        Text(comparison is null ? DiskUsageChartMsg.PictureObservationsText(DiskSpaceViewModel.FreshnessLabel(header.Freshness))
+            : DiskUsageChartMsg.PictureObservationsOfBothText(DiskSpaceViewModel.FreshnessLabel(comparison.PreviousFreshness), DiskSpaceViewModel.FreshnessLabel(comparison.CurrentFreshness)),
+            20, height - 64, width - 40, 12);
+        Text(Fmt.Sentences(redact ? DiskUsageChartMsg.NamesOmittedText : DiskUsageChartMsg.SensitiveNamesIncludedText,
+            header.Taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? DiskUsageChartMsg.IncludesPrivilegedObservationsText : null,
+            header.Taint.HasFlag(AnalysisTaint.ImportedUnverified) ? DiskUsageChartMsg.ImportedObservationsText : null), 20, height - 42, width - 40, 12);
         return new(width, height, ColorText(AnalysisChartPalette.Panel(palette)), shapes.ToImmutable(), texts.ToImmutable());
     }
     private static string F(double value) => value.ToString("0.########", CultureInfo.InvariantCulture);
+    /// <summary>A time of a scan as a saved picture writes it ("2026-05-04 17:20:31Z").</summary>
+    [return: Technical]
+    private static string Utc(DateTimeOffset time) => time.ToUniversalTime().ToString("u");
+}
+
+internal static class AnalysisChartChips
+{
+    /// <summary>An SVG path for a rectangle with fully rounded ends (radius at most half its height).</summary>
+    [return: Technical]
+    internal static string RoundedChip(Rect r, double radius)
+    {
+        double k = Math.Min(radius, Math.Min(r.Width, r.Height) / 2);
+        string N(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+        return $"M{N(r.X + k)},{N(r.Y)} H{N(r.Right - k)} A{N(k)},{N(k)} 0 0 1 {N(r.Right)},{N(r.Y + k)} V{N(r.Bottom - k)} " +
+            $"A{N(k)},{N(k)} 0 0 1 {N(r.Right - k)},{N(r.Bottom)} H{N(r.X + k)} A{N(k)},{N(k)} 0 0 1 {N(r.X)},{N(r.Bottom - k)} V{N(r.Y + k)} " +
+            $"A{N(k)},{N(k)} 0 0 1 {N(r.X + k)},{N(r.Y)} Z";
+    }
 }
 
 internal sealed record AnalysisChartShape(Rect Bounds, string? Path, string Fill, string Border, bool Dashed);
@@ -148,6 +178,7 @@ internal sealed record AnalysisChartScene(int Width, int Height, string Backgrou
             if (XmlConvert.IsXmlChar(c)) result.Append(c);
             else if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
             { result.Append(c); result.Append(value[++i]); }
+            // l10n: technical (the notation of an escaped character)
             else result.Append("\\u").Append(((int)c).ToString("X4", CultureInfo.InvariantCulture));
         }
         return result.ToString();
@@ -155,14 +186,16 @@ internal sealed record AnalysisChartScene(int Width, int Height, string Backgrou
     internal static void ValidateSize(int width, int height)
     {
         if (width < 960 || height < 720 || width > 16384 || height > 16384 || (long)width * height > 64_000_000)
-            throw new ArgumentOutOfRangeException(nameof(width), "Choose dimensions from 960×720 up to 16,384 per side and 64 megapixels; memory admission may require a smaller image.");
+            throw Fault.Attach(new ArgumentOutOfRangeException(nameof(width), DiskUsageChartMsg.PictureSizeLimits(960, 720, 16384, 64)),
+                DiskUsageChartMsg.PictureSizeLimitsText(960, 720, 16384, 64));
     }
     internal void WriteSvg(Stream output, CancellationToken cancellation)
     {
+        // l10n: technical (the address that names the SVG format)
         const string ns = "http://www.w3.org/2000/svg";
         using var xml = XmlWriter.Create(output, new XmlWriterSettings { Encoding = new UTF8Encoding(false, true), CloseOutput = false, CheckCharacters = true });
-        void Start(string name) => xml.WriteStartElement(name, ns);
-        void Attr(string name, string value) => xml.WriteAttributeString(name, value);
+        void Start([Technical] string name) => xml.WriteStartElement(name, ns);
+        void Attr([Technical] string name, [Technical] string value) => xml.WriteAttributeString(name, value);
         string N(double v) => v.ToString("0.########", CultureInfo.InvariantCulture);
         void Box(Rect r) { Attr("x", N(r.X)); Attr("y", N(r.Y)); Attr("width", N(r.Width)); Attr("height", N(r.Height)); }
         Start("svg"); Attr("width", N(Width)); Attr("height", N(Height)); Attr("viewBox", $"0 0 {Width} {Height}");
@@ -176,7 +209,9 @@ internal sealed record AnalysisChartScene(int Width, int Height, string Backgrou
         }
         for (int i = 0; i < Texts.Length; i++)
         {
-            cancellation.ThrowIfCancellationRequested(); var text = Texts[i]; string id = "t" + i.ToString(CultureInfo.InvariantCulture);
+            cancellation.ThrowIfCancellationRequested(); var text = Texts[i];
+            // l10n: technical (the name of a clip in the picture's code)
+            string id = "t" + i.ToString(CultureInfo.InvariantCulture);
             Start("defs"); Start("clipPath"); Attr("id", id); Start("rect"); Box(text.Bounds); xml.WriteEndElement(); xml.WriteEndElement(); xml.WriteEndElement();
             Start("text"); Attr("x", N(text.Centered ? text.Bounds.Center.X : text.Bounds.X)); Attr("y", N(text.Bounds.Y + text.Size)); Attr("font-family", "sans-serif"); Attr("font-size", N(text.Size));
             if (text.Centered) Attr("text-anchor", "middle");

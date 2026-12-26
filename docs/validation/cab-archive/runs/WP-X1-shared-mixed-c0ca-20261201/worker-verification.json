@@ -1,0 +1,19 @@
+{
+  "image": "cab-fuzz-worker-469",
+  "run": "worker-frames-witness-long-469-1",
+  "target": "worker-frames",
+  "family": "shared",
+  "cpu_seconds": 9689.495674,
+  "executions": 16986709,
+  "accepted": 36104,
+  "refused": 16950605,
+  "oracle_skipped": 0,
+  "methods": 595,
+  "seeds": 13,
+  "slow_units": 0,
+  "reach": {
+    "input-schema-4-attributes": 410874,
+    "record-kind-9": 35316
+  },
+  "transport_sha256": "bfbcdd60622f5c6a342a5ce590d020516b203d68ceb1dd600c98912a984d3e76"
+}

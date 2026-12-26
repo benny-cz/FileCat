@@ -1,0 +1,240 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-R1",
+  "rid": "win-x64",
+  "testedCommit": "c4e09baba52a1642d93b7d5e1add3c4f58ef0286",
+  "testedTree": "3e93a132d12c02429c868fe7e93bd7086fbb2254",
+  "sourcePacketSha256": null,
+  "inventorySha256": "a34a176bd246d2911327d089d2c7b8961f9fc8fb08c39bc2934c1f3bb8185cf4",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-r1-core",
+      "assemblySha256": "f67051cc5fff4525a1e11ac2560b75fff3564685af293f9259aa5006c5e6bc47",
+      "trxSha256": "8252f3a93d615fbf12aea00cc86eb7383116962f82ec744419d90ec7046700df",
+      "exitCode": 0,
+      "total": 54,
+      "passed": 54,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABCHECKSUM-A-DATA-BLOCK-RESERVE-BELONGS-TO-THE-SECOND-PASS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCHECKSUM-EVERY-RECORD-OF-EVERY-MAKECAB-FIXTURE-HAS-THE-CHECKSUM-IT-CARRIES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCHECKSUM-ONE-TWO-AND-THREE-TRAILING-BYTES-FOLD-WITH-THE-FIRST-BYTE-HIGHEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCHECKSUM-THE-THREE-MAKECAB-VECTORS-HAVE-THEIR-CHECKSUMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSTANTS-CONSTANTS-HAVE-THE-PLANNED-VALUES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-A-36-BYTE-CABINET-HAS-NO-CAB-FOLDERS-AND-NO-FILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-A-FILE-THAT-IS-NOT-A-CABINET-SAYS-WHY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-A-VERSION-OTHER-THAN-1-3-IS-NOT-A-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-AN-INSTALLSHIELD-CABINET-IS-NAMED-AS-SUCH",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-CANCELLATION-IS-SEEN-WITHIN-1024-ENTRIES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-COUNTS-LARGER-THAN-THE-FILE-ARE-REFUSED-BEFORE-ANYTHING-IS-SIZED-FROM-THEM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-ENTRIES-KEEP-EVERY-FIELD-AND-THE-NAME-BYTES-AS-STORED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-EVERY-MAKECAB-FIXTURE-READS-TO-ITS-RECORDED-HEADER-AND-TABLES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-LOOKSLIKECABINET-NEEDS-26-BYTES-MSCF-AND-03-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-OPTIONAL-FIELDS-ARE-READ-IN-THE-ORDER-RESERVE-PREVIOUS-NEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-READING-NEVER-TOUCHES-A-BYTE-AT-OR-AFTER-THE-LIMIT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-RESERVED-FIELDS-UNKNOWN-FLAGS-AND-A-WRONG-CBCABINET-DO-NOT-STOP-READING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-RESERVES-OF-ANY-SIZE-THAT-FITS-ARE-READ-AND-60001-IS-A-STRICT-REFUSAL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-TABLEBYTES-COUNTS-THE-TWO-TABLES-AS-STORED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-THE-FILE-TABLE-IS-READ-THROUGH-THE-READ-BUFFER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-THE-FILE-TABLE-STOPS-AT-THE-FIRST-BAD-ENTRY-AND-KEEPS-THE-EARLIER-ONES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-NAME-OF-255-BYTES-ENCODES-AND-ONE-OF-256-DOES-NOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-NEIGHBOUR-NAME-IS-ONE-SAFE-PATH-SEGMENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-RENAME-KEEPS-THE-BYTES-OF-EVERY-SEGMENT-IT-DOES-NOT-CHANGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-RENAME-SETS-OR-DROPS-THE-FLAG-BY-WHAT-THE-NAME-THEN-HOLDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-RENAME-THAT-WOULD-MIX-TWO-ENCODINGS-STORES-THE-WHOLE-NAME-AS-UTF-8",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-RENAMED-NAME-LONGER-THAN-255-BYTES-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-BACKSLASHES-BECOME-SLASHES-AND-SLASHES-STAY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-BYTES-80-TO-9F-MAP-BY-THE-FIXED-TABLE-AND-THE-REST-ONE-TO-ONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-DECODING-IS-THE-SAME-UNDER-ANY-CULTURE-AND-WITHOUT-CODE-PAGE-PROVIDERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-ENCODING-THEN-DECODING-RETURNS-THE-RAW-PATH",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-ENCODING-USES-ASCII-WITHOUT-THE-FLAG-AND-UTF-8-WITH-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-FLAGGED-NAMES-DECODE-AS-STANDARD-UTF-8-WITH-FOUR-BYTE-SEQUENCES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-INVALID-UTF-8-UNDER-THE-FLAG-FALLS-BACK-AND-SAYS-SO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-UNFLAGGED-HIGH-BYTES-ARE-REPORTED-AS-LEGACY-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-A-MAKECAB-CABINET-WITHOUT-SET-FLAGS-HAS-NO-FINDING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-A-RUN-THAT-REACHES-INTO-THE-NEXT-RUN-OR-PAST-THE-FILE-IS-DAMAGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-CAB-FOLDERS-THAT-SHARE-A-START-ARE-ALL-DAMAGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-EACH-HEADER-LEVEL-FIXTURE-NAMES-EXACTLY-ITS-RULE-AND-PLACE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-RUNS-THAT-CAN-LIE-ONE-AFTER-ANOTHER-ARE-SOUND",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-TEXT-GIVES-THE-CAB-RO-TEXT-OF-EACH-RULE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-THE-FIRST-MATCHING-ROW-IN-TABLE-ORDER-WINS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-THE-PLACE-IS-THE-FIRST-ENTRY-OR-CAB-FOLDER-THAT-BREAKS-THE-RULE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-WIREREASON-IS-INVALIDARCHIVE-FOR-TWO-RULES-AND-UNSUPPORTEDFEATURE-FOR-THE-REST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSIGNATURELOCATOR-A-BROKEN-SIGNATURE-REFERENCE-IS-REPORTED-UNREADABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSIGNATURELOCATOR-A-LONGER-RESERVE-THAT-BEGINS-WITH-0-AND-16-STILL-REFERS-TO-A-SIGNATURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSIGNATURELOCATOR-OTHER-RESERVES-ARE-NOT-SIGNATURES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSIGNATURELOCATOR-THE-LAYOUT-OF-FORMAT-A-9-IS-FOUND-WHEN-EVERY-FIELD-AGREES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-EVERY-TEXT-OF-CABTEXTS-EQUALS-UI-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-NO-SOURCE-LINE-CITES-A-TEXT-ID-THAT-UI-TEXT-DOES-NOT-ASSIGN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-SHORTNAME-KEEPS-39-AND-40-UNITS-AND-NEVER-SPLITS-A-SURROGATE-PAIR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-SIZES-USE-THE-APPLICATION-S-WORDING-IN-THE-INVARIANT-CULTURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-TEXTS-FIT-THEIR-MAXIMUM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-THE-METHOD-FORM-COVERS-EVERY-VALUE-OF-TYPECOMPRESS",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

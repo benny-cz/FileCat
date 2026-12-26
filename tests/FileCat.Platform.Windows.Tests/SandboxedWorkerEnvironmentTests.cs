@@ -15,7 +15,7 @@ public sealed class SandboxedWorkerEnvironmentTests
             using var worker = SandboxedWorker.Start(RestrictedProcessLowTokenTests.WorkerProbe, "env", 128L * 1024 * 1024);
             using var reader = new StreamReader(worker.Output);
             string variables = await reader.ReadToEndAsync(TestContext.Current.CancellationToken)
-                .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+                .WaitAsync(RestrictedProcessLowTokenTests.WorkerPatience, TestContext.Current.CancellationToken);
             Assert.False(variables.Contains(marker + "=", StringComparison.OrdinalIgnoreCase));
             Assert.True(variables.Contains("DOTNET_EnableDiagnostics=0", StringComparison.OrdinalIgnoreCase));
         }

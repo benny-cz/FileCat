@@ -6,7 +6,9 @@ using System.Text;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using FileCat.App.Messages;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -38,6 +40,7 @@ public static class PictureDecoder
     private static readonly PictureDecoderAdmission Admission = new();
 
     /// <summary>What a picture's first bytes say it is, for formats the worker decodes; null otherwise.</summary>
+    [FormatIdentifiers]
     public static string? Recognize(ReadOnlySpan<byte> head)
     {
         if (head.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) return "PNG";
@@ -82,7 +85,7 @@ public static class PictureDecoder
         maxSide = Math.Clamp(maxSide, PictureWorker.MinSide, PictureWorker.MaxSide);
         long maxInput = pdfPage is null ? PictureWorker.MaxInputBytes : PictureWorker.MaxPdfInputBytes;
         if (length > maxInput)
-            throw new InvalidDataException($"at {Formatters.SizeWithUnit(length)} it is larger than FileCat shows as a {(pdfPage is null ? "picture" : "PDF")}");
+            throw Fault.New<InvalidDataException>(ServicesMsg.PictureLargerThanShownText(pdfPage is null ? PictureKind.Picture : PictureKind.Pdf, length));
         using var admission = await Admission.EnterAsync(ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -110,7 +113,7 @@ public static class PictureDecoder
         }
         catch (Exception) when (limit.IsCancellationRequested && !ct.IsCancellationRequested)
         {
-            throw new TimeoutException(TimeoutText(startedAfter, feeding.IsCompletedSuccessfully));
+            throw Fault.New<TimeoutException>(TimeoutText(startedAfter, feeding.IsCompletedSuccessfully));
         }
         catch (Exception) when (ct.IsCancellationRequested)
         {
@@ -129,14 +132,9 @@ public static class PictureDecoder
     /// Why a decode ran out of time, as far as FileCat can tell: its worker's start took the time (Windows held the new
     /// process), FileCat was still reading the picture, or the worker had all of it and did not answer.
     /// </summary>
-    internal static string TimeoutText(TimeSpan startedAfter, bool fed)
-    {
-        string started = startedAfter.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-        string where = startedAfter >= Timeout ? $"its decoder took {started} s to start"
-            : fed ? $"its decoder started after {started} s, had the whole picture, and did not answer"
-            : $"its decoder started after {started} s while FileCat was still reading the picture";
-        return $"decoding it took longer than {Timeout.TotalSeconds:0} seconds ({where})";
-    }
+    internal static LocalizedText TimeoutText(TimeSpan startedAfter, bool fed) => ServicesMsg.PictureDecodingTimeoutText(
+        startedAfter >= Timeout ? PictureDecodingStage.Starting : fed ? PictureDecodingStage.Answering : PictureDecodingStage.Reading,
+        (long)Timeout.TotalSeconds, startedAfter.TotalSeconds);
 
     private static async Task ObserveFeedAsync(Task feeding)
     {
@@ -170,28 +168,28 @@ public static class PictureDecoder
     {
         maxSide = Math.Clamp(maxSide, PictureWorker.MinSide, PictureWorker.MaxSide);
         Span<byte> magic = stackalloc byte[4];
-        if (!ReadFully(output, magic)) throw new InvalidDataException(Died);
+        if (!ReadFully(output, magic)) throw Fault.New<InvalidDataException>(Died);
         if (magic.SequenceEqual(PictureWorker.FailureMagic))
         {
             Span<byte> length = stackalloc byte[4];
-            if (!ReadFully(output, length)) throw new InvalidDataException(Died);
+            if (!ReadFully(output, length)) throw Fault.New<InvalidDataException>(Died);
             int n = BinaryPrimitives.ReadInt32LittleEndian(length);
-            if (n is < 0 or > 4096) throw new InvalidDataException(Garbled);
+            if (n is < 0 or > PictureRefusal.MaxBytes) throw Fault.New<InvalidDataException>(Garbled);
             var text = new byte[n];
-            if (!ReadFully(output, text)) throw new InvalidDataException(Died);
-            throw new InvalidDataException(Encoding.UTF8.GetString(text));
+            if (!ReadFully(output, text)) throw Fault.New<InvalidDataException>(Died);
+            throw PictureRefusal.ToException(Encoding.UTF8.GetString(text));
         }
-        if (!magic.SequenceEqual(PictureWorker.SuccessMagic)) throw new InvalidDataException(Garbled);
+        if (!magic.SequenceEqual(PictureWorker.SuccessMagic)) throw Fault.New<InvalidDataException>(Garbled);
         Span<byte> header = stackalloc byte[28];
-        if (!ReadFully(output, header)) throw new InvalidDataException(Died);
+        if (!ReadFully(output, header)) throw Fault.New<InvalidDataException>(Died);
         int width = BinaryPrimitives.ReadInt32LittleEndian(header), height = BinaryPrimitives.ReadInt32LittleEndian(header[4..]);
         int sourceWidth = BinaryPrimitives.ReadInt32LittleEndian(header[8..]), sourceHeight = BinaryPrimitives.ReadInt32LittleEndian(header[12..]);
         int frames = BinaryPrimitives.ReadInt32LittleEndian(header[16..]), flags = BinaryPrimitives.ReadInt32LittleEndian(header[20..]);
         int formatLength = BinaryPrimitives.ReadInt32LittleEndian(header[24..]);
         if (width < 1 || height < 1 || width > maxSide || height > maxSide || sourceWidth < 1 || sourceHeight < 1 || frames < 1 || formatLength is < 0 or > 32)
-            throw new InvalidDataException(Garbled);
+            throw Fault.New<InvalidDataException>(Garbled);
         var format = new byte[formatLength];
-        if (!ReadFully(output, format)) throw new InvalidDataException(Died);
+        if (!ReadFully(output, format)) throw Fault.New<InvalidDataException>(Died);
         var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
         try
         {
@@ -200,7 +198,7 @@ public static class PictureDecoder
             {
                 for (int y = 0; y < height; y++)
                 {
-                    if (!ReadFully(output, row)) throw new InvalidDataException(Died);
+                    if (!ReadFully(output, row)) throw Fault.New<InvalidDataException>(Died);
                     Marshal.Copy(row, 0, target.Address + y * target.RowBytes, row.Length);
                 }
             }
@@ -213,8 +211,8 @@ public static class PictureDecoder
         }
     }
 
-    private const string Died = "the decoder stopped part way: the picture is damaged, or needs more memory than FileCat allows a picture";
-    private const string Garbled = "the decoder answered something FileCat does not accept";
+    private static LocalizedText Died => ServicesMsg.PictureDecoderDiedText;
+    private static LocalizedText Garbled => ServicesMsg.PictureDecoderAnswerRefusedText;
 
     private static bool ReadFully(Stream stream, Span<byte> buffer)
     {
@@ -268,7 +266,7 @@ public static class PictureDecoder
         string host = Path.Combine(Path.GetDirectoryName(dll)!, OperatingSystem.IsWindows() ? "FileCat.exe" : "FileCat");
         if (File.Exists(host)) return new(host, arguments, argumentList);
         // Reuse the runtime already loaded by this process. An absolute PATH entry can still be writable.
-        string dotnet = LoadedRuntimeHost.Current() ?? throw new InvalidOperationException("The .NET runtime could not be found for the picture worker.");
+        string dotnet = LoadedRuntimeHost.Current() ?? throw Fault.New<InvalidOperationException>(ServicesMsg.PictureRuntimeNotFoundText);
         return new(dotnet, $"\"{dll}\" {arguments}", [dll, .. argumentList]);
     }
 
@@ -363,7 +361,7 @@ public static class PictureDecoder
                 // A separate channel covers parent death even if another owner still holds encoded stdin open.
                 // Overwrite any inherited value so this worker belongs to this exact launch.
                 psi.Environment[PictureWorkerLifetime.EnvironmentName] = lifetime.GetClientHandleAsString();
-                process = Process.Start(psi) ?? throw new InvalidOperationException("The picture decoder could not be started.");
+                process = Process.Start(psi) ?? throw Fault.New<InvalidOperationException>(ServicesMsg.PictureDecoderNotStartedText);
                 lifetime.DisposeLocalCopyOfClientHandle();
                 // DataReceived buffers a complete line before invoking its callback. A worker that
                 // writes stderr without newlines can therefore grow the parent without a bound.

@@ -1,8 +1,8 @@
-using System.Text;
-using System.Text.Json;
+using FileCat.App.Messages;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -20,15 +20,13 @@ internal sealed class ArchiveExchangeCleanupReview : IArchiveRetainedCleanupRevi
     public IReadOnlyList<string> FilesToRemove { get; }
     public IReadOnlyList<string> ObservedAbsent => inspection.Absent;
     public bool RemovesBackup => inspection.Published && inspection.Present.Contains(recovery.Facts.StagePath, StringComparer.Ordinal);
-    public string TargetDescription => inspection.Published
-        ? "The current archive matches the prepared update. The retained copy of the previous version will be removed."
-        : "The current archive matches the version from before this operation. The unpublished update will be removed.";
+    public LocalizedText TargetDescription => inspection.Published
+        ? RemovesBackup ? ServicesMsg.UpdatePublicPreviousVersionRetainedText : ServicesMsg.UpdatePublicPreviousVersionAbsentText
+        : inspection.Present.Contains(recovery.Facts.StagePath, StringComparer.Ordinal)
+            ? ServicesMsg.OriginalPublicUnpublishedUpdateRetainedText : ServicesMsg.OriginalPublicUnpublishedStageAbsentText;
 
-    internal static bool CanOffer(InterruptedJob job) => ArchiveCleanupReview.CommonScope(job) &&
-        job.ArchiveTransactions.ExchangeUpdates.Count == 1 && job.ArchiveTransactions.ContentUpdates.Count == 0 &&
-        job.ArchiveTransactions.ContentCleanups.Count == 0 && job.ArchiveTransactions.CreationCleanups.Count == 0 &&
-        job.ArchiveTransactions.Transactions[0].Nonce == job.ArchiveTransactions.ExchangeUpdates[0].Nonce &&
-        job.ArchiveTransactions.ExchangeUpdates[0].Phase != ArchiveExchangeUpdatePhase.NeedsReview;
+    internal static bool CanOffer(InterruptedJob job) =>
+        ArchiveRetainedRecoveryPolicy.Classify(job) == ArchiveRetainedRecoveryKind.ExchangeCleanup;
 
     internal ArchiveExchangeCleanupReview(UnixArchiveExchangeRecovery recovery, CancellationToken ct)
     {
@@ -36,30 +34,33 @@ internal sealed class ArchiveExchangeCleanupReview : IArchiveRetainedCleanupRevi
         try
         {
             inspection = recovery.Inspect(ct);
-            FilesToRemove = inspection.Present.Append(inspection.PrivateDirectory + Path.DirectorySeparatorChar).ToArray();
+            FilesToRemove = inspection.PrivateDirectoryPresent
+                ? inspection.Present.Append(inspection.PrivateDirectory + Path.DirectorySeparatorChar).ToArray()
+                : inspection.Present.ToArray();
         }
         catch { recovery.Dispose(); throw; }
     }
 
     public void Execute(CancellationToken ct) => outcome = recovery.Resume(ct);
-    public void Finish() => recovery.Finish("User approved keeping the reviewed archive and removing this update's exact private files.");
+    public void Finish() => recovery.Finish(ServicesMsg.UserApprovedRemovingPrivateFilesText);
 
-    public string Report(string result)
+    public string Report(LocalizedText result)
     {
         var facts = outcome ?? recovery.Facts;
-        var text = new StringBuilder("Archive update cleanup review (Unix)\n\n");
-        text.AppendLine(result).AppendLine().AppendLine("Archive: " + JsonSerializer.Serialize(ArchivePath));
-        text.AppendLine("At review: " + TargetDescription);
-        text.AppendLine("Recorded state: " + facts.Phase + (facts.WasPublished ? " (update published)" : " (update not published)"));
-        text.AppendLine("Published archive SHA-256: " + (facts.Published?.Sha256 ?? "none"));
-        text.AppendLine("Previous archive SHA-256: " + facts.Original.Sha256);
-        text.AppendLine("Private folder: " + JsonSerializer.Serialize(facts.PrivateDirectoryPath));
+        var text = ArchiveReviewReport.Open(ServicesMsg.ArchiveUpdateCleanupReviewUnix, result);
+        text.AppendLine(ServicesMsg.ReviewedArchive(PathValue.Local(ArchivePath)));
+        text.AppendLine(ServicesMsg.AtReview(TargetDescription));
+        text.AppendLine(facts.WasPublished ? ServicesMsg.RecordedStateUpdatePublished(facts.Phase.DisplayName())
+            : ServicesMsg.RecordedStateUpdateNotPublished(facts.Phase.DisplayName()));
+        text.AppendLine(facts.Published is { } published ? ServicesMsg.PublishedArchiveSha256(published.Sha256) : ServicesMsg.PublishedArchiveSha256None);
+        text.AppendLine(ServicesMsg.PreviousArchiveSha256(facts.Original.Sha256));
+        text.AppendLine(ServicesMsg.PrivateFolder(PathValue.Local(facts.PrivateDirectoryPath)));
         for (int i = 0; i < facts.CleanupCount; i++)
         {
             string path = i < facts.Sidecars.Count ? facts.Sidecars[i].Path : facts.StagePath;
-            text.AppendLine((i < facts.CleanedCount ? "Removed exactly: " : "Retained: ") + JsonSerializer.Serialize(path));
+            text.AppendLine(Fmt.LabelValue(i < facts.CleanedCount ? ServicesMsg.RemovedExactlyText : ServicesMsg.RetainedText, ReportQuotes.Path(path)));
         }
-        text.AppendLine().AppendLine(facts.IsResolved ? "All private files of this update are removed." : "Recovery tracking remains open.");
+        text.AppendLine().AppendLine(facts.IsResolved ? ServicesMsg.AllPrivateFilesOfUpdateRemoved : ServicesMsg.RecoveryTrackingRemainsOpen);
         return text.ToString();
     }
 

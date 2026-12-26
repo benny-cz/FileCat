@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 internal sealed partial class AnalysisCapturedIndexedComparisonBundle
@@ -28,8 +31,8 @@ internal sealed partial class AnalysisCapturedIndexedComparisonBundle
                 held = store.OpenCatalogLock(cancellation);
                 var names = store.ComparisonNames(cancellation);
                 if (names.Any(existing => existing.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                    throw new AnalysisExportTargetExistsException(name, new IOException("That saved comparison already exists. Keep it and choose another name."));
-                if (names.Length >= AnalysisSavedCatalog.EntryLimit) throw new IOException("The saved comparison count limit has been reached. Keep existing comparisons and review storage first.");
+                    throw new AnalysisExportTargetExistsException(name, Fault.New<IOException>(AnalysisMsg.ThatSavedComparisonAlreadyExistsKeepText));
+                if (names.Length >= AnalysisSavedCatalog.EntryLimit) throw Fault.New<IOException>(AnalysisMsg.SavedComparisonCountLimitHasReachedText);
                 writing = AnalysisPrivateInventoryStore.BeginComparisonWrite(store.BorrowDirectory(), name, cancellation);
                 return new(store, directory, held, writing, name, id, cancellation);
             }
@@ -46,7 +49,7 @@ internal sealed partial class AnalysisCapturedIndexedComparisonBundle
         internal override void FlushDurable() => writing.Prepare();
         internal override void PublishNew(string selectedName)
         {
-            if (!string.Equals(name, selectedName, StringComparison.Ordinal)) throw new InvalidOperationException("The captured comparison filename changed.");
+            if (!string.Equals(name, selectedName, StringComparison.Ordinal)) throw Fault.New<InvalidOperationException>(AnalysisMsg.CapturedComparisonFilenameChangedText);
             writing.PublishPrepared(id, cancellation);
         }
         public override void Dispose()

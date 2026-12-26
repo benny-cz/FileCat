@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Tests;
 
@@ -14,11 +15,11 @@ namespace FileCat.Core.Tests;
 public sealed class UnixExt4RecordTests
 {
     private static InspectionSection InodeSection(string path) =>
-        new UnixFileRecords().Read(path, TestContext.Current.CancellationToken).Sections.Single(s => s.Title.StartsWith("Inode on disk (", StringComparison.Ordinal));
+        new UnixFileRecords().Read(path, TestContext.Current.CancellationToken).Sections.Single(s => s.Title.ToString().StartsWith("Inode on disk (", StringComparison.Ordinal));
 
     private static string Field(InspectionSection section, string name) => section.Fields.Single(f => f.Name == name).Value;
 
-    private static string[] Row(InspectionSection section, string name) => section.Table!.Rows.Single(r => r[0] == name);
+    private static string[] Row(InspectionSection section, string name) => section.Table!.Rows.Single(r => r[0] == name).Shown();
 
     [Fact]
     public void As_root_an_item_on_ext4_shows_its_inode_with_a_matching_checksum_and_what_debugfs_says()
@@ -46,8 +47,8 @@ public sealed class UnixExt4RecordTests
             Assert.StartsWith(device + ": block group ", Field(fresh, "Read from"), StringComparison.Ordinal);
             Assert.Matches(@"^0x[0-9A-F]{8} matches \(crc32c", Field(fresh, "Inode checksum"));
             Assert.StartsWith("the superblock's matches; block group ", Field(fresh, "Other checksums"), StringComparison.Ordinal);
-            Assert.Contains(fresh.Lines, l => l.Contains("page cache (not O_DIRECT)", StringComparison.Ordinal));
-            Assert.DoesNotContain(fresh.Lines, l => l.StartsWith("⚠", StringComparison.Ordinal));
+            Assert.Contains(fresh.Lines, l => l.ToString().Contains("page cache (not O_DIRECT)", StringComparison.Ordinal));
+            Assert.DoesNotContain(fresh.Lines, l => l.ToString().StartsWith("⚠", StringComparison.Ordinal));
             bool behind = Row(fresh, "Size")[2] != "the same";
             if (behind)
             {
@@ -57,7 +58,7 @@ public sealed class UnixExt4RecordTests
             }
             else Assert.All(fresh.Table!.Rows, r => Assert.Equal("the same", r[2]));
             TestContext.Current.TestOutputHelper?.WriteLine($"Right after the write the inode table's size was {(behind ? "behind the kernel's" : "already the kernel's")}:");
-            TestContext.Current.TestOutputHelper?.WriteLine(new InspectionReport(file, [fresh], []).ToText());
+            TestContext.Current.TestOutputHelper?.WriteLine(new InspectionReport(LocalizedText.Rendered(file), [fresh], []).ToText());
 
             // Changed again (so that i_version moves) and synced: the table holds all of it, and debugfs reads the same.
             File.AppendAllText(file, "more");
@@ -66,7 +67,7 @@ public sealed class UnixExt4RecordTests
             foreach (string path in new[] { file, folder, mount })
             {
                 var section = InodeSection(path);
-                TestContext.Current.TestOutputHelper?.WriteLine(new InspectionReport(path, [section], []).ToText());
+                TestContext.Current.TestOutputHelper?.WriteLine(new InspectionReport(LocalizedText.Rendered(path), [section], []).ToText());
                 Assert.All(section.Table!.Rows, r => Assert.True(r[2] == "the same", $"{path}: {r[0]} is {r[1]} in the table, {r[2]} in the kernel"));
                 ulong inode = UnixFiles.Stat(path)!.Value.Inode;
                 var (_, stat) = Ext4InodeTests.Run(debugfs, "-R", $"stat <{inode}>", device);
@@ -104,7 +105,7 @@ public sealed class UnixExt4RecordTests
                 Assert.Skip($"The temporary folder is not on ext2, ext3, or ext4 ({report.Format}).");
                 return;
             }
-            var section = report.Sections.Single(s => s.Title.StartsWith("Inode on disk (", StringComparison.Ordinal));
+            var section = report.Sections.Single(s => s.Title.ToString().StartsWith("Inode on disk (", StringComparison.Ordinal));
             Assert.Empty(section.Fields);
             Assert.Null(section.Table);
             Assert.EndsWith("which needs root.", string.Join(" ", section.Lines), StringComparison.Ordinal);

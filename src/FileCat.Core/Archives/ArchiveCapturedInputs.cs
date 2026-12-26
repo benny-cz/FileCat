@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -7,7 +9,7 @@ internal interface IArchiveCapturedInputFile
 {
     ArchiveCapturedInputs CaptureOwner { get; }
     IArchiveRetainedFile BorrowFor(ArchiveCapturedInputs owner) => throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,
-        "This captured input cannot grant a reviewed subset.");
+        ArchivesMsg.ThisCapturedInputCannotGrantReviewedText);
 }
 
 /// <summary>
@@ -33,8 +35,18 @@ internal sealed class ArchiveCapturedInputs : IDisposable
     private ArchiveCapturedInputs? borrowedFrom;
     private CancellationTokenRegistration borrowedStop;
     private Action<string, string, CancellationToken>? selectionDestinationReview;
+    private ArchiveCabEditDescriptor? cabEdit;
 
     internal ArchiveCapturedInputs() { stopToken = stopped.Token; budget.AddMetadata(0, 2048); }
+    internal void SetCabEditDescriptor(ArchiveCabEditDescriptor? descriptor)
+    {
+        lock (gate)
+        {
+            Live(sealedRequired: false);
+            if (frozenBindings is not null || bindings.Count != 0 || cabEdit is not null) throw Invalid();
+            cabEdit = descriptor;
+        }
+    }
     internal void SetSelectionDestinationReview(Action<string, string, CancellationToken> review)
     {
         ArgumentNullException.ThrowIfNull(review);
@@ -60,7 +72,7 @@ internal sealed class ArchiveCapturedInputs : IDisposable
         lock (gate)
         {
             Live(sealedRequired: false);
-            if (frozenBindings is not null) throw new InvalidOperationException("The captured input set is sealed.");
+            if (frozenBindings is not null) throw Fault.New<InvalidOperationException>(ArchivesMsg.CapturedInputSetSealedText);
             try { budget.AddNameChars(nameChars); budget.AddMetadata(0, heapBytes); }
             catch { poisoned = true; throw; }
         }
@@ -124,7 +136,7 @@ internal sealed class ArchiveCapturedInputs : IDisposable
         lock (gate)
         {
             Live(sealedRequired: false);
-            if (frozenBindings is not null) throw new InvalidOperationException("The captured input set is sealed.");
+            if (frozenBindings is not null) throw Fault.New<InvalidOperationException>(ArchivesMsg.CapturedInputSetSealedText);
             try
             {
                 if (id <= 0 || bindings.ContainsKey(id) || directories.ContainsKey(id)) throw Invalid();
@@ -139,6 +151,12 @@ internal sealed class ArchiveCapturedInputs : IDisposable
                 budget.AddLogicalBytes(length); // Before hashing a potentially large native input.
                 ArchiveFileObservation observed = file.Observe(token);
                 if (observed.Version.Length != length || observed.Version.Identity != file.ObjectIdentity) throw Changed();
+                if (cabEdit is { } edit)
+                {
+                    if (id != 1 || observed.Version.Length != edit.Length || observed.Version.Sha256 != edit.Sha256)
+                        throw Changed();
+                    observed = observed with { DosAttributes = null };
+                }
                 ArchiveTransformInput descriptor = observed.Input(id);
                 long nameChars = (long)observed.ParentIdentity.Length + observed.LeafName.Length;
                 long allChars = nameChars + observed.Version.Identity.Length + observed.Version.Sha256.Length +
@@ -162,9 +180,10 @@ internal sealed class ArchiveCapturedInputs : IDisposable
         lock (gate)
         {
             Live(sealedRequired: false);
-            if (frozenBindings is not null) throw new InvalidOperationException("The captured input set is sealed.");
+            if (frozenBindings is not null) throw Fault.New<InvalidOperationException>(ArchivesMsg.CapturedInputSetSealedText);
             try
             {
+                if (cabEdit is not null) throw Invalid();
                 if (id <= 0 || bindings.ContainsKey(id) || directories.ContainsKey(id)) throw Invalid();
                 using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct, stopToken);
                 var token = cancellation.Token; token.ThrowIfCancellationRequested();
@@ -201,6 +220,7 @@ internal sealed class ArchiveCapturedInputs : IDisposable
         {
             Live(sealedRequired: false); ct.ThrowIfCancellationRequested();
             if (frozenBindings is not null) return;
+            if (cabEdit is not null && (bindings.Count != 1 || directories.Count != 0 || !bindings.ContainsKey(1))) throw Invalid();
             frozenInputs = Array.AsReadOnly(inputs.ToArray());
             frozenBindings = new ReadOnlyDictionary<int, ArchiveRetainedBinding>(bindings);
             frozenDirectories = new ReadOnlyDictionary<int, ArchiveCapturedDirectory>(directories);
@@ -221,7 +241,10 @@ internal sealed class ArchiveCapturedInputs : IDisposable
                 ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd => directories.Count != 0 || directoryMerges is { Count: > 0 }
                     ? throw ArchiveStandalone.OneFileOnly() : ArchiveStandaloneTransformPlan.CreateCaptured(profile, source, frozenInputs!, edits, additions, Cost, ct, this),
                 ArchiveWriteFormat.Zip => ArchiveZipTransformPlan.CreateCaptured(profile, source, frozenInputs!, edits, additions, Cost, ct, this, directoryMerges, retainedHeapBytes),
-                _ => ArchiveTarTransformPlan.CreateCaptured(profile, source, frozenInputs!, edits, additions, Cost, ct, this, directoryMerges, retainedHeapBytes),
+                ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd
+                    => ArchiveTarTransformPlan.CreateCaptured(profile, source, frozenInputs!, edits, additions, Cost, ct, this, directoryMerges, retainedHeapBytes),
+                ArchiveWriteFormat.Cab => ArchiveCabTransformPlan.CreateCaptured(profile, source, frozenInputs!, edits, additions, Cost, ct, this, directoryMerges, retainedHeapBytes),
+                _ => throw Invalid(),
             };
         }
     }
@@ -255,7 +278,7 @@ internal sealed class ArchiveCapturedInputs : IDisposable
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
         borrowedFrom?.Live(sealedRequired: true);
         if (poisoned) throw Invalid();
-        if (sealedRequired && frozenBindings is null) throw new InvalidOperationException("Seal the reviewed inputs before granting reads or constructing a plan.");
+        if (sealedRequired && frozenBindings is null) throw Fault.New<InvalidOperationException>(ArchivesMsg.SealReviewedInputsBeforeGrantingReadsText);
     }
     private static long SourceLength(Stream file)
     {
@@ -357,8 +380,8 @@ internal sealed class ArchiveCapturedInputs : IDisposable
         borrowedStop.Unregister();
         try { stopped.Cancel(); } finally { stopped.Dispose(); }
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The reviewed archive input set is invalid or incomplete.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "A captured archive input changed or aliases another selected input.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ReviewedArchiveInputSetInvalidIncompleteText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.CapturedArchiveInputChangedAliasesAnotherText);
 }
 
 /// <summary>Process-wide backpressure across captured inputs and preparations; never one descriptor per member.</summary>
@@ -369,7 +392,7 @@ internal static class ArchiveCapturedInputLeases
     internal static IDisposable Rent(CancellationToken ct)
     {
         if (!available.Wait(MaximumWait, ct)) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded,
-            "Other archive tasks are using the available input leases. Retry when one finishes.");
+            ArchivesMsg.OtherArchiveTasksUsingAvailableInputText);
         return new Permit();
     }
     private sealed class Permit : IDisposable

@@ -1,0 +1,74 @@
+{
+  "SchemaVersion": 1,
+  "Name": "Default",
+  "Panels": [
+    {
+      "Id": "bd014e65ff8c4545913f44210b0ece22",
+      "Tabs": [
+        {
+          "Location": {
+            "s": "computer",
+            "p": ""
+          },
+          "Locked": false,
+          "ReturnToRoot": false,
+          "SortField": "Name",
+          "SortDescending": false,
+          "ColumnProfile": 0,
+          "PictureView": false,
+          "FocusName": "C:",
+          "BackHistory": [],
+          "ForwardHistory": []
+        }
+      ],
+      "ActiveTab": 0,
+      "Size": 0.5
+    },
+    {
+      "Id": "c16e3c894805478ba8964b0d15f19a86",
+      "Tabs": [
+        {
+          "Location": {
+            "s": "computer",
+            "p": ""
+          },
+          "Locked": false,
+          "ReturnToRoot": false,
+          "SortField": "Name",
+          "SortDescending": false,
+          "ColumnProfile": 0,
+          "PictureView": false,
+          "FocusName": "C:",
+          "BackHistory": [],
+          "ForwardHistory": []
+        }
+      ],
+      "ActiveTab": 0,
+      "Size": 0.5
+    }
+  ],
+  "ActivePanelId": "bd014e65ff8c4545913f44210b0ece22",
+  "Layout": "Rows",
+  "Tree": {
+    "Stacked": true,
+    "Size": 1,
+    "Children": [
+      {
+        "PanelId": "bd014e65ff8c4545913f44210b0ece22",
+        "Stacked": false,
+        "Size": 1,
+        "Children": [],
+        "IsPanel": true
+      },
+      {
+        "PanelId": "c16e3c894805478ba8964b0d15f19a86",
+        "Stacked": false,
+        "Size": 1,
+        "Children": [],
+        "IsPanel": true
+      }
+    ],
+    "IsPanel": false
+  },
+  "OperationsPaneOpen": false
+}

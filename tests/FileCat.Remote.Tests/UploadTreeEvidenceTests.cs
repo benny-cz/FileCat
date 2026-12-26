@@ -4,6 +4,7 @@ using System.Text.Json;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Remote.Sftp;
@@ -79,7 +80,7 @@ public sealed class UploadTreeEvidenceTests(ITestOutputHelper output)
         if (warning)
         {
             Assert.Equal(JobState.CompletedWithIssues, job.State);
-            Assert.Contains(job.Issues, i => i.Severity == IssueSeverity.Warning && i.Message.Contains("owned listing warning", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => i.Severity == IssueSeverity.Warning && i.Message.ToString().Contains("owned listing warning", StringComparison.Ordinal));
             Assert.Equal(behavior == "warning-both" ? 2 : 1, job.Issues.Count(i => i.Severity == IssueSeverity.Warning));
         }
         if (invalid || behavior is "link-file" or "link-folder" or "filter" or "parent-row")
@@ -89,7 +90,7 @@ public sealed class UploadTreeEvidenceTests(ITestOutputHelper output)
         }
         if (behavior.StartsWith("ref-link-", StringComparison.Ordinal)) Assert.Equal(0, provider.OtherOpens);
         if (invalid || behavior == "no-location") Assert.Contains(job.Issues, i => i.Severity == IssueSeverity.Error);
-        if (link) Assert.Contains(job.Issues, i => i.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+        if (link) Assert.Contains(job.Issues, i => i.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
         if (canceled) Assert.Equal(JobState.Canceled, job.State);
         if (!fatalListing && !invalid && !link && behavior is not ("no-location" or "cancel-ref"))
         {
@@ -132,7 +133,7 @@ public sealed class UploadTreeEvidenceTests(ITestOutputHelper output)
         }));
         Assert.Equal(expected, Snapshot(setup.Server)); Assert.Equal(data, File.ReadAllBytes(path)); Assert.Equal(0, provider.Opens);
         Assert.Empty(provider.Events); Assert.Empty(job.CompletedRootIndices); Assert.Equal(JobState.CompletedWithIssues, job.State);
-        Assert.Contains(job.Issues, i => i.Message.Contains("link", StringComparison.OrdinalIgnoreCase)); Assert.Equal(0, job.BytesDone); Assert.Equal(0, job.VerifyBytesDone);
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase)); Assert.Equal(0, job.BytesDone); Assert.Equal(0, job.VerifyBytesDone);
     }
 
     public static TheoryData<int, string, string, bool, bool> Faults
@@ -173,7 +174,7 @@ public sealed class UploadTreeEvidenceTests(ITestOutputHelper output)
         else
         {
             Assert.True(job.State is JobState.Failed or JobState.CompletedWithIssues);
-            Assert.Contains(job.Issues, i => exception == "denied" ? i.Severity == IssueSeverity.Error && i.Cause == "access" : i.Message.Contains("owned provider failure", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => exception == "denied" ? i.Severity == IssueSeverity.Error && i.Cause == "access" : i.Message.ToString().Contains("owned provider failure", StringComparison.Ordinal));
         }
         Assert.Equal(exception is "io" or "denied" or "data" ? 1 : 0, setup.Decisions);
     }
@@ -250,11 +251,11 @@ public sealed class UploadTreeEvidenceTests(ITestOutputHelper output)
             {
                 sink.AddBatch([new EntryData("external.dat", EntryKind.File, length)]); return Task.CompletedTask;
             }
-            if (behavior is "warning-before" or "warning-both") sink.ReportIssue("owned listing warning before readable batch");
+            if (behavior is "warning-before" or "warning-both") sink.ReportIssue(LocalizedText.Rendered("owned listing warning before readable batch"));
             var bad = new EntryData(BadName, behavior == "parent-row" ? EntryKind.Parent : BadIsFolder ? EntryKind.Directory : EntryKind.File, length);
             if (behavior is "link-file" or "link-folder") bad.Flags = EntryFlags.Link;
             sink.AddBatch([new EntryData("good.dat", EntryKind.File, length), bad]);
-            if (behavior is "warning-after" or "warning-both") sink.ReportIssue("owned listing warning after readable batch");
+            if (behavior is "warning-after" or "warning-both") sink.ReportIssue(LocalizedText.Rendered("owned listing warning after readable batch"));
             if (behavior == "enumeration-io") throw new IOException("owned listing failure");
             if (behavior == "enumeration-data") throw new InvalidDataException("owned listing failure");
             if (behavior == "enumeration-denied") throw new UnauthorizedAccessException("owned listing failure");
@@ -331,7 +332,7 @@ public sealed class UploadTreeEvidenceTests(ITestOutputHelper output)
         private sealed class PartialSource(FaultProvider owner, bool verifying) : Source(owner, verifying), IPartialContent
         {
             public IReadOnlyList<(long Offset, long Length)> MissingRanges { get { if (Owner._stage == "ranges") Owner.Fail(); return []; } }
-            public string? Caveat { get { if (Owner._stage == "caveat") Owner.Fail(); return null; } }
+            public LocalizedText? Caveat { get { if (Owner._stage == "caveat") Owner.Fail(); return null; } }
         }
     }
 

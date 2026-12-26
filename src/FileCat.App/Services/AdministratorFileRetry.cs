@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Elevation;
 
@@ -41,7 +43,7 @@ internal sealed record AdministratorFileRetry(JobKind Kind, string[] Sources, st
         {
             var remaining = new JobRequest { Kind = original.Kind, Sources = items, Destination = original.Destination,
                 NewName = name, Options = original.Options, Mode = original.Mode };
-            transfer = RecoverableTransferIntent.Capture(remaining, out var problem) ?? throw new NotSupportedException(problem);
+            transfer = RecoverableTransferIntent.Capture(remaining, out var problem) ?? throw Fault.New<NotSupportedException>(problem!);
         }
         return new(original.Kind, items.Select(item => item.FileSystemPath!).ToArray(), original.Destination?.Path, name, transfer);
     }
@@ -54,7 +56,7 @@ internal sealed record AdministratorFileRetry(JobKind Kind, string[] Sources, st
     {
         if (Sources is null || Sources.Length > RecoverableTransferIntent.RootLimit ||
             Sources.Any(source => !IsDrivePath(source) || Path.GetDirectoryName(source) is null) ||
-            Destination is not null && !IsDrivePath(Destination)) throw new InvalidDataException("The retry must use real local drive paths.");
+            Destination is not null && !IsDrivePath(Destination)) throw Fault.New<InvalidDataException>(ServicesMsg.RetryNeedsLocalDrivePathsText);
         bool valid = Kind switch
         {
             JobKind.Copy or JobKind.Move => Sources.Length > 0 && Destination is not null &&
@@ -63,13 +65,13 @@ internal sealed record AdministratorFileRetry(JobKind Kind, string[] Sources, st
             JobKind.CreateDirectory => Sources.Length == 0 && Destination is not null && FolderNameIsValid(Name) && Transfer is null,
             _ => false,
         };
-        if (!valid) throw new InvalidDataException("The administrator retry is incomplete or outside the supported file operations.");
+        if (!valid) throw Fault.New<InvalidDataException>(ServicesMsg.AdministratorRetryIncompleteText);
     }
 
     internal TransferOptions Options()
     {
         if (!IsTransfer) return new TransferOptions();
-        var intent = ReadTransfer() ?? throw new InvalidDataException("The original transfer choices could not be read.");
+        var intent = ReadTransfer() ?? throw Fault.New<InvalidDataException>(ServicesMsg.OriginalTransferChoicesUnreadableText);
         var options = intent.RecoveryOptions();
         options.Conflicts = intent.OriginalConflicts;
         return options;
@@ -93,7 +95,7 @@ internal sealed record AdministratorFileRetry(JobKind Kind, string[] Sources, st
             string name = Name ?? Path.GetFileName(source);
             string target = Path.Combine(Destination ?? Path.GetDirectoryName(source)!, name);
             if (IsTransfer && PathUtil.IsSameOrUnder(target, source))
-                throw new IOException("The destination must be outside the source item.");
+                throw Fault.New<IOException>(ServicesMsg.DestinationMustBeOutsideSourceText);
             if (Kind is JobKind.Move or JobKind.Rename && (File.Exists(target) || Directory.Exists(target)) &&
                 !string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) return null;
             string path = ElevationPaths.ToVolumePathWithoutFollowing(source);
@@ -107,16 +109,19 @@ internal sealed record AdministratorFileRetry(JobKind Kind, string[] Sources, st
         return ElevationPlanBuilder.CreateFileRetryPlan(Title, steps);
     }
 
-    internal string Title => Kind switch
+    internal LocalizedText Title => Kind switch
     {
-        JobKind.Copy => "Retry copy as administrator",
-        JobKind.Move => "Retry move as administrator",
-        JobKind.Rename => "Retry rename as administrator",
-        _ => "Retry folder creation as administrator",
+        JobKind.Copy => ServicesMsg.RetryCopyAsAdministratorText,
+        JobKind.Move => ServicesMsg.RetryMoveAsAdministratorText,
+        JobKind.Rename => ServicesMsg.RetryRenameAsAdministratorText,
+        _ => ServicesMsg.RetryFolderCreationAsAdministratorText,
     };
 
-    internal string ReviewText => Kind == JobKind.CreateDirectory ? Path.Combine(Destination!, Name!) : string.Join('\n', Sources.Select(source =>
-        $"{source} → {Path.Combine(Destination ?? Path.GetDirectoryName(source)!, Name ?? Path.GetFileName(source))}"));
+    /// <summary>What the retry creates, or each item with its new place, one on a line.</summary>
+    internal LocalizedText ReviewText => Kind == JobKind.CreateDirectory ? Whole(Path.Combine(Destination!, Name!)) : Fmt.Lines([.. Sources.Select(source =>
+        Fmt.Route(Whole(source), Whole(Path.Combine(Destination ?? Path.GetDirectoryName(source)!, Name ?? Path.GetFileName(source)))))]);
+
+    private static LocalizedText Whole(string path) => LocalizedText.Of(MessageArg.Path(PathValue.Local(path), ushort.MaxValue));
 
     private RecoverableTransferIntent? ReadTransfer()
     {
@@ -137,14 +142,14 @@ internal sealed record AdministratorFileRetry(JobKind Kind, string[] Sources, st
         foreach (string path in Sources)
         {
             RequireOrdinaryPath(path, allowMissing: false);
-            var version = SourcePathReview.Capture(path, fs) ?? throw new IOException($"The source could not be verified: {path}");
+            var version = SourcePathReview.Capture(path, fs) ?? throw Fault.New<IOException>(ServicesMsg.SourceCouldNotBeVerifiedText(PathValue.Local(path)));
             var item = ItemRef.ForFileSystemPath(path, version.Info.IsDirectory ? EntryKind.Directory : EntryKind.File);
             sources.Add(item);
             versions.Add(item, version);
             string target = Destination is not null ? Path.Combine(Destination, Name ?? item.Name) : Path.Combine(item.Parent.Path, Name!);
             RequireOrdinaryPath(target, allowMissing: true);
             if (Kind == JobKind.Move && version.Info.IsDirectory && options.Filter is not null)
-                throw new NotSupportedException("A filtered folder move requires a new review without administrator retry.");
+                throw Fault.New<NotSupportedException>(ServicesMsg.FilteredMoveNeedsNewReviewText);
         }
         return new JobRequest { Kind = Kind, Sources = sources, Destination = Destination is { } dest ? Location.FileSystem(dest) : null,
             NewName = Name, Options = options, ExpectedSources = IsTransfer ? versions : null, AdministratorFileRetry = true };

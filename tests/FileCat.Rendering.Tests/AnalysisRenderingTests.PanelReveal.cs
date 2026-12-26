@@ -1,6 +1,8 @@
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
@@ -19,7 +21,7 @@ public sealed partial class AnalysisRenderingTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task NativeAnalysisPanelRevealDisplaysBoundMetadataWithoutOpeningThePathAgain(bool indexed, bool file)
+    public async Task NativeAnalysisPanelRevealOpensTheCurrentFolderAndFocusesTheExactFile(bool indexed, bool file)
     {
         OrdinaryPreparation();
         using var styles = new ProductStyles();
@@ -32,10 +34,16 @@ public sealed partial class AnalysisRenderingTests
         string branch = Directory.CreateDirectory(Path.Combine(input, "branch")).FullName;
         string original = Path.Combine(branch, "original.txt");
         File.WriteAllText(original, "original");
-        const string alias = "z-alias.txt";
-        if (file) CreateGroupedNativeAlias(original, Path.Combine(branch, alias));
+        const string alias = ".z-alias.txt";
+        string aliasPath = Path.Combine(branch, alias);
+        if (file)
+        {
+            CreateGroupedNativeAlias(original, aliasPath);
+            if (OperatingSystem.IsWindows()) File.SetAttributes(aliasPath, File.GetAttributes(aliasPath) | FileAttributes.Hidden);
+            profile.Services.Settings.ShowHidden = false;
+        }
         string selectedName = file ? alias : "branch";
-        string[] expected = file ? ["new\\u202E.txt", "original.txt", alias] : ["new\\u202E.txt", "original.txt"];
+        string[] expected = file ? [alias, "new\u202E.txt", "original.txt"] : ["new\u202E.txt", "original.txt"];
         var token = TestContext.Current.CancellationToken;
         main.Show();
         analysis.Show();
@@ -75,41 +83,17 @@ public sealed partial class AnalysisRenderingTests
                 button.IsEffectivelyVisible && button.IsEnabled && Equals(button.Content, "Reveal in panel")));
             Click(analysis, "Reveal in panel");
             var panel = vm.Workspace.ActivePanel!;
-            await Until(() => panel.ActiveTab?.Location?.Scheme == Schemes.AnalysisFolder &&
+            await Until(() => panel.ActiveTab?.Location == Location.FileSystem(branch) &&
                 panel.ActiveTab?.Listing.State == ListingState.Complete, () => ComparisonText(analysis), TimeSpan.FromSeconds(25));
             var tab = panel.ActiveTab!;
-            var location = tab.Location!;
-            Assert.Contains("Read-only folder metadata", tab.Banner);
-            Assert.Equal(LocationCapabilities.Enumerate, tab.Listing.Provider!.GetCapabilities(location));
-            Assert.Equal(CommandAvailability.No(AnalysisPanelFolderProvider.WorkingSetRefusal), vm.GetAvailability(CommandIds.AddToWorkingSet));
-            Assert.Null(tab.ToState().Location);
-            Assert.Null(tab.ToState().FocusName);
-            Assert.Equal(expected, PanelNames(tab));
+            Assert.Equal(expected, Enumerable.Range(0, tab.Listing.Store.Count).Select(index => tab.Listing.Store[index])
+                .Where(row => row.Kind != EntryKind.Parent).Select(row => row.Name).Order(StringComparer.Ordinal).ToArray());
             if (file)
             {
                 Assert.True(tab.Listing.TryGetFocused(out var focused));
                 Assert.Equal(alias, focused.Name);
+                await AssertAnalysisFileActionsAsync(vm, aliasPath, "original");
             }
-            foreach (int index in Enumerable.Range(0, tab.Listing.Store.Count))
-            {
-                var reference = tab.Listing.GetItemRef(index);
-                Assert.Null(reference.FileSystemPath);
-                Assert.Null(tab.Listing.Provider.OpenContent(reference));
-                Assert.Null(tab.Listing.Provider.GetChildLocation(location, tab.Listing.Store[index]));
-            }
-            var set = profile.Services.WorkingSets.Create("Folder metadata test");
-            Assert.Equal(0, profile.Services.WorkingSets.Add(set, [tab.Listing.GetItemRef(0)]));
-
-            string moved = Path.Combine(profile.Root, "original-branch");
-            Directory.Move(branch, moved);
-            Directory.CreateDirectory(branch);
-            File.WriteAllText(Path.Combine(branch, "replacement.txt"), "replacement");
-            tab.Refresh();
-            await Until(() => tab.Listing.State == ListingState.Complete);
-            Assert.Equal(expected, PanelNames(tab));
-            Assert.Equal("original", File.ReadAllText(Path.Combine(moved, "original.txt")));
-            panel.CloseTab(tab);
-            await Assert.ThrowsAsync<DirectoryNotFoundException>(() => profile.Services.AnalysisPanelFolders.PrepareNavigationAsync(location, token));
         }
         finally
         {
@@ -118,8 +102,34 @@ public sealed partial class AnalysisRenderingTests
             await CloseDiskSpaceEntryAsync(profile.Services, vm, main);
         }
 
-        static string[] PanelNames(TabViewModel tab) => Enumerable.Range(0, tab.Listing.Store.Count)
-            .Select(index => tab.Listing.Store[index].Name).Order(StringComparer.Ordinal).ToArray();
+    }
+
+    private static async Task AssertAnalysisFileActionsAsync(MainViewModel vm, string path, string content)
+    {
+        var commands = ContextMenuFactory.Build(vm).ItemsSource!.OfType<MenuItem>().ToArray();
+        foreach (string command in new[] { CommandIds.Open, CommandIds.View, CommandIds.Properties, CommandIds.PermissionsOwnership, CommandIds.Reveal })
+            Assert.Contains(commands, item => item.IsEnabled && Equals(item.Header, vm.Services.Commands.Get(command)!.Title.ToString()));
+
+        Assert.Equal(path, vm.PropertiesPathForFocus());
+        var permissions = MainViewModel.CapturePermissionsSelection(vm.ActiveTab!);
+        Assert.Null(permissions.Refusal);
+        Assert.Equal(path, Assert.Single(permissions.Targets).Source!.FileSystemPath);
+
+        await vm.ExecuteAsync(CommandIds.View);
+        try
+        {
+            await Until(() => ViewerWindow.OpenWindows.Any(window => window.DisplayName == path && window.ReadyForRefresh));
+            var viewer = Assert.Single(ViewerWindow.OpenWindows, window => window.DisplayName == path);
+            var reader = Assert.Single(viewer.GetVisualDescendants().OfType<TextViewer>(), text => text.IsEffectivelyVisible).Reader!;
+            var bytes = new byte[Encoding.UTF8.GetByteCount(content)];
+            await Until(() => reader.TryRead(0, bytes, out int read) && read == bytes.Length);
+            Assert.Equal(content, Encoding.UTF8.GetString(bytes));
+        }
+        finally
+        {
+            foreach (var viewer in ViewerWindow.OpenWindows.Where(window => window.DisplayName == path).ToArray())
+                viewer.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -168,7 +178,7 @@ public sealed partial class AnalysisRenderingTests
 
         static Location OpenAnalysisPanel(TabViewModel tab, AnalysisPanelFolderProvider provider)
         {
-            using var pending = provider.Publish(new("Read-only fixture", [], null));
+            using var pending = provider.Publish(new("Read-only fixture", []));
             tab.Navigate(pending.Location);
             return pending.Location;
         }
@@ -197,13 +207,13 @@ public sealed partial class AnalysisRenderingTests
         File.WriteAllText(selected, "replaced");
         File.SetLastWriteTimeUtc(selected, File.GetLastWriteTimeUtc(retained));
 
-        await Assert.ThrowsAsync<AnalysisSourceChangedException>(() => owner.ReadPanelListingAsync(revision, id, token));
+        await Assert.ThrowsAsync<AnalysisSourceChangedException>(() => owner.ReadPanelTargetAsync(revision, id, token));
         Assert.Equal("original", File.ReadAllText(retained));
         Assert.Equal("replaced", File.ReadAllText(selected));
     }
 
     [AvaloniaFact]
-    public async Task NativeAnalysisPanelRevealRefusesAnOversizedCurrentFolderWithoutPublishingPartOfIt()
+    public async Task NativeAnalysisPanelRevealCanOpenAFolderLargerThanTheResultsLimit()
     {
         OrdinaryPreparation();
         using var profile = new PreparationFixture();
@@ -219,8 +229,8 @@ public sealed partial class AnalysisRenderingTests
             File.WriteAllBytes(Path.Combine(branch, $"row-{index:D5}.bin"), []);
         }
 
-        var error = await Assert.ThrowsAsync<NotSupportedException>(() => owner.ReadPanelListingAsync(revision, folder, token));
-        Assert.Equal(AnalysisPanelFolder.LimitMessage, error.Message);
+        var target = await owner.ReadPanelTargetAsync(revision, folder, token);
+        Assert.Equal(branch, target.FileSystemPath);
         Assert.Equal(AnalysisPanelFolder.MaximumEntries + 1, Directory.EnumerateFiles(branch).Count());
         Assert.True(owner.HasRuntimeBranchContext);
     }

@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
@@ -12,6 +14,6 @@ internal static class LinuxOpenFlags
         Architecture.X64 => (0x10000, 0x20000),
         // ARM64 retains the AArch32-compatible directory/no-follow values.
         Architecture.Arm64 => (0x4000, 0x8000),
-        _ => throw new PlatformNotSupportedException("Linux file-open flags require x64 or ARM64."),
+        _ => throw Fault.New<PlatformNotSupportedException>(FileSystemMsg.LinuxFileOpenFlagsRequireX64Text),
     };
 }

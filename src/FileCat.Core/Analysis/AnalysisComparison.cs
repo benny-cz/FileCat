@@ -1,10 +1,22 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 public enum AnalysisChange { Added, Removed, Growing, Shrinking, Moved, Attribution, Replaced, MetadataChanged, NoObservedMetadataChange, PreviouslyUnknown, Unknown }
 public enum AnalysisComparisonEvidence { PathBased, CompatibleIdentityAndVersion, Structural }
+public static class AnalysisChangeText
+{
+    /// <summary>How an item differs between two scans, in words.</summary>
+    public static LocalizedText DisplayName(this AnalysisChange value) => NamesMsg.AnalysisChangeNameText(value);
+}
+public static class AnalysisComparisonEvidenceText
+{
+    /// <summary>By what an item of one scan was found in the other, in words.</summary>
+    public static LocalizedText DisplayName(this AnalysisComparisonEvidence value) => NamesMsg.AnalysisComparisonEvidenceNameText(value);
+}
 
 /// <summary>Exact signed UInt128 difference, including values outside the signed Int128 range.</summary>
 public readonly record struct AnalysisDelta(bool Negative, UInt128 Magnitude)
@@ -20,7 +32,7 @@ public readonly record struct AnalysisDelta(bool Negative, UInt128 Magnitude)
 }
 
 public sealed record AnalysisComparisonCompatibility(bool SamePolicy, bool SameBasis, bool SameScope, bool VerifiedIdentityContext,
-    bool PreviousComplete, bool CurrentComplete, ImmutableArray<string> Explanations)
+    bool PreviousComplete, bool CurrentComplete, ImmutableArray<LocalizedText> Explanations)
 {
     public bool ComparableValues => SamePolicy && SameBasis && SameScope;
     public bool ComparableTotals => ComparableValues && PreviousComplete && CurrentComplete;
@@ -37,7 +49,7 @@ public sealed record AnalysisComparisonEntity(ImmutableArray<ulong> NodeIds, Imm
 }
 
 public sealed record AnalysisComparisonRow(AnalysisComparisonEntity? Previous, AnalysisComparisonEntity? Current,
-    AnalysisChange Change, AnalysisComparisonEvidence Evidence, AnalysisDelta? Delta, string Explanation)
+    AnalysisChange Change, AnalysisComparisonEvidence Evidence, AnalysisDelta? Delta, LocalizedText Explanation)
 {
     public double? RelativePercent => Delta is { } delta && Previous?.Value is { IsKnown: true } old ? delta.RelativePercent(old.Value!.Value) : null;
 }
@@ -141,7 +153,7 @@ public static class AnalysisComparison
         ArgumentNullException.ThrowIfNull(previous); ArgumentNullException.ThrowIfNull(current);
         if (!Enum.IsDefined(metric)) throw new ArgumentOutOfRangeException(nameof(metric));
         cancellation.ThrowIfCancellationRequested();
-        if (Interlocked.CompareExchange(ref s_active, 1, 0) != 0) throw new InvalidOperationException("The bounded comparison memory budget is in use. Close the other comparison first.");
+        if (Interlocked.CompareExchange(ref s_active, 1, 0) != 0) throw Fault.New<InvalidOperationException>(AnalysisMsg.BoundedComparisonMemoryBudgetUseCloseText);
         IDisposable? memory = new MemoryLease();
         try
         {
@@ -172,38 +184,38 @@ public static class AnalysisComparison
         }
         foreach (var s in new[] { previous, current })
         {
-            if (s.Roots.IsDefault || s.Nodes.IsDefault || s.Objects.IsDefault || s.Facts.IsDefault || s.Issues.IsDefault) throw new InvalidDataException("Invalid comparison observation arrays.");
-            if (s.Roots.Length is < 1 or > AnalysisLimits.Roots) throw new InvalidDataException("Invalid comparison root count.");
+            if (s.Roots.IsDefault || s.Nodes.IsDefault || s.Objects.IsDefault || s.Facts.IsDefault || s.Issues.IsDefault) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidComparisonObservationArraysText);
+            if (s.Roots.Length is < 1 or > AnalysisLimits.Roots) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidComparisonRootCountText);
             cost = checked(cost + ((long)s.Nodes.Length + s.Objects.Length + s.Facts.Length + s.Issues.Length) * 1024);
             if (cost > InputBudget) throw Limit();
             foreach (var root in s.Roots)
             {
-                if (root is null) throw new InvalidDataException("Invalid comparison root.");
+                if (root is null) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidComparisonRootText);
                 TextCost(root.Id, root.DisplayLocator, root.CanonicalLocator, root.SourceIdentity, root.Label, root.ConnectionIdentityReference);
             }
             foreach (var n in s.Nodes)
             {
-                if (n is null || n.Name is null || n.RawName.IsDefault) throw new InvalidDataException("Invalid comparison observation.");
-                if (n.IssueCodes.IsDefault || n.IssueCodes.Length > AnalysisLimits.Issues) throw new InvalidDataException("Invalid comparison issue references.");
+                if (n is null || n.Name is null || n.RawName.IsDefault) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidComparisonObservationText);
+                if (n.IssueCodes.IsDefault || n.IssueCodes.Length > AnalysisLimits.Issues) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidComparisonIssueReferencesText);
                 cancellation.ThrowIfCancellationRequested(); cost = checked(cost + n.Name.Length * 16L + n.RawName.Length * 8L + n.IssueCodes.Length * 16L);
                 if (cost > InputBudget) throw Limit();
                 TextCost(n.RootId, n.ObservedIdentity, n.NameEncoding); foreach (string code in n.IssueCodes) TextCost(code);
             }
             foreach (var obj in s.Objects)
             {
-                cancellation.ThrowIfCancellationRequested(); if (obj is null || obj.ObservedAliases.IsDefault) throw new InvalidDataException("Invalid comparison object.");
+                cancellation.ThrowIfCancellationRequested(); if (obj is null || obj.ObservedAliases.IsDefault) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidComparisonObjectText);
                 cost = checked(cost + obj.ObservedAliases.Length * 16L); TextCost(obj.Id, obj.VerifiedIdentity, obj.VersionEvidence);
             }
             foreach (var fact in s.Facts)
             {
-                cancellation.ThrowIfCancellationRequested(); if (fact is null || fact.Includes.IsDefault) throw new InvalidDataException("Invalid comparison storage fact.");
-                if (fact.Includes.Length > AnalysisLimits.Components) throw new InvalidDataException("Invalid comparison component references.");
+                cancellation.ThrowIfCancellationRequested(); if (fact is null || fact.Includes.IsDefault) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidComparisonStorageFactText);
+                if (fact.Includes.Length > AnalysisLimits.Components) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidComparisonComponentReferencesText);
                 cost = checked(cost + fact.Includes.Length * 16L);
                 TextCost(fact.Id, fact.ObjectId, fact.ComponentId, fact.BasisId, fact.Method);
                 foreach (string included in fact.Includes) TextCost(included);
             }
             foreach (var issue in s.Issues)
-            { if (issue is null) throw new InvalidDataException("Invalid comparison issue."); TextCost(issue.Code, issue.RootId); }
+            { if (issue is null) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidComparisonIssueText); TextCost(issue.Code, issue.RootId); }
         }
     }
 
@@ -216,13 +228,13 @@ public static class AnalysisComparison
         var map = ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal); var used = new HashSet<string>(StringComparer.Ordinal);
         if (supplied is not null)
         {
-            if (supplied.Count is < 1 or > AnalysisLimits.Roots) throw new ArgumentException("Choose explicit previous/current roots for structural comparison.", nameof(supplied));
+            if (supplied.Count is < 1 or > AnalysisLimits.Roots) throw Fault.Attach(new ArgumentException(AnalysisMsg.ChooseExplicitPreviousCurrentRootsStructural, nameof(supplied)), AnalysisMsg.ChooseExplicitPreviousCurrentRootsStructuralText);
             foreach (var pair in supplied)
             {
                 var before = previousRoots.SingleOrDefault(r => r.Id == pair.Key); var after = currentRoots.SingleOrDefault(r => r.Id == pair.Value);
                 if (before is null || after is null || before.Kind != after.Kind || before.NameRules != after.NameRules ||
                     before.Disposition != AnalysisRootDisposition.Active || after.Disposition != AnalysisRootDisposition.Active || !used.Add(after.Id))
-                    throw new ArgumentException("Structural root mappings must be unique compatible active roots.", nameof(supplied));
+                    throw Fault.Attach(new ArgumentException(AnalysisMsg.StructuralRootMappingsMustUniqueCompatible, nameof(supplied)), AnalysisMsg.StructuralRootMappingsMustUniqueCompatibleText);
                 map.Add(before.Id, after.Id);
             }
         }
@@ -239,7 +251,7 @@ public static class AnalysisComparison
                 if (matches.Length == 1 && used.Add(matches[0].Id)) map.Add(before.Id, matches[0].Id);
             }
         }
-        if (map.Count == 0) throw new InvalidOperationException("These inventories have no matching captured roots. Choose an inventory of the same captured scope, or provide an explicit structural root mapping. No identity continuity can be inferred.");
+        if (map.Count == 0) throw Fault.New<InvalidOperationException>(AnalysisMsg.TheseInventoriesHaveNoMatchingCapturedText);
         return map.ToImmutable();
     }
 
@@ -270,22 +282,22 @@ public static class AnalysisComparison
         var oldFiles = Bases(old, false); var newFiles = Bases(current, false);
         bool fileBasis = oldFiles.SequenceEqual(newFiles, StringComparer.Ordinal) || oldFiles.Length == 0 && EmptyFileBasis(old, current) || newFiles.Length == 0 && EmptyFileBasis(current, old);
         bool basis = metric != AnalysisMetric.OnDisk || oldProjection.Totals.CompatibleBasis && newProjection.Totals.CompatibleBasis && fileBasis && Bases(old, true).SequenceEqual(Bases(current, true), StringComparer.Ordinal);
-        var reasons = ImmutableArray.CreateBuilder<string>();
-        if (!policy) reasons.Add("Scan policies differ. Values are shown side by side; affected differences are unknown.");
-        if (!basis) reasons.Add("Allocation components or bases differ. No combined allocation difference is inferred.");
-        if (!rootsMatch) reasons.Add("Only some captured roots match. Unmapped observations and the total difference are unknown.");
-        if (!namesMatch) reasons.Add("Raw name representations differ between these roots. Membership changes and differences are unknown until an explicit compatible representation is available.");
-        if (structural) reasons.Add("Explicit structural comparison. Matching paths do not establish object identity or continuity.");
-        else if (!identity) reasons.Add("Path-based comparison. Host/profile or captured source-binding continuity cannot be established. A matching volume serial or path does not prove the same source.");
+        var reasons = ImmutableArray.CreateBuilder<LocalizedText>();
+        if (!policy) reasons.Add(AnalysisMsg.ScanPoliciesDifferText);
+        if (!basis) reasons.Add(AnalysisMsg.AllocationBasesDifferText);
+        if (!rootsMatch) reasons.Add(AnalysisMsg.OnlySomeRootsMatchText);
+        if (!namesMatch) reasons.Add(AnalysisMsg.RawNameFormsDifferUntilCompatibleText);
+        if (structural) reasons.Add(AnalysisMsg.StructuralComparisonText);
+        else if (!identity) reasons.Add(AnalysisMsg.PathBasedComparisonExplainedText);
         bool Complete(AnalysisSnapshot s) => s.Phase == AnalysisPhase.Finished && s.Coverage == NamespaceCoverage.CompleteUnderPolicy && s.Freshness == AnalysisFreshness.Observed &&
             !s.Nodes.Any(n => n.IncludedByPolicy && (n.Kind == AnalysisKind.Unknown || n.MetadataState is MeasurementState.Failed or MeasurementState.Changed or MeasurementState.Pending)) &&
             !s.Issues.Any(i => i.State is MeasurementState.Failed or MeasurementState.Changed or MeasurementState.Pending) &&
             (s.CoverageDetails is not { } c || c.DenominatorFinal && c.EnumerationFailed == 0 && c.EnumerationPending == 0 && c.FailedIssues == 0 && c.PendingIssues == 0 && c.StaleScopeNodes.IsEmpty && c.StaleRootIds.IsEmpty);
         bool aComplete = Complete(old), bComplete = Complete(current);
-        if (!aComplete) reasons.Add("Earlier coverage is incomplete or stale. Missing earlier entries are previously unknown, not additions.");
-        if (!bComplete) reasons.Add("Current coverage is incomplete or stale. Missing current entries are unknown, not removals.");
-        if (old.Identity.ObservedUtc > current.Identity.ObservedUtc) reasons.Add("The chosen previous inventory was observed later. Differences follow the selected Previous/Current order, not chronological growth.");
-        reasons.Add("All values are metadata observations over an interval. Unchanged metadata does not prove unchanged content.");
+        if (!aComplete) reasons.Add(AnalysisMsg.EarlierCoverageIncompleteText);
+        if (!bComplete) reasons.Add(AnalysisMsg.CurrentCoverageIncompleteText);
+        if (old.Identity.ObservedUtc > current.Identity.ObservedUtc) reasons.Add(AnalysisMsg.PreviousObservedLaterNotChronologicalText);
+        reasons.Add(AnalysisMsg.ValuesAreMetadataObservationsText);
         return new(policy, basis, scope, identity, aComplete, bComplete, reasons.ToImmutable());
     }
 
@@ -305,6 +317,7 @@ public static class AnalysisComparison
             fresh.Add(node.Id, s.Freshness == AnalysisFreshness.Observed && node.MetadataState == MeasurementState.Known && !staleNodes.Contains(node.Id) &&
                 !staleRoots.Contains(node.RootId) && (node.ParentId == 0 || fresh[node.ParentId]));
             static string RootToken(string id) => Convert.ToHexString(AnalysisRawNames.Encode("utf16le", id));
+            // l10n: technical (keys of compared entries)
             string prefix = node.ParentId == 0 ? mapped.Contains(node.RootId) ? "root:" + RootToken(old ? map[node.RootId] : node.RootId) : (old ? "unmapped-old:" : "unmapped-current:") + RootToken(node.RootId) : keys[node.ParentId];
             int raw = node.RawName.IsEmpty ? AnalysisRawNames.Encode(node.NameEncoding, node.Name).Length : node.RawName.Length;
             long keyLength = node.ParentId == 0 ? prefix.Length : checked(prefix.Length + node.NameEncoding.Length + raw * 2L + 2);
@@ -319,6 +332,7 @@ public static class AnalysisComparison
             if (node.Kind is AnalysisKind.File or AnalysisKind.Unknown)
             {
                 var obj = node.ObjectId is { } id ? objects.GetValueOrDefault(id) : null;
+                // l10n: technical (keys of compared entries)
                 string group = metric is AnalysisMetric.FileSize or AnalysisMetric.Files || obj?.VerifiedIdentity is null ? "path:" + node.Id : "object:" + obj.VerifiedIdentity;
                 if (!groups.TryGetValue(group, out var members)) groups.Add(group, members = []);
                 members.Add(node); nodeGroups.Add(node.Id, group);
@@ -331,8 +345,10 @@ public static class AnalysisComparison
         foreach (var charge in projection.ComparisonCharges)
         {
             cancellation.ThrowIfCancellationRequested();
+            // l10n: technical (keys of compared entries)
             string group = charge.DirectorySelf ? "directory:" + charge.ParentId : nodeGroups[charge.Aliases[0]];
             amounts[group] = checked(amounts.GetValueOrDefault(group) + charge.Value);
+            // l10n: technical (the key of all locations)
             attribution[group] = charge.ParentId == 0 ? "scope" : keys[charge.ParentId];
         }
         var result = ImmutableArray.CreateBuilder<AnalysisComparisonEntity>();
@@ -346,6 +362,7 @@ public static class AnalysisComparison
             string? Single(Func<AnalysisObject, string?> select) { var values = objectValues.Select(select).Distinct(StringComparer.Ordinal).ToArray(); return values.Length == 1 ? values[0] : null; }
             // Inventory dates are normalized to UTC. Offset spelling is not an observed metadata change.
             static string Instant(DateTimeOffset? value) => value?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? "";
+            // l10n: technical (keys of compared entries)
             string tag = pair.Key.StartsWith("directory:", StringComparison.Ordinal) ? "directory:" : "file:";
             var entity = new AnalysisComparisonEntity(members.Select(n => n.Id).ToImmutableArray(), members.Select(n => paths[n.Id]).Order(StringComparer.Ordinal).ToImmutableArray(),
                 known ? AnalysisMeasurement.Known(amounts[pair.Key]) : AnalysisMeasurement.Missing(unavailable == MeasurementState.Known ? MeasurementState.Unsupported : unavailable),
@@ -384,33 +401,33 @@ public static class AnalysisComparison
         {
             cancellation.ThrowIfCancellationRequested(); var b = current[i]; var link = links[i];
             if (link.Count > 1 || link.Count == 1 && incoming[link.Single()] != 1)
-            { rows.Add(new(null, b, AnalysisChange.Unknown, Evidence(null, b), null, "Alias groups split, merge or match ambiguously. No zero baseline or identity continuity was inferred.")); continue; }
+            { rows.Add(new(null, b, AnalysisChange.Unknown, Evidence(null, b), null, AnalysisMsg.AliasGroupsAmbiguousText)); continue; }
             if (link.Count == 0)
             { rows.Add(Absent(null, b, compatibility.PreviousComplete)); continue; }
             int at = link.Single(); used[at] = true; var a = old[at];
             var evidence = Evidence(a, b);
             if (!compatibility.ComparableValues || !a.Mapped || !b.Mapped || !a.Fresh || !b.Fresh || !a.Value.IsKnown || !b.Value.IsKnown)
-            { rows.Add(new(a, b, AnalysisChange.Unknown, evidence, null, "The measurements, scope, coverage freshness or policy do not support this difference.")); continue; }
+            { rows.Add(new(a, b, AnalysisChange.Unknown, evidence, null, AnalysisMsg.DifferenceNotSupportedText)); continue; }
             var delta = AnalysisDelta.Between(a.Value.Value!.Value, b.Value.Value!.Value);
             bool samePaths = a.Keys.SequenceEqual(b.Keys, StringComparer.Ordinal), sameIdentity = a.ObservedIdentity is not null && a.ObservedIdentity == b.ObservedIdentity;
-            AnalysisChange change; string explanation;
+            AnalysisChange change; LocalizedText explanation;
             if (a.ObservedIdentity is not null && b.ObservedIdentity is not null && a.ObservedIdentity != b.ObservedIdentity)
-            { change = AnalysisChange.Replaced; explanation = "A different observed object occupies this path. This is a path-value difference, not continuity of the old file."; }
+            { change = AnalysisChange.Replaced; explanation = AnalysisMsg.DifferentObjectAtPathText; }
             else if (delta.Magnitude != 0)
-            { change = delta.Negative ? AnalysisChange.Shrinking : AnalysisChange.Growing; explanation = "Observed metric difference; reported allocation is not a promise of consumed or reclaimable physical space."; }
+            { change = delta.Negative ? AnalysisChange.Shrinking : AnalysisChange.Growing; explanation = AnalysisMsg.ObservedMetricDifferenceText; }
             else if (metric is AnalysisMetric.UniqueFileSize or AnalysisMetric.OnDisk && sameIdentity && (!samePaths || a.AttributionKey != b.AttributionKey))
-            { change = AnalysisChange.Attribution; explanation = "Aliases or their common-parent accounting changed with the same observed amount. No storage growth or unchanged-content proof is inferred."; }
+            { change = AnalysisChange.Attribution; explanation = AnalysisMsg.AliasAccountingChangedText; }
             else if (!samePaths && evidence == AnalysisComparisonEvidence.CompatibleIdentityAndVersion)
-            { change = AnalysisChange.Moved; explanation = "Observed path movement with compatible source identity and version evidence; still no content or current action authority."; }
+            { change = AnalysisChange.Moved; explanation = AnalysisMsg.ObservedPathMovementText; }
             else if (!samePaths || a.VersionEvidence != b.VersionEvidence || a.ModifiedUtc != b.ModifiedUtc || a.MetadataFingerprint != b.MetadataFingerprint)
-            { change = AnalysisChange.MetadataChanged; explanation = "Observed paths or metadata changed. Identity continuity is not established by matching size and timestamps."; }
-            else { change = AnalysisChange.NoObservedMetadataChange; explanation = "No observed metadata change. File contents were not compared."; }
+            { change = AnalysisChange.MetadataChanged; explanation = AnalysisMsg.ObservedMetadataChangedText; }
+            else { change = AnalysisChange.NoObservedMetadataChange; explanation = AnalysisMsg.NoObservedMetadataChangeText; }
             rows.Add(new(a, b, change, evidence, delta, explanation));
         }
         for (int i = 0; i < old.Length; i++)
         {
             cancellation.ThrowIfCancellationRequested(); if (used[i]) continue;
-            rows.Add(incoming[i] > 0 ? new(old[i], null, AnalysisChange.Unknown, Evidence(old[i], null), null, "The earlier alias group has an ambiguous current relationship.") : Absent(old[i], null, compatibility.CurrentComplete));
+            rows.Add(incoming[i] > 0 ? new(old[i], null, AnalysisChange.Unknown, Evidence(old[i], null), null, AnalysisMsg.EarlierAliasGroupAmbiguousText) : Absent(old[i], null, compatibility.CurrentComplete));
         }
         // Absolute change ranks before percentages, so a tiny denominator cannot dominate the default growth order.
         return rows.OrderByDescending(r => r.Delta?.Magnitude ?? 0).ThenBy(r => r.Current?.Paths[0] ?? r.Previous!.Paths[0], StringComparer.Ordinal).ToImmutableArray();
@@ -425,10 +442,10 @@ public static class AnalysisComparison
             bool known = complete && compatibility.ComparableValues && e.Mapped && e.Fresh && e.Value.IsKnown;
             return new(a, b, known ? b is null ? AnalysisChange.Removed : AnalysisChange.Added : b is null ? AnalysisChange.Unknown : AnalysisChange.PreviouslyUnknown,
                 Evidence(a, b), known ? AnalysisDelta.Between(a?.Value.Value ?? 0, b?.Value.Value ?? 0) : null,
-                known ? b is null ? "Absent from the current complete captured policy scope. This historical row has no live target." : "Absent from the earlier complete captured policy scope. New observation, not a creation-date assertion." :
-                "The other inventory did not establish complete comparable coverage here. Missing is unknown, not zero.");
+                known ? b is null ? AnalysisMsg.AbsentFromCurrentScopeText : AnalysisMsg.AbsentFromEarlierScopeText :
+                AnalysisMsg.OtherCoverageNotComparableText);
         }
     }
 
-    private static InvalidOperationException Limit() => new("This comparison exceeds the available memory budget. Choose inventories captured from a smaller scope. No partial comparison or zero baseline was published.");
+    private static InvalidOperationException Limit() => Fault.New<InvalidOperationException>(AnalysisMsg.ThisComparisonExceedsAvailableMemoryBudgetText);
 }

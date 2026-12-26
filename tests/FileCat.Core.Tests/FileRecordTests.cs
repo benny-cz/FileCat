@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 
 namespace FileCat.Core.Tests;
@@ -127,7 +128,7 @@ public sealed class FileRecordTests
     {
         var torn = Record();
         torn[1022] = 0x77; // the second sector was written by another write
-        Assert.Contains(NtfsRecord.Parse(torn).Problems, p => p.Contains("torn write", StringComparison.Ordinal));
+        Assert.Contains(NtfsRecord.Parse(torn).Problems, p => p.ToString().Contains("torn write", StringComparison.Ordinal));
 
         // A record from NTFS's memory has its real bytes in place and whatever the array held when last written.
         var live = Record(applyFixups: false);
@@ -143,7 +144,7 @@ public sealed class FileRecordTests
     {
         var record = NtfsRecord.Parse(Record(slack: Encoding.ASCII.GetBytes("old-name.docx")));
         Assert.Contains("old-name.docx", Encoding.ASCII.GetString(record.Slack), StringComparison.Ordinal);
-        Assert.Contains(RecordText.HexLines(record.Slack), l => l.Contains("old-name", StringComparison.Ordinal));
+        Assert.Contains(RecordText.HexLines(record.Slack), l => l.ToString().Contains("old-name", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -155,7 +156,7 @@ public sealed class FileRecordTests
         BinaryPrimitives.WriteUInt32LittleEndian(overflowing.AsSpan(56 + 4), 5000); // $STANDARD_INFORMATION claims 5,000 bytes
         var parsed = NtfsRecord.Parse(overflowing);
         Assert.Null(parsed.Standard);
-        Assert.Contains(parsed.Problems, p => p.Contains("runs past", StringComparison.Ordinal));
+        Assert.Contains(parsed.Problems, p => p.ToString().Contains("runs past", StringComparison.Ordinal));
     }
 
     /// <summary>An index entry: file reference, lengths, flags, then a $FILE_NAME naming <paramref name="parent"/>.</summary>
@@ -261,19 +262,19 @@ public sealed class FileRecordTests
 
         // Created set back: $FILE_NAME disagrees (strong), whole seconds (a note); the DOS alias is not compared twice.
         var findings = TimestampChecks.Check(stomped, made, made, made, [Name(made), Name(made, space: 2)], [], null, now);
-        Assert.Single(findings, f => f.Strong && f.Text.Contains("$FILE_NAME", StringComparison.Ordinal));
-        Assert.Contains(findings, f => !f.Strong && f.Text.Contains("whole second", StringComparison.Ordinal));
+        Assert.Single(findings, f => f.Strong && f.Text.ToString().Contains("$FILE_NAME", StringComparison.Ordinal));
+        Assert.Contains(findings, f => !f.Strong && f.Text.ToString().Contains("whole second", StringComparison.Ordinal));
 
         // All four set: the change time before the creation time.
-        Assert.Contains(TimestampChecks.Check(made, made, made - 50_000_000, made, [], [], null, now), f => f.Strong && f.Text.Contains("MFT change time", StringComparison.Ordinal));
+        Assert.Contains(TimestampChecks.Check(made, made, made - 50_000_000, made, [], [], null, now), f => f.Strong && f.Text.ToString().Contains("MFT change time", StringComparison.Ordinal));
 
         // The journal saw it made two days ago; its creation time says 2019.
         var journal = new UsnRecord(2, 1, 5, 100, made, UsnRecord.FileCreate, 0, 0, 0x20, "a.txt");
-        Assert.Contains(TimestampChecks.Check(stomped + 4_321, made, made, made, [], [journal], null, now), f => f.Strong && f.Text.Contains("change journal records it being created", StringComparison.Ordinal));
+        Assert.Contains(TimestampChecks.Check(stomped + 4_321, made, made, made, [], [journal], null, now), f => f.Strong && f.Text.ToString().Contains("change journal records it being created", StringComparison.Ordinal));
 
         // A time in the future, and one before the volume existed.
-        Assert.Contains(TimestampChecks.Check(made, now.AddYears(3).ToFileTimeUtc(), now.AddYears(3).ToFileTimeUtc(), made, [], [], null, now), f => f.Text.Contains("in the future", StringComparison.Ordinal));
-        Assert.Contains(TimestampChecks.Check(made, made, made, made, [], [], now, now), f => f.Text.Contains("before this volume was formatted", StringComparison.Ordinal));
+        Assert.Contains(TimestampChecks.Check(made, now.AddYears(3).ToFileTimeUtc(), now.AddYears(3).ToFileTimeUtc(), made, [], [], null, now), f => f.Text.ToString().Contains("in the future", StringComparison.Ordinal));
+        Assert.Contains(TimestampChecks.Check(made, made, made, made, [], [], now, now), f => f.Text.ToString().Contains("before this volume was formatted", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -281,14 +282,14 @@ public sealed class FileRecordTests
     {
         var names = new Dictionary<string, string> { ["SY"] = @"NT AUTHORITY\SYSTEM", ["BU"] = @"BUILTIN\Users", ["WD"] = "Everyone" };
         var file = AccessText.Describe("O:BAG:SYD:PAI(A;;FA;;;SY)(A;;0x1200a9;;;BU)(A;;0x1301bf;;;WD)", folder: false, s => names.GetValueOrDefault(s));
-        Assert.Equal(["full control", "read and execute", "modify"], file.Entries.Select(e => e.Rights));
-        Assert.Equal(["NT AUTHORITY\\SYSTEM", "BUILTIN\\Users", "Everyone"], file.Entries.Select(e => e.Who));
+        Assert.Equal(["full control", "read and execute", "modify"], file.Entries.Select(e => e.Rights.ToString()));
+        Assert.Equal(["NT AUTHORITY\\SYSTEM", "BUILTIN\\Users", "Everyone"], file.Entries.Select(e => e.Who.ToString()));
         Assert.Equal("protected: it inherits nothing from its folder", file.Dacl);
         Assert.Equal("Everyone can change its content and delete it.", Assert.Single(file.Findings, f => f.Strong).Text);
 
         // A folder: its rights in folder words and where each entry applies.
         var folder = AccessText.Describe("D:AI(A;OICIID;FA;;;SY)(A;CIID;0x100026;;;BU)(A;OICIIOID;GA;;;CO)", folder: true, _ => null);
-        Assert.Equal(["This folder, subfolders and files", "This folder and subfolders", "Subfolders and files only"], folder.Entries.Select(e => e.AppliesTo));
+        Assert.Equal(["This folder, subfolders and files", "This folder and subfolders", "Subfolders and files only"], folder.Entries.Select(e => e.AppliesTo.ToString()));
         Assert.Equal("add files, add subfolders, traverse", folder.Entries[1].Rights);
         Assert.All(folder.Entries, e => Assert.True(e.Inherited));
         var note = Assert.Single(folder.Findings);
@@ -296,14 +297,29 @@ public sealed class FileRecordTests
         Assert.Equal("BU can add files to it and add subfolders.", note.Text);
 
         // No list at all, and an empty one.
-        Assert.Contains(AccessText.Describe("D:NO_ACCESS_CONTROL", false, _ => null).Findings, f => f.Strong && f.Text.Contains("everyone has full access", StringComparison.Ordinal));
+        Assert.Contains(AccessText.Describe("D:NO_ACCESS_CONTROL", false, _ => null).Findings, f => f.Strong && f.Text.ToString().Contains("everyone has full access", StringComparison.Ordinal));
         Assert.StartsWith("empty", AccessText.Describe("O:BAD:", false, _ => null).Dacl);
 
         // SDDL's letter names run together, and the integrity label.
         Assert.Equal("read and execute", AccessText.Words(AccessText.Mask("FRFX")!.Value, folder: false));
         var labelled = AccessText.Describe("D:(A;;FA;;;SY)S:(ML;;NW;;;LW)", false, _ => null);
         Assert.Contains(labelled.Entries, e => e.Type == "integrity" && e.Who == "low" && e.Rights == "no write up");
-        Assert.Equal(["D:", "  (A;;FA;;;SY)", "S:", "  (ML;;NW;;;LW)"], AccessText.SddlLines("D:(A;;FA;;;SY)S:(ML;;NW;;;LW)"));
+        Assert.Equal(["D:", "  (A;;FA;;;SY)", "S:", "  (ML;;NW;;;LW)"], AccessText.SddlLines("D:(A;;FA;;;SY)S:(ML;;NW;;;LW)").Select(line => line.ToString()));
+    }
+
+    /// <summary>Both forms of a size count in KiB, MiB and so on: one decimal below 100 of a unit, none from there.</summary>
+    [Theory]
+    [InlineData(-1, "unknown", "unknown")]
+    [InlineData(1, "1 byte", "1 byte")]
+    [InlineData(1023, "1,023 bytes", "1,023 bytes")]
+    [InlineData(4096, "4,096 bytes (4.0 KiB)", "4.0 KiB")]
+    [InlineData(200_000, "200,000 bytes (195 KiB)", "195 KiB")]
+    [InlineData(1_610_612_736, "1,610,612,736 bytes (1.5 GiB)", "1.5 GiB")]
+    [InlineData(10_737_418_240, "10,737,418,240 bytes (10.0 GiB)", "10.0 GiB")]
+    public void A_size_is_written_to_the_byte_or_in_its_largest_unit(long bytes, string exact, string inUnits)
+    {
+        using var scope = Loc.UseForTest("en", regional: RegionalFormat.Invariant);
+        Assert.Equal((exact, inUnits), (RecordText.Bytes(bytes).ToString(), RecordText.Short(bytes).ToString()));
     }
 
     [Fact]
@@ -333,7 +349,7 @@ public sealed class FileRecordTests
         Assert.Contains("00:15:5D:8A:1B:2C", origin, StringComparison.Ordinal);
         Assert.Null(RecordText.GuidOrigin(Guid.NewGuid()));
 
-        var wrapped = RecordText.Wrap("one two three four five six", 12, "• ");
-        Assert.Equal(["• one two", "  three four", "  five six"], wrapped);
+        var wrapped = RecordText.Wrap(LocalizedText.Rendered("one two three four five six"), 12, "• ");
+        Assert.Equal(["• one two", "  three four", "  five six"], wrapped.Select(line => line.ToString()));
     }
 }

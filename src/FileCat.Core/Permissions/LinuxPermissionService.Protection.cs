@@ -1,6 +1,9 @@
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -12,8 +15,8 @@ internal sealed unsafe partial class LinuxPermissionService
     internal const uint ImmutableInode = 0x10, AppendOnlyInode = 0x20, InodeProtection = ImmutableInode | AppendOnlyInode;
     private const uint ImmutableCapability = 1 << 9; // CAP_LINUX_IMMUTABLE
     private const ulong GetInodeFlags = 0x8008_6601, SetInodeFlags = 0x4008_6602; // Linux x64 ioctl requests
-    private const string FlagSource = "Linux FS_IOC_GETFLAGS on the held inode";
-    private const string ClearProtectionFirst = "Review explicitly clearing immutable and append-only protection before changing this object's permissions.";
+    [Technical] private const string FlagSource = "Linux FS_IOC_GETFLAGS on the held inode";
+    private static LocalizedText ClearProtectionFirst => PermissionsMsg.ClearProtectionFirstText;
 
     internal static bool CanEditProtection(PermissionSnapshot snapshot) =>
         snapshot.Flags.Value is { KnownBits: uint.MaxValue, WritableBits: InodeProtection } && ModeReviewRefusal(snapshot) is null;
@@ -35,7 +38,7 @@ internal sealed unsafe partial class LinuxPermissionService
                 // The proc alias is verified against the held regular file or directory. No data is read.
                 data = OpenHandle(null, entry, LinuxOpenFlags.CloseOnExec | 0x800 /* O_NONBLOCK */);
                 if (ReadStamp(data) != stamp)
-                    throw new ReadFailure(PermissionReadStatus.Stale, "The readable descriptor did not match the held inode.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.ReadableDescriptorDidNotMatchHeldText);
             });
             var held = data!;
             data = null;
@@ -52,21 +55,21 @@ internal sealed unsafe partial class LinuxPermissionService
             using var opened = held is null ? OpenFlagHandle(proc, pid, pin, stamp, ct) : null;
             uint flags = ReadInodeFlags(held ?? opened!);
             if ((flags & stamp.KnownProtection) != stamp.Protection)
-                throw new ReadFailure(PermissionReadStatus.Stale, "The inode protection changed while it was being inspected.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.InodeProtectionChangedWhileItBeingText);
             bool permitted = HasImmutableCapability();
             bool writable = permitted && writesEnabled && binding is { FileSystem: "ext4", ReadOnly: false,
                 Identity.Kind: PermissionObjectKind.File or PermissionObjectKind.Directory } &&
                 (stamp.Valid & Uid) != 0 && GetEffectiveUid() is var uid && uid != 0 && uid == stamp.User;
-            string? reason = writable ? null : permitted ? "Protection editing is unavailable on this permissions route."
-                : "Changing immutable or append-only requires CAP_LINUX_IMMUTABLE.";
+            LocalizedText? reason = writable ? null : permitted ? PermissionsMsg.ProtectionEditingUnavailableThisPermissionsRouteText
+                : PermissionsMsg.ChangingImmutableAppendOnlyRequiresText;
             return new(PermissionReadStatus.Present, FlagSource, now, new(flags, uint.MaxValue, writable ? InodeProtection : 0), Reason: reason);
         }
         catch (ReadFailure failure)
         {
             if (stamp.KnownProtection != 0 && failure.Status is not (PermissionReadStatus.Stale or PermissionReadStatus.Gone))
                 return new(PermissionReadStatus.Present, Source, now, new(stamp.Protection, stamp.KnownProtection),
-                    Reason: "Full inode flags require a readable descriptor and filesystem ioctl support.", NativeError: failure.Error);
-            return new(failure.Status, FlagSource, now, Reason: failure.Message, NativeError: failure.Error);
+                    Reason: PermissionsMsg.FullInodeFlagsRequireReadableDescriptorText, NativeError: failure.Error);
+            return new(failure.Status, FlagSource, now, Reason: ErrorText.ForPeople(failure), NativeError: failure.Error);
         }
     }
 
@@ -75,14 +78,14 @@ internal sealed unsafe partial class LinuxPermissionService
         // The kernel reads or writes an int even though the UAPI request number encodes sizeof(long).
         uint flags = 0;
         if (InodeFlagIoctl(file, GetInodeFlags, &flags) != 0)
-            throw Failure("Read inode flags", Marshal.GetLastPInvokeError());
+            throw Failure(PermissionStep.ReadInodeFlags, Marshal.GetLastPInvokeError());
         return flags;
     }
 
     internal static void RequireUnprotected(PermissionSnapshot snapshot)
     {
         if ((snapshot.Flags.Value.GetValueOrDefault().Bits & InodeProtection) != 0)
-            throw new UnauthorizedAccessException(ClearProtectionFirst);
+            throw Fault.New<UnauthorizedAccessException>(ClearProtectionFirst);
     }
 
     internal static PermissionSections ProtectionChangeSections(PermissionSnapshot snapshot, PermissionDraft draft)
@@ -97,15 +100,15 @@ internal sealed unsafe partial class LinuxPermissionService
         LinuxGroupAuthority? groupAuthority, bool acceptSetIdClear = true)
     {
         if (!CanEditProtection(original))
-            throw new UnauthorizedAccessException("Protection changes require a qualified ext4 binding, a readable descriptor and CAP_LINUX_IMMUTABLE.");
+            throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.ProtectionChangesRequireQualifiedExt4BindingText);
         if (draft.Changes.IsDefaultOrEmpty || draft.Changes.Count(change => change is ChangePermissionFlags) != 1)
-            throw new NotSupportedException("Review one touched-bit inode protection change.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewOneTouchedBitInodeProtectionText);
 
         var flags = draft.Changes.OfType<ChangePermissionFlags>().Single();
         ulong current = original.Flags.Value!.Value.Bits;
         if (flags.TouchedBits == 0 || (flags.TouchedBits & ~(ulong)InodeProtection) != 0 || (flags.Bits & ~flags.TouchedBits) != 0 ||
             ((current ^ flags.Bits) & flags.TouchedBits) != flags.TouchedBits)
-            throw new InvalidDataException("Only changed immutable and append-only bits can be reviewed.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.OnlyChangedImmutableAppendOnlyBitsText);
         var edits = draft.Changes.Where(change => change is not ChangePermissionFlags).ToImmutableArray();
         bool group = edits.Any(change => change is AssignPermissionPrincipal);
         bool defaults = draft.Scope == PermissionScope.DefaultsForNewChildren;
@@ -113,7 +116,7 @@ internal sealed unsafe partial class LinuxPermissionService
             draft.Scope != PermissionScope.Objects || !group &&
             (edits.Any(change => change is not (ChangePermissionMode or ChangePosixAcl { IsDefault: false } or ChangePermissionTimes)) ||
              edits.Count(change => change is ChangePermissionTimes) > 1 || edits.Count(change => change is not ChangePermissionTimes) > 1))
-            throw new NotSupportedException("Select one access or mode change and an optional modification time, or a directory default ACL change.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.SelectOneAccessModeChangeOptionalText);
         _ = RequireRevision(original, ProtectionChangeSections(original, draft));
 
         var expected = original;
@@ -126,9 +129,9 @@ internal sealed unsafe partial class LinuxPermissionService
         if (group)
         {
             var plan = PreviewGroupChange(expected, new(draft.Scope, edits), groupAuthority ??
-                throw new UnauthorizedAccessException("FileCat's ordinary group credential could not be verified."));
+                throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.FileCatsOrdinaryGroupCredentialCouldNotText));
             if (plan.NeedsSetIdConsent && !acceptSetIdClear)
-                throw new InvalidOperationException("Accept the reviewed set-ID effects before applying the group change.");
+                throw Fault.New<InvalidOperationException>(PermissionsMsg.AcceptReviewedSetIdEffectsBeforeApplyingText);
             stages.AddRange(plan.Stages);
             expected = plan.Expected;
             needsSetIdConsent = plan.NeedsSetIdConsent;
@@ -151,7 +154,7 @@ internal sealed unsafe partial class LinuxPermissionService
             if (touched == 0) return;
             var value = expected.Flags.Value!.Value;
             expected = expected with { Flags = expected.Flags with { Value = value with { Bits = (value.Bits & ~touched) | bits } } };
-            stages.Add(new(new ChangePermissionFlags(bits, touched), expected, "FS_IOC_SETFLAGS (held descriptor)"));
+            stages.Add(new(new ChangePermissionFlags(bits, touched), expected, NativeCallText.Of("FS_IOC_SETFLAGS", NativeCallTarget.HeldDescriptor)));
         }
     }
 
@@ -161,7 +164,7 @@ internal sealed unsafe partial class LinuxPermissionService
         ct.ThrowIfCancellationRequested();
         var original = inspection.Snapshot;
         if (original.Subject.RawLocator != source.FileSystemPath)
-            throw new NotSupportedException("This protection change requires the original inspected object.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisProtectionChangeRequiresOriginalInspectedText);
         var plan = PreviewProtection(original, draft, groupAuthority, acceptSetIdClear);
         var sections = ProtectionChangeSections(original, draft);
         var startingRevision = RequireRevision(original, sections);

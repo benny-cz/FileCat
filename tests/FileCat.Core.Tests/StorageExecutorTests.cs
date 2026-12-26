@@ -1,11 +1,12 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
 
-public sealed class StorageExecutorTests
+public sealed partial class StorageExecutorTests
 {
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
     private sealed class Node(string name, bool directory = false, string? identity = null, ulong volume = 11, string volumeBinding = "fixture-volume")
@@ -16,6 +17,8 @@ public sealed class StorageExecutorTests
         internal readonly List<Node> Children = [];
         internal Node? Parent;
         internal StorageObservationState Compression = StorageObservationState.Disabled;
+        /// <summary>What the lease reports as rewritten bytes (RewrittenBytes); 0 unless a test sets it.</summary>
+        internal long Bytes;
         internal StorageProblem? Ineligible;
         internal Func<StorageObservation, StorageMutationResult>? Mutation;
         internal Action? Enumerating;
@@ -51,14 +54,18 @@ public sealed class StorageExecutorTests
             node.Compression = action == StorageAction.Compress ? StorageObservationState.Enabled : StorageObservationState.Disabled;
             return new(before, node.State, StorageEffect.Changed, null) { NativeCallAttempted = true };
         }
+        public long RewrittenBytes(StorageAction action) => node.Bytes;
         public void Dispose() { if (_closed) return; _closed = true; node.Active--; node.Closing?.Invoke(); }
     }
     private sealed class Adapter : IStorageTransforms
     {
         internal Func<Node, IEnumerable<StorageTraversalEntry>>? ReadEntries;
+        internal Func<IReadOnlyList<IStorageReviewLease>, StorageAction, StorageScope, IStorageScopeCountSink, IDisposable?>? Count;
         public StorageProblem? Unavailable(StorageAction action) => null;
         public IStorageReviewLease InspectRoot(StorageTarget target, StorageAction? action, CancellationToken ct) => throw new InvalidOperationException("The fixture already owns its reviewed pins.");
         public IStorageTraversal OpenReviewedRoot(IStorageReviewLease root, StorageAction action, CancellationToken ct) => new Traversal(((Pin)root).Node, this);
+        public IDisposable? StartScopeCount(IReadOnlyList<IStorageReviewLease> roots, StorageAction action, StorageScope scope, IStorageScopeCountSink sink) =>
+            Count?.Invoke(roots, action, scope, sink);
     }
     private sealed class Traversal(Node root, Adapter adapter) : IStorageTraversal
     {
@@ -102,7 +109,7 @@ public sealed class StorageExecutorTests
             var payload = new StorageTransformRequest(action, scope, Guid.NewGuid())
             { Roots = roots.Select((node, source) => new StorageReviewedRoot(source, Array.IndexOf(distinct, node), node.State)).ToImmutableArray() };
             var request = new JobRequest { Kind = JobKind.StorageTransform, Sources = roots.Select(Source).ToArray(), StorageTransform = payload };
-            Job = new(request, "Storage executor fixture", "fixture", [], []); Job.SetState(JobState.Queued); Job.SealAdmission();
+            Job = new(request, LocalizedText.Rendered("Storage executor fixture"), "fixture", [], []); Job.SetState(JobState.Queued); Job.SealAdmission();
             Assert.Equal(JobStartDisposition.Started, Job.TryStart());
             Owner = new(pins.Cast<IStorageReviewLease>().ToImmutableArray(), new Release());
             Writer = new(_stream, flush ?? (() => { }), JobJournal.CaptureStorageHeader(request, Job.Id, Job.CreatedUtc), recordLimit: recordLimit);
@@ -164,7 +171,7 @@ public sealed class StorageExecutorTests
     public void Child_open_failure_does_not_hide_independent_siblings_or_add_a_second_directory_outcome()
     {
         var sibling = new Node("sibling"); var root = new Node("root", true).Add(sibling); using var h = new Harness([root]);
-        h.Adapter.ReadEntries = _ => [new(root.Path + "\\denied", false, null, new(StorageReasonKind.PermissionOrPolicy, "denied", "Fixture denied", true)),
+        h.Adapter.ReadEntries = _ => [new(root.Path + "\\denied", false, null, new(StorageReasonKind.PermissionOrPolicy, "denied", LocalizedText.Rendered("Fixture denied"), true)),
             new(sibling.Path, false, Held.Open(sibling), null)];
         var result = h.Run(); Assert.Equal(2, result.Counts.Changed); Assert.Equal(1, result.Counts.Failed);
         Assert.Equal(1, sibling.Calls); Assert.True(result.ObservationCounts); Assert.Equal(JobState.CompletedWithIssues, result.FinalState());
@@ -194,7 +201,7 @@ public sealed class StorageExecutorTests
     public void Uncertain_native_effect_stops_independent_roots_and_outranks_user_stop()
     {
         var first = new Node("first"); var next = new Node("next"); using var h = new Harness([first, next]);
-        first.Mutation = before => { h.Job.Cancel(); return new(before, null, StorageEffect.Uncertain, new(StorageReasonKind.Unknown, "unknown", "Fixture uncertain", true)) { NativeCallAttempted = true }; };
+        first.Mutation = before => { h.Job.Cancel(); return new(before, null, StorageEffect.Uncertain, new(StorageReasonKind.Unknown, "unknown", LocalizedText.Rendered("Fixture uncertain"), true)) { NativeCallAttempted = true }; };
         var result = h.Run(); Assert.Equal(1, result.Counts.Uncertain); Assert.Equal(1, result.Counts.NotProcessed); Assert.Equal(0, next.Calls);
         Assert.True(result.ReviewPending); Assert.True(result.Canceled); Assert.Equal(JobState.Failed, result.FinalState());
         Assert.True(h.Writer.NeedsRecovery); Assert.Equal(0, first.Active + next.Active);
@@ -222,7 +229,7 @@ public sealed class StorageExecutorTests
     public void All_policy_skipped_roots_are_issues_without_becoming_success_or_an_execution_error()
     {
         var file = new Node("file"); using var h = new Harness([file], StorageScope.SelectedItems);
-        file.Ineligible = new(StorageReasonKind.FileCatBoundary, "policy", "Fixture policy exclusion", false);
+        file.Ineligible = new(StorageReasonKind.FileCatBoundary, "policy", LocalizedText.Rendered("Fixture policy exclusion"), false);
         var result = h.Run(); Assert.Equal(1, result.Counts.Skipped); Assert.Equal(0, result.Counts.Successful);
         Assert.Equal(0, file.Calls + file.Preparations); Assert.Equal(JobState.CompletedWithIssues, result.FinalState());
     }
@@ -232,7 +239,7 @@ public sealed class StorageExecutorTests
     {
         var file = new Node("file"); using var h = new Harness([file], StorageScope.SelectedItems);
         file.Mutation = before => { file.Compression = StorageObservationState.Enabled; return new(before, file.State, StorageEffect.Changed,
-            new(StorageReasonKind.TransientFailure, "native-5", "The desired state was observed despite a failed native return.", true)) { NativeCallAttempted = true }; };
+            new(StorageReasonKind.TransientFailure, "native-5", LocalizedText.Rendered("The desired state was observed despite a failed native return."), true)) { NativeCallAttempted = true }; };
         var result = h.Run(); Assert.Equal(1, result.Counts.Changed); Assert.Equal(0, result.Counts.Failed); Assert.Equal(0, h.Job.ItemsFailed);
         Assert.Equal(JobState.CompletedWithIssues, result.FinalState()); Assert.Equal("native-5", Assert.Single(result.Reasons).Problem.Code);
     }
@@ -252,7 +259,7 @@ public sealed class StorageExecutorTests
     public void Complete_reason_counts_survive_sample_limits_and_bounded_summary_roundtrip()
     {
         var root = new Node("root", true);
-        for (int i = 0; i < 300; i++) root.Add(new Node("f" + i) { Ineligible = new(StorageReasonKind.FileCatBoundary, "policy-" + i, new string('x', 1800), false) });
+        for (int i = 0; i < 300; i++) root.Add(new Node("f" + i) { Ineligible = new(StorageReasonKind.FileCatBoundary, "policy-" + i, LocalizedText.Rendered(new string('x', 1800)), false) });
         using var h = new Harness([root]); var result = h.Run();
         Assert.Equal(300, result.Counts.Skipped); Assert.Equal(300, result.Reasons.Sum(reason => reason.Count));
         Assert.InRange(result.Reasons.Length, 1, 64); Assert.InRange(result.Examples.Length, 0, 16);
@@ -307,7 +314,7 @@ public sealed class StorageExecutorTests
     }
 
     private static StorageMutationResult Refused(StorageObservation before) => new(before, before, StorageEffect.Failed,
-        new(StorageReasonKind.PermissionOrPolicy, "native-denied", "The native call was refused; the object stayed unchanged.", true)) { NativeCallAttempted = true };
+        new(StorageReasonKind.PermissionOrPolicy, "native-denied", LocalizedText.Rendered("The native call was refused; the object stayed unchanged."), true)) { NativeCallAttempted = true };
     private static IOException SharingViolation() => new("Sharing violation fixture.", unchecked((int)0x80070020));
     // Begin, one root summary and the fixed closure records, one whole call reservation, then three more two-record calls.
     private const int FourCallRecordLimit = 1 + 1 + StorageJournalPolicy.ClosureRecords + StorageJournalPolicy.CallRecords + 2 * 3;
@@ -350,7 +357,7 @@ public sealed class StorageExecutorTests
     {
         var root = new Node("root", true) { Compression = StorageObservationState.Enabled };
         var excluded = Enumerable.Range(0, 200).Select(i => new Node("excluded" + i)
-        { Ineligible = new(StorageReasonKind.FileCatBoundary, "policy", "Fixture policy exclusion.", false) }).ToArray();
+        { Ineligible = new(StorageReasonKind.FileCatBoundary, "policy", LocalizedText.Rendered("Fixture policy exclusion."), false) }).ToArray();
         var pending = Enumerable.Range(0, 10).Select(i => new Node("pending" + i)).ToArray();
         foreach (var node in excluded.Concat(pending)) root.Add(node);
         var passes = new List<StorageResultSnapshot>(); var sequences = new List<long>();
@@ -406,7 +413,7 @@ public sealed class StorageExecutorTests
         IEnumerable<StorageTraversalEntry> Entries()
         {
             yield return new(root.Path + @"\expected", false, Held.Open(stray), null); // the cursor named one child; the lease is another object
-            yield return new(troubled.Path, false, Held.Open(troubled), new(StorageReasonKind.Unknown, "late-problem", "Fixture problem beside a lease.", true));
+            yield return new(troubled.Path, false, Held.Open(troubled), new(StorageReasonKind.Unknown, "late-problem", LocalizedText.Rendered("Fixture problem beside a lease."), true));
             yield return new(sibling.Path, false, Held.Open(sibling), null);
         }
         var result = h.Run();
@@ -482,7 +489,7 @@ public sealed class StorageExecutorTests
     public void An_unreachable_key_asks_once_before_preparation_may_let_Windows_wait(DecisionAction answer)
     {
         var file = new Node("file"); var later = new Node("later"); bool accepted = false; int checks = 0;
-        var problem = new StorageProblem(StorageReasonKind.PermissionOrPolicy, "efs-key-not-reachable", "Fixture key behind a removed card.", true);
+        var problem = new StorageProblem(StorageReasonKind.PermissionOrPolicy, "efs-key-not-reachable", LocalizedText.Rendered("Fixture key behind a removed card."), true);
         // Retry checks again and finds the card connected; Decrypt anyway lets the same item's preparation continue.
         file.Preparing = () => { if (++checks == 1 && !accepted) throw new StorageKeyWaitException(problem, () => accepted = true); };
         using var h = new Harness([file, later], StorageScope.SelectedItems); var asked = new List<ConfirmRequest>();
@@ -536,7 +543,7 @@ public sealed class StorageExecutorTests
     {
         var child = new Node("child"); var sibling = new Node("sibling"); var root = new Node("root", true).Add(child).Add(sibling);
         using var h = new Harness([root]); int retries = 0, asked = 0;
-        var conflict = new StorageProblem(StorageReasonKind.TransientFailure, "sharing-violation", "Fixture sharing violation.", true);
+        var conflict = new StorageProblem(StorageReasonKind.TransientFailure, "sharing-violation", LocalizedText.Rendered("Fixture sharing violation."), true);
         h.Adapter.ReadEntries = node => node == root ? Entries() : [];
         IEnumerable<StorageTraversalEntry> Entries()
         {

@@ -8,6 +8,7 @@ using FileCat.App.Controls;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Platform;
 using FileCat.Core.Search;
 using FileCat.Core.Resources;
@@ -59,8 +60,8 @@ public sealed class FileListNamePresentationTests
         var hidden = new EntryData("x.iso\u200B", EntryKind.File);
         var bidi = new EntryData("x.is\u202Eo", EntryKind.File);
         var profiles = ColumnProfiles.Defaults.Select(profile => profile.Columns)
-            .Append([new ColumnSpec(ColumnField.Name, "Name", 180),
-                new ColumnSpec(ColumnField.Extension, "Extension", 36)])
+            .Append([new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 180),
+                new ColumnSpec(ColumnField.Extension, LocalizedText.Rendered("Extension"), 36)])
             .ToArray();
         foreach (var profile in profiles)
         {
@@ -95,7 +96,7 @@ public sealed class FileListNamePresentationTests
     public void Extension_presentation_preserves_legitimate_unicode_and_escapes_layout_controls()
     {
         var list = new FileListControl();
-        var ext = new ColumnSpec(ColumnField.Extension, "Ext", 56);
+        var ext = new ColumnSpec(ColumnField.Extension, LocalizedText.Rendered("Ext"), 56);
         var persian = new EntryData("x.می\u200Cخواهم", EntryKind.File);
         Assert.Equal("می\u200Cخواهم", list.CellString(persian, ext));
         var line = new EntryData("x.iso\u2028pdf", EntryKind.File);
@@ -235,7 +236,7 @@ public sealed class FileListNamePresentationTests
             Assert.Equal(kind, EntryPresentation.Kind(entry, location));
             Assert.Equal(kind, FileListControl.PictureDetail(entry, location));
             string warnings = FileListControl.ItemWarnings(entry, location);
-            Assert.Contains(", " + kind, warnings);
+            Assert.StartsWith(kind, warnings, StringComparison.Ordinal);
             Assert.DoesNotContain("Symbolic link", warnings);
             Assert.Equal(cloud, warnings.Contains("Pin policy: unspecified; local content: not established; synchronization: not inspected", StringComparison.Ordinal));
             Assert.DoesNotContain("opening may download", warnings);
@@ -255,7 +256,7 @@ public sealed class FileListNamePresentationTests
         Assert.False(EntryPresentation.IsLink(result, results));
         Assert.Equal("P", FileCat.App.Services.Formatters.Attributes(result, results));
         Assert.Equal("File", FileListControl.PictureDetail(result, results));
-        Assert.Equal(cloud, FileListControl.ItemWarnings(result, results).Contains("Pin policy: unspecified", StringComparison.Ordinal));
+        Assert.Equal(cloud, FileListControl.ItemWarnings(result, results).ToString().Contains("Pin policy: unspecified", StringComparison.Ordinal));
     }
 
     /// <summary>The link overlay the control draws, recording each destination it is drawn to.</summary>
@@ -339,7 +340,7 @@ public sealed class FileListNamePresentationTests
     {
         var drive = new EntryData("X:", EntryKind.Drive)
         {
-            Tag = new FileCat.Core.FileSystem.DriveTag("X:\\", "label\u200B", "Fixed", "NTFS", 1, 2, true, "share\u202Ename"),
+            Tag = new FileCat.Core.FileSystem.DriveTag("X:\\", "label\u200B", FileCat.Core.FileSystem.DriveKind.Fixed, "NTFS", 1, 2, true, "share\u202Ename"),
         };
         var status = TabViewModel.DescribeFocused(drive);
         Assert.Contains("label\\u200B", status);
@@ -360,13 +361,13 @@ public sealed class FileListNamePresentationTests
             },
         };
         Assert.Equal("folder\\u202Ename", fixture.List.CellString(result, ColumnProfiles.ResultSet.Single(c => c.Field == ColumnField.Folder)));
-        Assert.Equal("group\\u200B1", fixture.List.CellString(result, new ColumnSpec(ColumnField.Details, "Details", 150)));
+        Assert.Equal("group\\u200B1", fixture.List.CellString(result, new ColumnSpec(ColumnField.Details, LocalizedText.Rendered("Details"), 150)));
         var provider = new EntryData("source", EntryKind.File)
         {
             Tag = new ProviderDetails("type\u202Ename", "detail\u200Bvalue"),
         };
-        Assert.Equal("type\\u202Ename", fixture.List.CellString(provider, new ColumnSpec(ColumnField.Kind, "Kind", 70)));
-        Assert.Equal("detail\\u200Bvalue", fixture.List.CellString(provider, new ColumnSpec(ColumnField.Details, "Details", 150)));
+        Assert.Equal("type\\u202Ename", fixture.List.CellString(provider, new ColumnSpec(ColumnField.Kind, LocalizedText.Rendered("Kind"), 70)));
+        Assert.Equal("detail\\u200Bvalue", fixture.List.CellString(provider, new ColumnSpec(ColumnField.Details, LocalizedText.Rendered("Details"), 150)));
         Assert.Equal("folder\u202Ename", fixture.Tab.GetFolderText(result)); // raw sorting provenance
     }
 }

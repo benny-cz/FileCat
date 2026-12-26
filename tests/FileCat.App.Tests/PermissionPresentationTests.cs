@@ -49,16 +49,17 @@ public sealed class PermissionPresentationTests
     [Fact]
     public void Every_granted_right_is_named_for_its_object_kind()
     {
-        var file = PermissionPresentation.WindowsRights(0x001F01FF, directory: false);
+        static string[] Rights(uint mask, bool directory) => [.. PermissionPresentation.WindowsRights(mask, directory).Select(right => right.ToString())];
+        var file = Rights(0x001F01FF, directory: false);
         Assert.Equal(["Read data", "Write data", "Append data", "Execute file", "Read attributes", "Read extended attributes",
             "Write attributes", "Write extended attributes", "Delete children", "Delete", "Read permissions", "Change permissions",
             "Take ownership", "Synchronize"], file);
-        var folder = PermissionPresentation.WindowsRights(0x00000027, directory: true);
+        var folder = Rights(0x00000027, directory: true);
         Assert.Equal(["List folder", "Create files", "Create folders", "Traverse folder"], folder);
         // Generic bits are named by what Windows maps them to; bits no name covers are listed by value.
-        Assert.Contains("Read data", PermissionPresentation.WindowsRights(0x80000000, directory: false));
-        Assert.Equal(["Other rights 0x00000200"], PermissionPresentation.WindowsRights(0x00000200, directory: false));
-        Assert.Contains("Access audit rules", PermissionPresentation.WindowsRights(0x01000000, directory: false));
+        Assert.Contains("Read data", Rights(0x80000000, directory: false));
+        Assert.Equal(["Other rights 0x00000200"], Rights(0x00000200, directory: false));
+        Assert.Contains("Access audit rules", Rights(0x01000000, directory: false));
     }
 
     [Theory]
@@ -90,7 +91,7 @@ public sealed class PermissionPresentationTests
         Assert.Equal("Read, execute", PermissionPresentation.UnixClassRights(mode, 3));
         Assert.Equal("Read", PermissionPresentation.UnixClassRights(mode, 0));
         Assert.Equal("None", PermissionPresentation.UnixClassRights(0, 0));
-        Assert.Equal(["Set user ID", "Sticky"], PermissionPresentation.UnixSpecialBits(mode));
+        Assert.Equal(["Set user ID", "Sticky"], PermissionPresentation.UnixSpecialBits(mode).Select(bit => bit.ToString()));
     }
 
     /// <summary>Wide enough, a row's cells stand in weighted columns; narrow, they flow onto lines and the heading takes no room.</summary>

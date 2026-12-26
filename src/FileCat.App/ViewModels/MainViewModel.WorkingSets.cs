@@ -1,7 +1,9 @@
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 
@@ -14,9 +16,7 @@ namespace FileCat.App.ViewModels;
 /// </summary>
 public sealed partial class MainViewModel
 {
-    private string WorkingSetsReadOnlyNote => Services.WorkingSets.IsReadOnly
-        ? " Working sets were saved by a newer FileCat, so changes last only until FileCat exits."
-        : string.Empty;
+    private LocalizedText? WorkingSetsReadOnlyNote => Services.WorkingSets.IsReadOnly ? WorkingSetsMsg.SavedByNewerFileCatText : null;
 
     /// <summary>Opens the list of working sets in the active panel.</summary>
     private void OpenWorkingSets()
@@ -36,14 +36,14 @@ public sealed partial class MainViewModel
         }
         if (ResultSetProvider.IsWorkingSetList(ActiveTab?.Location))
         {
-            Notify("These are working sets, not items: open a folder and mark what to add.");
+            Notify(WorkingSetsMsg.OpenFolderAndMarkText);
             return;
         }
         var sel = SourceSelection();
         if (sel is null) return;
         try
         {
-            var set = await ChooseWorkingSetAsync($"Add {sel.Value.Summary} to a working set");
+            var set = await ChooseWorkingSetAsync(WorkingSetsMsg.AddItemsToWorkingSet(sel.Value.Summary));
             if (set is not null) AddMembers(set, sel.Value.Items);
         }
         finally
@@ -53,22 +53,21 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>F5 or F6 toward a panel that shows a working set (or their list): references are added, nothing is copied.</summary>
-    private async Task AddToTargetWorkingSetAsync(JobKind kind, IReadOnlyList<ItemRef> items, Location destination, string summary)
+    private async Task AddToTargetWorkingSetAsync(JobKind kind, IReadOnlyList<ItemRef> items, Location destination, LocalizedText summary)
     {
         var set = Services.WorkingSets.Get(destination);
         if (ResultSetProvider.IsWorkingSet(destination) && set is null)
         {
-            Notify("The working set in the target panel was deleted.", true);
+            Notify(WorkingSetsMsg.TargetSetDeletedText, true);
             return;
         }
         if (set is null)
         {
-            set = await ChooseWorkingSetAsync($"Add {summary} to a working set");
+            set = await ChooseWorkingSetAsync(WorkingSetsMsg.AddItemsToWorkingSet(summary));
             if (set is null) return;
         }
-        else if (!await Dialogs.ConfirmAsync("Add to working set",
-                     $"Add {summary} to the working set \"{set.Title}\"? Only references are added: nothing is {(kind == JobKind.Move ? "moved" : "copied")}, " +
-                     "and removing them from the set later never deletes them.", "Add to set"))
+        else if (!await Dialogs.ConfirmAsync(WorkingSetsMsg.AddToWorkingSetTitle,
+                     WorkingSetsMsg.AddToWorkingSetQuestion(kind == JobKind.Move ? JobKind.Move : JobKind.Copy, set.Title, summary), WorkingSetsMsg.AddToSet))
         {
             return;
         }
@@ -80,7 +79,7 @@ public sealed partial class MainViewModel
         var candidates = items.Where(i => i.Parent.Scheme is not (Schemes.ResultSet or Schemes.AnalysisFolder) && i.Kind != EntryKind.Parent).ToList();
         if (candidates.Count == 0)
         {
-            Notify("A working set holds files, folders, and Registry items, not other sets.", true);
+            Notify(WorkingSetsMsg.SetsHoldNoSetsText, true);
             return;
         }
         int already = candidates.Count(i => set.Contains(new ItemRef(i.Parent, i.Name, i.Kind) { Ordinal = i.Ordinal }));
@@ -88,23 +87,23 @@ public sealed partial class MainViewModel
         int full = candidates.Count - already - added;
         bool unsavedConnection = candidates.Any(i => i.Parent.Scheme == Schemes.Sftp && Services.FindRemoteProfile(i.Parent.Session ?? string.Empty) is { Temporary: true });
         RefreshWorkingSetViews();
-        Notify($"Added {Formatters.Plural(added, "item", "items")} to the working set \"{set.Title}\"; nothing was copied." +
-               (already > 0 ? $" {Formatters.Plural(already, "item was", "items were")} already in it." : string.Empty) +
-               (full > 0 ? $" The set is full: it holds at most {WorkingSets.MaxMembers:N0} items, so {full:N0} were left out." : string.Empty) +
-               (unsavedConnection ? " Items on a connection you have not saved open only while it is known this session." : string.Empty) +
-               WorkingSetsReadOnlyNote, full > 0);
+        Notify(Fmt.Sentences(WorkingSetsMsg.AddedToWorkingSetText(added, set.Title),
+            already > 0 ? WorkingSetsMsg.AlreadyInSetText(already) : null,
+            full > 0 ? WorkingSetsMsg.SetIsFullText(WorkingSets.MaxMembers, full) : null,
+            unsavedConnection ? WorkingSetsMsg.UnsavedConnectionItemsText : null,
+            WorkingSetsReadOnlyNote), full > 0);
     }
 
     /// <summary>A type-to-filter list of the working sets plus "New working set…"; null when canceled.</summary>
     private async Task<ResultSet?> ChooseWorkingSetAsync(string title)
     {
         var sets = Services.WorkingSets.All;
-        var items = sets.Select(s => new ChoiceItem(s.Title, $"{Formatters.Plural(s.Count, "item", "items")} · changed {s.ModifiedUtc.ToLocalTime():g}")).ToList();
+        var items = sets.Select(s => new ChoiceItem(s.Title, Fmt.Parts(DialogContractsMsg.ItemsText(s.Count), WorkingSetsMsg.ChangedAtText(s.ModifiedUtc.ToLocalTime())))).ToList();
         int create = items.Count;
-        items.Add(new ChoiceItem("New working set…", "Name a new set for these items"));
+        items.Add(new ChoiceItem(WorkingSetsMsg.NewWorkingSetChoice, WorkingSetsMsg.NewWorkingSetDetail));
         var r = await Dialogs.ChooseAsync(new ChoiceOptions(title, items)
         {
-            Hint = "Type to filter · Enter chooses · the items stay where they are",
+            Hint = WorkingSetsMsg.ChooseHint(),
             SelectedIndex = sets.Count == 0 ? create : 0,
         });
         if (r.Index < 0) return null;
@@ -113,12 +112,12 @@ public sealed partial class MainViewModel
 
     private async Task<ResultSet?> CreateWorkingSetAsync()
     {
-        var r = await Dialogs.PromptAsync(new PromptOptions("New working set", "Name of the working set:")
+        var r = await Dialogs.PromptAsync(new PromptOptions(WorkingSetsMsg.NewWorkingSetTitle, WorkingSetsMsg.NameOfTheSet)
         {
             Text = Services.WorkingSets.SuggestName(),
             Validate = n => Services.WorkingSets.ValidateName(n),
-            ConfirmText = "Create",
-            Hint = "A working set keeps references to items anywhere; it never holds copies.",
+            ConfirmText = DialogContractsMsg.Create,
+            Hint = WorkingSetsMsg.SetKeepsReferences,
         });
         if (r is null) return null;
         var set = Services.WorkingSets.Create(r.Text);
@@ -138,17 +137,17 @@ public sealed partial class MainViewModel
             case CommandIds.MakeDirectory:
                 if (await CreateWorkingSetAsync() is { } created)
                 {
-                    Notify($"Created the working set \"{created.Title}\". Add items with F5 from another panel or {GestureOf(CommandIds.AddToWorkingSet)}." + WorkingSetsReadOnlyNote);
+                    Notify(Fmt.Sentences(WorkingSetsMsg.WorkingSetCreatedText(created.Title), WorkingSetsReadOnlyNote));
                     FocusWhenPresent(tab, created.Title);
                 }
                 return true;
             case CommandIds.Rename:
                 if (FocusedWorkingSet(tab) is not { } set) return true;
-                var name = await View.RenameInlineAsync(new PromptOptions("Rename working set", $"New name for \"{set.Title}\":")
+                var name = await View.RenameInlineAsync(new PromptOptions(WorkingSetsMsg.RenameWorkingSetTitle, WorkingSetsMsg.NewNameFor(set.Title))
                 {
                     Text = set.Title,
                     Validate = n => Services.WorkingSets.ValidateName(n, set),
-                    ConfirmText = "Rename",
+                    ConfirmText = DialogContractsMsg.Rename,
                 });
                 if (name is null) return true;
                 Services.WorkingSets.Rename(set, name);
@@ -164,10 +163,10 @@ public sealed partial class MainViewModel
             case CommandIds.Duplicate:
             case CommandIds.EditNew:
             case CommandIds.AddToWorkingSet:
-                Notify("These are working sets, not items: Enter opens a set, whose items can then be copied or moved.");
+                Notify(WorkingSetsMsg.SetsAreNotItemsText());
                 return true;
             case CommandIds.RemoveFromSet:
-                Notify("Remove from set works inside a set; to forget whole sets, use F8 here (their items are not touched).");
+                Notify(WorkingSetsMsg.ForgetWholeSetsText());
                 return true;
         }
         return false;
@@ -181,14 +180,15 @@ public sealed partial class MainViewModel
         var chosen = tab.Listing.GetSelection().Select(i => Services.WorkingSets.Find(i.Name)).OfType<ResultSet>().Distinct().ToList();
         if (chosen.Count == 0) return;
         int members = chosen.Sum(s => s.Count);
-        string what = chosen.Count == 1 ? $"the working set \"{chosen[0].Title}\"" : $"{chosen.Count} working sets";
-        if (!await Dialogs.ConfirmAsync("Delete working set" + (chosen.Count == 1 ? string.Empty : "s"),
-                $"Delete {what}? Only the set{(chosen.Count == 1 ? " is" : "s are")} forgotten: the {Formatters.Plural(members, "item", "items")} " +
-                $"{(chosen.Count == 1 ? "it refers" : "they refer")} to stay where they are.", "Delete set" + (chosen.Count == 1 ? string.Empty : "s"), danger: true))
+        var sets = Count.OneOrMany(chosen.Count);
+        if (!await Dialogs.ConfirmAsync(WorkingSetsMsg.DeleteSetsTitle(sets),
+                chosen.Count == 1 ? WorkingSetsMsg.DeleteSetQuestion(members, chosen[0].Title)
+                    : WorkingSetsMsg.DeleteSetsQuestion(chosen.Count, DialogContractsMsg.ItemsText(members)),
+                WorkingSetsMsg.DeleteSets(sets), danger: true))
             return;
         int n = Services.WorkingSets.Delete(chosen);
         RefreshWorkingSetViews();
-        Notify($"Deleted {Formatters.Plural(n, "working set", "working sets")}. No files were touched." + WorkingSetsReadOnlyNote);
+        Notify(Fmt.Sentences(WorkingSetsMsg.SetsDeletedText(n), WorkingSetsReadOnlyNote));
     }
 
     /// <summary>Refreshes tabs that show the list of working sets or a working set.</summary>
@@ -223,14 +223,19 @@ public sealed partial class MainViewModel
                     set.Remove(done.Select(i => sources[i]).ToList());
                     break;
                 case JobKind.Rename:
+                    var renameChanges = new Dictionary<ItemRef, (ItemRef Replacement, string? RelativeFolder)>();
                     foreach (int i in done)
                     {
                         var name = request.NewNames is { } names && i < names.Count ? names[i] : request.NewName;
                         var old = sources[i];
-                        if (name is not null) set.Replace(old, new ItemRef(old.Parent, name, old.Kind, old.Size, old.Modified) { Ordinal = old.Ordinal, Flags = old.Flags });
+                        if (name is not null)
+                            renameChanges[old] = (new ItemRef(old.Parent, name, old.Kind, old.Size, old.Modified)
+                            { Ordinal = old.Ordinal, Flags = old.Flags }, null);
                     }
+                    set.ReplaceRange(renameChanges);
                     break;
                 case JobKind.Move when request.Destination is { } destination:
+                    var moved = new Dictionary<ItemRef, (ItemRef Replacement, string? RelativeFolder)>();
                     foreach (int i in done)
                     {
                         var old = sources[i];
@@ -238,13 +243,13 @@ public sealed partial class MainViewModel
                             ? destination.WithPath(Path.Join(destination.Path, rel))
                             : destination;
                         var name = sources.Count == 1 && request.NewName is { } renamed ? renamed : old.Name;
-                        set.Replace(old, new ItemRef(parent, name, old.Kind, old.Size, old.Modified) { Flags = old.Flags });
+                        moved[old] = (new ItemRef(parent, name, old.Kind, old.Size, old.Modified)
+                        { Flags = old.Flags }, request.Options.Flatten ? string.Empty : null);
                     }
+                    set.ReplaceRange(moved);
                     break;
             }
         }
         catch (ObjectDisposedException) { } // the captured selection was already released
     }
-
-    private string GestureOf(string commandId) => Services.Keymap.GetGestureText(commandId) is { Length: > 0 } g ? g : "File → " + Services.Commands.Get(commandId)?.Title;
 }

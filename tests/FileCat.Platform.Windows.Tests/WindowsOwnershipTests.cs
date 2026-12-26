@@ -186,7 +186,9 @@ public sealed class WindowsOwnershipTests(ITestOutputHelper output)
             else File.CreateSymbolicLink(link, target);
             fixture.TrackLink(link, kind.Contains("directory", StringComparison.Ordinal) || kind.Contains("junction", StringComparison.Ordinal));
         }
-        catch (UnauthorizedAccessException)
+        // A symbolic link without Developer Mode or the privilege fails with ERROR_PRIVILEGE_NOT_HELD, an IOException.
+        catch (Exception error) when (error is UnauthorizedAccessException ||
+            error is IOException && error.HResult == unchecked((int)0x80070522))
         {
             Assert.Skip("The ordinary-user token cannot create this native link fixture; its shipping subclaim remains unverified.");
             return;

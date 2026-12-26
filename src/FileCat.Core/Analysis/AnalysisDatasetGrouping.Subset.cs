@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -93,7 +95,7 @@ public sealed partial class AnalysisDatasetGrouping
         public Task<AnalysisDatasetPage<AnalysisTreeItem>> ReadChildGeometryAsync(string groupKey, ulong offset = 0, int maximum = 128, CancellationToken cancellation = default) =>
             _owned.RunAsync((state, token) =>
             {
-                if (!state.Overview) throw new InvalidOperationException("This Other scope has no child accounting groups.");
+                if (!state.Overview) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisOtherScopeHasNoChildText);
                 _ = state.RequireGroup(groupKey, token); return state.Snapshot.ReadGeometry(groupKey, offset, maximum, token);
             }, cancellation);
         public Task<AnalysisDatasetGroup> ReadGroupAsync(string groupKey, CancellationToken cancellation = default) => _owned.RunAsync((state, token) =>
@@ -103,14 +105,14 @@ public sealed partial class AnalysisDatasetGrouping
         public Task<AnalysisDatasetPage<AnalysisDatasetGroup>> ReadGroupsAsync(ulong offset = 0, int maximum = 128,
             AnalysisTableSort sort = AnalysisTableSort.ActiveMetric, bool descending = true, CancellationToken cancellation = default) => _owned.RunAsync((state, token) =>
         {
-            if (!state.Overview) throw new InvalidOperationException("This Other scope contains group members, not group categories.");
+            if (!state.Overview) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisOtherScopeContainsGroupMembersText);
             return state.ReadTable(sort, offset, maximum, descending, (source, ct) =>
             { byte[] data = state.Snapshot.Summaries!.Read(source, ct); return (DecodeSummary(data), data.Length * 3L + 1024); }, token);
         }, cancellation);
         public Task<AnalysisDatasetPage<AnalysisDatasetGroupRow>> ReadMemberRowsAsync(ulong offset = 0, int maximum = 128,
             AnalysisTableSort sort = AnalysisTableSort.ActiveMetric, bool descending = true, CancellationToken cancellation = default) => _owned.RunAsync((state, token) =>
         {
-            if (state.Overview) throw new InvalidOperationException("This Other scope contains group categories. Choose a captured group before reading member rows.");
+            if (state.Overview) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisOtherScopeContainsGroupCategoriesText);
             return state.ReadTable(sort, offset, maximum, descending, (source, ct) =>
             { var row = state.Snapshot.ReadMemberRow(source, ct, out _, out _, out long bytes); return (row, bytes); }, token);
         }, cancellation);
@@ -120,7 +122,7 @@ public sealed partial class AnalysisDatasetGrouping
             groupKey ??= ParentKey;
             if (groupKey is not null)
                 _ = state.RequireGroup(groupKey, token);
-            else if (ownerPath is not null) throw new InvalidOperationException("Choose a captured group before reading a particular owner's charges.");
+            else if (ownerPath is not null) throw Fault.New<InvalidOperationException>(AnalysisMsg.ChooseCapturedGroupBeforeReadingParticularText);
             byte[] prefix = groupKey is null ? [] : ownerPath is { } owner ? Join(Hash(groupKey), Number(owner)) : Hash(groupKey);
             var range = prefix.Length == 0 ? new AnalysisIndexRange(1, state.Charges!.Count) : state.Charges!.PrefixRange(prefix, token);
             ValidatePage(offset, maximum, range.Count); var rows = ImmutableArray.CreateBuilder<AnalysisObjectCharge>(); long bytes = 0;
@@ -143,7 +145,7 @@ public sealed partial class AnalysisDatasetGrouping
             {
                 var group = groupKey is null ? null : await AnalysisIo.Run(_io, _device, token => state.RequireGroup(groupKey, token), cancellation).ConfigureAwait(false);
                 bool narrow = state.Overview && group is not null;
-                if (!narrow && (filesOnly ? LogicalTotals.Files : MemberPaths) > (ulong)maximum) throw new InvalidOperationException($"Refine this captured Other scope to at most {maximum:N0} real paths. No paths were added.");
+                if (!narrow && (filesOnly ? LogicalTotals.Files : MemberPaths) > (ulong)maximum) throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineCapturedOtherScopePathsText(maximum));
                 var ids = ImmutableArray.CreateBuilder<ulong>(); ulong at = 1;
                 while (at <= state.Members!.Count)
                     await AnalysisIo.Run(_io, _device, token =>
@@ -155,7 +157,7 @@ public sealed partial class AnalysisDatasetGrouping
                             if ((!filesOnly || path.Kind == AnalysisKind.File && path.IncludedByPolicy) &&
                                 (!narrow || state.Snapshot.HasMember(groupKey!, path.Id, group!.Kind != AnalysisGroupKind.Entries, token)))
                             {
-                                if (ids.Count == maximum) throw new InvalidOperationException($"Refine this captured Other selection to at most {maximum:N0} real paths. No paths were added.");
+                                if (ids.Count == maximum) throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineCapturedOtherSelectionText(maximum));
                                 ids.Add(path.Id);
                             }
                             bytes += AnalysisIndexedFilter.Cost(path); if (clock.ElapsedMilliseconds >= 20) break;
@@ -164,7 +166,7 @@ public sealed partial class AnalysisDatasetGrouping
                     }, cancellation).ConfigureAwait(false);
                 cancellation.ThrowIfCancellationRequested(); var identity = Descriptor.Identity;
                 return new AnalysisSelection(identity.SessionId, identity.Epoch, identity.Revision, ids.ToImmutable())
-                    { Kind = filesOnly ? AnalysisSelectionKind.VisibleMatches : AnalysisSelectionKind.RealGroupMembers, ScopeSummary = "Captured grouped Other scope", FilterSummary = Filter?.Request.Summary ?? "" };
+                    { Kind = filesOnly ? AnalysisSelectionKind.VisibleMatches : AnalysisSelectionKind.RealGroupMembers, ScopeSummary = AnalysisMsg.CapturedGroupedOtherScopeText, FilterSummary = Filter?.Request.Summary ?? LocalizedText.Empty };
             }).ConfigureAwait(false);
         }
         public async Task<AnalysisSelectionVisibility> ClassifyMarksAsync(ImmutableHashSet<ulong> marks, CancellationToken cancellation = default)
@@ -206,7 +208,7 @@ public sealed partial class AnalysisDatasetGrouping
                 else if (!Enum.IsDefined(sort)) throw new ArgumentOutOfRangeException(nameof(sort));
                 cancellation.ThrowIfCancellationRequested(); var identity = Descriptor.Identity;
                 return new AnalysisCapturedTableRange(new(identity.SessionId, identity.Epoch, identity.Revision, ids.ToImmutable())
-                    { ScopeSummary = state.Overview ? "Captured Other accounting group rows; members not expanded" : "Captured Other group member rows" }, first, last, state.Overview ? last - first + 1 : 0);
+                    { ScopeSummary = state.Overview ? AnalysisMsg.CapturedOtherAccountingGroupRowsText : AnalysisMsg.CapturedOtherGroupMemberRowsText }, first, last, state.Overview ? last - first + 1 : 0);
             }).ConfigureAwait(false);
         }
         public ValueTask DisposeAsync() => _owned.DisposeAsync();

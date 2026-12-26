@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -33,7 +35,7 @@ internal sealed unsafe partial class DarwinPermissionService
         cancellation.ThrowIfCancellationRequested();
         uint user = EffectiveUser(), group = EffectiveGroup();
         if (user == 0 || user != RealUser() || group != RealGroup())
-            throw new UnauthorizedAccessException("This group edit requires an ordinary macOS user with matching real and effective IDs.");
+            throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.ThisGroupEditRequiresOrdinaryMacOSText);
         var groups = ReadGroupIds().Append(group).Distinct().Order().ToImmutableArray();
         return new(user, group, groups);
     }
@@ -41,22 +43,22 @@ internal sealed unsafe partial class DarwinPermissionService
     private static uint[] ReadGroupIds()
     {
         int count = SupplementaryGroups(0, null);
-        if (count is < 0 or > 65536) throw new IOException("The supplementary groups could not be verified.");
+        if (count is < 0 or > 65536) throw Fault.New<IOException>(PermissionsMsg.SupplementaryGroupsCouldNotVerifiedText);
         var groups = new uint[count];
         fixed (uint* ids = groups)
-            if (SupplementaryGroups(count, ids) != count) throw new IOException("The supplementary groups changed during review.");
+            if (SupplementaryGroups(count, ids) != count) throw Fault.New<IOException>(PermissionsMsg.SupplementaryGroupsChangedDuringReviewText);
         return groups;
     }
 
     private static (uint Prior, uint Requested) ReviewGroup(PermissionSnapshot original, AssignPermissionPrincipal assignment, DarwinGroupAuthority? authority)
     {
-        if (!CanEditGroup(original)) throw new NotSupportedException("This group change requires a qualified Darwin file or directory binding.");
+        if (!CanEditGroup(original)) throw Fault.New<NotSupportedException>(PermissionsMsg.ThisGroupChangeRequiresQualifiedDarwinText);
         if (authority is null || original.Owner.Value?.Id != authority.User.ToString(CultureInfo.InvariantCulture))
-            throw new UnauthorizedAccessException("The original object is no longer owned by the ordinary macOS user.");
+            throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.OriginalObjectNoLongerOwnedByText);
         if (!TryGroupId(assignment.Principal, original.Subject.Authority, out uint requested) || !authority.Includes(requested))
-            throw new UnauthorizedAccessException("Choose a group in FileCat's ordinary macOS credential.");
+            throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.ChooseGroupFileCatsOrdinaryMacOSCredentialText);
         if (original.Group.Value is not { } prior || !TryGroupId(prior, original.Subject.Authority, out uint current))
-            throw new NotSupportedException("The original Darwin group could not be verified.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.OriginalDarwinGroupCouldNotVerifiedText);
         return (current, requested);
     }
 
@@ -73,7 +75,7 @@ internal sealed unsafe partial class DarwinPermissionService
     private static int SetGroup(SafeFileHandle handle, string? leaf, PermissionSubject subject, AssignPermissionPrincipal change)
     {
         if (change.IsOwner || !TryGroupId(change.Principal, subject.Authority, out uint group))
-            throw new InvalidOperationException("The reviewed Darwin mutation requires a group ID.");
+            throw Fault.New<InvalidOperationException>(PermissionsMsg.ReviewedDarwinMutationRequiresGroupIdText);
         return leaf is null ? SetHeldGroup(handle, PreserveOwner, group)
             : SetNamedGroup(handle, leaf, PreserveOwner, group, AtNoFollowAny);
     }

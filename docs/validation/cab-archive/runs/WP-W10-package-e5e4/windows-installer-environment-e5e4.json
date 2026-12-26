@@ -1,0 +1,11 @@
+{
+  "schema": "filecat-cab-installer-environment/1",
+  "nativeVolume": "T:",
+  "nativeFileSystem": "NTFS",
+  "integritySid": "S-1-16-8192",
+  "standardUser": true,
+  "accountOutputSha256": "a23e50323cfab2fd0978b85183a0be280155b60193a0b962b30aa216dbf351ab",
+  "diskpartRecipeSha256": "4668055b079b6ae9892ee608dbc3e412556e24b73bf00805a78304b72ff4abd0",
+  "diskpartLogSha256": "fd72100f5dddc96b63c351d2e5fc2dc6b6d76716c3319bc7e84f110b47550dd8",
+  "vhdSetupStatusSha256": "c325ab1c5d60cfb9d28a91ae129c9e157a4154f89c9562eedf6dadbe57ce3c75"
+}

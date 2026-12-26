@@ -1,0 +1,82 @@
+{
+  "replay": "replay-347b-linux-x64-cab-read.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 9,
+  "skipped": [],
+  "files": 16413,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "authenticode-signature",
+      "files": 921,
+      "accepted": 72,
+      "refused": 849,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.3
+    },
+    {
+      "target": "cab-header",
+      "files": 1107,
+      "accepted": 1063,
+      "refused": 44,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.3
+    },
+    {
+      "target": "cab-inspector",
+      "files": 1142,
+      "accepted": 1134,
+      "refused": 8,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.4
+    },
+    {
+      "target": "cab-lzx-decoder",
+      "files": 1020,
+      "accepted": 1019,
+      "refused": 1,
+      "rid": "linux-x64",
+      "cpu_seconds": 3.9
+    },
+    {
+      "target": "cab-lzx-tokens",
+      "files": 1240,
+      "accepted": 1239,
+      "refused": 1,
+      "rid": "linux-x64",
+      "cpu_seconds": 1.3
+    },
+    {
+      "target": "cab-mszip-decoder",
+      "files": 1465,
+      "accepted": 14,
+      "refused": 1451,
+      "rid": "linux-x64",
+      "cpu_seconds": 2.0
+    },
+    {
+      "target": "cab-reader",
+      "files": 2127,
+      "accepted": 2060,
+      "refused": 67,
+      "rid": "linux-x64",
+      "cpu_seconds": 16.2
+    },
+    {
+      "target": "cab-set",
+      "files": 6470,
+      "accepted": 1894,
+      "refused": 4576,
+      "rid": "linux-x64",
+      "cpu_seconds": 6.3
+    },
+    {
+      "target": "cab-test",
+      "files": 921,
+      "accepted": 880,
+      "refused": 41,
+      "rid": "linux-x64",
+      "cpu_seconds": 11.6
+    }
+  ]
+}

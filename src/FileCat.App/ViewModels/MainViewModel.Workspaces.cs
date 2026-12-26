@@ -1,7 +1,10 @@
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Commands;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using FileCat.Core.State;
@@ -17,6 +20,7 @@ namespace FileCat.App.ViewModels;
 public sealed partial class MainViewModel
 {
     private const int MaxSwitchTabs = 512;
+    private const int MaxWorkspaceName = 100;
     private WorkspaceState? _previousWorkspace;
     public bool CanRestorePreviousWorkspace => _previousWorkspace is not null;
 
@@ -27,6 +31,9 @@ public sealed partial class MainViewModel
     }
 
     private static int TabCount(WorkspaceState state) => state.Panels.Sum(panel => panel.Tabs.Count);
+
+    private static LocalizedText PanelsAndTabs(WorkspaceState state) =>
+        Fmt.List([WorkspacesMsg.PanelsText(state.Panels.Count), WorkspacesMsg.TabsText(TabCount(state))], ListKind.Plain);
 
     private int LiveUnrestorableTabCount() => Workspace.Panels.Sum(panel => panel.Tabs.Count(tab => tab.ToState().Location is null));
 
@@ -48,20 +55,20 @@ public sealed partial class MainViewModel
     private string WorkspacePath(string name) =>
         Path.Combine(Services.Paths.WorkspacesDirectory, name + ".json");
 
-    internal static string? WorkspaceNameProblem(string name)
+    internal static LocalizedText? WorkspaceNameProblem(string name)
     {
-        if (string.IsNullOrWhiteSpace(name)) return "Enter a name.";
-        if (name != name.Trim() || name.EndsWith('.')) return "Remove leading/trailing spaces and trailing dots.";
-        if (name.Length > 100) return "Use at most 100 characters.";
+        if (string.IsNullOrWhiteSpace(name)) return WorkspacesMsg.EnterNameText;
+        if (name != name.Trim() || name.EndsWith('.')) return WorkspacesMsg.TrimNameText;
+        if (name.Length > MaxWorkspaceName) return WorkspacesMsg.NameTooLongText(MaxWorkspaceName);
         if (name.Any(c => c < ' ' || "<>:\"/\\|?*".Contains(c) || Path.GetInvalidFileNameChars().Contains(c)))
-            return "The name cannot contain file-path separators or special filename characters.";
+            return WorkspacesMsg.SpecialCharactersText;
         if (Formatters.DescribeHiddenNameCharacters(name) is not null)
-            return "Remove invisible or direction-control characters from the name.";
+            return WorkspacesMsg.InvisibleCharactersText;
         string stem = name.Split('.')[0];
         if (stem.Equals("CON", StringComparison.OrdinalIgnoreCase) || stem.Equals("PRN", StringComparison.OrdinalIgnoreCase) ||
             stem.Equals("AUX", StringComparison.OrdinalIgnoreCase) || stem.Equals("NUL", StringComparison.OrdinalIgnoreCase) ||
             stem.Length == 4 && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) && stem[3] is >= '1' and <= '9')
-            return "Choose a name other than a reserved device name.";
+            return WorkspacesMsg.ReservedNameText;
         return null;
     }
 
@@ -69,10 +76,10 @@ public sealed partial class MainViewModel
     {
         for (int i = 1; i < int.MaxValue; i++)
         {
-            string name = i == 1 ? "Project" : $"Project {i}";
+            string name = i == 1 ? WorkspacesMsg.ProposedName : WorkspacesMsg.ProposedNameNumbered(i);
             if (!File.Exists(WorkspacePath(name))) return name;
         }
-        throw new IOException("No unused workspace name is available.");
+        throw Fault.New<IOException>(WorkspacesMsg.NoUnusedNameText);
     }
 
     private string ExistingWorkspaceName(string submitted) =>
@@ -85,14 +92,14 @@ public sealed partial class MainViewModel
     {
         if (!File.Exists(path)) return null;
         if (OperatingSystem.IsWindows() && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-            throw new IOException("The saved workspace is a link, not a regular file.");
+            throw Fault.New<IOException>(WorkspacesMsg.LinkNotFileText);
         using var stream = OperatingSystem.IsWindows()
             ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
             : new FileStream(UnixFiles.OpenRegularFileForRead(path), FileAccess.Read);
-        if (stream.Length > 8 * 1024 * 1024) throw new IOException("The saved workspace exceeds the supported size limit.");
+        if (stream.Length > 8 * 1024 * 1024) throw Fault.New<IOException>(WorkspacesMsg.TooLargeText);
         byte[] contents = new byte[(int)stream.Length];
         stream.ReadExactly(contents);
-        if (stream.ReadByte() != -1) throw new IOException("The saved workspace changed while being read.");
+        if (stream.ReadByte() != -1) throw Fault.New<IOException>(WorkspacesMsg.ChangedWhileReadText);
         return new WorkspaceTarget(contents, Convert.ToHexString(SHA256.HashData(contents)));
     }
 
@@ -101,6 +108,43 @@ public sealed partial class MainViewModel
         try { return ReadWorkspaceTarget(path)?.Digest == expected.Digest; }
         catch (IOException) { return false; }
         catch (UnauthorizedAccessException) { return false; }
+    }
+
+    private static bool SaveReviewedWorkspace(string path, WorkspaceState state, WorkspaceTarget? expected)
+    {
+        bool saved = false;
+        WorkspaceAutosaveSlot.WithShortWriterLock(path, verify =>
+        {
+            verify();
+            if (expected is null)
+            {
+                if (File.Exists(path) || Directory.Exists(path)) return;
+                JsonFileStore.SaveNew(path, state, StateJsonContext.Default.WorkspaceState);
+            }
+            else
+            {
+                if (!SameWorkspaceTarget(path, expected)) return;
+                JsonFileStore.Save(path, state, StateJsonContext.Default.WorkspaceState,
+                    () => { verify(); return SameWorkspaceTarget(path, expected); });
+            }
+            verify();
+            saved = true;
+        });
+        return saved;
+    }
+
+    private static bool DeleteReviewedWorkspace(string path, string expectedDigest)
+    {
+        bool deleted = false;
+        WorkspaceAutosaveSlot.WithShortWriterLock(path, verify =>
+        {
+            verify();
+            if (ReadWorkspaceTarget(path)?.Digest != expectedDigest) return;
+            File.Delete(path);
+            verify();
+            deleted = true;
+        });
+        return deleted;
     }
 
     public IReadOnlyList<string> NamedWorkspaces()
@@ -118,15 +162,15 @@ public sealed partial class MainViewModel
     {
         string draft;
         try { draft = SuggestedWorkspaceName(); }
-        catch (IOException ex) { Notify("Could not suggest a workspace name: " + ex.Message, true); return; }
+        catch (IOException ex) { Notify(WorkspacesMsg.CannotSuggestNameText(ErrorText.ForPeople(ex)), true); return; }
         while (true)
         {
-            var r = await Dialogs.PromptAsync(new PromptOptions("Save workspace as", "Name for the current panels, tabs, and targets:")
+            var r = await Dialogs.PromptAsync(new PromptOptions(WorkspacesMsg.SaveTitle, WorkspacesMsg.SavePrompt)
             {
                 Text = draft,
-                Validate = WorkspaceNameProblem,
-                ConfirmText = "Save as",
-                Hint = "Workspaces never store running operations or credentials",
+                Validate = name => WorkspaceNameProblem(name),
+                ConfirmText = WorkspacesMsg.SaveAs,
+                Hint = WorkspacesMsg.SaveHint,
             });
             if (r is null) return;
             draft = r.Text;
@@ -142,33 +186,28 @@ public sealed partial class MainViewModel
                     string existingName = ExistingWorkspaceName(draft);
                     path = WorkspacePath(existingName);
                     state.Name = existingName;
-                    string savedSize;
+                    LocalizedText savedSize;
                     try
                     {
                         var saved = JsonSerializer.Deserialize(before.Contents, StateJsonContext.Default.WorkspaceState);
-                        savedSize = saved is null ? "Saved arrangement cannot be previewed." :
-                            $"Saved: {saved.Panels.Count} panels, {saved.Panels.Sum(p => p.Tabs.Count)} tabs.";
+                        savedSize = saved is null ? WorkspacesMsg.CannotPreviewText : WorkspacesMsg.SavedArrangementText(PanelsAndTabs(saved));
                     }
-                    catch (JsonException) { savedSize = "Saved arrangement cannot be previewed."; }
-                    string currentSize = $"Current: {state.Panels.Count} panels, {state.Panels.Sum(p => p.Tabs.Count)} tabs.";
-                    if (!await Dialogs.ConfirmAsync("Replace saved workspace",
-                        $"Replace \"{existingName}\"?\n{savedSize}\n{currentSize}\nThe previous version is kept as a backup.",
-                        "Replace saved workspace", danger: true)) return;
-                    if (!await Task.Run(() => SameWorkspaceTarget(path, before)))
-                    {
-                        Notify("The saved workspace changed while you were reviewing it. Review it again before replacing.", true);
-                        continue;
-                    }
-                    await Task.Run(() => JsonFileStore.Save(path, state, StateJsonContext.Default.WorkspaceState,
-                        () => SameWorkspaceTarget(path, before)));
+                    catch (JsonException) { savedSize = WorkspacesMsg.CannotPreviewText; }
+                    if (!await Dialogs.ConfirmAsync(WorkspacesMsg.ReplaceTitle, Fmt.Lines(WorkspacesMsg.ReplaceQuestionText(existingName), savedSize,
+                            WorkspacesMsg.CurrentArrangementText(PanelsAndTabs(state)), WorkspacesMsg.PreviousKeptText),
+                        WorkspacesMsg.Replace, danger: true)) return;
                 }
-                else await Task.Run(() => JsonFileStore.SaveNew(path, state, StateJsonContext.Default.WorkspaceState));
-                Notify($"Workspace \"{state.Name}\" saved.");
+                if (!await Task.Run(() => SaveReviewedWorkspace(path, state, before)))
+                {
+                    Notify(WorkspacesMsg.ChangedWhileReviewingText, true);
+                    continue;
+                }
+                Notify(WorkspacesMsg.SavedText(state.Name));
                 return;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Notify("Could not save the workspace: " + ex.Message, true);
+                Notify(WorkspacesMsg.CannotSaveText(ErrorText.ForPeople(ex)), true);
             }
         }
     }
@@ -178,20 +217,40 @@ public sealed partial class MainViewModel
         var names = NamedWorkspaces();
         if (names.Count == 0)
         {
-            Notify("No saved workspaces yet. Use Tools → Save workspace as… first.");
+            Notify(WorkspacesMsg.NoneSavedText);
             return;
         }
         if (name is null)
         {
-            var r = await Dialogs.ChooseAsync(new ChoiceOptions("Open workspace", names.Select(n => new ChoiceItem(n)).ToList())
+            // Ctrl+Del is a review decision made in the chooser. Capture each displayed file before opening it,
+            // then serialize deletion with the same cooperating writer lock as Save As.
+            var displayedDigests = await Task.Run(() => names.Select(candidate =>
             {
-                Hint = "Enter replaces the current panels and tabs · Ctrl+Del deletes a saved workspace",
+                try { return ReadWorkspaceTarget(WorkspacePath(candidate))?.Digest; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+            }).ToArray());
+            var r = await Dialogs.ChooseAsync(new ChoiceOptions(WorkspacesMsg.OpenTitle, names.Select(n => new ChoiceItem(n)).ToList())
+            {
+                Hint = WorkspacesMsg.OpenHint(),
                 AllowDelete = true,
             });
-            foreach (var d in r.Deleted)
+            foreach (var d in r.Deleted.Distinct().Where(index => index >= 0 && index < names.Count))
             {
-                try { File.Delete(WorkspacePath(names[d])); }
-                catch (IOException) { }
+                string candidate = names[d];
+                if (displayedDigests[d] is not { } expected)
+                {
+                    Notify(WorkspacesMsg.DeletionNotReviewedText(candidate), true);
+                    continue;
+                }
+                try
+                {
+                    if (!await Task.Run(() => DeleteReviewedWorkspace(WorkspacePath(candidate), expected)))
+                        Notify(WorkspacesMsg.DeletionChangedText(candidate), true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Notify(WorkspacesMsg.DeletionFailedText(candidate, ErrorText.ForPeople(ex)), true);
+                }
             }
             if (r.Index < 0) return;
             name = names[r.Index];
@@ -200,30 +259,29 @@ public sealed partial class MainViewModel
         if (status is StateLoadStatus.CorruptUsingDefaults or StateLoadStatus.Missing or StateLoadStatus.OversizedReadOnly or StateLoadStatus.UnavailableReadOnly or StateLoadStatus.NewerSchemaReadOnly ||
             state.Panels is null || state.Panels.Any(panel => panel.Tabs is null))
         {
-            Notify($"Workspace \"{name}\" could not be read.", true);
+            Notify(WorkspacesMsg.CannotReadText(name), true);
             return;
         }
         int unavailable = LiveUnrestorableTabCount();
         var previous = Workspace.ToState(LastPlacement);
         if (TabCount(previous) > MaxSwitchTabs || TabCount(state) > MaxSwitchTabs)
         {
-            Notify($"Workspace switching supports at most {MaxSwitchTabs} tabs per arrangement. Close some tabs before switching.", true);
+            Notify(WorkspacesMsg.TooManyTabsText(MaxSwitchTabs), true);
             return;
         }
         _ = DropUnrestorableTabs(previous);
-        if (unavailable > 0 && !await Dialogs.ConfirmAsync("Open workspace",
-            $"{unavailable} temporary {(unavailable == 1 ? "view cannot" : "views cannot")} be restored after this switch. Open \"{name}\" and keep the supported panels and tabs for restoration?",
-            "Open workspace", danger: true)) return;
+        if (unavailable > 0 && !await Dialogs.ConfirmAsync(WorkspacesMsg.OpenTitle,
+            Fmt.Sentences(WorkspacesMsg.ViewsNotRestoredText(unavailable), WorkspacesMsg.OpenQuestionText(name)), WorkspacesMsg.Open, danger: true)) return;
         try { Workspace.LoadState(state); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             try { Workspace.LoadState(previous); } catch (Exception) { }
-            Notify("Could not open the workspace: " + ex.Message, true);
+            Notify(WorkspacesMsg.CannotOpenText(ErrorText.ForPeople(ex)), true);
             return;
         }
         SetPreviousWorkspace(previous);
         AppLog.Info("Opened a named workspace");
-        Notify($"Workspace \"{name}\" opened. Restore the previous panels, tabs, layout and targets with Restore previous workspace.",
+        Notify(WorkspacesMsg.OpenedText(name),
             actionCommandId: CommandIds.RestorePreviousWorkspace);
         View.FocusActivePanel();
     }
@@ -235,42 +293,42 @@ public sealed partial class MainViewModel
         var current = Workspace.ToState(LastPlacement);
         if (TabCount(current) > MaxSwitchTabs)
         {
-            Notify($"Restore supports at most {MaxSwitchTabs} tabs in the current arrangement. Close some tabs and try again.", true);
+            Notify(WorkspacesMsg.RestoreTooManyTabsText(MaxSwitchTabs), true);
             return;
         }
         _ = DropUnrestorableTabs(current);
-        if (unavailable > 0 && !await Dialogs.ConfirmAsync("Restore previous workspace",
-            $"{unavailable} temporary {(unavailable == 1 ? "view cannot" : "views cannot")} be restored after switching back. Restore the previous workspace and keep the supported current arrangement for later?",
-            "Restore previous workspace", danger: true)) return;
+        if (unavailable > 0 && !await Dialogs.ConfirmAsync(WorkspacesMsg.RestoreTitle,
+            Fmt.Sentences(WorkspacesMsg.ViewsNotRestoredBackText(unavailable), WorkspacesMsg.RestoreQuestionText), WorkspacesMsg.Restore, danger: true)) return;
         try { Workspace.LoadState(previous); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             try { Workspace.LoadState(current); } catch (Exception) { }
-            Notify("Could not restore the previous workspace: " + ex.Message, true);
+            Notify(WorkspacesMsg.CannotRestoreText(ErrorText.ForPeople(ex)), true);
             return;
         }
         SetPreviousWorkspace(current);
-        Notify("Previous workspace restored. The workspace you left can be restored again.",
-            actionCommandId: CommandIds.RestorePreviousWorkspace);
+        Notify(WorkspacesMsg.RestoredText, actionCommandId: CommandIds.RestorePreviousWorkspace);
         View.FocusActivePanel();
     }
 
     internal async Task<bool> UseTransferredWorkspaceAsync(WorkspaceTransfer transfer, bool remember,
-        AppearanceTransferV1? appearance = null)
+        AppearanceTransfer? appearance = null)
     {
         if (!WindowsTokenAuthority.IsHighIntegrity) return false;
         var previous = Workspace.ToState(LastPlacement);
         if (TabCount(previous) > MaxSwitchTabs)
         {
-            Notify($"Workspace switching supports up to {MaxSwitchTabs} tabs. Close some tabs and try again.", true);
+            Notify(WorkspacesMsg.TransferTooManyTabsText(MaxSwitchTabs), true);
             return false;
         }
         _ = DropUnrestorableTabs(previous);
         WorkspaceTransfer.Prepared? prepared = null;
         bool applying = false;
         AppearanceTransferV1? previousAppearance = null;
+        AppearanceCustomization? previousCustomization = null;
+        string? previousInterfaceFont = null;
         List<ColumnProfile>? previousColumns = null;
-        string[] withheld = [];
+        LocalizedText[] withheld = [];
         try
         {
             prepared = await Task.Run(() => transfer.Prepare(WorkspaceViewModel.DefaultLocation()));
@@ -288,14 +346,17 @@ public sealed partial class MainViewModel
             {
                 // Elevated appearance consists of the same allowlisted values.
                 previousAppearance = AppearanceTransferV1.Capture(Services.Settings, ThemeManager.Names);
+                previousCustomization = JsonSerializer.Deserialize(
+                    JsonSerializer.SerializeToUtf8Bytes(Services.Settings.Appearance, StateJsonContext.Default.AppearanceCustomization),
+                    StateJsonContext.Default.AppearanceCustomization)!;
+                previousInterfaceFont = Services.Settings.FontFamily;
                 appearance.ApplyTo(Services.Settings);
                 RefreshAppearance();
             }
             RetainWorkspaceTransferPaths(prepared);
             prepared = null;
             SetPreviousWorkspace(previous);
-            string subject = appearance is null ? "Workspace" : "Appearance and workspace";
-            string message = $"{subject} applied to this administrator session.";
+            var message = appearance is null ? WorkspacesMsg.WorkspaceAppliedText : WorkspacesMsg.AppearanceAndWorkspaceAppliedText;
             bool saveFailed = false;
             if (remember && OperatingSystem.IsWindows() && Services.AdministratorTransfers is { } store)
             {
@@ -304,18 +365,17 @@ public sealed partial class MainViewModel
                     var workspace = WorkspaceTransfer.Capture(Workspace, Services.Columns);
                     if (appearance is null) store.RememberWorkspace(workspace);
                     else store.RememberBoth(appearance, workspace);
-                    message = $"{subject} applied and remembered for future administrator launches.";
+                    message = appearance is null ? WorkspacesMsg.WorkspaceRememberedText : WorkspacesMsg.AppearanceAndWorkspaceRememberedText;
                 }
                 catch (Exception ex) when (AdministratorTransferPreferences.IsStoreFailure(ex))
                 {
                     saveFailed = true;
-                    message += " Could not save the transfer for future launches. " + Formatters.SafeName(ex.Message);
+                    message = Fmt.Sentences(message, WorkspacesMsg.TransferNotSavedText, ErrorText.ForPeople(ex));
                 }
             }
-            if (withheld.Length > 0)
-                message += " Columns that read file contents stay in your own session: " + string.Join(", ", withheld) + ".";
-            Notify(message +
-                (skipped == 0 ? "" : $" Skipped {skipped} unavailable or linked {(skipped == 1 ? "folder" : "folders")}."),
+            Notify(Fmt.Sentences(message,
+                    withheld.Length > 0 ? WorkspacesMsg.ColumnsWithheldText(Fmt.List(withheld, ListKind.Plain)) : null,
+                    skipped > 0 ? WorkspacesMsg.FoldersSkippedText(skipped) : null),
                 saveFailed,
                 actionCommandId: CommandIds.RestorePreviousWorkspace);
             return true;
@@ -330,9 +390,11 @@ public sealed partial class MainViewModel
             if (previousAppearance is not null)
             {
                 previousAppearance.ApplyTo(Services.Settings);
+                if (previousCustomization is not null) Services.Settings.Appearance = previousCustomization;
+                if (previousInterfaceFont is not null) Services.Settings.FontFamily = previousInterfaceFont;
                 try { RefreshAppearance(); } catch (Exception) { }
             }
-            Notify("Could not apply the copied transfer. " + Formatters.SafeName(ex.Message), true);
+            Notify(Fmt.Sentences(WorkspacesMsg.CannotApplyTransferText, ErrorText.ForPeople(ex)), true);
             return false;
         }
         finally { prepared?.Dispose(); }
@@ -365,17 +427,17 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// Settings, opened on one page by its name (the file list's header menu opens Columns, on the panel's own column
+    /// Settings, opened on one page (the file list's header menu opens Columns, on the panel's own column
     /// profile); never over another dialog.
     /// </summary>
-    internal async Task ShowSettingsAsync(string page, int? columnProfile = null)
+    internal async Task ShowSettingsAsync(Views.SettingsPage page, int? columnProfile = null)
     {
         if (Dialogs.IsOpen) return;
         try { await Views.SettingsDialog.ShowAsync(this, page, columnProfile); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             AppLog.Error("Settings could not open", ex);
-            Notify("Settings could not open: " + Formatters.SafeName(ex.Message), true);
+            Notify(WorkspacesMsg.SettingsNotOpenedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -395,6 +457,9 @@ public sealed partial class MainViewModel
                 return true;
             case CommandIds.Settings:
                 await Views.SettingsDialog.ShowAsync(this);
+                return true;
+            case CommandIds.Language:
+                await Views.SettingsDialog.ShowAsync(this, Views.SettingsPage.Appearance, atLanguage: true);
                 return true;
             case CommandIds.DiagnosticsExport:
                 await ExportDiagnosticsAsync();
@@ -421,14 +486,14 @@ public sealed partial class MainViewModel
         var fields = AnalysisFields(tab);
         if (fields.Count == 0) return;
         var items = fields.Select(f => new ChoiceItem(f.Title,
-            f.Id == current ? "Current sort · " + AnalysisDescription(f.Id) : AnalysisDescription(f.Id))).ToList();
+            f.Id == current ? WorkspacesMsg.CurrentSort(AnalysisDescription(f.Id)) : AnalysisDescription(f.Id))).ToList();
         bool resultOrigins = location.Scheme == Schemes.ResultSet && !ResultSetProvider.IsWorkingSetList(location);
-        string title = resultOrigins ? ResultSetProvider.IsWorkingSet(location) ? "Analyze working set" : "Analyze results" : "Analyze folder";
+        string title = !resultOrigins ? WorkspacesMsg.AnalyzeFolder
+            : ResultSetProvider.IsWorkingSet(location) ? WorkspacesMsg.AnalyzeWorkingSet : WorkspacesMsg.AnalyzeResults;
         var r = await Dialogs.ChooseAsync(new ChoiceOptions(title, items)
         {
             SelectedIndex = Math.Max(0, fields.FindIndex(f => f.Id == current)),
-            Hint = resultOrigins ? "Choose a field · reads the listed originals · Enter starts · Esc cancels" :
-                "Choose a field or rerun the current sort · reads the whole folder · Enter starts · Esc cancels",
+            Hint = resultOrigins ? WorkspacesMsg.AnalyzeOriginalsHint() : WorkspacesMsg.AnalyzeFolderHint(),
         });
         if (r.Index < 0 || r.Index >= fields.Count || tab.Location != location) return;
         var selected = fields[r.Index].Id;
@@ -441,23 +506,24 @@ public sealed partial class MainViewModel
         .Where(f => (OperatingSystem.IsWindows() ? f.Id is not ("permissions" or "group") : f.Id != "version") && tab.CanAnalyzeMetadata(f.Id))
         .OrderBy(f => f.Title, StringComparer.CurrentCulture).ToList();
 
-    private static string AnalysisDescription(string fieldId) => Controls.ColumnDescriptions.For(fieldId);
+    private static LocalizedText AnalysisDescription(string fieldId) => Controls.ColumnDescriptions.For(fieldId);
 
     /// <summary>A previewable diagnostic bundle without secrets or file contents (plan §19.2).</summary>
     private async Task ExportDiagnosticsAsync()
     {
         var summary = DiagnosticsBundle.Describe(Services);
-        if (!await Dialogs.ConfirmAsync("Export diagnostics", summary.Preview + "\n\nThe bundle is written to your Desktop. Nothing is sent anywhere.", "Export"))
+        if (!await Dialogs.ConfirmAsync(WorkspacesMsg.DiagnosticsTitle,
+                DialogText.Paragraphs(summary.Preview, WorkspacesMsg.DiagnosticsWhereText), DialogContractsMsg.Export))
             return;
         try
         {
             var path = await Task.Run(() => DiagnosticsBundle.Write(Services));
-            Notify("Diagnostics written to " + path);
+            Notify(WorkspacesMsg.DiagnosticsWrittenText(PathValue.Local(path)));
             Services.Shell.Reveal(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Notify("Could not write diagnostics: " + ex.Message, true);
+            Notify(WorkspacesMsg.DiagnosticsFailedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -467,12 +533,12 @@ public sealed partial class MainViewModel
         var tools = level ?? Services.Settings.UserCommands;
         if (tools.Count == 0)
         {
-            Notify("No user commands are configured yet. Add them in Settings → Tools.");
+            Notify(WorkspacesMsg.NoUserCommandsText);
             return;
         }
         var items = tools.Select(t => new ChoiceItem(t.Children is { Count: > 0 } ? t.Name + " ▸" : t.Name,
             t.Children is { Count: > 0 } ? null : t.Executable + " " + string.Join(" ", t.Arguments), t.Hotkey)).ToList();
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions("User commands", items) { Hint = "Enter runs the command with the focused or marked items" });
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(WorkspacesMsg.UserCommandsTitle, items) { Hint = WorkspacesMsg.UserCommandsHint() });
         if (r.Index < 0) return;
         var tool = tools[r.Index];
         if (tool.Children is { Count: > 0 } children)
@@ -487,7 +553,7 @@ public sealed partial class MainViewModel
         string? prompt = null;
         if (tool.Arguments.Any(a => a.Contains("{prompt}")))
         {
-            var p = await Dialogs.PromptAsync(new PromptOptions(tool.Name, "Value for {prompt}:"));
+            var p = await Dialogs.PromptAsync(new PromptOptions(tool.Name, WorkspacesMsg.PromptValue("{prompt}")));
             if (p is null) return;
             prompt = p.Text;
         }
@@ -498,7 +564,7 @@ public sealed partial class MainViewModel
         }
         catch (Core.Tools.ToolLaunchException ex)
         {
-            Notify(ex.Message, true);
+            Notify(ErrorText.ForPeople(ex), true);
         }
     }
 }

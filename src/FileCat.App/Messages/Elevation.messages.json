@@ -1,0 +1,108 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Elevation",
+  "messages": {
+    "OpenTitle": {
+      "text": "Open FileCat as administrator",
+      "role": "title",
+      "note": "Title of the question whether to open a second FileCat window that runs as administrator.",
+      "safety": true
+    },
+    "JournalNeedsRights": {
+      "text": "Reading the change journal on {drive} requires administrator rights.",
+      "args": { "drive": "path" },
+      "role": "dialogBody",
+      "note": "Change journal: the record that the NTFS file system keeps of changes to files.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReopenFolder": {
+      "text": "Reopen {folder} with administrator rights?",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "question",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsWillAsk": {
+      "text": "Windows will ask for approval to open a separate FileCat window with full administrator rights. Your current window stays open.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "ApprovalCanceled": {
+      "text": "Administrator approval was canceled.",
+      "role": "notification",
+      "safety": true
+    },
+    "OpenFailed": {
+      "text": "Could not open FileCat as administrator",
+      "role": "title",
+      "note": "Title of the message that says why no second FileCat window opened.",
+      "safety": true
+    },
+    "DriveNotFound": {
+      "text": "Windows could not find the original local drive for this folder. Open it again from the ordinary window.",
+      "role": "notification",
+      "note": "Ordinary window: the FileCat window that does not run as administrator."
+    },
+    "ReviewTitle": {
+      "text": "Review as administrator",
+      "role": "title",
+      "note": "Title of the question whether to open a second FileCat window that runs as administrator.",
+      "safety": true
+    },
+    "ReviewBody": {
+      "text": "Review the selected operation in the administrator window before applying it.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "RetryUnavailable": {
+      "text": "Administrator retry is not available",
+      "role": "title",
+      "note": "Title of the message that says why an operation cannot be repeated as administrator.",
+      "safety": true
+    },
+    "CannotRetry": {
+      "text": "Cannot retry as administrator",
+      "role": "title",
+      "note": "Title of the message that says why an operation cannot be repeated as administrator.",
+      "safety": true
+    },
+    "JobTitle": {
+      "text": "As administrator: {title}",
+      "args": { "title": "msg" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations. {title}: the title of the operation, such as “Delete 3 items”.",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsAsks": {
+      "text": "Windows asks for administrator approval; then the FileCat administrator window shows the exact steps for you to approve.",
+      "role": "notification",
+      "safety": true
+    },
+    "NothingToRetry": {
+      "text": "The operation has no untouched access-denied items to retry. Review the results in Operations ({operations}).",
+      "args": { "operations": { "type": "command", "id": "app.operations" } },
+      "role": "notification",
+      "note": "“Operations” is the list of operations.",
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "ReadyForReview": {
+      "text": "The access-denied items are ready for administrator review in Operations ({operations}).",
+      "args": { "operations": { "type": "command", "id": "app.operations" } },
+      "role": "notification",
+      "note": "“Operations” is the list of operations.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "HelperShowsItems": {
+      "text": "Windows will ask for approval, then the FileCat helper will show the remaining items for review.",
+      "role": "notification",
+      "note": "Helper: a small program of FileCat that runs as administrator.",
+      "safety": true
+    }
+  }
+}

@@ -1,5 +1,6 @@
 using System.Text;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 
 namespace FileCat.Core.Tests;
@@ -21,7 +22,7 @@ public sealed class FatEntryTests
     [InlineData("fat32", "FAT32")]
     public void A_FAT_entry_reads_with_its_short_and_long_names_times_and_clusters(string fixture, string kind)
     {
-        var section = FatEntries.Describe(Reader(fixture), @"\keep.txt", out string? problem);
+        var section = FatEntries.Describe(Reader(fixture), @"\keep.txt", out LocalizedText? problem);
         Assert.Null(problem);
         Assert.Equal($"Directory entry ({kind})", section!.Title);
         Assert.StartsWith("KEEP.TXT (stored as “KEEP    TXT”)", Field(section, "Short name"), StringComparison.Ordinal);
@@ -31,7 +32,7 @@ public sealed class FatEntryTests
         Assert.EndsWith("(a date only)", Field(section, "Accessed"), StringComparison.Ordinal);
         Assert.Contains($"(FAT{kind[3..]} chain)", Field(section, "Clusters"), StringComparison.Ordinal);
         // The raw entries follow: the long-name entry, then the short one.
-        Assert.Contains(section.Lines, l => l.StartsWith("0000  41 6B 00 65 00", StringComparison.Ordinal)); // 'A' ordinal, "ke"
+        Assert.Contains(section.Lines, l => l.ToString().StartsWith("0000  41 6B 00 65 00", StringComparison.Ordinal)); // 'A' ordinal, "ke"
 
         // A file inside a folder: the walk goes through the folder's own chain.
         var nested = FatEntries.Describe(Reader(fixture), "fill/zeros.bin", out problem);
@@ -58,7 +59,7 @@ public sealed class FatEntryTests
     [Fact]
     public void An_exFAT_entry_set_reads_with_its_checksum_zones_and_stream()
     {
-        var section = FatEntries.Describe(Reader("exfat"), @"\keep.txt", out string? problem);
+        var section = FatEntries.Describe(Reader("exfat"), @"\keep.txt", out LocalizedText? problem);
         Assert.Null(problem);
         Assert.Equal("Directory entry (exFAT)", section!.Title);
         Assert.Equal("keep.txt", Field(section, "Name"));
@@ -66,7 +67,7 @@ public sealed class FatEntryTests
         Assert.Matches(@"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d\d( UTC[+−]\d\d:\d\d| \(no time zone recorded\))$", Field(section, "Modified"));
         Assert.Equal("all of it", Field(section, "Valid data"));
         Assert.StartsWith("0x0", Field(section, "Stream flags"), StringComparison.Ordinal);
-        Assert.Contains(section.Lines, l => l.StartsWith("0000  85", StringComparison.Ordinal)); // the file entry
+        Assert.Contains(section.Lines, l => l.ToString().StartsWith("0000  85", StringComparison.Ordinal)); // the file entry
         Assert.NotNull(FatEntries.Describe(Reader("exfat"), "fill/zeros.bin", out problem));
         Assert.Null(problem);
     }

@@ -91,7 +91,7 @@ public sealed class EfsLiveRemoteUploadTests
                 Assert.True(File.GetAttributes(source).HasFlag(FileAttributes.Encrypted));
                 var published = probe.Channel.List(folder, ct);
                 Assert.Equal(approve, job.Issues.Any(issue => issue.Outcome == StepOutcome.Committed &&
-                    issue.Message.Contains("server copy may use more disk space", StringComparison.Ordinal)));
+                    issue.Message.ToString().Contains("server copy may use more disk space", StringComparison.Ordinal)));
                 if (approve)
                 {
                     Assert.Equal("protected.bin", Assert.Single(published).Name);
@@ -99,7 +99,7 @@ public sealed class EfsLiveRemoteUploadTests
                     using var copy = new MemoryStream();
                     accepted.CopyTo(copy);
                     Assert.Equal(payload, copy.ToArray());
-                    Assert.Contains(job.Issues, issue => issue.Message.Contains("Uploaded without Windows EFS", StringComparison.Ordinal));
+                    Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("Uploaded without Windows EFS", StringComparison.Ordinal));
                 }
                 else Assert.Empty(published);
             }

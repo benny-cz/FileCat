@@ -1,37 +1,37 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 public enum AnalysisColorDimension { FileType, HierarchyDepth, ModifiedAge, Growth }
-public sealed record AnalysisColorCategory(string Key, string Label);
+public sealed record AnalysisColorCategory(string Key, LocalizedText Label);
 
 /// <summary>Recorded-data color meanings only; no filesystem access, cleanup advice or accounting changes.</summary>
 public static class AnalysisChartColors
 {
     public const int RuleVersion = 1;
-    public static string Title(AnalysisColorDimension dimension) => dimension switch
-    {
-        AnalysisColorDimension.FileType => "File-type family",
-        AnalysisColorDimension.HierarchyDepth => "Depth from all locations",
-        AnalysisColorDimension.ModifiedAge => "Modification age at capture",
-        AnalysisColorDimension.Growth => "Observed growth / shrinkage",
-        _ => throw new ArgumentOutOfRangeException(nameof(dimension))
-    };
-    private static readonly ImmutableArray<AnalysisColorCategory> Special = [new("shared", "Shared files"),
-        new("directory-allocation", "Directory allocation"), new("other", "Aggregated / unknown")];
-    private static readonly ImmutableArray<AnalysisColorCategory> Types = [new("folder", "Folders / mixed contents"), new("text", "Text"), new("code", "Code"),
-            new("image", "Images"), new("audio", "Audio"), new("video", "Video"), new("archive", "Archives"),
-            new("executable", "Applications"), new("document", "Documents"), new("other-type", "Other / no extension"),
-            new("unknown", "Unknown / special entry"), .. Special];
-    private static readonly ImmutableArray<AnalysisColorCategory> Depths = [new("depth-0", "All locations"), new("depth-1", "Depth 1–2"), new("depth-3", "Depth 3–5"),
-            new("depth-6", "Depth 6–10"), new("depth-11", "Depth 11+"), new("unknown", "Unknown depth"), .. Special];
-    private static readonly ImmutableArray<AnalysisColorCategory> Ages = [new("age-7", "Up to 7 days"), new("age-30", "Over 7–30 days"), new("age-180", "Over 30–180 days"),
-            new("age-365", "Over 180–365 days"), new("age-old", "Over 365 days"), new("age-future", "Future timestamp"),
-            new("unknown", "Unknown / uncertain modification age"), .. Special];
-    private static readonly ImmutableArray<AnalysisColorCategory> Growth = [new("growth-up", "↑ Growing"), new("growth-down", "↓ Shrinking"),
-        new("growth-added", "+ Added"), new("growth-removed", "− Removed (Previous view)"), new("growth-attribution", "↔ Attribution movement"),
-        new("growth-moved", "↔ Moved / renamed"), new("growth-stable", "= No observed amount change"),
-        new("growth-unknown", "? Unknown / mixed comparison"), new("unknown", "? No comparison evidence"), .. Special];
+    public static LocalizedText Title(AnalysisColorDimension dimension) =>
+        Enum.IsDefined(dimension) ? AnalysisMsg.ColorDimensionTitleText(dimension) : throw new ArgumentOutOfRangeException(nameof(dimension));
+    private static readonly ImmutableArray<AnalysisColorCategory> Special = [new("shared", AnalysisMsg.SharedFilesText),
+        new("directory-allocation", AnalysisMsg.DirectoryAllocationText), new("other", AnalysisMsg.AggregatedUnknownText)];
+    private static readonly ImmutableArray<AnalysisColorCategory> Types = [new("folder", AnalysisMsg.FoldersMixedContentsText),
+        new("text", AnalysisMsg.FamilyTextText), new("code", AnalysisMsg.FamilyCodeText), new("image", AnalysisMsg.FamilyImagesText),
+        new("audio", AnalysisMsg.FamilyAudioText), new("video", AnalysisMsg.FamilyVideoText), new("archive", AnalysisMsg.FamilyArchivesText),
+        new("executable", AnalysisMsg.FamilyApplicationsText), new("document", AnalysisMsg.FamilyDocumentsText),
+        new("other-type", AnalysisMsg.OtherNoExtensionText), new("unknown", AnalysisMsg.UnknownSpecialEntryText), .. Special];
+    private static readonly ImmutableArray<AnalysisColorCategory> Depths = [new("depth-0", AnalysisMsg.AllLocationsText),
+        new("depth-1", AnalysisMsg.Depth1To2Text), new("depth-3", AnalysisMsg.Depth3To5Text), new("depth-6", AnalysisMsg.Depth6To10Text),
+        new("depth-11", AnalysisMsg.Depth11OrMoreText), new("unknown", AnalysisMsg.UnknownDepthText), .. Special];
+    private static readonly ImmutableArray<AnalysisColorCategory> Ages = [new("age-7", AnalysisMsg.AgeUpTo7DaysText),
+        new("age-30", AnalysisMsg.AgeOver7To30DaysText), new("age-180", AnalysisMsg.AgeOver30To180DaysText),
+        new("age-365", AnalysisMsg.AgeOver180To365DaysText), new("age-old", AnalysisMsg.AgeOver365DaysText),
+        new("age-future", AnalysisMsg.FutureTimestampText), new("unknown", AnalysisMsg.UnknownUncertainModificationAgeText), .. Special];
+    private static readonly ImmutableArray<AnalysisColorCategory> Growth = [new("growth-up", AnalysisMsg.ChangeGrowingText),
+        new("growth-down", AnalysisMsg.ChangeShrinkingText), new("growth-added", AnalysisMsg.ChangeAddedText),
+        new("growth-removed", AnalysisMsg.ChangeRemovedText), new("growth-attribution", AnalysisMsg.ChangeAttributionText),
+        new("growth-moved", AnalysisMsg.ChangeMovedText), new("growth-stable", AnalysisMsg.ChangeNoAmountText),
+        new("growth-unknown", AnalysisMsg.ChangeUnknownMixedText), new("unknown", AnalysisMsg.ChangeNoEvidenceText), .. Special];
     public static ImmutableArray<AnalysisColorCategory> Legend(AnalysisColorDimension dimension) => dimension switch
     {
         AnalysisColorDimension.FileType => Types,
@@ -53,6 +53,7 @@ public static class AnalysisChartColors
             return Find(item.Family);
         if (item.GroupDefinition is { } group)
         {
+            // l10n: technical (keys of color categories)
             string groupColor = dimension switch
             {
                 AnalysisColorDimension.FileType => item.GroupingDimension is AnalysisGroupingDimension.FileType or AnalysisGroupingDimension.Extension ?
@@ -63,6 +64,7 @@ public static class AnalysisChartColors
             return Find(groupColor);
         }
         if (item.Family == "other" && item.Synthetic) return Find("other");
+        // l10n: technical (keys of color categories)
         string key = dimension switch
         {
             AnalysisColorDimension.FileType => item.Kind == AnalysisKind.Directory ? "folder" : item.Kind != AnalysisKind.File ? "unknown" :
@@ -73,8 +75,9 @@ public static class AnalysisChartColors
             _ => throw new ArgumentOutOfRangeException(nameof(dimension))
         };
         return Find(key);
-        AnalysisColorCategory Find(string value) => Legend(dimension).First(x => x.Key == value);
+        AnalysisColorCategory Find([Technical] string value) => Legend(dimension).First(x => x.Key == value);
     }
+    [return: Technical]
     private static string Depth(IAnalysisChartData tree, AnalysisTreeItem item)
     {
         if (item.Key == AnalysisTree.RootKey) return "depth-0";
@@ -87,7 +90,9 @@ public static class AnalysisChartColors
         }
         return DepthBand(depth);
     }
+    [return: Technical]
     private static string DepthBand(int depth) => depth == 0 ? "depth-0" : depth <= 2 ? "depth-1" : depth <= 5 ? "depth-3" : depth <= 10 ? "depth-6" : "depth-11";
+    [return: Technical]
     internal static string Age(DateTimeOffset? modified, ulong precision, DateTimeOffset observed)
     {
         if (modified is null || precision == 0) return "unknown";
@@ -97,6 +102,7 @@ public static class AnalysisChartColors
         if (last > reference) return "unknown";
         string youngest = Band(reference - last), oldest = Band(reference - first);
         return youngest == oldest ? youngest : "unknown";
+        [return: Technical]
         static string Band(UInt128 ticks) => ticks <= (UInt128)(7L * TimeSpan.TicksPerDay) ? "age-7" :
             ticks <= (UInt128)(30L * TimeSpan.TicksPerDay) ? "age-30" : ticks <= (UInt128)(180L * TimeSpan.TicksPerDay) ? "age-180" :
             ticks <= (UInt128)(365L * TimeSpan.TicksPerDay) ? "age-365" : "age-old";

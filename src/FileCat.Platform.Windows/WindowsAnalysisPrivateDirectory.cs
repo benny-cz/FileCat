@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -21,15 +23,15 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
     public WindowsAnalysisPrivateDirectory(string parent, string name)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         if (!Path.IsPathFullyQualified(parent) || parent.Contains('/') || parent.Split('\\').Any(p => p is "." or "..") ||
             !AnalysisNames.IsOrdinaryChild(name, windows: true))
-            throw new ArgumentException("An absolute local parent and a single private directory name are required.");
+            throw Fault.New<ArgumentException>(WindowsMsg.AbsoluteLocalParentSinglePrivateDirectoryText);
         string full = Path.GetFullPath(parent), drive = Path.GetPathRoot(full) ?? "";
         if (drive.Length != 3 || drive[1] != ':' || drive[2] != '\\' || GetDriveType(drive) != 3)
-            throw new IOException("Private analysis storage requires a fixed local drive.");
+            throw Fault.New<IOException>(WindowsMsg.PrivateAnalysisStorageRequiresFixedLocalText);
         using var identity = WindowsIdentity.GetCurrent();
-        _owner = identity.User ?? throw new IOException("The analysis profile owner could not be resolved.");
+        _owner = identity.User ?? throw Fault.New<IOException>(WindowsMsg.AnalysisProfileOwnerCouldNotResolvedText);
         _directorySecurity = Descriptor(directory: true); _fileSecurity = Descriptor(directory: false);
         try
         {
@@ -37,7 +39,7 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
                 ShareRead | ShareWrite, Open, DirectoryFile | OpenReparsePoint));
             foreach (string component in full[drive.Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries))
             {
-                if (!AnalysisNames.IsOrdinaryChild(component, windows: true)) throw new IOException("An analysis storage ancestor has an unsupported name.");
+                if (!AnalysisNames.IsOrdinaryChild(component, windows: true)) throw Fault.New<IOException>(WindowsMsg.AnalysisStorageAncestorHasUnsupportedNameText);
                 RejectReparse(Root);
                 _chain.Add(OpenOwned(Root, component, Traverse | ReadAttributes | ReadControl | Synchronize,
                     ShareRead | ShareWrite, Open, DirectoryFile | OpenReparsePoint));
@@ -56,7 +58,7 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
                     status = TryOpen(Root, name, rootAccess, ShareRead | ShareWrite, Open,
                         DirectoryFile | OpenReparsePoint, out created);
                 }
-                if (status < 0) { created.Dispose(); throw Error(status, "Open private analysis directory"); }
+                if (status < 0) { created.Dispose(); throw Error(status, WindowsMsg.OpenPrivateAnalysisDirectoryText); }
                 _chain.Add(new(created, reservation)); reservation = null!;
             }
             finally { reservation?.Dispose(); }
@@ -69,7 +71,9 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
         => DescriptorForOwner(_owner, directory);
     private static byte[] DescriptorForOwner(SecurityIdentifier owner, bool directory)
     {
+        // l10n: technical (flags of a security descriptor)
         string inherit = directory ? "OICI" : "";
+        // l10n: technical (a security descriptor in its text form)
         var descriptor = new RawSecurityDescriptor($"O:{owner.Value}D:P(A;{inherit};FA;;;SY)(A;{inherit};FA;;;{owner.Value})");
         var bytes = new byte[descriptor.BinaryLength]; descriptor.GetBinaryForm(bytes, 0); return bytes;
     }
@@ -95,20 +99,22 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
         char* fs = stackalloc char[64];
         if (!GetVolumeInformationByHandle(root, null, 0, out _, out _, out uint flags, fs, 64) ||
             new string(fs) != "NTFS" || (flags & 8) == 0) // FILE_PERSISTENT_ACLS
-            throw new IOException("Private analysis publication requires a qualified local NTFS volume with persistent ACLs.");
+            throw Fault.New<IOException>(WindowsMsg.PrivateAnalysisPublicationRequiresQualifiedLocalText);
         byte* buffer = stackalloc byte[32]; IoStatus io;
         int status = NtQueryVolumeInformationFile(root, &io, buffer, 32, 7); // FileFsFullSizeInformation
-        if (status < 0) throw Error(status, "Query private destination capacity");
+        if (status < 0) throw Error(status, WindowsMsg.QueryPrivateDestinationCapacityText);
         long total = *(long*)buffer, available = *(long*)(buffer + 8);
         ulong unit = checked((ulong)*(uint*)(buffer + 24) * *(uint*)(buffer + 28));
         if (total <= 0 || available < 0 || available > total || unit == 0)
-            throw new IOException("Private destination capacity is unknown.");
+            throw Fault.New<IOException>(WindowsMsg.PrivateDestinationCapacityUnknownText);
         return (checked((UInt128)(ulong)total * unit), checked((UInt128)(ulong)available * unit));
     }
 
     internal override AnalysisPrivateFile CreateStaging()
     {
-        Verify(); string name = ".staging-" + Guid.NewGuid().ToString("N");
+        Verify();
+        // l10n: technical (the name of a temporary file)
+        string name = ".staging-" + Guid.NewGuid().ToString("N");
         // Cleanup is armed in the create itself, including process death before the first
         // managed instruction. Exclusive sharing prevents another opener retaining staging.
         var owned = OpenOwned(Root, name, GenericRead | GenericWrite | Delete | ReadControl | Synchronize,
@@ -123,7 +129,7 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
         OwnedHandle owned;
         try { owned = OpenOwned(Root, name, GenericRead | ReadControl | Synchronize, ShareRead, Open, NonDirectoryFile | OpenReparsePoint); }
         catch (IOException error) when ((name is AnalysisPrivateNames.PrivateState or AnalysisPrivateNames.CatalogWriteLock || AnalysisPrivateNames.IsCapacityToken(name)) && error.InnerException is Win32Exception { NativeErrorCode: 2 })
-        { throw new FileNotFoundException("The private analysis entry is missing.", error); }
+        { throw Fault.New<FileNotFoundException>(WindowsMsg.PrivateAnalysisEntryMissingText, error); }
         try
         {
             Private(owned.Handle, directory: false);
@@ -138,8 +144,8 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
         byte* overlapped = stackalloc byte[32]; new Span<byte>(overlapped, 32).Clear();
         *(uint*)(overlapped + 2 * IntPtr.Size) = 64 * 1024 * 1024;
         if (LockFileEx(handle, 1, 0, 1, 0, overlapped)) return; // Shared | FAIL_IMMEDIATELY.
-        if (Marshal.GetLastPInvokeError() == 33) throw new IOException("The saved inventory is in use by a private-store operation. Try again when it finishes.");
-        throw new IOException("Private inventory reader locking is unavailable.");
+        if (Marshal.GetLastPInvokeError() == 33) throw Fault.New<IOException>(WindowsMsg.SavedInventoryUseByPrivateStoreText);
+        throw Fault.New<IOException>(WindowsMsg.PrivateInventoryReaderLockingUnavailableText);
     }
 
     internal override AnalysisPrivateScratchFile CreateScratch()
@@ -168,25 +174,25 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
             fixed (byte* data = buffer) status = NtQueryDirectoryFile(Root, 0, 0, 0, out io, data, (uint)buffer.Length, 1, false, 0, restart);
             restart = false;
             if (status == unchecked((int)0x80000006)) break; // STATUS_NO_MORE_FILES
-            if (status < 0) throw Error(status, "Enumerate private analysis catalog");
+            if (status < 0) throw Error(status, WindowsMsg.EnumeratePrivateAnalysisCatalogText);
             long used = (long)io.Information;
-            if (used is < 64 or > 65536) throw new InvalidDataException("Invalid private directory response.");
+            if (used is < 64 or > 65536) throw Fault.New<InvalidDataException>(WindowsMsg.InvalidPrivateDirectoryResponseText);
             int offset = 0;
             while (true)
             {
                 cancellation.ThrowIfCancellationRequested(); var record = buffer.AsSpan(offset, (int)used - offset);
-                if (record.Length < 64) throw new InvalidDataException("Invalid private directory record.");
+                if (record.Length < 64) throw Fault.New<InvalidDataException>(WindowsMsg.InvalidPrivateDirectoryRecordText);
                 uint next = MemoryMarshal.Read<uint>(record), length = MemoryMarshal.Read<uint>(record[60..]);
                 if ((length & 1) != 0 || length == 0 || length > record.Length - 64 ||
                     next != 0 && (next < 64 + length || next >= record.Length || (next & 7) != 0))
-                    throw new InvalidDataException("Invalid private directory name extent.");
+                    throw Fault.New<InvalidDataException>(WindowsMsg.InvalidPrivateDirectoryNameExtentText);
                 string name = new(MemoryMarshal.Cast<byte, char>(record.Slice(64, (int)length)));
                 if (name.Contains('\0') || name.Contains('/') || name.Contains('\\') || !AnalysisPrivateInventoryStore.WellFormedText(name))
-                    throw new InvalidDataException("Invalid private catalog entry name.");
+                    throw Fault.New<InvalidDataException>(WindowsMsg.InvalidPrivateCatalogEntryNameText);
                 if (name is not ("." or ".."))
                 {
                     if (names.Count >= AnalysisPrivateNames.DirectoryEntries || (bytes += name.Length * 4L + 128) > AnalysisPrivateNames.DirectoryNameBytes)
-                        throw new InvalidDataException("The private catalog directory exceeds its enumeration limit.");
+                        throw Fault.New<InvalidDataException>(WindowsMsg.PrivateCatalogDirectoryExceedsItsEnumerationText);
                     names.Add(name);
                 }
                 if (next == 0) break;
@@ -205,37 +211,37 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
         byte* standard = stackalloc byte[24];
         if (!GetFileInformationByHandleEx(handle, 1, standard, 24) || (standard[21] != 0) != directory || !allowDeletePending && standard[20] != 0 ||
             !directory && (*(uint*)(standard + 16) != 1 || *(long*)(standard + 8) is < 0 or > AnalysisLimits.InventoryBytes))
-            throw new IOException("Analysis storage is not an ordinary private directory or single-link file.");
+            throw Fault.New<IOException>(WindowsMsg.AnalysisStorageNotOrdinaryPrivateDirectoryText);
         int error = GetSecurityInfo(handle, 1, 1 | 4, out _, out _, out _, out _, out nint raw);
-        if (error != 0) throw new IOException("Private analysis ownership and ACLs could not be checked.", new Win32Exception(error));
+        if (error != 0) throw Fault.New<IOException>(WindowsMsg.PrivateAnalysisOwnershipACLsCouldNotText, new Win32Exception(error));
         try
         {
             uint length = GetSecurityDescriptorLength(raw);
-            if (length is < 20 or > 65536) throw new IOException("The private analysis security descriptor is invalid.");
+            if (length is < 20 or > 65536) throw Fault.New<IOException>(WindowsMsg.PrivateAnalysisSecurityDescriptorInvalidText);
             byte[] bytes = new byte[length]; Marshal.Copy(raw, bytes, 0, bytes.Length);
             var descriptor = new RawSecurityDescriptor(bytes, 0);
             if (!Equals(descriptor.Owner, owner) || (descriptor.ControlFlags & (ControlFlags.DiscretionaryAclPresent | ControlFlags.DiscretionaryAclProtected)) !=
                 (ControlFlags.DiscretionaryAclPresent | ControlFlags.DiscretionaryAclProtected) || descriptor.DiscretionaryAcl is not { Count: 2 } acl)
-                throw new IOException("The private analysis owner or protected ACL does not match this profile.");
+                throw Fault.New<IOException>(WindowsMsg.PrivateAnalysisOwnerProtectedAclDoesText);
             bool user = false, system = false;
             var expectedFlags = directory ? AceFlags.ObjectInherit | AceFlags.ContainerInherit : AceFlags.None;
             foreach (GenericAce entry in acl)
             {
                 if (entry is not CommonAce ace || ace.IsCallback || ace.AceQualifier != AceQualifier.AccessAllowed ||
                     ace.AceFlags != expectedFlags || ace.AccessMask != 0x1f01ff)
-                    throw new IOException("The private analysis ACL has an unsupported grant.");
+                    throw Fault.New<IOException>(WindowsMsg.PrivateAnalysisAclHasUnsupportedGrantText);
                 if (ace.SecurityIdentifier.Equals(owner) && !user) user = true;
                 else if (ace.SecurityIdentifier.IsWellKnown(WellKnownSidType.LocalSystemSid) && !system) system = true;
-                else throw new IOException("The private analysis ACL grants an unexpected identity.");
+                else throw Fault.New<IOException>(WindowsMsg.PrivateAnalysisAclGrantsUnexpectedIdentityText);
             }
-            if (!user || !system) throw new IOException("The private analysis ACL is incomplete.");
+            if (!user || !system) throw Fault.New<IOException>(WindowsMsg.PrivateAnalysisAclIncompleteText);
         }
         finally { LocalFree(raw); }
     }
 
     private static void RejectReparse(SafeHandle handle)
     {
-        if (GetReparseTag(handle) != 0) throw new IOException("An analysis storage ancestor or file is a reparse point.");
+        if (GetReparseTag(handle) != 0) throw Fault.New<IOException>(WindowsMsg.AnalysisStorageAncestorFileReparsePointText);
     }
 
     private sealed class PrivateFile : AnalysisPrivateFile
@@ -252,23 +258,23 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
         }
         public override Stream Stream => _stream;
         internal override string Identity { get { Verify(); return FileIdentity(_owned.Handle); } }
-        internal override string PublishedIdentity => _published ? Identity : throw new InvalidOperationException("Publication has not been confirmed.");
+        internal override string PublishedIdentity => _published ? Identity : throw Fault.New<InvalidOperationException>(WindowsMsg.PublicationHasNotConfirmedText);
         internal override bool TryLockCapacity()
         {
-            if (_writable) throw new InvalidOperationException("Capacity requires an immutable published file.");
+            if (_writable) throw Fault.New<InvalidOperationException>(WindowsMsg.CapacityRequiresImmutablePublishedFileText);
             _directory.Verify(); Verify();
             // Keep the lock beyond both the marker and FileStream's 64-KiB read-ahead window.
             // NTFS can check the requested buffered read range before trimming it to EOF.
             byte* overlapped = stackalloc byte[32]; new Span<byte>(overlapped, 32).Clear(); *(uint*)(overlapped + 2 * IntPtr.Size) = 64 * 1024 * 1024;
             if (LockFileEx(_owned.Handle, 3, 0, 1, 0, overlapped)) return true; // EXCLUSIVE | FAIL_IMMEDIATELY
             if (Marshal.GetLastPInvokeError() == 33) return false; // ERROR_LOCK_VIOLATION
-            throw new IOException("Private profile capacity locking is unavailable.");
+            throw Fault.New<IOException>(WindowsMsg.PrivateProfileCapacityLockingUnavailableText);
         }
         public override void Verify() => _directory.Private(_owned.Handle, directory: false, allowDeletePending: _deleteOnClose);
         public override void Flush() => _stream.Flush(flushToDisk: true);
         public override void PublishNew(string name)
         {
-            if (!_writable || _published) throw new InvalidOperationException("This private file cannot be published.");
+            if (!_writable || _published) throw Fault.New<InvalidOperationException>(WindowsMsg.ThisPrivateFileCannotPublishedText);
             AnalysisPrivateNames.Entry(name); _directory.Verify(); Verify();
             Rename(_owned.Handle, _directory.Root, name, replace: false);
             _published = true;
@@ -302,14 +308,14 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory : AnalysisPri
         public AnalysisNativeHandle Handle { get; } = AnalysisNativeHandle.Adopt(handle, reservation);
         public void Dispose() => Handle.CloseChecked();
     }
-    private static OwnedHandle OpenOwned(SafeHandle? parent, string name, uint access, uint share, uint disposition,
+    private static OwnedHandle OpenOwned(SafeHandle? parent, [Technical] string name, uint access, uint share, uint disposition,
         uint options, ReadOnlySpan<byte> security = default)
     {
         var reservation = AnalysisNativeHandles.Acquire();
         try
         {
             int status = TryOpen(parent, name, access, share, disposition, options, out var handle, securityDescriptor: security);
-            if (status < 0) { handle.Dispose(); throw Error(status, "Open private analysis storage handle"); }
+            if (status < 0) { handle.Dispose(); throw Error(status, WindowsMsg.OpenPrivateAnalysisStorageHandleText); }
             return new(handle, reservation);
         }
         catch { reservation.Dispose(); throw; }

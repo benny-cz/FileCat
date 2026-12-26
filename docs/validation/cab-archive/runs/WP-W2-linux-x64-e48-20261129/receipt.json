@@ -1,0 +1,184 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W2",
+  "rid": "linux-x64",
+  "testedCommit": "e48dfd3741cb931963b3a749f877f4dd1b89cfde",
+  "testedTree": "4c851d1a3caf6b8a41d11b033244e7c1529ed005",
+  "sourcePacketSha256": "5e0e7495ef1d42c129b62e42e5d1125c14fe05b13b57d80be872d528b4a11421",
+  "inventorySha256": "14321716417d06389bf8ecb4f10ae433f7a64830f1399e474675b3e4a6440724",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w2-core",
+      "assemblySha256": "c2120b37677974a8284b772d75880b9704e29b53f3e3c12ff7fb317d224967f1",
+      "trxSha256": "16c3f8250dd356ec6ab5b5fad7bba90d6874671b2bab14fe53e6c5a0f789ef06",
+      "exitCode": 0,
+      "total": 57,
+      "passed": 57,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W2-CAPTURE-WIRE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-EDIT-PROJECTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-OBSERVATION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PATH-EDIT-PROJECTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PLANNERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-CONSTRUCTOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-HELLO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-RECORD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-11",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

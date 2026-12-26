@@ -1,0 +1,20 @@
+{
+  "image": "cab-fuzz-913",
+  "run": "cab-test-long-913-1",
+  "target": "cab-test",
+  "family": "cab-read",
+  "cpu_seconds": 9682.326234,
+  "executions": 987442,
+  "accepted": 757158,
+  "refused": 230284,
+  "oracle_skipped": 0,
+  "methods": 306,
+  "seeds": 22,
+  "slow_units": 0,
+  "reach": {
+    "test-damaged": 657454,
+    "test-checked": 184620,
+    "test-decoded-only": 1625
+  },
+  "transport_sha256": "1e480a9cc51b1f107b275745a2f5cc5a404797b0317a57db3ba5730db38b8101"
+}

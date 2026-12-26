@@ -1,0 +1,2150 @@
+{
+  "version": 1,
+  "extraComponents": [
+    { "component": "FileCat.Localization.Benchmark", "messages": "tests/FileCat.Localization.Benchmark/Messages" }
+  ],
+  "englishOnlyComponents": ["FileCat.ShellHost"],
+  "englishOnlyAssemblies": ["FileCat.ShellHost", "FileCat.Archives.Writing"],
+  "areas": [
+    {
+      "files": ["src/FileCat.App/Windows/AdministratorLauncher.cpp"],
+      "component": "FileCat.Native",
+      "area": "AdminLauncher",
+      "context": "none",
+      "where": "the administrator window's launcher, before FileCat starts"
+    },
+    {
+      "files": ["src/FileCat.PrivilegedHost/NativeBootstrap.cpp"],
+      "component": "FileCat.Native",
+      "area": "HelperBootstrap",
+      "context": "none",
+      "where": "the administrator helper's start, before .NET runs"
+    },
+    {
+      "files": ["src/FileCat.Terminal.WindowsHost/Windows/TerminalAdministratorLauncher.cpp"],
+      "component": "FileCat.Native",
+      "area": "TerminalAdminWindows",
+      "context": "none",
+      "where": "the console, from the terminal's administrator launcher on Windows"
+    },
+    {
+      "files": ["src/FileCat.Terminal.UnixHost/TerminalAdministratorLauncher.c"],
+      "component": "FileCat.Native",
+      "area": "TerminalAdminUnix",
+      "context": "none",
+      "where": "the console, from the terminal's administrator launcher on Linux and macOS"
+    },
+    {
+      "files": ["eng/installer/FileCat.iss"],
+      "component": "FileCat.Setup",
+      "area": "Desktop",
+      "context": "none",
+      "where": "FileCat's Windows installer"
+    },
+    {
+      "files": ["eng/installer/FileCatTerminal.iss"],
+      "component": "FileCat.Setup",
+      "area": "Terminal",
+      "context": "none",
+      "where": "FileCat Terminal's Windows installer"
+    },
+    {
+      "files": ["eng/package-linux.sh"],
+      "component": "FileCat.System",
+      "area": "DesktopEntry",
+      "context": "none",
+      "where": "the application menu of a Linux desktop"
+    },
+    {
+      "files": ["eng/linux/*.metainfo.xml"],
+      "component": "FileCat.System",
+      "area": "AppStream",
+      "context": "none",
+      "where": "FileCat's page in a Linux software center"
+    },
+    {
+      "files": ["src/FileCat.Permissions.Linux/*.policy"],
+      "component": "FileCat.System",
+      "area": "Policy",
+      "context": "none",
+      "where": "the password prompt of a Linux desktop"
+    },
+    {
+      "files": ["eng/winget/*.ps1"],
+      "component": "FileCat.System",
+      "area": "Winget",
+      "context": "none",
+      "where": "FileCat's entry in the Windows package manager"
+    },
+    {
+      "files": ["src/**/*.plist"],
+      "component": "FileCat.System",
+      "area": "Bundle",
+      "context": "none",
+      "where": "macOS, which asks on FileCat's behalf"
+    },
+    {
+      "files": ["src/FileCat.Core/Commands/CommandRegistry.cs"],
+      "member": "Add",
+      "parameter": "title",
+      "component": "FileCat.Core",
+      "area": "CommandTitles",
+      "context": "command",
+      "max": 80,
+      "where": "the command list, menus and the command search"
+    },
+    {
+      "files": ["src/FileCat.Core/Commands/CommandRegistry.cs"],
+      "member": "Add",
+      "parameter": "keyBar",
+      "component": "FileCat.Core",
+      "area": "CommandKeyBar",
+      "context": "command",
+      "cells": 9,
+      "where": "the key bar at the bottom of the window"
+    },
+    {
+      "files": ["src/FileCat.Core/Commands/CommandRegistry.cs"],
+      "member": "Describe",
+      "parameter": "description",
+      "component": "FileCat.Core",
+      "area": "CommandDescriptions",
+      "context": "command",
+      "where": "the command list, menus and the command search"
+    },
+    {
+      "files": ["src/FileCat.Core/Commands/CommandRegistry.cs"],
+      "member": "K",
+      "parameter": "words",
+      "component": "FileCat.Core",
+      "area": "CommandKeywords",
+      "context": "command",
+      "where": "the command list, menus and the command search"
+    },
+    {
+      "files": ["src/FileCat.Core/Commands/CommandRegistry.cs"],
+      "member": "AddKeywords",
+      "parameter": "keywords",
+      "component": "FileCat.Core",
+      "area": "CommandKeywords",
+      "context": "command",
+      "where": "the command list, menus and the command search"
+    },
+    {
+      "files": ["src/FileCat.Core/Commands/**"],
+      "component": "FileCat.Core",
+      "area": "Commands",
+      "context": "Global",
+      "where": "key map and command messages"
+    },
+    {
+      "files": ["src/FileCat.Core/Jobs/JobManager.cs"],
+      "member": "Describe",
+      "component": "FileCat.Core",
+      "area": "JobTitles",
+      "context": "Panel",
+      "where": "the title of an operation"
+    },
+    {
+      "files": ["src/FileCat.Core/Archives/Cab/**"],
+      "component": "FileCat.Core",
+      "area": "Cab",
+      "context": "Panel",
+      "where": "cabinet archive messages"
+    },
+    {
+      "files": [
+        "src/FileCat.Core/Analysis/AnalysisAdmission.cs",
+        "src/FileCat.Core/Analysis/AnalysisAggregate.cs",
+        "src/FileCat.Core/Analysis/AnalysisBranchComponent.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapabilities.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedComparisonBundle.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedComparisonReport.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedDatasetReport.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedIndexedComparisonBundle.Named.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedIndexedComparisonBundle.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedIndexedComparisonReport.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedMemoryReport.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedOutput.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedReport.cs",
+        "src/FileCat.Core/Analysis/AnalysisCapturedViewReport.cs",
+        "src/FileCat.Core/Analysis/AnalysisChartColors.cs",
+        "src/FileCat.Core/Analysis/AnalysisCleanupTotals.cs",
+        "src/FileCat.Core/Analysis/AnalysisCloseUnconfirmedException.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparison.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonChart.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonEntities.Fold.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonEntities.Read.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonEntities.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonFormat.External.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonFormat.Header.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonFormat.IndexedRead.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonFormat.IndexedWrite.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonFormat.Metadata.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonFormat.Streams.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonFormat.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonInspection.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonPaths.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonProjection.cs",
+        "src/FileCat.Core/Analysis/AnalysisComparisonQuery.cs",
+        "src/FileCat.Core/Analysis/AnalysisComponents.cs",
+        "src/FileCat.Core/Analysis/AnalysisCoordinator.Epoch.cs",
+        "src/FileCat.Core/Analysis/AnalysisCoordinator.Indexed.cs",
+        "src/FileCat.Core/Analysis/AnalysisCoordinator.Ntfs.cs",
+        "src/FileCat.Core/Analysis/AnalysisCoordinator.cs",
+        "src/FileCat.Core/Analysis/AnalysisCoverage.cs",
+        "src/FileCat.Core/Analysis/AnalysisDataset.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetExplorer.Other.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetExplorer.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGroupExplorer.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.Build.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.Codec.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.Fold.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.Geometry.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.Order.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.Range.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.Selection.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.Subset.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.SubsetState.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.Visibility.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetGrouping.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetHierarchy.Geometry.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetHierarchy.MatchingSelection.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetHierarchy.Selection.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetHierarchy.Subset.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetHierarchy.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetInventory.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetNamedInventory.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetSummary.cs",
+        "src/FileCat.Core/Analysis/AnalysisDatasetUnread.cs",
+        "src/FileCat.Core/Analysis/AnalysisDuplicateEstimate.cs",
+        "src/FileCat.Core/Analysis/AnalysisExplorerAdmission.cs",
+        "src/FileCat.Core/Analysis/AnalysisExportDestination.cs",
+        "src/FileCat.Core/Analysis/AnalysisExternalExport.cs",
+        "src/FileCat.Core/Analysis/AnalysisExternalSort.cs",
+        "src/FileCat.Core/Analysis/AnalysisFileProfileCapacity.cs",
+        "src/FileCat.Core/Analysis/AnalysisFilter.cs",
+        "src/FileCat.Core/Analysis/AnalysisFolderExclusions.cs",
+        "src/FileCat.Core/Analysis/AnalysisGeometryOrder.cs",
+        "src/FileCat.Core/Analysis/AnalysisGroupedChart.Geometry.cs",
+        "src/FileCat.Core/Analysis/AnalysisGroupedChart.cs",
+        "src/FileCat.Core/Analysis/AnalysisGrouping.cs",
+        "src/FileCat.Core/Analysis/AnalysisHierarchyNameKey.cs",
+        "src/FileCat.Core/Analysis/AnalysisHostProfileIdentity.cs",
+        "src/FileCat.Core/Analysis/AnalysisHumanReport.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedChart.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.Chart.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.ChartCapture.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.Compatibility.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.Locate.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.Matching.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.Metadata.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.PreviousPage.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.Query.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.QueryWork.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.Rows.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.State.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedComparison.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedCoverage.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedFilter.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedGraph.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedGraphValidation.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedImportedCoverage.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedInventory.External.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedInventory.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedPathCodec.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedPaths.cs",
+        "src/FileCat.Core/Analysis/AnalysisIndexedValueCodec.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryDatasetStreamWriter.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryDatasetWriter.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryFormat.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryFramer.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryInput.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryInspection.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryPathMap.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryPreparedWriter.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryReader.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryRecordDecoder.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryRecordWriter.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryStage.Dataset.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryStage.Writer.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryStage.cs",
+        "src/FileCat.Core/Analysis/AnalysisInventoryWriteLimitException.cs",
+        "src/FileCat.Core/Analysis/AnalysisIo.cs",
+        "src/FileCat.Core/Analysis/AnalysisIoDevices.cs",
+        "src/FileCat.Core/Analysis/AnalysisLimits.cs",
+        "src/FileCat.Core/Analysis/AnalysisLogicalHierarchy.cs",
+        "src/FileCat.Core/Analysis/AnalysisMemoryRecipes.cs",
+        "src/FileCat.Core/Analysis/AnalysisModel.cs",
+        "src/FileCat.Core/Analysis/AnalysisNames.cs",
+        "src/FileCat.Core/Analysis/AnalysisNativeHandle.cs",
+        "src/FileCat.Core/Analysis/AnalysisNativeHandles.cs",
+        "src/FileCat.Core/Analysis/AnalysisNativeMutex.cs",
+        "src/FileCat.Core/Analysis/AnalysisNtfsDiscovery.cs",
+        "src/FileCat.Core/Analysis/AnalysisObjectCharges.Filter.cs",
+        "src/FileCat.Core/Analysis/AnalysisObjectCharges.cs",
+        "src/FileCat.Core/Analysis/AnalysisObservationCapture.cs",
+        "src/FileCat.Core/Analysis/AnalysisObservationCoalescer.cs",
+        "src/FileCat.Core/Analysis/AnalysisObservationWriter.cs",
+        "src/FileCat.Core/Analysis/AnalysisPanelFilter.cs",
+        "src/FileCat.Core/Analysis/AnalysisPathStatistics.cs",
+        "src/FileCat.Core/Analysis/AnalysisPendingPayload.cs",
+        "src/FileCat.Core/Analysis/AnalysisPreferences.cs",
+        "src/FileCat.Core/Analysis/AnalysisPreviousLabel.cs",
+        "src/FileCat.Core/Analysis/AnalysisPrimaryContent.cs",
+        "src/FileCat.Core/Analysis/AnalysisPrivacy.cs",
+        "src/FileCat.Core/Analysis/AnalysisPrivateInventoryStore.Borrow.cs",
+        "src/FileCat.Core/Analysis/AnalysisPrivateInventoryStore.Comparison.cs",
+        "src/FileCat.Core/Analysis/AnalysisPrivateInventoryStore.cs",
+        "src/FileCat.Core/Analysis/AnalysisPrivateNames.Replacement.cs",
+        "src/FileCat.Core/Analysis/AnalysisPrivateNames.cs",
+        "src/FileCat.Core/Analysis/AnalysisPrivateProfileState.cs",
+        "src/FileCat.Core/Analysis/AnalysisPrivateScratchFile.cs",
+        "src/FileCat.Core/Analysis/AnalysisProfileQuota.cs",
+        "src/FileCat.Core/Analysis/AnalysisProgressOrder.cs",
+        "src/FileCat.Core/Analysis/AnalysisRawNames.cs",
+        "src/FileCat.Core/Analysis/AnalysisReadFailure.cs",
+        "src/FileCat.Core/Analysis/AnalysisRecipePreview.Custom.cs",
+        "src/FileCat.Core/Analysis/AnalysisRecipePreview.Folders.cs",
+        "src/FileCat.Core/Analysis/AnalysisRecipePreview.cs",
+        "src/FileCat.Core/Analysis/AnalysisRecipes.cs",
+        "src/FileCat.Core/Analysis/AnalysisRecordedInsights.cs",
+        "src/FileCat.Core/Analysis/AnalysisRefreshNavigation.Indexed.cs",
+        "src/FileCat.Core/Analysis/AnalysisRefreshNavigation.cs",
+        "src/FileCat.Core/Analysis/AnalysisReportContext.cs",
+        "src/FileCat.Core/Analysis/AnalysisReportExport.cs",
+        "src/FileCat.Core/Analysis/AnalysisReportLineage.cs",
+        "src/FileCat.Core/Analysis/AnalysisReportStatistics.cs",
+        "src/FileCat.Core/Analysis/AnalysisResourceQuarantine.cs",
+        "src/FileCat.Core/Analysis/AnalysisRollingHistory.cs",
+        "src/FileCat.Core/Analysis/AnalysisRootDisplayIds.cs",
+        "src/FileCat.Core/Analysis/AnalysisRootPaths.cs",
+        "src/FileCat.Core/Analysis/AnalysisRootScopeIndex.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedCatalog.Grouping.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedCatalog.ReplacementWriting.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedCatalog.Replacements.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedCatalog.RootIds.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedCatalog.Writing.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedCatalog.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedComparison.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedIndexedComparison.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedRecipe.cs",
+        "src/FileCat.Core/Analysis/AnalysisSavedRecipes.cs",
+        "src/FileCat.Core/Analysis/AnalysisScanDevices.cs",
+        "src/FileCat.Core/Analysis/AnalysisScratchArena.cs",
+        "src/FileCat.Core/Analysis/AnalysisScratchComposite.cs",
+        "src/FileCat.Core/Analysis/AnalysisScratchReadCache.cs",
+        "src/FileCat.Core/Analysis/AnalysisScratchVector.cs",
+        "src/FileCat.Core/Analysis/AnalysisScratchWorkspace.cs",
+        "src/FileCat.Core/Analysis/AnalysisSelectionLease.cs",
+        "src/FileCat.Core/Analysis/AnalysisSelectionState.cs",
+        "src/FileCat.Core/Analysis/AnalysisSelectionVisibility.cs",
+        "src/FileCat.Core/Analysis/AnalysisSourceFrontier.cs",
+        "src/FileCat.Core/Analysis/AnalysisStore.cs",
+        "src/FileCat.Core/Analysis/AnalysisTableOrder.cs",
+        "src/FileCat.Core/Analysis/AnalysisTree.Grouping.cs",
+        "src/FileCat.Core/Analysis/AnalysisTree.Selection.cs",
+        "src/FileCat.Core/Analysis/AnalysisTree.cs",
+        "src/FileCat.Core/Analysis/AnalysisTypedPathLookup.cs",
+        "src/FileCat.Core/Analysis/AnalysisUnixProfileCapacity.cs",
+        "src/FileCat.Core/Analysis/AnalysisValidation.QualifiedCoverage.cs"
+      ],
+      "component": "FileCat.Core",
+      "area": "Analysis",
+      "context": "Panel",
+      "where": "messages of the disk usage analysis"
+    },
+    {
+      "files": [
+        "src/FileCat.Core/Analysis/AnalysisValidation.cs",
+        "src/FileCat.Core/Analysis/AnalysisVolumeCapacity.cs",
+        "src/FileCat.Core/Analysis/IAnalysisBackend.cs",
+        "src/FileCat.Core/Analysis/IAnalysisChartData.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.Comparison.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.Copy.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.Deletion.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.DeletionOutcome.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.History.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.HistoryMaintenance.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.HistoryRecovery.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.Locations.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.OpaqueHistory.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.Recovery.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.RecoveryCopy.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.RecoveryReview.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.Replacement.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.ReplacementReview.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.Review.cs",
+        "src/FileCat.Core/Analysis/OwnedAnalysisStore.cs",
+        "src/FileCat.Core/Analysis/ScanPolicy.cs",
+        "src/FileCat.Core/Analysis/UnixAnalysisBackend.Branch.cs",
+        "src/FileCat.Core/Analysis/UnixAnalysisBackend.CandidateMount.cs",
+        "src/FileCat.Core/Analysis/UnixAnalysisBackend.ResourceFork.cs",
+        "src/FileCat.Core/Analysis/UnixAnalysisBackend.cs",
+        "src/FileCat.Core/Analysis/UnixAnalysisPrivateDirectory.Export.cs",
+        "src/FileCat.Core/Analysis/UnixAnalysisPrivateDirectory.Input.cs",
+        "src/FileCat.Core/Analysis/UnixAnalysisPrivateDirectory.Maintenance.cs",
+        "src/FileCat.Core/Analysis/UnixAnalysisPrivateDirectory.PermissionJournal.cs",
+        "src/FileCat.Core/Analysis/UnixAnalysisPrivateDirectory.cs"
+      ],
+      "component": "FileCat.Core",
+      "area": "Analysis2",
+      "context": "Panel",
+      "where": "messages of the disk usage analysis"
+    },
+    {
+      "files": ["src/FileCat.Core/Analysis/**"],
+      "component": "FileCat.Core",
+      "area": "Analysis2",
+      "context": "Panel",
+      "where": "messages of the disk usage analysis"
+    },
+    {
+      "files": [
+        "src/FileCat.Core/Archives/ArchiveArtifactReservation.cs",
+        "src/FileCat.Core/Archives/ArchiveAssessmentClient.cs",
+        "src/FileCat.Core/Archives/ArchiveAssessmentWire.cs",
+        "src/FileCat.Core/Archives/ArchiveCabFeatures.cs",
+        "src/FileCat.Core/Archives/ArchiveCabMetadata.cs",
+        "src/FileCat.Core/Archives/ArchiveCabOutput.cs",
+        "src/FileCat.Core/Archives/ArchiveCabSignatureGrant.cs",
+        "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+        "src/FileCat.Core/Archives/ArchiveCabVerificationProof.cs",
+        "src/FileCat.Core/Archives/ArchiveCapturedDirectory.cs",
+        "src/FileCat.Core/Archives/ArchiveCapturedDirectoryMerge.cs",
+        "src/FileCat.Core/Archives/ArchiveCapturedInputs.cs",
+        "src/FileCat.Core/Archives/ArchiveCapturedSelection.cs",
+        "src/FileCat.Core/Archives/ArchiveContainerTransformPlan.cs",
+        "src/FileCat.Core/Archives/ArchiveContentCleanupFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveContentCleanupRecovery.cs",
+        "src/FileCat.Core/Archives/ArchiveContentRecoveryFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveContentRestoration.cs",
+        "src/FileCat.Core/Archives/ArchiveContentRestorationFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveContentUpdate.cs",
+        "src/FileCat.Core/Archives/ArchiveContentUpdateFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveContentUpdateNative.cs",
+        "src/FileCat.Core/Archives/ArchiveCreationCleanup.cs",
+        "src/FileCat.Core/Archives/ArchiveCreationCleanupFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveCreationMetadata.cs",
+        "src/FileCat.Core/Archives/ArchiveCreationOrigin.cs",
+        "src/FileCat.Core/Archives/ArchiveDiscardFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveExchangeUpdateFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveHostRouteFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveJobBackend.cs",
+        "src/FileCat.Core/Archives/ArchiveJobPassword.cs",
+        "src/FileCat.Core/Archives/ArchiveJobPlanning.cs",
+        "src/FileCat.Core/Archives/ArchiveJobReviewText.cs",
+        "src/FileCat.Core/Archives/ArchiveJournaledSidecar.cs",
+        "src/FileCat.Core/Archives/ArchiveJournaledSnapshotPreparation.cs",
+        "src/FileCat.Core/Archives/ArchiveJournaledTarPreparation.cs",
+        "src/FileCat.Core/Archives/ArchiveLegacyNames.cs",
+        "src/FileCat.Core/Archives/ArchiveListingRevision.cs",
+        "src/FileCat.Core/Archives/ArchiveLocalPath.cs",
+        "src/FileCat.Core/Archives/ArchiveManifestDigestBuilder.cs",
+        "src/FileCat.Core/Archives/ArchiveManifestSidecar.cs",
+        "src/FileCat.Core/Archives/ArchiveMemberCommandReview.cs",
+        "src/FileCat.Core/Archives/ArchiveMoveSources.cs",
+        "src/FileCat.Core/Archives/ArchiveMutationReadStream.cs",
+        "src/FileCat.Core/Archives/ArchiveNamespaceReview.cs",
+        "src/FileCat.Core/Archives/ArchiveNativeJobBackend.cs",
+        "src/FileCat.Core/Archives/ArchiveNativeMoveSources.cs",
+        "src/FileCat.Core/Archives/ArchiveNesting.cs",
+        "src/FileCat.Core/Archives/ArchiveNewFilePublication.cs",
+        "src/FileCat.Core/Archives/ArchiveOriginEvidence.cs",
+        "src/FileCat.Core/Archives/ArchiveOriginSnapshot.cs",
+        "src/FileCat.Core/Archives/ArchiveOuterEfs.cs",
+        "src/FileCat.Core/Archives/ArchiveOwnedEditInput.cs",
+        "src/FileCat.Core/Archives/ArchiveOwnedSourceFile.cs",
+        "src/FileCat.Core/Archives/ArchivePlan.cs",
+        "src/FileCat.Core/Archives/ArchivePreparationSpace.cs",
+        "src/FileCat.Core/Archives/ArchiveProxyStreams.cs",
+        "src/FileCat.Core/Archives/ArchiveRar5Features.cs",
+        "src/FileCat.Core/Archives/ArchiveRar5Metadata.cs",
+        "src/FileCat.Core/Archives/ArchiveRar5TransformPlan.cs",
+        "src/FileCat.Core/Archives/ArchiveReadPasswords.cs",
+        "src/FileCat.Core/Archives/ArchiveRetainedFile.cs",
+        "src/FileCat.Core/Archives/ArchiveRetainedRecoveryPolicy.cs",
+        "src/FileCat.Core/Archives/ArchiveRetainedTarPipeline.cs",
+        "src/FileCat.Core/Archives/ArchiveRouteEvidence.cs",
+        "src/FileCat.Core/Archives/ArchiveSelectionForest.cs",
+        "src/FileCat.Core/Archives/ArchiveSevenZipEncoding.cs",
+        "src/FileCat.Core/Archives/ArchiveSevenZipFeatures.cs",
+        "src/FileCat.Core/Archives/ArchiveSevenZipMetadata.cs",
+        "src/FileCat.Core/Archives/ArchiveSevenZipTransformPlan.cs",
+        "src/FileCat.Core/Archives/ArchiveSidecarFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveSourceLease.cs",
+        "src/FileCat.Core/Archives/ArchiveStandalone.cs",
+        "src/FileCat.Core/Archives/ArchiveStandaloneTransformPlan.cs",
+        "src/FileCat.Core/Archives/ArchiveTarFeatures.cs",
+        "src/FileCat.Core/Archives/ArchiveTarTransformPlan.cs",
+        "src/FileCat.Core/Archives/ArchiveTargetReview.cs",
+        "src/FileCat.Core/Archives/ArchiveTimestamp.cs",
+        "src/FileCat.Core/Archives/ArchiveTransactionDiscard.cs",
+        "src/FileCat.Core/Archives/ArchiveTransactionFacts.cs",
+        "src/FileCat.Core/Archives/ArchiveTransformClient.cs",
+        "src/FileCat.Core/Archives/ArchiveTransformInputs.cs",
+        "src/FileCat.Core/Archives/ArchiveTransformWire.cs",
+        "src/FileCat.Core/Archives/ArchiveUnixExtendedAttributes.cs",
+        "src/FileCat.Core/Archives/ArchiveUnixOrigin.cs",
+        "src/FileCat.Core/Archives/ArchiveUnixOuterMetadata.cs",
+        "src/FileCat.Core/Archives/ArchiveUnixUpdateMetadata.cs",
+        "src/FileCat.Core/Archives/ArchiveUpdateOrigin.cs",
+        "src/FileCat.Core/Archives/ArchiveVerificationClient.cs",
+        "src/FileCat.Core/Archives/ArchiveWindowsOriginAggregation.cs",
+        "src/FileCat.Core/Archives/ArchiveWindowsOriginZone.cs",
+        "src/FileCat.Core/Archives/ArchiveWorkerCancellation.cs",
+        "src/FileCat.Core/Archives/ArchiveWorkerProtocol.cs",
+        "src/FileCat.Core/Archives/ArchiveWorkerQueue.cs",
+        "src/FileCat.Core/Archives/ArchiveWorkerRecords.cs",
+        "src/FileCat.Core/Archives/ArchiveWorkerSecretWire.cs",
+        "src/FileCat.Core/Archives/ArchiveWorkerSession.cs",
+        "src/FileCat.Core/Archives/ArchiveWorkerTransport.cs",
+        "src/FileCat.Core/Archives/ArchiveWorkflowReview.cs",
+        "src/FileCat.Core/Archives/ArchiveWriteContracts.cs",
+        "src/FileCat.Core/Archives/ArchiveWriteManifest.cs",
+        "src/FileCat.Core/Archives/ArchiveWriteMessages.cs",
+        "src/FileCat.Core/Archives/ArchiveWriteOptions.cs",
+        "src/FileCat.Core/Archives/ArchiveWriteProfileEncoding.cs",
+        "src/FileCat.Core/Archives/ArchiveWriteRoutes.cs",
+        "src/FileCat.Core/Archives/ArchiveZipMetadata.cs",
+        "src/FileCat.Core/Archives/ArchiveZipTransformPlan.cs",
+        "src/FileCat.Core/Archives/IArchiveMemberRevision.cs",
+        "src/FileCat.Core/Archives/IArchiveTester.cs",
+        "src/FileCat.Core/Archives/LegacyZipPublicationTransaction.cs",
+        "src/FileCat.Core/Archives/Linux/LinuxArchiveCgroup.cs",
+        "src/FileCat.Core/Archives/Linux/LinuxArchiveGuestIsolation.cs",
+        "src/FileCat.Core/Archives/Linux/LinuxArchiveGuestTransport.cs",
+        "src/FileCat.Core/Archives/Linux/LinuxArchiveIsolation.cs",
+        "src/FileCat.Core/Archives/Linux/LinuxArchiveJobBackend.cs",
+        "src/FileCat.Core/Archives/Linux/LinuxArchiveNative.cs",
+        "src/FileCat.Core/Archives/Linux/LinuxArchiveProcess.cs",
+        "src/FileCat.Core/Archives/Linux/LinuxArchiveProcessPolicy.cs",
+        "src/FileCat.Core/Archives/Linux/LinuxUserScope.cs",
+        "src/FileCat.Core/Archives/MacOS/MacArchiveIsolation.cs",
+        "src/FileCat.Core/Archives/MacOS/MacArchiveProcess.cs",
+        "src/FileCat.Core/Archives/ProviderArchiveTestExecutor.cs",
+        "src/FileCat.Core/Archives/Unix/IUnixArchiveExchangeStage.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveCreationCleanupRecovery.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveCrossDirectoryReceipt.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveDirectory.Capture.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveDirectory.Cleanup.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveDirectory.EditCopy.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveDirectory.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveDiscard.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveExchangeRecovery.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveExchangeUpdate.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.Cleanup.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.EditCopy.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.Exchange.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.Origin.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.PrivateCreation.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.Publication.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.Retained.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.SourceRemoval.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.UpdateMetadata.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveFile.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveJobBackend.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveNative.Edit.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveNative.EditAdmission.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveNative.EditCopy.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveNative.Enumeration.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveNative.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveRecoveryJournal.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveRetainedRecoveryReview.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveSelectionTree.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveTargetReadLease.cs",
+        "src/FileCat.Core/Archives/Unix/UnixArchiveVolume.cs",
+        "src/FileCat.Core/Archives/Unix/UnixEditSaveCopyDestination.cs",
+        "src/FileCat.Core/Archives/ZipDecryption.cs",
+        "src/FileCat.Core/Archives/ZipProvider.Passwords.cs",
+        "src/FileCat.Core/Archives/ZipProvider.cs"
+      ],
+      "component": "FileCat.Core",
+      "area": "Archives",
+      "context": "Panel",
+      "where": "messages of archives"
+    },
+    {
+      "files": ["src/FileCat.Core/Archives/ZipUpdateExecutor.cs"],
+      "component": "FileCat.Core",
+      "area": "Archives2",
+      "context": "Panel",
+      "where": "messages of archives"
+    },
+    {
+      "files": ["src/FileCat.Core/Archives/**"],
+      "component": "FileCat.Core",
+      "area": "Archives2",
+      "context": "Panel",
+      "where": "messages of archives"
+    },
+    {
+      "files": ["src/FileCat.Core/Compare/**"],
+      "component": "FileCat.Core",
+      "area": "Compare",
+      "context": "Panel",
+      "where": "messages of comparing files and folders"
+    },
+    {
+      "files": ["src/FileCat.Core/Content/**"],
+      "component": "FileCat.Core",
+      "area": "Content",
+      "context": "Panel",
+      "where": "messages of reading a file's contents"
+    },
+    {
+      "files": ["src/FileCat.Core/Diagnostics/**"],
+      "component": "FileCat.Core",
+      "area": "Diagnostics",
+      "context": "Panel",
+      "where": "messages of diagnostics"
+    },
+    { "files": ["src/FileCat.Core/Edit/**"], "component": "FileCat.Core", "area": "Edit", "context": "Panel", "where": "messages of editing a file" },
+    {
+      "files": ["src/FileCat.Core/FileSystem/**"],
+      "component": "FileCat.Core",
+      "area": "FileSystem",
+      "context": "Panel",
+      "where": "messages of files and folders"
+    },
+    {
+      "files": ["src/FileCat.Core/HiddenData/**"],
+      "component": "FileCat.Core",
+      "area": "HiddenData",
+      "context": "Panel",
+      "where": "messages of alternate streams and extended attributes"
+    },
+    {
+      "files": [
+        "src/FileCat.Core/Inspect/ApkInspector.cs",
+        "src/FileCat.Core/Inspect/AuthenticodeSignature.cs",
+        "src/FileCat.Core/Inspect/CabInspector.cs",
+        "src/FileCat.Core/Inspect/ElfInspector.cs",
+        "src/FileCat.Core/Inspect/ISignatureTrustVerifier.cs",
+        "src/FileCat.Core/Inspect/ImageInspector.cs",
+        "src/FileCat.Core/Inspect/Inspection.cs",
+        "src/FileCat.Core/Inspect/MachOInspector.cs",
+        "src/FileCat.Core/Inspect/MediaInspector.cs",
+        "src/FileCat.Core/Inspect/PeInspector.Extras.cs"
+      ],
+      "component": "FileCat.Core",
+      "area": "Inspect",
+      "context": "Panel",
+      "where": "the inspector of a file's contents"
+    },
+    {
+      "files": ["src/FileCat.Core/Inspect/PeInspector.cs", "src/FileCat.Core/Inspect/SignedData.cs"],
+      "component": "FileCat.Core",
+      "area": "Inspect2",
+      "context": "Panel",
+      "where": "the inspector of a file's contents"
+    },
+    {
+      "files": ["src/FileCat.Core/Inspect/**"],
+      "component": "FileCat.Core",
+      "area": "Inspect2",
+      "context": "Panel",
+      "where": "the inspector of a file's contents"
+    },
+    {
+      "files": ["src/FileCat.Core/Jobs/**"],
+      "component": "FileCat.Core",
+      "area": "Jobs",
+      "context": "Panel",
+      "where": "messages of copying, moving and deleting"
+    },
+    {
+      "files": ["src/FileCat.Core/Listing/**"],
+      "component": "FileCat.Core",
+      "area": "Listing",
+      "context": "Panel",
+      "where": "messages of folder listings"
+    },
+    {
+      "files": ["src/FileCat.Core/Localization/**"],
+      "component": "FileCat.Core",
+      "area": "Localization",
+      "context": "Panel",
+      "where": "messages of the interface language"
+    },
+    {
+      "files": ["src/FileCat.Core/Messages/**"],
+      "component": "FileCat.Core",
+      "area": "Messages",
+      "context": "Panel",
+      "where": "messages of FileCat's Messages part"
+    },
+    {
+      "files": ["src/FileCat.Core/Metadata/**"],
+      "component": "FileCat.Core",
+      "area": "Metadata",
+      "context": "Panel",
+      "where": "the metadata columns"
+    },
+    {
+      "files": ["src/FileCat.Core/Network/**"],
+      "component": "FileCat.Core",
+      "area": "Network",
+      "context": "Panel",
+      "where": "messages of network addresses"
+    },
+    {
+      "files": ["src/FileCat.Core/Operations/**"],
+      "component": "FileCat.Core",
+      "area": "Operations",
+      "context": "Panel",
+      "where": "messages of file operations"
+    },
+    {
+      "files": ["src/FileCat.Core/Permissions/**"],
+      "component": "FileCat.Core",
+      "area": "Permissions",
+      "context": "Panel",
+      "where": "messages of owners and permissions"
+    },
+    {
+      "files": ["src/FileCat.Core/Platform/**"],
+      "component": "FileCat.Core",
+      "area": "Platform",
+      "context": "Panel",
+      "where": "messages of the operating system"
+    },
+    {
+      "files": ["src/FileCat.Core/Records/**"],
+      "component": "FileCat.Core",
+      "area": "Records",
+      "context": "Panel",
+      "where": "the record of a file: its times, links and data"
+    },
+    {
+      "files": ["src/FileCat.Core/Resources/**"],
+      "component": "FileCat.Core",
+      "area": "Resources",
+      "context": "Panel",
+      "where": "messages of memory and other limits"
+    },
+    {
+      "files": ["src/FileCat.Core/Search/**"],
+      "component": "FileCat.Core",
+      "area": "Search",
+      "context": "Panel",
+      "where": "messages of finding files"
+    },
+    {
+      "files": ["src/FileCat.Core/Selection/**"],
+      "component": "FileCat.Core",
+      "area": "Selection",
+      "context": "Panel",
+      "where": "messages of selecting files by a pattern"
+    },
+    {
+      "files": ["src/FileCat.Core/State/**"],
+      "component": "FileCat.Core",
+      "area": "State",
+      "context": "Panel",
+      "where": "messages of FileCat's settings and saved state"
+    },
+    {
+      "files": ["src/FileCat.Core/Threading/**"],
+      "component": "FileCat.Core",
+      "area": "Threading",
+      "context": "Panel",
+      "where": "messages of FileCat's Threading part"
+    },
+    {
+      "files": ["src/FileCat.Core/Tools/**"],
+      "component": "FileCat.Core",
+      "area": "Tools",
+      "context": "Panel",
+      "where": "messages of external tools and user commands"
+    },
+    {
+      "files": ["src/FileCat.Core/Verification/**"],
+      "component": "FileCat.Core",
+      "area": "Verification",
+      "context": "Panel",
+      "where": "messages of checksums and verification"
+    },
+    { "files": ["src/FileCat.Core/*.cs"], "component": "FileCat.Core", "area": "Core", "context": "Panel", "where": "messages of FileCat's core" },
+    {
+      "files": ["src/FileCat.Platform.Windows/Analysis/**"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Analysis",
+      "context": "Panel",
+      "where": "messages of the disk usage analysis on Windows"
+    },
+    {
+      "files": ["src/FileCat.Platform.Windows/Archives/**"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Archives",
+      "context": "Panel",
+      "where": "messages of archives on Windows"
+    },
+    {
+      "files": ["src/FileCat.Platform.Windows/Elevation/**"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Elevation",
+      "context": "Panel",
+      "where": "messages of work done as administrator"
+    },
+    {
+      "files": ["src/FileCat.Platform.Windows/Html/**"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Html",
+      "context": "Panel",
+      "where": "messages of the page viewer on Windows"
+    },
+    {
+      "files": ["src/FileCat.Platform.Windows/Mtp/**"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Mtp",
+      "context": "Panel",
+      "where": "messages of phones and other portable devices"
+    },
+    {
+      "files": ["src/FileCat.Platform.Windows/Native/**"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Native",
+      "context": "Panel",
+      "where": "messages of Windows functions"
+    },
+    {
+      "files": ["src/FileCat.Platform.Windows/Permissions/**"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Permissions",
+      "context": "Panel",
+      "where": "messages of Windows permissions"
+    },
+    {
+      "files": ["src/FileCat.Platform.Windows/Recovery/**"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Recovery",
+      "context": "Panel",
+      "where": "messages of recovery from a Windows disk"
+    },
+    {
+      "files": ["src/FileCat.Platform.Windows/Shell/**"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Shell",
+      "context": "Panel",
+      "where": "messages of the Windows shell"
+    },
+    {
+      "files": [
+        "src/FileCat.Platform.Windows/AdministratorTransferRegistry.cs",
+        "src/FileCat.Platform.Windows/HexOutputReview.cs",
+        "src/FileCat.Platform.Windows/HexPatchExport.cs",
+        "src/FileCat.Platform.Windows/HexSaveAs.cs",
+        "src/FileCat.Platform.Windows/HexSaveJournal.cs",
+        "src/FileCat.Platform.Windows/PlaceholderView.cs",
+        "src/FileCat.Platform.Windows/ProcessIdentity.cs",
+        "src/FileCat.Platform.Windows/ProtectedHexFile.cs",
+        "src/FileCat.Platform.Windows/RecycleBinProvider.cs",
+        "src/FileCat.Platform.Windows/RegistryAcl.cs",
+        "src/FileCat.Platform.Windows/RegistryAliases.cs",
+        "src/FileCat.Platform.Windows/RegistryChangeMonitor.cs",
+        "src/FileCat.Platform.Windows/RegistryChangeRunner.cs",
+        "src/FileCat.Platform.Windows/RegistryExecutor.cs",
+        "src/FileCat.Platform.Windows/RegistryImport.cs",
+        "src/FileCat.Platform.Windows/RegistryInterchange.cs",
+        "src/FileCat.Platform.Windows/RegistrySearch.cs",
+        "src/FileCat.Platform.Windows/RegistryTree.cs",
+        "src/FileCat.Platform.Windows/RegistryValueCodec.cs",
+        "src/FileCat.Platform.Windows/TaskbarProgress.cs",
+        "src/FileCat.Platform.Windows/UsnJournal.cs",
+        "src/FileCat.Platform.Windows/WindowsAnalysisPrivateDirectory.Export.cs",
+        "src/FileCat.Platform.Windows/WindowsAnalysisPrivateDirectory.Input.cs",
+        "src/FileCat.Platform.Windows/WindowsAnalysisPrivateDirectory.Maintenance.cs",
+        "src/FileCat.Platform.Windows/WindowsAnalysisPrivateDirectory.PermissionJournal.cs",
+        "src/FileCat.Platform.Windows/WindowsAnalysisPrivateDirectory.Replacement.cs",
+        "src/FileCat.Platform.Windows/WindowsAnalysisPrivateDirectory.Staging.cs",
+        "src/FileCat.Platform.Windows/WindowsAnalysisPrivateDirectory.cs",
+        "src/FileCat.Platform.Windows/WindowsCompression.cs",
+        "src/FileCat.Platform.Windows/WindowsCredentialStore.cs",
+        "src/FileCat.Platform.Windows/WindowsEfsAssociations.cs",
+        "src/FileCat.Platform.Windows/WindowsEfsCapiWorker.cs",
+        "src/FileCat.Platform.Windows/WindowsEfsKeys.Backup.cs",
+        "src/FileCat.Platform.Windows/WindowsEfsKeys.Capi.cs",
+        "src/FileCat.Platform.Windows/WindowsEfsKeys.Interaction.cs",
+        "src/FileCat.Platform.Windows/WindowsEfsKeys.cs",
+        "src/FileCat.Platform.Windows/WindowsEfsPrompts.cs",
+        "src/FileCat.Platform.Windows/WindowsEfsStreams.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.CopyArtifactRetirement.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.EditCopy.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.EfsCopy.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.IdentifiedMove.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.IdentifiedRemoval.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.LegacyZipCleanup.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.LegacyZipLinkReplace.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.LegacyZipPublish.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.LegacyZipRollback.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.Native.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.ReviewedCopyDestination.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.ReviewedCopyDirectory.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.ReviewedCopySource.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.ReviewedReplace.cs",
+        "src/FileCat.Platform.Windows/WindowsFileOperations.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.AllocatedRanges.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.Cloud.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.Details.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.Efs.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.HardLinks.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.Indexes.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.Log.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.Retrieval.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.Runs.cs",
+        "src/FileCat.Platform.Windows/WindowsFileRecords.cs",
+        "src/FileCat.Platform.Windows/WindowsFileSystemProvider.Enumeration.cs",
+        "src/FileCat.Platform.Windows/WindowsFileSystemProvider.cs",
+        "src/FileCat.Platform.Windows/WindowsHiddenData.Actions.cs",
+        "src/FileCat.Platform.Windows/WindowsHiddenData.ArchiveCopy.cs"
+      ],
+      "component": "FileCat.Platform.Windows",
+      "area": "Windows",
+      "context": "Panel",
+      "where": "Windows-specific messages"
+    },
+    {
+      "files": [
+        "src/FileCat.Platform.Windows/WindowsHiddenData.Inventory.cs",
+        "src/FileCat.Platform.Windows/WindowsHiddenData.cs",
+        "src/FileCat.Platform.Windows/WindowsIcons.cs",
+        "src/FileCat.Platform.Windows/WindowsLegacyProcessCensus.cs",
+        "src/FileCat.Platform.Windows/WindowsMetadataReportOutput.cs",
+        "src/FileCat.Platform.Windows/WindowsNetwork.cs",
+        "src/FileCat.Platform.Windows/WindowsOwnership.cs",
+        "src/FileCat.Platform.Windows/WindowsPlatform.cs",
+        "src/FileCat.Platform.Windows/WindowsRegistryProvider.cs",
+        "src/FileCat.Platform.Windows/WindowsShellServices.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageBacking.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageCloudQuery.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageDevice.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageDirectoryCursor.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageReviewEvidence.Cursor.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageReviewEvidence.Export.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageReviewEvidence.History.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageReviewEvidence.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageSyncRoots.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.Efs.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.EfsFileBackup.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.EfsJobs.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.EfsRecovery.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.Inspection.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.ScopeCount.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.Setup.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.Sparse.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.Traversal.cs",
+        "src/FileCat.Platform.Windows/WindowsStorageTransforms.cs",
+        "src/FileCat.Platform.Windows/WindowsTerminalCommandLine.cs",
+        "src/FileCat.Platform.Windows/WindowsTerminalPackages.cs",
+        "src/FileCat.Platform.Windows/WindowsUserNamespace.cs"
+      ],
+      "component": "FileCat.Platform.Windows",
+      "area": "Windows2",
+      "context": "Panel",
+      "where": "Windows-specific messages"
+    },
+    {
+      "files": ["src/FileCat.Platform.Windows/*.cs"],
+      "component": "FileCat.Platform.Windows",
+      "area": "Windows2",
+      "context": "Panel",
+      "where": "Windows-specific messages"
+    },
+    {
+      "files": [
+        "src/FileCat.Archives/TarHeaderGuard.cs",
+        "src/FileCat.Archives/SevenZipReadPasswordSession.cs",
+        "src/FileCat.Archives/Rar/RarHeaderReader.cs",
+        "src/FileCat.Archives/Rar/RarData.cs",
+        "src/FileCat.Archives/Rar/Rar5ReadPasswordSession.cs",
+        "src/FileCat.Archives/Rar/Rar5MemberDecryption.cs",
+        "src/FileCat.Archives/Rar/Rar5Decoder.cs",
+        "src/FileCat.Archives/Rar/RarDecoder.cs",
+        "src/FileCat.Archives/Rar/RarBitReader.cs",
+        "src/FileCat.Archives/Rar/RarHuffman.cs",
+        "src/FileCat.Archives/Rar/RarWindow.cs",
+        "src/FileCat.Archives/Rar/RarFilters.cs",
+        "src/FileCat.Archives/Rar/Blake2sp.cs",
+        "src/FileCat.Archives/Writing/**"
+      ],
+      "component": "FileCat.Archives",
+      "area": "Writing",
+      "context": "Panel",
+      "where": "messages of making and changing an archive"
+    },
+    {
+      "files": ["src/FileCat.Archives/Cab/**"],
+      "component": "FileCat.Archives",
+      "area": "Cab",
+      "context": "Panel",
+      "where": "cabinet archive messages"
+    },
+    {
+      "files": ["src/FileCat.Archives/Rar/**"],
+      "component": "FileCat.Archives",
+      "area": "Rar",
+      "context": "Panel",
+      "where": "messages of reading a RAR archive"
+    },
+    {
+      "files": ["src/FileCat.Archives/**"],
+      "component": "FileCat.Archives",
+      "area": "Formats",
+      "context": "Panel",
+      "where": "messages of reading an archive"
+    },
+    {
+      "files": ["src/FileCat.Remote/Sftp/**"],
+      "component": "FileCat.Remote",
+      "area": "Sftp",
+      "context": "Panel",
+      "where": "server connections by SFTP"
+    },
+    {
+      "files": ["src/FileCat.Remote/Ftp/**"],
+      "component": "FileCat.Remote",
+      "area": "Ftp",
+      "context": "Panel",
+      "where": "server connections by FTP"
+    },
+    { "files": ["src/FileCat.Remote/**"], "component": "FileCat.Remote", "area": "Remote", "context": "Panel", "where": "server connections" },
+    {
+      "files": ["src/FileCat.Recovery/Unix/**"],
+      "component": "FileCat.Recovery",
+      "area": "Unix",
+      "context": "Panel",
+      "where": "recovery of deleted files on Linux and macOS"
+    },
+    {
+      "files": ["src/FileCat.Recovery/**"],
+      "component": "FileCat.Recovery",
+      "area": "Recovery",
+      "context": "Panel",
+      "where": "recovery of deleted files"
+    },
+    {
+      "files": ["src/FileCat.Application/**"],
+      "component": "FileCat.Application",
+      "area": "Drafts",
+      "context": "Panel",
+      "where": "reviewed copy, move and delete drafts"
+    },
+    {
+      "files": ["src/FileCat.PrivilegedHost/**"],
+      "component": "FileCat.PrivilegedHost",
+      "area": "Consent",
+      "context": "none",
+      "where": "the administrator helper's consent window"
+    },
+    {
+      "files": ["src/FileCat.ShellHost/**"],
+      "component": "FileCat.ShellHost",
+      "area": "ShellHost",
+      "context": "none",
+      "where": "the shell picture helper"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/DiskSpace*", "src/FileCat.App/ViewModels/Analysis*"],
+      "component": "FileCat.App",
+      "area": "DiskUsage",
+      "context": "DiskSpace",
+      "where": "the Disk usage window"
+    },
+    {
+      "files": [
+        "src/FileCat.App/Views/DiskSpaceWindow.Acquired.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Availability.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.BranchRefresh.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.CleanupReview.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Comparison.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.ComparisonChart.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.ComparisonExport.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.ComparisonMapping.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.ComparisonPersistence.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Coverage.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.CurrentSource.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.DeferredSelection.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.DuplicateContent.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.DuplicateReview.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.EntryMenu.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Escape.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.ExternalExport.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.ExternalInventory.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.FastNtfs.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.FolderExclusions.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.GrowthInsight.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.History.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Indexed.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedCapturedFolder.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedClipboard.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedComparison.Charts.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedComparison.Outputs.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedComparison.Persistence.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedComparison.Restore.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedComparison.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedDeferredSelection.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedEntryMenu.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedGrouping.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedInventory.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedMarkVisibility.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedPersistence.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedRanges.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedRescan.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedSelection.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedTable.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedTypedPath.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.IndexedUnread.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Layout.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Maintenance.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.MemoryMarks.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.OwnedAcquisition.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.PackageFolders.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.PanelResults.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.PanelReveal.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Persistence.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.PrimaryPreview.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Recipes.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.RecordedResult.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Replacement.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Reports.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Rescan.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.ResourceLimits.cs"
+      ],
+      "component": "FileCat.App",
+      "area": "DiskUsageWindow",
+      "context": "DiskSpace",
+      "where": "the Disk usage window"
+    },
+    {
+      "files": [
+        "src/FileCat.App/Views/DiskSpaceWindow.ResultPresentation.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.ReviewedCopy.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.RuntimeChangeHint.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Selection.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.SetupOptions.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.StartView.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.SummaryLine.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Table.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Toolbar.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.TreeTable.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.Unread.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.VolumeCapacity.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.cs"
+      ],
+      "component": "FileCat.App",
+      "area": "DiskUsageWindow2",
+      "context": "DiskSpace",
+      "where": "the Disk usage window"
+    },
+    {
+      "files": ["src/FileCat.App/Views/DiskSpaceWindow*"],
+      "component": "FileCat.App",
+      "area": "DiskUsageWindow2",
+      "context": "DiskSpace",
+      "where": "the Disk usage window"
+    },
+    {
+      "files": ["src/FileCat.App/Views/Analysis*", "src/FileCat.App/Views/SavedAnalysis*", "src/FileCat.App/Views/SavedComparison*"],
+      "component": "FileCat.App",
+      "area": "DiskUsageDialogs",
+      "context": "DiskSpace",
+      "where": "the dialogs of the Disk usage window"
+    },
+    {
+      "files": ["src/FileCat.App/Controls/DiskSpace/**", "src/FileCat.App/Controls/Analysis*"],
+      "component": "FileCat.App",
+      "area": "DiskUsageChart",
+      "context": "DiskSpace",
+      "where": "the charts of the Disk usage window"
+    },
+    {
+      "files": ["src/FileCat.App/Services/Analysis*"],
+      "component": "FileCat.App",
+      "area": "DiskUsageServices",
+      "context": "DiskSpace",
+      "where": "messages of the Disk usage window"
+    },
+    {
+      "files": [
+        "src/FileCat.App/ViewModels/LanguageOfferViewModel.cs",
+        "src/FileCat.App/ViewModels/LanguageOfferPresenter.cs",
+        "src/FileCat.App/ViewModels/LanguageSetting.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Language.cs",
+        "src/FileCat.App/Services/AppRestart.cs",
+        "src/FileCat.App/Services/FontCoverage.cs",
+        "src/FileCat.App/Services/FontFallbackPlan.cs"
+      ],
+      "component": "FileCat.App",
+      "area": "Language",
+      "context": "Global",
+      "where": "the offer of a language, the prompt to restart and the notice about fonts"
+    },
+    {
+      "files": ["src/FileCat.App/Services/LocalizedApplication.cs"],
+      "component": "FileCat.App",
+      "area": "Fluent",
+      "context": "none",
+      "where": "the menus and buttons that the toolkit supplies"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.AdministratorTasks.cs"],
+      "component": "FileCat.App",
+      "area": "AdministratorTasks",
+      "context": "Panel",
+      "where": "the main window (administrator tasks)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Apply.cs"],
+      "component": "FileCat.App",
+      "area": "Apply",
+      "context": "Panel",
+      "where": "the main window (apply)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.ArchiveEdits.cs"],
+      "component": "FileCat.App",
+      "area": "ArchiveEdits",
+      "context": "Panel",
+      "where": "the main window (archive edits)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.ArchiveMemberCommands.cs"],
+      "component": "FileCat.App",
+      "area": "ArchiveMemberCommands",
+      "context": "Panel",
+      "where": "the main window (archive member commands)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.ArchiveRead.cs"],
+      "component": "FileCat.App",
+      "area": "ArchiveRead",
+      "context": "Panel",
+      "where": "the main window (archive read)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.ArchiveRecovery.cs"],
+      "component": "FileCat.App",
+      "area": "ArchiveRecovery",
+      "context": "Panel",
+      "where": "the main window (archive recovery)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.ArchiveTargetReview.cs"],
+      "component": "FileCat.App",
+      "area": "ArchiveTargetReview",
+      "context": "Panel",
+      "where": "the main window (archive target review)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Archives.cs"],
+      "component": "FileCat.App",
+      "area": "Archives",
+      "context": "Panel",
+      "where": "the main window (archives)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.BulkRename.cs"],
+      "component": "FileCat.App",
+      "area": "BulkRename",
+      "context": "Panel",
+      "where": "the main window (bulk rename)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Checksums.cs"],
+      "component": "FileCat.App",
+      "area": "Checksums",
+      "context": "Panel",
+      "where": "the main window (checksums)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Clipboard.cs"],
+      "component": "FileCat.App",
+      "area": "Clipboard",
+      "context": "Panel",
+      "where": "the main window (clipboard)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.CommandLine.cs"],
+      "component": "FileCat.App",
+      "area": "CommandLine",
+      "context": "Panel",
+      "where": "the main window (command line)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Commands.cs"],
+      "component": "FileCat.App",
+      "area": "Commands",
+      "context": "Panel",
+      "where": "the main window (commands)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.DarwinAclTree.cs"],
+      "component": "FileCat.App",
+      "area": "DarwinAclTree",
+      "context": "Panel",
+      "where": "the main window (darwin acl tree)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/DialogContracts.cs", "src/FileCat.App/ViewModels/OverlayLine.cs"],
+      "component": "FileCat.App",
+      "area": "DialogContracts",
+      "context": "Panel",
+      "where": "dialogs"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.DiskSpace.cs"],
+      "component": "FileCat.App",
+      "area": "DiskSpace",
+      "context": "Panel",
+      "where": "the main window (disk space)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Drives.cs"],
+      "component": "FileCat.App",
+      "area": "Drives",
+      "context": "Panel",
+      "where": "the main window (drives)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.EditSessions.cs"],
+      "component": "FileCat.App",
+      "area": "EditSessions",
+      "context": "Panel",
+      "where": "the main window (edit sessions)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.EfsFileBackup.cs"],
+      "component": "FileCat.App",
+      "area": "EfsFileBackup",
+      "context": "Panel",
+      "where": "the main window (efs file backup)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Elevation.cs"],
+      "component": "FileCat.App",
+      "area": "Elevation",
+      "context": "Panel",
+      "where": "the main window (elevation)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.FileList.cs"],
+      "component": "FileCat.App",
+      "area": "FileList",
+      "context": "Panel",
+      "where": "the main window (file list)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.FileRecord.cs"],
+      "component": "FileCat.App",
+      "area": "FileRecord",
+      "context": "Panel",
+      "where": "the main window (file record)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Hex.cs"],
+      "component": "FileCat.App",
+      "area": "Hex",
+      "context": "Panel",
+      "where": "the main window (hex)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.HiddenData.cs"],
+      "component": "FileCat.App",
+      "area": "HiddenData",
+      "context": "Panel",
+      "where": "the main window (hidden data)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Interrupted.cs"],
+      "component": "FileCat.App",
+      "area": "Interrupted",
+      "context": "Panel",
+      "where": "the main window (interrupted)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/InterruptedJobText.cs"],
+      "component": "FileCat.App",
+      "area": "InterruptedJobText",
+      "context": "Panel",
+      "where": "the review of an interrupted operation"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Journal.cs"],
+      "component": "FileCat.App",
+      "area": "Journal",
+      "context": "Panel",
+      "where": "the main window (journal)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Layout.cs"],
+      "component": "FileCat.App",
+      "area": "Layout",
+      "context": "Panel",
+      "where": "the main window (layout)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Links.cs"],
+      "component": "FileCat.App",
+      "area": "Links",
+      "context": "Panel",
+      "where": "the main window (links)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Lists.cs"],
+      "component": "FileCat.App",
+      "area": "Lists",
+      "context": "Panel",
+      "where": "the main window (lists)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.LocationContext.cs"],
+      "component": "FileCat.App",
+      "area": "LocationContext",
+      "context": "Panel",
+      "where": "the main window (location context)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.cs"],
+      "component": "FileCat.App",
+      "area": "Main",
+      "context": "Panel",
+      "where": "the main window"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainMenuModel.cs"],
+      "component": "FileCat.App",
+      "area": "MainMenu",
+      "context": "Panel",
+      "where": "the main menu"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.MutationPreparation.cs"],
+      "component": "FileCat.App",
+      "area": "MutationPreparation",
+      "context": "Panel",
+      "where": "the main window (mutation preparation)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Notifications.cs"],
+      "component": "FileCat.App",
+      "area": "Notifications",
+      "context": "Panel",
+      "where": "the main window (notifications)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.OpenWith.cs"],
+      "component": "FileCat.App",
+      "area": "OpenWith",
+      "context": "Panel",
+      "where": "the main window (open with)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/OperationCenterViewModel.cs", "src/FileCat.App/ViewModels/OperationCenterViewModel.*.cs"],
+      "component": "FileCat.App",
+      "area": "OperationCenter",
+      "context": "Panel",
+      "where": "the Operations view"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/OperationSpeedHistory.cs"],
+      "component": "FileCat.App",
+      "area": "OperationSpeedHistory",
+      "context": "Panel",
+      "where": "the Operations view"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Operations.cs"],
+      "component": "FileCat.App",
+      "area": "Operations",
+      "context": "Panel",
+      "where": "the main window (operations)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/PanelViewModel.cs"],
+      "component": "FileCat.App",
+      "area": "Panel",
+      "context": "Panel",
+      "where": "a panel"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.PermissionEditor.cs"],
+      "component": "FileCat.App",
+      "area": "PermissionEditor",
+      "context": "Panel",
+      "where": "the main window (permission editor)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.PermissionInspector.cs"],
+      "component": "FileCat.App",
+      "area": "PermissionInspector",
+      "context": "Panel",
+      "where": "the main window (permission inspector)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.PermissionLinuxBroker.cs"],
+      "component": "FileCat.App",
+      "area": "PermissionLinuxBroker",
+      "context": "Panel",
+      "where": "the main window (permission linux broker)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.PermissionSftp.cs"],
+      "component": "FileCat.App",
+      "area": "PermissionSftp",
+      "context": "Panel",
+      "where": "the main window (permission sftp)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.PermissionTree.cs"],
+      "component": "FileCat.App",
+      "area": "PermissionTree",
+      "context": "Panel",
+      "where": "the main window (permission tree)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.PermissionWindowsBroker.cs"],
+      "component": "FileCat.App",
+      "area": "PermissionWindowsBroker",
+      "context": "Panel",
+      "where": "the main window (permission windows broker)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Permissions.cs"],
+      "component": "FileCat.App",
+      "area": "Permissions",
+      "context": "Panel",
+      "where": "the main window (permissions)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/PlaceBarPolicy.cs"],
+      "component": "FileCat.App",
+      "area": "PlaceBarPolicy",
+      "context": "Panel",
+      "where": "the bar of drives and places"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Preparation.cs"],
+      "component": "FileCat.App",
+      "area": "Preparation",
+      "context": "Panel",
+      "where": "the main window (preparation)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Recovery.cs"],
+      "component": "FileCat.App",
+      "area": "Recovery",
+      "context": "Panel",
+      "where": "the main window (recovery)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Registry.cs"],
+      "component": "FileCat.App",
+      "area": "Registry",
+      "context": "Panel",
+      "where": "the main window (registry)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Scope.cs"],
+      "component": "FileCat.App",
+      "area": "Scope",
+      "context": "Panel",
+      "where": "the main window (scope)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Settings.cs"],
+      "component": "FileCat.App",
+      "area": "Settings",
+      "context": "Panel",
+      "where": "the main window (settings)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.SettingsImport.cs"],
+      "component": "FileCat.App",
+      "area": "SettingsImport",
+      "context": "Panel",
+      "where": "the main window (settings import)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Sftp.cs"],
+      "component": "FileCat.App",
+      "area": "Sftp",
+      "context": "Panel",
+      "where": "the main window (sftp)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Shortcuts.cs"],
+      "component": "FileCat.App",
+      "area": "Shortcuts",
+      "context": "Panel",
+      "where": "the main window (shortcuts)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.StorageAccounting.cs"],
+      "component": "FileCat.App",
+      "area": "StorageAccounting",
+      "context": "Panel",
+      "where": "the main window (storage accounting)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.StorageCallExport.cs"],
+      "component": "FileCat.App",
+      "area": "StorageCallExport",
+      "context": "Panel",
+      "where": "the main window (storage call export)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.StorageCalls.cs"],
+      "component": "FileCat.App",
+      "area": "StorageCalls",
+      "context": "Panel",
+      "where": "the main window (storage calls)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.StorageDiscovery.cs"],
+      "component": "FileCat.App",
+      "area": "StorageDiscovery",
+      "context": "Panel",
+      "where": "the main window (storage discovery)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.StorageHistory.cs"],
+      "component": "FileCat.App",
+      "area": "StorageHistory",
+      "context": "Panel",
+      "where": "the main window (storage history)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.StorageTransforms.cs"],
+      "component": "FileCat.App",
+      "area": "StorageTransforms",
+      "context": "Panel",
+      "where": "the main window (storage transforms)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/TabViewModel.cs", "src/FileCat.App/ViewModels/TabViewModel.*.cs"],
+      "component": "FileCat.App",
+      "area": "Tab",
+      "context": "Panel",
+      "where": "a tab of a panel"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Themes.cs"],
+      "component": "FileCat.App",
+      "area": "Themes",
+      "context": "Panel",
+      "where": "the main window (themes)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Tools.cs"],
+      "component": "FileCat.App",
+      "area": "Tools",
+      "context": "Panel",
+      "where": "the main window (tools)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Undo.cs"],
+      "component": "FileCat.App",
+      "area": "Undo",
+      "context": "Panel",
+      "where": "the main window (undo)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/UserNotification.cs"],
+      "component": "FileCat.App",
+      "area": "UserNotification",
+      "context": "Panel",
+      "where": "notifications"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.WindowsAccessTree.cs"],
+      "component": "FileCat.App",
+      "area": "WindowsAccessTree",
+      "context": "Panel",
+      "where": "the main window (windows access tree)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.WindowsAclReset.cs"],
+      "component": "FileCat.App",
+      "area": "WindowsAclReset",
+      "context": "Panel",
+      "where": "the main window (windows acl reset)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.WindowsInheritanceConversion.cs"],
+      "component": "FileCat.App",
+      "area": "WindowsInheritanceConversion",
+      "context": "Panel",
+      "where": "the main window (windows inheritance conversion)"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.WorkingSets.cs"],
+      "component": "FileCat.App",
+      "area": "WorkingSets",
+      "context": "Panel",
+      "where": "the working sets"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/WorkspaceViewModel.cs"],
+      "component": "FileCat.App",
+      "area": "Workspace",
+      "context": "Panel",
+      "where": "a workspace"
+    },
+    {
+      "files": ["src/FileCat.App/ViewModels/MainViewModel.Workspaces.cs"],
+      "component": "FileCat.App",
+      "area": "Workspaces",
+      "context": "Panel",
+      "where": "the workspaces"
+    },
+    {
+      "files": ["src/FileCat.App/Views/ViewerWindow*", "src/FileCat.App/Views/ViewerSearchFeedback*", "src/FileCat.App/Views/CompareTextView*"],
+      "component": "FileCat.App",
+      "area": "Viewer",
+      "context": "Viewer",
+      "where": "the viewer"
+    },
+    {
+      "files": ["src/FileCat.App/Views/HexEditorWindow*"],
+      "component": "FileCat.App",
+      "area": "HexEditor",
+      "context": "Viewer",
+      "where": "the hex editor"
+    },
+    {
+      "files": ["src/FileCat.App/Views/Find*", "src/FileCat.App/Views/RegistrySearchDialog*"],
+      "component": "FileCat.App",
+      "area": "Find",
+      "context": "Find",
+      "where": "the Find window"
+    },
+    {
+      "files": ["src/FileCat.App/Views/Compare*", "src/FileCat.App/Views/DirectoryDiffWindow*", "src/FileCat.App/Views/SyncWindow*"],
+      "component": "FileCat.App",
+      "area": "Compare",
+      "context": "Viewer",
+      "where": "the compare and synchronize windows"
+    },
+    {
+      "files": [
+        "src/FileCat.App/Views/Permission*",
+        "src/FileCat.App/Views/*AccessEditor*",
+        "src/FileCat.App/Views/*AuditEditor*",
+        "src/FileCat.App/Views/UnixPermissionModeEditor*",
+        "src/FileCat.App/Views/PosixAccessEstimateView*"
+      ],
+      "component": "FileCat.App",
+      "area": "PermissionsUi",
+      "context": "Panel",
+      "where": "the permissions windows"
+    },
+    {
+      "files": ["src/FileCat.App/Views/*.axaml", "src/FileCat.App/Views/*.axaml.cs"],
+      "component": "FileCat.App",
+      "area": "MainWindow",
+      "context": "Panel",
+      "where": "the main window"
+    },
+    {
+      "files": [
+        "src/FileCat.App/Views/Operation*",
+        "src/FileCat.App/Views/Storage*Dialog*",
+        "src/FileCat.App/Views/UndoReviewDialog*",
+        "src/FileCat.App/Views/MarkedItemsReview*",
+        "src/FileCat.App/Views/BulkRenameReview*",
+        "src/FileCat.App/Views/EfsFileBackupDialog*",
+        "src/FileCat.App/Views/PanelDestinationChoices*"
+      ],
+      "component": "FileCat.App",
+      "area": "OperationDialogs",
+      "context": "Panel",
+      "where": "operation dialogs and the Operations view"
+    },
+    {
+      "files": [
+        "src/FileCat.App/Views/Settings*",
+        "src/FileCat.App/Views/Appearance*",
+        "src/FileCat.App/Views/PanelRulesEditor*",
+        "src/FileCat.App/Views/SavedFiltersEditor*",
+        "src/FileCat.App/Views/ColumnProfilesEditor*",
+        "src/FileCat.App/Views/AssociationsEditor*",
+        "src/FileCat.App/Views/UserCommandsEditor*",
+        "src/FileCat.App/Views/ToolInvocationPreview*"
+      ],
+      "component": "FileCat.App",
+      "area": "Settings",
+      "context": "Global",
+      "where": "Settings"
+    },
+    {
+      "files": ["src/FileCat.App/Views/ReportWindow*", "src/FileCat.App/Views/VerificationResultsDialog*"],
+      "component": "FileCat.App",
+      "area": "Reports",
+      "context": "Viewer",
+      "where": "report windows"
+    },
+    {
+      "files": [
+        "src/FileCat.App/Views/MainWindow*",
+        "src/FileCat.App/Views/PanelView*",
+        "src/FileCat.App/Views/OverlayDialogService*",
+        "src/FileCat.App/Views/ContextMenuFactory*",
+        "src/FileCat.App/Views/CommandSearchBar*",
+        "src/FileCat.App/Views/AboutDialog*"
+      ],
+      "component": "FileCat.App",
+      "area": "MainWindow",
+      "context": "Panel",
+      "where": "the main window"
+    },
+    { "files": ["src/FileCat.App/Views/**"], "component": "FileCat.App", "area": "Dialogs", "context": "Panel", "where": "dialogs" },
+    {
+      "files": [
+        "src/FileCat.App/Services/*Report*",
+        "src/FileCat.App/Services/StorageCallEvidenceText*",
+        "src/FileCat.App/Services/StorageOperationText*"
+      ],
+      "component": "FileCat.App",
+      "area": "ReportText",
+      "context": "none",
+      "where": "reports"
+    },
+    {
+      "files": ["src/FileCat.App/Services/SettingsImport*"],
+      "component": "FileCat.App",
+      "area": "SettingsImport",
+      "context": "none",
+      "where": "the import of another program's settings"
+    },
+    {
+      "files": ["src/FileCat.App/Services/**"],
+      "component": "FileCat.App",
+      "area": "Services",
+      "context": "Panel",
+      "where": "messages of the main window"
+    },
+    {
+      "files": ["src/FileCat.App/Controls/**"],
+      "component": "FileCat.App",
+      "area": "Controls",
+      "context": "Panel",
+      "where": "the controls of FileCat's windows"
+    },
+    {
+      "files": ["src/FileCat.App/*.cs", "src/FileCat.App/*.axaml", "src/FileCat.App/Themes/**", "src/FileCat.App/Messages/**"],
+      "component": "FileCat.App",
+      "area": "Startup",
+      "context": "none",
+      "where": "FileCat's start"
+    },
+    {
+      "files": ["src/FileCat.Terminal/LocalTerminalSession.Display.cs"],
+      "component": "FileCat.Terminal",
+      "area": "Display",
+      "context": "Panel",
+      "where": "the terminal's display page"
+    },
+    {
+      "files": ["src/FileCat.Terminal/LocalTerminalSession.Registry*.cs"],
+      "component": "FileCat.Terminal",
+      "area": "Registry",
+      "context": "Panel",
+      "where": "the terminal's Registry pages"
+    },
+    {
+      "files": ["src/FileCat.Terminal/LocalTerminalSession.Mtp*.cs"],
+      "component": "FileCat.Terminal",
+      "area": "Mtp",
+      "context": "Panel",
+      "where": "the terminal's pages of phones and other portable devices"
+    },
+    {
+      "files": [
+        "src/FileCat.Terminal/LocalTerminalSession.Archive*.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Pack.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Extract.cs"
+      ],
+      "component": "FileCat.Terminal",
+      "area": "Archives",
+      "context": "Panel",
+      "where": "the terminal's archive pages"
+    },
+    {
+      "files": ["src/FileCat.Terminal/LocalTerminalSession.Remote*.cs"],
+      "component": "FileCat.Terminal",
+      "area": "Remote",
+      "context": "Panel",
+      "where": "the terminal's server pages"
+    },
+    {
+      "files": [
+        "src/FileCat.Terminal/LocalTerminalSession.Recovery*.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.HexRecovery.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.PermissionRecovery.cs"
+      ],
+      "component": "FileCat.Terminal",
+      "area": "Recovery",
+      "context": "Panel",
+      "where": "the terminal's recovery pages"
+    },
+    {
+      "files": ["src/FileCat.Terminal/LocalTerminalSession.DiskUsage*.cs"],
+      "component": "FileCat.Terminal",
+      "area": "DiskUsage",
+      "context": "DiskSpace",
+      "where": "the terminal's disk usage pages"
+    },
+    {
+      "files": [
+        "src/FileCat.Terminal/LocalTerminalSession.LinuxAcl.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.DarwinAcl.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.WindowsGrant.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.WindowsPermissions.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.PermissionMode.cs"
+      ],
+      "component": "FileCat.Terminal",
+      "area": "Permissions",
+      "context": "Panel",
+      "where": "the terminal's permission pages"
+    },
+    {
+      "files": [
+        "src/FileCat.Terminal/LocalTerminalSession.Delete.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.AskFirst.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.BulkRename.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Sync.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Undo.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Checksums.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Links.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.ReviewNames.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Handoff.cs"
+      ],
+      "component": "FileCat.Terminal",
+      "area": "Operations",
+      "context": "Panel",
+      "where": "the terminal's pages of file operations"
+    },
+    {
+      "files": [
+        "src/FileCat.Terminal/LocalTerminalSession.Hex.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Vi.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.FileDiff.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Compare.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.Search.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.QuickView.cs",
+        "src/FileCat.Terminal/LocalTerminalSession.ViewerInspect.cs"
+      ],
+      "component": "FileCat.Terminal",
+      "area": "Viewers",
+      "context": "Viewer",
+      "where": "the terminal's viewer, search and compare pages"
+    },
+    {
+      "files": ["src/FileCat.Terminal/LocalTerminalSession.WorkingSets.cs", "src/FileCat.Terminal/LocalTerminalSession.Hotlist.cs"],
+      "component": "FileCat.Terminal",
+      "area": "Lists",
+      "context": "Panel",
+      "where": "the terminal's working sets and list of folders"
+    },
+    {
+      "files": ["src/FileCat.Terminal/LocalTerminalSession.Language.cs", "src/FileCat.Terminal/TerminalLanguage.cs"],
+      "component": "FileCat.Terminal",
+      "area": "Language",
+      "context": "Global",
+      "where": "the terminal's language page and the notices at its start"
+    },
+    {
+      "files": ["src/FileCat.Terminal/LocalTerminalSession*.cs"],
+      "component": "FileCat.Terminal",
+      "area": "Session",
+      "context": "Panel",
+      "where": "the terminal's main screen"
+    },
+    {
+      "files": [
+        "src/FileCat.Terminal/Program.cs",
+        "src/FileCat.Terminal/*TerminalEntry.cs",
+        "src/FileCat.Terminal/*TerminalPaths.cs",
+        "src/FileCat.Terminal/ElevatedReadOnlyPaths.cs"
+      ],
+      "component": "FileCat.Terminal",
+      "area": "Entry",
+      "context": "none",
+      "where": "text printed before the terminal's screen starts"
+    },
+    {
+      "files": ["src/FileCat.Terminal/**"],
+      "component": "FileCat.Terminal",
+      "area": "Terminal",
+      "context": "Panel",
+      "where": "the terminal's screen"
+    }
+  ],
+  "parts": [
+    { "id": "L-B2a", "files": ["src/FileCat.Core/Commands/**"] },
+    {
+      "id": "L-B2b",
+      "files": ["src/FileCat.Core/**/*.cs"],
+      "exclude": [
+        "src/FileCat.Core/Jobs/**",
+        "src/FileCat.Core/FileSystem/**",
+        "src/FileCat.Core/Permissions/**",
+        "src/FileCat.Core/Edit/**",
+        "src/FileCat.Core/Archives/**",
+        "src/FileCat.Core/Analysis/**",
+        "src/FileCat.Core/Records/**",
+        "src/FileCat.Core/Inspect/**",
+        "src/FileCat.Core/Commands/**"
+      ]
+    },
+    { "id": "L-B3a", "files": ["src/FileCat.Core/Jobs/**"] },
+    { "id": "L-B3b", "files": ["src/FileCat.Core/FileSystem/**", "src/FileCat.Core/Permissions/**", "src/FileCat.Core/Edit/**"] },
+    { "id": "L-B4a", "files": ["src/FileCat.Core/Archives/**"] },
+    {
+      "id": "L-B4b",
+      "files": [
+        "src/FileCat.Archives/**",
+        "src/FileCat.Archives.Rar15/**",
+        "src/FileCat.Archives.Writing/**",
+        "src/FileCat.ArchiveWorker/**",
+        "src/FileCat.Application/**"
+      ]
+    },
+    { "id": "L-B6a", "files": ["src/FileCat.Core/Analysis/**"] },
+    { "id": "L-B6b", "files": ["src/FileCat.Core/Records/**"] },
+    { "id": "L-B6c", "files": ["src/FileCat.Core/Inspect/**"] },
+    { "id": "L-B7a", "files": ["src/FileCat.Platform.Windows/*.cs"] },
+    { "id": "L-B7b", "files": ["src/FileCat.Platform.Windows/*/**", "src/FileCat.PrivilegedHost/**/*.cs", "src/FileCat.ShellHost/**"] },
+    { "id": "L-B8a", "files": ["src/FileCat.Remote/**", "src/FileCat.Recovery/**"] },
+    {
+      "id": "L-B9a",
+      "files": [
+        "src/FileCat.App/Services/**",
+        "src/FileCat.App/Controls/**",
+        "src/FileCat.App/*.cs",
+        "src/FileCat.App/*.axaml",
+        "src/FileCat.App/Themes/**",
+        "src/FileCat.App/Messages/**"
+      ],
+      "exclude": ["src/FileCat.App/Services/Analysis*", "src/FileCat.App/Controls/DiskSpace/**", "src/FileCat.App/Controls/Analysis*"]
+    },
+    {
+      "id": "L-B10a",
+      "files": [
+        "src/FileCat.App/ViewModels/MainViewModel.Operations.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Interrupted.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Archives.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.ArchiveMemberCommands.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.ArchiveEdits.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.ArchiveRecovery.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.EditSessions.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Undo.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Apply.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Storage*.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Recovery.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Elevation.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.AdministratorTasks.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Checksums.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.BulkRename.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Links.cs",
+        "src/FileCat.App/ViewModels/InterruptedJobText.cs",
+        "src/FileCat.App/ViewModels/OperationCenterViewModel*.cs"
+      ]
+    },
+    {
+      "id": "L-B10b",
+      "files": ["src/FileCat.App/ViewModels/**"],
+      "exclude": [
+        "src/FileCat.App/ViewModels/MainViewModel.Operations.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Interrupted.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Archives.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.ArchiveMemberCommands.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.ArchiveEdits.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.ArchiveRecovery.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.EditSessions.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Undo.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Apply.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Storage*.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Recovery.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Elevation.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.AdministratorTasks.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Checksums.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.BulkRename.cs",
+        "src/FileCat.App/ViewModels/MainViewModel.Links.cs",
+        "src/FileCat.App/ViewModels/InterruptedJobText.cs",
+        "src/FileCat.App/ViewModels/OperationCenterViewModel*.cs",
+        "src/FileCat.App/ViewModels/DiskSpace*",
+        "src/FileCat.App/ViewModels/Analysis*"
+      ]
+    },
+    { "id": "L-B11a", "component": "FileCat.App", "areas": ["Viewer", "HexEditor", "Find", "Compare", "PermissionsUi", "Reports"] },
+    {
+      "id": "L-B11b",
+      "exclude": ["src/FileCat.App/ViewModels/**"],
+      "component": "FileCat.App",
+      "areas": ["OperationDialogs", "Settings", "MainWindow", "Dialogs"]
+    },
+    {
+      "id": "L-B12a",
+      "files": ["src/FileCat.Terminal.WindowsHost/**/*.cs", "src/FileCat.Terminal.CompatHost/**", "src/FileCat.Terminal.PrivateHost/**"],
+      "component": "FileCat.Terminal",
+      "areas": ["Display", "Session", "Entry", "Terminal", "Language"]
+    },
+    { "id": "L-B13a", "component": "FileCat.Terminal", "areas": ["Archives", "Operations", "Viewers", "Lists"] },
+    { "id": "L-B14a", "component": "FileCat.Terminal", "areas": ["Registry", "Mtp", "Remote", "Recovery", "DiskUsage", "Permissions"] },
+    {
+      "id": "L-B15a",
+      "files": [
+        "src/FileCat.App/Views/DiskSpaceWindow.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.A*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.B*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.C*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.D*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.E*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.F*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.G*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.H*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.I*.cs"
+      ]
+    },
+    {
+      "id": "L-B15b",
+      "files": ["src/FileCat.App/Views/DiskSpaceWindow*"],
+      "exclude": [
+        "src/FileCat.App/Views/DiskSpaceWindow.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.A*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.B*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.C*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.D*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.E*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.F*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.G*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.H*.cs",
+        "src/FileCat.App/Views/DiskSpaceWindow.I*.cs"
+      ],
+      "component": "FileCat.App",
+      "areas": ["DiskUsageDialogs"]
+    },
+    { "id": "L-B15c", "component": "FileCat.App", "areas": ["DiskUsage", "DiskUsageChart", "DiskUsageServices"] },
+    {
+      "id": "L-B16a",
+      "files": [
+        "src/**/*.c",
+        "src/**/*.cpp",
+        "src/**/*.h",
+        "src/**/*.m",
+        "src/**/*.mm",
+        "src/**/*.plist",
+        "src/**/*.policy",
+        "eng/installer/*.iss",
+        "eng/package-linux.sh",
+        "eng/linux/*.metainfo.xml",
+        "eng/flatpak/*.metainfo.xml",
+        "eng/flatpak/*.desktop",
+        "eng/flatpak/build.sh",
+        "eng/winget/*.ps1"
+      ]
+    }
+  ]
+}

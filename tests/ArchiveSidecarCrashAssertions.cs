@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Tests;
 
@@ -35,7 +36,7 @@ internal static class ArchiveSidecarCrashAssertions
         }
         var interrupted = Assert.Single(await SettledJournals.ScanAsync(Path.Combine(root, "journals"), keepFinished: 0, maxAge: TimeSpan.Zero));
         Assert.Null(interrupted.ArchiveTransactions.Problem); Assert.True(interrupted.ArchiveTransactions.RequiresReview);
-        Assert.False(JournalRecovery.TryClose(interrupted, "sidecar crash evidence requires native review"));
+        Assert.False(JournalRecovery.TryClose(interrupted, LocalizedText.Rendered("sidecar crash evidence requires native review")));
         var facts = Assert.Single(interrupted.ArchiveTransactions.Transactions); var sidecar = Assert.Single(facts.Sidecars);
         Assert.Equal(ArchiveTransactionPhase.Reserved, facts.Phase); Assert.NotNull(facts.StageIdentity); Assert.Null(facts.VerifiedStage);
         Assert.Equal(role == "manifest" ? ArchiveSidecarRole.ExpectedOutput : ArchiveSidecarRole.OriginEvidence, sidecar.Role);

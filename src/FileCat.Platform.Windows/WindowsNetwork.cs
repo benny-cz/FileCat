@@ -3,8 +3,11 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Network;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 using static FileCat.Platform.Windows.Native.NativeMethods;
 
 namespace FileCat.Platform.Windows;
@@ -34,9 +37,9 @@ public sealed class NetworkShareProvider : ResourceProvider
 
     public static Location Root { get; } = new(Schemes.Network, string.Empty);
 
-    public override string GetDisplayPath(Location location) => location.Path.Length == 0 ? "Network" : location.Path;
+    public override string GetDisplayPath(Location location) => location.Path.Length == 0 ? NetworkDiscovery.PlaceName : location.Path;
 
-    public override string GetDisplayName(Location location) => location.Path.Length == 0 ? "Network" : location.Path.TrimStart('\\');
+    public override string GetDisplayName(Location location) => location.Path.Length == 0 ? NetworkDiscovery.PlaceName : location.Path.TrimStart('\\');
 
     public override Location? GetParent(Location location) => location.Path.Length == 0 ? null : Root;
 
@@ -50,7 +53,7 @@ public sealed class NetworkShareProvider : ResourceProvider
     {
         location = null;
         var t = text.Trim();
-        if (t.Equals("Network", StringComparison.OrdinalIgnoreCase) || t.Equals("network:", StringComparison.OrdinalIgnoreCase))
+        if (CatalogNames.Matches(t, NetworkDiscovery.PlaceName) || t.Equals("network:", StringComparison.OrdinalIgnoreCase))
         {
             location = Root;
             return true;
@@ -101,40 +104,38 @@ public sealed class NetworkShareProvider : ResourceProvider
         {
             // Discovery is optional. A broken interface or probe must not hide servers
             // already reached through history or mapped drives.
-            sink.ReportIssue("Network discovery could not finish. Previously reached servers remain available.");
+            sink.ReportIssue(Windows2Msg.NetworkDiscoveryUnfinishedText);
         }
         if (listed.Count == 0)
-            sink.ReportIssue("No computer or file server answered on this network. Type \\\\server in the path to open one by its name: some devices do not announce themselves.");
+            sink.ReportIssue(Windows2Msg.NoServerAnsweredText);
     }
 }
 
 /// <summary>A computer or file server in the Network listing.</summary>
 public sealed record NetworkHostTag(NetworkHost Host) : IDisplayDetails
 {
-    public string KindText => Host.Source switch
-    {
-        "WS-Discovery" => "Computer",
-        "Bonjour" => "File server",
-        _ => "Server",
-    };
+    public string KindText => Host.KindText;
 
-    public string DetailsText => string.Join(" · ", new[]
-    {
-        Host.Detail,
-        Host.Address?.ToString(),
-        Host.Source == "known" ? "reached before" : "announced by " + Host.Source,
-    }.Where(s => !string.IsNullOrEmpty(s)));
+    public string DetailsText => Host.DetailsText;
 }
 
 /// <summary>
 /// Thrown when a server or a share requires credentials; the UI offers the Windows credential prompt for
 /// <see cref="Server"/>.
 /// </summary>
-public sealed class NetworkAuthenticationRequiredException(string server, int error)
-    : UnauthorizedAccessException($"{server} requires credentials ({new Win32Exception(error).Message}). Press Enter to sign in.")
+public sealed class NetworkAuthenticationRequiredException : UnauthorizedAccessException
 {
+    public NetworkAuthenticationRequiredException(string server, int error)
+        : this(server, Windows2Msg.ServerRequiresCredentialsText(server, ErrorText.ForPeople(new Win32Exception(error)))) { }
+
+    private NetworkAuthenticationRequiredException(string server, LocalizedText text) : base(text.ToString())
+    {
+        Server = server;
+        Fault.Attach(this, text);
+    }
+
     /// <summary>The server (<c>\\server</c>) or share (<c>\\server\share</c>) to sign in to.</summary>
-    public string Server { get; } = server;
+    public string Server { get; }
 }
 
 public static unsafe class WindowsNetwork
@@ -171,7 +172,8 @@ public static unsafe class WindowsNetwork
                 if (rc is not (NERR_Success or ERROR_MORE_DATA))
                 {
                     if (rc == ERROR_ACCESS_DENIED || RefusedLogon(rc)) throw new NetworkAuthenticationRequiredException(server, rc);
-                    if (rc == ERROR_BAD_NETPATH) throw new DirectoryNotFoundException($"The server {server} was not found or is not reachable.");
+                    if (rc == ERROR_BAD_NETPATH) throw Fault.New<DirectoryNotFoundException>(Windows2Msg.ServerNotFoundText(server));
+                    // l10n: technical (the system's own message)
                     throw new IOException(new Win32Exception(rc).Message);
                 }
                 var size = Marshal.SizeOf<SHARE_INFO_1>();
@@ -194,7 +196,7 @@ public static unsafe class WindowsNetwork
     }
 
     /// <summary>Shows the Windows credential prompt for a server or share. Returns an error or null on success.</summary>
-    public static string? ConnectInteractive(string remoteName, nint ownerWindow)
+    public static LocalizedText? ConnectInteractive(string remoteName, nint ownerWindow)
     {
         var remote = Marshal.StringToHGlobalUni(PathUtil.IsUncServerRoot(remoteName) ? remoteName.TrimEnd('\\') + "\\IPC$" : remoteName);
         try
@@ -202,7 +204,7 @@ public static unsafe class WindowsNetwork
             var res = new NETRESOURCEW { dwType = RESOURCETYPE_DISK, lpRemoteName = remote };
             int rc = WNetAddConnection3(ownerWindow, ref res, 0, 0, CONNECT_INTERACTIVE | CONNECT_PROMPT | CONNECT_TEMPORARY);
             if (rc == 0) return null;
-            if (rc == ERROR_CANCELLED) return "Sign-in was canceled.";
+            if (rc == ERROR_CANCELLED) return Windows2Msg.SignInCanceledText;
             if (res.dwType == RESOURCETYPE_DISK && PathUtil.IsUncServerRoot(remoteName))
             {
                 // IPC$ may be disabled: retry against the server name itself.
@@ -218,7 +220,7 @@ public static unsafe class WindowsNetwork
                     Marshal.FreeHGlobal(plain);
                 }
             }
-            return new Win32Exception(rc).Message;
+            return ErrorText.ForPeople(new Win32Exception(rc));
         }
         finally
         {
@@ -226,16 +228,16 @@ public static unsafe class WindowsNetwork
         }
     }
 
-    public static string? ShowConnectDriveDialog(nint owner)
+    public static LocalizedText? ShowConnectDriveDialog(nint owner)
     {
         int rc = WNetConnectionDialog(owner, RESOURCETYPE_DISK);
-        return rc is 0 or -1 ? null : new Win32Exception(rc).Message;
+        return rc is 0 or -1 ? null : ErrorText.ForPeople(new Win32Exception(rc));
     }
 
-    public static string? ShowDisconnectDriveDialog(nint owner)
+    public static LocalizedText? ShowDisconnectDriveDialog(nint owner)
     {
         int rc = WNetDisconnectDialog(owner, RESOURCETYPE_DISK);
-        return rc is 0 or -1 ? null : new Win32Exception(rc).Message;
+        return rc is 0 or -1 ? null : ErrorText.ForPeople(new Win32Exception(rc));
     }
 
     /// <summary>UNC name behind a mapped drive letter ("Z:"), or null.</summary>

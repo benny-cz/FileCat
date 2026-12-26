@@ -10,11 +10,15 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
 using FileCat.Core.Commands;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -41,6 +45,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         public required Border Layer;
         public required Control InitialFocus;
         public IInputElement? PreviousFocus;
+        public Func<IInputElement?>? OperationReturnFocus;
         public required Action OnEscape;
         public required Action OnImplicitDismiss;
         public bool DismissOnBackdrop;
@@ -96,12 +101,17 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
     internal static bool IsInCardOrPopup(Visual source, Visual card)
     {
         if (ReferenceEquals(source, card) || card.IsVisualAncestorOf(source)) return true;
-        // ComboBox and completion menus can render in a separate PopupRoot.
-        // Their content still belongs to the active modal even though it is
-        // no longer a visual descendant of the card itself.
-        return card.GetVisualDescendants().OfType<Popup>().Any(popup =>
-            popup.IsOpen && popup.Child is Visual child &&
+        return OpenCardPopups(card).Any(popup => popup.Child is Visual child &&
             (ReferenceEquals(source, child) || child.IsVisualAncestorOf(source)));
+    }
+
+    private static IEnumerable<Popup> OpenCardPopups(Visual card)
+    {
+        var popups = TopLevel.GetTopLevel(card)?.OpenedPopups ?? [];
+        // A button's flyout is owned by its placement target and can render outside the card's visual tree.
+        return popups.Where(popup => card.IsVisualAncestorOf(popup) ||
+            popup.IsLightDismissEnabled && popup.PlacementTarget is { } target &&
+            (ReferenceEquals(card, target) || card.IsVisualAncestorOf(target)));
     }
 
     private static bool IsInCardOrPopup(Visual source, Session session) =>
@@ -123,25 +133,37 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         top.OnImplicitDismiss();
     }
 
-    private void OnRootPointerPressed(object? sender, PointerPressedEventArgs e)
+    private void OnModalPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (_sessions.Count == 0 || e.Source is not Visual source) return;
         var top = _sessions[^1];
         if (InOperations(source, top)) return;
-        // ComboBox popups in an in-window modal do not reliably light-dismiss when a
-        // press lands on another control or the non-dismissing backdrop. Close only
-        // choosers outside the pressed target; a press on the chooser or its popup
-        // must still reach its own toggle/selection handler.
+        bool insideDialog = IsInCardOrPopup(source, top);
+        bool dismissedPopup = false;
         if (top.Layer.Child is Visual card)
+        {
+            // A press on a chooser or its popup belongs to that control. A press
+            // on another control can close the chooser and still reach its target.
             foreach (var chooser in card.GetVisualDescendants().OfType<ComboBox>())
                 if (chooser.IsDropDownOpen && !IsInCardOrPopup(source, chooser))
+                {
                     chooser.IsDropDownOpen = false;
+                    dismissedPopup = true;
+                }
+            if (insideDialog) return;
+
+            // Handle light dismiss here before the modal consumes the pointer press.
+            foreach (var popup in OpenCardPopups(card).ToArray())
+            {
+                popup.SetCurrentValue(Popup.IsOpenProperty, false);
+                dismissedPopup = true;
+            }
+        }
         // At minimum window sizes a native hit can land on a footer or other
-        // window chrome outside the overlay's arranged hit surface. Treat it
-        // like the backdrop before the obscured control receives its press.
-        if (IsInCardOrPopup(source, top)) return;
+        // window chrome. Consume the press before the obscured control receives
+        // it. If it dismissed a popup, the dialog remains open.
         e.Handled = true;
-        if (top.DismissOnBackdrop) top.OnImplicitDismiss();
+        if (!dismissedPopup && top.DismissOnBackdrop) top.OnImplicitDismiss();
     }
 
     private void OnRootGotFocus(object? sender, RoutedEventArgs e)
@@ -167,8 +189,10 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         var session = new Session
         {
             PreviousFocus = focusManager?.GetFocusedElement(),
+            OperationReturnFocus = (OperationsRegion as OperationsView)?.CaptureReturnFocus(focusManager?.GetFocusedElement()),
             InitialFocus = initialFocus ?? card,
-            Layer = new Border
+            // Keeps the card's top still while its content changes (see DialogLayer).
+            Layer = new Controls.DialogLayer
             {
                 Classes = { "backdrop" },
                 Child = card,
@@ -182,7 +206,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         {
             _escapeRoot = root;
             root.AddHandler(InputElement.KeyDownEvent, OnRootKeyDown, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
-            root.AddHandler(InputElement.PointerPressedEvent, OnRootPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+            root.AddHandler(InputElement.PointerPressedEvent, OnModalPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
             root.AddHandler(InputElement.GotFocusEvent, OnRootGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         }
         card.HorizontalAlignment = HorizontalAlignment.Center;
@@ -217,6 +241,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             if (focused is null || !session.Layer.IsVisualAncestorOf(focused)) return;
             // A search field stays focused while the user scrolls the result/page below it.
             // Revealing it on every layout would pull that deliberate scroll back to the top.
+            // l10n: technical (a style class of the field)
             if (focused.Classes.Contains("dialogSearch")) return;
             layoutRevealQueued = true;
             Dispatcher.UIThread.Post(() =>
@@ -235,11 +260,9 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
                 session.OnImplicitDismiss();
             }
         }, Avalonia.Interactivity.RoutingStrategies.Bubble);
-        session.Layer.PointerPressed += (_, e) =>
+        session.Layer.PointerPressed += (sender, e) =>
         {
-            if (!ReferenceEquals(e.Source, session.Layer) || !IsCurrent(session)) return;
-            e.Handled = true;
-            if (session.DismissOnBackdrop) session.OnImplicitDismiss();
+            if (ReferenceEquals(e.Source, session.Layer) && IsCurrent(session)) OnModalPointerPressed(sender, e);
         };
         if (card is DialogCard dialogCard)
             dialogCard.CloseRequested += () =>
@@ -249,8 +272,8 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         if (behavior?.OnImplicitDismiss is not null && card.GetVisualDescendants().OfType<Button>()
                 .FirstOrDefault(button => button.Name == "DialogCloseButton") is { } closeButton)
         {
-            AutomationProperties.SetHelpText(closeButton, "Close this dialog; unsaved changes may need review.");
-            ToolTip.SetTip(closeButton, "Close dialog (Esc)");
+            AutomationProperties.SetHelpText(closeButton, MainWindowMsg.CloseMayNeedReview);
+            ToolTip.SetTip(closeButton, ControlsMsg.CloseDialogTip());
         }
         if (_sessions.Count > 0) _sessions[^1].Layer.IsEnabled = false;
         host.Children.Add(session.Layer);
@@ -349,7 +372,11 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
                 if (restore is not Visual visual || !remaining.Layer.IsVisualAncestorOf(visual) || !CanFocus(restore))
                     restore = remaining.InitialFocus;
             }
-            else if (!CanFocus(restore)) restore = fallbackFocus();
+            else
+            {
+                if (s.OperationReturnFocus is { } locate) restore = locate();
+                if (!CanFocus(restore)) restore = fallbackFocus();
+            }
             if (CanFocus(restore))
             {
                 if (restore is Control control) Controls.ListKeys.Focus(control);
@@ -412,18 +439,56 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         // Spoken as it appears, and part of the field's description while shown, as the panel filter's message is.
         Avalonia.Automation.AutomationProperties.SetLiveSetting(error, Avalonia.Automation.AutomationLiveSetting.Assertive);
         var check = o.CheckboxText is null ? null : new CheckBox { Content = o.CheckboxText, IsChecked = o.CheckboxValue };
+        var preview = o.Preview is null ? null : new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "muted", "small" } };
+        Session? session = null;
         var ok = new Button { Content = o.ConfirmText, Classes = { "primary" }, IsDefault = true };
-        var cancel = new Button { Content = "Cancel" };
+        var cancel = new Button { Content = DialogContractsMsg.Cancel };
         var body = new StackPanel { Spacing = 6 };
         if (!string.IsNullOrEmpty(o.Message)) body.Children.Add(new TextBlock { Text = o.Message, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(box);
+        if (o.BrowseForFolder)
+        {
+            var browse = new Button { Content = MainWindowMsg.BrowseFolders };
+            AutomationProperties.SetHelpText(browse, MainWindowMsg.BrowseFoldersHelp);
+            browse.Click += async (_, _) =>
+            {
+                if (!IsCurrent(session) || TopLevel.GetTopLevel(host) is not { } top) return;
+                IStorageFolder? start = null;
+                try
+                {
+                    if (Path.IsPathFullyQualified(box.Text ?? string.Empty))
+                        start = await top.StorageProvider.TryGetFolderFromPathAsync(box.Text!);
+                    var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+                    {
+                        Title = MainWindowMsg.ChooseExtractionTitle,
+                        AllowMultiple = false,
+                        SuggestedStartLocation = start,
+                    });
+                    try
+                    {
+                        if (IsCurrent(session) && picked.FirstOrDefault()?.TryGetLocalPath() is { } path)
+                        {
+                            box.Text = path;
+                            box.Focus();
+                            box.SelectAll();
+                        }
+                    }
+                    finally { foreach (var folder in picked) folder.Dispose(); }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+                {
+                    error.Text = MainWindowMsg.FolderPickerNotOpened(ErrorText.ForPeople(ex));
+                    error.IsVisible = true;
+                }
+                finally { start?.Dispose(); }
+            };
+            body.Children.Add(browse);
+        }
         body.Children.Add(error);
         if (check is not null) body.Children.Add(check);
-        var hints = new List<string>();
-        if (o.Hint is not null) hints.Add(o.Hint);
-        if (o.History is { Count: > 0 }) hints.Add("↑↓ history");
-        if (hints.Count > 0) body.Children.Add(new TextBlock { Text = string.Join(" · ", hints), Classes = { "muted", "small" } });
-        Session? session = null;
+        if (preview is not null) body.Children.Add(preview);
+        string hint = Fmt.Parts(o.Hint is { } own ? LocalizedText.Rendered(own) : null, o.History is { Count: > 0 } ? MainWindowMsg.ValueHistoryHintText : null);
+        if (hint.Length > 0) body.Children.Add(new TextBlock { Text = hint, Classes = { "muted", "small" } });
         bool held = false; // the box has held text: emptying it is worth a word
         void Validate()
         {
@@ -436,6 +501,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             error.IsVisible = msg is not null && !quiet;
             Avalonia.Automation.AutomationProperties.SetHelpText(box, error.IsVisible ? msg : null);
             ok.IsEnabled = msg is null;
+            if (preview is not null) preview.Text = o.Preview?.Invoke(text, check?.IsChecked == true) ?? string.Empty;
         }
         void Finish(PromptResult? r)
         {
@@ -444,6 +510,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             tcs.TrySetResult(r);
         }
         box.TextChanged += (_, _) => Validate();
+        if (check is not null) check.IsCheckedChanged += (_, _) => Validate();
         int historyIndex = -1;
         box.KeyDown += (_, e) =>
         {
@@ -492,29 +559,33 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         return tcs.Task;
     }
 
-    public Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool danger = false, string cancelText = "Cancel") =>
-        ConfirmCoreAsync(title, message, confirmText, danger, cancelText, CancellationToken.None);
+    public Task<bool> ConfirmAsync([DisplayText] string title, [DisplayText] string message, string? confirmText = null, bool danger = false, string? cancelText = null) =>
+        ConfirmAsync(title, LocalizedText.Rendered(message), confirmText, danger, cancelText);
 
-    public Task<bool> ConfirmReviewAsync(string title, string message, IReadOnlyList<string> keyPoints,
-        string confirmText = "OK", bool danger = false, string cancelText = "Cancel") =>
-        ConfirmCoreAsync(title, message, confirmText, danger, cancelText, CancellationToken.None, keyPoints,
-            "Key points", "Full details");
+    public Task<bool> ConfirmAsync(string title, LocalizedText message, string? confirmText = null, bool danger = false, string? cancelText = null) =>
+        ConfirmCoreAsync(title, message, confirmText ?? DialogContractsMsg.Ok, danger, cancelText ?? DialogContractsMsg.Cancel, CancellationToken.None);
+
+    public Task<bool> ConfirmReviewAsync(string title, LocalizedText message, IReadOnlyList<OverlayLine> keyPoints,
+        string? confirmText = null, bool danger = false, string? cancelText = null) =>
+        ConfirmCoreAsync(title, message, confirmText ?? DialogContractsMsg.Ok, danger, cancelText ?? DialogContractsMsg.Cancel, CancellationToken.None,
+            keyPoints, InterruptedMsg.KeyPoints, InterruptedMsg.FullDetails);
 
     /// <summary>Closes only this confirmation when its owning review is stopped.</summary>
-    public Task<bool> ConfirmWithCancellationAsync(string title, string message, string confirmText, bool danger,
-        CancellationToken cancellationToken, IReadOnlyList<string>? highlights = null,
-        string summaryHeading = "Key choices before approval", string detailsHeading = "Full review and source mapping",
-        bool collapseDetails = false, IReadOnlyList<string>? warnings = null) =>
-        ConfirmCoreAsync(title, message, confirmText, danger, "Cancel", cancellationToken, highlights,
+    /// <param name="collapseDetails">The complete text opens with a button, whose words take the place of its heading.</param>
+    public Task<bool> ConfirmWithCancellationAsync(string title, LocalizedText message, string confirmText, bool danger,
+        CancellationToken cancellationToken, IReadOnlyList<OverlayLine>? highlights = null,
+        string? summaryHeading = null, string? detailsHeading = null,
+        bool collapseDetails = false, IReadOnlyList<LocalizedText>? warnings = null) =>
+        ConfirmCoreAsync(title, message, confirmText, danger, DialogContractsMsg.Cancel, cancellationToken, highlights,
             summaryHeading, detailsHeading, collapseDetails, warnings);
 
-    private async Task<bool> ConfirmCoreAsync(string title, string message, string confirmText, bool danger,
-        string cancelText, CancellationToken cancellationToken, IReadOnlyList<string>? highlights = null,
-        string summaryHeading = "Key choices before approval", string detailsHeading = "Full review and source mapping",
-        bool collapseDetails = false, IReadOnlyList<string>? warnings = null)
+    private async Task<bool> ConfirmCoreAsync(string title, LocalizedText message, string confirmText, bool danger,
+        string cancelText, CancellationToken cancellationToken, IReadOnlyList<OverlayLine>? highlights = null,
+        string? summaryHeading = null, string? detailsHeading = null,
+        bool collapseDetails = false, IReadOnlyList<LocalizedText>? warnings = null)
     {
         if (cancellationToken.IsCancellationRequested) return false;
-        message = OneLineBreak(message);
+        var shown = ShownText.Of(message);
         var tcs = new TaskCompletionSource<bool>();
         var ok = new Button { Content = confirmText, IsDefault = !danger, Classes = { danger ? "danger" : "primary" } };
         var cancel = new Button { Content = cancelText, IsCancel = true, IsDefault = danger };
@@ -523,17 +594,17 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             // The initial keyboard choice receives focus before NVDA reads
             // the dialog body. Announce the concise key points there, while
             // leaving full paths and the complete review in the visible body.
-            var spokenPoints = highlights.Take(3).Where(line => line.Length <= 180).ToArray();
+            var spokenPoints = highlights.Take(3).Select(line => line.Text).Where(line => line.ToString().Length <= 180).ToArray();
             if (spokenPoints.Length > 0)
-                AutomationProperties.SetHelpText(danger ? cancel : ok,
-                    "Key points: " + string.Join("; ", spokenPoints));
+                AutomationProperties.SetHelpText(danger ? cancel : ok, MainWindowMsg.KeyPointsSpoken(Fmt.Clauses(spokenPoints)));
         }
         // As for an alert: a screen reader reads the focused button, not the message beside it (NVDA and VoiceOver said
         // only "Discard changes? dialog, Discard button"), so the button that starts focused carries the message.
-        else if (!string.IsNullOrWhiteSpace(message))
-            AutomationProperties.SetHelpText(danger ? cancel : ok, SpokenMessage(message));
+        else if (!shown.IsBlank)
+            AutomationProperties.SetHelpText(danger ? cancel : ok, SpokenMessage(shown.Text));
         var text = highlights is { Count: > 0 }
-            ? HighlightedReviewBody(highlights, message, summaryHeading, detailsHeading, collapseDetails, warnings) : MessageBody(message);
+            ? HighlightedReviewBody(highlights, shown, summaryHeading ?? MainWindowMsg.KeyChoices, detailsHeading ?? MainWindowMsg.FullReview, collapseDetails, warnings)
+            : MessageBody(shown);
         Session? session = null;
         void Finish(bool r)
         {
@@ -544,7 +615,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         ok.Click += (_, _) => Finish(true);
         cancel.Click += (_, _) => Finish(false);
         var card = Card(title, text, ButtonRow(cancel, ok), 680);
-        if (highlights is { Count: > 0 } || message.Length > 600)
+        if (highlights is { Count: > 0 } || shown.Text.Length > 600)
             card.EnableResizing(host);
         card.KeyDown += (_, e) =>
         {
@@ -559,17 +630,11 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         return await tcs.Task;
     }
 
-    /// <summary>
-    /// One kind of line break in dialog text: Avalonia's text layout (notably headless) mishandles carriage returns
-    /// in wrapped text, so Environment.NewLine from callers becomes a plain line feed.
-    /// </summary>
-    private static string OneLineBreak(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
-
     /// <summary>A message as one spoken line, bounded: screen readers read a focused button's description whole.</summary>
     internal static string SpokenMessage(string message)
     {
         const int Limit = 600;
-        string text = string.Join(" ", OneLineBreak(message).Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0));
+        string text = string.Join(" ", message.Split(['\r', '\n']).Select(line => line.Trim()).Where(line => line.Length > 0));
         if (text.Length <= Limit) return text;
         int cut = Limit - 1;
         if (char.IsHighSurrogate(text[cut - 1])) cut--;
@@ -580,15 +645,15 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
     /// A message as selectable text, a block per line, with space where a blank line separated paragraphs: a line
     /// break inside one wrapped text makes Avalonia's text layout (headless, at least) add empty lines without end.
     /// </summary>
-    private static Control MessageBody(string message)
+    private static Control MessageBody(ShownText message)
     {
-        var lines = OneLineBreak(message).Split('\n');
-        if (lines.Length == 1) return ReviewLine(message);
+        var lines = message.Lines();
+        if (lines.Count == 1) return ReviewLine(message);
         var body = new StackPanel();
         bool paragraph = false;
         foreach (var line in lines)
         {
-            if (line.Trim().Length == 0)
+            if (line.IsBlank)
             {
                 paragraph = body.Children.Count > 0;
                 continue;
@@ -601,8 +666,8 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         return body;
     }
 
-    private static Control HighlightedReviewBody(IReadOnlyList<string> highlights, string message,
-        string summaryHeading, string detailsHeading, bool collapseDetails, IReadOnlyList<string>? warnings)
+    private static Control HighlightedReviewBody(IReadOnlyList<OverlayLine> highlights, ShownText message,
+        [DisplayText] string summaryHeading, [DisplayText] string detailsHeading, bool collapseDetails, IReadOnlyList<LocalizedText>? warnings)
     {
         var summary = new StackPanel { Spacing = 8 };
         summary.Children.Add(new TextBlock
@@ -622,8 +687,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             }
             else
             {
-                line.Classes.Add(highlights[index].StartsWith("Existing items:", StringComparison.Ordinal)
-                    ? "reviewDecision" : "reviewFact");
+                line.Classes.Add(highlights[index].Kind == OverlayLineKind.ExistingItems ? "reviewDecision" : "reviewFact");
                 summary.Children.Add(line);
             }
         }
@@ -632,27 +696,26 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         if (warnings is { Count: > 0 })
         {
             var effects = new StackPanel { Spacing = 4 };
-            effects.Children.Add(new TextBlock { Text = "Important effects", FontWeight = FontWeight.SemiBold });
+            effects.Children.Add(new TextBlock { Text = OperationDialogsMsg.ImportantEffects, FontWeight = FontWeight.SemiBold });
             foreach (var warning in warnings)
-                effects.Children.Add(ReviewLine("• " + warning));
+                effects.Children.Add(ReviewLine(Fmt.Bullets([warning])));
             body.Children.Add(new Border { Classes = { "reviewWarnings" }, Child = effects });
         }
         var detail = ReviewDetailBody(message);
         if (collapseDetails)
         {
             detail.IsVisible = false;
-            var label = string.IsNullOrWhiteSpace(detailsHeading)
-                ? "details" : char.ToLowerInvariant(detailsHeading[0]) + detailsHeading[1..];
-            var toggle = new ToggleButton { Content = "Show " + label, Name = "ReviewDetailsToggle" };
-            Avalonia.Automation.AutomationProperties.SetHelpText(toggle,
-                "Open the complete review, including the source-to-destination mapping and safety notes.");
+            var toggle = new ToggleButton { Name = "ReviewDetailsToggle" };
+            void DescribeToggle()
+            {
+                toggle.Content = detail.IsVisible ? MainWindowMsg.HideFullReview : MainWindowMsg.ShowFullReview;
+                AutomationProperties.SetHelpText(toggle, detail.IsVisible ? MainWindowMsg.HideFullReviewHelp : MainWindowMsg.ShowFullReviewHelp);
+            }
+            DescribeToggle();
             toggle.IsCheckedChanged += (_, _) =>
             {
                 detail.IsVisible = toggle.IsChecked == true;
-                toggle.Content = (toggle.IsChecked == true ? "Hide " : "Show ") + label;
-                Avalonia.Automation.AutomationProperties.SetHelpText(toggle, toggle.IsChecked == true
-                    ? "Hide the complete review; key choices and important effects remain visible."
-                    : "Open the complete review, including the source-to-destination mapping and safety notes.");
+                DescribeToggle();
             };
             body.Children.Add(toggle);
         }
@@ -664,133 +727,74 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         return body;
     }
 
-    private static Control ReviewDetailBody(string message)
+    private static Control ReviewDetailBody(ShownText message)
     {
         var body = new StackPanel { Spacing = 8 };
         // The original review is still present verbatim and in order. Paragraph
         // boundaries become visible groups; their heading remains selectable.
-        foreach (var paragraph in OneLineBreak(message).Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+        StackPanel? section = null;
+        foreach (var part in message.Lines())
         {
-            var section = new StackPanel { Spacing = 4 };
-            var lines = paragraph.Trim('\n').Split('\n');
-            for (int index = 0; index < lines.Length; index++)
+            if (part.IsEmpty)
             {
-                if (lines[index].Length == 0) continue;
-                var line = ReviewLine(lines[index]);
-                if (index == 0 && lines[index].EndsWith(':') && lines[index].Length < 180)
-                    line.Classes.Add("reviewDetailHeading");
-                section.Children.Add(line);
+                section = null;
+                continue;
             }
-            if (section.Children.Count > 0)
-                body.Children.Add(new Border { Classes = { "reviewDetailSection" }, Child = section });
+            var line = ReviewLine(part);
+            if (section is null)
+            {
+                body.Children.Add(new Border { Classes = { "reviewDetailSection" }, Child = section = new StackPanel { Spacing = 4 } });
+                if (part.IsHeading) line.Classes.Add("reviewDetailHeading");
+            }
+            section.Children.Add(line);
         }
         return body;
     }
 
-    internal static SelectableTextBlock ReviewLine(string text)
+    internal static SelectableTextBlock ReviewLine(OverlayLine line) => ReviewLine(ShownText.Of(line.Text), line.Kind);
+
+    private static SelectableTextBlock ReviewLine(ShownText line, OverlayLineKind kind = OverlayLineKind.Plain)
     {
         var block = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap };
         // Inlines retain one selectable line and its original accessibility
         // wording. Only display spans are styled; the review text is untouched.
-        var weight = new byte[text.Length];
-        int keyStart = 0;
-        while (keyStart < text.Length)
+        var parts = line.Emphasized(kind);
+        if (parts.All(part => part.Emphasis == LineEmphasis.None))
         {
-            int colon = text.IndexOf(':', keyStart);
-            if (colon < 0) break;
-            int segmentStart = text.LastIndexOf(" · ", colon, colon - keyStart + 1,
-                StringComparison.Ordinal);
-            int labelStart = segmentStart < 0 ? keyStart : segmentStart + 3;
-            var label = text.AsSpan(labelStart, colon - labelStart);
-            if (label.Length is >= 2 and <= 48 && char.IsLetter(label[0]) &&
-                label.IndexOfAny('\\', '/', '.') < 0 &&
-                !(char.IsDigit(label[^1]) && label.Contains(' ')))
-                for (int index = labelStart; index <= colon; index++) weight[index] = 1;
-            keyStart = colon + 1;
-            int nextPair = text.IndexOf(" · ", keyStart, StringComparison.Ordinal);
-            if (nextPair < 0) break;
-            keyStart = nextPair + 3;
-        }
-
-        int valueStart = text.StartsWith("Source → target name:", StringComparison.Ordinal)
-            ? text.IndexOf(':') + 1 : text.StartsWith("• ", StringComparison.Ordinal) ? 2 : -1;
-        foreach (var pathLabel in new[] { "Destination:", "Source:", "Source path:", "Target path:",
-                     "Issue path:", "File:", "Path:", "Target:", "Scope:" })
-            if (text.StartsWith(pathLabel, StringComparison.Ordinal))
-            {
-                EmphasizePath(pathLabel.Length, text.Length);
-                break;
-            }
-        if (valueStart >= 0)
-        {
-            int arrow = text.IndexOf(" → ", valueStart, StringComparison.Ordinal);
-            if (arrow >= 0)
-            {
-                EmphasizePath(valueStart, arrow);
-                EmphasizePath(arrow + 3, text.Length);
-            }
-        }
-        // Undo actions quote complete, absolute paths rather than using a field
-        // label for each one. Keep the quote punctuation plain and emphasize
-        // the whole directory as well as its final name.
-        for (int cursor = 0; cursor < text.Length;)
-        {
-            int open = text.IndexOf('"', cursor);
-            if (open < 0) break;
-            int close = text.IndexOf('"', open + 1);
-            if (close < 0) break;
-            var path = text.AsSpan(open + 1, close - open - 1);
-            if (path.StartsWith('/') || path.StartsWith("\\\\", StringComparison.Ordinal) ||
-                path.Length >= 3 && char.IsLetter(path[0]) && path[1] == ':' && path[2] is '\\' or '/')
-                EmphasizePath(open + 1, close);
-            cursor = close + 1;
-        }
-        if (weight.All(value => value == 0))
-        {
-            block.Text = text;
+            block.Text = line.Text;
             return block;
         }
         block.Inlines = new InlineCollection();
-        for (int start = 0; start < text.Length;)
+        foreach (var (text, emphasis) in parts)
         {
-            int end = start + 1;
-            while (end < text.Length && weight[end] == weight[start]) end++;
-            var run = new Run(text[start..end])
+            var run = new Run(text)
             {
-                FontWeight = weight[start] == 2 ? FontWeight.Bold :
-                    weight[start] == 1 ? FontWeight.SemiBold : FontWeight.Normal
+                FontWeight = emphasis switch
+                {
+                    LineEmphasis.Name => FontWeight.Bold,
+                    LineEmphasis.Folder or LineEmphasis.Label => FontWeight.SemiBold,
+                    _ => FontWeight.Normal,
+                },
             };
-            if (weight[start] is 2 or 3)
-            {
-                run.FontWeight = weight[start] == 2 ? FontWeight.Bold : FontWeight.SemiBold;
-                // The link color as the line's style says (ReviewText): on a list's chosen row (Undo's actions) the row's text color.
+            // The link color as the line's style says (ReviewText): on a list's chosen row (Undo's actions) the row's text color.
+            if (emphasis is LineEmphasis.Name or LineEmphasis.Folder)
                 run.Bind(Run.ForegroundProperty, block.GetObservable(ReviewText.PathForegroundProperty,
                     brush => brush is null ? BindingValue<IBrush?>.Unset : new BindingValue<IBrush?>(brush)));
-            }
             block.Inlines.Add(run);
-            start = end;
         }
         return block;
-
-        void EmphasizePath(int start, int end)
-        {
-            while (start < end && char.IsWhiteSpace(text[start])) start++;
-            while (end > start && char.IsWhiteSpace(text[end - 1])) end--;
-            if (start == end) return;
-            int slash = text.LastIndexOfAny(['\\', '/'], end - 1, end - start);
-            for (int index = start; index < end; index++)
-                weight[index] = (byte)(slash < start || index > slash ? 2 : 3);
-        }
     }
 
-    public Task AlertAsync(string title, string message)
+    public Task AlertAsync([DisplayText] string title, [DisplayText] string message) => AlertAsync(title, LocalizedText.Rendered(message));
+
+    public Task AlertAsync(string title, LocalizedText message)
     {
-        message = OneLineBreak(message);
+        var shown = ShownText.Of(message);
         var tcs = new TaskCompletionSource();
-        var ok = new Button { Content = "OK", IsDefault = true, Classes = { "primary" } };
+        var ok = new Button { Content = DialogsMsg.Ok, IsDefault = true, Classes = { "primary" } };
         // Focus starts on OK, and a screen reader reads that button, not the message beside it: NVDA said only
         // "Authorized inspection unavailable dialog, OK button". The message is the alert, so OK carries it.
-        Avalonia.Automation.AutomationProperties.SetHelpText(ok, SpokenMessage(message));
+        Avalonia.Automation.AutomationProperties.SetHelpText(ok, SpokenMessage(shown.Text));
         Session? session = null;
         void Finish()
         {
@@ -799,8 +803,8 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             tcs.TrySetResult();
         }
         ok.Click += (_, _) => Finish();
-        var card = Card(title, MessageBody(message), ButtonRow(ok), 680);
-        if (message.Length > 600) card.EnableResizing(host);
+        var card = Card(title, MessageBody(shown), ButtonRow(ok), 680);
+        if (shown.Text.Length > 600) card.EnableResizing(host);
         session = Show(card, ok, top: false, Finish);
         return tcs.Task;
     }
@@ -854,7 +858,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             catch (OperationCanceledException) { }
             catch (Exception error)
             {
-                if (IsCurrent(session)) await AlertAsync("Action could not finish", Services.Formatters.SafeName(error.Message));
+                if (IsCurrent(session)) await AlertAsync(MainWindowMsg.ActionNotFinished, ErrorText.ForPeople(error));
             }
             finally
             {
@@ -882,6 +886,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             {
                 // The explicit Enter handlers own asynchronous activation, including options and lists.
                 var btn = new Button { Content = b.Text, IsDefault = b.IsDefault && b.InvokeAsync is null, IsCancel = b.IsCancel };
+                if (b.TextDirection is { } direction) btn.FlowDirection = direction;
                 if (!string.IsNullOrWhiteSpace(b.HelpText))
                     AutomationProperties.SetHelpText(btn, b.HelpText);
                 if (b.IsDanger) btn.Classes.Add("danger");
@@ -967,16 +972,16 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             if (hasAsyncAction || presentation is not null)
             {
                 var close = card.CloseButton;
-                string ordinaryName = AutomationProperties.GetName(close) ?? "Close dialog";
+                string ordinaryName = AutomationProperties.GetName(close) ?? ControlsMsg.CloseDialog;
                 string ordinaryHelp = AutomationProperties.GetHelpText(close) ?? string.Empty;
                 refreshClose = () =>
                 {
                     if (presentationClosed) return;
-                    var snapshot = running ? new DialogButtonSnapshot("Close and detach", HelpText: "Close this dialog and follow the action in Operations.")
+                    var snapshot = running ? new DialogButtonSnapshot(MainWindowMsg.CloseAndDetach, HelpText: MainWindowMsg.CloseAndDetachHelp)
                         : presentation?.Snapshot;
                     AutomationProperties.SetName(close, snapshot?.AccessibleName ?? snapshot?.Text ?? ordinaryName);
                     AutomationProperties.SetHelpText(close, snapshot?.HelpText ?? ordinaryHelp);
-                    ToolTip.SetTip(close, (snapshot?.Text ?? ordinaryName) + " (Esc)");
+                    ToolTip.SetTip(close, MainWindowMsg.CloseActionTip(LocalizedText.Rendered(snapshot?.Text ?? ordinaryName)));
                 };
                 if (presentation is not null)
                 {
@@ -1010,14 +1015,18 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         catch { RetirePresentation(); throw; }
     }
 
+    /// <summary>The order in which the language of the interface sorts names.</summary>
+    private static StringComparer ByName => StringComparer.Create(Loc.Language.Culture, ignoreCase: true);
+
     public Task<KeyboardReferenceChoice?> KeyboardReferenceAsync(IReadOnlyList<KeyboardHelpEntry> commands, string? selectedId = null, bool remapOnly = false)
     {
         var tcs = new TaskCompletionSource<KeyboardReferenceChoice?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var search = new TextBox { PlaceholderText = remapOnly ? "Find the command to remap" : "Search command, shortcut, or command ID", MinWidth = 220 };
-        Avalonia.Automation.AutomationProperties.SetName(search, "Search keyboard reference");
-        var categories = new[] { "All categories" }.Concat(commands.Select(c => c.Category).Distinct().Order()).ToArray();
-        var category = new ComboBox { ItemsSource = categories, SelectedIndex = 0, MinWidth = 130, Margin = new Thickness(8, 0, 0, 0) };
-        Avalonia.Automation.AutomationProperties.SetName(category, "Command category");
+        var search = new TextBox { PlaceholderText = remapOnly ? MainWindowMsg.FindCommandToRemap : MainWindowMsg.SearchCommands, MinWidth = 220 };
+        Avalonia.Automation.AutomationProperties.SetName(search, MainWindowMsg.SearchKeyboardName);
+        // The first entry shows every command, the others one group each, in the order of their shown names.
+        var groups = commands.Select(c => c.Category).Distinct().OrderBy(group => group.DisplayName().ToString(), ByName).ToArray();
+        var category = new ComboBox { ItemsSource = new[] { MainWindowMsg.AllCategories }.Concat(groups.Select(group => group.DisplayName().ToString())).ToArray(), SelectedIndex = 0, MinWidth = 130, Margin = new Thickness(8, 0, 0, 0) };
+        Avalonia.Automation.AutomationProperties.SetName(category, MainWindowMsg.CommandCategoryName);
         var list = new ListBox
         {
             MinHeight = 180,
@@ -1028,27 +1037,27 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
                 var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 2) };
                 var left = new StackPanel();
                 left.Children.Add(new TextBlock { Text = item?.Title, TextTrimming = TextTrimming.CharacterEllipsis });
-                left.Children.Add(new TextBlock { Text = item?.Category +
-                    (item?.ContextLabel is null ? string.Empty : " · " + item.ContextLabel) + " · " + item?.Id +
-                    (item?.Enabled == false ? " · unavailable" : string.Empty), Classes = { "muted", "small" }, TextTrimming = TextTrimming.CharacterEllipsis });
+                left.Children.Add(new TextBlock { Text = item is null ? null : Fmt.Parts(item.Category.DisplayName(),
+                    item.ContextLabel is { } context ? LocalizedText.Rendered(context) : null, LocalizedText.Of(MessageArg.Code(item.Id)),
+                    item.Enabled ? null : MainWindowMsg.CommandUnavailableText), Classes = { "muted", "small" }, TextTrimming = TextTrimming.CharacterEllipsis });
                 row.Children.Add(left);
-                var keys = new TextBlock { Text = item?.GestureText ?? "Unbound", Classes = { "muted" }, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                var keys = new TextBlock { Text = item?.GestureText ?? DialogContractsMsg.Unbound, Classes = { "muted" }, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetColumn(keys, 1);
                 row.Children.Add(keys);
                 return row;
             }),
         };
-        Avalonia.Automation.AutomationProperties.SetName(list, "Commands and current shortcuts");
+        Avalonia.Automation.AutomationProperties.SetName(list, MainWindowMsg.CommandsListName);
         // Menus skip disabled commands in keyboard navigation, so this list is where a keyboard or screen reader user learns
         // why a command is unavailable: the reason is each such item's help text, not only the detail line below it.
         list.ContainerPrepared += (_, e) => Avalonia.Automation.AutomationProperties.SetHelpText(e.Container,
-            e.Container.DataContext is KeyboardHelpEntry { Enabled: false } entry ? "Unavailable: " + (entry.UnavailableReason ?? "not available here") : null);
+            e.Container.DataContext is KeyboardHelpEntry { Enabled: false } entry ? Unavailable(entry) : null);
         var detail = new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "muted" }, MinHeight = 24 };
         var count = new TextBlock { Classes = { "muted", "small" } };
-        var run = new Button { Content = "Run command", Classes = { "primary" }, IsDefault = !remapOnly, IsVisible = !remapOnly };
-        var change = new Button { Content = remapOnly ? "Next: set shortcut…" : "Change shortcut…" };
-        Avalonia.Controls.ToolTip.SetTip(change, "Press a new shortcut for the selected command (F2)");
-        var close = new Button { Content = "Close", IsCancel = true };
+        var run = new Button { Content = MainWindowMsg.RunCommand, Classes = { "primary" }, IsDefault = !remapOnly, IsVisible = !remapOnly };
+        var change = new Button { Content = remapOnly ? MainWindowMsg.NextSetShortcut : MainWindowMsg.ChangeShortcut };
+        Avalonia.Controls.ToolTip.SetTip(change, MainWindowMsg.ChangeShortcutTip());
+        var close = new Button { Content = DialogContractsMsg.Close, IsCancel = true };
         var filters = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         filters.Children.Add(search);
         Grid.SetColumn(category, 1);
@@ -1057,8 +1066,8 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         body.Children.Add(new TextBlock
         {
             Text = remapOnly
-                ? "Step 1 of 2 · Choose a command to remap. Search by its name, current shortcut, or command ID."
-                : "Move: arrows, Page Up/Down, Home/End · Mark: Space or Insert · Shift+movement marks a range · Type to quick-search in a panel · Ctrl+0–9 opens a bookmark; Ctrl+Shift+0–9 sets one · Esc leaves search or stops loading.",
+                ? MainWindowMsg.RemapStep
+                : MainWindowMsg.KeyboardNote(),
             FontWeight = remapOnly ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal,
             FontSize = remapOnly ? 17 : 14,
             TextWrapping = TextWrapping.Wrap,
@@ -1068,8 +1077,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         body.Children.Add(list);
         body.Children.Add(detail);
         body.Children.Add(new TextBlock { Text = remapOnly
-            ? "Select a command and press Enter or F2 to change its shortcut; Esc returns to the previous view."
-            : "Shortcuts reflect your current settings. Select a command and press Enter to run it; F2 changes its shortcut; Esc closes help.", Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap });
+            ? MainWindowMsg.RemapNote() : MainWindowMsg.ReferenceNote(), Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap });
         Session? session = null;
         void Finish(KeyboardReferenceChoice? choice)
         {
@@ -1090,15 +1098,16 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         {
             var keepId = (list.SelectedItem as KeyboardHelpEntry)?.Id ?? selectedId;
             var terms = (search.Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var group = category.SelectedItem as string;
+            CommandCategory? group = category.SelectedIndex > 0 ? groups[category.SelectedIndex - 1] : null;
+            // l10n: same-process (search over shown text)
             var filtered = commands.Where(c =>
-                (group == "All categories" || c.Category == group) &&
-                terms.All(t => (c.Title + " " + c.Category + " " + c.Gestures + " " + c.Id + " " + c.Description).Contains(t, StringComparison.CurrentCultureIgnoreCase)))
-                .OrderBy(c => c.Category).ThenBy(c => c.Title).ToArray();
+                (group is null || c.Category == group) &&
+                terms.All(t => (c.Title + " " + c.Category.DisplayName() + " " + c.Gestures + " " + c.Id + " " + c.Description).Contains(t, StringComparison.CurrentCultureIgnoreCase)))
+                .OrderBy(c => c.Category.DisplayName().ToString(), ByName).ThenBy(c => c.Title, ByName).ToArray();
             list.ItemsSource = filtered;
             list.SelectedItem = filtered.FirstOrDefault(c => c.Id == keepId) ?? filtered.FirstOrDefault();
             if (list.SelectedIndex >= 0) list.ScrollIntoView(list.SelectedIndex);
-            count.Text = $"{filtered.Length} of {commands.Count} commands";
+            count.Text = MainWindowMsg.CommandCount(filtered.Length, commands.Count);
             run.IsEnabled = list.SelectedItem is KeyboardHelpEntry { Enabled: true };
         }
         search.TextChanged += (_, _) => Apply();
@@ -1107,15 +1116,14 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         {
             var item = list.SelectedItem as KeyboardHelpEntry;
             var editLauncher = !remapOnly && item?.Id == CommandIds.ChangeShortcut;
-            change.Content = editLauncher ? "Choose a command…" : remapOnly ? "Next: set shortcut…" : "Change shortcut…";
+            change.Content = editLauncher ? MainWindowMsg.ChooseCommand : remapOnly ? MainWindowMsg.NextSetShortcut : MainWindowMsg.ChangeShortcut;
             Avalonia.Controls.ToolTip.SetTip(change, editLauncher
-                ? "Choose which command's shortcut to change"
-                : "Press a new shortcut for the selected command (F2)");
-            detail.Text = item is null ? "No matching command." :
-                (item.ContextLabel is null ? string.Empty : "Context: " + item.ContextLabel + ". ") +
-                (item.DefaultGestures is null ? string.Empty : "Default: " + item.DefaultGestures + ". ") +
-                (!item.Enabled ? "Unavailable: " + (item.UnavailableReason ?? "not available here") :
-                    string.IsNullOrWhiteSpace(item.Description) ? item.Title : item.Description);
+                ? MainWindowMsg.ChooseCommandTip
+                : MainWindowMsg.ChangeShortcutTip());
+            detail.Text = item is null ? MainWindowMsg.NoMatchingCommand : Fmt.Sentences(
+                item.ContextLabel is { } context ? MainWindowMsg.ContextOfCommandText(LocalizedText.Rendered(context)) : null,
+                item.DefaultGestures is { } keys ? MainWindowMsg.DefaultKeysOfCommandText(LocalizedText.Rendered(keys)) : null,
+                !item.Enabled ? Unavailable(item) : LocalizedText.Rendered(string.IsNullOrWhiteSpace(item.Description) ? item.Title : item.Description));
             run.IsEnabled = item?.Enabled == true;
             change.IsEnabled = item is not null;
         };
@@ -1157,9 +1165,12 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         };
         close.Click += (_, _) => Finish(null);
         Apply();
-        session = Show(Card(remapOnly ? "Choose command to remap" : "Keyboard reference", body, ButtonRow(close, change, run), 840), search, top: false, () => Finish(null));
+        session = Show(Card(remapOnly ? MainWindowMsg.RemapTitle : MainWindowMsg.KeyboardTitle, body, ButtonRow(close, change, run), 840), search, top: false, () => Finish(null));
         return tcs.Task;
     }
+
+    private static LocalizedText Unavailable(KeyboardHelpEntry command) => MainWindowMsg.UnavailableBecauseText(
+        command.UnavailableReason is { } reason ? LocalizedText.Rendered(reason) : MainWindowMsg.NotAvailableHereText);
 
     public Task<ChoiceResult> ChooseAsync(ChoiceOptions o)
     {
@@ -1167,8 +1178,8 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         var deleted = new List<int>();
         var pinToggled = new HashSet<int>();
         var all = o.Items.Select((item, index) => new ChoiceRow(item, index)).ToList();
-        var filter = new TextBox { PlaceholderText = "Type to filter…" };
-        Avalonia.Automation.AutomationProperties.SetName(filter, "Filter " + o.Title);
+        var filter = new TextBox { PlaceholderText = MainWindowMsg.ChooserFilter };
+        Avalonia.Automation.AutomationProperties.SetName(filter, MainWindowMsg.ChooserFilterName(LocalizedText.Rendered(o.Title)));
         // Icon updates borrow realized controls; filtering must not keep retired rows and their bitmaps alive.
         var icons = new System.Runtime.CompilerServices.ConditionalWeakTable<Image, ChoiceRow>();
         var list = new ListBox
@@ -1208,7 +1219,8 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         Avalonia.Automation.AutomationProperties.SetName(list, o.Title);
         var hint = new TextBlock
         {
-            Text = o.Hint ?? "Type to filter · Enter chooses · Esc closes" + (o.AllowDelete ? " · Ctrl+Del removes" : string.Empty) + (o.AllowPin ? " · Insert pins" : string.Empty),
+            Text = o.Hint ?? Fmt.Parts(MainWindowMsg.ChooserHintText(), o.AllowDelete ? MainWindowMsg.ChooserDeleteHintText() : null,
+                o.AllowPin ? MainWindowMsg.ChooserPinHintText() : null),
             Classes = { "muted", "small" },
             TextWrapping = TextWrapping.Wrap,
         };
@@ -1222,7 +1234,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         void Apply()
         {
             var q = (filter.Text ?? string.Empty).Trim();
-            if (o.Search is { } search) current = search(q).Select(i => all[i]).Where(r => !r.Deleted).ToList();
+            if (o.Search is { } search) current = search(q).Where(m => !all[m.Index].Deleted).Select(m => all[m.Index].Titled(m.Title)).ToList();
             else if (q.Length == 0) current = all.Where(r => !r.Deleted).ToList();
             else
             {
@@ -1334,11 +1346,15 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         public int Index { get; } = index;
         public bool Deleted { get; set; }
         public bool Pinned { get; set; } = item.Pinned;
+        // l10n: same-process (search over shown text)
         public string Haystack { get; } = item.Title + " " + item.Detail + " " + item.Gesture;
+
+        /// <summary>The row with the title that a search gives it. A row of its own, because a list draws a row it has already as it was.</summary>
+        public ChoiceRow Titled([DisplayText] string? title) => title is null ? this : new(Item with { Title = title }, Index) { Pinned = Pinned };
 
         // ListBoxItem's default native name uses the bound item's string value.
         // Keep the full choice and its explanation available to screen readers.
-        public override string ToString() => (Pinned ? "Pinned, " : string.Empty) + Item.Title +
-            (string.IsNullOrWhiteSpace(Item.Detail) ? string.Empty : ", " + Item.Detail);
+        public override string ToString() => TextDirection.StripIsolates(Fmt.List([.. Pinned ? [MainWindowMsg.PinnedEntryText] : Array.Empty<LocalizedText>(), LocalizedText.Rendered(Item.Title),
+            .. string.IsNullOrWhiteSpace(Item.Detail) ? Array.Empty<LocalizedText>() : [LocalizedText.Rendered(Item.Detail)]], ListKind.Plain));
     }
 }

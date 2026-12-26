@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>
@@ -26,7 +29,7 @@ internal static class AnalysisPendingPayload
         int depth = 0;
         for (var witness = entry.Ancestry; witness is not null; witness = witness.Parent)
         {
-            if (++depth > AnalysisLimits.Depth + 1) throw new IOException("The source read witness exceeds its depth limit.");
+            if (++depth > AnalysisLimits.Depth + 1) throw Fault.New<IOException>(AnalysisMsg.SourceReadWitnessExceedsItsDepthText);
             bytes = checked(bytes + 256L + witness.RelativeName.Length * 2L + (witness.Identity?.Length ?? 0) * 2L + witness.Version.Length * 2L);
         }
         return bytes;
@@ -38,7 +41,7 @@ internal static class AnalysisPendingPayload
         internal long ReservedBytes => Volatile.Read(ref _reserved);
         internal IDisposable Acquire(long bytes)
         {
-            if (!TryAcquire(bytes, out var owner)) throw new IOException("The shared pending producer payload budget is in use. Wait before submitting more work.");
+            if (!TryAcquire(bytes, out var owner)) throw Fault.New<IOException>(AnalysisMsg.SharedPendingProducerPayloadBudgetUseText);
             return owner!;
         }
         internal bool TryAcquire(long bytes, out IDisposable? owner)

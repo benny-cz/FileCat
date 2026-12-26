@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <ProjectReference Include="../../../src/FileCat.Application/FileCat.Application.csproj" />
+    <PackageReference Include="Consolonia" />
+    <PackageReference Include="Wcwidth" />
+    <Compile Include="../../../src/FileCat.Terminal/*.cs" Exclude="../../../src/FileCat.Terminal/Program.cs" LinkBase="Prototype" />
+  </ItemGroup>
+</Project>

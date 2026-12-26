@@ -65,6 +65,26 @@ public sealed partial class WindowsArchiveTargetProbeTests : IDisposable
     }
 
     [Fact]
+    public void Pack_path_probes_follow_the_current_spelling_for_source_and_target_without_writing()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows.");
+        string direct = Directory.CreateDirectory(Path.Combine(_root, "direct")).FullName;
+        string selected = Path.Join(direct, "selected.txt");
+        File.WriteAllText(selected, "source witness");
+        string offered = Directory.CreateDirectory(Path.Combine(_root, "offered")).FullName;
+        Assert.Null(WindowsArchiveJobBackend.FolderProblem(offered));
+        Directory.Delete(offered);
+        Junction(offered, direct);
+
+        Assert.Null(WindowsArchiveJobBackend.SourcePathProblem(selected));
+        Assert.Equal(WindowsArchiveJobBackend.LinkedFolder, WindowsArchiveJobBackend.SourcePathProblem(offered));
+        Assert.Equal(WindowsArchiveJobBackend.LinkedFolder, WindowsArchiveJobBackend.SourcePathProblem(Path.Join(offered, "selected.txt")));
+        Assert.Equal(WindowsArchiveJobBackend.LinkedFolder, WindowsArchiveJobBackend.FolderProblem(offered));
+        Assert.False(File.Exists(Path.Join(direct, "output.zip")));
+        Assert.Equal("source witness", File.ReadAllText(selected));
+    }
+
+    [Fact]
     public void A_folder_named_OneDrive_without_a_registered_sync_provider_is_an_ordinary_folder()
     {
         if (!OperatingSystem.IsWindows()) Assert.Skip("Windows.");

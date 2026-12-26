@@ -1,0 +1,2379 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "ReportText",
+  "messages": {
+    "ArchiveRecoveryRecordsIncompleteUnsupported": {
+      "text": "Archive recovery records are incomplete or unsupported. Keep the current archive and retained files; Review report lists the recorded locations.",
+      "role": "status",
+      "note": "About an archive change that was interrupted. “Review report” is the button that opens the report of it.",
+      "quotes": ["App.OperationCenter.ReviewReport"],
+      "safety": true,
+      "deferred": true
+    },
+    "FileCatCouldNotConfirmWhichArchiveVersion": {
+      "text": "FileCat could not confirm which version of the archive is current. Both available versions were kept; open Review report for their locations.",
+      "role": "status",
+      "note": "About an archive change that was interrupted. “Review report” is the button that opens the report of it.",
+      "quotes": ["App.OperationCenter.ReviewReport"],
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveUpdateInterruptedBeforeOutcomeRecorded": {
+      "text": "An archive update was interrupted before its outcome was recorded. Review checks which version is current, keeps it and removes only that update's private files.",
+      "role": "status",
+      "note": "“Review” is what the button beside this text starts.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveUpdatedPreviousVersionStillKept": {
+      "text": "The archive was updated. The previous version and this update's private files are still kept; review removes them exactly.",
+      "role": "status",
+      "note": "“Review” is what the button beside this text starts. “Private files” are files that FileCat made for the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveNotChangedPrivateFilesStillKept": {
+      "text": "The archive was not changed. This update's unpublished private files are still kept; review removes them exactly.",
+      "role": "status",
+      "note": "“Review” is what the button beside this text starts. “Unpublished”: they never took the place of the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveChangeStoppedRemovalNeedsReview": {
+      "text": "An archive change stopped before it was saved, and removing its unfinished files needs review. The archive was not changed by it; review checks the files again.",
+      "role": "status",
+      "note": "“Review” is what the button beside this text starts.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveChangeStoppedUnfinishedFilesKept": {
+      "text": "An archive change stopped before it was saved, so the archive was not changed by it. FileCat's unfinished files for it are still kept; review removes them exactly.",
+      "role": "status",
+      "note": "“Review” is what the button beside this text starts.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveRestorationInterruptedKeepVersions": {
+      "text": "An archive restoration was interrupted. Keep the current archive and retained versions; open Review report for the linked restore job and recorded locations.",
+      "role": "status",
+      "note": "“Review report” is the button that opens the report of the interrupted operation.",
+      "quotes": ["App.OperationCenter.ReviewReport"],
+      "safety": true,
+      "deferred": true
+    },
+    "RetainedArchiveVersionRecordedAsRestored": {
+      "text": "A retained archive version was recorded as restored. Temporary files still need review; open Review report for the linked restore job and retained versions.",
+      "role": "status",
+      "note": "“Review report” is the button that opens the report of the interrupted operation.",
+      "quotes": ["App.OperationCenter.ReviewReport"],
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveUpdatesFinalOutcomeNotConfirmed": {
+      "text": "The archive update's final outcome has not been confirmed. Keep the current archive and retained files; open Review report for recorded locations.",
+      "role": "status",
+      "note": "“Review report” is the button that opens the report of the interrupted operation.",
+      "quotes": ["App.OperationCenter.ReviewReport"],
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveUpdateRecordedAsCommittedFilesRetained": {
+      "text": "An archive update was recorded as committed, with retained files still needing review. Keep those files and open Review report.",
+      "role": "status",
+      "note": "“Committed”: the change is made. “Review report” is the button that opens the report of the interrupted operation.",
+      "quotes": ["App.OperationCenter.ReviewReport"],
+      "safety": true,
+      "deferred": true
+    },
+    "NoUnresolvedArchiveTransactionRecorded": {
+      "text": "No unresolved archive transaction was recorded. Open Review report before closing this recovery record; the files have not been inspected.",
+      "role": "status",
+      "note": "“Review report” is the button that opens the report of the interrupted operation.",
+      "quotes": ["App.OperationCenter.ReviewReport"],
+      "safety": true,
+      "deferred": true
+    },
+    "InterruptedUploadMayHaveLeftHiddenFile": {
+      "text": "An interrupted upload may have left a hidden temporary file on the remote server. This local recovery review cannot inspect or delete server files. Inspect the remote destination and its temporary files before marking this recovery reviewed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HiddenNameMayHoldPreviousDestinationVersion": {
+      "text": "A hidden name may hold the previous destination version, while another may hold the incoming copy. Inspect the recorded backup and stage paths; do not delete either until their contents and the public destination are reconciled.",
+      "role": "status",
+      "note": "Follows the warning that an interrupted upload may have left a hidden temporary file on the server. The “stage” is the temporary file that receives the upload.",
+      "safety": true,
+      "deferred": true
+    },
+    "CandidateTemporaryNamesBegin": {
+      "text": "Candidate temporary names begin {prefix}; verify the server item before changing it.",
+      "args": { "prefix": { "type": "code", "example": ".fc-1a2b3c4d-" } },
+      "role": "status",
+      "note": "Follows the warning that an interrupted upload may have left a hidden temporary file on the server. {prefix} is how the names of FileCat's own temporary files on the server start.",
+      "safety": true,
+      "deferred": true
+    },
+    "ZipUpdateNeedsManualReview": {
+      "text": "A ZIP update needs manual review. Inspect the recorded archive, backup and temporary ZIP paths before changing or removing any files.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "FileCatInterruptedOperationReview": {
+      "text": "FileCat interrupted-operation review",
+      "role": "report",
+      "note": "Title of the report about an operation that ended without finishing."
+    },
+    "TitleLine": {
+      "text": "Title: {title}",
+      "args": { "title": { "type": "msg", "example": "\"Copy 3 items to D:\\\\Photos\"" } },
+      "role": "report",
+      "note": "{title}: the operation's title between quotation marks, with the escapes of JSON."
+    },
+    "KindLine": {
+      "text": "Kind: {kind}",
+      "args": { "kind": { "type": "msg", "example": "Copy" } },
+      "role": "report",
+      "note": "What the operation does, in a word: “Copy”, “Archive update”."
+    },
+    "ActionLine": {
+      "text": "Action: {action}",
+      "args": { "action": { "type": "msg", "example": "Inspection only; no files or recovery tracking changed" } },
+      "role": "report",
+      "note": "What the person did with the interrupted operation when this report was made."
+    },
+    "CapturedUtc": {
+      "text": "Captured (UTC): {time}",
+      "args": { "time": { "type": "code", "example": "2026-12-24T08:15:30.0000000Z" } },
+      "role": "report",
+      "note": "When the report was made, in UTC, as programs write a time."
+    },
+    "JournalPath": {
+      "text": "Journal: {path}",
+      "args": { "path": { "type": "path", "style": "quoted" } },
+      "role": "report",
+      "note": "The file in which FileCat recorded the steps of the operation."
+    },
+    "ContinuationPredecessorId": {
+      "text": "Continuation predecessor ID: {id}",
+      "args": { "id": { "type": "code", "example": "\"0f3c…\"" } },
+      "role": "report",
+      "note": "The recorded number of the operation that this one continued."
+    },
+    "ContinuationChildId": {
+      "text": "Continuation child ID: {id}; this predecessor cannot authorize another transfer or cleanup until lineage is explicitly reviewed.",
+      "args": { "id": { "type": "code", "example": "\"0f3c…\"" } },
+      "role": "report",
+      "note": "The recorded number of the operation that continued this one (its “child”; this one is the “predecessor”). “Lineage” is the chain of such operations.",
+      "safety": true
+    },
+    "ContinuationChildIdUncertain": {
+      "text": "Continuation child ID: uncertain; this predecessor cannot authorize another transfer or cleanup until lineage is explicitly reviewed.",
+      "role": "report",
+      "note": "The number of the operation that continued this one is not known. “Lineage” is the chain of such operations.",
+      "safety": true
+    },
+    "JournalEvidenceDamagedOrUncertain": {
+      "text": "Journal evidence is damaged or uncertain. No transfer or cleanup is authorized from this report.",
+      "role": "report",
+      "safety": true
+    },
+    "DestinationLine": {
+      "text": "Destination: {path}",
+      "args": { "path": { "type": "path", "style": "quoted" } },
+      "role": "report",
+      "note": "Where the operation wrote.",
+      "safety": true
+    },
+    "DestinationNotRecorded": {
+      "text": "Destination: not recorded",
+      "role": "report",
+      "note": "The operation has no recorded destination.",
+      "safety": true
+    },
+    "CompletedJournalSteps": {
+      "text": "Completed journal steps: {steps}; open intents: {intents}",
+      "args": { "steps": "number", "intents": "number" },
+      "role": "report",
+      "note": "Two numbers of the operation's record. An “open intent” is a step that was begun and has no recorded result."
+    },
+    "InspectRecordedDestinationToConfirmPublication": {
+      "text": "Inspect the recorded destination to confirm publication. Copy approval ended with the original process. A new copy requires a fresh analysis review.",
+      "role": "report",
+      "note": "About a copy that was approved in the Disk usage window. “Publication”: the finished copy got its final name.",
+      "safety": true
+    },
+    "CopyReceiptOutcome": {
+      "text": {
+        "committed": "Copy committed",
+        "skipped": "Copy skipped",
+        "failed": "Copy failed",
+        "canceledBeforeChange": "Canceled before publication",
+        "partiallyApplied": "Publication unconfirmed",
+        "uncertain": "Publication unconfirmed"
+      },
+      "args": {
+        "outcome": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.StepOutcome",
+          "members": ["committed", "skipped", "failed", "canceledBeforeChange", "partiallyApplied", "uncertain"]
+        }
+      },
+      "select": "outcome",
+      "role": "label",
+      "note": "How the copy of one file ended. The source and destination path follow after a colon. “Publication”: the finished copy got its final name.",
+      "deferred": true
+    },
+    "ReviewRecordedCopyIdentitiesAnyArtifacts": {
+      "text": "Review the recorded copy identities and any named artifacts. Start a fresh copy from the panels to review the current items.",
+      "role": "report",
+      "note": "“Artifacts” are files that FileCat made while it copied.",
+      "safety": true
+    },
+    "CreatedCopyArtifact": {
+      "text": "Created copy artifact {identity}",
+      "args": { "identity": { "type": "code", "example": "66306:1048577" } },
+      "role": "label",
+      "note": "A file that FileCat made while it copied; {identity} is the file system's number for it. Its path and the destination path follow after a colon.",
+      "deferred": true
+    },
+    "RecordedSourceLength": {
+      "text": "Recorded source length: {length}; Linux birth stamp: {stamp}.",
+      "args": { "length": { "type": "size", "style": "exact" }, "stamp": { "type": "code", "example": "1766563530.123456789" } },
+      "role": "report",
+      "note": "{stamp}: when the file was created, as the Linux kernel numbers it."
+    },
+    "LegacyDirectCopyReceipt": {
+      "text": "Legacy direct-copy receipt: automatic ownership cleanup is unavailable.",
+      "role": "report",
+      "note": "An earlier FileCat recorded this copy, so this one cannot tell for certain that the file is its own and removes nothing by itself.",
+      "safety": true
+    },
+    "CurrentPathOfCopy": {
+      "text": {
+        "matching": "Current path: the recorded object was observed; this is not cleanup authority.",
+        "different": "Current path: a different object occupies the recorded path; retain it.",
+        "unavailable": "Current path: the path or identity could not be verified; retain any object there."
+      },
+      "args": { "presence": { "type": "enum", "of": "FileCat.Core.Jobs.CopyArtifactPresence", "members": ["matching", "different", "unavailable"] } },
+      "select": "presence",
+      "role": "report",
+      "note": "What stands at the path now. “Not cleanup authority”: this line alone does not allow anyone to delete the file. “Retain” means keep.",
+      "safety": true
+    },
+    "ReviewedSource": {
+      "text": "Reviewed source",
+      "role": "label",
+      "note": "The path of the file that was to be copied follows after a colon. “Reviewed”: looked at before the copy.",
+      "deferred": true
+    },
+    "AdditionalNamedCopyArtifactsRecordedInJournal": {
+      "text": "Additional named copy artifacts are recorded in the journal; this report is incomplete.",
+      "role": "report",
+      "note": "“Artifacts” are files that FileCat made while it copied.",
+      "safety": true
+    },
+    "UnnamedCopyClosedWithItsJob": {
+      "text": "Unnamed copy closed with its job {identity}",
+      "args": { "identity": { "type": "code", "example": "66306:1048577" } },
+      "role": "label",
+      "note": "A copy that never had a name in the file system, so it was gone when the operation ended; {identity} is the file system's number for it. The destination path follows after a colon.",
+      "deferred": true
+    },
+    "AdditionalUnnamedCopiesRecordedInJournal": {
+      "text": "Additional unnamed copies are recorded in the journal; this report is incomplete.",
+      "role": "report",
+      "note": "An unnamed copy never had a name in the file system, so it was gone when the operation ended.",
+      "safety": true
+    },
+    "CreatedDestinationFolder": {
+      "text": "Created destination folder {identity}",
+      "args": { "identity": { "type": "code", "example": "66306:1048577" } },
+      "role": "label",
+      "note": "A folder that the operation made; {identity} is the file system's number for it. Its path follows after a colon.",
+      "deferred": true
+    },
+    "CurrentFolder": {
+      "text": {
+        "matching": "Current folder: the recorded folder was observed; this is not removal authority.",
+        "different": "Current folder: a different folder occupies the recorded path; retain it.",
+        "unavailable": "Current folder: the path or identity could not be verified; retain any folder there."
+      },
+      "args": {
+        "presence": { "type": "enum", "of": "FileCat.Core.Jobs.CopyDirectoryPresence", "members": ["matching", "different", "unavailable"] }
+      },
+      "select": "presence",
+      "role": "report",
+      "note": "What stands at the path now. “Not removal authority”: this line alone does not allow anyone to delete the folder. “Retain” means keep.",
+      "safety": true
+    },
+    "AdditionalCreatedDestinationFoldersRecorded": {
+      "text": "Additional created destination folders are recorded in the journal.",
+      "role": "report"
+    },
+    "InterruptedCleanupQuarantine": {
+      "text": "Interrupted cleanup quarantine {identity}",
+      "args": { "identity": { "type": "code", "example": "66306:1048577" } },
+      "role": "label",
+      "note": "A file that FileCat had renamed in order to delete it when it was interrupted; {identity} is the file system's number for it. Its present and its former path follow after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "AdditionalCleanupQuarantinePathsRecorded": {
+      "text": "Additional cleanup quarantine paths are recorded in the journal.",
+      "role": "report",
+      "note": "More files that FileCat had renamed in order to delete them when it was interrupted.",
+      "safety": true
+    },
+    "JournalRecordDamagedOrUnsupportedCopyReceipt": {
+      "text": "A journal record is damaged or has an unsupported copy receipt. No artifact cleanup is authorized from this report.",
+      "role": "report",
+      "note": "A “receipt” is the record of one copy. “Artifacts” are files that FileCat made while it copied.",
+      "safety": true
+    },
+    "RecordedSourceRootsAllRepresented": {
+      "text": "Recorded source roots: {retained} retained in this report of {declared} declared; all declared roots are represented",
+      "args": { "retained": "number", "declared": "number" },
+      "role": "report",
+      "note": "Source roots are the files and folders that the person selected for the operation. Two numbers: how many this report lists, and how many the operation had."
+    },
+    "RecordedSourceRootsMoreMayExist": {
+      "text": "Recorded source roots: {retained} retained in this report of {declared} declared; additional roots may be unavailable",
+      "args": { "retained": "number", "declared": "number" },
+      "role": "report",
+      "note": "Source roots are the files and folders that the person selected for the operation. Two numbers: how many this report lists, and how many the operation had."
+    },
+    "RecordedSourceRootsOfUnknownTotal": {
+      "text": "Recorded source roots: {retained} retained in this report of an unknown declared total; additional roots may be unavailable",
+      "args": { "retained": "number" },
+      "role": "report",
+      "note": "Source roots are the files and folders that the person selected for the operation. {retained}: how many this report lists."
+    },
+    "QuotedPathsUseJsonEscaping": {
+      "text": "Quoted paths use JSON escaping. Decoding the quoted value recovers its exact characters.",
+      "role": "report",
+      "note": "Hidden characters of a file name are written as codes, as the format JSON does it."
+    },
+    "ReviewTimeSnapshot": {
+      "text": "This is a review-time snapshot. Files may change afterward. Closing tracking does not delete or repair files.",
+      "role": "report",
+      "note": "“Snapshot”: the report shows how things were when it was made. “Closing tracking”: FileCat stops listing the interrupted operation.",
+      "safety": true
+    },
+    "RemoteUploadStillRequiresReview": {
+      "text": "Remote upload still requires review: {warning}",
+      "args": { "warning": "msg" },
+      "role": "report",
+      "note": "{warning}: whole sentences that begin “An interrupted upload may have left a hidden temporary file on the remote server.”",
+      "safety": true
+    },
+    "ArchiveRecoveryFactsReadOnly": {
+      "text": "Archive recovery facts (read-only)",
+      "role": "report",
+      "note": "Heading in the report: what FileCat recorded about an interrupted change of an archive. “Read-only”: nothing is changed."
+    },
+    "TheseRecordedPathsAndObjectVersions": {
+      "text": "These are recorded paths and object versions. Their current existence, bytes, identities and security metadata have not been inspected.",
+      "role": "report",
+      "safety": true
+    },
+    "GenericCleanupTransferRetryUnavailable": {
+      "text": "Generic cleanup and transfer retry are unavailable for archive artifacts. Keep every needed version until the archive outcome is reconciled.",
+      "role": "report",
+      "note": "“Artifacts” are files that FileCat made for the change of the archive.",
+      "safety": true
+    },
+    "JournalReviewWarning": {
+      "text": "Journal review warning: {problem}",
+      "args": { "problem": "msg" },
+      "role": "report",
+      "note": "{problem}: a finished sentence of FileCat between quotation marks, with the escapes of JSON."
+    },
+    "ArchiveTransactionLine": {
+      "text": "Transaction {nonce}, facts v{version}, sequence {sequence}, profile {profile} v{profileVersion}, recorded phase {phase}",
+      "args": {
+        "nonce": { "type": "code", "example": "0f3c5d…" },
+        "version": { "type": "number", "style": "plain" },
+        "sequence": { "type": "number", "style": "plain" },
+        "profile": { "type": "code", "example": "Zip" },
+        "profileVersion": { "type": "number", "style": "plain" },
+        "phase": { "type": "msg", "example": "Committed" }
+      },
+      "role": "report",
+      "note": "One recorded change of an archive. {nonce}: its number; “v”: version of the record's format; {profile}: name of the archive format; {phase}: how far it got."
+    },
+    "ArchivePathNotInspected": {
+      "text": "Archive path (not inspected)",
+      "role": "label",
+      "note": "A path follows after a colon.",
+      "deferred": true
+    },
+    "RebuiltArchiveStageNotInspected": {
+      "text": "Rebuilt archive stage (not inspected)",
+      "role": "label",
+      "note": "The unfinished new archive. Its path follows after a colon.",
+      "deferred": true
+    },
+    "ReservedRetainedOriginalPathNotInspected": {
+      "text": "Reserved retained-original path (not inspected)",
+      "role": "label",
+      "note": "Where the old archive was to be kept. A path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "VerificationManifestNotInspected": {
+      "text": "Verification manifest (not inspected)",
+      "role": "label",
+      "note": "A file with the checksums of the archive's contents. Its path follows after a colon.",
+      "deferred": true
+    },
+    "CapturedProvenanceEvidenceNotInspected": {
+      "text": "Captured provenance evidence (not inspected)",
+      "role": "label",
+      "note": "A file in which FileCat noted where the contents of the archive came from. Its path follows after a colon.",
+      "deferred": true
+    },
+    "RecordedRetainedArtifactNotInspected": {
+      "text": "Recorded retained artifact (not inspected)",
+      "role": "label",
+      "note": "A file that FileCat made for the change of the archive and kept. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "ObjectVersionFacts": {
+      "text": "identity {identity}, length {length}, SHA-256 {hash}",
+      "args": {
+        "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" },
+        "length": { "type": "number", "style": "plain" },
+        "hash": { "type": "code", "example": "9f86d081…" }
+      },
+      "role": "label",
+      "note": "Stands after a label and a colon: “Original object: identity …”. {identity}: the file system's number for a file; {length}: its number of bytes.",
+      "deferred": true
+    },
+    "RecordedParentIdentity": {
+      "text": "Recorded parent identity: {identity}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" } },
+      "role": "report",
+      "note": "The file system's number for the folder that holds the archive."
+    },
+    "RecordedStageIdentity": {
+      "text": "Recorded stage identity: {identity}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" } },
+      "role": "report",
+      "note": "The file system's number for the unfinished new archive."
+    },
+    "StageCreationIdentityNotRecorded": {
+      "text": "Stage creation identity was not recorded; its reserved path is evidence for review only.",
+      "role": "report",
+      "note": "The “stage” is the unfinished new archive; its identity is the file system's number for it.",
+      "safety": true
+    },
+    "ReservedStageByteLimit": {
+      "text": "Reserved stage byte limit: {limit}",
+      "args": { "limit": { "type": "number", "style": "plain" } },
+      "role": "report",
+      "note": "How many bytes the unfinished new archive was allowed to have."
+    },
+    "RecordedProvenanceEvidenceIdentity": {
+      "text": "Recorded provenance-evidence identity: {identity}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" } },
+      "role": "report",
+      "note": "The file system's number for the file in which FileCat noted where the contents of the archive came from."
+    },
+    "DeclaredCapturedOriginSources": {
+      "text": "Declared captured origin sources: {count}",
+      "args": { "count": { "type": "number", "style": "plain" } },
+      "role": "report",
+      "note": "How many of the files that went into the archive have a recorded origin."
+    },
+    "OriginalObject": {
+      "text": "Original object",
+      "role": "label",
+      "note": "The archive before the change. Its recorded facts follow after a colon.",
+      "deferred": true
+    },
+    "VerifiedStageObject": {
+      "text": "Verified stage object",
+      "role": "label",
+      "note": "The unfinished new archive after its check. Its recorded facts follow after a colon.",
+      "deferred": true
+    },
+    "FinalizedStageObject": {
+      "text": "Finalized stage object",
+      "role": "label",
+      "note": "The new archive with its final attributes, before it took its place. Its recorded facts follow after a colon.",
+      "deferred": true
+    },
+    "ManifestObject": {
+      "text": "Manifest object",
+      "role": "label",
+      "note": "The file with the checksums of the archive's contents. Its recorded facts follow after a colon.",
+      "deferred": true
+    },
+    "FinalizedProvenanceEvidence": {
+      "text": "Finalized provenance evidence",
+      "role": "label",
+      "note": "The file in which FileCat noted where the contents of the archive came from. Its recorded facts follow after a colon.",
+      "deferred": true
+    },
+    "ReservedSidecarNotInspected": {
+      "text": {
+        "assessedSource": "Reserved sidecar Assessed source (not inspected)",
+        "expectedOutput": "Reserved sidecar Expected output (not inspected)",
+        "verifiedOutput": "Reserved sidecar Verified output (not inspected)",
+        "originEvidence": "Reserved sidecar Origin evidence (not inspected)",
+        "creationMetadata": "Reserved sidecar Creation metadata (not inspected)"
+      },
+      "args": {
+        "role": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveSidecarRole",
+          "members": ["assessedSource", "expectedOutput", "verifiedOutput", "originEvidence", "creationMetadata"]
+        }
+      },
+      "select": "role",
+      "role": "label",
+      "note": "A “sidecar” is a file that FileCat wrote beside the new archive with facts about it; the words after it name which facts. Its path follows after a colon.",
+      "deferred": true
+    },
+    "SealedSidecar": {
+      "text": {
+        "assessedSource": "Sealed sidecar Assessed source",
+        "expectedOutput": "Sealed sidecar Expected output",
+        "verifiedOutput": "Sealed sidecar Verified output",
+        "originEvidence": "Sealed sidecar Origin evidence",
+        "creationMetadata": "Sealed sidecar Creation metadata"
+      },
+      "args": {
+        "role": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveSidecarRole",
+          "members": ["assessedSource", "expectedOutput", "verifiedOutput", "originEvidence", "creationMetadata"]
+        }
+      },
+      "select": "role",
+      "role": "label",
+      "note": "A “sidecar” is a file that FileCat wrote beside the new archive with facts about it; the words after it name which facts. “Sealed”: finished and not to be changed. Its recorded facts follow after a colon.",
+      "deferred": true
+    },
+    "SidecarByteLimit": {
+      "text": "Sidecar byte limit: {limit}",
+      "args": { "limit": { "type": "number", "style": "plain" } },
+      "role": "report",
+      "note": "How many bytes a file that FileCat writes beside the new archive was allowed to have."
+    },
+    "RecordedSidecarIdentity": {
+      "text": "Recorded sidecar identity: {identity}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" } },
+      "role": "report",
+      "note": "The file system's number for a file that FileCat wrote beside the new archive."
+    },
+    "SidecarCreationIdentityNotRecorded": {
+      "text": "Sidecar creation identity was not recorded; its reserved path is evidence for review only.",
+      "role": "report",
+      "note": "A “sidecar” is a file that FileCat writes beside the new archive; its identity is the file system's number for it.",
+      "safety": true
+    },
+    "ObservedPublicationObject": {
+      "text": "Observed publication object",
+      "role": "label",
+      "note": "The new archive as FileCat saw it in its final place. Its recorded facts follow after a colon.",
+      "deferred": true
+    },
+    "ObservedRetiredObject": {
+      "text": "Observed retired object",
+      "role": "label",
+      "note": "The old archive as FileCat saw it after the new one took its place. Its recorded facts follow after a colon.",
+      "deferred": true
+    },
+    "SecurityProvenanceSnapshotSha256": {
+      "text": "Security/provenance snapshot SHA-256: {hash}",
+      "args": { "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "Checksum over the recorded permissions and origin of the archive."
+    },
+    "SameObjectArchiveUpdate": {
+      "text": "Same-object archive update {nonce}, facts v{version}, sequence {sequence}, recorded phase {phase}",
+      "args": {
+        "nonce": { "type": "code", "example": "0f3c5d…" },
+        "version": { "type": "number", "style": "plain" },
+        "sequence": { "type": "number", "style": "plain" },
+        "phase": { "type": "msg", "example": "Ready" }
+      },
+      "role": "report",
+      "note": "A recorded change that was written into the existing archive file. {nonce}: its number; “v”: version of the record's format; {phase}: how far it got."
+    },
+    "RetainedOriginalByteSnapshotNotInspected": {
+      "text": "Retained original-byte snapshot (not inspected)",
+      "role": "label",
+      "note": "A copy of the archive as it was before the change. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecipeUpdatesExistingFilesData": {
+      "text": "This recipe updates the existing file's data. Its snapshot is a separate file; no recorded path grants restore or deletion authority.",
+      "role": "report",
+      "note": "“Recipe”: the way in which FileCat changes the archive. The last part means: the paths in this report alone do not allow anyone to restore or delete a file.",
+      "safety": true
+    },
+    "SnapshotByteLimit": {
+      "text": "Snapshot byte limit: {limit}",
+      "args": { "limit": { "type": "number", "style": "plain" } },
+      "role": "report",
+      "note": "How many bytes the copy of the old archive was allowed to have."
+    },
+    "RecordedSnapshotIdentity": {
+      "text": "Recorded snapshot identity: {identity}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" } },
+      "role": "report",
+      "note": "The file system's number for the copy of the old archive."
+    },
+    "RetainedOriginalSha256": {
+      "text": "Retained original SHA-256: {hash}",
+      "args": { "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "Checksum of the copy of the old archive."
+    },
+    "RecordedNativeTransaction": {
+      "text": "Recorded native transaction: {id}",
+      "args": { "id": { "type": "code", "example": "0f3c5d1a-…" } },
+      "role": "report",
+      "note": "The number of a transaction of the Windows file system."
+    },
+    "RecordedCommittedObject": {
+      "text": "Recorded committed object: {identity}, SHA-256 {hash}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" }, "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "The changed archive: the file system's number for it and its checksum."
+    },
+    "PrivateArchiveArtifactCleanup": {
+      "text": "Private archive artifact cleanup {nonce}, sequence {sequence}, recorded phase {phase}, confirmed deletions {deleted} of {total}",
+      "args": {
+        "nonce": { "type": "code", "example": "0f3c5d…" },
+        "sequence": { "type": "number", "style": "plain" },
+        "phase": { "type": "msg", "example": "Deleted" },
+        "deleted": { "type": "number", "style": "plain" },
+        "total": { "type": "number", "style": "plain" }
+      },
+      "role": "report",
+      "note": "A recorded removal of the files that FileCat made for the change of an archive. {phase}: how far it got.",
+      "safety": true
+    },
+    "RecordedDeletedArtifactNotInspected": {
+      "text": "Recorded deleted artifact (not inspected)",
+      "role": "label",
+      "note": "A file that FileCat made for the change of an archive and has deleted by its record. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordedRemainingArtifactNotInspected": {
+      "text": "Recorded remaining artifact (not inspected)",
+      "role": "label",
+      "note": "A file that FileCat made for the change of an archive and has not deleted yet by its record. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordedArtifactIdentity": {
+      "text": "Recorded artifact identity: {identity}, SHA-256 {hash}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" }, "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "A file that FileCat made for the change of an archive: the file system's number for it and its checksum."
+    },
+    "SealedArtifactMetadataSha256": {
+      "text": "Sealed artifact metadata SHA-256: {hash}",
+      "args": { "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "Checksum over the permissions and attributes of a file that FileCat made for the change of an archive."
+    },
+    "ArchiveRecoveryLine": {
+      "text": "Archive recovery {nonce}, sequence {sequence}, recorded phase {phase}, verified target {target}",
+      "args": {
+        "nonce": { "type": "code", "example": "0f3c5d…" },
+        "sequence": { "type": "number", "style": "plain" },
+        "phase": { "type": "msg", "example": "Completed" },
+        "target": { "type": "msg", "example": "Original intact" }
+      },
+      "role": "report",
+      "note": "A recorded review that removed the files that FileCat had made for the change of an archive. {phase}: how far it got; {target}: which version of the archive it found unharmed."
+    },
+    "ReviewedArchiveIdentity": {
+      "text": "Reviewed archive identity: {identity}, SHA-256 {hash}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" }, "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "The archive that the review looked at: the file system's number for it and its checksum."
+    },
+    "ArtifactRecordedAbsentDuringRecovery": {
+      "text": "Artifact recorded absent during recovery (not inspected)",
+      "role": "label",
+      "note": "A file that FileCat made for the change of an archive and that was already gone. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArtifactRecordedDeletedDuringRecovery": {
+      "text": "Artifact recorded deleted during recovery (not inspected)",
+      "role": "label",
+      "note": "A file that FileCat made for the change of an archive and deleted during the review. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveRestorationLine": {
+      "text": "Archive restoration {nonce}, facts v{version}, sequence {sequence}, attempt {attempt}, recorded phase {phase}",
+      "args": {
+        "nonce": { "type": "code", "example": "0f3c5d…" },
+        "version": { "type": "number", "style": "plain" },
+        "sequence": { "type": "number", "style": "plain" },
+        "attempt": { "type": "number", "style": "plain" },
+        "phase": { "type": "msg", "example": "Committed" }
+      },
+      "role": "report",
+      "note": "A recorded restoration of an earlier version of an archive. {nonce}: number of the change; “v”: version of the record's format; {phase}: how far it got."
+    },
+    "LinkedFreshRestoreJournalNotInspected": {
+      "text": "Linked fresh restore journal (not inspected)",
+      "role": "label",
+      "note": "The record of the operation that restored the archive. Its path follows after a colon.",
+      "deferred": true
+    },
+    "FreshRestoreTransaction": {
+      "text": "Fresh restore transaction: {restore}, native transaction: {native}",
+      "args": { "restore": { "type": "code", "example": "0f3c5d…" }, "native": { "type": "code", "example": "0f3c5d1a-…" } },
+      "role": "report",
+      "note": "Two numbers: of the operation that restored the archive, and of a transaction of the Windows file system."
+    },
+    "ArchiveBeforeRestoration": {
+      "text": "Archive before restoration: identity {identity}, SHA-256 {hash}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" }, "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "{identity}: the file system's number for the archive."
+    },
+    "ExpectedRestoredArchive": {
+      "text": "Expected restored archive: identity {identity}, SHA-256 {hash}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" }, "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "{identity}: the file system's number for the archive."
+    },
+    "RestoredOriginEvidenceSha256": {
+      "text": "Restored origin evidence SHA-256: {hash}",
+      "args": { "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "Checksum over the record of where the contents of the restored archive came from."
+    },
+    "FreshRestoreJobHasOwnRollbackSnapshot": {
+      "text": "The fresh restore job has its own rollback snapshot of the version being replaced. A restore intent alone does not confirm publication; no recorded path grants replay authority.",
+      "role": "report",
+      "note": "“Rollback snapshot”: a copy that can be put back. The last part means: the paths in this report alone do not allow anyone to repeat the operation.",
+      "safety": true
+    },
+    "DeletedByCleanup": {
+      "text": "Deleted by cleanup",
+      "role": "label",
+      "note": "A path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeptAfterCleanup": {
+      "text": "Kept after cleanup",
+      "role": "label",
+      "note": "A path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameReviewOutcome": {
+      "text": "Rename review outcome",
+      "role": "label",
+      "note": "A sentence of FileCat follows after a colon, between quotation marks: what the review found about an interrupted rename.",
+      "deferred": true
+    },
+    "ReviewedStagedFileDeletedByCleanup": {
+      "text": "Reviewed staged file deleted by cleanup",
+      "role": "label",
+      "note": "A “staged file” is FileCat's temporary file that receives a copy. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewedStagedFileKept": {
+      "text": "Reviewed staged file kept at this snapshot",
+      "role": "label",
+      "note": "A “staged file” is FileCat's temporary file that receives a copy; “this snapshot” is this report. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "StagedFileNotCompletelyReviewed": {
+      "text": "Staged file not completely reviewed; kept",
+      "role": "label",
+      "note": "A “staged file” is FileCat's temporary file that receives a copy. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "IncompleteCopyDeletedByCleanup": {
+      "text": "Incomplete copy deleted by cleanup",
+      "role": "label",
+      "note": "The paths of the copy and of its source follow after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "IncompleteCopyKept": {
+      "text": "Incomplete copy kept",
+      "role": "label",
+      "note": "The paths of the copy and of its source follow after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "DifferingCopyKept": {
+      "text": "Differing copy kept; compare with its source",
+      "role": "label",
+      "note": "A copy that differs from its source. Its path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "OpenStepSource": {
+      "text": "Open step {step} ({operation}) source",
+      "args": { "step": "ordinal", "operation": { "type": "code", "example": "copy" } },
+      "role": "label",
+      "note": "A step that was begun and has no recorded result: its number and the recorded name of what it does. The paths of the source and the target follow after a colon.",
+      "deferred": true,
+      "safety": true
+    },
+    "StagedPath": {
+      "text": "staged path",
+      "role": "label",
+      "note": "Stands on an indented line below a step. FileCat's temporary file that receives a copy; its path follows after a colon.",
+      "deferred": true
+    },
+    "TemporaryRenamePath": {
+      "text": "temporary rename path",
+      "role": "label",
+      "note": "Stands on an indented line below a step. The name that an item had between its old and its new one; the path follows after a colon.",
+      "deferred": true
+    },
+    "RetainedReplacedDestination": {
+      "text": "retained replaced destination; inspect and restore manually if present",
+      "role": "label",
+      "note": "Stands on an indented line below a step. Where the file that the operation replaced is kept; the path follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "StagingDirectory": {
+      "text": "Staging directory",
+      "role": "label",
+      "note": "FileCat's temporary folder that receives copies. Its path follows after a colon.",
+      "deferred": true
+    },
+    "RecordedSource": {
+      "text": "Recorded source",
+      "role": "label",
+      "note": "A file or folder that the operation read. Its path follows after a colon.",
+      "deferred": true,
+      "safety": true
+    },
+    "DirectCopyMapping": {
+      "text": "Direct-copy mapping",
+      "role": "label",
+      "note": "A folder and the folder that received its files. The two paths follow after a colon.",
+      "deferred": true
+    },
+    "KnownDetailRows": {
+      "text": "Known detail rows: {known}; retained here: {shown}; omitted by this report's limit: {omitted}.",
+      "args": { "known": "number", "shown": "number", "omitted": "number" },
+      "role": "report",
+      "note": "Three numbers: how many lines with details there are, how many of them this report shows, and how many it leaves out."
+    },
+    "SourceRootsNotRetainedInReport": {
+      "text": {
+        "one": "{count} source root is not retained in this report; its path may no longer be available after tracking closes.",
+        "other": "{count} source roots are not retained in this report; their paths may no longer be available after tracking closes."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "report",
+      "note": "Source roots are the files and folders that the person selected for the operation. “Tracking closes”: FileCat stops listing the interrupted operation.",
+      "safety": true
+    },
+    "CompleteSourceRootCountNotReconstructed": {
+      "text": "The complete source-root count could not be reconstructed from the journal.",
+      "role": "report",
+      "note": "Source roots are the files and folders that the person selected for the operation."
+    },
+    "FurtherFilesMayExistBeyondReviewLimits": {
+      "text": "Further files or directories may exist beyond the recovery review limits. Their count and paths are unknown; no completeness claim is made.",
+      "role": "report",
+      "safety": true
+    },
+    "RecoveryReportExceedsDetailBudget": {
+      "text": "The recovery report exceeds the retained-detail budget. The journal remains open; use Hide for now and inspect the journal directly.",
+      "role": "error",
+      "note": "“Hide for now” is a button in the list of interrupted operations.",
+      "quotes": ["App.MainWindow.HideInterrupted"],
+      "safety": true
+    },
+    "FileCatOperationReport": {
+      "text": "FileCat operation report",
+      "role": "report",
+      "note": "Title of the report about one operation, as a person copies or saves it."
+    },
+    "StateLine": {
+      "text": "State: {state}",
+      "args": { "state": { "type": "msg", "example": "Completed" } },
+      "role": "report",
+      "note": "{state}: “Running”, “Completed with issues”, “Failed” and so on."
+    },
+    "RequestedAction": {
+      "text": "Requested action",
+      "role": "label",
+      "note": "Field of a report about an operation. Its value follows after a colon: “Copy”, “Compress”.",
+      "deferred": true
+    },
+    "DestinationNone": {
+      "text": "Destination: none",
+      "role": "report",
+      "note": "The operation writes to no other place.",
+      "safety": true
+    },
+    "Items": {
+      "text": "Items",
+      "role": "label",
+      "note": "Field of a report: the files and folders of an operation. Their numbers follow after a colon: “3 done; 0 skipped; 1 failed; 4 planned”.",
+      "deferred": true
+    },
+    "ItemsDone": {
+      "text": { "one": "{count} done", "other": "{count} done" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Files and folders of an operation. Stands in a row: “3 done; 0 skipped; 1 failed; 4 planned”.",
+      "deferred": true
+    },
+    "ItemsSkipped": {
+      "text": { "one": "{count} skipped", "other": "{count} skipped" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Files and folders of an operation. Stands in a row: “3 done; 0 skipped; 1 failed; 4 planned”.",
+      "deferred": true
+    },
+    "ItemsFailed": {
+      "text": { "one": "{count} failed", "other": "{count} failed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Files and folders of an operation. Stands in a row: “3 done; 0 skipped; 1 failed; 4 planned”.",
+      "deferred": true
+    },
+    "ItemsPlanned": {
+      "text": { "one": "{count} planned", "other": "{count} planned" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Files and folders of an operation. Stands in a row: “3 done; 0 skipped; 1 failed; 4 planned”.",
+      "deferred": true
+    },
+    "TotalScopeStillBeingCounted": {
+      "text": "total scope was still being counted",
+      "role": "label",
+      "note": "Stands in a row in place of “4 planned”: FileCat did not know yet how many files and folders the operation has.",
+      "deferred": true
+    },
+    "ActualDataProcessed": {
+      "text": "Actual data processed: {size} (copy/write and verification reads; excludes skipped bytes and same-volume rename credit)",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "report",
+      "note": "“Same-volume rename credit”: a move within one drive changes names only, so its bytes are not counted here."
+    },
+    "AverageTransferSpeedLine": {
+      "text": "Average transfer speed: {speed} (actual data processed over elapsed run time, including pauses, decisions and verification)",
+      "args": { "speed": { "type": "msg", "example": "112 MB/s" } },
+      "role": "report",
+      "note": "{speed}: a speed, or “not applicable (no actual data processed)”, or “unavailable (no elapsed run time)”."
+    },
+    "AverageTransferSpeedSoFarLine": {
+      "text": "Average transfer speed so far: {speed} (actual data processed over elapsed run time, including pauses, decisions and verification)",
+      "args": { "speed": { "type": "msg", "example": "112 MB/s" } },
+      "role": "report",
+      "note": "For an operation that still runs. {speed}: a speed, or “not applicable (no actual data processed)”, or “unavailable (no elapsed run time)”."
+    },
+    "SpeedNotApplicable": {
+      "text": "not applicable (no actual data processed)",
+      "role": "label",
+      "note": "Stands after “Average transfer speed:”.",
+      "deferred": true
+    },
+    "SpeedUnavailable": {
+      "text": "unavailable (no elapsed run time)",
+      "role": "label",
+      "note": "Stands after “Average transfer speed:”.",
+      "deferred": true
+    },
+    "Issues": {
+      "text": "Issues",
+      "role": "label",
+      "note": "Field of a report. The numbers of the issues follow after a colon: “3 total; 1 info; 1 warning; 1 error”.",
+      "deferred": true
+    },
+    "IssuesTotal": {
+      "text": { "one": "{count} total", "other": "{count} total" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Issues of an operation. Stands in a row: “3 total; 1 info; 1 warning; 1 error”.",
+      "deferred": true
+    },
+    "IssuesInfo": {
+      "text": { "one": "{count} info", "other": "{count} info" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Issues that are only information. Stands in a row: “3 total; 1 info; 1 warning; 1 error”.",
+      "deferred": true
+    },
+    "IssuesWarnings": {
+      "text": { "one": "{count} warning", "other": "{count} warnings" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Stands in a row: “3 total; 1 info; 1 warning; 1 error”.",
+      "deferred": true
+    },
+    "IssuesErrors": {
+      "text": { "one": "{count} error", "other": "{count} errors" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Stands in a row: “3 total; 1 info; 1 warning; 1 error”.",
+      "deferred": true
+    },
+    "Details": {
+      "text": "Details",
+      "role": "label",
+      "note": "Field of a report: how many of the issues it lists. “first 64 retained; 3 omitted after the retention limit” follows after a colon.",
+      "deferred": true
+    },
+    "FirstRetained": {
+      "text": { "one": "first {count} retained", "other": "first {count} retained" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Stands after “Details:” or “Command results:”: the report holds this many entries, beginning with the first one.",
+      "deferred": true
+    },
+    "OmittedAfterRetentionLimit": {
+      "text": { "one": "{count} omitted after the retention limit", "other": "{count} omitted after the retention limit" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Issues that the report leaves out, because FileCat keeps only a limited number. Stands after “first 64 retained;”.",
+      "deferred": true
+    },
+    "OmittedAfterResultLimit": {
+      "text": { "one": "{count} omitted after the {limit}-result limit", "other": "{count} omitted after the {limit}-result limit" },
+      "args": { "count": "count", "limit": "number" },
+      "plural": "count",
+      "role": "label",
+      "note": "Results of a command that the report leaves out, because FileCat keeps only {limit} of them. Stands after “first 64 retained;”.",
+      "deferred": true
+    },
+    "QuotedPathsAndReasonsUseJsonEscaping": {
+      "text": "Quoted paths and reasons use JSON escaping; decoding the quoted value recovers the exact text.",
+      "role": "report",
+      "note": "Hidden characters are written as codes, as the format JSON does it."
+    },
+    "CommandResults": {
+      "text": "Command results",
+      "role": "label",
+      "note": "Field of a report about a command that ran once for each item. “first 64 retained; 3 omitted after the 64-result limit” follows after a colon.",
+      "deferred": true
+    },
+    "TextOutputBoundedTail": {
+      "text": {
+        "one": "Text output is a bounded tail of at most {count} character per stream and item; it is not a complete log.",
+        "other": "Text output is a bounded tail of at most {count} characters per stream and item; it is not a complete log."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "report",
+      "note": "The report holds only the end of what a command wrote. “Stream”: standard output or standard error."
+    },
+    "CommandExitCode": {
+      "text": "Command [{number}]: exit code {code}",
+      "args": { "number": "ordinal", "code": { "type": "number", "style": "plain" } },
+      "role": "report",
+      "note": "Heading of one result of a command that ran once for each item."
+    },
+    "CommandWithoutExitCode": {
+      "text": "Command [{number}]: not started or no exit code",
+      "args": { "number": "ordinal" },
+      "role": "report",
+      "note": "Heading of one result of a command that ran once for each item."
+    },
+    "PathLine": {
+      "text": "Path: {path}",
+      "args": { "path": { "type": "path", "style": "quoted" } },
+      "role": "report",
+      "note": "The file or folder that the lines below are about."
+    },
+    "StandardOutput": {
+      "text": "Standard output",
+      "role": "label",
+      "note": "What a command wrote. The text follows after a colon.",
+      "deferred": true
+    },
+    "StandardOutputEarlierTextOmitted": {
+      "text": "Standard output (earlier text omitted)",
+      "role": "label",
+      "note": "The end of what a command wrote. The text follows after a colon.",
+      "deferred": true
+    },
+    "StandardError": {
+      "text": "Standard error",
+      "role": "label",
+      "note": "What a command wrote about errors. The text follows after a colon.",
+      "deferred": true
+    },
+    "StandardErrorEarlierTextOmitted": {
+      "text": "Standard error (earlier text omitted)",
+      "role": "label",
+      "note": "The end of what a command wrote about errors. The text follows after a colon.",
+      "deferred": true
+    },
+    "NoOutput": {
+      "text": "none",
+      "role": "label",
+      "note": "Stands after “Standard output:” when the command wrote nothing there.",
+      "deferred": true
+    },
+    "OutputCollectionIncomplete": {
+      "text": "Output collection: incomplete after the process exited; a descendant kept a pipe open.",
+      "role": "report",
+      "note": "“Descendant”: a program that the command had started and that still ran."
+    },
+    "OnlySomeCommandResultsReadable": {
+      "text": {
+        "one": "Report warning: only {written} of {total} retained command result was readable at export time.",
+        "other": "Report warning: only {written} of {total} retained command results were readable at export time."
+      },
+      "args": { "written": "number", "total": "count" },
+      "plural": "total",
+      "role": "report"
+    },
+    "OnlySomeDetailsReadable": {
+      "text": {
+        "one": "Report warning: only {written} of {total} retained detail was readable at export time.",
+        "other": "Report warning: only {written} of {total} retained details were readable at export time."
+      },
+      "args": { "written": "number", "total": "count" },
+      "plural": "total",
+      "role": "report",
+      "note": "“Details” are the issues that the report lists."
+    },
+    "IssueHeading": {
+      "text": "[{number}] {severity} · {outcome}",
+      "args": { "number": "ordinal", "severity": { "type": "msg", "example": "Error" }, "outcome": { "type": "msg", "example": "Failed" } },
+      "role": "report",
+      "note": "Heading of one issue of an operation: how serious it is and how the step ended."
+    },
+    "Source": {
+      "text": "Source",
+      "role": "label",
+      "note": "Field of a report. A path follows after a colon.",
+      "deferred": true,
+      "safety": true
+    },
+    "SourceLocation": {
+      "text": "Source location",
+      "role": "label",
+      "note": "Field of a report. “local filesystem” or “non-local provider” follows after a colon.",
+      "deferred": true,
+      "safety": true
+    },
+    "Target": {
+      "text": "Target",
+      "role": "label",
+      "note": "Field of a report: where the item was to go. A path follows after a colon.",
+      "deferred": true,
+      "safety": true
+    },
+    "TargetLocation": {
+      "text": "Target location",
+      "role": "label",
+      "note": "Field of a report. “local filesystem” or “non-local provider” follows after a colon.",
+      "deferred": true,
+      "safety": true
+    },
+    "CommittedEffect": {
+      "text": "Committed effect",
+      "role": "label",
+      "note": "Field of a report: what was changed for good. A phrase follows after a colon: “No transfer attempted for this item”.",
+      "deferred": true
+    },
+    "SourceDisposition": {
+      "text": "Source disposition",
+      "role": "label",
+      "note": "Field of a report: what became of the original. A phrase follows after a colon: “Original kept”.",
+      "safety": true,
+      "deferred": true
+    },
+    "TargetDisposition": {
+      "text": "Target disposition",
+      "role": "label",
+      "note": "Field of a report: what became of the item at the destination. A phrase follows after a colon: “Existing destination kept”.",
+      "safety": true,
+      "deferred": true
+    },
+    "Certainty": {
+      "text": "Certainty",
+      "role": "label",
+      "note": "Field of a report: how sure FileCat is of the result. A phrase follows after a colon.",
+      "deferred": true
+    },
+    "Reason": {
+      "text": "Reason",
+      "role": "label",
+      "note": "Field of a report. A sentence between quotation marks, or a code, follows after a colon.",
+      "deferred": true
+    },
+    "Cause": {
+      "text": "Cause",
+      "role": "label",
+      "note": "Field of a report. A code between quotation marks follows after a colon.",
+      "deferred": true
+    },
+    "NotEstablishedByThisIssue": {
+      "text": "not established by this issue",
+      "role": "label",
+      "note": "Value of a field of a report, after a colon: the issue says nothing about it.",
+      "deferred": true
+    },
+    "SeeOutcomeAndReason": {
+      "text": "see outcome and reason; no further claim",
+      "role": "label",
+      "note": "Value of the field “Certainty” of a report.",
+      "deferred": true
+    },
+    "LocalFilesystem": {
+      "text": "local filesystem",
+      "role": "label",
+      "note": "Value of the fields “Source location” and “Target location” of a report: a drive of this computer or a network folder.",
+      "deferred": true
+    },
+    "NonLocalProvider": {
+      "text": "non-local provider",
+      "role": "label",
+      "note": "Value of the fields “Source location” and “Target location” of a report: a server, a phone or an archive.",
+      "deferred": true
+    },
+    "LocalAbsoluteReportPathRequired": {
+      "text": "A local absolute report path is required.",
+      "role": "error"
+    },
+    "StorageActionName": {
+      "text": { "compress": "Compress", "removeCompression": "Remove compression", "encryptEfs": "Encrypt with EFS", "decryptEfs": "Decrypt EFS" },
+      "args": {
+        "action": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageAction",
+          "members": ["compress", "removeCompression", "encryptEfs", "decryptEfs"]
+        }
+      },
+      "select": "action",
+      "role": "label",
+      "note": "What an operation does to files on an NTFS drive. A value in a report and in the list of operations.",
+      "deferred": true,
+      "safety": true
+    },
+    "UnknownStorageAction": {
+      "text": "Unknown storage action",
+      "role": "label",
+      "note": "Stands in place of “Compress” or “Encrypt with EFS” when a later FileCat recorded the operation.",
+      "deferred": true
+    },
+    "StorageScopeName": {
+      "text": { "selectedItems": "Selected items only", "existingDescendants": "Selected items and existing descendants" },
+      "args": { "scope": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageScope", "members": ["selectedItems", "existingDescendants"] } },
+      "select": "scope",
+      "role": "label",
+      "note": "Which files an operation covers: a value after “Scope:”. “Descendants” are the files and folders below a selected folder.",
+      "deferred": true
+    },
+    "UnknownScope": {
+      "text": "Unknown scope",
+      "role": "label",
+      "note": "Stands in place of “Selected items only” when a later FileCat recorded the operation.",
+      "deferred": true
+    },
+    "StorageCounts": {
+      "text": "{counts}.",
+      "args": { "counts": { "type": "msg", "example": "3 changed, 1 already satisfied, 0 skipped, 0 failed, 0 uncertain, 0 not processed" } },
+      "role": "status",
+      "note": "First sentence about the result of compressing or encrypting files.",
+      "deferred": true
+    },
+    "RequestedScopeFullyChecked": {
+      "text": "The requested scope was fully checked.",
+      "role": "status",
+      "note": "Every selected file, and every file below the selected folders where that was asked for, was looked at.",
+      "deferred": true
+    },
+    "RequestedScopeNotFullyCompleted": {
+      "text": "The requested scope was not fully completed.",
+      "role": "status",
+      "deferred": true
+    },
+    "AdditionalItemsMayNotHaveBeenDiscovered": {
+      "text": "Additional items may not have been discovered; counts cover observed items only.",
+      "role": "status",
+      "deferred": true
+    },
+    "SomeFolderContentsCouldNotBeListed": {
+      "text": "Some folder contents could not be listed; the rest of the scope is still being checked.",
+      "role": "status",
+      "deferred": true
+    },
+    "RestOfScopeStillBeingChecked": {
+      "text": "The rest of the scope is still being checked.",
+      "role": "status",
+      "note": "Stands while files are being compressed or encrypted. “Scope”: the selected files and folders.",
+      "deferred": true
+    },
+    "ResultNotConfirmedEvidenceNotSaved": {
+      "text": "Result not confirmed: storage evidence could not be saved or finalized reliably.",
+      "role": "status",
+      "note": "“Storage evidence” is FileCat's record of what it did to the files.",
+      "safety": true,
+      "deferred": true
+    },
+    "ResultNotConfirmedNativeCallUncertain": {
+      "text": "Result not confirmed: the effect of a native call remains uncertain.",
+      "role": "status",
+      "note": "“Native call”: a request to Windows to compress or encrypt a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "ResultNotConfirmedNeedsReview": {
+      "text": "Result not confirmed: storage evidence or ownership needs review.",
+      "role": "status",
+      "note": "“Storage evidence” is FileCat's record of what it did to the files; “ownership”: which FileCat has the operation.",
+      "safety": true,
+      "deferred": true
+    },
+    "StoppedCompletedChangesRemain": {
+      "text": "Stopped; completed changes remain.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ExecutionRefusedBecause": {
+      "text": "Execution was refused: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a finished sentence.",
+      "deferred": true
+    },
+    "ExecutionRefusedReviewReason": {
+      "text": "Execution was refused; review the recorded reason.",
+      "role": "status",
+      "deferred": true
+    },
+    "CountsDescribeObservations": {
+      "text": "Counts describe observations; some repeated identities could not be reconciled.",
+      "role": "status",
+      "note": "The numbers of files before this sentence may count one file several times, when it was found under several names.",
+      "deferred": true
+    },
+    "FileCatStorageOperationReport": {
+      "text": "FileCat storage operation report",
+      "role": "report",
+      "note": "Title of the report about compressing or encrypting files, as a person copies or saves it."
+    },
+    "Summary": {
+      "text": "Summary",
+      "role": "report",
+      "note": "Heading in a report."
+    },
+    "Scope": {
+      "text": "Scope",
+      "role": "label",
+      "note": "Field of a report: which files the operation covers. “Selected items only” follows after a colon.",
+      "deferred": true
+    },
+    "ReviewedRevision": {
+      "text": "Reviewed revision: {id}",
+      "args": { "id": { "type": "code", "example": "0f3c5d1a-…" } },
+      "role": "report",
+      "note": "The number of the list of files that the person approved."
+    },
+    "StorageObservationsNotYetAvailable": {
+      "text": "Storage observations are not yet available. Coverage and effects are not established.",
+      "role": "report"
+    },
+    "LiveObservationsAt": {
+      "text": "Live observations at (UTC): {time}",
+      "args": { "time": { "type": "code", "example": "2026-12-24T08:15:30.0000000Z" } },
+      "role": "report",
+      "note": "When FileCat last looked at the files, in UTC, as programs write a time."
+    },
+    "CounterBasisObservations": {
+      "text": "Counter basis: observations; repeated identities may be counted more than once",
+      "role": "report",
+      "note": "What the numbers of the report count. “Repeated identities”: one file that was found under several names."
+    },
+    "CounterBasisDisjointOutcomes": {
+      "text": "Counter basis: disjoint observed-object outcomes",
+      "role": "report",
+      "note": "What the numbers of the report count: each file once."
+    },
+    "AmbiguousRepeatedIdentities": {
+      "text": "Ambiguous repeated identities",
+      "role": "label",
+      "note": "Field of a report: how many files were found under several names and could not be told apart. A number follows after a colon.",
+      "deferred": true
+    },
+    "SelectedRootNumber": {
+      "text": "Selected root [{number}]",
+      "args": { "number": "ordinal" },
+      "role": "label",
+      "note": "One of the files and folders that the person selected. Its path follows after a colon.",
+      "deferred": true
+    },
+    "Identity": {
+      "text": "Identity",
+      "role": "label",
+      "note": "Field of a report: how the file system numbers a file. “volume …; binding …; object …” follows after a colon.",
+      "deferred": true
+    },
+    "StorageIdentityFacts": {
+      "text": "volume {volume}; binding {binding}; object {object}",
+      "args": {
+        "volume": { "type": "code", "example": "000000001A2B3C4D" },
+        "binding": { "type": "code", "example": "\"0f3c5d1a-…\"" },
+        "object": { "type": "code", "example": "\"0A1B2C3D…\"" }
+      },
+      "role": "label",
+      "note": "Stands after “Identity:”. Numbers of the drive, of its present connection and of the file on it.",
+      "deferred": true
+    },
+    "StorageIdentityFactsWithoutBinding": {
+      "text": "volume {volume}; binding unavailable; object {object}",
+      "args": { "volume": { "type": "code", "example": "000000001A2B3C4D" }, "object": { "type": "code", "example": "\"0A1B2C3D…\"" } },
+      "role": "label",
+      "note": "Stands after “Identity:”. Numbers of the drive and of the file on it; the number of the drive's present connection is not known.",
+      "deferred": true
+    },
+    "Unavailable": {
+      "text": "unavailable",
+      "role": "label",
+      "note": "Value of a field of a report, after a colon.",
+      "deferred": true
+    },
+    "Status": {
+      "text": "Status",
+      "role": "label",
+      "note": "Field of a report: how far the operation got with a selected folder. A phrase follows after a colon.",
+      "deferred": true
+    },
+    "NotYetEstablished": {
+      "text": "not yet established",
+      "role": "label",
+      "note": "Value of the field “Status” of a report.",
+      "deferred": true
+    },
+    "ContainsObservedChange": {
+      "text": "contains an observed change",
+      "role": "label",
+      "note": "Stands after the status of a selected folder: “Complete; contains an observed change”. At least one file below it was changed.",
+      "deferred": true
+    },
+    "SelectedRootsMayOverlap": {
+      "text": "Selected roots may overlap; their statuses must not be added to global counts.",
+      "role": "report",
+      "note": "One selected folder may lie inside another."
+    },
+    "ReasonTotal": {
+      "text": "Reason total",
+      "role": "label",
+      "note": "Field of a report: how often a reason occurred. The number, a code and a sentence between quotation marks follow after a colon.",
+      "deferred": true
+    },
+    "ProblemIsError": {
+      "text": "error",
+      "role": "label",
+      "note": "How serious a reason is; stands in a row of facts. Opposite: “warning”.",
+      "deferred": true
+    },
+    "ProblemIsWarning": {
+      "text": "warning",
+      "role": "label",
+      "note": "How serious a reason is; stands in a row of facts. Opposite: “error”.",
+      "deferred": true
+    },
+    "RecordedIssues": {
+      "text": "Recorded issues",
+      "role": "report",
+      "note": "Heading in a report."
+    },
+    "CallDetails": {
+      "text": "Call details",
+      "role": "report",
+      "note": "Heading in a report: what FileCat asked Windows to do with the files."
+    },
+    "RecordedThroughSequence": {
+      "text": "Recorded through sequence",
+      "role": "label",
+      "note": "Field of a report: the number of the last entry of FileCat's record that the report covers. A number follows after a colon.",
+      "deferred": true
+    },
+    "DurableByteEndpoint": {
+      "text": "Durable byte endpoint",
+      "role": "label",
+      "note": "Field of a report: how many bytes of FileCat's record are safely on the drive. A number follows after a colon.",
+      "deferred": true
+    },
+    "DurableSnapshotSha256": {
+      "text": "Durable snapshot SHA-256: {hash}",
+      "args": { "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "Checksum of the part of FileCat's record that the report covers."
+    },
+    "ExactNativeRecordsRemain": {
+      "text": "Exact native intent/result records remain in the retained storage evidence. Choose View recorded calls in the operation report to browse this prefix. This summary does not contain those records.",
+      "role": "report",
+      "note": "“View recorded calls” is a button of the window with the report. “This prefix”: the entries up to the last one that the report covers.",
+      "quotes": ["App.Reports.ViewCalls"]
+    },
+    "NoDurableCallRecordSnapshot": {
+      "text": "No durable call-record snapshot is available in this summary.",
+      "role": "report"
+    },
+    "ActivePrefixEndsWithPendingIntent": {
+      "text": "If this active prefix ends with an intent without a result, that call is pending; it does not establish an uncertain completed effect.",
+      "role": "report",
+      "note": "“Active prefix”: the entries of a record that is still being written. An “intent” is the entry that FileCat writes before it asks Windows to change a file."
+    },
+    "Examples": {
+      "text": "Examples",
+      "role": "report",
+      "note": "Heading in a report."
+    },
+    "BoundedExamplesReasonTotalsCoverAll": {
+      "text": "Bounded no-call examples; these are not a complete per-item log. Reason totals above cover all recorded observations.",
+      "role": "report",
+      "note": "“No-call examples”: files for which FileCat did not ask Windows for a change."
+    },
+    "AdditionalExamplesOmitted": {
+      "text": "Additional examples omitted",
+      "role": "label",
+      "note": "Field of a report. A number follows after a colon.",
+      "deferred": true
+    },
+    "FileCatStorageHistoryReview": {
+      "text": "FileCat storage history review",
+      "role": "report",
+      "note": "Title of the report about an earlier compression or encryption that ended without a confirmed result."
+    },
+    "ResultNotConfirmedReviewPending": {
+      "text": "Result not confirmed; explicit review is pending.",
+      "role": "report",
+      "safety": true
+    },
+    "ReviewedEffectRemainsUncertain": {
+      "text": "Reviewed; effect remains uncertain.",
+      "role": "report",
+      "note": "The person has looked at the report, and nobody knows whether the last change was made.",
+      "safety": true
+    },
+    "HistoryNoLongerRequiresAcknowledgment": {
+      "text": "This history no longer requires acknowledgment.",
+      "role": "report",
+      "note": "“History” is FileCat's record of an earlier operation."
+    },
+    "HistoryLine": {
+      "text": "History: {name}",
+      "args": { "name": { "type": "code", "example": "\"job-20261223200000-1a2b3c4d.fcj\"" } },
+      "role": "report",
+      "note": "The file with FileCat's record of the operation."
+    },
+    "ExactEvidenceIdentity": {
+      "text": "Exact evidence identity: {identity}",
+      "args": { "identity": { "type": "code", "example": "\"0A1B2C3D-…\"" } },
+      "role": "report",
+      "note": "The file system's number for the file with FileCat's record of the operation."
+    },
+    "ExactEvidence": {
+      "text": "Exact evidence: {size}; SHA-256 {hash}",
+      "args": { "size": { "type": "size", "style": "exact" }, "hash": { "type": "code", "example": "9f86d081…" } },
+      "role": "report",
+      "note": "The size and the checksum of the file with FileCat's record of the operation."
+    },
+    "EvidenceDamagedOrUnknownSchema": {
+      "text": "Evidence is damaged or has an unknown schema. Missing facts remain unavailable; acknowledgment does not validate them.",
+      "role": "report",
+      "note": "“Evidence” is FileCat's record of the operation; “acknowledgment”: the person confirms having read this report.",
+      "safety": true
+    },
+    "EvidenceInspectionReachedLimit": {
+      "text": "Evidence inspection reached a limit. Additional facts remain unavailable.",
+      "role": "report",
+      "note": "“Evidence” is FileCat's record of the operation."
+    },
+    "CountersDurableLowerBound": {
+      "text": "Counters are a durable lower bound. Later no-call observations and undiscovered scope may be absent.",
+      "role": "report",
+      "note": "The numbers are the least that is certain; there may have been more."
+    },
+    "SummaryCountersUnavailable": {
+      "text": "Summary counters are unavailable. Scope completeness and missing outcomes are unknown.",
+      "role": "report"
+    },
+    "UnavailableCompletionNotEstablished": {
+      "text": "unavailable; completion is not established",
+      "role": "label",
+      "note": "Value of the field “Status” of a report.",
+      "deferred": true
+    },
+    "SelectedRootIdentitiesUnavailable": {
+      "text": "Selected-root identities are unavailable; no sample substitutes for the missing scope.",
+      "role": "report",
+      "note": "FileCat's record does not say which files and folders were selected."
+    },
+    "HistoricalPathsAreEvidence": {
+      "text": "Historical paths are evidence. They do not authorize mutation, cleanup or replay, and do not establish present identity continuity.",
+      "role": "report",
+      "note": "The paths of this report alone do not allow anyone to change, delete or repeat anything, and another file may stand there now.",
+      "safety": true
+    },
+    "LastRetainedCallFact": {
+      "text": "Last retained call fact (other calls remain in the exact evidence):",
+      "role": "report",
+      "note": "A line in the format JSON follows on the next line: what FileCat asked Windows to do last."
+    },
+    "IntentWithoutMatchingResult": {
+      "text": "This intent has no matching durable result. Its historical effect is uncertain.",
+      "role": "report",
+      "note": "An “intent” is the entry that FileCat writes before it asks Windows to change a file.",
+      "safety": true
+    },
+    "NoNativeCallDetailReadable": {
+      "text": "No native-call detail was readable; this does not establish that no call occurred.",
+      "role": "report"
+    },
+    "SaveCallDetailsExportsEvidence": {
+      "text": "Save call details exports the exact retained evidence as UTF-8 JSON records, including every retained intent and result. This summary is not a complete call log.",
+      "role": "report",
+      "note": "“Save call details” is a button of the window with the report.",
+      "quotes": ["App.Reports.SaveCallDetails"]
+    },
+    "BoundedExamplesNotCompleteLog": {
+      "text": "Bounded no-call examples; not a complete per-item log.",
+      "role": "report",
+      "note": "“No-call examples”: files for which FileCat did not ask Windows for a change."
+    },
+    "ReviewIssue": {
+      "text": "Review issue: {issue}",
+      "args": { "issue": "msg" },
+      "role": "report",
+      "note": "{issue}: a finished sentence of FileCat between quotation marks, with the escapes of JSON."
+    },
+    "ReviewedSummaryWillRemain": {
+      "text": "The reviewed summary will remain. Detailed call records may later be removed under the retention policy.",
+      "role": "report",
+      "safety": true
+    },
+    "CurrentObservation": {
+      "text": "Current observation",
+      "role": "report",
+      "note": "Heading in a report: how the files are now."
+    },
+    "ReadNowWithoutChanging": {
+      "text": "Read now without changing anything. It describes the items as they are now. It is not evidence of what a recorded call did, and a matching identity after the original pins closed does not establish that it is the same object.",
+      "role": "report",
+      "note": "“It” is the section below this line. “Pins”: during the operation FileCat held the files open, so that nobody could swap them."
+    },
+    "ReadNowWithoutChangingAt": {
+      "text": "Read now without changing anything (UTC {time}). It describes the items as they are now. It is not evidence of what a recorded call did, and a matching identity after the original pins closed does not establish that it is the same object.",
+      "args": { "time": { "type": "code", "example": "2026-12-24T08:15:30.0000000Z" } },
+      "role": "report",
+      "note": "“It” is the section below this line. “Pins”: during the operation FileCat held the files open, so that nobody could swap them."
+    },
+    "LastCallObject": {
+      "text": "Last call object",
+      "role": "label",
+      "note": "The file that FileCat last asked Windows to change. Its path and its state now follow after a colon.",
+      "deferred": true
+    },
+    "UnavailableNow": {
+      "text": "unavailable now - {reason}",
+      "args": { "reason": "msg" },
+      "role": "label",
+      "note": "Stands after the path of a file that could not be read now. {reason}: a code and a sentence, or “no observation”.",
+      "deferred": true
+    },
+    "NoObservation": {
+      "text": "no observation",
+      "role": "label",
+      "note": "Stands after “unavailable now -”: FileCat did not get to look at the file.",
+      "deferred": true
+    },
+    "FolderDefaultCompressesNewItems": {
+      "text": "folder default compresses new items",
+      "role": "label",
+      "note": "State of a folder now, in a row of facts: new files in it are compressed.",
+      "deferred": true
+    },
+    "MainDataCompressed": {
+      "text": "main data compressed",
+      "role": "label",
+      "note": "State of a file now, in a row of facts.",
+      "deferred": true
+    },
+    "FolderDefaultDoesNotCompress": {
+      "text": "folder default does not compress",
+      "role": "label",
+      "note": "State of a folder now, in a row of facts: new files in it are not compressed.",
+      "deferred": true
+    },
+    "MainDataNotCompressed": {
+      "text": "main data not compressed",
+      "role": "label",
+      "note": "State of a file now, in a row of facts.",
+      "deferred": true
+    },
+    "CompressionUnsupportedHere": {
+      "text": "compression unsupported here",
+      "role": "label",
+      "note": "State of a file now, in a row of facts: its drive has no compression.",
+      "deferred": true
+    },
+    "CompressionStateUnknown": {
+      "text": "compression state unknown",
+      "role": "label",
+      "note": "State of a file now, in a row of facts.",
+      "deferred": true
+    },
+    "EfsEncrypted": {
+      "text": "EFS encrypted",
+      "role": "label",
+      "note": "State of a file now, in a row of facts. EFS is the file encryption of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "NotEfsEncrypted": {
+      "text": "not EFS encrypted",
+      "role": "label",
+      "note": "State of a file now, in a row of facts. EFS is the file encryption of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "EfsStateUnknown": {
+      "text": "EFS state unknown",
+      "role": "label",
+      "note": "State of a file now, in a row of facts. EFS is the file encryption of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "NoRecordedIdentityToCompare": {
+      "text": "no recorded identity to compare",
+      "role": "label",
+      "note": "In a row of facts about a file: FileCat's record does not say which file it was.",
+      "deferred": true
+    },
+    "SameVolumeAndObjectId": {
+      "text": "same volume and object ID as recorded (not proof of continuity)",
+      "role": "label",
+      "note": "In a row of facts about a file: the same drive and the same number of the file. A new file may have got the number of a deleted one.",
+      "deferred": true
+    },
+    "DifferentObjectOrVolume": {
+      "text": "a different object or volume from the recorded one",
+      "role": "label",
+      "note": "In a row of facts about a file: another file, or another drive, stands at the path now.",
+      "deferred": true
+    },
+    "CurrentExclusion": {
+      "text": "current exclusion {code}",
+      "args": { "code": { "type": "code", "example": "\"system-file\"" } },
+      "role": "label",
+      "note": "In a row of facts about a file: FileCat would not change it now, for the reason with this code.",
+      "deferred": true
+    },
+    "FileCatRecordedStorageCalls": {
+      "text": "FileCat recorded storage calls",
+      "role": "report",
+      "note": "Title of a page that lists what FileCat asked Windows to do with files when it compressed or encrypted them."
+    },
+    "HistoricalEvidenceOnly": {
+      "text": "Historical evidence only; paths and IDs do not authorize a new operation.",
+      "role": "report",
+      "note": "The page describes the past. The paths of it alone do not allow anyone to change a file.",
+      "safety": true
+    },
+    "QuotedStringsUseJsonEscaping": {
+      "text": "Quoted strings use JSON escaping; decoding restores their exact value.",
+      "role": "report",
+      "note": "Hidden characters are written as codes, as the format JSON does it."
+    },
+    "Action": {
+      "text": "Action",
+      "role": "label",
+      "note": "Field of a report. “Compress” or “Encrypt with EFS” follows after a colon.",
+      "deferred": true
+    },
+    "ReviewRevision": {
+      "text": "Review revision: {id}",
+      "args": { "id": { "type": "code", "example": "0f3c5d1a-…" } },
+      "role": "report",
+      "note": "The number of the list of files that the person approved."
+    },
+    "JournalId": {
+      "text": "Journal: {id}",
+      "args": { "id": { "type": "code", "example": "0f3c5d1a-…" } },
+      "role": "report",
+      "note": "The number of FileCat's record of the operation."
+    },
+    "PagesStayAtThisExactPrefix": {
+      "text": "Pages stay at this exact prefix. Reopen the operation report to capture newer evidence.",
+      "role": "report",
+      "note": "The pages show the entries up to one moment, even when the operation still writes more."
+    },
+    "CallHeading": {
+      "text": "Call {call}; selected root {root}",
+      "args": { "call": { "type": "number", "style": "plain" }, "root": { "type": "number", "style": "plain" } },
+      "role": "report",
+      "note": "Heading of one request to Windows: its number, and which of the selected files and folders it belongs to."
+    },
+    "HeldIdentity": {
+      "text": "Held identity",
+      "role": "label",
+      "note": "Field of a report: how the file system numbers the file that FileCat held open. “volume …; binding …; object …” follows after a colon.",
+      "deferred": true
+    },
+    "Before": {
+      "text": "Before",
+      "role": "label",
+      "note": "Field of a report: the state of a file before the request to Windows. Facts follow after a colon.",
+      "deferred": true
+    },
+    "BeforeEligibility": {
+      "text": "Before eligibility",
+      "role": "label",
+      "note": "Field of a report: why the file could not be changed, as FileCat saw it before the request to Windows. Facts follow after a colon.",
+      "deferred": true
+    },
+    "ResultBefore": {
+      "text": "Result before",
+      "role": "label",
+      "note": "Field of a report: the state of a file directly before the change. Facts follow after a colon.",
+      "deferred": true
+    },
+    "ResultBeforeEligibility": {
+      "text": "Result before eligibility",
+      "role": "label",
+      "note": "Field of a report: why the file could not be changed, as FileCat saw it directly before the change. Facts follow after a colon.",
+      "deferred": true
+    },
+    "ResultAfter": {
+      "text": "Result after",
+      "role": "label",
+      "note": "Field of a report: the state of a file after the change. Facts follow after a colon.",
+      "deferred": true
+    },
+    "ResultAfterEligibility": {
+      "text": "Result after eligibility",
+      "role": "label",
+      "note": "Field of a report: why the file can not be changed further, as FileCat saw it after the change. Facts follow after a colon.",
+      "deferred": true
+    },
+    "ResultReason": {
+      "text": "Result reason",
+      "role": "label",
+      "note": "Field of a report: why the change failed or was not made. Facts follow after a colon.",
+      "deferred": true
+    },
+    "CompressionFact": {
+      "text": {
+        "enabled": "compression Enabled",
+        "disabled": "compression Disabled",
+        "unknown": "compression Unknown",
+        "unsupported": "compression Unsupported"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageObservationState",
+          "members": ["enabled", "disabled", "unknown", "unsupported"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "State of a file in a row of facts: “compression Enabled; EFS Disabled; kind file; …”.",
+      "deferred": true
+    },
+    "EfsFact": {
+      "text": { "enabled": "EFS Enabled", "disabled": "EFS Disabled", "unknown": "EFS Unknown", "unsupported": "EFS Unsupported" },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageObservationState",
+          "members": ["enabled", "disabled", "unknown", "unsupported"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "State of a file in a row of facts: “compression Enabled; EFS Disabled; kind file; …”. EFS is the file encryption of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "KindDirectory": {
+      "text": "kind directory",
+      "role": "label",
+      "note": "In a row of facts about a folder: “compression Enabled; EFS Disabled; kind directory; …”.",
+      "deferred": true
+    },
+    "KindFile": {
+      "text": "kind file",
+      "role": "label",
+      "note": "In a row of facts about a file: “compression Enabled; EFS Disabled; kind file; …”.",
+      "deferred": true
+    },
+    "DesiredEfsState": {
+      "text": "Desired EFS state",
+      "role": "label",
+      "note": "Field of a report: the state that the person asked for. “Enabled” or “Disabled” follows after a colon. EFS is the file encryption of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "DesiredCompressionState": {
+      "text": "Desired compression state",
+      "role": "label",
+      "note": "Field of a report: the state that the person asked for. “Enabled” or “Disabled” follows after a colon.",
+      "deferred": true
+    },
+    "EfsScopeConsent": {
+      "text": "EFS scope consent: {id}",
+      "args": { "id": { "type": "code", "example": "0f3c5d1a-…" } },
+      "role": "report",
+      "note": "The number of the person's consent to encrypt or decrypt the files. EFS is the file encryption of Windows.",
+      "safety": true
+    },
+    "ReviewedEfsCertificate": {
+      "text": "Reviewed EFS certificate {thumbprint}",
+      "args": { "thumbprint": { "type": "code", "example": "\"A1B2C3…\"" } },
+      "role": "report",
+      "note": "The certificate that the person looked at before the encryption. EFS is the file encryption of Windows.",
+      "safety": true
+    },
+    "InvokingAccountSid": {
+      "text": "Invoking account SID {sid}",
+      "args": { "sid": { "type": "code", "example": "\"S-1-5-21-…\"" } },
+      "role": "report",
+      "note": "The Windows account for which the encryption ran.",
+      "safety": true
+    },
+    "WindowsReportedPrivateKeyExport": {
+      "text": "Windows reported private-key export completed.",
+      "role": "report",
+      "note": "The private key of the encryption certificate was saved to a file.",
+      "safety": true
+    },
+    "RecoveryArrangementAcknowledged": {
+      "text": "Recovery arrangement acknowledged by the user.",
+      "role": "report",
+      "note": "The person said that there is another way to open the encrypted files.",
+      "safety": true
+    },
+    "PendingAtThisActiveSnapshot": {
+      "text": "Pending at this active snapshot: an intent is durable; no result is recorded. This does not establish a completed uncertain effect.",
+      "role": "report",
+      "note": "The operation still runs. An “intent” is the entry that FileCat writes before it asks Windows to change a file."
+    },
+    "NoResultRecordedAtThisPrefix": {
+      "text": "No result is recorded at this prefix. The effect is not established by this call record.",
+      "role": "report",
+      "note": "“This prefix”: the entries up to the last one that the page covers.",
+      "safety": true
+    },
+    "CallDispositionLine": {
+      "text": { "observed": "Disposition: Observed", "notAttempted": "Disposition: Not attempted" },
+      "args": { "disposition": { "type": "enum", "of": "FileCat.Core.Jobs.StorageCallDisposition", "members": ["observed", "notAttempted"] } },
+      "select": "disposition",
+      "role": "report",
+      "note": "Whether FileCat asked Windows for the change of a file and saw the result."
+    },
+    "NoCallReasonLine": {
+      "text": {
+        "canceled": "No-call reason: Canceled",
+        "paused": "No-call reason: Paused",
+        "stateChanged": "No-call reason: State changed",
+        "preparationFailed": "No-call reason: Preparation failed"
+      },
+      "args": {
+        "reason": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.StorageNoCallReason",
+          "members": ["canceled", "paused", "stateChanged", "preparationFailed"]
+        }
+      },
+      "select": "reason",
+      "role": "report",
+      "note": "Why FileCat did not ask Windows for the change of a file."
+    },
+    "NativeCallAttempted": {
+      "text": "Native call attempted",
+      "role": "label",
+      "note": "Field of a report: whether FileCat asked Windows for the change. “True” or “False” follows after a colon.",
+      "deferred": true
+    },
+    "ObservedEffect": {
+      "text": "observed effect",
+      "role": "label",
+      "note": "Field of a report in the middle of a line: “Native call attempted: True; observed effect: Changed”.",
+      "deferred": true
+    },
+    "FactIsTrue": {
+      "text": "True",
+      "role": "label",
+      "note": "Value of a field of a report, after a colon: it is so. Opposite: “False”.",
+      "deferred": true
+    },
+    "FactIsFalse": {
+      "text": "False",
+      "role": "label",
+      "note": "Value of a field of a report, after a colon: it is not so. Opposite: “True”.",
+      "deferred": true
+    },
+    "WindowsReportedEfsUserAssociations": {
+      "text": "Windows reported the resulting EFS user associations.",
+      "role": "report",
+      "note": "Windows said which certificates can open the encrypted file. EFS is the file encryption of Windows.",
+      "safety": true
+    },
+    "SomeEfsUserAssociationsNotEstablished": {
+      "text": "Some resulting EFS user associations could not be established.",
+      "role": "report",
+      "note": "Windows did not say of every certificate whether it can open the encrypted file.",
+      "safety": true
+    },
+    "ObservedEfsCertificate": {
+      "text": "Observed EFS certificate {thumbprint} [{state}]",
+      "args": { "thumbprint": { "type": "code", "example": "\"A1B2C3…\"" }, "state": { "type": "msg", "example": "Matched available" } },
+      "role": "report",
+      "note": "A certificate that can open the encrypted file, and whether its private key can be used now.",
+      "safety": true
+    },
+    "ResultingEfsKeyAssociationsUnavailable": {
+      "text": "Resulting EFS key associations are unavailable for this call.",
+      "role": "report",
+      "note": "Windows did not say which certificates can open the encrypted file.",
+      "safety": true
+    },
+    "NoMutationResultAccompaniesRecord": {
+      "text": "No mutation result accompanies this no-call record.",
+      "role": "report",
+      "note": "FileCat did not ask Windows for a change, so there is no result of one."
+    },
+    "NoFurtherCallsInPrefix": {
+      "text": "No further calls occur in this captured prefix.",
+      "role": "report",
+      "note": "The page has no more requests to Windows. “This captured prefix”: the entries up to the last one that the pages cover."
+    },
+    "DisplayedCalls": {
+      "text": "Displayed calls {first}–{last}.",
+      "args": { "first": { "type": "number", "style": "plain" }, "last": { "type": "number", "style": "plain" } },
+      "role": "report",
+      "note": "Numbers of the first and the last request to Windows on this page.",
+      "deferred": true
+    },
+    "MoreExactRecordsRemain": {
+      "text": "More exact records remain; choose Next recorded call page.",
+      "role": "report",
+      "note": "“Next recorded call page” is a button of the window with the page.",
+      "quotes": ["App.Reports.NextCallPage"],
+      "deferred": true
+    },
+    "EndOfCapturedCallRecords": {
+      "text": "End of the captured call records.",
+      "role": "report",
+      "deferred": true
+    },
+    "RecordedEfsScopeConsent": {
+      "text": "Recorded EFS scope consent: {id}",
+      "args": { "id": { "type": "code", "example": "0f3c5d1a-…" } },
+      "role": "report",
+      "note": "The number of the person's consent to encrypt or decrypt the files. EFS is the file encryption of Windows.",
+      "safety": true
+    },
+    "ConcurrentLinkChangeLimitationAccepted": {
+      "text": "Concurrent in-place link-change limitation accepted",
+      "role": "label",
+      "note": "Field of a report: the person accepted that another program could turn a file into a link while FileCat worked. “True” or “False” follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovalOfCompressionAccepted": {
+      "text": "Removal of compression from all main/named streams, including streams added before completion, accepted",
+      "role": "label",
+      "note": "Field of a report: the person accepted that encryption ends the compression of all data of a file. “True” or “False” follows after a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "AllStreamDecompressionNotApplicable": {
+      "text": "All-stream decompression consent: not applicable to EFS decryption.",
+      "role": "report",
+      "note": "Only encryption needs the person's consent to end the compression of all data of a file.",
+      "safety": true
+    },
+    "TheseAcknowledgmentsDoNotEstablish": {
+      "text": "These acknowledgments do not establish key recovery, output approval or prevention of concurrent link redirection.",
+      "role": "report",
+      "note": "What the person accepted does not mean that the key is safe, that the result was approved, or that a link could not be swapped meanwhile.",
+      "safety": true
+    },
+    "FileCatPermissionsAndOwnership": {
+      "text": "FileCat permissions and ownership",
+      "role": "report",
+      "note": "Title of the report about a change of permissions."
+    },
+    "OperationState": {
+      "text": "Operation state",
+      "role": "label",
+      "note": "Field of a report. “Running” or “Completed” follows after “ · ”.",
+      "deferred": true
+    },
+    "VerificationSftpServerPath": {
+      "text": "Verification · SFTP server path",
+      "role": "report",
+      "note": "How the change was checked: FileCat asked the server for the permissions at the path again."
+    },
+    "ScopeWindowsInheritancePropagation": {
+      "text": "Scope · Windows inheritance propagation",
+      "role": "report",
+      "note": "Windows itself passes the changed permissions of a folder on to what lies below it."
+    },
+    "WindowsMayUpdateInheritingDescendants": {
+      "text": "Windows may update inheriting descendants. FileCat verifies the selected root.",
+      "role": "status",
+      "note": "“Descendants” are the files and folders below the selected folder; “root” is the selected folder.",
+      "deferred": true,
+      "safety": true
+    },
+    "AwaitingSelectedRootResult": {
+      "text": "Awaiting the selected root result.",
+      "role": "report",
+      "note": "The change of the selected folder has no result yet."
+    },
+    "ReviewedObjects": {
+      "text": "Reviewed objects",
+      "role": "label",
+      "note": "Field of a report: how many files and folders the change covers. A number follows after “ · ”.",
+      "deferred": true
+    },
+    "AwaitingResult": {
+      "text": "Awaiting a result",
+      "role": "label",
+      "note": "Field of a report: how many files and folders have no result yet. A number follows after “ · ”.",
+      "deferred": true
+    },
+    "ObjectNumber": {
+      "text": "Object {number}",
+      "args": { "number": "ordinal" },
+      "role": "label",
+      "note": "One of the files and folders of the change, by its place in the list. How the change of it ended follows after “ · ”.",
+      "deferred": true
+    },
+    "PermissionSectionHeading": {
+      "text": {
+        "owner": "Owner",
+        "group": "Group",
+        "mode": "Mode",
+        "access": "Access",
+        "defaults": "Defaults",
+        "inheritance": "Inheritance",
+        "audit": "Audit",
+        "flags": "Flags",
+        "volumePolicy": "Volume policy",
+        "times": "Times",
+        "fileCapabilities": "File capabilities"
+      },
+      "args": {
+        "section": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PermissionSections",
+          "members": ["owner", "group", "mode", "access", "defaults", "inheritance", "audit", "flags", "volumePolicy", "times", "fileCapabilities"]
+        }
+      },
+      "select": "section",
+      "role": "label",
+      "note": "The part of the permissions that one step changed. Begins a line: “Access · Verified changed · same object read back”. “Mode”: the nine letters rwx of Unix; “Defaults”: rules for new files in the folder.",
+      "deferred": true,
+      "safety": true
+    },
+    "NativeCode": {
+      "text": "native code {code}",
+      "args": { "code": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "Number of the system's error. Stands at the end of a line, after “ · ”.",
+      "deferred": true
+    },
+    "InterruptedPermissionsAndOwnership": {
+      "text": "Interrupted permissions and ownership",
+      "role": "report",
+      "note": "Title of the report about a change of permissions that ended without finishing."
+    },
+    "JournalStarted": {
+      "text": "Journal started {time}",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "report",
+      "note": "When FileCat began the record of the change."
+    },
+    "InspectObjectsCurrentPermissions": {
+      "text": "Inspect the object's current permissions before preparing a new change.",
+      "role": "report",
+      "safety": true
+    },
+    "VerificationSftpServerPathReopen": {
+      "text": "Verification · SFTP server path. Reopen the item through its original SFTP connection for a fresh review.",
+      "role": "report",
+      "note": "How the change was checked: FileCat asked the server for the permissions at the path again.",
+      "safety": true
+    },
+    "JournalIncompleteOrDamagedEvidence": {
+      "text": "The journal contains incomplete or damaged evidence. Only the readable prefix is shown.",
+      "role": "report",
+      "note": "“Evidence” is what FileCat recorded; “prefix”: the entries before the damaged one.",
+      "safety": true
+    },
+    "DescendantEffectsUnverified": {
+      "text": "Descendant effects are unverified.",
+      "role": "report",
+      "note": "Whether the files and folders below the selected folder got the new permissions was not checked.",
+      "safety": true
+    },
+    "VerificationScopeNotRecovered": {
+      "text": "The verification scope could not be recovered.",
+      "role": "report",
+      "note": "FileCat's record does not say which files and folders the change covered.",
+      "safety": true
+    },
+    "SelectedRoot": {
+      "text": "Selected root",
+      "role": "label",
+      "note": "The folder that the person selected. How its change ended follows after “ · ”.",
+      "deferred": true
+    },
+    "CallOutcomeUnknown": {
+      "text": "Call outcome unknown",
+      "role": "label",
+      "note": "Stands in a line in place of “Verified changed”: FileCat was interrupted before it recorded the result.",
+      "safety": true,
+      "deferred": true
+    },
+    "ScopeResetAccessAcls": {
+      "text": "Scope · Reset access ACLs on captured descendants",
+      "role": "report",
+      "note": "The permissions of all files and folders below the selected folder were set to what they inherit. An ACL is a list of permissions.",
+      "deferred": true
+    },
+    "ScopeRefreshInheritedAccessRules": {
+      "text": "Scope · Refresh inherited access rules on captured descendants",
+      "role": "report",
+      "note": "The files and folders below the selected folder got its inheritable permissions again.",
+      "deferred": true
+    },
+    "ScopeCapturedTree": {
+      "text": { "one": "Scope · Captured tree · {count} root", "other": "Scope · Captured tree · {count} roots" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "report",
+      "note": "The change covers the selected folders (“roots”) and everything that FileCat found below them.",
+      "deferred": true
+    },
+    "AclSource": {
+      "text": "ACL source",
+      "role": "label",
+      "note": "The folder whose permissions the others got. Its path follows after “ · ”. An ACL is a list of permissions.",
+      "deferred": true,
+      "safety": true
+    },
+    "UnreadableOrUnverifiedEntries": {
+      "text": "Unreadable or unverified entries and branches",
+      "role": "label",
+      "note": "Field of a report: how many files and folders FileCat could not read. A number follows after “ · ”.",
+      "deferred": true
+    },
+    "ExcludedLinksSpecialFilesMountPoints": {
+      "text": "Excluded links, special files and mount points",
+      "role": "label",
+      "note": "Field of a report: how many of them the change leaves out. A number follows after “ · ”.",
+      "deferred": true
+    },
+    "AdditionalCapturedHardLinkNames": {
+      "text": "Additional captured hard-link names",
+      "role": "label",
+      "note": "Field of a report: how many files have a further name in the folder. A number follows after “ · ”.",
+      "deferred": true
+    },
+    "ProtectedEntriesExcluded": {
+      "text": "Protected entries and branches excluded",
+      "role": "label",
+      "note": "Field of a report: how many files and folders do not take permissions from above and are left out. A number follows after “ · ”.",
+      "deferred": true,
+      "safety": true
+    },
+    "SelectedRootDescendantsUnverified": {
+      "text": "Selected root · {verdict}. Descendant effects are unverified.",
+      "args": { "verdict": { "type": "msg", "example": "Verified changed" } },
+      "role": "status",
+      "note": "How the change of the selected folder ended. “Descendants” are the files and folders below it.",
+      "safety": true,
+      "deferred": true
+    },
+    "SpokenWarning": {
+      "text": "Warning: {warning}",
+      "args": { "warning": "msg" },
+      "role": "report",
+      "note": "A screen reader says it for a warning in a report. {warning}: a finished sentence."
+    },
+    "SpokenSection": {
+      "text": "Section: {title}",
+      "args": { "title": "msg" },
+      "role": "report",
+      "note": "A screen reader says it for the title of a section of a report."
+    },
+    "SpokenSubsection": {
+      "text": "Subsection: {title}",
+      "args": { "title": "msg" },
+      "role": "report",
+      "note": "A screen reader says it for the title of a section inside another section of a report."
+    },
+    "SpokenTableWithoutRows": {
+      "text": "Table with no rows. Columns: {columns}.",
+      "args": { "columns": { "type": "msg", "example": "Name, Size" } },
+      "role": "report",
+      "note": "A screen reader says it for the first line of an empty table in a report."
+    },
+    "SpokenTable": {
+      "text": { "one": "Table with {count} row. Columns: {columns}.", "other": "Table with {count} rows. Columns: {columns}." },
+      "args": { "count": "count", "columns": { "type": "msg", "example": "Name, Size" } },
+      "plural": "count",
+      "role": "report",
+      "note": "A screen reader says it for the first line of a table in a report."
+    },
+    "SpokenTableRule": {
+      "text": "Table rule.",
+      "role": "report",
+      "note": "A screen reader says it for the line of dashes between the column names and the rows of a table."
+    },
+    "SpokenRow": {
+      "text": "Row {row} of {total}. {cells}",
+      "args": { "row": "ordinal", "total": "number", "cells": { "type": "msg", "example": "Name: .text; Size: 4,096" } },
+      "role": "report",
+      "note": "A screen reader says it for a row of a table in a report. {cells}: each cell with its column name."
+    },
+    "SpokenEmptyRow": {
+      "text": "Row {row} of {total}. (empty)",
+      "args": { "row": "ordinal", "total": "number" },
+      "role": "report",
+      "note": "A screen reader says it for an empty row of a table in a report."
+    }
+  }
+}

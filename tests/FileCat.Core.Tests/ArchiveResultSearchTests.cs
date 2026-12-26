@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 
@@ -277,7 +278,7 @@ public sealed class ArchiveResultSearchTests : IDisposable
             Listings++;
             OnEnumeration?.Invoke();
             ct.ThrowIfCancellationRequested();
-            if (Warning is not null) sink.ReportIssue(Warning);
+            if (Warning is not null) sink.ReportIssue(LocalizedText.Rendered(Warning));
             sink.AddBatch(entries);
             return Task.CompletedTask;
         }

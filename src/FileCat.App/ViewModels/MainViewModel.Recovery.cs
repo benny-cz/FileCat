@@ -1,12 +1,16 @@
 using Avalonia.Platform.Storage;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Recovery;
 using FileCat.Recovery.Unix;
+using System.Globalization;
 
 namespace FileCat.App.ViewModels;
 
@@ -19,10 +23,10 @@ namespace FileCat.App.ViewModels;
 public sealed partial class MainViewModel
 {
     /// <summary>File systems whose deleted items a scan finds, as Windows, Linux, and macOS name them.</summary>
-    private static readonly string[] RecoverableFormats = ["NTFS", "FAT", "FAT12", "FAT16", "FAT32", "exFAT", .. UnixDisks.RecoverableTypes];
+    [Technical] private static readonly string[] RecoverableFormats = ["NTFS", "FAT", "FAT12", "FAT16", "FAT32", "exFAT", .. UnixDisks.RecoverableTypes];
 
     private static bool IsRecoverableDrive(DriveTag drive) =>
-        drive.Ready && drive.DriveType is "Fixed" or "Removable" && drive.Format is { } format && RecoverableFormats.Contains(format, StringComparer.OrdinalIgnoreCase);
+        drive.Ready && drive.Kind is DriveKind.Fixed or DriveKind.Removable && drive.Format is { } format && RecoverableFormats.Contains(format, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Recover deleted files (plan §17): asks what to scan, a drive or a disk image, with the drive of this panel's folder
@@ -44,15 +48,13 @@ public sealed partial class MainViewModel
             if (Services.Recovery.DescribeFreeSpaceSearch(location) is { Searched: false } search)
             {
                 selected = choices.Count;
-                choices.Add((new ChoiceItem("Search this volume's free space",
-                    $"{search.Volume}: reads its {Formatters.SizeWithUnit(search.FreeBytes)} of free space for deleted folders' contents that FAT no longer points to"),
+                choices.Add((new ChoiceItem(RecoveryMsg.SearchFreeSpaceChoice, RecoveryMsg.SearchFreeSpaceDetailText(search.Volume, search.FreeBytes)),
                     () => SearchFreeSpaceAsync(tab, location)));
             }
             if (Services.Recovery.DescribeDiskSearch(location) is { Searched: false } disk)
             {
                 if (selected < 0) selected = choices.Count;
-                choices.Add((new ChoiceItem("Search this disk for deleted partitions",
-                    $"Reads all {Formatters.SizeWithUnit(disk.Unpartitioned)} that lie in no partition, a megabyte at a time, for partitions that were deleted or whose table was lost"),
+                choices.Add((new ChoiceItem(RecoveryMsg.SearchDiskChoice, RecoveryMsg.SearchDiskDetailText(disk.Unpartitioned)),
                     () => SearchDiskAsync(tab, location)));
             }
         }
@@ -62,7 +64,7 @@ public sealed partial class MainViewModel
             if (selected < 0) selected = choices.Count;
             var entry = focused;
             var folder = Location.FileSystem(Path.GetDirectoryName(image)!);
-            choices.Add((new ChoiceItem(Path.GetFileName(image), "The disk image under the cursor", "image") { Icon = () => icons.GetIcon(entry, folder) },
+            choices.Add((new ChoiceItem(Path.GetFileName(image), RecoveryMsg.ImageUnderCursor, RecoveryMsg.ImageMark) { Icon = () => icons.GetIcon(entry, folder) },
                 () => OpenImageScanAsync(panel, image)));
         }
         if (OperatingSystem.IsWindows())
@@ -77,18 +79,18 @@ public sealed partial class MainViewModel
                 if (isFocused || isHere && preferred < 0) preferred = choices.Count;
                 var row = new EntryData(drive.RootPath.TrimEnd('\\'), EntryKind.Drive) { Tag = drive };
                 string? folder = isHere ? location.Path : null;
-                choices.Add((new ChoiceItem(DriveName(drive), RecoveryDriveDetail(drive), isHere ? "this folder's drive" : isFocused ? "under the cursor" : null)
+                choices.Add((new ChoiceItem(DriveName(drive), RecoveryDriveDetail(drive), isHere ? RecoveryMsg.ThisFoldersDrive : isFocused ? RecoveryMsg.UnderCursor : null)
                     { Icon = () => icons.GetIcon(row) }, () => FindDeletedOnDriveAsync(panel, drive, folder)));
             }
             if (selected < 0) selected = preferred;
             // Whole disks: their partitions, and the ones that were deleted or that Windows cannot read.
             foreach (var disk in await Task.Run(FileCat.Platform.Windows.Recovery.DeviceTopology.Disks))
             {
-                var row = new EntryData(DiskName(disk), EntryKind.Drive) { Tag = new DriveTag(disk.Device, disk.Model, IsRemovable(disk) ? "Removable" : "Fixed", null, -1, disk.Length, true) };
+                var row = new EntryData(DiskName(disk), EntryKind.Drive) { Tag = new DriveTag(disk.Device, disk.Model, IsRemovable(disk) ? DriveKind.Removable : DriveKind.Fixed, null, -1, disk.Length, true) };
                 choices.Add((new ChoiceItem(DiskName(disk), DiskDetail(disk)) { Icon = () => icons.GetIcon(row) }, () => FindDeletedOnDiskAsync(panel, disk)));
             }
         }
-        else if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+        else if ((OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && !Core.Platform.FlatpakSandbox.IsActive)
         {
             // Mounted FAT, exFAT, and NTFS volumes (this folder's chosen), then whole disks (D-47).
             var devices = await Task.Run(UnixDisks.List);
@@ -101,29 +103,36 @@ public sealed partial class MainViewModel
                 bool isHere = here is not null && volume.MountPoints.Any(m => Holds(m, here));
                 bool isFocused = volume.MountPoints.Contains(focusedMount);
                 if (isFocused || isHere && preferred < 0) preferred = choices.Count;
-                var row = new EntryData(mount, EntryKind.Drive) { Tag = new DriveTag(mount, null, volume.Removable ? "Removable" : "Fixed", volume.FileSystem, -1, volume.Length, true) };
+                var row = new EntryData(mount, EntryKind.Drive) { Tag = new DriveTag(mount, null, volume.Removable ? DriveKind.Removable : DriveKind.Fixed, volume.FileSystem, -1, volume.Length, true) };
                 string? folder = isHere ? here : null;
-                choices.Add((new ChoiceItem(mount, $"{volume.FileSystem} · {Formatters.SizeWithUnit(volume.Length)}{(volume.Bus.Length > 0 ? " " + volume.Bus : "")} · {volume.Name}",
-                    isHere ? "this folder's drive" : isFocused ? "under the cursor" : null) { Icon = () => icons.GetIcon(row) }, () => FindDeletedOnUnixDeviceAsync(panel, volume, folder)));
+                choices.Add((new ChoiceItem(mount, Fmt.Parts(LocalizedText.Of(MessageArg.Code(volume.FileSystem)), SizeOnBus(volume.Length, UnixBus(volume)),
+                        LocalizedText.Of(MessageArg.Code(volume.Name))),
+                    isHere ? RecoveryMsg.ThisFoldersDrive : isFocused ? RecoveryMsg.UnderCursor : null) { Icon = () => icons.GetIcon(row) }, () => FindDeletedOnUnixDeviceAsync(panel, volume, folder)));
             }
             if (selected < 0) selected = preferred;
             foreach (var disk in devices.Where(IsWholeSourceChoice))
             {
-                var row = new EntryData(disk.Name, EntryKind.Drive) { Tag = new DriveTag(disk.Device, disk.Model, disk.Removable ? "Removable" : "Fixed", null, -1, disk.Length, true) };
+                var row = new EntryData(disk.Name, EntryKind.Drive) { Tag = new DriveTag(disk.Device, disk.Model, disk.Removable ? DriveKind.Removable : DriveKind.Fixed, null, -1, disk.Length, true) };
                 var parts = devices.Where(v => v.Disk == disk.Device).ToList();
-                string mounted = string.Join(", ", parts.SelectMany(v => v.MountPoints).Concat(disk.MountPoints));
-                string detail = $"{(disk.IsLayeredVolume ? "Mapped source" : "Whole disk")}, {Formatters.SizeWithUnit(disk.Length)}{(disk.Bus.Length > 0 ? " " + disk.Bus : "")} · " +
-                                (mounted.Length > 0 ? "mounted at " + mounted : disk.IsLayeredVolume ? "not mounted" : parts.Count == 0 ? "no partitions" : "nothing mounted") + " · also finds deleted partitions";
-                choices.Add((new ChoiceItem($"{(disk.IsLayeredVolume ? "Mapped source" : "Disk")} {disk.Name}" + (disk.Model is null ? "" : ": " + disk.Model), detail) { Icon = () => icons.GetIcon(row) },
+                var mounted = parts.SelectMany(v => v.MountPoints).Concat(disk.MountPoints).ToList();
+                var size = SizeOnBus(disk.Length, UnixBus(disk));
+                var detail = Fmt.Parts(disk.IsLayeredVolume ? RecoveryMsg.MappedSourceText(size) : RecoveryMsg.WholeDiskText(size),
+                    mounted.Count > 0 ? RecoveryMsg.MountedAtText(MountList(mounted)) : disk.IsLayeredVolume ? RecoveryMsg.NotMountedText
+                        : parts.Count == 0 ? RecoveryMsg.NoPartitionsText : RecoveryMsg.NothingMountedText,
+                    RecoveryMsg.AlsoFindsPartitionsText);
+                string title = disk.IsLayeredVolume
+                    ? disk.Model is null ? RecoveryMsg.MappedTitle(disk.Name) : RecoveryMsg.MappedAndModelTitle(disk.Name, disk.Model)
+                    : disk.Model is null ? RecoveryMsg.DiskTitle(disk.Name) : RecoveryMsg.DiskAndModelTitle(disk.Name, disk.Model);
+                choices.Add((new ChoiceItem(title, detail) { Icon = () => icons.GetIcon(row) },
                     () => FindDeletedOnUnixDeviceAsync(panel, disk, null)));
             }
         }
-        choices.Add((new ChoiceItem("Disk image file…", "Choose a raw .img, .dd, or .bin file, or a fixed .vhd, on any drive"), () => ChooseImageAsync(panel, location)));
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions("Recover deleted files", choices.Select(c => c.Item).ToList())
+        choices.Add((new ChoiceItem(RecoveryMsg.ImageFileChoice, RecoveryMsg.ImageFileDetail), () => ChooseImageAsync(panel, location)));
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(RecoveryMsg.Title, choices.Select(c => c.Item).ToList())
         {
             SelectedIndex = Math.Max(0, selected),
             Icons = icons,
-            Hint = "Where were the files deleted? · Enter scans it; nothing there is changed · Esc closes",
+            Hint = Fmt.Parts(RecoveryMsg.ChooseSourceHintText(), Core.Platform.FlatpakSandbox.IsActive ? RecoveryMsg.FlatpakOnlyImagesText : null),
         });
         if (r.Index < 0 || r.Index >= choices.Count) return;
         await choices[r.Index].Run();
@@ -131,17 +140,33 @@ public sealed partial class MainViewModel
 
     /// <summary>"Disk 4: Kingston XS1000".</summary>
     private static string DiskName(FileCat.Platform.Windows.Recovery.PhysicalDisk disk) =>
-        $"Disk {disk.Number}" + (disk.Model is null ? "" : ": " + disk.Model);
+        disk.Model is null ? RecoveryMsg.DiskTitle(DiskNumber(disk)) : RecoveryMsg.DiskAndModelTitle(DiskNumber(disk), disk.Model);
 
-    private static bool IsRemovable(FileCat.Platform.Windows.Recovery.PhysicalDisk disk) => disk.Removable || disk.Bus is "USB" or "SD card" or "MMC";
+    /// <summary>The number that Windows gives a disk, in the digits that Windows itself writes in the disk's name.</summary>
+    [return: Technical]
+    private static string DiskNumber(FileCat.Platform.Windows.Recovery.PhysicalDisk disk) => disk.Number.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>A size and the bus: "2 TB USB", or the size alone when the bus is not known.</summary>
+    private static LocalizedText SizeOnBus(long length, LocalizedText bus) =>
+        bus.IsEmpty ? LocalizedText.Of(MessageArg.Size(length)) : RecoveryMsg.SizeOnBusText(length, bus);
+
+    private static LocalizedText UnixBus(UnixBlockDevice device) => device.Bus != DiskBus.Unknown ? device.Bus.DisplayName()
+        : device.SystemBusName is { } own ? LocalizedText.Foreign(own) : LocalizedText.Empty;
+
+    private static LocalizedText MountList(IEnumerable<string> mounts) =>
+        Fmt.List(mounts.Select(mount => LocalizedText.Of(MessageArg.Path(PathValue.Local(mount), 400))), ListKind.Plain);
+
+    private static bool IsRemovable(FileCat.Platform.Windows.Recovery.PhysicalDisk disk) => disk.Removable || disk.Bus is DiskBus.Usb or DiskBus.SdCard or DiskBus.Mmc;
 
     private static string DiskDetail(FileCat.Platform.Windows.Recovery.PhysicalDisk disk)
     {
-        string size = Formatters.SizeWithUnit(disk.Length) + (disk.Bus.Length > 0 ? " " + disk.Bus : "");
-        string drives = disk.Drives.Count == 0 ? "no drives" : (disk.Drives.Count == 1 ? "drive " : "drives ") + string.Join(", ", disk.Drives);
-        string system = HoldsWindows(disk) ? " · Windows runs from it" : "";
-        return $"Whole disk, {size} · {drives}{system} · also finds deleted partitions and ones Windows cannot read";
+        return Fmt.Parts(RecoveryMsg.WholeDiskText(SizeOnBus(disk.Length, disk.Bus.DisplayName())),
+            disk.Drives.Count == 0 ? RecoveryMsg.NoDrivesText : RecoveryMsg.DrivesOnDiskText(DriveList(disk), Count.OneOrMany(disk.Drives.Count)),
+            HoldsWindows(disk) ? RecoveryMsg.WindowsRunsFromDiskText : null, RecoveryMsg.AlsoFindsUnreadableText);
     }
+
+    private static LocalizedText DriveList(FileCat.Platform.Windows.Recovery.PhysicalDisk disk) =>
+        Fmt.List(disk.Drives.Select(drive => LocalizedText.Of(MessageArg.Code(drive))), ListKind.Plain);
 
     private static bool HoldsWindows(FileCat.Platform.Windows.Recovery.PhysicalDisk disk) =>
         disk.Drives.Contains(Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase);
@@ -152,11 +177,10 @@ public sealed partial class MainViewModel
 
     private static string RecoveryDriveDetail(DriveTag drive)
     {
-        string kind = drive.DriveType == "Removable" ? "removable drive" : "drive";
-        string detail = $"{drive.Format} · {Formatters.SizeWithUnit(drive.TotalBytes)} {kind}";
-        return string.Equals(Path.GetPathRoot(Environment.SystemDirectory), drive.RootPath, StringComparison.OrdinalIgnoreCase)
-            ? detail + " · Windows runs from it and keeps writing to it"
-            : detail;
+        bool system = string.Equals(Path.GetPathRoot(Environment.SystemDirectory), drive.RootPath, StringComparison.OrdinalIgnoreCase);
+        return Fmt.Parts(LocalizedText.Of(MessageArg.Code(drive.Format ?? "")),
+            drive.Kind == DriveKind.Removable ? RecoveryMsg.RemovableDriveSizeText(drive.TotalBytes) : RecoveryMsg.DriveSizeText(drive.TotalBytes),
+            system ? RecoveryMsg.WindowsRunsFromDriveText : null);
     }
 
     /// <summary>The drives a scan can read (local NTFS, FAT, and exFAT), each as it describes itself within a moment.</summary>
@@ -172,8 +196,9 @@ public sealed partial class MainViewModel
     {
         var tab = ActiveTab;
         if (tab?.Location is null || !tab.Listing.TryGetFocused(out var f)) return null;
-        if (f.Kind == EntryKind.Drive && f.Tag is DriveTag drive && Services.Recovery.OpenDevice is not null && IsRecoverableDrive(drive)) return "Recover deleted files from this drive…";
-        if (f.Kind == EntryKind.File && tab.Location.IsFileSystem && DiskImages.IsImageName(f.Name)) return "Recover deleted files from this disk image…";
+        if (f.Kind == EntryKind.Drive && f.Tag is DriveTag drive && Services.Recovery.OpenDevice is not null && !Core.Platform.FlatpakSandbox.IsActive &&
+            IsRecoverableDrive(drive)) return RecoveryMsg.OfferDrive;
+        if (f.Kind == EntryKind.File && tab.Location.IsFileSystem && DiskImages.IsImageName(f.Name)) return RecoveryMsg.OfferImage;
         return null;
     }
 
@@ -190,14 +215,14 @@ public sealed partial class MainViewModel
                 if (OperatingSystem.IsWindows()) await FindDeletedOnDriveAsync(panel, drive, null);
                 else if (await Task.Run(UnixDisks.List) is var devices && devices.FirstOrDefault(v => IsRecoverableVolume(v) && v.MountPoints.Contains(drive.RootPath)) is { } volume)
                     await FindDeletedOnUnixDeviceAsync(panel, volume, null);
-                else Notify($"{drive.RootPath} is not a local volume FileCat can read directly.", true);
+                else Notify(RecoveryMsg.NotLocalVolumeText(PathValue.Local(drive.RootPath)), true);
             }
             else if (tab.Listing.GetItemRef(tab.Listing.FocusedStoreIndex).FileSystemPath is { } image) await OpenImageScanAsync(panel, image);
         }
         catch (Exception ex)
         {
             AppLog.Error("Recover deleted files failed", ex);
-            Notify("Recover deleted files failed: " + ex.Message, true);
+            Notify(RecoveryMsg.RecoverFailedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -211,7 +236,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             AppLog.Error("Recover deleted files failed", ex);
-            Notify("Recover deleted files failed: " + ex.Message, true);
+            Notify(RecoveryMsg.RecoverFailedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -222,15 +247,15 @@ public sealed partial class MainViewModel
         var start = current.IsFileSystem ? await top.StorageProvider.TryGetFolderFromPathAsync(current.Path) : null;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Disk image to recover deleted files from",
+            Title = RecoveryMsg.ChooseImageTitle,
             AllowMultiple = false,
             SuggestedStartLocation = start,
-            FileTypeFilter = [new FilePickerFileType("Disk images") { Patterns = DiskImages.Extensions.Select(e => "*" + e).ToArray() }, FilePickerFileTypes.All],
+            FileTypeFilter = [new FilePickerFileType(RecoveryMsg.DiskImages) { Patterns = DiskImages.Extensions.Select(e => "*" + e).ToArray() }, FilePickerFileTypes.All],
         });
         if (files.Count == 0) return;
         if (files[0].TryGetLocalPath() is not { } image)
         {
-            Notify("Choose a disk image on a drive of this computer.", true);
+            Notify(RecoveryMsg.ImageNotLocalText, true);
             return;
         }
         await OpenImageScanAsync(panel, image);
@@ -253,15 +278,14 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            Notify($"\"{Path.GetFileName(image)}\" cannot be read as a disk image: {ex.Message}", true);
+            Notify(RecoveryMsg.NotDiskImageText(Path.GetFileName(image), ErrorText.ForPeople(ex)), true);
             return;
         }
         panel.OpenTab(RecoveryProvider.ForImage(image, volumes == 1 ? 1 : null));
-        Notify(volumes == 0
-            ? $"\"{Path.GetFileName(image)}\" shows no partition table and no NTFS, FAT, or exFAT file system where partitions usually start. Recover deleted files in its tab searches all of it for deleted partitions."
-            : lost > 0
-                ? $"{(lost == 1 ? "A partition" : $"{lost} partitions")} that the partition table no longer lists {(lost == 1 ? "was" : "were")} found: {(volumes == 1 ? "its files are" : "the image's partitions are")} in a new tab. Mark what to recover and copy it (F5) to a folder on another drive."
-                : "The deleted items are in a new tab: mark what to recover and copy it (F5) to a folder on another drive.", volumes == 0);
+        Notify(volumes == 0 ? RecoveryMsg.ImageShowsNothingText(Path.GetFileName(image))
+            : lost > 1 ? RecoveryMsg.LostPartitionsFoundText(lost)
+            : lost == 1 ? volumes == 1 ? RecoveryMsg.LostPartitionFoundText() : RecoveryMsg.LostPartitionFoundAmongOthersText()
+            : RecoveryMsg.DeletedItemsInTabText(), volumes == 0);
     }
 
     /// <summary>
@@ -274,24 +298,19 @@ public sealed partial class MainViewModel
         if (search is null)
         {
             Notify(location.Session is null
-                ? "Open a volume first: its free space can then be searched for more deleted items."
-                : "Only FAT volumes lose track of deleted folders' contents; this volume's scan already shows all it records.", true);
+                ? RecoveryMsg.OpenVolumeFirstText : RecoveryMsg.OnlyFatLosesTrackText, true);
             return;
         }
         if (search.Searched)
         {
-            Notify("This volume's free space was searched already.");
+            Notify(RecoveryMsg.FreeSpaceSearchedAlreadyText);
             return;
         }
-        string open = search.OpenListings > 0
-            ? $" {search.OpenListings} deleted folder{(search.OpenListings == 1 ? "'s list" : "s' lists")} of contents may go on there."
-            : "";
-        string text = $"The scan read what the file system records. Searching free space also reads all {Formatters.SizeWithUnit(search.FreeBytes)} of free space on {search.Volume}, " +
-                      "once and in order, for deleted folders' lists of contents that FAT no longer points to." + open +
-                      " That takes minutes on a USB stick and longer on large drives; nothing is written, and Esc stops it.";
-        if (!await Dialogs.ConfirmReviewAsync("Search free space", text,
-            [$"Read {Formatters.SizeWithUnit(search.FreeBytes)} of free space on {Formatters.SafeName(search.Volume)}",
-             "Read-only search; it may take minutes or longer", "Esc stops the search"], "Search")) return;
+        var text = Fmt.Sentences(RecoveryMsg.SearchFreeSpaceBodyText(search.FreeBytes, search.Volume),
+            search.OpenListings > 0 ? RecoveryMsg.OpenListingsText(search.OpenListings) : null, RecoveryMsg.SearchFreeSpaceTakesText());
+        if (!await Dialogs.ConfirmReviewAsync(RecoveryMsg.SearchFreeSpaceTitle, text,
+            [RecoveryMsg.SearchFreeSpacePointText(search.FreeBytes, search.Volume),
+             RecoveryMsg.FreeSpaceReadOnlyText, RecoveryMsg.EscStopsSearchText()], RecoveryMsg.Search)) return;
         Services.Recovery.SearchFreeSpace(location);
         tab.Refresh();
     }
@@ -300,14 +319,13 @@ public sealed partial class MainViewModel
         static portable => FileCat.Platform.Windows.Elevation.ElevationBroker.Locate(portable, out _) is not null;
 
     /// <summary>Why drives cannot be scanned here, or null when they can (FileCat runs as administrator, or its helper can ask).</summary>
-    private string? DriveScanProblem()
+    private LocalizedText? DriveScanProblem()
     {
         if (Services.Recovery.OpenDevice is null)
-            return "Scanning drives directly is not available here. Make an image of the drive on another drive (for example with dd), then recover deleted files from the image.";
+            return RecoveryMsg.DriveScanNotAvailableText;
         if (!OperatingSystem.IsWindows()) return null; // the system asks for approval when the drive is opened
         if (WindowsTokenAuthority.IsHighIntegrity || HasWindowsRecoveryBroker(Services.Paths.IsPortable)) return null;
-        return $"Reading a drive needs administrator rights, and {(Services.Paths.IsPortable ? "portable FileCat" : "this FileCat build")} has no installed helper to ask Windows for them. " +
-               "Choose Tools → Open FileCat as administrator and close this window before scanning a drive. You can also recover from a disk image.";
+        return Fmt.Sentences(Services.Paths.IsPortable ? RecoveryMsg.PortableHasNoHelperText : RecoveryMsg.BuildHasNoHelperText, RecoveryMsg.OpenAsAdministratorFirstText);
     }
 
     /// <summary>
@@ -318,20 +336,20 @@ public sealed partial class MainViewModel
     internal async Task FindDeletedOnDriveAsync(PanelViewModel panel, DriveTag drive, string? folder, Func<bool?>? otherProcesses = null,
         string? expectedIdentity = null, string? expectedDevice = null)
     {
-        if (drive.DriveType is "Network" or "CD-ROM" or "CDRom" || !drive.Ready)
+        if (drive.Kind is DriveKind.Network or DriveKind.CDRom || !drive.Ready)
         {
-            Notify($"{drive.RootPath} cannot be scanned for deleted files: only local drives with NTFS, FAT, or exFAT can.", true);
+            Notify(RecoveryMsg.DriveCannotBeScannedText(PathValue.Local(drive.RootPath)), true);
             return;
         }
         string? device = FileCat.Platform.Windows.Recovery.DeviceTopology.VolumeDevice(drive.RootPath);
         if (device is null)
         {
-            Notify($"{drive.RootPath} is not a local volume FileCat can read directly.", true);
+            Notify(RecoveryMsg.NotLocalVolumeText(PathValue.Local(drive.RootPath)), true);
             return;
         }
         if (expectedDevice is not null && !string.Equals(device, expectedDevice, StringComparison.OrdinalIgnoreCase))
         {
-            Notify("The selected volume changed. Select the drive again.", true);
+            Notify(RecoveryMsg.VolumeChangedText, true);
             return;
         }
         // Retain the selected volume's physical interface before the confirmation/administrator wait.
@@ -346,15 +364,16 @@ public sealed partial class MainViewModel
         string? selectedIdentity = FileCat.Platform.Windows.Recovery.SelectedDiskInterfaceSource.VolumeSelectionIdentity(selectedDisk);
         if (selectedIdentity is null)
         {
-            Notify($"{drive.RootPath} cannot be scanned: Windows did not provide one backing disk interface and identity FileCat can verify when it opens the volume. Select the drive again.", true);
+            Notify(RecoveryMsg.DriveNotVerifiedText(PathValue.Local(drive.RootPath)), true);
             return;
         }
         if (expectedIdentity is not null && !string.Equals(selectedIdentity, expectedIdentity, StringComparison.Ordinal))
         {
-            Notify("The selected drive’s backing disk changed. Select the drive again.", true);
+            Notify(RecoveryMsg.BackingDiskChangedText, true);
             return;
         }
-        string name = $"drive {drive.RootPath.TrimEnd('\\')}" + (string.IsNullOrWhiteSpace(drive.Label) ? "" : $" ({drive.Label})");
+        string letter = drive.RootPath.TrimEnd('\\');
+        var name = string.IsNullOrWhiteSpace(drive.Label) ? RecoveryMsg.DriveSourceText(letter) : RecoveryMsg.DriveSourceWithLabelText(letter, drive.Label);
         if (DriveScanProblem() is { } problem)
         {
             await OfferAdministratorRecoveryAsync(problem, name, new(AdministratorTaskKind.RecoveryVolume)
@@ -368,27 +387,23 @@ public sealed partial class MainViewModel
             await RefuseScanAsync(safety);
             return;
         }
-        string how = WindowsTokenAuthority.IsHighIntegrity
-            ? "FileCat runs as administrator and reads the drive itself, only reading: FileCat changes nothing on it. "
-            : "Windows asks for administrator approval, and FileCat's helper then only reads the drive: FileCat changes nothing on it. ";
         // A drive with a letter is mounted: Windows writes its own pending changes to it, sooner while it is read (release
         // plan V09's trace of the system drive: NTFS wrote its metadata out as FileCat read the volume).
-        string text = $"Scan {name} for deleted files? " + how +
-                      (system ? "Windows runs from this drive and keeps writing to it, so deleted files can be overwritten at any moment; for the best chance, image the drive from another computer. "
-                       : "Windows keeps it mounted and may still write its own pending changes to it while FileCat reads; for the best chance, scan it while nothing else uses it, or image it. ") +
-                      safety.HeldOff +
-                      "The scan opens in a new tab. Recover files to another disk, and write nothing to this one meanwhile.";
+        var text = Fmt.Sentences(RecoveryMsg.ScanQuestionText(name),
+            WindowsTokenAuthority.IsHighIntegrity ? RecoveryMsg.AdministratorReadsDriveText : RecoveryMsg.HelperReadsDriveText,
+            system ? RecoveryMsg.WindowsKeepsWritingDriveText : RecoveryMsg.WindowsKeepsMountedText, safety.HeldOff, RecoveryMsg.ScanOpensInTabText);
+        if (!await EnterDeviceScanAsync(device, name)) return;
         HoldOff(safety);
-        if (!await Dialogs.ConfirmReviewAsync("Recover deleted files", text,
-            [$"Source: {Formatters.SafeName(name)}", "FileCat only reads the drive; Windows may still write to a mounted drive",
-             "Recover files to another disk; write nothing to this one"], "Scan"))
+        if (!await Dialogs.ConfirmReviewAsync(RecoveryMsg.Title, text,
+            [new(RecoveryMsg.SourcePointText(name), OverlayLineKind.Source), RecoveryMsg.OnlyReadsDriveText, RecoveryMsg.RecoverToAnotherDiskText], RecoveryMsg.Scan))
         {
             ReleaseHoldOff();
             return;
         }
         if (!await RecheckDeviceSafetyAsync(device, name, otherProcesses)) return;
         _deviceScanned = true;
-        var root = Services.Recovery.ForDevice(device, name, 1, identity: selectedIdentity);
+        // Off the UI thread: the provider's lock waits while a scan in another tab runs.
+        var root = await Task.Run(() => Services.Recovery.ForDevice(device, name, 1, identity: selectedIdentity));
         var scan = panel.OpenTab(root);
         if (folder is not null && folder.Length > drive.RootPath.Length)
             GoToFolderWhenScanned(scan, root, folder[drive.RootPath.Length..].Replace('\\', '/').Trim('/'));
@@ -404,10 +419,10 @@ public sealed partial class MainViewModel
         string? interfacePath = disk.InterfacePath;
         if (selectedIdentity is null || interfacePath is null)
         {
-            Notify($"Disk {disk.Number} cannot be scanned: Windows did not provide a device interface and identity FileCat can verify when it opens the disk.", true);
+            Notify(RecoveryMsg.DiskNotVerifiedText(DiskNumber(disk)), true);
             return;
         }
-        string name = $"disk {disk.Number}" + (disk.Model is null ? "" : $" ({disk.Model})");
+        var name = disk.Model is null ? RecoveryMsg.DiskSourceText(DiskNumber(disk)) : RecoveryMsg.DiskSourceWithModelText(DiskNumber(disk), disk.Model);
         if (DriveScanProblem() is { } problem)
         {
             await OfferAdministratorRecoveryAsync(problem, name, new(AdministratorTaskKind.RecoveryDisk)
@@ -422,38 +437,35 @@ public sealed partial class MainViewModel
             await RefuseScanAsync(safety);
             return;
         }
-        string how = WindowsTokenAuthority.IsHighIntegrity
-            ? "FileCat runs as administrator and reads the disk itself, only reading: FileCat changes nothing on it. "
-            : "Windows asks for administrator approval, and FileCat's helper then only reads the disk: FileCat changes nothing on it. ";
-        string text = $"Scan {name} for deleted files? The scan lists the disk's partitions, and looks where partitions usually start for ones that were deleted or whose table was lost. " + how +
-                      (system ? "Windows runs from this disk and keeps writing to it, so deleted files can be overwritten at any moment; for the best chance, image the disk from another computer. "
-                       : disk.Drives.Count > 0 ? $"Windows keeps its drives mounted ({string.Join(", ", disk.Drives)}) and may still write its own pending changes to them while FileCat reads; for the best chance, take them offline in Disk Management first (the disk stays in this list). " : "") +
-                      safety.HeldOff +
-                      "The scan opens in a new tab. Recover files to another disk, and write nothing to this one meanwhile.";
+        var text = Fmt.Sentences(RecoveryMsg.ScanQuestionText(name), RecoveryMsg.ScanListsPartitionsText,
+            WindowsTokenAuthority.IsHighIntegrity ? RecoveryMsg.AdministratorReadsDiskText : RecoveryMsg.HelperReadsDiskText,
+            system ? RecoveryMsg.WindowsKeepsWritingDiskText : disk.Drives.Count > 0 ? RecoveryMsg.WindowsKeepsDrivesMountedText(DriveList(disk)) : null,
+            safety.HeldOff, RecoveryMsg.ScanOpensInTabText);
+        if (!await EnterDeviceScanAsync(interfacePath, name)) return;
         HoldOff(safety);
-        if (!await Dialogs.ConfirmReviewAsync("Recover deleted files", text,
-            [$"Source: {Formatters.SafeName(name)}", "FileCat only reads the disk; mounted Windows drives may still be written to",
-             "Recover files to another disk; write nothing to this one"], "Scan"))
+        if (!await Dialogs.ConfirmReviewAsync(RecoveryMsg.Title, text,
+            [new(RecoveryMsg.SourcePointText(name), OverlayLineKind.Source), RecoveryMsg.OnlyReadsDiskText, RecoveryMsg.RecoverToAnotherDiskText], RecoveryMsg.Scan))
         {
             ReleaseHoldOff();
             return;
         }
         if (!await RecheckDeviceSafetyAsync(interfacePath, name, otherProcesses)) return;
         _deviceScanned = true;
-        // Open the selected PnP link, not its reusable PhysicalDrive number; then compare the held handle's identity.
-        panel.OpenTab(Services.Recovery.ForDevice(interfacePath, name, length: disk.Length, identity: selectedIdentity));
-        Notify("The disk's partitions are in a new tab, lost ones marked as such: open one, mark what to recover, and copy it (F5) to a folder on another disk.");
+        // Open the selected PnP link, not its reusable PhysicalDrive number; then compare the held handle's identity. Off the
+        // UI thread: the provider's lock waits while a scan in another tab runs.
+        var diskRoot = await Task.Run(() => Services.Recovery.ForDevice(interfacePath, name, length: disk.Length, identity: selectedIdentity));
+        panel.OpenTab(diskRoot);
+        Notify(RecoveryMsg.PartitionsInTabText());
     }
 
-    private async Task OfferAdministratorRecoveryAsync(string problem, string source, AdministratorTask task)
+    private async Task OfferAdministratorRecoveryAsync(LocalizedText problem, LocalizedText source, AdministratorTask task)
     {
         if (Services.Recovery.OpenDevice is null || !CanRequestAdministratorTask)
         {
             Notify(problem, true);
             return;
         }
-        await RequestAdministratorTaskAsync(task, "Review recovery as administrator",
-            $"Carry {Formatters.SafeName(source)} into the administrator window. Close the original FileCat window before starting the scan.");
+        await RequestAdministratorTaskAsync(task, RecoveryMsg.AdministratorTitle, RecoveryMsg.CarryIntoAdministratorWindowText(source));
     }
 
     /// <summary>
@@ -461,15 +473,15 @@ public sealed partial class MainViewModel
     /// <see cref="Refusal"/> says why it cannot (with <see cref="Command"/>, the way to start FileCat that can); otherwise
     /// what FileCat holds off while the scan is open, since the Shell and gpg write into folders of the user's on that disk.
     /// </summary>
-    internal sealed record DiskSafety(string? Refusal, string? Command, bool PauseShellPictures, bool PauseSignatures)
+    internal sealed record DiskSafety(LocalizedText? Refusal, [property: Technical] string? Command, bool PauseShellPictures, bool PauseSignatures)
     {
         /// <summary>What the confirmation says FileCat holds off while the scan is open.</summary>
-        public string HeldOff => (PauseShellPictures, PauseSignatures) switch
+        public LocalizedText? HeldOff => (PauseShellPictures, PauseSignatures) switch
         {
-            (true, true) => "While the scan is open, FileCat asks Windows for no file pictures and runs no GnuPG checks: both write into folders on this disk. ",
-            (true, false) => "While the scan is open, FileCat asks Windows for no file pictures: Windows writes them into a cache on this disk. ",
-            (false, true) => "While the scan is open, FileCat runs no GnuPG checks: gpg writes into its folder on this disk. ",
-            _ => "",
+            (true, true) => RecoveryMsg.HeldOffPicturesAndChecksText,
+            (true, false) => RecoveryMsg.HeldOffPicturesText,
+            (false, true) => RecoveryMsg.HeldOffChecksText,
+            _ => null,
         };
     }
 
@@ -480,60 +492,59 @@ public sealed partial class MainViewModel
     /// A FileCat started with its files elsewhere (--data) also waits for the usual one to be closed when that one's files
     /// are on the disk.
     /// </summary>
-    internal DiskSafety CheckDiskSafety(string device, string name, string? baseDirectory = null, Func<bool?>? otherProcesses = null)
+    internal DiskSafety CheckDiskSafety([Technical] string device, LocalizedText name, string? baseDirectory = null, Func<bool?>? otherProcesses = null)
     {
         var shares = Services.Recovery.SharesDisk;
         bool? Shares(string folder) => shares?.Invoke(device, folder);
-        (List<string> Known, List<string> Unknown) Check(IEnumerable<(string What, string Folder)> folders)
+        (List<LocalizedText> Known, List<LocalizedText> Unknown) Check(IEnumerable<(LocalizedText What, string Folder)> folders)
         {
-            var known = new List<string>();
-            var unknown = new List<string>();
+            var known = new List<LocalizedText>();
+            var unknown = new List<LocalizedText>();
             foreach (var group in folders.GroupBy(f => f.What))
             {
                 var answers = group.Select(f => Shares(f.Folder)).ToList();
-                string shown = $"{group.Key} ({group.First().Folder})";
+                var shown = RecoveryMsg.OwnFolderText(group.Key, PathValue.Local(group.First().Folder));
                 if (answers.Contains(true)) known.Add(shown);
                 else if (answers.Contains(null)) unknown.Add(shown);
             }
             return (known, unknown);
         }
-        IEnumerable<(string What, string Folder)> OwnWriteFolders()
+        IEnumerable<(LocalizedText What, string Folder)> OwnWriteFolders()
         {
-            foreach (var folder in Services.Paths.WriteFolders) yield return folder;
-            if (!OperatingSystem.IsWindows()) yield return ("runtime temporary files", Path.GetTempPath());
-            if (SingleInstance.ExtraWriteFolder is { } ipc) yield return ("the instance connection", ipc);
+            foreach (var folder in AppStartupWritePlan.ForSelected(Services.Paths).WriteFolders) yield return folder;
+            if (SingleInstance.ExtraWriteFolder is { } ipc) yield return (RecoveryMsg.InstanceConnectionText, ipc);
         }
         var (own, unsure) = Check(OwnWriteFolders());
         if (own.Count > 0 || unsure.Count > 0)
         {
-            string command = DataCommand(SuggestedDataFolder(device) ?? (OperatingSystem.IsWindows() ? @"X:\FileCat data" : "/media/USB/FileCat data"));
-            string refusal = $"FileCat does not scan {name}. " +
-                             (own.Count > 0 ? $"It keeps files of its own on that disk and writes to them while it works, and each write can land where deleted files still lie: {string.Join("; ", own)}. " : "") +
-                             (unsure.Count > 0 ? $"It cannot tell whether these files of its own, which it writes to while it works, are on that disk: {string.Join("; ", unsure)}. " : "") +
-                             "\n\nTo recover from that disk, close FileCat and start it with all of its files in a folder on another disk (a USB stick, say), then scan the disk there and recover to another disk:\n\n" +
-                             command + "\n\nSafer still: make an image of the disk from another computer, and recover from the image.";
+            string command = DataCommand(SuggestedDataFolder(device) ??
+                Path.Combine(OperatingSystem.IsWindows() ? @"X:\" : "/media/USB", RecoveryMsg.DataFolderName));
+            var refusal = DialogText.Paragraphs(
+                Fmt.Sentences(RecoveryMsg.DoesNotScanText(name),
+                    own.Count > 0 ? RecoveryMsg.OwnFilesOnDiskText(Fmt.Clauses([.. own])) : null,
+                    unsure.Count > 0 ? RecoveryMsg.OwnFilesUnknownText(Fmt.Clauses([.. unsure])) : null),
+                RecoveryMsg.StartElsewhereText, LocalizedText.Of(MessageArg.Code(command)), RecoveryMsg.SaferStillText);
             return new DiskSafety(refusal, command, false, false);
         }
         string? profile = App.StartupOptions.Profile;
         if ((otherProcesses ?? RecoveryProcessCensus.OtherFileCatRunning)() != false)
-            return new DiskSafety($"FileCat does not scan {name} yet: other FileCat processes may still write to this disk. " +
-                                  "Close other FileCat windows, wait for their helpers to finish, then ask for the scan again. " +
-                                  "If none are open, check that process information is accessible.", null, false, false);
+            return new DiskSafety(RecoveryMsg.OtherProcessesRunningText(name), null, false, false);
         if (Services.Paths.DataRoot is not null)
         {
             if (SingleInstance.UsualProfiles(profile, baseDirectory) is not { } profiles)
-                return new DiskSafety($"FileCat does not scan {name} yet: it cannot tell whether another FileCat is writing to its usual files. Close other FileCat windows and check access to those folders first.", null, false, false);
+                return new DiskSafety(RecoveryMsg.UsualFilesUnknownText(name), null, false, false);
             foreach (string usualProfile in profiles)
             {
                 if (!SingleInstance.UsualInstanceRunning(usualProfile, baseDirectory)) continue;
                 if (SingleInstance.UsualWriteFolders(usualProfile, baseDirectory) is not { } running)
-                    return new DiskSafety($"FileCat does not scan {name} yet: the FileCat that keeps its files in their usual places is still running, " +
-                                          "and FileCat cannot tell where its instance connection and temporary files are kept. Close that FileCat first.", null, false, false);
+                    return new DiskSafety(RecoveryMsg.UsualConnectionUnknownText(name), null, false, false);
                 var (usual, usualUnsure) = Check(running);
                 if (usual.Count > 0 || usualUnsure.Count > 0)
-                    return new DiskSafety($"FileCat does not scan {name} yet: the FileCat that keeps its files in their usual places is still running, and it writes to them while it works: " +
-                                          string.Join("; ", usual.Concat(usualUnsure)) + (usual.Count > 0 ? " are on that disk." : " may be on that disk.") +
-                                          " Close it, then ask for the scan again here.", null, false, false);
+                {
+                    var places = Fmt.Clauses([.. usual, .. usualUnsure]);
+                    return new DiskSafety(Fmt.Sentences(RecoveryMsg.UsualFileCatRunningText(name),
+                        usual.Count > 0 ? RecoveryMsg.TheseOnDiskText(places) : RecoveryMsg.TheseMaybeOnDiskText(places), RecoveryMsg.CloseAndAskAgainText), null, false, false);
+                }
             }
         }
         bool shellCache = OperatingSystem.IsWindows() && Services.ShellPictures is not null &&
@@ -546,17 +557,17 @@ public sealed partial class MainViewModel
     {
         if (safety.Command is null)
         {
-            await Dialogs.AlertAsync("Recover deleted files", safety.Refusal!);
+            await Dialogs.AlertAsync(RecoveryMsg.Title, safety.Refusal!);
             return;
         }
-        if (await Dialogs.ConfirmAsync("Recover deleted files", safety.Refusal!, "Copy the command", cancelText: "Close"))
+        if (await Dialogs.ConfirmAsync(RecoveryMsg.Title, safety.Refusal!, RecoveryMsg.CopyCommand, cancelText: DialogContractsMsg.Close))
         {
-            CopyTextToClipboard(safety.Command);
-            Notify("The command is on the clipboard: close FileCat, then run it (the folder it names must be on another disk).");
+            CopyTextToClipboard(safety.Command, exact: true);
+            Notify(RecoveryMsg.CommandCopiedText);
         }
     }
 
-    private async Task<bool> RecheckDeviceSafetyAsync(string device, string name, Func<bool?>? otherProcesses)
+    private async Task<bool> RecheckDeviceSafetyAsync([Technical] string device, LocalizedText name, Func<bool?>? otherProcesses)
     {
         // The confirmation can stay open while another instance starts or a write folder's disk changes.
         // Revalidate all admission checks before authorizing a device location or invoking its reader.
@@ -577,6 +588,68 @@ public sealed partial class MainViewModel
     private bool _deviceScanned;
 
     /// <summary>
+    /// This window's hold on the machine-wide exclusive scan (<see cref="AppServices.EnterDeviceScan"/>). Taken before a
+    /// device's question is shown and kept, like what is held off, until FileCat closes once a device was scanned: device
+    /// readers and their helpers outlive the tab, and recovered files are written while the scan is open.
+    /// </summary>
+    private IDisposable? _deviceScanHold;
+
+    /// <summary>
+    /// Enter the exclusive machine scan before a device's question is shown: no other FileCat window or terminal session
+    /// runs then, and none can start while the question is open or the scan is in use. From then on this FileCat's own file
+    /// changes must stay off the device's disk (<see cref="AdmitWritesDuringScan"/>). False, after saying why, when the
+    /// scan cannot be had now.
+    /// </summary>
+    private async Task<bool> EnterDeviceScanAsync([Technical] string device, LocalizedText name)
+    {
+        // Linux reads a live device only under the machine guard's exclusive scan (terminal gate 1).
+        if (OperatingSystem.IsLinux() && Services.EnterDeviceScan is null)
+        {
+            await Dialogs.AlertAsync(RecoveryMsg.Title, RecoveryMsg.NoLaunchGuard(name));
+            return false;
+        }
+        // Without a machine guard (tests) only this FileCat's own writes are kept off the disk.
+        if (Services.EnterDeviceScan is { } enter && Volatile.Read(ref _deviceScanHold) is null)
+        {
+            LocalizedText? refusal = null;
+            var hold = await Task.Run(() => enter(out refusal));
+            if (hold is null)
+            {
+                await Dialogs.AlertAsync(RecoveryMsg.Title, RecoveryMsg.DoesNotScanYet(name, refusal ?? LocalizedText.Empty));
+                return false;
+            }
+            if (Interlocked.CompareExchange(ref _deviceScanHold, hold, null) is not null) hold.Dispose();
+        }
+        lock (_scanDevices) _scanDevices.Add(device);
+        Services.Jobs.WriteAdmission = AdmitWritesDuringScan;
+        return true;
+    }
+
+    /// <summary>
+    /// The devices this FileCat holds the exclusive scan for (asked about or scanned): while any is held, its own file
+    /// changes may write only to other physical disks, as its own folders and recovery destinations already do.
+    /// </summary>
+    private readonly List<string> _scanDevices = [];
+
+    /// <summary>
+    /// The job manager's check while a scan is held: every write scope must be a local path (or the local file an archive
+    /// is in) known to be on another disk than every held device, or a remote location. A change that does not say
+    /// where it writes, or a place whose disk cannot be told, is refused before anything is written.
+    /// </summary>
+    internal LocalizedText? AdmitWritesDuringScan(IReadOnlyList<string>? writes)
+    {
+        string[] devices;
+        lock (_scanDevices) devices = [.. _scanDevices];
+        return Core.Jobs.DeviceScanWrites.Admit(writes, devices, Services.Recovery.SharesDisk);
+    }
+
+    /// <summary>
+    /// The local path a job's write scope lands on: the path itself, or the local file an archive member lives in; null
+    /// for a remote location (<paramref name="remote"/>) or anything else, such as "all locations".
+    /// </summary>
+    internal static string? WriteDiskPath(string write, out bool remote) => Core.Jobs.DeviceScanWrites.DiskPath(write, out remote);
+
+    /// <summary>
     /// From the moment a device is chosen, before its question is shown: what writes into folders on its disk (the
     /// Shell's picture caches, GnuPG's folder) is held off, for good once the scan is confirmed.
     /// </summary>
@@ -592,13 +665,17 @@ public sealed partial class MainViewModel
         if (_deviceScanned) return;
         if (Services.ShellPictures is { } shell) shell.Paused = false;
         if (Core.Verification.VerificationService.Current is { } verification) verification.SignatureToolsPaused = false;
+        lock (_scanDevices) _scanDevices.Clear();
+        Services.Jobs.WriteAdmission = null;
+        Interlocked.Exchange(ref _deviceScanHold, null)?.Dispose();
     }
 
     /// <summary>The command that starts this FileCat with everything it writes in <paramref name="folder"/>.</summary>
+    [return: Technical]
     private static string DataCommand(string folder)
     {
         // An AppImage runs from a folder that is gone once it ends: the image itself is what to start again.
-        string program = Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } image ? image : Environment.ProcessPath ?? "FileCat";
+        string program = Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } image ? image : Environment.ProcessPath ?? "FileCat"; // l10n: technical (the name of the program, for a command)
         static string Quote(string text) => OperatingSystem.IsWindows() ? $"\"{text}\"" : "'" + text.Replace("'", "'\\''") + "'";
         if (OperatingSystem.IsWindows()) return $"{Quote(program)} --data {Quote(folder)}";
         // Linux and macOS: the runtime's debugger/diagnostics endpoints also go to the data folder. FileCat's instance
@@ -618,7 +695,7 @@ public sealed partial class MainViewModel
                 if (drive.DriveType is not (DriveType.Fixed or DriveType.Removable) || !drive.IsReady) continue;
                 if (!OperatingSystem.IsWindows() && !(root.StartsWith("/media/", StringComparison.Ordinal) || root.StartsWith("/run/media/", StringComparison.Ordinal) ||
                                                       root.StartsWith("/mnt/", StringComparison.Ordinal) || root.StartsWith("/Volumes/", StringComparison.Ordinal))) continue;
-                if (drive.AvailableFreeSpace >= 1L << 30 && Services.Recovery.SharesDisk?.Invoke(device, root) == false) return Path.Combine(root, "FileCat data");
+                if (drive.AvailableFreeSpace >= 1L << 30 && Services.Recovery.SharesDisk?.Invoke(device, root) == false) return Path.Combine(root, RecoveryMsg.DataFolderName);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -647,52 +724,127 @@ public sealed partial class MainViewModel
     {
         if (device.Identity is null)
         {
-            Notify($"{device.Name} cannot be scanned: Unix did not provide a device identity FileCat can verify when it opens the device. Select it again.", true);
+            Notify(RecoveryMsg.DeviceNotVerifiedText(device.Name), true);
             return;
         }
         bool disk = IsWholeSourceChoice(device);
-        string name = disk ? $"{(device.IsLayeredVolume ? "mapped source" : "disk")} {device.Name}" + (device.Model is null ? "" : $" ({device.Model})") : $"{device.MountPoints.FirstOrDefault() ?? device.Name} ({device.Name})";
-        bool authorize;
-        try { authorize = await Task.Run(() => NeedsDiskReadApproval(device.Device)); }
-        catch (IOException ex)
+        var name = UnixSourceName(device);
+        // Linux (terminal gate 1): the scan holds the device exclusively, which the system refuses while a file system on it
+        // (or on one of its partitions) is mounted or something else uses it. Say so, and what to do, before anything else.
+        bool exclusive = OperatingSystem.IsLinux();
+        if (exclusive)
         {
-            Notify($"Could not open {Formatters.SafeName(name)} for reading. {ex.Message}", true);
-            return;
+            IReadOnlyList<LocalizedText> use;
+            try { use = await Task.Run(() => UnixDisks.LinuxUse(device, UnixDisks.List())); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { use = []; }
+            if (use.Count > 0)
+            {
+                await Dialogs.AlertAsync(RecoveryMsg.Title, LinuxInUseRefusal(device, name, use));
+                return;
+            }
         }
-        string approval = OperatingSystem.IsMacOS()
-            ? "macOS may ask you to approve read-only access to this device."
-            : "Linux may ask you to approve read-only access to this device.";
         var mounts = disk ? (await Task.Run(UnixDisks.List)).Where(v => v.Disk == device.Device).SelectMany(v => v.MountPoints).ToList() : device.MountPoints.ToList();
         bool system = mounts.Contains("/") || mounts.Contains("/System/Volumes/Data");
+        // The checks (the census among them) before the device is opened even to see whether reading it needs approval:
+        // another FileCat found refuses the scan before anything opens the device (terminal gate 1).
         var safety = await Task.Run(() => CheckDiskSafety(device.Device, name, otherProcesses: otherProcesses));
         if (safety.Refusal is not null)
         {
             await RefuseScanAsync(safety);
             return;
         }
-        string text = $"Scan {name} for deleted files? " + (disk ? "The scan lists this source's partitions, and looks where partitions usually start for ones that were deleted or whose table was lost. " : "") +
-                      (authorize ? approval + " " : "") +
-                      (system ? "The system runs from this disk and keeps writing to it, so deleted files can be overwritten at any moment; for the best chance, image the disk from another computer. "
-                       : mounts.Count > 0 ? $"It is mounted ({string.Join(", ", mounts)}), so programs can write to it while FileCat reads: unmounting it first keeps it unchanged (its disk stays in this list). " : "") +
-                      safety.HeldOff +
-                      "The scan opens in a new tab. Recover files to another disk, and write nothing to this one meanwhile.";
+        bool authorize;
+        try { authorize = await Task.Run(() => NeedsDiskReadApproval(device.Device)); }
+        catch (IOException ex)
+        {
+            Notify(RecoveryMsg.NotOpenedForReadingText(name, ErrorText.ForPeople(ex)), true);
+            return;
+        }
+        var approval = OperatingSystem.IsMacOS() ? RecoveryMsg.MacMayAskText : RecoveryMsg.LinuxMayAskText;
+        var text = Fmt.Sentences(RecoveryMsg.ScanQuestionText(name), disk ? RecoveryMsg.ScanListsSourcePartitionsText : null,
+            authorize ? approval : null,
+            exclusive ? RecoveryMsg.HeldExclusivelyText : system ? RecoveryMsg.SystemKeepsWritingText
+                : mounts.Count > 0 ? RecoveryMsg.MountedSoWrittenText(MountList(mounts)) : null,
+            safety.HeldOff, RecoveryMsg.ScanOpensInTabText);
+        if (!await EnterDeviceScanAsync(device.Device, name)) return;
         HoldOff(safety);
-        if (!await Dialogs.ConfirmReviewAsync("Recover deleted files", text,
-            [$"Source: {Formatters.SafeName(name)}", authorize ? approval : "FileCat only reads this source.",
-             "Recover files to another disk. Mounted programs may still write to this one."],
-            authorize ? "Authorize and scan" : "Scan"))
+        if (!await Dialogs.ConfirmReviewAsync(RecoveryMsg.Title, text,
+            [new(RecoveryMsg.SourcePointText(name), OverlayLineKind.Source), authorize ? approval : RecoveryMsg.OnlyReadsSourceText,
+             exclusive ? RecoveryMsg.RecoverWhileHeldText : RecoveryMsg.RecoverWhileMountedText],
+            authorize ? RecoveryMsg.AuthorizeAndScan : RecoveryMsg.Scan))
         {
             ReleaseHoldOff();
             return;
         }
-        if (!await RecheckDeviceSafetyAsync(device.Device, name, otherProcesses)) return;
+#if FILECAT_TEST_HOOKS
+        await Task.Run(() => Core.Diagnostics.TraceCheckpoints.Pass("after-consent"));
+#endif
+        // Linux (terminal gate 1): the device opens now, held exclusively but not read, so that the checks below, the
+        // census among them, run while nothing can mount it: a FileCat found then is refused before any byte is read, and
+        // one that starts later cannot write to the device. Nothing is read before the checks pass.
+        IBlockSource? held = null;
+        if (exclusive)
+        {
+            held = await OpenHeldDeviceAsync(device.Device, name);
+            if (held is null) return;
+        }
+        bool rechecked;
+        try { rechecked = await RecheckDeviceSafetyAsync(device.Device, name, otherProcesses); }
+        catch { held?.Dispose(); throw; }
+        if (!rechecked)
+        {
+            held?.Dispose();
+            return;
+        }
         _deviceScanned = true;
-        // Bind the original list entry to the descriptor received after any authorization wait.
-        var root = Services.Recovery.ForDevice(device.Device, name, disk ? null : 1, device.Length, device.Identity);
+        // Bind the original list entry to the descriptor received after any authorization wait. Off the UI thread: the
+        // provider's lock waits while a scan in another tab runs.
+        var root = await Task.Run(() => Services.Recovery.ForDevice(device.Device, name, disk ? null : 1, device.Length, device.Identity, held));
         var scan = panel.OpenTab(root);
         if (!disk && folder is not null && device.MountPoints.FirstOrDefault(m => Holds(m, folder)) is { } mount && folder.Length > mount.TrimEnd('/').Length)
             GoToFolderWhenScanned(scan, root, folder[mount.TrimEnd('/').Length..].Trim('/'));
     }
+
+    /// <summary>
+    /// Linux (terminal gate 1): the chosen device opened through the reader that holds it exclusively (asking the system
+    /// for read access when this user lacks it), before anything is read. Null, after saying why and ending what the
+    /// question held, when it cannot be opened so: in use, not approved, or gone.
+    /// </summary>
+    private async Task<IBlockSource?> OpenHeldDeviceAsync([Technical] string device, LocalizedText name)
+    {
+        try
+        {
+            if (Services.Recovery.OpenDevice is not { } open) throw Fault.New<NotSupportedException>(RecoveryMsg.ReadingDrivesNotAvailableText);
+            return await Task.Run(() =>
+            {
+                // An earlier scan of this device holds it exclusively: this choice replaces it, so it closes first. Off the UI
+                // thread: the provider's lock waits while a scan in another tab runs.
+                Services.Recovery.ReleaseDevice(device);
+                return open(device, name, CancellationToken.None);
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or OperationCanceledException)
+        {
+            ReleaseHoldOff();
+            await Dialogs.AlertAsync(RecoveryMsg.Title, ex is OperationCanceledException ? RecoveryMsg.ReadingNotApproved(name)
+                : ex is DeviceInUseException ? ErrorText.ForPeople(ex) : RecoveryMsg.DidNotScan(name, ErrorText.ForPeople(ex)));
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Linux (terminal gate 1): why a device that is in use is not scanned, and what to do: unmount it (and every other
+    /// partition of its disk), then choose the whole disk.
+    /// </summary>
+    internal static LocalizedText LinuxInUseRefusal(UnixBlockDevice device, LocalizedText name, IReadOnlyList<LocalizedText> use) => Fmt.Sentences(
+        RecoveryMsg.InUseText(name, Fmt.Clauses([.. use])),
+        device.Disk is { } whole ? RecoveryMsg.UnmountThenChooseDiskText(Path.GetFileName(whole)) : RecoveryMsg.UnmountThenChooseAgainText);
+
+    /// <summary>What a person calls a disk, a mapped device or a mounted volume, inside a sentence.</summary>
+    private static LocalizedText UnixSourceName(UnixBlockDevice device) =>
+        !IsWholeSourceChoice(device) ? RecoveryMsg.VolumeSourceText(PathValue.Local(device.MountPoints.FirstOrDefault() ?? device.Name), device.Name)
+        : device.IsLayeredVolume ? device.Model is null ? RecoveryMsg.MappedSourceNameText(device.Name) : RecoveryMsg.MappedSourceNameWithModelText(device.Name, device.Model)
+        : device.Model is null ? RecoveryMsg.DiskSourceText(device.Name) : RecoveryMsg.DiskSourceWithModelText(device.Name, device.Model);
 
     /// <summary>Match the device reader, which asks for authorization only when ordinary access is denied.</summary>
     private static bool NeedsDiskReadApproval(string device)
@@ -717,15 +869,11 @@ public sealed partial class MainViewModel
         var search = Services.Recovery.DescribeDiskSearch(location);
         if (search is null or { Searched: true })
         {
-            Notify(search is null ? "This disk has no space outside its partitions to search." : "This disk was searched for deleted partitions already.");
+            Notify(search is null ? RecoveryMsg.NoSpaceToSearchText : RecoveryMsg.DiskSearchedAlreadyText);
             return;
         }
-        string text = $"The scan looked where partitions usually start. Searching the disk also reads every megabyte of the {Formatters.SizeWithUnit(search.Unpartitioned)} " +
-                      "that lie in no partition, for partitions that were deleted or whose table was lost, and for ones whose first sector is damaged. " +
-                      "That takes minutes on a USB stick and can take hours on a large hard disk; nothing is written, and Esc stops it (what was found before stays).";
-        if (!await Dialogs.ConfirmReviewAsync("Search for deleted partitions", text,
-            [$"Read {Formatters.SizeWithUnit(search.Unpartitioned)} outside known partitions",
-             "Read-only search; it may take hours on a large disk", "Esc stops the search; findings already made remain"], "Search")) return;
+        if (!await Dialogs.ConfirmReviewAsync(RecoveryMsg.SearchDiskTitle, RecoveryMsg.SearchDiskBodyText(search.Unpartitioned),
+            [RecoveryMsg.SearchDiskPointText(search.Unpartitioned), RecoveryMsg.DiskReadOnlyText, RecoveryMsg.EscStopsFindingsRemainText()], RecoveryMsg.Search)) return;
         Services.Recovery.SearchDisk(location);
         // What the search finds appears among the disk's partitions: it runs where they are listed.
         var partitions = new Location(Schemes.Recovery, string.Empty, location.Container);

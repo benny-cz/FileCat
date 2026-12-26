@@ -1,37 +1,41 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
 public sealed partial class EditSessionStore
 {
-    private const string CreationMarker="creation.json";
-    private const string RevisionPrefix="session-state-";
+    [Technical] private const string CreationMarker="creation.json";
+    [Technical] private const string RevisionPrefix="session-state-";
+    [return: Technical]
     private static string RevisionName(long revision)=>RevisionPrefix+revision.ToString("D19",CultureInfo.InvariantCulture)+".json";
 
     private EditDirectoryLease OpenNativeRoot(CancellationToken ct,bool create)
     {
-        if(nativeOpen is null)throw new NotSupportedException("Native edit storage is unavailable.");
+        if(nativeOpen is null)throw Fault.New<NotSupportedException>(EditMsg.NativeEditStorageUnavailableText);
         string path=nativeRoot;
         if(!create||Directory.Exists(path))
         {
             var root=nativeOpen(path,true,ct);
-            if(root.Path==path)return root;root.Dispose();throw new IOException("The native edit root differs from the configured store.");
+            if(root.Path==path)return root;root.Dispose();throw Fault.New<IOException>(EditMsg.NativeEditRootDiffersFromConfiguredText);
         }
         string parentPath=Path.GetDirectoryName(path)!;
         using var parent=nativeOpen(parentPath,false,ct);
-        if(parent.Path!=parentPath)throw new IOException("The native edit parent differs from the configured store.");
+        if(parent.Path!=parentPath)throw Fault.New<IOException>(EditMsg.NativeEditParentDiffersFromConfiguredText);
         EditDirectoryLease created;
         try{created=parent.CreateDirectory(Path.GetFileName(path),ct);}
         catch(IOException)when(Directory.Exists(path))
         {
             // Another first edit of this store created the root meanwhile: hold it as any existing root, privately.
             var existing=nativeOpen(path,true,ct);
-            if(existing.Path==path)return existing;existing.Dispose();throw new IOException("The native edit root differs from the configured store.");
+            if(existing.Path==path)return existing;existing.Dispose();throw Fault.New<IOException>(EditMsg.NativeEditRootDiffersFromConfiguredText);
         }
         if(created.Path==path)return created;
-        created.Dispose();throw new IOException("The created native edit root differs from the configured store.");
+        created.Dispose();throw Fault.New<IOException>(EditMsg.CreatedNativeEditRootDiffersFromText);
     }
     /// <summary>
     /// A new private edit in its own folder. The storage gate is held while the copy is admitted and its folders, creation
@@ -48,8 +52,7 @@ public sealed partial class EditSessionStore
     {
         using var root=OpenNativeRoot(ct,true);
         string id=Guid.NewGuid().ToString("N");
-        string fallback="file"+Path.GetExtension(fileName);
-        string name=FileCat.Core.Jobs.SafeNames.Validate(fileName) is null?fileName:FileCat.Core.Jobs.SafeNames.Validate(fallback) is null?fallback:"file";
+        string name=WorkingName(fileName);
         string working=Path.Combine(root.Path,id,"files",name);
         using var made=new NativeCreation(root,id,name);
         // The storage gate while this creation holds it (its admission and first objects, then its publication): a failure
@@ -58,7 +61,7 @@ public sealed partial class EditSessionStore
         EditStorageAdmission? gate=null;
         FileStream Open(long length)
         {
-            ValidateLength(length);if(made.Session is not null)throw new IOException("The working file was requested more than once.");
+            ValidateLength(length);if(made.Session is not null)throw Fault.New<IOException>(EditMsg.WorkingFileRequestedMoreThanOnceText);
             var allocation=gate=EditStorageAdmission.Acquire(root,ct);
             var usage=MeasureNativeStorageUsage(root,storageLimits,ct);
             long payload=checked(length+2L*MaxRecordBytes);
@@ -76,9 +79,9 @@ public sealed partial class EditSessionStore
         }
         try
         {
-            var copy=write(working,Open,()=>made.Files??throw new IOException("The native working directory is unavailable."));
+            var copy=write(working,Open,()=>made.Files??throw Fault.New<IOException>(EditMsg.NativeWorkingDirectoryUnavailableText));
             made.Copied();ct.ThrowIfCancellationRequested();
-            if(made.Files is not { } files||made.Session is not { } session)throw new IOException("The native working file was not created.");
+            if(made.Files is not { } files||made.Session is not { } session)throw Fault.New<IOException>(EditMsg.NativeWorkingFileNotCreatedText);
             // The record is described before the gate is taken: a description may review the whole source again (an
             // archive's complete digest), which must not hold up other edits.
             reviewOldSource?.Invoke();
@@ -88,7 +91,7 @@ public sealed partial class EditSessionStore
             allocation.Review(ct);files.Review(ct);session.Review(ct);root.Review(ct);
             var record=described with{Id=id,Version=EditSessionRecord.NativeStorageVersion,CreatedUtc=DateTime.UtcNow,StorageRootIdentity=root.Identity,
                 SessionDirectoryIdentity=session.Identity,WorkingDirectoryIdentity=files.Identity,WorkingIdentity=made.WorkingIdentity};
-            if(!record.IsSupported&&!record.IsPendingAdoption)throw new IOException("The created edit record is incomplete; its private working folder is retained.");
+            if(!record.IsSupported&&!record.IsPendingAdoption)throw Fault.New<IOException>(EditMsg.CreatedEditRecordIncompleteItsPrivateText);
             ct.ThrowIfCancellationRequested();byte[] bytes=JsonSerializer.SerializeToUtf8Bytes(record,Json);
             allocation.Review(ct);
             made.PublishRecord(RecordFile,bytes,ct,completes:true);
@@ -104,11 +107,20 @@ public sealed partial class EditSessionStore
         finally{gate?.Dispose();}
     }
     private static string Digest(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
-    private static void PublishRecordBytes(EditDirectoryLease session,string name,byte[] bytes,CancellationToken ct)
-    {using var record=CreateRecordBytes(session,name,bytes,ct);}
-    internal static EditPublishedRecord CreateRecordBytes(EditDirectoryLease session,string name,byte[] bytes,CancellationToken ct)
+    /// <summary>The working copy's name: the item's own where a file here can have it, else "file" with the same extension.</summary>
+    [return: Technical]
+    private static string WorkingName(string fileName)
     {
-        if(bytes.Length>MaxRecordBytes)throw new IOException("The edit record exceeds its metadata budget.");
+        if(SafeNames.Validate(fileName) is null)return fileName;
+        string extension=Path.GetExtension(fileName);
+        return SafeNames.Validate("file"+extension) is null?"file"+extension:"file";
+    }
+    private static void PublishRecordBytes(EditDirectoryLease session,[Technical] string name,byte[] bytes,CancellationToken ct)
+    {using var record=CreateRecordBytes(session,name,bytes,ct);}
+    internal static EditPublishedRecord CreateRecordBytes(EditDirectoryLease session,[Technical] string name,byte[] bytes,CancellationToken ct)
+    {
+        if(bytes.Length>MaxRecordBytes)throw Fault.New<IOException>(EditMsg.EditRecordExceedsItsMetadataBudgetText);
+        // l10n: technical (the name of a temporary file)
         string temporary=".record-"+Guid.NewGuid().ToString("N")+".tmp";
         var stream=session.CreateFile(temporary,ct);
         try
@@ -124,9 +136,9 @@ public sealed partial class EditSessionStore
     private static byte[] ReadRecordBytes(EditDirectoryLease session,string name,CancellationToken ct)
     {
         using var stream=session.OpenFile(name,null,ct);
-        long length=stream.Length;if(length>MaxRecordBytes)throw new IOException("The edit record exceeds its metadata budget.");
+        long length=stream.Length;if(length>MaxRecordBytes)throw Fault.New<IOException>(EditMsg.EditRecordExceedsItsMetadataBudgetText);
         byte[] bytes=new byte[checked((int)length)];stream.ReadExactly(bytes);
-        if(stream.ReadByte()!=-1)throw new IOException("The edit record changed during its bounded read.");
+        if(stream.ReadByte()!=-1)throw Fault.New<IOException>(EditMsg.EditRecordChangedDuringItsBoundedText);
         ct.ThrowIfCancellationRequested();session.Review(ct);return bytes;
     }
     private EditSessionRecord ReadStoredRecord(byte[] bytes,string directory)
@@ -135,23 +147,23 @@ public sealed partial class EditSessionStore
         if(!record.IsSupported&&!record.IsPendingAdoption)return record;
         if(record.StorageRootIdentity.Length==0)return record;
         record=record with{StoredRecordSha256=Digest(bytes)};
-        if(nativeOpen is null)return UnsupportedSession(directory,"This edit needs native storage support. Its working folder is kept.");
+        if(nativeOpen is null)return UnsupportedSession(directory,EditMsg.ThisEditNeedsNativeStorageSupportText);
         using var root=OpenNativeRoot(default,false);
         using var session=root.OpenDirectory(record.Id,record.SessionDirectoryIdentity,default);
         RequireStorage(record,root,session);
         if(!ReadRecordBytes(session,RecordFile,default).AsSpan().SequenceEqual(bytes))
-            throw new IOException("The initial edit record changed while its native namespace was reviewed.");
+            throw Fault.New<IOException>(EditMsg.InitialEditRecordChangedWhileItsText);
         var latest=ReadNativeLatest(record,bytes,root,session);
-        return latest.IsPendingAdoption?UnsupportedSession(directory,"This copied old edit is awaiting durable adoption review. Its files are kept."):latest;
+        return latest.IsPendingAdoption?UnsupportedSession(directory,EditMsg.ThisCopiedOldEditAwaitingDurableText):latest;
     }
     private static void RequireStorage(EditSessionRecord record,EditDirectoryLease root,EditDirectoryLease session)
     {
         if(string.IsNullOrEmpty(record.StorageRootIdentity)||string.IsNullOrEmpty(record.SessionDirectoryIdentity)||
             string.IsNullOrEmpty(record.WorkingDirectoryIdentity)||root.Identity!=record.StorageRootIdentity||session.Identity!=record.SessionDirectoryIdentity)
-            throw new IOException("The edit namespace no longer matches its saved native identities.");
+            throw Fault.New<IOException>(EditMsg.EditNamespaceNoLongerMatchesItsText);
         using var files=session.OpenDirectory("files",record.WorkingDirectoryIdentity,default);
         if(Path.GetFullPath(record.WorkingPath)!=Path.Combine(files.Path,Path.GetFileName(record.WorkingPath)))
-            throw new IOException("The edit working path is outside its owned namespace.");
+            throw Fault.New<IOException>(EditMsg.EditWorkingPathOutsideItsOwnedText);
     }
     private static bool TryRevision(string name,out long revision)
     {
@@ -165,28 +177,28 @@ public sealed partial class EditSessionStore
         foreach(string name in session.Names(ct))
         {
             if(!name.StartsWith(RevisionPrefix,StringComparison.Ordinal))continue;
-            if(!TryRevision(name,out long value))return UnsupportedSession(session.Path,"This edit has an unknown state-record name. Its working folder is kept.");
+            if(!TryRevision(name,out long value))return UnsupportedSession(session.Path,EditMsg.ThisEditHasUnknownStateRecordText);
             revision=Math.Max(revision,value);
         }
         if(anchor.StorageRevision!=0||anchor.PreviousRecordSha256.Length!=0||
             anchor.LegacyAdoption is not null&&anchor.LegacyAdoptionReady)
-            return UnsupportedSession(session.Path,"This edit's initial state record has an invalid revision. Its working folder is kept.");
+            return UnsupportedSession(session.Path,EditMsg.ThisEditsInitialStateRecordHasText);
         // Review the complete chain, with an aggregate budget. A valid tail cannot hide a damaged ancestor.
-        if(revision>4096)return UnsupportedSession(session.Path,"This edit's revision history exceeds the review budget. Its working folder is kept.");
+        if(revision>4096)return UnsupportedSession(session.Path,EditMsg.ThisEditsRevisionHistoryExceedsReviewText);
         var latest=anchor;
         string previousHash=Digest(anchorBytes);long reviewedBytes=anchorBytes.Length;
         history?.Add(previousHash,anchor with{StoredRecordSha256=previousHash});
         for(long current=1;current<=revision;current++)
         {
             ct.ThrowIfCancellationRequested();byte[] bytes=ReadRecordBytes(session,RevisionName(current),ct);reviewedBytes+=bytes.Length;
-            if(reviewedBytes>32L*1024*1024)return UnsupportedSession(session.Path,"This edit's revision history exceeds the review budget. Its working folder is kept.");
+            if(reviewedBytes>32L*1024*1024)return UnsupportedSession(session.Path,EditMsg.ThisEditsRevisionHistoryExceedsReviewText);
             var prior=latest;latest=ParseRecord(bytes,session.Path,allowPendingAdoption:true);
             if(!latest.IsSupported&&!latest.IsPendingAdoption)return latest;
             if(latest.StorageRevision!=current||latest.PreviousRecordSha256!=previousHash||
                 latest.Id!=anchor.Id||latest.Kind!=anchor.Kind||latest.WorkingPath!=anchor.WorkingPath||!AdoptionTransition(prior,latest)||
                 latest.StorageRootIdentity!=anchor.StorageRootIdentity||
                 latest.SessionDirectoryIdentity!=anchor.SessionDirectoryIdentity||latest.WorkingDirectoryIdentity!=anchor.WorkingDirectoryIdentity)
-                return UnsupportedSession(session.Path,"This edit's state record has a broken revision link. Its working folder is kept.");
+                return UnsupportedSession(session.Path,EditMsg.ThisEditsStateRecordHasBrokenText);
             previousHash=Digest(bytes);
             history?.Add(previousHash,latest with{StoredRecordSha256=previousHash});
         }
@@ -206,12 +218,12 @@ public sealed partial class EditSessionStore
         using var session=root.OpenDirectory(record.Id,record.SessionDirectoryIdentity,default);
         RequireStorage(record,root,session);byte[] anchorBytes=ReadRecordBytes(session,RecordFile,default);
         var anchor=ParseRecord(anchorBytes,session.Path,allowPendingAdoption:true);
-        if(!anchor.IsSupported&&!anchor.IsPendingAdoption)throw new IOException("The initial edit record is no longer supported; the working copy is kept.");
+        if(!anchor.IsSupported&&!anchor.IsPendingAdoption)throw Fault.New<IOException>(EditMsg.InitialEditRecordNoLongerSupportedText);
         var current=ReadNativeLatest(anchor,anchorBytes,root,session);
         if(!current.IsSupported&&!current.IsPendingAdoption||string.IsNullOrEmpty(record.StoredRecordSha256)||
             current.StoredRecordSha256!=record.StoredRecordSha256||current.StorageRevision!=record.StorageRevision||
             !AdoptionTransition(current,record))
-            throw new IOException("This edit record changed since it was reviewed. Reload it before saving a new state.");
+            throw Fault.New<IOException>(EditMsg.ThisEditRecordChangedSinceItText);
         var next=record with{StorageRevision=checked(current.StorageRevision+1),PreviousRecordSha256=current.StoredRecordSha256};
         byte[] bytes=JsonSerializer.SerializeToUtf8Bytes(next,Json);
         var usage=MeasureNativeStorageUsage(root,storageLimits,default);

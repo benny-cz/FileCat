@@ -1,7 +1,10 @@
 using System.ComponentModel;
 using FileCat.Core.Archives;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -10,15 +13,15 @@ namespace FileCat.Platform.Windows;
 
 public partial class WindowsFileOperations
 {
-    string? ILegacyZipBackupRestorer.CleanupLegacyZipBackup(string archive, string backup,
+    LocalizedText? ILegacyZipBackupRestorer.CleanupLegacyZipBackup(string archive, string backup,
         LegacyZipRollbackFile published, LegacyZipRollbackFile original) =>
         CleanupLegacyZipBackupCore(archive, backup, published, original, beforeCommit: null);
 
-    string? ILegacyZipBackupRestorer.CleanupLegacyZipStage(string stage, string identity, ArchiveObjectVersion? verified,
+    LocalizedText? ILegacyZipBackupRestorer.CleanupLegacyZipStage(string stage, string identity, ArchiveObjectVersion? verified,
         string? origin)
     {
         using var parent = LocalIconFileLease.TryOpenPlainDirectory(Path.GetDirectoryName(stage)!);
-        if (parent is null) return "The temporary ZIP's folder could not be held.";
+        if (parent is null) return WindowsMsg.TemporaryZIPsFolderCouldNotHeldText;
         try
         {
             string leaf = Path.GetFileName(stage);
@@ -34,7 +37,7 @@ public partial class WindowsFileOperations
                 {
                     CheckLegacyZipRollbackProtection(file, encrypted: false);
                     if (ProtectedHexFile.Identity(file).ToString() != identity)
-                        throw new IOException("A different file now has the temporary ZIP's name.");
+                        throw Fault.New<IOException>(WindowsMsg.DifferentFileNowHasTemporaryZIPsText);
                     var mark = ReadZipCleanupOrigin(file, transaction);
                     RequireZipOrigin(mark, origin);
                     return (RandomAccess.GetLength(file), mark);
@@ -44,19 +47,19 @@ public partial class WindowsFileOperations
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or NotSupportedException)
         {
-            return error.Message;
+            return ErrorText.ForPeople(error);
         }
     }
 
-    internal static string? CleanupLegacyZipBackupCore(string archive, string backup,
+    internal static LocalizedText? CleanupLegacyZipBackupCore(string archive, string backup,
         LegacyZipRollbackFile published, LegacyZipRollbackFile original, Action? beforeCommit)
     {
         string folder = Path.GetDirectoryName(archive)!;
         if (folder != Path.GetDirectoryName(backup) || published.Encrypted || original.Encrypted ||
             published.Version.Identity == original.Version.Identity)
-            return "The ZIP cleanup requires a local folder and two distinct unprotected files.";
+            return WindowsMsg.ZipCleanupRequiresLocalFolderTwoText;
         using var parent = LocalIconFileLease.TryOpenPlainDirectory(folder);
-        if (parent is null) return "The legacy ZIP folder could not be held.";
+        if (parent is null) return WindowsMsg.LegacyZipFolderCouldNotHeldText;
 
         try
         {
@@ -74,7 +77,7 @@ public partial class WindowsFileOperations
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or NotSupportedException)
         {
-            return error.Message;
+            return ErrorText.ForPeople(error);
         }
     }
 
@@ -99,7 +102,7 @@ public partial class WindowsFileOperations
         var volume = WindowsArchiveNative.Volume(directory, requirePrivateNtfs: false);
         if (SupportsLocalNtfsTransactions(volume)) return true;
         if ((volume.Flags & (supportsEncryption | supportsNamedStreams | supportsExtendedAttributes)) != 0)
-            throw new IOException("Automatic ZIP cleanup requires a transaction on this volume to protect against concurrent changes.");
+            throw Fault.New<IOException>(WindowsMsg.AutomaticZipCleanupRequiresTransactionThisText);
         return false;
     }
 
@@ -120,7 +123,7 @@ public partial class WindowsFileOperations
         ArchiveOriginSnapshot mark = VerifyLegacyZipRollbackFile(file, expected, allowMissingOrigin: exactOrigin is not null,
             readOrigin: () => ReadZipCleanupOrigin(file, transaction));
         if (exactOrigin is not null && mark.Digest != exactOrigin.Digest)
-            throw new IOException("The retained ZIP's download mark changed during review.");
+            throw Fault.New<IOException>(WindowsMsg.RetainedZIPsDownloadMarkChangedDuringText);
         return mark;
     }
 
@@ -131,7 +134,7 @@ public partial class WindowsFileOperations
         try
         {
             using var zone = transaction.OpenExisting(WindowsFileTransaction.HeldPath(file) + ZoneStream,
-                GenericRead | Synchronize, ShareRead | ShareDelete, "Open the reviewed ZIP download mark in its transaction");
+                GenericRead | Synchronize, ShareRead | ShareDelete, WindowsMsg.OpenReviewedZipDownloadMarkItsText);
             return ReadHeldFileOrigin(file, zone, held => CheckLegacyZipRollbackProtection(held, encrypted: false));
         }
         catch (Win32Exception error) when (error.NativeErrorCode == 2 /* ERROR_FILE_NOT_FOUND */)
@@ -156,7 +159,7 @@ public partial class WindowsFileOperations
             if (transaction is not null)
             {
                 if (!WindowsArchiveNative.HasNoExtendedAttributes(file))
-                    throw new IOException("The retained ZIP has extended attributes or their absence could not be verified.");
+                    throw Fault.New<IOException>(WindowsMsg.RetainedZipHasExtendedAttributesTheirText);
                 WindowsArchiveNative.RequireSnapshotStreams(file, length, mark);
             }
             CheckLegacyZipRollbackProtection(file, encrypted: false);
@@ -166,13 +169,13 @@ public partial class WindowsFileOperations
         if (transaction is not null)
         {
             beforeCommit?.Invoke();
-            transaction.Commit("Windows could not confirm the ZIP cleanup commit.");
+            transaction.Commit(WindowsMsg.WindowsCouldNotConfirmZipCleanupText);
         }
 
         int status = TryOpen(directory, leaf, ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, out var remaining);
         using (remaining)
         {
-            if (status != NameNotFound) throw new IOException("FileCat could not confirm that the reviewed ZIP name is now vacant.");
+            if (status != NameNotFound) throw Fault.New<IOException>(WindowsMsg.FileCatCouldNotConfirmThatReviewedText);
         }
     }
 }

@@ -1,5 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Core.Threading;
 using FileCat.Platform.Windows.Analysis;
@@ -22,6 +24,7 @@ internal sealed class AnalysisProtectedObjects(AppPaths paths, DeviceIoScheduler
                 PathUtil.IsSameOrUnder(location, Path.Combine(drive, "System Volume Information"));
         }
         if (OperatingSystem.IsMacOS())
+            // l10n: technical (folders of macOS that hold the system)
             return PathUtil.IsSameOrUnder(location, "/System") && !PathUtil.IsSameOrUnder(location, "/System/Volumes/Data") ||
                 PathUtil.IsSameOrUnder(location, "/private/var/db");
         return new[] { "/boot", "/dev", "/etc", "/proc", "/sys", "/run" }.Any(root => PathUtil.IsSameOrUnder(location, root));
@@ -33,7 +36,7 @@ internal sealed class AnalysisProtectedObjects(AppPaths paths, DeviceIoScheduler
             .Concat(paths.DataRoot is { } dataRoot ? [dataRoot] : Array.Empty<string>())
             .Select(Path.GetFullPath).Distinct(PathUtil.SafetyComparer).ToArray();
         if (protectedPaths.Length > MaximumDirectories)
-            throw new NotSupportedException("The FileCat artifact boundary exceeds its limit.");
+            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.FileCatArtifactBoundaryExceedsItsLimitText);
 
         var identities = new HashSet<string>(StringComparer.Ordinal);
         foreach (string protectedPath in protectedPaths)
@@ -75,7 +78,7 @@ internal sealed class AnalysisProtectedObjects(AppPaths paths, DeviceIoScheduler
             {
                 if (directory.Root.Assurance != IdentityAssurance.Verified ||
                     directory.RootEntry is not { Kind: AnalysisKind.Directory, Cloud: not true, Identity: { } identity })
-                    throw new IOException("A protected FileCat directory cannot be verified.");
+                    throw Fault.New<IOException>(DiskUsageServicesMsg.ProtectedFileCatDirectoryCannotVerifiedText);
                 directory.ValidateReadScope(directory.RootEntry);
                 if (redirected && !PathUtil.SafetyComparer.Equals(target, LinkTarget(path)))
                     throw new AnalysisSourceChangedException();
@@ -83,17 +86,17 @@ internal sealed class AnalysisProtectedObjects(AppPaths paths, DeviceIoScheduler
             }
             finally { AnalysisIo.CloseOnWorker(directory); }
         }
-        throw new IOException("A protected FileCat directory exceeds the ancestry limit.");
+        throw Fault.New<IOException>(DiskUsageServicesMsg.ProtectedFileCatDirectoryExceedsAncestryLimitText);
     }
 
     private static string Parent(string path) =>
-        Path.GetDirectoryName(path) ?? throw new IOException("A protected FileCat directory is unavailable.");
+        Path.GetDirectoryName(path) ?? throw Fault.New<IOException>(DiskUsageServicesMsg.ProtectedFileCatDirectoryUnavailableText);
 
     private static string LinkTarget(string path)
     {
         string? target = Directory.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName;
         if (target is null || !Path.IsPathFullyQualified(target))
-            throw new IOException("A redirected FileCat directory cannot be verified.");
+            throw Fault.New<IOException>(DiskUsageServicesMsg.RedirectedFileCatDirectoryCannotVerifiedText);
         return target;
     }
 }

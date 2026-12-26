@@ -65,10 +65,13 @@ $appPath = [IO.Path]::GetFullPath($AppPath)
 $nvdaPath = [IO.Path]::GetFullPath($NvdaPath)
 $report = [IO.Path]::GetFullPath($ReportPath)
 $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
-# The disposable VMware guest, or the disposable Windows on Arm guest that UTM runs under QEMU on the test Mac.
-$guest = (Get-CimInstance Win32_ComputerSystem).Manufacturer
+# The disposable VMware guest or Hyper-V VM, or the disposable Windows on Arm guest that UTM runs under QEMU on the test Mac.
+$computer = Get-CimInstance Win32_ComputerSystem
+$guest = $computer.Manufacturer
+# A Hyper-V VM only by both values: a Surface PC also reports Microsoft Corporation, but not the Virtual Machine model.
+$hyperVGuest = $guest -eq 'Microsoft Corporation' -and $computer.Model -eq 'Virtual Machine'
 # Ask the OS: an emulated x64 launcher passes its own PROCESSOR_ARCHITECTURE down to native Arm64 children.
-$validationGuest = $guest -match 'VMware' -or ($guest -match 'QEMU|UTM' -and [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64')
+$validationGuest = $guest -match 'VMware' -or $hyperVGuest -or ($guest -match 'QEMU|UTM' -and [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64')
 if ($session -eq 0 -or !$validationGuest -or
     !$appPath.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($appPath) -ine 'FileCat.exe' -or
     !$nvdaPath.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -or (Get-AuthenticodeSignature -LiteralPath $nvdaPath).Status -ne 'Valid' -or

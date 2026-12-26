@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -9,8 +11,8 @@ internal sealed unsafe partial class WindowsEfsKeys
     internal enum BackupState { WindowsReportedComplete, Canceled, Unavailable }
     internal sealed record BackupResult(BackupState State, int? NativeError, StorageProblem? Problem, StorageEfsBackupCompletion? Completion = null);
     private readonly record struct NativeBackup(BackupState State, int Error);
-    private static readonly StorageProblem NonExportable = new(StorageReasonKind.PermissionOrPolicy, "efs-key-nonexportable",
-        "Windows marks this EFS private key as non-exportable.", true);
+    private static StorageProblem NonExportable => new(StorageReasonKind.PermissionOrPolicy, "efs-key-nonexportable",
+        WindowsMsg.WindowsMarksThisEfsPrivateKeyText, true);
     internal delegate BackupResult InvokeBackupWizard(Func<BackupResult> show);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -29,16 +31,16 @@ internal sealed unsafe partial class WindowsEfsKeys
         Action<Action>? invokeProviderOwner = null)
     {
         if (!explicitlyRequested)
-            return Refused("efs-backup-choice", "Request backup explicitly for the selected file-associated EFS key.");
+            return Refused("efs-backup-choice", WindowsMsg.RequestBackupExplicitlySelectedFileAssociatedText);
         ArgumentNullException.ThrowIfNull(association);
         ValidateRequest(association.InvokerSid, certificateSha1);
         ct.ThrowIfCancellationRequested();
         if (!WindowsStorageTransforms.SupportsHost(qualifyNativeArm64))
-            return Refused("efs-backup-host", "The EFS backup wizard requires its qualified Windows host.");
+            return Refused("efs-backup-host", WindowsMsg.EfsBackupWizardRequiresItsQualifiedText);
         if (association.Users.IsDefaultOrEmpty || !association.Users.Any(user => user.Sid == association.InvokerSid && user.CertificateSha1 == certificateSha1))
-            return Refused("efs-backup-association", "The selected certificate is outside the invoking user's observed EFS associations.");
+            return Refused("efs-backup-association", WindowsMsg.SelectedCertificateOutsideInvokingUsersObservedText);
         if (OwnedWindowThread(ownerWindow) == 0)
-            return Refused("efs-backup-owner", "Open the EFS backup wizard from a visible FileCat window.");
+            return Refused("efs-backup-owner", WindowsMsg.OpenEfsBackupWizardFromVisibleText);
 
         if (invokeProviderOwner is not null && WindowsEfsCapiWorker.Available && !association.CurrentUserKeys.IsDefaultOrEmpty &&
             association.CurrentUserKeys.Any(key => key.InvokerSid == association.InvokerSid && key.CertificateSha1 == certificateSha1 &&
@@ -68,14 +70,14 @@ internal sealed unsafe partial class WindowsEfsKeys
                 else invokeWizard(ShowOnce);
             }
             finally { lock (lifetime) active = false; }
-            result ??= Refused("efs-backup-owner", "The FileCat window did not run the requested backup wizard.");
+            result ??= Refused("efs-backup-owner", WindowsMsg.FileCatWindowDidNotRunRequestedText);
 
             BackupResult ShowOnce()
             {
                 lock (lifetime)
                 {
                     if (!active || entered)
-                        return Refused("efs-backup-owner", "The requested backup wizard is no longer active.");
+                        return Refused("efs-backup-owner", WindowsMsg.RequestedBackupWizardNoLongerActiveText);
                     entered = true;
                     return result = Show();
                 }
@@ -85,7 +87,7 @@ internal sealed unsafe partial class WindowsEfsKeys
             {
                 ct.ThrowIfCancellationRequested();
                 if (OwnedWindowThread(ownerWindow) != GetCurrentThreadId())
-                    return Refused("efs-backup-owner", "Open the EFS backup wizard from a live FileCat window on its UI thread.");
+                    return Refused("efs-backup-owner", WindowsMsg.OpenEfsBackupWizardFromLiveText);
                 CheckInvoker(association.InvokerSid, ct);
 
                 return BackupOutcome(association, certificateSha1, ExportPrivateKey(fresh, ownerWindow));
@@ -99,7 +101,7 @@ internal sealed unsafe partial class WindowsEfsKeys
         var export = new ExportInfo { Size = (uint)sizeof(ExportInfo), SubjectChoice = 1 /* CERT_CONTEXT */, Certificate = certificate };
         // Windows collects the destination and password. The private key is mandatory and cannot be deleted.
         const uint exportPrivateKey = 0x0100, noDeletePrivateKey = 0x0200;
-        if (CryptUIWizExport(exportPrivateKey | noDeletePrivateKey, owner, "Back up EFS key", &export, 0))
+        if (CryptUIWizExport(exportPrivateKey | noDeletePrivateKey, owner, WindowsMsg.BackUpEfsKey, &export, 0))
             return new(BackupState.WindowsReportedComplete, 0);
         int error = Marshal.GetLastPInvokeError();
         return new(error == 1223 /* ERROR_CANCELLED */ ? BackupState.Canceled : BackupState.Unavailable, error);
@@ -110,7 +112,7 @@ internal sealed unsafe partial class WindowsEfsKeys
         {
             BackupState.WindowsReportedComplete => new(backup.State, null, null, new(association.Identity, association.InvokerSid, hash)),
             BackupState.Canceled => new(backup.State, backup.Error, null),
-            _ => Refused("efs-backup-wizard", "Windows did not report completion of the EFS private-key export.", backup.Error),
+            _ => Refused("efs-backup-wizard", WindowsMsg.WindowsDidNotReportCompletionEfsText, backup.Error),
         };
 
     // Recovery review records a successful interactive comparison as MatchedAvailable. The
@@ -126,8 +128,8 @@ internal sealed unsafe partial class WindowsEfsKeys
         return process == Environment.ProcessId ? thread : 0;
     }
 
-    private static BackupResult Refused(string code, string message, int? error = null) =>
-        new(BackupState.Unavailable, error, new(StorageReasonKind.PermissionOrPolicy, code, message, true));
+    private static BackupResult Refused([Technical] string code, LocalizedText text, int? error = null) =>
+        new(BackupState.Unavailable, error, new(StorageReasonKind.PermissionOrPolicy, code, text, true));
 
     [LibraryImport("cryptui.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]

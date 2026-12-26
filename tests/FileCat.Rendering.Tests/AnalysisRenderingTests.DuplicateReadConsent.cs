@@ -62,7 +62,7 @@ public sealed partial class AnalysisRenderingTests
             else
             {
                 var list = await OpenConsentAsync();
-                Assert.Contains("Read 16 B from 4 files", ReadSummary());
+                Assert.Contains("Read 16 bytes from 4 files", ReadSummary());
                 var close = window.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible && Equals(button.Content, "Close read review"));
                 var read = window.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible && Equals(button.Content, "Read selected contents"));
                 Assert.True(close.IsDefault && close.IsCancel);
@@ -75,7 +75,7 @@ public sealed partial class AnalysisRenderingTests
                 list.SelectedItem = Assert.Single(list.Items, item => item?.ToString()?.Contains("do-not-read.bin", StringComparison.Ordinal) == true);
                 Assert.Contains("do-not-read.bin", ComparisonControl<TextBox>(window, "Exact reviewed content path")!.Text);
                 Click(window, "Exclude selected file");
-                Assert.Contains("Read 12 B from 3 files", ReadSummary());
+                Assert.Contains("Read 12 bytes from 3 files", ReadSummary());
                 var originalTime = File.GetLastWriteTimeUtc(changed);
                 File.WriteAllBytes(changed, different);
                 File.SetLastWriteTimeUtc(changed, originalTime);

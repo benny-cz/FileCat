@@ -1,0 +1,39 @@
+{
+  "schema": "filecat-cab-direct-suite-envelope/1",
+  "sourceCommit": "074977cb97318c2879c212808c5a885a37be3ecd",
+  "sourcePacketSha256": "468d3c94ae1bb8711b6f2c01f5d404acd09a6530245a31fc0c96e93cb174a0d2",
+  "assemblyScriptSha256": "891aad7efe552051ef862f06576f16ac3af22591aec62151a4488875d00a9d81",
+  "rawAttemptsSha256": "ea210d07ea9f92ecad76965a48066d9edd48a4d85c930c89045fe4df091c79d4",
+  "originals": [
+    {
+      "project": "FileCat.Core.Tests",
+      "originalTrxSha256": "d849f35392f836a361c94946efdd01dc776a1c7c2fa8157e93cb46876e00e37b",
+      "originalTestLogSha256": "b75a58416cdf6c19f1a426ffcf11e67faacf00f7d241b53d57e3b7f5e021ae49",
+      "assemblySha256": "55c6438d7a6a5b009487668c349f10ab6091d08704bf8aceb2ad382fedc7f993"
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "originalTrxSha256": "31a8a289f95c490b1c50be2d3a7c7545022daaa7830581ee7da36bb518b8393c",
+      "originalTestLogSha256": "fb6f7b5af9dff5d8fd8cc7dbd41685d238247dca92cff135879830ca26429edb",
+      "assemblySha256": "00c1835afd38acbc58a0833a060dd72cea5b781dd93a50316e0cdb9ed6e443e7"
+    },
+    {
+      "project": "FileCat.Platform.Windows.Tests",
+      "originalTrxSha256": "2076c75e3ef50abe591ae728b14228fb499728b0baad9f4f3167806da7ce0fde",
+      "originalTestLogSha256": "b8a1d7e6c5b97a1a4ac0f3056094ef754bb1b0273a15ed0bf0f7b3dd462a4aad",
+      "assemblySha256": "ac21cd14f4185dcaf38a3805d00e30977027d0c104686f4a3df6035fea86edd0"
+    },
+    {
+      "project": "FileCat.Remote.Tests",
+      "originalTrxSha256": "1970749573f4917997bc3704f0717d5db397ff155a7982e0308d4a4e16226545",
+      "originalTestLogSha256": "d4b6d89a6f84d92f29d0302915f915707a4fe7ee9ecae31fbdb4a1e7affdf0eb",
+      "assemblySha256": "251ebbb0462da9a231b1ae19f5742f5a705622ed59b11f4f584c918320f7f8b0"
+    },
+    {
+      "project": "FileCat.Rendering.Tests",
+      "originalTrxSha256": "a7475a7ca26973ee9a2a477ea738fa3e84b74da8ed91eab1719830a36df37b86",
+      "originalTestLogSha256": "a92cef6a6f6de5602e6f9fbc950106ece3cac5cbeac8be0ea8b41fab3666d464",
+      "assemblySha256": "6c662c61ed599761cfbd236b612943b54cd1c1034fbef7385e6e6f14907cb771"
+    }
+  ]
+}

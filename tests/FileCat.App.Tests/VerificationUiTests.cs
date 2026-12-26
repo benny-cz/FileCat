@@ -10,6 +10,7 @@ using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
@@ -150,7 +151,7 @@ public sealed class VerificationUiTests
             Assert.Contains(Result("b.txt")!.State, new[] { VerificationState.Differs, VerificationState.NotChecked });
             Assert.Contains("SHA-256", string.Join(" ", Result("a.txt")!.Details.Prepend(Result("a.txt")!.Text)));
             Assert.Contains("SHA-256 differs", string.Join(" ", Result("b.txt")!.Details.Prepend(Result("b.txt")!.Text)));
-            Assert.StartsWith("not checked: 3 MiB", Result("big.bin")!.Text, StringComparison.Ordinal);
+            Assert.StartsWith("not checked: 3.0 MiB", Result("big.bin")!.Text, StringComparison.Ordinal);
             Assert.Contains("File → Verify checksums and signatures", Result("big.bin")!.Details.Single(), StringComparison.Ordinal);
             var sums = Result("SHA256SUMS")!;
             Assert.Equal((VerificationState.Sidecar, "checks 3 files"), (sums.State, sums.Text));
@@ -168,7 +169,7 @@ public sealed class VerificationUiTests
                 $"the folder's sum is in the status line ({tab.StatusLeft}; the service says {VerificationService.Current!.Summary(folder, ["a.txt", "b.txt", "big.bin", "SHA256SUMS"])})");
 
             // Verifying only reads: the folder is not listed again, and values of other rows stay (a probe stands for them).
-            services.Metadata.Register(new MetadataField("probe", "Probe", MetadataCost.Cheap, _ => true, (p, _) => p, v => (string)v!));
+            services.Metadata.Register(new MetadataField("probe", LocalizedText.Rendered("Probe"), MetadataCost.Cheap, _ => true, (p, _) => p, v => (string)v!));
             var (aEntry, _, _) = Row("a.txt");
             string aPath = Path.Combine(folder, "a.txt");
             await Until(() => services.Metadata.Get("probe", aPath, aEntry, "probe", false).State == MetadataState.Available, "the probe has its value");
@@ -201,7 +202,7 @@ public sealed class VerificationUiTests
             File.WriteAllBytes(bigPath, big);
             File.SetLastWriteTimeUtc(bigPath, originalTime);
             tab.Refresh();
-            await Until(() => listing.State == ListingState.Complete && Result("big.bin")?.Text.StartsWith("previously checked ", StringComparison.Ordinal) == true,
+            await Until(() => listing.State == ListingState.Complete && Result("big.bin")?.Text.ToString().StartsWith("previously checked ", StringComparison.Ordinal) == true,
                 "refreshed substituted bytes have only a historical neutral mark");
             Assert.Equal(VerificationState.NotChecked, Result("big.bin")!.State);
         }
@@ -339,7 +340,7 @@ public sealed class VerificationUiTests
             Assert.Equal([JobKind.VerifyChecksums, JobKind.VerifyBeside], services.Jobs.Jobs.Select(j => j.Kind).Order());
             Assert.Equal([("b.txt", VerifiedOutcome.Failed), ("a.txt", VerifiedOutcome.Good), ("d.bin", VerifiedOutcome.Good), ("c.txt", VerifiedOutcome.NotChecked)],
                 Listed().Select(f => (f.Name, f.Outcome)));
-            await Until(() => Shows("Verify checksums and signatures in \"files\""), "Verify checksums and signatures in \"files\"");
+            await Until(() => Shows("Verify checksums and signatures in “files”"), "Verify checksums and signatures in “files”");
             await Until(() => Shows("1 of 4 files failed"), "1 of 4 files failed");
             await Until(() => Shows("2 intact · 1 failed · 1 not checked"), "2 intact · 1 failed · 1 not checked");
             // The checksum files were found, not chosen: a line for a file that is not here is left out, and said so.
@@ -360,7 +361,7 @@ public sealed class VerificationUiTests
             Assert.Equal(EntryKind.Parent, listing.GetVisible(0).Kind);
             vm.Execute(CommandIds.VerifyChecksums);
             await Until(() => dialogs.IsOpen, "the folder's results open again");
-            await Until(() => Shows("Verify checksums and signatures in \"files\""), "Verify checksums and signatures in \"files\"");
+            await Until(() => Shows("Verify checksums and signatures in “files”"), "Verify checksums and signatures in “files”");
             Assert.Equal(4, Listed().Count);
             await Close();
 
@@ -417,7 +418,7 @@ public sealed class VerificationUiTests
                 .Single(l => Avalonia.Automation.AutomationProperties.GetName(l) == "Files checked").ItemsSource);
             // Each once, as the list found them: that nothing beside them names them is moot.
             Assert.Equal([("b.txt", VerifiedOutcome.Failed), ("a.txt", VerifiedOutcome.Good)], files.Select(f => (f.Name, f.Outcome)));
-            Assert.All(files, f => Assert.DoesNotContain(f.Notes, n => n.StartsWith("Nothing beside it says", StringComparison.Ordinal)));
+            Assert.All(files, f => Assert.DoesNotContain(f.Notes, n => n.ToString().StartsWith("Nothing beside it says", StringComparison.Ordinal)));
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "1 of 2 files failed");
         }
         finally
@@ -462,7 +463,7 @@ public sealed class VerificationUiTests
             await Until(() => dialogs.IsOpen, "the results open");
             // Every text the results show, the title first: the override is shown as such, never applied.
             var texts = window.FindControl<Panel>("OverlayHost")!.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").ToList();
-            Assert.Contains("Verify \""+displayed+"\"", texts);
+            Assert.Contains("Verify “"+displayed+"”", texts);
             Assert.DoesNotContain(texts, t => t.Contains((char)0x202E));
             // So does the status line, beside the file's result.
             Assert.DoesNotContain((char)0x202E, tab.StatusRight);
@@ -746,7 +747,8 @@ public sealed class VerificationUiTests
             Assert.Equal((JobState.Failed, false), (job.State, job.VerificationReport!.IsComplete));
             bool Shows(string text) => window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text);
             await Until(() => Shows("The check stopped on an error before it reached every file"), "The check stopped on an error before it reached every file");
-            await Until(() => Shows("It stopped on: a defect"), "It stopped on: a defect");
+            const string stopped = "It stopped on: The operation failed. System message: “a defect” (InvalidOperationException).";
+            await Until(() => Shows(stopped), stopped);
             Assert.DoesNotContain("all good", job.Summary, StringComparison.Ordinal);
         }
         finally
@@ -774,7 +776,7 @@ public sealed class VerificationUiTests
 
             vm.Execute(CommandIds.VerifyChecksums);
             for (int i = 0; i < 250 && vm.Notification is null; i++) await Task.Delay(20, ct);
-            Assert.StartsWith("\"a.txt\" is not a checksum file, and no checksum file or signature beside it names it", vm.Notification, StringComparison.Ordinal);
+            Assert.StartsWith("“a.txt” is not a checksum file, and no checksum file or signature beside it names it", vm.Notification, StringComparison.Ordinal);
             Assert.Empty(services.Jobs.Jobs);
 
             // A signature chosen whose file is not here is no list of checksums to try: its result says what is missing.

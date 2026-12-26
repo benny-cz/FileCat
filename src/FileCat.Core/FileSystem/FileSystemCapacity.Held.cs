@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.FileSystem;
@@ -73,7 +74,7 @@ public static unsafe partial class FileSystemCapacity
             *(ulong*)(bytes + (mac ? 24 : 32)), mac ? *(uint*)bytes : *(ulong*)(bytes + 72));
     }
 
-    private static FileSystemCapacitySnapshot? Snapshot(string identity, ulong units, ulong unitBytes)
+    private static FileSystemCapacitySnapshot? Snapshot([Technical] string identity, ulong units, ulong unitBytes)
     {
         // Refuse implausible/negative native counters. Saturate only a valid nonnegative byte multiplication.
         if (units > long.MaxValue || unitBytes is 0 or > (1UL << 30)) return null;

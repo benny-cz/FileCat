@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C14",
+  "messages": {
+    "MoveFiles": {
+      "text": "Move the files",
+      "role": "label",
+      "note": "Label in the window of rule C14."
+    },
+    "CopyFiles": {
+      "text": "Copy the files",
+      "role": "label",
+      "note": "Label in the window of rule C14."
+    },
+    "CopyStoppedText": {
+      "text": "The copy stopped: {text}.",
+      "args": { "text": "text" },
+      "role": "label",
+      "note": "Label in the window of rule C14. {text}: a text from outside FileCat."
+    }
+  }
+}

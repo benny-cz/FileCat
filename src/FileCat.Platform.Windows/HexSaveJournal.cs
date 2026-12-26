@@ -3,8 +3,11 @@ using System.Security.Cryptography;
 using System.Text;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -17,22 +20,27 @@ public sealed record HexRecoveryRecord(string JournalPath, string TargetPath, Fi
     public ImmutableArray<HexContentContributor> Contributors { get; init; } = [HexContentContributor.Unknown];
     public ImmutableArray<HexContentContributor> JournalInputs { get; init; } = [HexContentContributor.Unknown];
     internal (long Length, string Sha256)? JournalRevision { get; init; }
-    internal string? ProtectionProblem => new HexSaveSnapshot([], Contributors).UnprotectedOutputProblem("Recovery") ??
-        new HexSaveSnapshot([], JournalInputs).UnprotectedOutputProblem("Recovery");
+    internal LocalizedText? ProtectionProblem => new HexSaveSnapshot([], Contributors).UnprotectedOutputProblem(HexInPlaceKind.Recovery) ??
+        new HexSaveSnapshot([], JournalInputs).UnprotectedOutputProblem(HexInPlaceKind.Recovery);
 }
 
 /// <summary>What the target holds now, compared with a journal. <see cref="Blocker"/> is set when recovery is unsafe.</summary>
-public sealed record HexRecoveryInspection(int OriginalRanges, int ReplacedRanges, int MixedRanges, string? Blocker)
+public sealed record HexRecoveryInspection(int OriginalRanges, int ReplacedRanges, int MixedRanges, LocalizedText? Blocker)
 {
     public bool AlreadyFinished => Blocker is null && OriginalRanges == 0 && MixedRanges == 0;
     public bool AlreadyRolledBack => Blocker is null && ReplacedRanges == 0 && MixedRanges == 0;
 }
 
 /// <summary>An in-place save stopped after its journal became durable; the journal stays for guarded recovery.</summary>
-public sealed class HexSaveInterruptedException(string journalPath, string message, Exception? inner = null)
-    : IOException(message, inner)
+public sealed class HexSaveInterruptedException : IOException
 {
-    public string JournalPath { get; } = journalPath;
+    public HexSaveInterruptedException(string journalPath, LocalizedText text, Exception? inner = null) : base(text, inner)
+    {
+        JournalPath = journalPath;
+        Fault.Attach(this, text);
+    }
+
+    public string JournalPath { get; }
 }
 
 /// <summary>Durable original/replacement ranges for explicit, non-atomic in-place hex saves.</summary>
@@ -42,8 +50,8 @@ public static class HexSaveJournal
     private static readonly UTF8Encoding Utf8 = new(false, true);
     public const int MaxJournalBytes = 48 * 1024 * 1024;
     private const int RangeHeaderBytes = 12;
-    private const string JournalChanged = "The hex recovery journal changed since it was read. The journal is retained for review.";
-    private const string JournalEncrypted = "The hex recovery journal is EFS-encrypted. The journal is retained for review.";
+    private static LocalizedText JournalChanged => WindowsMsg.JournalChangedText;
+    private static LocalizedText JournalEncrypted => WindowsMsg.JournalEncryptedText;
 
     /// <summary>
     /// The journals waiting in <paramref name="directory"/>; none for an administrator window or root (I655), whose hex
@@ -69,7 +77,7 @@ public static class HexSaveJournal
         {
             if (ranges.Count == 0) { committed = true; return ""; }
             file.RequireUnencryptedJournalTarget();
-            snapshot.RequireUnprotectedOutput("In-place saving");
+            snapshot.RequireUnprotectedOutput(HexInPlaceKind.Saving);
             file.ValidateForSave(ranges);
             byte[] payload = Serialize(file, snapshot);
             file.RequireUnencryptedJournalTarget();
@@ -94,7 +102,7 @@ public static class HexSaveJournal
             {
                 // The target is untouched while the journal is incomplete, so there is nothing to recover.
                 TryDelete(journalPath);
-                throw new IOException("The recovery journal could not be written, so the file was not changed. " + ex.Message, ex);
+                throw Fault.New<IOException>(Fmt.Sentences(WindowsMsg.RecoveryJournalNotWrittenText, ErrorText.ForPeople(ex)), ex);
             }
             using (stream)
             {
@@ -116,8 +124,7 @@ public static class HexSaveJournal
                 }
                 catch (Exception ex) when (ex is not HexSaveInterruptedException)
                 {
-                    throw new HexSaveInterruptedException(journalPath,
-                        "The save stopped after the recovery journal was written: " + ex.Message, ex);
+                    throw new HexSaveInterruptedException(journalPath, WindowsMsg.SaveStoppedAfterJournalText(ErrorText.ForPeople(ex)), ex);
                 }
             }
             committed = true;
@@ -146,29 +153,29 @@ public static class HexSaveJournal
         var beforeInput = ProtectedHexFile.CaptureHexOrigin(stream.SafeFileHandle, journalPath);
         long journalSize = stream.Length;
         if (journalSize < 44 || journalSize > MaxJournalBytes + 5L * (HexPatchOverlay.MaxTouchedBytes + 1))
-            throw new InvalidDataException("Invalid hex journal size.");
+            throw Fault.New<InvalidDataException>(WindowsMsg.InvalidHexJournalSizeText);
         var bytes = new byte[checked((int)journalSize)];
         stream.ReadExactly(bytes);
-        if (stream.ReadByte() != -1) throw new InvalidDataException("Hex journal grew while being read.");
+        if (stream.ReadByte() != -1) throw Fault.New<InvalidDataException>(WindowsMsg.HexJournalGrewWhileBeingReadText);
         var afterInput = ProtectedHexFile.CaptureHexOrigin(stream.SafeFileHandle, journalPath);
         int payloadLength = BitConverter.ToInt32(bytes, 0);
         if (payloadLength < 0 || payloadLength > MaxJournalBytes - 36 || bytes.Length < payloadLength + 36)
-            throw new InvalidDataException("Hex journal is truncated or oversized.");
+            throw Fault.New<InvalidDataException>(WindowsMsg.HexJournalTruncatedOversizedText);
         var payload = bytes.AsSpan(4, payloadLength);
         if (!SHA256.HashData(payload).AsSpan().SequenceEqual(bytes.AsSpan(4 + payloadLength, 32)))
-            throw new InvalidDataException("Hex journal checksum failed.");
+            throw Fault.New<InvalidDataException>(WindowsMsg.HexJournalChecksumFailedText);
         using var reader = new BinaryReader(new MemoryStream(bytes, 4, payloadLength, writable: false), Encoding.UTF8);
         byte[] magic = reader.ReadBytes(8);
         bool hasOrigin = magic.AsSpan().SequenceEqual(Magic);
-        if (!hasOrigin && !magic.AsSpan().SequenceEqual(LegacyMagic)) throw new InvalidDataException("Unknown hex journal format.");
+        if (!hasOrigin && !magic.AsSpan().SequenceEqual(LegacyMagic)) throw Fault.New<InvalidDataException>(WindowsMsg.UnknownHexJournalFormatText);
         int pathLength = reader.ReadInt32();
-        if (pathLength < 1 || pathLength > 32768) throw new InvalidDataException("Invalid hex journal path.");
+        if (pathLength < 1 || pathLength > 32768) throw Fault.New<InvalidDataException>(WindowsMsg.InvalidHexJournalPathText);
         string target = ReadUtf8(reader, pathLength);
         var identity = new FileIdentity(reader.ReadUInt64(), Convert.ToHexString(reader.ReadBytes(16)));
         long length = reader.ReadInt64();
         int count = reader.ReadInt32();
         if (length < 0 || count < 0 || count > HexPatchOverlay.MaxTouchedBytes)
-            throw new InvalidDataException("Invalid hex journal range count.");
+            throw Fault.New<InvalidDataException>(WindowsMsg.InvalidHexJournalRangeCountText);
         var ranges = new List<HexPatchRange>(Math.Min(count, 1024));
         long lastEnd = -1;
         int total = 0;
@@ -179,16 +186,16 @@ public static class HexSaveJournal
             total = checked(total + size);
             if (size <= 0 || size > HexPatchOverlay.MaxTouchedBytes || total > HexPatchOverlay.MaxTouchedBytes ||
                 offset < 0 || offset < lastEnd || offset > length || size > length - offset)
-                throw new InvalidDataException("Invalid or overlapping hex journal ranges.");
+                throw Fault.New<InvalidDataException>(WindowsMsg.InvalidOverlappingHexJournalRangesText);
             var old = reader.ReadBytes(size);
             var replacement = reader.ReadBytes(size);
             if (old.Length != size || replacement.Length != size)
-                throw new InvalidDataException("Truncated hex journal range.");
+                throw Fault.New<InvalidDataException>(WindowsMsg.TruncatedHexJournalRangeText);
             ranges.Add(new HexPatchRange(offset, old, replacement));
             lastEnd = offset + size;
         }
         var contributors = hasOrigin ? ReadContributors(reader) : ImmutableArray.Create(HexContentContributor.Unknown);
-        if (reader.BaseStream.Position != payloadLength) throw new InvalidDataException("Unexpected hex journal data.");
+        if (reader.BaseStream.Position != payloadLength) throw Fault.New<InvalidDataException>(WindowsMsg.UnexpectedHexJournalDataText);
         // Progress records follow the checksum; a torn final record (crash while appending) is ignored.
         int written = 0;
         for (int at = payloadLength + 36; at + 5 <= bytes.Length && bytes[at] == (byte)'P'; at += 5)
@@ -213,7 +220,7 @@ public static class HexSaveJournal
     /// </summary>
     public static HexRecoveryInspection Inspect(HexRecoveryRecord record, ProtectedHexFile? openFile = null)
     {
-        if (record.ProtectionProblem is { } originProblem) return new(0, 0, 0, originProblem + " The journal is retained for review.");
+        if (record.ProtectionProblem is { } originProblem) return new(0, 0, 0, Fmt.Sentences(originProblem, WindowsMsg.JournalRetainedForReviewText));
         try
         {
             using var journal = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -221,34 +228,34 @@ public static class HexSaveJournal
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new(0, 0, 0, error.Message);
+            return new(0, 0, 0, ErrorText.ForPeople(error));
         }
         if (openFile is not null)
         {
             if (openFile.FileIdentity != record.Identity)
-                return new HexRecoveryInspection(0, 0, 0, "A different file now has this name, so the journal no longer applies to it.");
+                return new HexRecoveryInspection(0, 0, 0, WindowsMsg.DifferentFileNowHasThisNameText);
             if (openFile.Length != record.Length)
-                return new HexRecoveryInspection(0, 0, 0, "The file's length changed after the save stopped, so another program modified it.");
+                return new HexRecoveryInspection(0, 0, 0, WindowsMsg.FilesLengthChangedAfterSaveStoppedText);
             if (ProtectedHexFile.JournalProtectionProblem(openFile.Handle) is { } protection)
                 return new HexRecoveryInspection(0, 0, 0, protection);
             return Compare(record.Ranges, (offset, buffer) => openFile.Read(offset, buffer));
         }
         string path;
         try { path = ProtectedHexFile.LocalFullPath(record.TargetPath); }
-        catch (NotSupportedException ex) { return new HexRecoveryInspection(0, 0, 0, ex.Message); }
-        if (!File.Exists(path)) return new HexRecoveryInspection(0, 0, 0, "The file no longer exists at this path.");
+        catch (NotSupportedException ex) { return new HexRecoveryInspection(0, 0, 0, ErrorText.ForPeople(ex)); }
+        if (!File.Exists(path)) return new HexRecoveryInspection(0, 0, 0, WindowsMsg.FileNoLongerExistsAtThisText);
         SafeFileHandle handle;
         try { handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
         catch (IOException ex) when (ex is not FileNotFoundException)
         {
-            return new HexRecoveryInspection(0, 0, 0, "Another program holds the file (a hex editor may have it open). Close it, then look again.");
+            return new HexRecoveryInspection(0, 0, 0, WindowsMsg.AnotherProgramHoldsFileHexEditorText);
         }
         using (handle)
         {
             if (ProtectedHexFile.Identity(handle) != record.Identity)
-                return new HexRecoveryInspection(0, 0, 0, "A different file now has this name, so the journal no longer applies to it.");
+                return new HexRecoveryInspection(0, 0, 0, WindowsMsg.DifferentFileNowHasThisNameText);
             if (RandomAccess.GetLength(handle) != record.Length)
-                return new HexRecoveryInspection(0, 0, 0, "The file's length changed after the save stopped, so another program modified it.");
+                return new HexRecoveryInspection(0, 0, 0, WindowsMsg.FilesLengthChangedAfterSaveStoppedText);
             if (ProtectedHexFile.JournalProtectionProblem(handle) is { } protection)
                 return new HexRecoveryInspection(0, 0, 0, protection);
             return Compare(record.Ranges, (offset, buffer) => RandomAccess.Read(handle, buffer, offset));
@@ -264,51 +271,67 @@ public static class HexSaveJournal
         Action<int>? afterDurableStep = null)
     {
         RefuseElevatedJournal();
-        if (record.ProtectionProblem is { } originProblem) throw new IOException(originProblem + " The journal is retained for review.");
-        using (var journal = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+        if (record.ProtectionProblem is { } originProblem) throw Fault.New<IOException>(Fmt.Sentences(originProblem, WindowsMsg.JournalRetainedForReviewText));
+        WorkspaceAutosaveSlot.WithShortWriterLock(RecoveryClaimPath(record.JournalPath), verify =>
         {
-            RequireCurrentJournal(record, journal);
-            if (OperatingSystem.IsWindows() && WindowsFileTransaction.CanEncrypt(journal.SafeFileHandle))
+            verify();
+            void CheckedStep(int step) { verify(); afterDurableStep?.Invoke(step); }
+            using (var journal = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
             {
-                using var transaction = new WindowsFileTransaction("FileCat hex journal recovery");
-                using var held = transaction.OpenExisting(WindowsFileTransaction.HeldPath(journal.SafeFileHandle),
-                    NtFile.GenericRead | NtFile.Delete | NtFile.Synchronize, NtFile.ShareRead, "Hold the hex recovery journal");
-                WindowsFileTransaction.RequireOrdinaryFile(held, JournalEncrypted);
-                using var bytes = new FileStream(held, FileAccess.Read);
-                var current = ReadCurrentJournal(record, bytes);
-                // The transacted handle now owns the exact journal. Close the ordinary witness so retirement can commit.
-                journal.Dispose();
-                RecoverRanges(current, rollback, openFile, afterDurableStep);
-                RequireCurrentJournal(record, bytes);
-                WindowsFileTransaction.RemoveOnClose(held);
-                bytes.Dispose();
-                transaction.Commit("Windows could not confirm removal of the reviewed hex recovery journal.");
-                return;
-            }
+                RequireCurrentJournal(record, journal);
+                if (OperatingSystem.IsWindows() && WindowsFileTransaction.CanEncrypt(journal.SafeFileHandle))
+                {
+                    using var transaction = new WindowsFileTransaction("FileCat hex journal recovery");
+                    using var held = transaction.OpenExisting(WindowsFileTransaction.HeldPath(journal.SafeFileHandle),
+                        NtFile.GenericRead | NtFile.Delete | NtFile.Synchronize, NtFile.ShareRead, WindowsMsg.HoldHexRecoveryJournalText);
+                    WindowsFileTransaction.RequireOrdinaryFile(held, JournalEncrypted);
+                    using var bytes = new FileStream(held, FileAccess.Read);
+                    var current = ReadCurrentJournal(record, bytes);
+                    // The transacted handle now owns the exact journal. Close the ordinary witness so retirement can commit.
+                    journal.Dispose();
+                    verify();
+                    RecoverRanges(current, rollback, openFile, CheckedStep);
+                    RequireCurrentJournal(record, bytes);
+                    verify();
+                    WindowsFileTransaction.RemoveOnClose(held);
+                    bytes.Dispose();
+                    transaction.Commit(WindowsMsg.WindowsCouldNotConfirmRemovalReviewedText);
+                    return;
+                }
 
-            RecoverRanges(ReadCurrentJournal(record, journal), rollback, openFile, afterDurableStep);
-            using var atName = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-            RequireCurrentJournal(record, atName);
-        }
-        File.Delete(record.JournalPath);
+                verify();
+                RecoverRanges(ReadCurrentJournal(record, journal), rollback, openFile, CheckedStep);
+                using var atName = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                RequireCurrentJournal(record, atName);
+                verify();
+            }
+            File.Delete(record.JournalPath);
+        });
     }
 
     private static void RequireCurrentJournal(HexRecoveryRecord record, FileStream journal)
     {
         var current = ProtectedHexFile.CaptureHexOrigin(journal.SafeFileHandle, record.JournalPath);
-        if (current.Protection == HexEfsOriginState.Efs) throw new IOException(JournalEncrypted);
+        if (current.Protection == HexEfsOriginState.Efs) throw Fault.New<IOException>(JournalEncrypted);
         if (current.Protection != HexEfsOriginState.NotEfs || current.Identity is null ||
             record.JournalInputs.Length != 1 || record.JournalInputs[0].Identity != current.Identity ||
             record.JournalRevision is not { } revision || journal.Length != revision.Length)
-            throw new IOException(JournalChanged);
+            throw Fault.New<IOException>(JournalChanged);
+        try
+        {
+            if (ProtectedHexFile.PathIdentity(record.JournalPath)?.ToString() != current.Identity)
+                throw Fault.New<IOException>(JournalChanged);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or NotSupportedException)
+        { throw Fault.New<IOException>(JournalChanged, ex); }
     }
 
     private static HexRecoveryRecord ReadCurrentJournal(HexRecoveryRecord record, FileStream journal)
     {
         RequireCurrentJournal(record, journal);
         var current = ReadOpenedJournal(record.JournalPath, journal);
-        if (current.ProtectionProblem is { } problem) throw new IOException(problem + " The journal is retained for review.");
-        if (current.JournalRevision != record.JournalRevision) throw new IOException(JournalChanged);
+        if (current.ProtectionProblem is { } problem) throw Fault.New<IOException>(Fmt.Sentences(problem, WindowsMsg.JournalRetainedForReviewText));
+        if (current.JournalRevision != record.JournalRevision) throw Fault.New<IOException>(JournalChanged);
         return current;
     }
 
@@ -320,10 +343,10 @@ public static class HexSaveJournal
         try
         {
             if (file.FileIdentity != record.Identity || file.Length != record.Length)
-                throw new IOException("The file at this path is not the one that was being saved, or its length changed. Automatic recovery is blocked.");
+                throw Fault.New<IOException>(WindowsMsg.FileAtThisPathNotOneText);
             file.RequireUnencryptedJournalTarget();
             var state = Compare(record.Ranges, (offset, buffer) => file.Read(offset, buffer));
-            if (state.Blocker is not null) throw new IOException(state.Blocker);
+            if (state.Blocker is not null) throw Fault.New<IOException>(state.Blocker);
             for (int i = 0; i < record.Ranges.Count; i++)
             {
                 var range = record.Ranges[i];
@@ -340,14 +363,42 @@ public static class HexSaveJournal
     public static void Discard(HexRecoveryRecord record)
     {
         RefuseElevatedJournal();
-        File.Delete(record.JournalPath);
+        if (record.ProtectionProblem is { } problem) throw Fault.New<IOException>(Fmt.Sentences(problem, WindowsMsg.JournalRetainedForReviewText));
+        WorkspaceAutosaveSlot.WithShortWriterLock(RecoveryClaimPath(record.JournalPath), verify =>
+        {
+            verify();
+            using var journal = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            _ = ReadCurrentJournal(record, journal);
+            if (OperatingSystem.IsWindows() && WindowsFileTransaction.CanEncrypt(journal.SafeFileHandle))
+            {
+                using var transaction = new WindowsFileTransaction("FileCat hex journal discard");
+                using var held = transaction.OpenExisting(WindowsFileTransaction.HeldPath(journal.SafeFileHandle),
+                    NtFile.GenericRead | NtFile.Delete | NtFile.Synchronize, NtFile.ShareRead, WindowsMsg.HoldHexRecoveryJournalText);
+                WindowsFileTransaction.RequireOrdinaryFile(held, JournalEncrypted);
+                using var bytes = new FileStream(held, FileAccess.Read);
+                _ = ReadCurrentJournal(record, bytes);
+                verify();
+                journal.Dispose();
+                WindowsFileTransaction.RemoveOnClose(held);
+                bytes.Dispose();
+                transaction.Commit(WindowsMsg.WindowsCouldNotConfirmRemovalReviewedText);
+                return;
+            }
+            // A non-transactional volume keeps the cooperative claim and rechecks the pathname before deletion.
+            // A changed journal is retained instead of deleting a different review's evidence.
+            verify();
+            journal.Dispose();
+            File.Delete(record.JournalPath);
+        });
     }
+
+    private static string RecoveryClaimPath(string journalPath) =>
+        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(journalPath))!, ".hex-recovery");
 
     private static void RefuseElevatedJournal()
     {
         if (ProcessAuthority.IsElevatedOrRoot)
-            throw new IOException($"FileCat does not save or apply user-profile hex recovery while running {ProcessAuthority.RunningAs}. " +
-                $"{ProcessAuthority.UsualProcessAdvice}.");
+            throw Fault.New<IOException>(WindowsMsg.HexRecoveryNotWhileElevatedText(ProcessAuthority.Account));
     }
 
     private static HexRecoveryInspection Compare(IReadOnlyList<HexPatchRange> ranges, Func<long, byte[], int> read)
@@ -357,14 +408,14 @@ public static class HexSaveJournal
         {
             var current = new byte[range.Original.Length];
             if (read(range.Offset, current) != current.Length)
-                return new HexRecoveryInspection(original, replaced, mixed, "The file could not be read completely.");
+                return new HexRecoveryInspection(original, replaced, mixed, WindowsMsg.FileCouldNotReadCompletelyText);
             bool isOriginal = true, isReplacement = true;
             for (int i = 0; i < current.Length; i++)
             {
                 bool o = current[i] == range.Original[i], r = current[i] == range.Replacement[i];
                 if (!o && !r)
                     return new HexRecoveryInspection(original, replaced, mixed,
-                        $"The byte at 0x{range.Offset + i:X} is neither the original nor the saved value, so another program changed the file. Automatic recovery is blocked.");
+                        WindowsMsg.ByteAtOffsetNeitherOriginalNorText(range.Offset + i));
                 isOriginal &= o;
                 isReplacement &= r;
             }
@@ -383,7 +434,7 @@ public static class HexSaveJournal
             var expected = rollback ? range.Original : range.Replacement;
             var actual = new byte[expected.Length];
             if (file.Read(range.Offset, actual) != actual.Length || !actual.AsSpan().SequenceEqual(expected))
-                throw new IOException($"Written bytes at 0x{range.Offset:X} read back differently.");
+                throw Fault.New<IOException>(WindowsMsg.WrittenBytesAtOffsetReadBackText(range.Offset));
         }
         file.RequireUnencryptedJournalTarget();
     }
@@ -406,11 +457,11 @@ public static class HexSaveJournal
     {
         var ranges = snapshot.Ranges;
         var path = EncodeUtf8(file.LocalPath!);
-        if (path.Length is < 1 or > 32768) throw new IOException("The target name exceeds the recovery journal's path limit.");
+        if (path.Length is < 1 or > 32768) throw Fault.New<IOException>(WindowsMsg.TargetNameExceedsRecoveryJournalsPathText);
         byte[] provenance = WriteContributors(snapshot.Contributors);
         long estimate = 8 + 4 + path.Length + 8 + 16 + 8 + 4 + 36L + ranges.Sum(r => RangeHeaderBytes + 2L * r.Original.Length) + provenance.Length;
         if (estimate > MaxJournalBytes)
-            throw new IOException($"These edits change too many scattered bytes for the {MaxJournalBytes / (1024 * 1024)} MiB recovery journal, so nothing was written. Use Save As or Export patch instead.");
+            throw Fault.New<IOException>(WindowsMsg.ScatteredEditsOverJournalLimitText(MaxJournalBytes));
         using var stream = new MemoryStream((int)estimate);
         using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
         writer.Write(Magic);
@@ -434,15 +485,15 @@ public static class HexSaveJournal
 
     private static byte[] WriteContributors(ImmutableArray<HexContentContributor> contributors)
     {
-        if (contributors.IsDefaultOrEmpty || contributors.Length > HexPatchOverlay.MaxContributors) throw new IOException("The recovery input provenance is incomplete or over its limit.");
+        if (contributors.IsDefaultOrEmpty || contributors.Length > HexPatchOverlay.MaxContributors) throw Fault.New<IOException>(WindowsMsg.RecoveryInputProvenanceIncompleteOverItsText);
         using var bytes = new MemoryStream(); using var writer = new BinaryWriter(bytes, Utf8, leaveOpen: true);
         writer.Write(contributors.Length);
         foreach (var contributor in contributors)
         {
             if (contributor.Protection != HexEfsOriginState.NotEfs || string.IsNullOrEmpty(contributor.InputPath) || contributor.InputPath.Length > 32768 ||
-                string.IsNullOrEmpty(contributor.Identity) || contributor.Identity.Length > 256) throw new IOException("The recovery input provenance is unqualified.");
+                string.IsNullOrEmpty(contributor.Identity) || contributor.Identity.Length > 256) throw Fault.New<IOException>(WindowsMsg.RecoveryInputProvenanceUnqualifiedText);
             byte[] path = EncodeUtf8(contributor.InputPath), identity = EncodeUtf8(contributor.Identity);
-            if (bytes.Length + 9L + path.Length + identity.Length > HexPatchOverlay.MaxContributorBytes) throw new IOException("The recovery input provenance exceeds its byte limit.");
+            if (bytes.Length + 9L + path.Length + identity.Length > HexPatchOverlay.MaxContributorBytes) throw Fault.New<IOException>(WindowsMsg.RecoveryInputProvenanceExceedsItsByteText);
             writer.Write(path.Length); writer.Write(path); writer.Write(identity.Length); writer.Write(identity); writer.Write((byte)contributor.Protection);
         }
         writer.Flush(); return bytes.ToArray();
@@ -452,7 +503,7 @@ public static class HexSaveJournal
     {
         long start = reader.BaseStream.Position;
         int count = reader.ReadInt32();
-        if (count is < 1 or > HexPatchOverlay.MaxContributors) throw new InvalidDataException("Invalid hex journal provenance count.");
+        if (count is < 1 or > HexPatchOverlay.MaxContributors) throw Fault.New<InvalidDataException>(WindowsMsg.InvalidHexJournalProvenanceCountText);
         var result = ImmutableArray.CreateBuilder<HexContentContributor>(count);
         int managedBytes = 0;
         for (int i = 0; i < count; i++)
@@ -460,10 +511,10 @@ public static class HexSaveJournal
             string path = ReadName(131072), identity = ReadName(1024);
             byte protection = reader.ReadByte();
             if (path.Length is < 1 or > 32768 || identity.Length is < 1 or > 256 || protection > (byte)HexEfsOriginState.Efs)
-                throw new InvalidDataException("Invalid hex journal input provenance.");
+                throw Fault.New<InvalidDataException>(WindowsMsg.InvalidHexJournalInputProvenanceText);
             managedBytes = checked(managedBytes + 128 + 2 * (path.Length + identity.Length));
             if (managedBytes > HexPatchOverlay.MaxContributorBytes || reader.BaseStream.Position - start > HexPatchOverlay.MaxContributorBytes)
-                throw new InvalidDataException("Oversized hex journal input provenance.");
+                throw Fault.New<InvalidDataException>(WindowsMsg.OversizedHexJournalInputProvenanceText);
             result.Add(new(path, identity, (HexEfsOriginState)protection));
         }
         return result.MoveToImmutable();
@@ -472,7 +523,7 @@ public static class HexSaveJournal
         {
             int length = reader.ReadInt32();
             if (length < 1 || length > maximum || reader.BaseStream.Position - start + length > HexPatchOverlay.MaxContributorBytes)
-                throw new InvalidDataException("Invalid hex journal provenance name length.");
+                throw Fault.New<InvalidDataException>(WindowsMsg.InvalidHexJournalProvenanceNameLengthText);
             return ReadUtf8(reader, length);
         }
     }
@@ -480,14 +531,14 @@ public static class HexSaveJournal
     private static string ReadUtf8(BinaryReader reader, int length)
     {
         byte[] bytes = reader.ReadBytes(length);
-        if (bytes.Length != length) throw new InvalidDataException("Truncated hex journal name.");
+        if (bytes.Length != length) throw Fault.New<InvalidDataException>(WindowsMsg.TruncatedHexJournalNameText);
         try { return Utf8.GetString(bytes); }
-        catch (DecoderFallbackException error) { throw new InvalidDataException("Invalid UTF-8 in a hex journal name.", error); }
+        catch (DecoderFallbackException error) { throw Fault.New<InvalidDataException>(WindowsMsg.InvalidUtf8HexJournalNameText, error); }
     }
 
     private static byte[] EncodeUtf8(string value)
     {
         try { return Utf8.GetBytes(value); }
-        catch (EncoderFallbackException error) { throw new IOException("A file name cannot be recorded safely in the recovery journal.", error); }
+        catch (EncoderFallbackException error) { throw Fault.New<IOException>(WindowsMsg.FileNameCannotRecordedSafelyRecoveryText, error); }
     }
 }

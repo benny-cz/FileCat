@@ -5,10 +5,28 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
+
+/// <summary>FILE_REMOTE_PROTOCOL_INFO's flags: what the connection to a file on another computer is.</summary>
+internal enum RemoteConnection : uint { Loopback = 1, Offline = 2, PersistentHandle = 4, Encrypted = 8, Signed = 0x10, MutuallyAuthenticated = 0x20 }
+
+/// <summary>What an SMB server says it supports (SMB2_GLOBAL_CAP_*).</summary>
+internal enum SmbServerCapability : uint
+{
+    Dfs = 1, Leasing = 2, LargeMtu = 4, Multichannel = 8, PersistentHandles = 0x10, DirectoryLeasing = 0x20, Encryption = 0x40, Notifications = 0x80,
+}
+
+/// <summary>What an SMB share says of itself (SMB2_SHARE_CAP_*).</summary>
+internal enum SmbShareCapability : uint
+{
+    Dfs = 8, ContinuousAvailability = 0x10, ScaleOut = 0x20, Cluster = 0x40, Asymmetric = 0x80, RedirectToOwner = 0x100,
+}
 
 /// <summary>
 /// What NTFS, ReFS, FAT, and exFAT record about a file or folder (D-56), read through a handle that asks only to read
@@ -49,7 +67,7 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
     private sealed partial class Reader(string path, bool privileged, CancellationToken ct)
     {
         private readonly List<InspectionSection> _sections = [];
-        private readonly List<string> _warnings = [];
+        private readonly List<LocalizedText> _warnings = [];
         private SafeFileHandle _item = null!;
         private string _fileSystem = "";
         private bool _ntfs, _refs, _remote;
@@ -62,7 +80,7 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
         private UsnRecord? _latest;
         private NtfsRecord? _record;
         private UsnJournalInfo? _journal;
-        private string? _journalProblem;
+        private LocalizedText? _journalProblem;
         private List<UsnRecord> _history = [];
         private List<UsnRecord> _sameName = [];
         private DateTime? _formatted;
@@ -97,14 +115,10 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             // Said before the parts it would add, so a partial report is known to be one without scrolling.
             bool fat = _fileSystem is "FAT" or "FAT32" or "FAT12" or "FAT16" or "exFAT";
             if ((_ntfs || _refs || fat) && !_remote && !privileged)
-                _sections.Add(new InspectionSection("Needs administrator rights", [])
+                _sections.Add(new InspectionSection(WindowsMsg.SectionNeedsAdministratorText, [])
                 {
-                    Lines = Wrap(_ntfs
-                        ? "Run FileCat as administrator to add: the MFT record (the $FILE_NAME times that the strongest timestamp checks compare, every attribute and its runs, and the record's slack); "
-                          + (_isFolder ? "the names left behind in its index ($I30 slack); " : "")
-                          + "what $LogFile still records about it; its descriptor in $Secure ($SII and $SDS), checked against its hash and mirror copy; its entries in the $ObjId and $Reparse indexes; and the change journal's size and this item's history in it."
-                        : fat ? "Run FileCat as administrator to add its raw directory entry: the 8.3 name and case bits, every time as FAT keeps it, and its first cluster and chain."
-                        : "Run FileCat as administrator to add the change journal's size and this item's history in it."),
+                    Lines = Wrap(_ntfs ? _isFolder ? WindowsMsg.AdministratorAddsToNtfsFolderText : WindowsMsg.AdministratorAddsToNtfsFileText
+                        : fat ? WindowsMsg.AdministratorAddsToFatText : WindowsMsg.AdministratorAddsToRefsText),
                 });
             _sections.Add(TimesSection());
             if (_record is { Names.Count: > 0 } record) _sections.Add(NamesSection(record));
@@ -119,7 +133,7 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             _sections.Add(LayoutSection());
             if (fat && !_remote && privileged) _sections.Add(FatSection(root));
             if (CloudOrOffline)
-                _warnings.Add("Supplementary data was omitted for this cloud-managed or offline item.");
+                _warnings.Add(WindowsMsg.SupplementaryDataOmittedText);
             else if (Core.HiddenData.HiddenDataSection.Of(new WindowsHiddenData(), path) is { } hidden) _sections.Add(hidden);
             if (SecuritySection() is { } security) _sections.Add(security);
             if (EfsSection() is { } efs) _sections.Add(efs);
@@ -128,9 +142,12 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             if (_index is { } index) _sections.Add(IndexSection(index));
             if (_record is not null) _sections.Add(RecordSection(_record));
             ct.ThrowIfCancellationRequested();
-            return new InspectionReport($"File-system record · {(_remote ? "network file on " : "")}{fileSystem}", _sections, _warnings);
+            var system = FileSystemText;
+            return new InspectionReport(_remote ? WindowsMsg.FileSystemRecordOnNetworkText(system) : WindowsMsg.FileSystemRecordOfText(system), _sections, _warnings);
         }
 
+        /// <summary>The file system's name; where Windows gives none, the words that say so.</summary>
+        private LocalizedText FileSystemText => _fileSystem.Length > 0 ? ReportValues.Code(_fileSystem) : WindowsMsg.UnknownFileSystemText;
         // ---- Reading ----------------------------------------------------------------------------------------
 
         private void ReadBasics()
@@ -144,7 +161,7 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
                 _changed = BinaryPrimitives.ReadInt64LittleEndian(basic[24..]);
                 _attributes = BinaryPrimitives.ReadUInt32LittleEndian(basic[32..]);
             }
-            else _warnings.Add("Its times and attributes could not be read: " + LastError());
+            else _warnings.Add(WindowsMsg.TimesNotReadText(LastError()));
             Span<byte> standard = stackalloc byte[24];
             if (Info(_item, 1 /* FileStandardInfo */, standard))
             {
@@ -167,7 +184,7 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             try { volume = UsnJournalReader.OpenVolume(root, unbuffered: true); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                _warnings.Add(ex.Message);
+                _warnings.Add(ErrorText.ForPeople(ex));
                 return;
             }
             using (volume)
@@ -180,22 +197,22 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
                         _record = MftRecord(volume, UsnRecord.RecordOf(id));
                         if (MftRecord(volume, 0)?.Standard is { } mft) _formatted = RecordText.ToUtc(mft.Created) ?? _formatted;
                     }
-                    catch (IOException ex) { _warnings.Add("The MFT record could not be read: " + ex.Message); }
+                    catch (IOException ex) { _warnings.Add(WindowsMsg.MftRecordNotReadText(ErrorText.ForPeople(ex))); }
                     if (_record is not null)
                     {
                         if (_record.Sequence != UsnRecord.SequenceOf(id))
-                            _warnings.Add($"The MFT record's sequence number ({_record.Sequence}) is not the item's ({UsnRecord.SequenceOf(id)}): it changed while being read.");
-                        foreach (var problem in _record.Problems) _warnings.Add("MFT record: " + problem);
+                            _warnings.Add(WindowsMsg.MftRecordOfOtherItemText(_record.Sequence, UsnRecord.SequenceOf(id)));
+                        foreach (var problem in _record.Problems) _warnings.Add(WindowsMsg.MftRecordProblemText(problem));
                         if (_record.IsDirectory && _clusterSize > 0)
                         {
                             try { _index = ReadIndex(volume, _record); }
-                            catch (IOException ex) { _warnings.Add("Its index could not be read: " + ex.Message); }
+                            catch (IOException ex) { _warnings.Add(WindowsMsg.FolderIndexNotReadText(ErrorText.ForPeople(ex))); }
                         }
                         ReadViewIndexes(volume);
                     }
                 }
                 try { ReadJournal(volume); }
-                catch (IOException ex) { _journalProblem = "The change journal could not be read: " + ex.Message; }
+                catch (IOException ex) { _journalProblem = WindowsMsg.ChangeJournalNotReadText(ErrorText.ForPeople(ex)); }
                 if (_ntfs) ReadLogAndSecure(volume, ct);
             }
         }
@@ -213,7 +230,7 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             {
                 ct.ThrowIfCancellationRequested();
                 if (RecordBytes(volume, extension, recordSize) is { } more) record.AddExtension(more, extension);
-                else record.Problems.Add($"Extension record {extension:N0} could not be read.");
+                else record.Problems.Add(WindowsMsg.ExtensionRecordNotReadText(extension));
             }
             return record;
         }
@@ -224,6 +241,7 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             BinaryPrimitives.WriteInt64LittleEndian(input, number);
             var output = new byte[12 + recordSize];
             int error = Ioctl(volume, FsctlGetNtfsFileRecord, input, output, out int got);
+            // l10n: technical (the system's own message)
             if (error != 0) throw new IOException(new Win32Exception(error).Message) { HResult = error };
             if (got < 12) return null;
             // A record not in use is answered with the nearest one below it that is.
@@ -285,9 +303,10 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             _journal = UsnJournalReader.Query(volume, out int error);
             if (error == UsnJournalReader.ErrorJournalNotActive)
             {
-                _journalProblem = "The change journal is off on this volume: nothing records its changes.";
+                _journalProblem = WindowsMsg.ChangeJournalOffText;
                 return;
             }
+            // l10n: technical (the system's own message)
             if (error != 0) throw new IOException(new Win32Exception(error).Message);
             if (_journal is null || _id is not { } id) return;
             string name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar));
@@ -316,61 +335,64 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
 
         private InspectionSection ItemSection(string root, string label, uint serial)
         {
-            var fields = new List<(string, string)> { ("Path", path) };
+            var fields = new List<InspectionField> { (WindowsMsg.FieldPathText, ReportValues.LocalPath(path)) };
             if (FinalPath(_item) is { } real && !string.Equals(real, path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) && !string.Equals(real, path, StringComparison.OrdinalIgnoreCase))
-                fields.Add(("Real path", real));
-            fields.Add(("Kind", Kind()));
-            fields.Add(("Volume", $"{root} · {_fileSystem}{(label.Length > 0 ? $" “{label}”" : "")} · serial {serial >> 16:X4}-{serial & 0xFFFF:X4}"));
+                fields.Add((WindowsMsg.FieldRealPathText, ReportValues.LocalPath(real)));
+            fields.Add((WindowsMsg.FieldKindText, Kind()));
+            fields.Add((WindowsMsg.FieldVolumeText, Fmt.Parts(ReportValues.LocalPath(root),
+                label.Length > 0 ? WindowsMsg.VolumeSystemAndLabelText(FileSystemText, label) : FileSystemText,
+                WindowsMsg.VolumeSerialText(string.Create(CultureInfo.InvariantCulture, $"{serial >> 16:X4}-{serial & 0xFFFF:X4}")))));
             if (_id is { } id)
             {
                 if (_ntfs && !_remote)
                 {
-                    fields.Add(("MFT record", $"{UsnRecord.RecordOf(id):N0} (0x{UsnRecord.RecordOf(id):X}), sequence {UsnRecord.SequenceOf(id)}"));
-                    fields.Add(("File ID", $"0x{(ulong)id:X16}"));
+                    long record = UsnRecord.RecordOf(id);
+                    fields.Add((WindowsMsg.FieldMftRecordText, WindowsMsg.RecordNumberAndSequenceText(record, $"0x{record:X}", UsnRecord.SequenceOf(id))));
+                    fields.Add((WindowsMsg.FieldFileIdText, ReportValues.Code($"0x{(ulong)id:X16}")));
                 }
-                else fields.Add(("File ID", id >> 64 == 0 ? $"0x{(ulong)id:X16}" : $"0x{id:X32}"));
+                else fields.Add((WindowsMsg.FieldFileIdText, ReportValues.Code(id >> 64 == 0 ? $"0x{(ulong)id:X16}" : $"0x{id:X32}")));
             }
             // A file with several names has a parent for each: the names below (or its $FILE_NAMEs) say them.
             if (_latest is { } usn && !_remote && _links <= 1)
-                fields.Add(("Parent", (_ntfs ? $"record {UsnRecord.RecordOf(usn.ParentId):N0}, sequence {UsnRecord.SequenceOf(usn.ParentId)}" : $"ID 0x{usn.ParentId:X}")
-                    + (PathOfId(usn.ParentId) is { } parentPath ? " · " + parentPath : "")));
-            fields.Add(("Attributes", RecordText.Attributes(_attributes)));
-            if (ShortName() is { } alias) fields.Add(("8.3 name", alias));
-            var lines = new List<string>();
+                fields.Add((WindowsMsg.FieldParentText, Fmt.Parts(
+                    _ntfs ? WindowsMsg.RecordAndItsSequenceText(UsnRecord.RecordOf(usn.ParentId), UsnRecord.SequenceOf(usn.ParentId)) : WindowsMsg.ItemIdText($"0x{usn.ParentId:X}"),
+                    PathOfId(usn.ParentId) is { } parentPath ? ReportValues.LocalPath(parentPath) : null)));
+            fields.Add((WindowsMsg.FieldAttributesText, RecordText.Attributes(_attributes)));
+            if (ShortName() is { } alias) fields.Add((WindowsMsg.FieldShortNameText, alias));
+            List<LocalizedText> lines = [];
             if (_links > 1)
             {
-                fields.Add(("Hard links", $"{_links} names, all of them this same file:"));
-                lines.AddRange(Links(root));
+                fields.Add((WindowsMsg.FieldHardLinksText, WindowsMsg.HardLinksSeveralText(_links)));
+                lines = Links(root);
             }
-            else if (_links == 1) fields.Add(("Hard links", "1 (this name only)"));
-            return new InspectionSection("Item", fields) { Lines = lines };
+            else if (_links == 1) fields.Add((WindowsMsg.FieldHardLinksText, WindowsMsg.HardLinksOneText));
+            return new InspectionSection(WindowsMsg.SectionItemText, fields) { Lines = lines };
         }
 
-        private string Kind()
+        private LocalizedText Kind()
         {
-            string what = _isFolder ? "folder" : "file";
-            if ((_attributes & 0x400) == 0) return what;
+            if ((_attributes & 0x400) == 0) return _isFolder ? WindowsMsg.KindFolderText : WindowsMsg.KindFileText;
             return _reparseTag switch
             {
-                0xA000_000C => $"symbolic link ({what})",
-                0xA000_0003 => "junction (mount point)",
-                _ => $"{what} with a reparse point",
+                0xA000_000C => _isFolder ? WindowsMsg.KindLinkToFolderText : WindowsMsg.KindLinkToFileText,
+                0xA000_0003 => WindowsMsg.KindJunctionText,
+                _ => _isFolder ? WindowsMsg.KindFolderWithReparsePointText : WindowsMsg.KindFileWithReparsePointText,
             };
         }
 
         private InspectionSection TimesSection()
         {
             bool fat = _fileSystem is "FAT" or "FAT32" or "FAT12" or "FAT16";
-            var fields = new List<(string, string)> { ("Created", RecordText.Time(_created)), ("Modified", RecordText.Time(_modified)) };
-            if (_ntfs || _refs) fields.Add((_ntfs ? "MFT changed" : "Changed", RecordText.Time(_changed)));
-            fields.Add(("Accessed", RecordText.Time(_accessed)));
+            var fields = new List<InspectionField> { (WindowsMsg.FieldCreatedText, RecordText.Time(_created)), (WindowsMsg.FieldModifiedText, RecordText.Time(_modified)) };
+            if (_ntfs || _refs) fields.Add((_ntfs ? WindowsMsg.FieldMftChangedText : WindowsMsg.FieldChangedText, RecordText.Time(_changed)));
+            fields.Add((WindowsMsg.FieldAccessedText, RecordText.Time(_accessed)));
             var offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now);
+            // l10n: technical (a time zone as its distance from UTC)
             string zone = $"UTC{(offset < TimeSpan.Zero ? "−" : "+")}{offset:hh\\:mm}";
-            string note = fat ? $"UTC; this computer is {zone}. FAT keeps modification times to 2 seconds, creation times to 10 ms, and access as a date only."
-                : _fileSystem == "exFAT" ? $"UTC; this computer is {zone}. exFAT keeps times to 10 ms (access to 2 seconds) with the time zone they were written in."
-                : $"UTC, to the 100 ns the file system keeps; this computer is {zone}." +
-                  (_ntfs ? " These are the times Windows shows, and programs can set them; when one sets the others, NTFS moves the MFT change time to the present unless it sets that too." : "");
-            return new InspectionSection(_ntfs ? "Times ($STANDARD_INFORMATION)" : "Times", fields) { Lines = Wrap(note) };
+            var note = fat ? WindowsMsg.TimesNoteFatText(zone)
+                : _fileSystem == "exFAT" ? WindowsMsg.TimesNoteExfatText(zone)
+                : Fmt.Sentences(WindowsMsg.TimesNoteText(zone), _ntfs ? WindowsMsg.TimesNoteNtfsText : null);
+            return new InspectionSection(_ntfs ? WindowsMsg.SectionTimesOfNtfsText("$STANDARD_INFORMATION") : WindowsMsg.SectionTimesText, fields) { Lines = Wrap(note) };
         }
 
         private InspectionSection NamesSection(NtfsRecord record)
@@ -378,25 +400,22 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             var children = new List<InspectionSection>();
             foreach (var name in record.Names.OrderBy(n => n.IsDosAlias))
             {
-                var fields = new List<(string, string)>
+                var fields = new List<InspectionField>
                 {
-                    ("Created", RecordText.Time(name.Created)),
-                    ("Modified", RecordText.Time(name.Modified)),
-                    ("MFT changed", RecordText.Time(name.Changed)),
-                    ("Accessed", RecordText.Time(name.Accessed)),
-                    ("Size as noted", $"{name.Size:N0} bytes, {name.Allocated:N0} allocated"),
-                    ("Flags", RecordText.NtfsAttributes(name.Flags)),
+                    (WindowsMsg.FieldCreatedText, RecordText.Time(name.Created)),
+                    (WindowsMsg.FieldModifiedText, RecordText.Time(name.Modified)),
+                    (WindowsMsg.FieldMftChangedText, RecordText.Time(name.Changed)),
+                    (WindowsMsg.FieldAccessedText, RecordText.Time(name.Accessed)),
+                    (WindowsMsg.FieldSizeAsNotedText, WindowsMsg.SizeAndAllocatedText(name.Size, name.Allocated)),
+                    (WindowsMsg.FieldFlagsText, RecordText.NtfsAttributes(name.Flags)),
                 };
-                if ((name.Flags & 0x400) != 0 && name.ReparseOrEa != 0) fields.Add(("Reparse tag", RecordText.ReparseTag(name.ReparseOrEa)));
-                else if (name.ReparseOrEa != 0) fields.Add(("Extended data", $"0x{name.ReparseOrEa:X8} (with EAs: their size, as NTFS noted it)"));
-                string folder = PathOfId((UInt128)((ulong)name.ParentSequence << 48 | (ulong)name.ParentRecord)) ?? $"folder record {name.ParentRecord:N0}";
-                children.Add(new InspectionSection($"“{name.Name}” · {name.NamespaceText} · in {folder}", fields));
+                if ((name.Flags & 0x400) != 0 && name.ReparseOrEa != 0) fields.Add((WindowsMsg.FieldReparseTagText, RecordText.ReparseTag(name.ReparseOrEa)));
+                else if (name.ReparseOrEa != 0) fields.Add((WindowsMsg.FieldExtendedDataText, WindowsMsg.ExtendedDataValueText($"0x{name.ReparseOrEa:X8}")));
+                children.Add(new InspectionSection(PathOfId((UInt128)((ulong)name.ParentSequence << 48 | (ulong)name.ParentRecord)) is { } folder
+                    ? WindowsMsg.NameInFolderText(name.Name, name.NamespaceText, PathValue.Local(folder))
+                    : WindowsMsg.NameInFolderRecordText(name.Name, name.NamespaceText, name.ParentRecord), fields));
             }
-            return new InspectionSection("Names ($FILE_NAME)", [])
-            {
-                Lines = Wrap("NTFS writes these when a name is made or changed; programs cannot set them. It updates the sizes lazily, so they may be out of date."),
-                Children = children,
-            };
+            return new InspectionSection(WindowsMsg.SectionNamesText("$FILE_NAME"), []) { Lines = Wrap(WindowsMsg.NamesNoteText), Children = children };
         }
 
         private InspectionSection ChecksSection()
@@ -405,20 +424,18 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             var findings = TimestampChecks.Check(_created, _modified, _ntfs || _refs ? _changed : 0, _accessed, names, _history, _formatted, DateTime.UtcNow);
             // What $LogFile's before and after images show (times set back), with the rest.
             findings = [.. findings, .. _logFindings];
-            var lines = new List<string>();
+            var lines = new List<LocalizedText>();
             foreach (var finding in findings) lines.AddRange(Wrap(finding.Text, finding.Strong ? "⚠ " : "• "));
-            if (findings.Count == 0) lines.Add("Nothing unusual in what can be compared here.");
-            if (_ntfs && names.Count == 0 && !_remote)
-                lines.AddRange(Wrap("Without the MFT record (administrator rights), the times programs cannot set ($FILE_NAME) are not compared: the strongest checks did not run."));
+            if (findings.Count == 0) lines.Add(WindowsMsg.TimestampsNothingUnusualText);
+            if (_ntfs && names.Count == 0 && !_remote) lines.AddRange(Wrap(WindowsMsg.StrongestChecksDidNotRunText));
             int strong = findings.Count(f => f.Strong);
-            if (strong > 0) _warnings.Insert(0, $"Timestamp checks: {strong} sign{(strong == 1 ? "" : "s")} that its times were set rather than kept (see below).");
-            return new InspectionSection("Timestamp checks", []) { Lines = lines };
+            if (strong > 0) _warnings.Insert(0, WindowsMsg.TimestampSignsText(strong));
+            return new InspectionSection(WindowsMsg.SectionTimestampChecksText, []) { Lines = lines };
         }
-
         private InspectionSection JournalSection()
         {
-            var fields = new List<(string, string)>();
-            var lines = new List<string>();
+            var fields = new List<InspectionField>();
+            var lines = new List<LocalizedText>();
             var children = new List<InspectionSection>();
             if (_journalProblem is not null && _journal is null)
             {
@@ -426,57 +443,55 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             }
             else if (_latest is { } usn)
             {
-                if (usn.Usn == 0)
-                    lines.AddRange(Wrap(_journal is null
-                        ? "No change of it is journaled: the journal is off, or it has not changed since the journal began."
-                        : "No change of it is journaled since the journal began."));
+                if (usn.Usn == 0) lines.AddRange(Wrap(_journal is null ? WindowsMsg.JournalOffOrUnchangedText : WindowsMsg.JournalUnchangedText));
                 else
                 {
                     // The item's own USN names its latest journal entry; the entry itself (time, reasons) is in the journal.
                     var entry = _history.LastOrDefault(r => r.Usn == usn.Usn);
-                    fields.Add(("Latest USN", usn.Usn.ToString("N0", CultureInfo.CurrentCulture) +
-                        (entry is not null ? $" · {RecordText.Time(entry.Time)} · {UsnRecord.ReasonsText(entry.Reasons)}" : "")));
-                    if (entry is not null && UsnRecord.SourceText(entry.SourceInfo) is { } source) fields.Add(("Made by", source));
-                    if (entry is null && _journal is { } current && usn.Usn < current.FirstUsn)
-                        lines.AddRange(Wrap("Its latest change is older than the journal's oldest entry, so the journal no longer says what it was."));
-                    else if (entry is null && _journal is null && !privileged)
-                        lines.AddRange(Wrap("The journal's entries (when and what) need administrator rights to read."));
+                    fields.Add((WindowsMsg.FieldLatestUsnText, entry is null ? ReportValues.Count(usn.Usn)
+                        : Fmt.Parts(ReportValues.Count(usn.Usn), RecordText.Time(entry.Time), UsnRecord.ReasonsText(entry.Reasons))));
+                    if (entry is not null && UsnRecord.SourceText(entry.SourceInfo) is { } source) fields.Add((WindowsMsg.FieldMadeByText, source));
+                    if (entry is null && _journal is { } current && usn.Usn < current.FirstUsn) lines.AddRange(Wrap(WindowsMsg.JournalLatestOverwrittenText));
+                    else if (entry is null && _journal is null && !privileged) lines.AddRange(Wrap(WindowsMsg.JournalEntriesNeedAdministratorText));
                 }
             }
-            else lines.Add("Its latest journal entry could not be read.");
+            else lines.Add(WindowsMsg.JournalLatestNotReadText);
             if (_journal is { } j)
             {
-                fields.Add(("Journal", $"ID 0x{j.JournalId:X16} · USNs {j.FirstUsn:N0} to {j.NextUsn:N0}"));
-                fields.Add(("Journal size", $"keeps about {RecordText.Short(j.MaximumSize)}, trimmed {RecordText.Short(j.AllocationDelta)} at a time" +
-                    (j.RangeTracking ? " · range tracking on" : "")));
+                fields.Add((WindowsMsg.FieldJournalText, Fmt.Parts(WindowsMsg.ItemIdText($"0x{j.JournalId:X16}"), WindowsMsg.JournalUsnsText(j.FirstUsn, j.NextUsn))));
+                fields.Add((WindowsMsg.FieldJournalSizeText, Fmt.Parts(
+                    WindowsMsg.JournalSizesText(RecordText.Short(j.MaximumSize), RecordText.Short(j.AllocationDelta)),
+                    j.RangeTracking ? WindowsMsg.JournalRangeTrackingText : null)));
                 if (_history.Count > 0)
                 {
-                    var rows = _history.TakeLast(HistoryShown).Select(r => new[] { RecordText.Time(r.Time), r.Usn.ToString("N0", CultureInfo.CurrentCulture), UsnRecord.ReasonsText(r.Reasons), r.Name }).ToList();
-                    children.Add(new InspectionSection("History of this item (oldest first)", [])
+                    children.Add(new InspectionSection(WindowsMsg.SectionItemHistoryText, [])
                     {
-                        Table = new InspectionTable(["Time", "USN", "What happened", "Name"], rows)
+                        Table = new InspectionTable([WindowsMsg.ColumnTimeText, ReportValues.Code("USN"), WindowsMsg.ColumnWhatHappenedText, WindowsMsg.ColumnNameText],
+                            [.. _history.TakeLast(HistoryShown).Select(r => new[]
+                                { RecordText.Time(r.Time), ReportValues.Count(r.Usn), UsnRecord.ReasonsText(r.Reasons), ReportValues.Outside(r.Name) })])
                         {
-                            More = _history.Count > HistoryShown ? $"{_history.Count - HistoryShown:N0} earlier entries are not listed." : null,
+                            More = _history.Count > HistoryShown ? WindowsMsg.EarlierEntriesNotListedText(_history.Count - HistoryShown) : null,
                         },
                     });
                 }
-                else lines.AddRange(Wrap("The journal holds nothing about this item: its entries were overwritten (the journal keeps only the newest), or it has not changed since the journal began."));
+                else lines.AddRange(Wrap(WindowsMsg.JournalHoldsNothingText));
                 if (_sameName.Count > 0)
                 {
-                    var rows = _sameName.TakeLast(HistoryShown).Select(r => new[]
+                    children.Add(new InspectionSection(WindowsMsg.SectionOtherItemsOfNameText, [])
                     {
-                        RecordText.Time(r.Time), _ntfs ? $"{UsnRecord.RecordOf(r.FileId):N0}/{UsnRecord.SequenceOf(r.FileId)}" : $"0x{r.FileId:X}",
-                        UsnRecord.ReasonsText(r.Reasons),
-                    }).ToList();
-                    children.Add(new InspectionSection("Other items that had this name in this folder", [])
-                    {
-                        Lines = Wrap("Earlier files by this name: programs that save by writing a new file and renaming it over the old one leave these, as do deleted and replaced files."),
-                        Table = new InspectionTable(["Time", _ntfs ? "Record/sequence" : "File ID", "What happened"], rows),
+                        Lines = Wrap(WindowsMsg.OtherItemsOfNameNoteText),
+                        Table = new InspectionTable([WindowsMsg.ColumnTimeText, _ntfs ? WindowsMsg.ColumnRecordAndSequenceText : WindowsMsg.FieldFileIdText, WindowsMsg.ColumnWhatHappenedText],
+                            [.. _sameName.TakeLast(HistoryShown).Select(r => new[]
+                            {
+                                RecordText.Time(r.Time),
+                                _ntfs ? WindowsMsg.RecordSlashSequenceText(UsnRecord.RecordOf(r.FileId), UsnRecord.SequenceOf(r.FileId)) : ReportValues.Code($"0x{r.FileId:X}"),
+                                UsnRecord.ReasonsText(r.Reasons),
+                            })]),
                     });
                 }
             }
             else if (_journalProblem is not null && _journal is not null) lines.AddRange(Wrap(_journalProblem));
-            return new InspectionSection("Change journal ($UsnJrnl)", fields) { Lines = lines, Children = children };
+            return new InspectionSection(WindowsMsg.SectionChangeJournalText("$UsnJrnl"), fields) { Lines = lines, Children = children };
         }
 
         private InspectionSection? ObjectIdSection()
@@ -484,24 +499,20 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             var output = new byte[64];
             if (Ioctl(_item, FsctlGetObjectId, [], output, out int got) != 0 || got < 16) return null;
             var ids = output.AsSpan();
-            var fields = new List<(string, string)>();
-            void Add(string name, ReadOnlySpan<byte> bytes)
+            var fields = new List<InspectionField>();
+            void Add(LocalizedText name, ReadOnlySpan<byte> bytes)
             {
                 var guid = new Guid(bytes);
-                if (guid == Guid.Empty) return;
-                fields.Add((name, guid.ToString("B") + (RecordText.GuidOrigin(guid) is { } origin ? " · " + origin : "")));
+                if (guid != Guid.Empty) fields.Add((name, Fmt.Parts(ReportValues.Code(guid.ToString("B")), RecordText.GuidOrigin(guid))));
             }
-            Add("Object ID", ids[..16]);
+            Add(WindowsMsg.FieldObjectIdText, ids[..16]);
             if (got >= 64)
             {
-                Add("Birth volume", ids.Slice(16, 16));
-                Add("Birth object", ids.Slice(32, 16));
-                Add("Domain", ids.Slice(48, 16));
+                Add(WindowsMsg.FieldBirthVolumeText, ids.Slice(16, 16));
+                Add(WindowsMsg.FieldBirthObjectText, ids.Slice(32, 16));
+                Add(WindowsMsg.FieldDomainText, ids.Slice(48, 16));
             }
-            return new InspectionSection("Object ID ($OBJECT_ID)", fields)
-            {
-                Lines = Wrap("Windows gives an item an object ID when a shortcut or link tracking needs to find it after it moves; the birth IDs say where it first got one."),
-            };
+            return new InspectionSection(WindowsMsg.SectionObjectIdText("$OBJECT_ID"), fields) { Lines = Wrap(WindowsMsg.ObjectIdNoteText) };
         }
 
         private InspectionSection? ReparseSection()
@@ -509,25 +520,25 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             if ((_attributes & 0x400) == 0) return null;
             var output = new byte[16 * 1024];
             if (Ioctl(_item, FsctlGetReparsePoint, [], output, out int got) != 0)
-                return new InspectionSection("Reparse point", [("Tag", RecordText.ReparseTag(_reparseTag))]) { Lines = ["Its data could not be read: " + LastError()] };
+                return new InspectionSection(WindowsMsg.SectionReparsePointText, [(WindowsMsg.FieldTagText, RecordText.ReparseTag(_reparseTag))])
+                    { Lines = [WindowsMsg.ReparseDataNotReadText(LastError())] };
             var payload = got is >= 0 and <= 16 * 1024
                 ? ReparsePayloadReader.Parse(output.AsSpan(0, got))
                 : new ReparsePayload(_reparseTag, null, ReparsePayloadState.Malformed, []);
             if (payload.State == ReparsePayloadState.Malformed)
-                return new InspectionSection("Reparse point", [("Tag", RecordText.ReparseTag(payload.Tag))])
-                    { Lines = ["Malformed or truncated reparse data; no target interpreted."] };
-            var fields = new List<(string, string)> { ("Tag", RecordText.ReparseTag(payload.Tag)) };
-            if (payload.Vendor is { } vendor) fields.Add(("Vendor", vendor.ToString("B")));
-            if (RecordText.ReparseTarget(payload) is { } target) fields.Add(("Says", target));
-            fields.Add(("Data", $"{payload.RawData.Length:N0} bytes"));
-            return new InspectionSection("Reparse point", fields) { Lines = RecordText.HexLines(payload.RawData.AsSpan(), 128) };
+                return new InspectionSection(WindowsMsg.SectionReparsePointText, [(WindowsMsg.FieldTagText, RecordText.ReparseTag(payload.Tag))])
+                    { Lines = [WindowsMsg.ReparseDataMalformedText] };
+            var fields = new List<InspectionField> { (WindowsMsg.FieldTagText, RecordText.ReparseTag(payload.Tag)) };
+            if (payload.Vendor is { } vendor) fields.Add((WindowsMsg.FieldVendorText, ReportValues.Code(vendor.ToString("B"))));
+            if (RecordText.ReparseTarget(payload) is { } target) fields.Add((WindowsMsg.FieldReparseSaysText, target));
+            fields.Add((WindowsMsg.FieldDataText, ReportValues.Bytes((ulong)payload.RawData.Length)));
+            return new InspectionSection(WindowsMsg.SectionReparsePointText, fields) { Lines = RecordText.HexLines(payload.RawData.AsSpan(), 128) };
         }
-
         private InspectionSection LayoutSection()
         {
-            var fields = new List<(string, string)>();
-            if (!_isFolder) fields.Add(("Size", RecordText.Bytes(_size)));
-            fields.Add(("Allocated", RecordText.Bytes(_allocated)));
+            var fields = new List<InspectionField>();
+            if (!_isFolder) fields.Add((WindowsMsg.FieldSizeText, RecordText.Bytes(_size)));
+            fields.Add((WindowsMsg.FieldAllocatedText, RecordText.Bytes(_allocated)));
             Span<byte> compression = stackalloc byte[16];
             if (!_isFolder && Info(_item, 8 /* FileCompressionInfo */, compression))
             {
@@ -535,18 +546,23 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
                 ushort format = BinaryPrimitives.ReadUInt16LittleEndian(compression[8..]);
                 if (format != 0)
                 {
-                    fields.Add(("Compression", format switch { 2 => "LZNT1 (NTFS compression)", 3 => "XPRESS", 4 => "XPRESS Huffman", 5 => "LZNT1 standard", _ => $"format {format}" } +
-                        $", in units of {RecordText.Bytes(1L << compression[10])}"));
-                    fields.Add(("On disk", RecordText.Bytes(onDisk)));
+                    fields.Add((WindowsMsg.FieldCompressionText, WindowsMsg.CompressionInUnitsText(format switch
+                    {
+                        2 => WindowsMsg.CompressionOfNtfsText("LZNT1"),
+                        3 => ReportValues.Code("XPRESS"),
+                        4 => ReportValues.Code("XPRESS Huffman"),
+                        5 => ReportValues.Code("LZNT1 standard"),
+                        _ => WindowsMsg.CompressionFormatText(format),
+                    }, RecordText.Bytes(1L << compression[10]))));
+                    fields.Add((WindowsMsg.FieldOnDiskText, RecordText.Bytes(onDisk)));
                 }
             }
-            if (_clusterSize > 0) fields.Add(("Cluster size", RecordText.Bytes(_clusterSize)));
+            if (_clusterSize > 0) fields.Add((WindowsMsg.FieldClusterSizeText, RecordText.Bytes(_clusterSize)));
             if ((_attributes & 0x200) != 0 && !_isFolder)
-                fields.Add(("Sparse", CloudOrOffline ? "yes (stored ranges were not queried for this cloud-managed or offline item)" : SparseRanges()));
+                fields.Add((WindowsMsg.FieldSparseText, CloudOrOffline ? WindowsMsg.SparseNotQueriedText : SparseRanges()));
             var data = _record?.Attributes.FirstOrDefault(a => a.Type == NtfsAttributeTypes.Data && a.Name.Length == 0 && a.StartVcn == 0);
-            if (data is { Resident: true })
-                fields.Add(("Resident", $"yes: its {data.Size:N0} bytes are kept inside its MFT record, in no cluster of their own"));
-            var lines = new List<string>();
+            if (data is { Resident: true }) fields.Add((WindowsMsg.FieldResidentText, WindowsMsg.ResidentValueText(data.Size)));
+            var lines = new List<LocalizedText>();
             InspectionTable? table = null;
             if (!_remote)
             {
@@ -555,40 +571,36 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
                 if (extents.Count > 0)
                 {
                     if (extentObservation.State == FactState.Known)
+                        fields.Add((_isFolder ? WindowsMsg.FieldIndexClustersText : WindowsMsg.FieldFragmentsText,
+                            WindowsMsg.FragmentsAndExtentsText(CountFragments(extents), extents.Count)));
+                    else fields.Add((WindowsMsg.FieldExtentInventoryText, WindowsMsg.ExtentInventoryPrefixText(extentObservation.State.DisplayName(), extents.Count)));
+                    table = new InspectionTable([ReportValues.Code("VCN"), ReportValues.Code("LCN"), WindowsMsg.ColumnClustersText, WindowsMsg.ColumnWhereText],
+                        [.. extents.Take(ExtentsShown).Select(e => new[]
+                        {
+                            ReportValues.Count(e.Vcn), e.IsSparse ? NotThere : ReportValues.Count(e.Lcn), ReportValues.Count(e.Length),
+                            e.IsSparse ? _record is null && (_attributes & 0x800) != 0 ? WindowsMsg.CompressedAwayText : WindowsMsg.SparseNothingStoredText
+                                : _clusterSize > 0 ? WindowsMsg.AtByteText(e.Lcn * _clusterSize) : LocalizedText.Empty,
+                        })])
                     {
-                        int fragments = CountFragments(extents);
-                        fields.Add((_isFolder ? "Index clusters" : "Fragments", $"{fragments:N0} ({extents.Count:N0} extent{(extents.Count == 1 ? "" : "s")} on the volume)"));
-                    }
-                    else fields.Add(("Extent inventory", $"{extentObservation.State}: {extents.Count:N0} validated prefix records"));
-                    var rows = extents.Take(ExtentsShown).Select(e => new[]
-                    {
-                        e.Vcn.ToString("N0", CultureInfo.CurrentCulture), e.IsSparse ? "—" : e.Lcn.ToString("N0", CultureInfo.CurrentCulture),
-                        e.Length.ToString("N0", CultureInfo.CurrentCulture),
-                        e.IsSparse ? (_record is null && (_attributes & 0x800) != 0 ? "compressed away" : "sparse (nothing stored)") : _clusterSize > 0 ? $"at byte {e.Lcn * _clusterSize:N0}" : "",
-                    }).ToList();
-                    table = new InspectionTable(["VCN", "LCN", "Clusters", "Where"], rows)
-                    {
-                        More = extents.Count > ExtentsShown ? $"{extents.Count - ExtentsShown:N0} more returned extents are not listed." : null,
+                        More = extents.Count > ExtentsShown ? WindowsMsg.MoreExtentsNotListedText(extents.Count - ExtentsShown) : null,
                     };
                 }
                 else if (extentObservation.State == FactState.Known)
-                {
-                    fields.Add(("Clusters", _size == 0 ? "none returned for the empty main stream" :
-                        "none returned by the mapping query; placement cannot be inferred from this result"));
-                }
-                if (extentObservation.Reason is { } extentProblem)
-                    lines.Add("Its cluster inventory is incomplete: " + extentProblem);
+                    fields.Add((WindowsMsg.ColumnClustersText, _size == 0 ? WindowsMsg.ClustersNoneForEmptyStreamText : WindowsMsg.ClustersNoneReturnedText));
+                if (extentObservation.Reason is { } extentProblem) lines.Add(WindowsMsg.ClusterInventoryIncompleteText(extentProblem));
             }
-            if (_isFolder && table is not null) lines.AddRange(Wrap("A folder's clusters hold its index of names ($I30)."));
-            return new InspectionSection("Layout on disk", fields) { Table = table, Lines = lines };
+            if (_isFolder && table is not null) lines.AddRange(Wrap(WindowsMsg.FolderClustersNoteText));
+            return new InspectionSection(WindowsMsg.SectionLayoutText, fields) { Table = table, Lines = lines };
         }
 
+        /// <summary>What a cell holds where there is no value.</summary>
+        private static LocalizedText NotThere => ReportValues.Code("—");
         /// <summary>The item's raw directory entry on a FAT or exFAT volume, read from the volume (as administrator).</summary>
         private InspectionSection FatSection(string root)
         {
             string relative = path.Length > root.Length ? path[root.Length..] : "";
             if (relative.Length == 0)
-                return new InspectionSection("Directory entry", []) { Lines = ["The root folder has no directory entry: the boot sector says where it is."] };
+                return new InspectionSection(WindowsMsg.SectionDirectoryEntryText, []) { Lines = [WindowsMsg.RootHasNoDirectoryEntryText] };
             try
             {
                 // Unbuffered, so the entry is what the disk holds (not a page of the volume cached before the folder changed).
@@ -603,11 +615,12 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
                     int skip = (int)(offset - start);
                     return buffer.AsSpan(skip, Math.Max(0, Math.Min(count, got - skip))).ToArray();
                 }
-                return FatEntries.Describe(Read, relative, out string? problem) ?? new InspectionSection("Directory entry", []) { Lines = Wrap(problem ?? "It was not found.") };
+                return FatEntries.Describe(Read, relative, out LocalizedText? problem) ??
+                    new InspectionSection(WindowsMsg.SectionDirectoryEntryText, []) { Lines = Wrap(problem ?? WindowsMsg.DirectoryEntryNotFoundText) };
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                return new InspectionSection("Directory entry", []) { Lines = Wrap("The volume could not be read: " + ex.Message) };
+                return new InspectionSection(WindowsMsg.SectionDirectoryEntryText, []) { Lines = Wrap(WindowsMsg.VolumeNotReadText(ErrorText.ForPeople(ex))) };
             }
         }
 
@@ -632,18 +645,15 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             return (error, returned);
         }, ct);
 
-        private string SparseRanges()
+        private LocalizedText SparseRanges()
         {
             Span<byte> initial = stackalloc byte[24];
-            if (!TryRangeFacts(_item, initial, _size, ct))
-                return "yes (the held stream changed or became ineligible before its range query)";
-            if (WindowsStorageTransforms.SyncRootProblem(_item, ct) is { } cloud)
-                return "yes (range query omitted: " + cloud.Message + ")";
+            if (!TryRangeFacts(_item, initial, _size, ct)) return WindowsMsg.SparseChangedBeforeQueryText;
+            if (WindowsStorageTransforms.SyncRootProblem(_item, ct) is { } cloud) return WindowsMsg.SparseQueryOmittedText(cloud.Text);
             using var handle = ReOpenForRanges(_item, FileReadData | FileReadAttributes | Synchronize, ShareAll, OpenReparsePoint);
-            if (handle.IsInvalid) return "yes (its stored ranges cannot be read: " + new Win32Exception(Marshal.GetLastPInvokeError()).Message + ")";
+            if (handle.IsInvalid) return WindowsMsg.SparseRangesNotReadText(LastError());
             Span<byte> before = stackalloc byte[24], after = stackalloc byte[24];
-            if (!TryRangeFacts(handle, before, _size, ct) || !initial.SequenceEqual(before))
-                return "yes (the held stream changed or became ineligible before its range query)";
+            if (!TryRangeFacts(handle, before, _size, ct) || !initial.SequenceEqual(before)) return WindowsMsg.SparseChangedBeforeQueryText;
             var observation = ReadAllocatedRangePages(_size, (offset, length, output) =>
             {
                 Span<byte> input = stackalloc byte[16];
@@ -652,28 +662,27 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
                 int error = Ioctl(handle, FsctlQueryAllocatedRanges, input, output, out int returned);
                 return (error, returned);
             }, ct);
-            if (!TryRangeFacts(handle, after, _size, ct) || !before.SequenceEqual(after))
-                return "yes (the held stream changed during its range query; no complete inventory is available)";
+            if (!TryRangeFacts(handle, after, _size, ct) || !before.SequenceEqual(after)) return WindowsMsg.SparseChangedDuringQueryText;
             if (observation.State != FactState.Known)
-                return $"yes (stored-range inventory {observation.State.ToString().ToLowerInvariant()}: {observation.Reason ?? "no complete inventory"})";
+                return WindowsMsg.SparseInventoryStateText(observation.State, observation.Reason ?? WindowsMsg.SparseNoInventoryText);
             var ranges = observation.Value!;
-            long stored = ranges.Sum(r => r.Length);
-            string list = string.Join(", ", ranges.Take(8).Select(r => $"{r.Offset:N0}–{r.Offset + r.Length:N0}"));
-            return $"{stored:N0} of {_size:N0} bytes in returned allocated ranges, in {ranges.Count:N0} range{(ranges.Count == 1 ? "" : "s")}" + (ranges.Count > 0 ? ": " + list + (ranges.Count > 8 ? ", …" : "") : "");
+            var stored = WindowsMsg.SparseStoredRangesText(ranges.Sum(r => r.Length), _size, ranges.Count);
+            if (ranges.Count == 0) return stored;
+            var shown = ranges.Take(8).Select(r => Fmt.Range(ReportValues.Count(r.Offset), ReportValues.Count(r.Offset + r.Length)));
+            return Fmt.LabelValue(stored, Fmt.List(ranges.Count > 8 ? shown.Append(ReportValues.Code("…")) : shown, ListKind.Plain));
         }
 
         private InspectionSection? SecuritySection()
         {
             const uint Owner = 1, Group = 2, Dacl = 4, Label = 0x10;
             int error = GetSecurityInfo(_item, 1 /* SE_FILE_OBJECT */, Owner | Group | Dacl | Label, out nint owner, out nint group, out _, out _, out nint descriptor);
-            if (error != 0)
-                return new InspectionSection("Security", []) { Lines = [$"Its security descriptor cannot be read: {new Win32Exception(error).Message}"] };
+            if (error != 0) return new InspectionSection(WindowsMsg.SectionSecurityText, []) { Lines = [WindowsMsg.SecurityNotReadText(SystemText(error))] };
             try
             {
-                var fields = new List<(string, string)>();
-                if (owner != 0) fields.Add(("Owner", Account(owner)));
-                if (group != 0) fields.Add(("Group", Account(group)));
-                if (_record?.Standard is { HasExtendedFields: true } si) fields.Add(("Security ID", $"{si.SecurityId} (its descriptor's entry in $Secure)"));
+                var fields = new List<InspectionField>();
+                if (owner != 0) fields.Add((WindowsMsg.FieldOwnerText, Account(owner)));
+                if (group != 0) fields.Add((WindowsMsg.FieldGroupText, Account(group)));
+                if (_record?.Standard is { HasExtendedFields: true } si) fields.Add((WindowsMsg.FieldSecurityIdText, WindowsMsg.SecurityIdValueText(si.SecurityId)));
                 var children = new List<InspectionSection>();
                 if (ConvertSecurityDescriptorToStringSecurityDescriptor(descriptor, 1, Owner | Group | Dacl | Label, out nint text, out _))
                 {
@@ -687,34 +696,37 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
                         }
                         string sddl = Marshal.PtrToStringUni(text) ?? "";
                         var access = AccessText.Describe(sddl, _isFolder, Name);
-                        if (access.Dacl is not null) fields.Add(("Permissions", access.Dacl));
-                        foreach (var finding in access.Findings.Where(f => f.Strong)) _warnings.Add("Permissions: " + finding.Text);
+                        if (access.Dacl is not null) fields.Add((WindowsMsg.FieldPermissionsText, access.Dacl));
+                        foreach (var finding in access.Findings.Where(f => f.Strong)) _warnings.Add(Fmt.LabelValue(WindowsMsg.FieldPermissionsText, finding.Text));
                         if (access.Entries.Count > 0)
                         {
                             // Who last: an account's name or an unknown SID can be long, and the other columns stay in view.
-                            string[] columns = _isFolder ? ["Type", "Rights", "Applies to", "Inherited", "Who"] : ["Type", "Rights", "Inherited", "Who"];
-                            var rows = access.Entries.Select(e => _isFolder
-                                ? new[] { e.Type, e.Rights, e.AppliesTo, e.Inherited ? "yes" : "", e.Who }
-                                : new[] { e.Type, e.Rights, e.Inherited ? "yes" : "", e.Who }).ToList();
-                            var lines = new List<string>();
+                            LocalizedText[] columns = _isFolder
+                                ? [WindowsMsg.ColumnTypeText, WindowsMsg.ColumnRightsText, WindowsMsg.ColumnAppliesToText, WindowsMsg.ColumnInheritedText, WindowsMsg.ColumnWhoText]
+                                : [WindowsMsg.ColumnTypeText, WindowsMsg.ColumnRightsText, WindowsMsg.ColumnInheritedText, WindowsMsg.ColumnWhoText];
+                            var rows = access.Entries.Select(e =>
+                            {
+                                var inherited = e.Inherited ? WindowsMsg.ValueYesText : LocalizedText.Empty;
+                                return _isFolder ? new[] { e.Type, e.Rights, e.AppliesTo, inherited, e.Who } : [e.Type, e.Rights, inherited, e.Who];
+                            });
+                            var lines = new List<LocalizedText>();
                             foreach (var finding in access.Findings) lines.AddRange(Wrap(finding.Text, finding.Strong ? "⚠ " : "• "));
-                            children.Add(new InspectionSection("Access", []) { Table = new InspectionTable(columns, rows), Lines = lines });
+                            children.Add(new InspectionSection(WindowsMsg.SectionAccessText, []) { Table = new InspectionTable(columns, [.. rows]), Lines = lines });
                         }
-                        children.Add(new InspectionSection("SDDL", []) { Lines = AccessText.SddlLines(sddl) });
+                        children.Add(new InspectionSection(ReportValues.Code("SDDL"), []) { Lines = AccessText.SddlLines(sddl) });
                     }
                     finally { LocalFree(text); }
                 }
-                return new InspectionSection("Security", fields) { Children = children };
+                return new InspectionSection(WindowsMsg.SectionSecurityText, fields) { Children = children };
             }
             finally { LocalFree(descriptor); }
         }
 
-        private static string Account(nint sid)
-        {
-            var id = new SecurityIdentifier(sid);
-            return AccountName(id.Value) is { } name ? $"{name} ({id.Value})" : id.Value + " (no account by this ID here)";
-        }
+        private static LocalizedText Account(nint sid) => Account(new SecurityIdentifier(sid).Value);
 
+        /// <summary>An account's name and SID; the SID alone, with words that say so, where this computer knows no account by it.</summary>
+        private static LocalizedText Account(string sid) => AccountName(sid) is { } name
+            ? WindowsMsg.AccountAndSidText(name, sid) : WindowsMsg.AccountUnknownHereText(sid);
         /// <summary>The account a SID string or SDDL alias ("BA") names, or null.</summary>
         private static string? AccountName(string sid)
         {
@@ -726,101 +738,108 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
         {
             var live = index.Names.Where(n => !n.InSlack && !n.Name.IsDosAlias).ToList();
             var left = NtfsIndex.LeftBehind(index.Names);
-            var fields = new List<(string, string)> { ("Entries", $"{live.Count:N0} names in use") };
-            if (index.Blocks > 0) fields.Add(("Blocks", $"{index.Blocks:N0} of {RecordText.Bytes(index.BlockSize)}, {index.BlocksInUse:N0} in use"));
-            else fields.Add(("Blocks", "none: the whole index fits inside the folder's MFT record"));
+            var fields = new List<InspectionField>
+            {
+                (WindowsMsg.FieldEntriesText, WindowsMsg.IndexNamesInUseText(live.Count)),
+                (WindowsMsg.FieldBlocksText, index.Blocks > 0 ? WindowsMsg.IndexBlocksText(index.Blocks, RecordText.Bytes(index.BlockSize), index.BlocksInUse) : WindowsMsg.IndexInRecordText),
+            };
             var children = new List<InspectionSection>();
             if (left.Count > 0)
             {
-                var rows = left.Take(300).Select(n =>
+                children.Add(new InspectionSection(WindowsMsg.SectionLeftBehindCountText(left.Count), [])
                 {
-                    // Where its item is now, when its reference survived: renamed or moved away, or gone.
-                    string now = n.Record > 0 && PathOfId((UInt128)((ulong)n.Sequence << 48 | (ulong)n.Record)) is { } at
-                        ? string.Equals(Path.GetDirectoryName(at.TrimEnd('\\')), path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
-                            ? "renamed to " + Path.GetFileName(at.TrimEnd('\\'))
-                            : "moved to " + at
-                        : "gone";
-                    return new[] { n.Name.Name, n.Record > 0 ? $"{n.Record:N0}/{n.Sequence}" : "unknown", RecordText.TimeSeconds(n.Name.Created), RecordText.TimeSeconds(n.Name.Modified), n.Name.Size.ToString("N0", CultureInfo.CurrentCulture), now };
-                }).ToList();
-                children.Add(new InspectionSection($"Left behind in its index ({left.Count:N0})", [])
-                {
-                    Lines = Wrap("NTFS moves and removes index entries without clearing the space they used. These names were in this folder and are not now: their items were deleted, renamed, or moved away (where it is says which, when the item's record survived)."),
-                    Table = new InspectionTable(["Name", "Record", "Created (UTC)", "Modified (UTC)", "Size", "Where it is"], rows)
+                    Lines = Wrap(WindowsMsg.LeftBehindNoteText),
+                    Table = new InspectionTable([WindowsMsg.ColumnNameText, WindowsMsg.FieldRecordText, WindowsMsg.ColumnCreatedUtcText, WindowsMsg.ColumnModifiedUtcText, WindowsMsg.FieldSizeText, WindowsMsg.ColumnWhereItIsText],
+                        [.. left.Take(300).Select(n => new[]
+                        {
+                            ReportValues.Outside(n.Name.Name), n.Record > 0 ? WindowsMsg.RecordSlashSequenceText(n.Record, n.Sequence) : WindowsMsg.RecordUnknownText,
+                            RecordText.TimeSeconds(n.Name.Created), RecordText.TimeSeconds(n.Name.Modified), ReportValues.Count(n.Name.Size), WhereNow(n),
+                        })])
                     {
-                        More = left.Count > 300 ? $"{left.Count - 300:N0} more are not listed." : null,
+                        More = left.Count > 300 ? WindowsMsg.MoreNotListedText(left.Count - 300) : null,
                     },
                 });
             }
-            else children.Add(new InspectionSection("Left behind in its index", []) { Lines = ["Nothing: no earlier names were found in the unused space of its index."] });
-            return new InspectionSection("Folder index ($I30)", fields) { Children = children };
+            else children.Add(new InspectionSection(WindowsMsg.SectionLeftBehindText, []) { Lines = [WindowsMsg.LeftBehindNothingText] });
+            return new InspectionSection(WindowsMsg.SectionFolderIndexText("$I30"), fields) { Children = children };
+
+            // Where its item is now, when its reference survived: renamed or moved away, or gone.
+            LocalizedText WhereNow(IndexName n)
+            {
+                if (n.Record <= 0 || PathOfId((UInt128)((ulong)n.Sequence << 48 | (ulong)n.Record)) is not { } at) return WindowsMsg.ItemGoneText;
+                return string.Equals(Path.GetDirectoryName(at.TrimEnd('\\')), path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
+                    ? WindowsMsg.RenamedToText(Path.GetFileName(at.TrimEnd('\\'))) : WindowsMsg.MovedToText(PathValue.Local(at));
+            }
         }
 
         private InspectionSection RecordSection(NtfsRecord record)
         {
-            var state = new List<string> { record.InUse ? "in use" : "free" };
-            if (record.IsDirectory) state.Add("folder");
-            if (record.InExtend) state.Add("in $Extend");
-            if (record.HasViewIndex) state.Add("has a view index");
-            var fields = new List<(string, string)>
+            var state = new List<LocalizedText> { record.InUse ? WindowsMsg.RecordInUseText : WindowsMsg.RecordFreeText };
+            if (record.IsDirectory) state.Add(WindowsMsg.RecordOfFolderText);
+            if (record.InExtend) state.Add(WindowsMsg.RecordInExtendText);
+            if (record.HasViewIndex) state.Add(WindowsMsg.RecordHasViewIndexText);
+            var fields = new List<InspectionField>
             {
-                ("Record", $"{record.Number:N0}, sequence {record.Sequence}"),
-                ("State", string.Join(", ", state)),
-                ("Links", record.LinkCount.ToString(CultureInfo.CurrentCulture)),
-                ("$LogFile LSN", $"{record.Lsn:N0} (0x{record.Lsn:X}): where its last change is logged"),
-                ("Space", $"{record.UsedSize:N0} of {record.AllocatedSize:N0} bytes used"),
-                ("Next attribute ID", record.NextAttributeId.ToString(CultureInfo.CurrentCulture)),
+                (WindowsMsg.FieldRecordText, WindowsMsg.RecordAndSequenceText(record.Number, record.Sequence)),
+                (WindowsMsg.FieldStateText, Fmt.List(state, ListKind.Plain)),
+                (WindowsMsg.FieldLinksText, ReportValues.Plain(record.LinkCount)),
+                (WindowsMsg.FieldLogLsnText("$LogFile"), WindowsMsg.LogLsnValueText(ReportValues.Within(record.Lsn), $"0x{record.Lsn:X}")),
+                (WindowsMsg.FieldSpaceText, WindowsMsg.SpaceUsedText(record.UsedSize, record.AllocatedSize)),
+                (WindowsMsg.FieldNextAttributeIdText, ReportValues.Plain(record.NextAttributeId)),
             };
             if (record.Standard is { HasExtendedFields: true } si)
             {
-                fields.Add(("USN (in $STANDARD_INFORMATION)", si.Usn.ToString("N0", CultureInfo.CurrentCulture)));
-                if (si.OwnerId != 0) fields.Add(("Quota owner ID", si.OwnerId.ToString(CultureInfo.CurrentCulture)));
-                if (si.QuotaCharged != 0) fields.Add(("Quota charged", RecordText.Bytes(si.QuotaCharged)));
+                fields.Add((WindowsMsg.FieldUsnInStandardInformationText, ReportValues.Count(si.Usn)));
+                if (si.OwnerId != 0) fields.Add((WindowsMsg.FieldQuotaOwnerIdText, ReportValues.Plain(si.OwnerId)));
+                if (si.QuotaCharged != 0) fields.Add((WindowsMsg.FieldQuotaChargedText, RecordText.Bytes(si.QuotaCharged)));
             }
             if (record.Standard is { } s && (s.MaxVersions != 0 || s.Version != 0 || s.ClassId != 0))
-                fields.Add(("Undocumented", $"0x{s.MaxVersions:X8} 0x{s.Version:X8} 0x{s.ClassId:X8} (once versions and class ID)"));
-            if (record.EaInformation is { } ea) fields.Add(("EAs", $"{ea.PackedSize:N0} bytes packed, {ea.UnpackedSize:N0} unpacked, {ea.NeedEa} needed to open it"));
-            var rows = record.Attributes.Select(a => new[]
-            {
-                a.Id.ToString(CultureInfo.CurrentCulture), a.TypeName, a.Name, a.Resident ? "resident" : $"{a.Runs.Count:N0} run{(a.Runs.Count == 1 ? "" : "s")} from VCN {a.StartVcn:N0}",
-                a.Size.ToString("N0", CultureInfo.CurrentCulture), a.Allocated.ToString("N0", CultureInfo.CurrentCulture), AttributeFlags(a),
-                a.InRecord == record.Number ? "" : a.InRecord.ToString("N0", CultureInfo.CurrentCulture),
-            }).ToList();
+                fields.Add((WindowsMsg.FieldUndocumentedText, WindowsMsg.UndocumentedValueText($"0x{s.MaxVersions:X8} 0x{s.Version:X8} 0x{s.ClassId:X8}")));
+            if (record.EaInformation is { } ea) fields.Add((WindowsMsg.FieldEasText, WindowsMsg.EasValueText(ea.PackedSize, ea.UnpackedSize, ea.NeedEa)));
             var children = new List<InspectionSection>();
             if (record.AttributeList.Count > 0)
-                children.Add(new InspectionSection("Attribute list", [])
+                children.Add(new InspectionSection(WindowsMsg.SectionAttributeListText, [])
                 {
-                    Table = new InspectionTable(["Type", "Name", "From VCN", "In record", "ID"], record.AttributeList.Select(e => new[]
-                    {
-                        NtfsAttributeTypes.Name(e.Type), e.Name, e.StartVcn.ToString("N0", CultureInfo.CurrentCulture),
-                        $"{e.Record:N0}/{e.RecordSequence}", e.Id.ToString(CultureInfo.CurrentCulture),
-                    }).ToList()),
+                    Table = new InspectionTable([WindowsMsg.ColumnTypeText, WindowsMsg.ColumnNameText, WindowsMsg.ColumnFromVcnText, WindowsMsg.ColumnInRecordText, WindowsMsg.ColumnIdText],
+                        [.. record.AttributeList.Select(e => new[]
+                        {
+                            ReportValues.Code(NtfsAttributeTypes.Name(e.Type)), ReportValues.Outside(e.Name), ReportValues.Count(e.StartVcn),
+                            WindowsMsg.RecordSlashSequenceText(e.Record, e.RecordSequence), ReportValues.Plain(e.Id),
+                        })]),
                 });
             if (RunsSection(record) is { } runs) children.Add(runs);
             if (record.Attributes.FirstOrDefault(a => a.Type == NtfsAttributeTypes.Data && a.Name.Length == 0 && a.Resident) is { Value.Length: > 0 } resident)
-                children.Add(new InspectionSection($"Resident content ({resident.Size:N0} bytes)", []) { Lines = RecordText.HexLines(resident.Value, 256) });
+                children.Add(new InspectionSection(WindowsMsg.SectionResidentContentText(resident.Size), []) { Lines = RecordText.HexLines(resident.Value, 256) });
             int nonzero = record.Slack.Count(b => b != 0);
             if (nonzero > 0)
-                children.Add(new InspectionSection($"Record slack ({record.Slack.Length:N0} bytes after its attributes, {nonzero:N0} not zero)", [])
+                children.Add(new InspectionSection(WindowsMsg.SectionRecordSlackText(record.Slack.Length, nonzero), [])
                 {
-                    Lines = [.. Wrap("What earlier, longer versions of this record left behind: parts of old names, attributes, or small files' content."), .. RecordText.HexLines(record.Slack, 256)],
+                    Lines = [.. Wrap(WindowsMsg.RecordSlackNoteText), .. RecordText.HexLines(record.Slack, 256)],
                 });
-            return new InspectionSection("MFT record", fields)
+            return new InspectionSection(WindowsMsg.FieldMftRecordText, fields)
             {
-                Table = new InspectionTable(["ID", "Type", "Name", "Form", "Size", "Allocated", "Flags", "In record"], rows),
+                Table = new InspectionTable([WindowsMsg.ColumnIdText, WindowsMsg.ColumnTypeText, WindowsMsg.ColumnNameText, WindowsMsg.ColumnFormText, WindowsMsg.FieldSizeText,
+                        WindowsMsg.FieldAllocatedText, WindowsMsg.FieldFlagsText, WindowsMsg.ColumnInRecordText],
+                    [.. record.Attributes.Select(a => new[]
+                    {
+                        ReportValues.Plain(a.Id), ReportValues.Code(a.TypeName), ReportValues.Outside(a.Name),
+                        a.Resident ? WindowsMsg.FormResidentText : WindowsMsg.FormRunsText(a.Runs.Count, a.StartVcn),
+                        ReportValues.Count(a.Size), ReportValues.Count(a.Allocated), AttributeFlags(a),
+                        a.InRecord == record.Number ? LocalizedText.Empty : ReportValues.Count(a.InRecord),
+                    })]),
                 Children = children,
             };
         }
 
-        private static string AttributeFlags(NtfsAttribute a)
+        private static LocalizedText AttributeFlags(NtfsAttribute a)
         {
-            var flags = new List<string>();
-            if (a.IsCompressed) flags.Add("compressed");
-            if (a.IsEncrypted) flags.Add("encrypted");
-            if (a.IsSparse) flags.Add("sparse");
-            if (a.Indexed) flags.Add("indexed");
-            return string.Join(", ", flags);
+            var flags = new List<LocalizedText>();
+            if (a.IsCompressed) flags.Add(WindowsMsg.AttributeCompressedText);
+            if (a.IsEncrypted) flags.Add(WindowsMsg.AttributeEncryptedText);
+            if (a.IsSparse) flags.Add(WindowsMsg.AttributeSparseText);
+            if (a.Indexed) flags.Add(WindowsMsg.AttributeIndexedText);
+            return Fmt.List(flags, ListKind.Plain);
         }
-
         // ---- Helpers ----------------------------------------------------------------------------------------
 
         private string? PathOfId(UInt128 id)
@@ -836,7 +855,7 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             using (handle) return handle.IsInvalid ? null : FinalPath(handle);
         }
 
-        private string? ShortName()
+        private LocalizedText? ShortName()
         {
             if (Path.GetPathRoot(path) is { } root && string.Equals(root.TrimEnd('\\'), path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return null;
             var data = new byte[592];
@@ -845,29 +864,28 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             if (find == -1) return null;
             FindClose(find);
             string alias = MemoryMarshal.Cast<byte, char>(data.AsSpan(564, 28)).ToString().Split('\0')[0];
-            return alias.Length > 0 ? alias : "none (its name fits 8.3, or 8.3 names are off on this volume)";
+            return alias.Length > 0 ? ReportValues.Outside(alias) : WindowsMsg.ShortNameNoneText;
         }
 
-        private List<string> Links(string root)
+        private List<LocalizedText> Links(string root)
         {
             // Each name comes relative to the volume's root ("\Folder\file.txt").
-            var links = new List<string>();
+            var links = new List<LocalizedText>();
             char* buffer = stackalloc char[1024];
             uint length = 1024;
             nint find = FindFirstFileName(WindowsFileOperations.Long(path), 0, &length, buffer);
-            if (find == -1) return [$"(its names could not be listed: {LastError()})"];
+            if (find == -1) return [WindowsMsg.HardLinkNamesNotListedText(LastError())];
             try
             {
                 do
                 {
-                    links.Add(root.TrimEnd('\\') + new string(buffer));
+                    links.Add(ReportValues.LocalPath(root.TrimEnd('\\') + new string(buffer)));
                     length = 1024;
                 } while (links.Count < 1024 && FindNextFileName(find, &length, buffer));
             }
             finally { FindClose(find); }
             return links;
         }
-
         private InspectionSection? RemoteProtocol(SafeFileHandle handle)
         {
             Span<byte> info = stackalloc byte[116];
@@ -875,36 +893,38 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
             uint protocol = BinaryPrimitives.ReadUInt32LittleEndian(info[4..]);
             int major = BinaryPrimitives.ReadUInt16LittleEndian(info[8..]), minor = BinaryPrimitives.ReadUInt16LittleEndian(info[10..]), revision = BinaryPrimitives.ReadUInt16LittleEndian(info[12..]);
             uint flags = BinaryPrimitives.ReadUInt32LittleEndian(info[16..]);
-            string name = protocol switch
+            var name = protocol switch
             {
-                0x0002_0000 => "SMB",
-                0x0042_0000 => "NFS",
-                0x002E_0000 => "WebDAV",
-                0x0036_0000 => "Remote Desktop drive redirection",
-                0x0048_0000 => "Plan 9 (WSL)",
-                0x0026_0000 => "Offline Files",
-                _ => $"network provider 0x{protocol:X8}",
+                0x0002_0000 => ReportValues.Code("SMB"),
+                0x0042_0000 => ReportValues.Code("NFS"),
+                0x002E_0000 => ReportValues.Code("WebDAV"),
+                0x0036_0000 => WindowsMsg.RemoteDesktopRedirectionText,
+                0x0048_0000 => ReportValues.Code("Plan 9 (WSL)"),
+                0x0026_0000 => WindowsMsg.OfflineFilesText,
+                _ => WindowsMsg.NetworkProviderText($"0x{protocol:X8}"),
             };
-            string version = revision > 0 ? $"{major}.{minor}.{revision}" : $"{major}.{minor}";
-            var fields = new List<(string, string)> { ("Protocol", $"{name} {version}") };
-            var connection = Words(flags, [(1, "loopback (this computer)"), (2, "offline"), (4, "persistent handle"), (8, "encrypted"), (0x10, "signed"), (0x20, "mutually authenticated")]);
-            if (connection.Length > 0) fields.Add(("Connection", connection));
+            var fields = new List<InspectionField>
+                { (WindowsMsg.FieldProtocolText, WindowsMsg.ProtocolAndVersionText(name, revision > 0 ? $"{major}.{minor}.{revision}" : $"{major}.{minor}")) };
+            Add(WindowsMsg.FieldConnectionText, Words<RemoteConnection>(flags, WindowsMsg.RemoteConnectionNameText));
             if (protocol == 0x0002_0000 && major >= 2)
             {
-                string server = Words(BinaryPrimitives.ReadUInt32LittleEndian(info[52..]), [(1, "DFS"), (2, "leasing"), (4, "large MTU"), (8, "multichannel"), (0x10, "persistent handles"), (0x20, "directory leasing"), (0x40, "encryption"), (0x80, "notifications")]);
-                string share = Words(BinaryPrimitives.ReadUInt32LittleEndian(info[56..]), [(8, "DFS"), (0x10, "continuous availability"), (0x20, "scale-out"), (0x40, "cluster"), (0x80, "asymmetric"), (0x100, "redirect to owner")]);
-                if (server.Length > 0) fields.Add(("Server can", server));
-                if (share.Length > 0) fields.Add(("Share is", share));
+                Add(WindowsMsg.FieldServerCanText, Words<SmbServerCapability>(BinaryPrimitives.ReadUInt32LittleEndian(info[52..]), WindowsMsg.SmbServerCapabilityNameText));
+                Add(WindowsMsg.FieldShareIsText, Words<SmbShareCapability>(BinaryPrimitives.ReadUInt32LittleEndian(info[56..]), WindowsMsg.SmbShareCapabilityNameText));
             }
-            return new InspectionSection("Network file", fields);
+            return new InspectionSection(WindowsMsg.SectionNetworkFileText, fields);
+
+            void Add(LocalizedText label, LocalizedText words)
+            {
+                if (!words.IsEmpty) fields.Add((label, words));
+            }
         }
 
-        private static string Words(uint value, (uint Flag, string Text)[] names) =>
-            string.Join(", ", names.Where(n => (value & n.Flag) != 0).Select(n => n.Text));
+        /// <summary>The flags of <typeparamref name="T"/> that a number holds, as a list; empty where it holds none of them.</summary>
+        private static LocalizedText Words<T>(uint value, Func<T, LocalizedText> name) where T : struct, Enum =>
+            Fmt.List(Enum.GetValues<T>().Where(flag => (value & Convert.ToUInt32(flag, CultureInfo.InvariantCulture)) != 0).Select(name), ListKind.Plain);
 
-        private static List<string> Wrap(string text, string first = "", int width = 110) => RecordText.Wrap(text, width, first);
+        private static List<LocalizedText> Wrap(LocalizedText text, string first = "") => RecordText.Wrap(text, first: first);
     }
-
     // ---- Handles and volumes ----------------------------------------------------------------------------------
 
     private static SafeFileHandle OpenItem(string path)
@@ -920,12 +940,16 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
         if (!handle.IsInvalid) return handle;
         int error = Marshal.GetLastPInvokeError();
         handle.Dispose();
-        throw error switch
+        var shown = PathValue.Local(path);
+        if (error is 2 or 3)
         {
-            2 or 3 => new FileNotFoundException($"{path} does not exist.", path),
-            5 => new UnauthorizedAccessException($"{path} cannot be opened: access is denied."),
-            _ => new IOException($"{path} cannot be opened: {new Win32Exception(error).Message}") { HResult = error },
-        };
+            var gone = WindowsMsg.ItemDoesNotExistText(shown);
+            throw Fault.Attach(new FileNotFoundException(gone.ToString(), path), gone);
+        }
+        if (error == 5) throw Fault.New<UnauthorizedAccessException>(WindowsMsg.ItemAccessDeniedText(shown));
+        var failure = Fault.New<IOException>(WindowsMsg.ItemNotOpenedText(shown, SystemText(error)));
+        failure.HResult = error;
+        throw failure;
     }
 
     /// <summary>The root of the volume holding the path ("C:\", "C:\Mount\Data\", "\\server\share\").</summary>
@@ -973,7 +997,7 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
     {
         char* label = stackalloc char[261];
         char* fileSystem = stackalloc char[261];
-        if (!GetVolumeInformationByHandle(handle, label, 261, out uint serial, out _, out _, fileSystem, 261)) return ("", 0, "unknown file system");
+        if (!GetVolumeInformationByHandle(handle, label, 261, out uint serial, out _, out _, fileSystem, 261)) return ("", 0, "");
         return (new string(label), serial, new string(fileSystem));
     }
 
@@ -1024,7 +1048,10 @@ public sealed unsafe partial class WindowsFileRecords : IFileRecords
         return ok ? 0 : Marshal.GetLastPInvokeError();
     }
 
-    private static string LastError() => new Win32Exception(Marshal.GetLastPInvokeError()).Message;
+    /// <summary>What Windows says of an error number.</summary>
+    private static LocalizedText SystemText(int error) => ErrorText.ForPeople(new Win32Exception(error));
+
+    private static LocalizedText LastError() => SystemText(Marshal.GetLastPInvokeError());
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     private static partial SafeFileHandle CreateFile(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);

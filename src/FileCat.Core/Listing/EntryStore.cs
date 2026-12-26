@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.MemoryMappedFiles;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Listing;
@@ -93,14 +95,14 @@ public sealed class EntryStore : IDisposable
             ThrowIfDisposed();
             var old = _records is null ? _pages[index >> PageShift][index & PageMask] : ReadRecord(index);
             if (!string.Equals(old.Name, entry.Name, StringComparison.Ordinal) || old.Kind != entry.Kind)
-                throw new InvalidOperationException("Entry identity cannot change in place.");
+                throw Fault.New<InvalidOperationException>(ListingMsg.EntryIdentityCannotChangePlaceText);
             if (!old.IsContainer) _knownFileBytes += Math.Max(0, entry.Size) - Math.Max(0, old.Size);
             if (_records is null)
             {
                 _pages[index >> PageShift][index & PageMask] = entry;
                 return;
             }
-            if (entry.Tag is not null) throw new InvalidOperationException("Spilled entries cannot hold provider payloads.");
+            if (entry.Tag is not null) throw Fault.New<InvalidOperationException>(ListingMsg.SpilledEntriesCannotHoldProviderPayloadsText);
             Span<byte> record = stackalloc byte[RecordSize];
             ReadExactly(_records.SafeFileHandle, record, (long)index * RecordSize);
             WriteRecord(record, entry, BinaryPrimitives.ReadInt64LittleEndian(record), BinaryPrimitives.ReadInt32LittleEndian(record[8..]));
@@ -121,7 +123,7 @@ public sealed class EntryStore : IDisposable
             bool batchHasPayload = !AllWithoutPayload(entries);
             foreach (ref readonly var e in entries)
             {
-                if (e.Name is null) throw new ArgumentException("Entry names cannot be null.", nameof(entries));
+                if (e.Name is null) throw Fault.Attach(new ArgumentException(ListingMsg.EntryNamesCannotNull, nameof(entries)), ListingMsg.EntryNamesCannotNullText);
                 added += 78L + 2L * e.Name.Length;
             }
             if (_records is null && _scratchDirectory is not null &&
@@ -129,7 +131,7 @@ public sealed class EntryStore : IDisposable
                 Spill();
             if (_records is not null)
             {
-                if (batchHasPayload) throw new InvalidOperationException("Spilled entries cannot hold provider payloads.");
+                if (batchHasPayload) throw Fault.New<InvalidOperationException>(ListingMsg.SpilledEntriesCannotHoldProviderPayloadsText);
                 WriteBatch(entries, _count);
             }
             else
@@ -216,7 +218,7 @@ public sealed class EntryStore : IDisposable
         long offset = BinaryPrimitives.ReadInt64LittleEndian(record);
         int length = BinaryPrimitives.ReadInt32LittleEndian(record[8..]);
         if (length < 0 || length > 1024 * 1024 || (length & 1) != 0 || offset < 0 || offset > _nameLength - length)
-            throw new IOException("Invalid listing spill record.");
+            throw Fault.New<IOException>(ListingMsg.InvalidListingSpillRecordText);
         var nameBytes = new byte[length];
         ReadExactly(_names!.SafeFileHandle, nameBytes, offset);
         var chars = new char[length / 2];
@@ -253,7 +255,7 @@ public sealed class EntryStore : IDisposable
         while (!buffer.IsEmpty)
         {
             int n = RandomAccess.Read(handle, buffer, offset);
-            if (n == 0) throw new EndOfStreamException("Listing spill file ended unexpectedly.");
+            if (n == 0) throw Fault.New<EndOfStreamException>(ListingMsg.ListingSpillFileEndedUnexpectedlyText);
             buffer = buffer[n..];
             offset += n;
         }
@@ -363,7 +365,7 @@ public sealed class EntryStore : IDisposable
             long offset = BinaryPrimitives.ReadInt64LittleEndian(record);
             int length = BinaryPrimitives.ReadInt32LittleEndian(record[8..]);
             if (length < 0 || (length & 1) != 0 || offset < 0 || offset > _nameBytes - length)
-                throw new IOException("Invalid listing spill record.");
+                throw Fault.New<IOException>(ListingMsg.InvalidListingSpillRecordText);
             var name = length == 0 ? ReadOnlySpan<char>.Empty : new ReadOnlySpan<char>(_names + offset, length / 2);
             return new EntryView(name, (EntryKind)record[12], (EntryFlags)BinaryPrimitives.ReadUInt16LittleEndian(record[13..]),
                 BinaryPrimitives.ReadInt64LittleEndian(record[16..]), BinaryPrimitives.ReadInt64LittleEndian(record[24..]),

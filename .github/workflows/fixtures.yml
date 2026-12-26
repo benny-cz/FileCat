@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+
 jobs:
   images:
     name: Build disk images

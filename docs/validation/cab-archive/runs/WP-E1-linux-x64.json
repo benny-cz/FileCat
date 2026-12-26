@@ -1,0 +1,212 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-E1",
+  "rid": "linux-x64",
+  "testedCommit": "21e8136580220296e5c0cb928caaa83ddf31e08b",
+  "testedTree": "fa2c3ee5ad03c839f94aa1e95f85eed285d91ad2",
+  "sourcePacketSha256": "0da38006abc56a198eccf6537f247421ea3e17ded4e1e2f281313930c4bdaf5b",
+  "inventorySha256": "62df725faa6be5e52bac7dd1ce5dd9a618be62f800083cf718872c641b7bbf24",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-e1-core",
+      "assemblySha256": "f6e7840204c495ecb063bff7793634edb5973aad89ddbe485bb3b50f13d3ed4a",
+      "trxSha256": "ca8852e456f9543486f6f8f8b1e4cd7db7aab382c80a30111126c69ab64ce42c",
+      "exitCode": 0,
+      "total": 47,
+      "passed": 47,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-CHAIN-THAT-NEEDS-MORE-THAN-64-FAT-SECTORS-READS-TO-ITS-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-COMPOUND-FILE-THAT-IS-NO-INSTALLER-PACKAGE-THROWS-NOTANINSTALLERPACKAGEEXCEPTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-LOOPED-DIRECTORY-TREE-CANNOT-HANG-THE-READER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-SHORT-OR-LOOPING-STREAM-CHAIN-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-CHAIN-STEPS-ARE-CHARGED-TO-THE-BUDGET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-HEADER-VALUES-OUTSIDE-THE-RULES-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-MORE-THAN-16384-ENTRIES-AND-CHAINS-ABOVE-THE-LIMIT-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-SECTOR-NUMBERS-OUTSIDE-THE-FILE-AND-LOOPING-CHAINS-END-WITH-AN-ERROR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-IN-ORDINARY-SECTORS-AND-IN-THE-MINI-STREAM-READ-TO-THEIR-BYTES-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-IN-ORDINARY-SECTORS-AND-IN-THE-MINI-STREAM-READ-TO-THEIR-BYTES-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-IN-ORDINARY-SECTORS-AND-IN-THE-MINI-STREAM-READ-TO-THEIR-BYTES-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-IN-ORDINARY-SECTORS-AND-IN-THE-MINI-STREAM-READ-TO-THEIR-BYTES-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-INSIDE-STORAGES-ARE-NOT-LISTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-VERSION-3-AND-VERSION-4-FILES-LIST-THEIR-ROOT-STREAMS-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-VERSION-3-AND-VERSION-4-FILES-LIST-THEIR-ROOT-STREAMS-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-CHAIN-STEPS-ARE-REFUSED-ONCE-THEY-WOULD-PASS-16777216",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-EXHAUSTED-IS-SET-BY-THE-FIRST-REFUSAL-AND-STAYS-SET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-READS-ARE-REFUSED-ONCE-THEY-WOULD-PASS-THE-LARGER-OF-64-MIB-AND-TWICE-THE-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-RETAINED-INDICES-ARE-BOUNDED-ACROSS-LIVE-MAPS-AND-RELEASED-ON-DISPOSAL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-THE-4097TH-CANDIDATE-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-A-NAME-IN-ANOTHER-CODE-PAGE-IS-RETURNED-WITH-U-FFFD-FOR-EACH-HIGH-BYTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-EXTERNAL-NAMES-COME-IN-ROW-ORDER-WITHOUT-EXACT-REPEATS-AND-STREAM-NAMES-ARE-LEFT-OUT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-POOLS-TABLES-AND-ROW-COUNTS-ABOVE-THEIR-LIMITS-MAKE-THE-TABLE-UNUSABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-STREAM-NAMES-DECODE-BY-THE-THREE-RANGES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-COMMITTED-PACKAGE-HAS-EXACTLY-THE-RECORDED-STREAMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-MEDIA-TABLE-IS-READ-WITH-TWO-AND-FOUR-BYTE-SEQUENCE-COLUMNS-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-MEDIA-TABLE-IS-READ-WITH-TWO-AND-FOUR-BYTE-SEQUENCE-COLUMNS-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-MEDIA-TABLE-IS-READ-WITH-TWO-AND-FOUR-BYTE-SEQUENCE-COLUMNS-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-MEDIA-TABLE-IS-READ-WITH-TWO-AND-FOUR-BYTE-SEQUENCE-COLUMNS-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THREE-BYTE-STRING-REFERENCES-AND-LONG-STRINGS-ARE-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-UNREADABLE-TABLES-GIVE-NULL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-A-CABINET-IN-AN-RCDATA-RESOURCE-IS-FOUND-WITH-NAME-RANGE-AND-DETAILS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-A-CANDIDATE-MUST-PARSE-INSIDE-ITS-OWN-RANGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-A-RANGE-THAT-AN-EARLIER-RESOURCE-ALREADY-HAD-IS-SKIPPED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-CABINETS-IN-THE-OVERLAY-ARE-FOUND-AND-DECOYS-SKIPPED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-CANCELLATION-IS-CHECKED-BEFORE-HOST-READS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-CANDIDATES-COUNT-AGAINST-THE-SHARED-BUDGET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-HEADERS-THAT-LIE-GIVE-AN-EMPTY-LIST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-NAMES-FOLLOW-THE-TABLE-OF-EMBEDDED-2-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-PE32-AND-PE32-PLUS-IMAGES-ARE-READ-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-PE32-AND-PE32-PLUS-IMAGES-ARE-READ-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-READS-COUNT-AGAINST-THE-SHARED-BUDGET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-RESOURCE-LOOPS-AND-HUGE-COUNTS-END-WITHIN-25000-ENTRIES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-SIXTY-FOUR-CABINETS-ARE-LISTED-AND-THE-CUT-IS-FLAGGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-THE-OVERLAY-ENDS-AT-THE-CERTIFICATE-TABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-THE-OVERLAY-IS-SCANNED-THROUGH-64-KIB-READS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-THE-SCAN-COVERS-16-MIB-AND-A-FOUND-CABINET-DOES-NOT-USE-IT-UP",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

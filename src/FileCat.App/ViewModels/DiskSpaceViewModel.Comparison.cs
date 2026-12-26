@@ -1,7 +1,12 @@
 using FileCat.Core.Analysis;
 using System.Collections.Immutable;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
+
+/// <summary>One of two compared analyses, the earlier or the later: it chooses the words that people read.</summary>
+internal enum ComparedCapture { Previous, Current }
 
 public sealed partial class DiskSpaceViewModel
 {
@@ -11,8 +16,13 @@ public sealed partial class DiskSpaceViewModel
     private bool _changingComparisonMetric;
     public AnalysisComparisonResult? Comparison { get; private set; }
     public bool CanCompare => !_disposed && Comparison is null && HasPrivateStorage && Tree is not null && _lease is not null;
+    /// <summary>M-16: why this tab cannot start a comparison, or null when it can.</summary>
+    internal LocalizedText? CompareRefusal => Comparison is not null ? DiskUsageMsg.ThisTabAlreadyShowsComparisonText : PrivateStorageRefusal ??
+        (Tree is null || _lease is null ? DiskUsageMsg.WaitUntilFirstResultsShownText : null);
     public SessionIdentity? ComparisonPreviousIdentity => _comparisonPrevious?.Snapshot.Identity;
     public SessionIdentity? ComparisonCurrentIdentity => _comparisonCurrent?.Snapshot.Identity;
+    /// <summary>The current side's captured locations, which name a comparison's tab (L-04).</summary>
+    internal System.Collections.Immutable.ImmutableArray<RootBinding> ComparisonCurrentRoots => _comparisonCurrent?.Snapshot.Roots ?? [];
     public string? ComparisonPreviousName { get; private set; }
     internal bool ComparisonIsStructural => _comparisonRootMapping is not null;
 
@@ -25,8 +35,8 @@ public sealed partial class DiskSpaceViewModel
         if (!Enum.IsDefined(metric)) throw new ArgumentOutOfRangeException(nameof(metric));
         cancellation.ThrowIfCancellationRequested();
         using var actualWork = _actualWork.Enter();
-        var previousResult = Comparison ?? throw new InvalidOperationException("Choose a comparison first.");
-        if (_changingComparisonMetric) throw new InvalidOperationException("A comparison metric change is already running.");
+        var previousResult = Comparison ?? throw Fault.New<InvalidOperationException>(DiskUsageMsg.ChooseComparisonFirstText);
+        if (_changingComparisonMetric) throw Fault.New<InvalidOperationException>(DiskUsageMsg.ComparisonMetricChangeAlreadyRunningText);
         using var before = _comparisonPrevious!.Retain(); using var current = _comparisonCurrent!.Retain();
         AnalysisComparisonResult? result = null; _changingComparisonMetric = true;
         try
@@ -50,7 +60,7 @@ public sealed partial class DiskSpaceViewModel
         ObjectDisposedException.ThrowIf(_disposed, this);
         using var actualWork = _actualWork.Enter();
         using var snapshot = (previous ? _comparisonPrevious : _comparisonCurrent)!.Retain();
-        using var rows = (Comparison ?? throw new InvalidOperationException("Choose a comparison first.")).Retain();
+        using var rows = (Comparison ?? throw Fault.New<InvalidOperationException>(DiskUsageMsg.ChooseComparisonFirstText)).Retain();
         var metric = Comparison.Metric;
         AnalysisComparisonChart? chart = null;
         try
@@ -66,8 +76,8 @@ public sealed partial class DiskSpaceViewModel
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         using var actualWork = _actualWork.Enter();
-        if (!_comparisonReady) throw new InvalidOperationException("Wait for an available comparison before applying a query.");
-        var comparison = Comparison ?? throw new InvalidOperationException("Choose a comparison before applying a comparison query.");
+        if (!_comparisonReady) throw Fault.New<InvalidOperationException>(DiskUsageMsg.WaitAvailableComparisonBeforeApplyingQueryText);
+        var comparison = Comparison ?? throw Fault.New<InvalidOperationException>(DiskUsageMsg.ChooseComparisonBeforeApplyingComparisonQueryText);
         using var before = _comparisonPrevious!.Retain(); using var current = _comparisonCurrent!.Retain();
         AnalysisComparisonResult.ReadLease? rows = comparison.Retain(); AnalysisComparisonQueryResult? result = null;
         try
@@ -80,15 +90,32 @@ public sealed partial class DiskSpaceViewModel
         }
         finally { result?.Dispose(); rows?.Dispose(); }
     }
-    internal ImmutableArray<string> ComparisonBases(bool previous, AnalysisComparisonEntity? entity)
+    internal ImmutableArray<string> ComparisonBases(bool previous, AnalysisComparisonEntity? entity) =>
+        ComparisonBases(previous ? _comparisonPrevious?.Snapshot : _comparisonCurrent?.Snapshot, entity);
+
+    /// <summary>
+    /// L-21: both sides' measurement bases for the comparison inspector, read off the UI thread: each scans its whole
+    /// snapshot's nodes and facts, which a large analysis makes slow. The two snapshots are held while they are read.
+    /// </summary>
+    internal async Task<(ImmutableArray<string> Previous, ImmutableArray<string> Current)> ComparisonBasesAsync(
+        AnalysisComparisonEntity? previous, AnalysisComparisonEntity? current, CancellationToken cancellation = default)
     {
-        var snapshot = previous ? _comparisonPrevious?.Snapshot : _comparisonCurrent?.Snapshot;
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        using var actualWork = _actualWork.Enter();
+        using var before = _comparisonPrevious?.Retain(); using var now = _comparisonCurrent?.Retain();
+        var beforeSnapshot = before?.Snapshot; var nowSnapshot = now?.Snapshot;
+        return await Task.Run(() => (ComparisonBases(beforeSnapshot, previous), ComparisonBases(nowSnapshot, current)), cancellation);
+    }
+
+    private static ImmutableArray<string> ComparisonBases(AnalysisSnapshot? snapshot, AnalysisComparisonEntity? entity)
+    {
         if (snapshot is null || entity is null) return [];
         var nodes = entity.NodeIds.ToHashSet();
         var objects = snapshot.Nodes.Where(n => nodes.Contains(n.Id) && n.ObjectId is not null).Select(n => n.ObjectId!).ToHashSet(StringComparer.Ordinal);
         var facts = snapshot.Facts.Where(f => f.DirectoryId is { } id && nodes.Contains(id) || f.ObjectId is { } obj && objects.Contains(obj)).ToImmutableArray();
-        return AnalysisComponents.Summarize(snapshot with { Facts = facts }).Select(c => AnalysisNames.Display(c.ComponentId, 256) + " · " + AnalysisNames.Display(c.BasisId, 256) + " · " +
-            string.Join(", ", c.States.OrderBy(p => p.Key).Select(p => p.Value.ToString("N0") + " " + p.Key))).ToImmutableArray();
+        return AnalysisComponents.Summarize(snapshot with { Facts = facts }).Select(c => Fmt.Parts(
+            LocalizedText.Of(MessageArg.Code(AnalysisNames.Display(c.ComponentId, 256))), LocalizedText.Of(MessageArg.Code(AnalysisNames.Display(c.BasisId, 256))),
+            StateCounts(c.States)).ToString()).ToImmutableArray();
     }
 
     public async Task<DiskSpaceViewModel> CompareSavedAsync(string name, CancellationToken cancellation = default)
@@ -111,8 +138,8 @@ public sealed partial class DiskSpaceViewModel
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         using var actualWork = _actualWork.Enter();
-        if (!CanCompare) throw new InvalidOperationException("Choose a published inventory with private profile storage before comparing.");
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (!CanCompare) throw Fault.New<InvalidOperationException>(DiskUsageMsg.ChoosePublishedInventoryWithPrivateProfileText);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         AnalysisPrivateInventoryStore.ValidateName(name);
         AnalysisSnapshotLease? current = captured.Retain(); AnalysisInventory? previous = null;
         try
@@ -121,7 +148,7 @@ public sealed partial class DiskSpaceViewModel
             previous = await RunPrivateIoAsync(path, token =>
             {
                 using var store = OpenPrivateStore(path);
-                if (entry is not null && entry.Name != name) throw new InvalidDataException("The selected comparison entry does not match its filename.");
+                if (entry is not null && entry.Name != name) throw Fault.New<InvalidDataException>(DiskUsageMsg.SelectedComparisonEntryDoesNotMatchText);
                 return entry is null ? store.Load(name, token) : new AnalysisSavedCatalog(store).Load(entry, token);
             }, cancellation);
             cancellation.ThrowIfCancellationRequested();
@@ -156,7 +183,7 @@ public sealed partial class DiskSpaceViewModel
             AnalysisSnapshotLease? now = null, before = null; AnalysisComparisonResult? result = null;
             lock (_gate)
             {
-                Guard(); if (_building) throw new InvalidOperationException("These comparison inputs are already being used.");
+                Guard(); if (_building) throw Fault.New<InvalidOperationException>(DiskUsageMsg.TheseComparisonInputsAlreadyBeingUsedText);
                 try { now = current.Retain(); before = previous.Retain(); _building = true; }
                 catch { now?.Dispose(); before?.Dispose(); throw; }
             }
@@ -174,11 +201,11 @@ public sealed partial class DiskSpaceViewModel
                     Comparison = result,
                     ComparisonPreviousName = name,
                     Metric = metric,
-                    Chart = "Table",
+                    Chart = AnalysisChartToken.Table,
                     Phase = AnalysisPhase.Stopped,
                     _comparisonReady = true,
                     ComparisonView = new() { Metric = metric },
-                    Status = "Offline comparison. Source files are not connected; differences are metadata observations."
+                    Status = DiskUsageMsg.OfflineComparisonSourceFilesNotConnected
                 };
                 now = null; before = null; result = null; return model;
             }

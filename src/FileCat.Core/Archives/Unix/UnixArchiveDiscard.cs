@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -14,7 +16,7 @@ internal static class UnixArchiveDiscard
     {
         if (ArchiveDiscardFacts.PrivateFolder(preparation) is not { } path || path != privateFolder.DisplayPath ||
             preparation.ParentIdentity != privateFolder.Identity.ToString() || !privateFolder.IsPrivateStageDirectory)
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The transaction is not bound to this private stage folder; keep its files.");
+            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.TransactionNotBoundToThisPrivateText);
         return new Lease(journal, null, preparation, null, privateFolder, path);
     }
 
@@ -27,7 +29,7 @@ internal static class UnixArchiveDiscard
             try { preparation = recoveryJournal.Journal.RetainedArchiveRecovery().Transactions.Single(facts => facts.Nonce == nonce); }
             catch (InvalidOperationException error) { throw Changed(error); }
             if (!ArchiveDiscardFacts.IsDiscardable(preparation) || ArchiveDiscardFacts.PrivateFolder(preparation) is not { } privatePath)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "These files are not an unpublished transaction in FileCat's private stage folder; keep them for review.");
+                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.TheseFilesNotUnpublishedTransactionFileCatsText);
             var folder = UnixArchiveDirectory.Open(Path.GetDirectoryName(preparation.ArchivePath)!);
             try
             {
@@ -42,8 +44,8 @@ internal static class UnixArchiveDiscard
     }
 
     private static ArchiveWriteException Changed(Exception? cause = null) => cause is null
-        ? new(ArchiveWriteReason.NeedsReview, "A recorded transaction object or its private folder changed; keep it for review.")
-        : new(ArchiveWriteReason.NeedsReview, "The journal lacks one complete unpublished transaction; keep its files for review.", cause);
+        ? new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecordedTransactionObjectItsPrivateFolderText)
+        : new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.JournalLacksOneCompleteUnpublishedTransactionText, cause);
 
     private sealed class Lease(JobJournal journal, UnixArchiveRecoveryJournal? recoveryJournal, ArchiveTransactionFacts preparation,
         UnixArchiveDirectory? archiveFolder, UnixArchiveDirectory? privateFolder, string privatePath) : IArchiveDiscardLease
@@ -76,7 +78,7 @@ internal static class UnixArchiveDiscard
         public void RequireAbsent(string path)
         {
             if (Folder()?.ObserveName(Leaf(path)) is not null)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "An unrecorded object occupies a FileCat transaction name; keep it for review: " + path);
+                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.UnrecordedObjectHasTransactionNameText(PathValue.Local(path)));
         }
 
         public void FinishArtifacts(CancellationToken ct)

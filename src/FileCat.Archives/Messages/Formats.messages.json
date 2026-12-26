@@ -1,0 +1,475 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Archives",
+  "area": "Formats",
+  "messages": {
+    "ArchiveCannotBeRead": {
+      "text": "The archive cannot be read: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: a complete sentence that says what is wrong, often one of a library or of the system."
+    },
+    "MemberNoLongerInArchive": {
+      "text": "The member is no longer in the archive.",
+      "role": "error"
+    },
+    "MissingVolumes": {
+      "text": "Some volumes of this archive are missing; members that continue in them cannot be extracted.",
+      "role": "error",
+      "note": "An archive can be split into several files, its volumes. A member is a file in the archive.",
+      "deferred": true
+    },
+    "TarCompressedWith": {
+      "text": "TAR, {compression}-compressed",
+      "args": { "compression": { "type": "code", "example": "gzip" } },
+      "role": "label",
+      "note": "The format of an archive: a TAR file that was then compressed. {compression}: gzip, bzip2, xz or zstd.",
+      "deferred": true
+    },
+    "DiscImage": {
+      "text": "disc image",
+      "role": "label",
+      "note": "The format of an archive inside a sentence: a file with the contents of a CD or DVD.",
+      "deferred": true
+    },
+    "CabinetsInsideFile": {
+      "text": "cabinets inside a file",
+      "role": "label",
+      "note": "The format of an archive inside a sentence: a program or an installer package that holds cabinets (CAB archives).",
+      "deferred": true,
+      "ref": "CAB-D-22"
+    },
+    "UdfImage": {
+      "text": "UDF image",
+      "role": "label",
+      "note": "The format of an archive: a file with the contents of a disc. UDF is the name of the disc's file system.",
+      "deferred": true
+    },
+    "Iso9660Image": {
+      "text": "ISO 9660 image",
+      "role": "label",
+      "note": "The format of an archive: a file with the contents of a CD. ISO 9660 is the name of the CD's file system.",
+      "deferred": true
+    },
+    "MemberDataDamaged": {
+      "text": "The member's data is damaged: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "A member is a file in the archive. {problem}: a complete sentence, often one of the library that unpacks the data."
+    },
+    "MemberGaveMoreThanItsSize": {
+      "text": "The member gave more than its {size}: the archive is damaged.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "error",
+      "note": "A member is a file in the archive; more data came out than its entry states. {size}: for example “1,234 bytes”."
+    },
+    "MemberEndsBeforeItsSize": {
+      "text": "The member ends after {read} of its {size}: the archive is damaged.",
+      "args": { "read": { "type": "number", "style": "integer" }, "size": { "type": "size", "style": "exact" } },
+      "role": "error",
+      "note": "A member is a file in the archive; its data ends too early. {read}: a number of bytes; {size}: for example “1,234 bytes”."
+    },
+    "MemberCrcDiffers": {
+      "text": "The member's CRC-32 is {actual}, not the {expected} its archive header records: the archive is damaged.",
+      "args": { "actual": { "type": "code", "example": "0x1A2B3C4D" }, "expected": { "type": "code", "example": "0x5E6F7081" } },
+      "role": "error",
+      "note": "A member is a file in the archive. CRC-32 is a checksum; {actual} was calculated from the data, {expected} is the one the archive states."
+    },
+    "FileNotTarArchive": {
+      "text": "This is not a TAR archive: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: a complete sentence that says what is wrong, often one of a library.",
+      "deferred": true
+    },
+    "ArchiveDamagedAfterMembersListed": {
+      "text": "The archive is damaged after the members listed: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "Members are the files in the archive; those before the damage are shown. {problem}: a complete sentence that says what is wrong.",
+      "deferred": true
+    },
+    "NotFileOfFormat": {
+      "text": "This is not a {format} file.",
+      "args": { "format": { "type": "code", "example": "gzip" } },
+      "role": "error",
+      "note": "{format}: the name of a format of compressed files: gzip, bzip2, xz or zstd."
+    },
+    "SevenZipHeaderExceedsLimit": {
+      "text": "The 7z metadata header exceeds FileCat's {limit} limit.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "The header is the part of a 7z archive that lists its files. {limit}: the largest size that FileCat reads, for example “16 MiB”."
+    },
+    "ImageFolderNotRead": {
+      "text": "The folder “{folder}” could not be read: {problem}",
+      "args": { "folder": "path", "problem": "msg" },
+      "role": "error",
+      "note": "A folder in a disc image. {problem}: a complete sentence that says what is wrong.",
+      "deferred": true
+    },
+    "ImageFoldersNestedTooDeep": {
+      "text": {
+        "one": "Folders nested deeper than {count} level are not listed (a damaged or looping image).",
+        "other": "Folders nested deeper than {count} levels are not listed (a damaged or looping image)."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "An image is a file with the contents of a disc. “Looping” means that a folder contains itself.",
+      "deferred": true
+    },
+    "Link": {
+      "text": "Link",
+      "role": "label",
+      "note": "The kind of an entry in the list of an archive: a symbolic link, which refers to another file."
+    },
+    "HardLink": {
+      "text": "Hard link",
+      "role": "label",
+      "note": "The kind of an entry in the list of an archive: a second name of another file in it."
+    },
+    "DeviceOrPipe": {
+      "text": "Device or pipe",
+      "role": "label",
+      "note": "The kind of an entry in the list of an archive: neither a file nor a folder."
+    },
+    "MovingMembersOutNotSupported": {
+      "text": "Moving members out of this archive is not supported here. Copy (extract) them with {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "Members are the files and folders in the archive. {f5}: the key that copies."
+    },
+    "CopyMembersToWorkWithThem": {
+      "text": "Copy (extract) members with {f5} to work with them in a folder.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "Follows a sentence that says why the archive cannot be changed. Members are the files and folders in the archive. {f5}: the key that copies.",
+      "deferred": true
+    },
+    "FolderNotInArchive": {
+      "text": "“{folder}” does not exist in this archive.",
+      "args": { "folder": "path" },
+      "role": "error",
+      "note": "{folder}: the path of a folder in an archive."
+    },
+    "MemberNotInArchive": {
+      "text": "“{name}” is not in the archive.",
+      "args": { "name": "name" },
+      "role": "error",
+      "note": "{name}: the name of a file in an archive."
+    },
+    "MemberUnsafeName": {
+      "text": "This member has an unsafe name: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "A member is a file in an archive. {reason}: a few words or a sentence, for example “absolute path”."
+    },
+    "AbsolutePath": {
+      "text": "absolute path",
+      "role": "label",
+      "note": "After “This member has an unsafe name: ”: the name of a file in an archive starts at a drive or at the root, so it could be written outside the chosen folder.",
+      "deferred": true
+    },
+    "PathTraversal": {
+      "text": "\"..\" path traversal",
+      "role": "label",
+      "note": "After “This member has an unsafe name: ”: the name of a file in an archive contains “..”, so it could be written outside the chosen folder.",
+      "deferred": true
+    },
+    "LinkNotFollowed": {
+      "text": "Links inside archives are not followed or extracted.",
+      "role": "error"
+    },
+    "LinkToTargetNotFollowed": {
+      "text": "Links inside archives are not followed or extracted (it points to “{target}”).",
+      "args": { "target": "path" },
+      "role": "error",
+      "note": "{target}: the path of the file to which the link in the archive refers."
+    },
+    "NestedArchivesNeedOrdinaryUser": {
+      "text": {
+        "administrator": "Nested archives cannot be opened while FileCat runs as administrator because they require a user-local spool.",
+        "root": "Nested archives cannot be opened while FileCat runs as root because they require a user-local spool."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error",
+      "note": "A nested archive is an archive inside another archive. A “spool” is a temporary copy; “user-local” means in the user's own folder."
+    },
+    "InnerArchiveLargerThanOpened": {
+      "text": "The inner archive is larger than FileCat opens in place; extract it with {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "An inner archive is an archive inside another archive. {f5}: the key that copies."
+    },
+    "ArchiveHasMoreEntriesThanListed": {
+      "text": {
+        "one": "The archive has more than {count} entry; only the first ones are listed.",
+        "other": "The archive has more than {count} entries; only the first ones are listed."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "deferred": true
+    },
+    "MemberWithoutSizeNeedsOrdinaryUser": {
+      "text": {
+        "administrator": "This archive member has no declared size and cannot be viewed safely while FileCat runs as administrator.",
+        "root": "This archive member has no declared size and cannot be viewed safely while FileCat runs as root."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error",
+      "note": "A member is a file in the archive; the archive does not say how large it is."
+    },
+    "MemberNotDecompressed": {
+      "text": "The member could not be decompressed: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "A member is a file in the archive. {problem}: a complete sentence that says what is wrong, often one of a library."
+    },
+    "DirectEditingNeedsOneMember": {
+      "text": "Direct editing needs one exact regular member. Extract the selected occurrence with {f5} instead.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "A member is a file in the archive; the archive holds several files of the selected name, or the selected one is no ordinary file. {f5}: the key that copies."
+    },
+    "ArchiveExpandsTooMuch": {
+      "text": "The archive expands more than {limit}:1 (possibly a decompression bomb); FileCat stopped decompressing it.",
+      "args": { "limit": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "A decompression bomb is a small archive that unpacks into a huge amount of data. {limit}:1 is the ratio between the unpacked data and the archive, for example 1000:1."
+    },
+    "ArchiveExpandsTooMuchListingStopped": {
+      "text": "The archive expands more than {limit}:1 (possibly a decompression bomb); listing stopped.",
+      "args": { "limit": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "A warning above the list of an archive's members. A decompression bomb is a small archive that unpacks into a huge amount of data. {limit}:1 is the ratio between the unpacked data and the archive.",
+      "deferred": true
+    },
+    "ReachingMemberExpandsTooMuch": {
+      "text": "Reaching this member would decompress more than {limit} times the archive's size (possibly a decompression bomb); it was not opened.",
+      "args": { "limit": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "A member is a file in the archive; to reach it, the ones before it must be decompressed. A decompression bomb is a small archive that unpacks into a huge amount of data."
+    },
+    "ThisFileNotArchiveFormatFileCat": {
+      "text": "This file is not in an archive format FileCat reads.",
+      "role": "error"
+    },
+    "NotTarArchive": {
+      "text": "Not a TAR archive.",
+      "role": "error"
+    },
+    "MembersDataCannotLocated": {
+      "text": "The member's data cannot be located.",
+      "role": "error"
+    },
+    "N7zStartHeaderIncomplete": {
+      "text": "The 7z start header is incomplete.",
+      "role": "error",
+      "note": "The start header is the first record of a 7z archive."
+    },
+    "N7zStartSignatureInvalid": {
+      "text": "The 7z start signature is invalid.",
+      "role": "error",
+      "note": "The start signature is the first bytes of a 7z archive, by which programs recognize it."
+    },
+    "N7zMetadataHeaderExtendsBeyondArchive": {
+      "text": "The 7z metadata header extends beyond the archive.",
+      "role": "error"
+    },
+    "ThisNotIso9660UdfDisc": {
+      "text": "This is not an ISO 9660 or UDF disc image.",
+      "role": "error"
+    },
+    "ArchiveClosedOpenItAgain": {
+      "text": "The archive was closed; open it again.",
+      "role": "error"
+    },
+    "EditNeedsMemberReviewedOuterArchive": {
+      "text": "An edit needs a member of the reviewed outer archive.",
+      "role": "error",
+      "note": "A member is a file or folder in the archive. The outer archive is the one on the disk, not one inside another archive."
+    },
+    "ThisArchiveEntryNotRegularMember": {
+      "text": "This archive entry is not a regular member that can be edited directly.",
+      "role": "error",
+      "note": "A regular member is an ordinary file in the archive, no folder, link or device."
+    },
+    "CompressedFilesOnlyMemberItsWhole": {
+      "text": "A compressed file's only member is its whole contents.",
+      "role": "error",
+      "note": "A compressed file, for example “a.txt.gz”, holds one file only; the panel shows that file as its member."
+    },
+    "ArchiveMemberReaderDoesNotMatch": {
+      "text": "The archive member reader does not match the complete native edit assessment. Refresh and try again.",
+      "role": "error",
+      "note": "The assessment is FileCat's complete check of an archive before it changes it; a member is a file in the archive."
+    },
+    "ThisEditProfileHasNoNative": {
+      "text": "This edit profile has no native archive member reader.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "ThisLocationCannotRetainStablePassword": {
+      "text": "This location cannot retain a stable password session. Extract the archive to a local folder and open it there.",
+      "role": "error",
+      "note": "A password session holds the archive open together with the password that the person entered."
+    },
+    "PasswordSessionClosedOpenArchiveAgain": {
+      "text": "The password session was closed. Open the archive again.",
+      "role": "error",
+      "note": "A password session holds the archive open together with the password that the person entered."
+    },
+    "ArchivesInsideOtherArchivesReadOnly": {
+      "text": "Archives inside other archives are read-only.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchivesNetworkSharesReadOnlySafe": {
+      "text": "Archives on network shares are read-only: safe saving on shares is not qualified.",
+      "role": "status",
+      "deferred": true,
+      "note": "“Not qualified”: FileCat's tests do not cover it yet."
+    },
+    "FileCatCannotWriteThisArchiveFormat": {
+      "text": "FileCat cannot write this archive format.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReplacingCompressedContentsNotAvailableHere": {
+      "text": "Replacing compressed contents is not available here yet: its worker and safe-save support are not qualified on this system.",
+      "role": "status",
+      "deferred": true,
+      "note": "The worker is a separate process of FileCat that writes archives; “not qualified”: FileCat's tests do not cover it yet."
+    },
+    "ThisArchiveCantChangedRightNow": {
+      "text": "This archive can't be changed right now.",
+      "role": "status",
+      "deferred": true
+    },
+    "WritingThisArchiveFormatNotAvailable": {
+      "text": "Writing this archive format is not available here yet: its worker and safe-save support are not qualified on this system.",
+      "role": "status",
+      "deferred": true,
+      "note": "The worker is a separate process of FileCat that writes archives; “not qualified”: FileCat's tests do not cover it yet."
+    },
+    "RefreshThisArchiveBeforeChangingIts": {
+      "text": "Refresh this archive before changing its members.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveLocationWithoutItsArchive": {
+      "text": "Archive location without its archive.",
+      "role": "error",
+      "note": "A fault inside FileCat: an address inside an archive that does not say which archive."
+    },
+    "DevicePipeEntriesHaveNoContent": {
+      "text": "Device and pipe entries have no content to extract.",
+      "role": "error"
+    },
+    "ArchiveNoLongerExists": {
+      "text": "The archive no longer exists.",
+      "role": "error"
+    },
+    "ArchiveSourceHasNoChangeToken": {
+      "text": "The archive source has no change token for cache reuse.",
+      "role": "error",
+      "note": "The change token is a value by which FileCat sees that a file has changed; the cache holds data of the archive that FileCat has read already."
+    },
+    "UnlockThisArchiveWithNewReader": {
+      "text": "Unlock this archive with a new reader.",
+      "role": "error"
+    },
+    "ArchiveVolumeListChangedWhileIt": {
+      "text": "The archive volume list changed while it was being opened.",
+      "role": "error"
+    },
+    "ArchiveSourceChangedWhileItsCatalog": {
+      "text": "The archive source changed while its catalog was being built.",
+      "role": "error"
+    },
+    "InnerArchiveEncryptedCannotOpenedHere": {
+      "text": "The inner archive is encrypted and cannot be opened here.",
+      "role": "error",
+      "note": "The inner archive is an archive inside another archive."
+    },
+    "ArchiveChangedSinceItListed": {
+      "text": "The archive changed since it was listed.",
+      "role": "error"
+    },
+    "ArchiveSourceChangedWhileItBeing": {
+      "text": "The archive source changed while it was being read.",
+      "role": "error"
+    },
+    "ArchiveVolumeChangedWhileItBeing": {
+      "text": "An archive volume changed while it was being read.",
+      "role": "error"
+    },
+    "SetArchiveVolumesChangedSinceIts": {
+      "text": "The set of archive volumes changed since its catalog was built.",
+      "role": "error"
+    },
+    "ArchiveVolumeChangedSinceItsCatalog": {
+      "text": "An archive volume changed since its catalog was built.",
+      "role": "error"
+    },
+    "ArchiveWitnessNotKeptYet": {
+      "text": "The archive witness is not kept yet.",
+      "role": "error",
+      "note": "A fault inside FileCat. The witness is a second open handle by which FileCat recognizes that the archive is still the same file."
+    },
+    "ThisLocationCannotIdentifyStableArchive": {
+      "text": "This location cannot identify a stable archive listing for member changes.",
+      "role": "status",
+      "deferred": true,
+      "note": "FileCat could not record which state of the archive the panel shows, so it does not change the archive's members (its files and folders)."
+    },
+    "MembersMultiVolumeArchiveReadOnly": {
+      "text": "Members of a multi-volume archive are read-only.",
+      "role": "status",
+      "deferred": true,
+      "note": "A multi-volume archive is one archive in several files."
+    },
+    "ThisListingHasArchiveWarningsCannot": {
+      "text": "This listing has archive warnings and cannot safely identify members for changes.",
+      "role": "status",
+      "deferred": true
+    },
+    "UnbalancedArchivePasswordView": {
+      "text": "Unbalanced archive password view.",
+      "role": "error",
+      "note": "A fault inside FileCat: a view of the archive was closed more often than it was opened."
+    },
+    "ArchivesGeneratedDirectoryPathsExceedFileCats": {
+      "text": "The archive's generated directory paths exceed FileCat's index budget.",
+      "role": "error",
+      "note": "The index is FileCat's list of the archive's files and folders; its budget is the most memory that the list may take. Generated paths are folders that the archive does not name itself."
+    },
+    "ArchivesMemberNamesExceedFileCatsIndex": {
+      "text": "The archive's member names exceed FileCat's index budget.",
+      "role": "error",
+      "note": "The index is FileCat's list of the archive's files and folders; its budget is the most memory that the list may take."
+    },
+    "ArchiveMemberHasTooManyPath": {
+      "text": "An archive member has too many path components to index safely.",
+      "role": "error",
+      "note": "Path components are the names of the folders in a path; the index is FileCat's list of the archive's files and folders."
+    },
+    "ArchiveContainsDuplicateNamesEachCopy": {
+      "text": "The archive contains duplicate names; each copy is listed separately.",
+      "role": "error",
+      "deferred": true
+    },
+    "PasswordReadingRar154xHeaderEncryption": {
+      "text": "Password reading for RAR 1.5–4.x header encryption is not implemented.",
+      "role": "error"
+    },
+    "PasswordsSupportedRar57zArchives": {
+      "text": "Passwords are supported for RAR5 and 7z archives.",
+      "role": "error"
+    }
+  }
+}

@@ -3,6 +3,8 @@ using System.Buffers.Text;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -11,9 +13,11 @@ public sealed unsafe partial class UnixFileRecords
     private const uint MacVolumeMountedDevice = 0x00008000; // ATTR_VOL_MOUNTEDDEVICE
     private const uint MacVolumeUuid = 0x00040000; // ATTR_VOL_UUID
     private const uint MacProtectionFields = MacVolumeMountedDevice | MacVolumeUuid | MacVolumeType;
+    [Technical]
     private const string DiskArbitration = "/System/Library/Frameworks/DiskArbitration.framework/DiskArbitration";
+    [Technical]
     private const string ProtectionCoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
-    private const string MacProtectionSource = "Disk Arbitration on the APFS volume matched by device and UUID";
+    private static LocalizedText MacProtectionSource => RecordsMsg.DiskArbitrationOnVolumeText;
 
     internal sealed record MacApfsVolumeIdentity(string Device, Guid Uuid);
     internal sealed record MacApfsProtection(bool FileVault, bool BackingMedia, bool Changing);
@@ -35,19 +39,19 @@ public sealed unsafe partial class UnixFileRecords
                 22 or 45 => FactState.Unsupported,
                 0 => FactState.Partial,
                 _ => FactState.Failed,
-            }, "The selected volume could not be identified by its mounted APFS device and UUID.");
+            }, RecordsMsg.VolumeNotIdentifiedText);
         if (protection.State == FactState.Known &&
             (ReadMacVolumeFields(path, MacProtectionFields, fields, ct) != 0 || ParseMacApfsVolumeIdentity(fields, device) != volume))
-            protection = MacProtectionUnavailable(FactState.Changed, "The second metadata sample could not confirm the same mounted volume.");
+            protection = MacProtectionUnavailable(FactState.Changed, RecordsMsg.SecondSampleNotSameVolumeText);
 
-        var section = new InspectionSection("Location · APFS volume protection",
+        var section = new InspectionSection(Fmt.Parts(RecordsMsg.LocationText, RecordsMsg.ApfsVolumeProtectionText),
         [
-            ("FileVault", protection.Describe(value => value.Changing ? "Changing" : value.FileVault ? "On" : "Off")),
-            ("Backing media encryption reported", protection.Describe(value => value.BackingMedia ? "Yes" : "No")),
-            ("Observation", protection.Source),
+            (ReportValues.Code("FileVault"), protection.Describe(value => value.Changing ? RecordsMsg.ChangingText : value.FileVault ? RecordsMsg.OnText : RecordsMsg.OffText)),
+            (RecordsMsg.BackingMediaEncryptionText, protection.Describe(value => value.BackingMedia ? RecordsMsg.YesText : RecordsMsg.NoText)),
+            (RecordsMsg.ObservationText, protection.Source),
         ])
         {
-            Lines = ["FileVault describes protection of this volume. Hardware encryption and individual files have separate scopes."],
+            Lines = [RecordsMsg.FileVaultDescribesVolumeText],
         };
         return report with { Technical = report.Technical with { Sections = [.. report.Technical.Sections, section] } };
     }
@@ -108,39 +112,39 @@ public sealed unsafe partial class UnixFileRecords
     {
         ct.ThrowIfCancellationRequested();
         if (!NativeLibrary.TryLoad(DiskArbitration, out nint library))
-            return MacProtectionUnavailable(FactState.Unsupported, "Disk Arbitration is unavailable.");
+            return MacProtectionUnavailable(FactState.Unsupported, RecordsMsg.DiskArbitrationUnavailableText);
         nint session = 0, disk = 0, description = 0, uuidText = 0;
         try
         {
             if (!NativeLibrary.TryGetExport(library, "kDADiskDescriptionVolumeUUIDKey", out nint uuidKey) ||
                 !NativeLibrary.TryGetExport(library, "kDADiskDescriptionMediaEncryptedKey", out nint encryptedKey) ||
                 !NativeLibrary.TryGetExport(library, "kDADiskDescriptionMediaEncryptionDetailKey", out nint detailKey))
-                return MacProtectionUnavailable(FactState.Unsupported, "The operating system does not expose these Disk Arbitration properties.");
+                return MacProtectionUnavailable(FactState.Unsupported, RecordsMsg.DiskArbitrationPropertiesMissingText);
             session = DASessionCreate(0);
             ct.ThrowIfCancellationRequested();
             if (session != 0) disk = DADiskCreateFromBSDName(0, session, volume.Device);
             ct.ThrowIfCancellationRequested();
             if (disk != 0) description = DADiskCopyDescription(disk);
             ct.ThrowIfCancellationRequested();
-            if (description == 0) return MacProtectionUnavailable(FactState.Failed, "Disk Arbitration did not describe this device.");
+            if (description == 0) return MacProtectionUnavailable(FactState.Failed, RecordsMsg.DiskArbitrationNoDescriptionText);
 
             nint uuid = GetProperty(description, uuidKey, CFUUIDGetTypeID());
             if (uuid != 0) uuidText = CFUUIDCreateString(0, uuid);
             byte* text = stackalloc byte[37]; // 36 ASCII UUID bytes and the terminator
             if (uuidText == 0 || ProtectionStringGetCString(uuidText, text, 37, 0x0600 /* ASCII */) == 0 ||
                 !Utf8Parser.TryParse(new ReadOnlySpan<byte>(text, 36), out Guid actual, out int bytesRead, 'D') || bytesRead != 36 || actual != volume.Uuid)
-                return MacProtectionUnavailable(FactState.Partial, "Disk Arbitration did not confirm the observed filesystem UUID.");
+                return MacProtectionUnavailable(FactState.Partial, RecordsMsg.DiskArbitrationOtherUuidText);
 
             nint encrypted = GetProperty(description, encryptedKey, CFBooleanGetTypeID());
             nint detail = GetProperty(description, detailKey, CFNumberGetTypeID());
             if (encrypted == 0 || detail == 0 || CFNumberGetValue(detail, 4 /* kCFNumberSInt64Type */, out long flags) == 0 ||
                 ParseMacApfsProtection(CFBooleanGetValue(encrypted) != 0, flags) is not { } protection)
-                return MacProtectionUnavailable(FactState.Unsupported, "Disk Arbitration did not return recognized encryption details for this volume.");
+                return MacProtectionUnavailable(FactState.Unsupported, RecordsMsg.DiskArbitrationNoEncryptionDetailsText);
             return ObservedFact<MacApfsProtection>.Known(protection, FactScope.Volume, MacProtectionSource);
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
-            return MacProtectionUnavailable(FactState.Unsupported, "The operating system does not expose the required native calls.");
+            return MacProtectionUnavailable(FactState.Unsupported, RecordsMsg.NativeCallsMissingText);
         }
         finally
         {
@@ -159,7 +163,7 @@ public sealed unsafe partial class UnixFileRecords
         }
     }
 
-    private static ObservedFact<MacApfsProtection> MacProtectionUnavailable(FactState state, string reason) =>
+    private static ObservedFact<MacApfsProtection> MacProtectionUnavailable(FactState state, LocalizedText reason) =>
         ObservedFact<MacApfsProtection>.Unavailable(state, FactScope.Volume, MacProtectionSource, reason);
 
     [LibraryImport(DiskArbitration)] private static partial nint DASessionCreate(nint allocator);

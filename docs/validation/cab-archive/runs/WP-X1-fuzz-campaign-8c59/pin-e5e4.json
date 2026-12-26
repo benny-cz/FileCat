@@ -1,0 +1,2173 @@
+[
+  {
+    "time": "2026-12-03T08:43:43Z",
+    "event": "start",
+    "image": "cab-fuzz-candidate-e5e4",
+    "pool": [
+      11,
+      10,
+      9,
+      8,
+      7,
+      6,
+      5,
+      4
+    ],
+    "cpus": 12
+  },
+  {
+    "time": "2026-12-03T08:43:43Z",
+    "event": "pin",
+    "run": "cab-trust-answer-long-e5e4-1",
+    "driver": 740678,
+    "harness": [
+      740683
+    ],
+    "cpu": 9,
+    "threads": 7,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T08:43:43Z",
+    "event": "pin",
+    "run": "cab-lzx-decoder-long-e5e4-1",
+    "driver": 740680,
+    "harness": [
+      740687
+    ],
+    "cpu": 8,
+    "threads": 7,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T08:43:43Z",
+    "event": "pin",
+    "run": "authenticode-signature-long-e5e4-1",
+    "driver": 852416,
+    "harness": [
+      852421
+    ],
+    "cpu": 7,
+    "threads": 7,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T09:22:00Z",
+    "event": "pin",
+    "run": "cab-inspector-long-e5e4-1",
+    "driver": 896221,
+    "harness": [
+      896222
+    ],
+    "cpu": 9,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T10:02:33Z",
+    "event": "pin",
+    "run": "cab-mszip-decoder-long-e5e4-1",
+    "driver": 908170,
+    "harness": [
+      908171
+    ],
+    "cpu": 8,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T11:03:38Z",
+    "event": "pin",
+    "run": "cab-test-long-e5e4-1",
+    "driver": 926853,
+    "harness": [
+      926855
+    ],
+    "cpu": 10,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T11:03:38Z",
+    "event": "pin",
+    "run": "cab-lzx-tokens-long-e5e4-1",
+    "driver": 926865,
+    "harness": [
+      926866
+    ],
+    "cpu": 7,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T11:44:11Z",
+    "event": "pin",
+    "run": "cab-lzx-tokens-long-e5e4-2",
+    "driver": 938764,
+    "harness": [
+      938765
+    ],
+    "cpu": 11,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T12:45:16Z",
+    "event": "pin",
+    "run": "cab-reader-long-e5e4-1",
+    "driver": 957123,
+    "harness": [
+      957124
+    ],
+    "cpu": 9,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T13:25:49Z",
+    "event": "pin",
+    "run": "cab-reader-long-e5e4-2",
+    "driver": 969368,
+    "harness": [
+      969369
+    ],
+    "cpu": 8,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T13:46:21Z",
+    "event": "pin",
+    "run": "cab-host-reader-long-e5e4-1",
+    "driver": 975453,
+    "harness": [
+      975456
+    ],
+    "cpu": 7,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T14:26:55Z",
+    "event": "pin",
+    "run": "cab-host-reader-long-e5e4-2",
+    "driver": 987923,
+    "harness": [
+      987926
+    ],
+    "cpu": 11,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T14:26:55Z",
+    "event": "pin",
+    "run": "cab-host-reader-long-e5e4-3",
+    "driver": 987925,
+    "harness": [
+      987932
+    ],
+    "cpu": 10,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T15:28:13Z",
+    "event": "pin",
+    "run": "pe-cabinet-locator-long-e5e4-1",
+    "driver": 1006492,
+    "harness": [
+      1006493
+    ],
+    "cpu": 9,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T16:08:45Z",
+    "event": "pin",
+    "run": "pe-cabinet-locator-long-e5e4-2",
+    "driver": 1018522,
+    "harness": [
+      1018525
+    ],
+    "cpu": 8,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T17:50:23Z",
+    "event": "pin",
+    "run": "pe-cabinet-locator-long-e5e4-3",
+    "driver": 1048570,
+    "harness": [
+      1048573
+    ],
+    "cpu": 7,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T18:19:23Z",
+    "event": "pin",
+    "run": "cfb-msi-long-e5e4-3",
+    "driver": 1057196,
+    "harness": [
+      1057199
+    ],
+    "cpu": 11,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T18:19:23Z",
+    "event": "pin",
+    "run": "cfb-msi-long-e5e4-2",
+    "driver": 1057197,
+    "harness": [
+      1057204
+    ],
+    "cpu": 10,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T18:19:23Z",
+    "event": "pin",
+    "run": "cfb-msi-long-e5e4-1",
+    "driver": 1057198,
+    "harness": [
+      1057207
+    ],
+    "cpu": 9,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T18:19:23Z",
+    "event": "pin",
+    "run": "cab-lzx-roundtrip-long-e5e4-1",
+    "driver": 1057218,
+    "harness": [
+      1057220
+    ],
+    "cpu": 8,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T19:14:26Z",
+    "event": "pin",
+    "run": "cab-writer-long-e5e4-1",
+    "driver": 1074328,
+    "harness": [
+      1074329
+    ],
+    "cpu": 6,
+    "threads": 18,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T19:14:26Z",
+    "event": "pin",
+    "run": "cab-lzx-roundtrip-long-e5e4-2",
+    "driver": 1074346,
+    "harness": [
+      1074355
+    ],
+    "cpu": 5,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T21:27:34Z",
+    "event": "pin",
+    "run": "cab-writer-long-e5e4-2",
+    "driver": 2632063,
+    "harness": [
+      2632077
+    ],
+    "cpu": 7,
+    "threads": 24,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T21:29:04Z",
+    "event": "pin",
+    "run": "cab-writer-long-e5e4-3",
+    "driver": 2673882,
+    "harness": [
+      2673941
+    ],
+    "cpu": 11,
+    "threads": 18,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T21:29:04Z",
+    "event": "pin",
+    "run": "cab-strict-catalog-long-e5e4-1",
+    "driver": 2673913,
+    "harness": [
+      2674004
+    ],
+    "cpu": 10,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T21:29:04Z",
+    "event": "pin",
+    "run": "cab-mszip-roundtrip-long-e5e4-1",
+    "driver": 2674252,
+    "harness": [
+      2674311
+    ],
+    "cpu": 9,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T22:23:07Z",
+    "event": "pin",
+    "run": "cab-strict-catalog-long-e5e4-2",
+    "driver": 385403,
+    "harness": [
+      385459
+    ],
+    "cpu": 8,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T22:51:24Z",
+    "event": "pin",
+    "run": "cab-plan-assessment-long-e5e4-1",
+    "driver": 1332717,
+    "harness": [
+      1332736
+    ],
+    "cpu": 6,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-03T23:18:26Z",
+    "event": "pin",
+    "run": "cab-plan-assessment-long-e5e4-2",
+    "driver": 2068979,
+    "harness": [
+      2069022
+    ],
+    "cpu": 5,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T00:52:30Z",
+    "event": "pin",
+    "run": "cab-lzx-roundtrip-long-e5e4-3",
+    "driver": 341084,
+    "harness": [
+      341155
+    ],
+    "cpu": 10,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T00:52:30Z",
+    "event": "pin",
+    "run": "cab-lzx-roundtrip-long-e5e4-4",
+    "driver": 341102,
+    "harness": [
+      341157
+    ],
+    "cpu": 9,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T01:04:31Z",
+    "event": "pin",
+    "run": "capture-record-long-e5e4-1",
+    "driver": 620528,
+    "harness": [
+      620540
+    ],
+    "cpu": 7,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T01:06:01Z",
+    "event": "pin",
+    "run": "journal-record-long-e5e4-1",
+    "driver": 628166,
+    "harness": [
+      628167
+    ],
+    "cpu": 11,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T01:14:01Z",
+    "event": "pin",
+    "run": "journal-state-long-e5e4-1",
+    "driver": 631474,
+    "harness": [
+      631475
+    ],
+    "cpu": 6,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T01:41:02Z",
+    "event": "pin",
+    "run": "manifest-member-long-e5e4-1",
+    "driver": 642684,
+    "harness": [
+      642686
+    ],
+    "cpu": 5,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T01:46:33Z",
+    "event": "pin",
+    "run": "publication-races-long-e5e4-1",
+    "driver": 645789,
+    "harness": [
+      645790
+    ],
+    "cpu": 8,
+    "threads": 14,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T04:03:39Z",
+    "event": "pin",
+    "run": "repeated-cancel-long-e5e4-1",
+    "driver": 955325,
+    "harness": [
+      955332
+    ],
+    "cpu": 7,
+    "threads": 20,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T04:05:10Z",
+    "event": "pin",
+    "run": "save-copy-intent-long-e5e4-1",
+    "driver": 984998,
+    "harness": [
+      985007
+    ],
+    "cpu": 11,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T04:13:10Z",
+    "event": "pin",
+    "run": "save-copy-receipt-long-e5e4-1",
+    "driver": 1134434,
+    "harness": [
+      1134469
+    ],
+    "cpu": 6,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T04:40:11Z",
+    "event": "pin",
+    "run": "session-record-long-e5e4-1",
+    "driver": 1614570,
+    "harness": [
+      1614585
+    ],
+    "cpu": 5,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T04:45:41Z",
+    "event": "pin",
+    "run": "stream-faults-long-e5e4-1",
+    "driver": 1707460,
+    "harness": [
+      1707487
+    ],
+    "cpu": 8,
+    "threads": 20,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T04:56:12Z",
+    "event": "pin",
+    "run": "rar5-password-long-e5e4-1",
+    "driver": 2388537,
+    "harness": [
+      2388609
+    ],
+    "cpu": 10,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T04:56:12Z",
+    "event": "pin",
+    "run": "worker-frames-long-e5e4-1",
+    "driver": 2390563,
+    "harness": [
+      2390666
+    ],
+    "cpu": 9,
+    "threads": 15,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T07:02:48Z",
+    "event": "pin",
+    "run": "publication-races-long-e5e4-2",
+    "driver": 1689590,
+    "harness": [
+      1689650
+    ],
+    "cpu": 7,
+    "threads": 18,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T07:04:18Z",
+    "event": "pin",
+    "run": "rar5-password-long-e5e4-2",
+    "driver": 1761284,
+    "harness": [
+      1761322
+    ],
+    "cpu": 11,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T07:12:18Z",
+    "event": "pin",
+    "run": "repeated-cancel-long-e5e4-2",
+    "driver": 2137070,
+    "harness": [
+      2137121
+    ],
+    "cpu": 6,
+    "threads": 19,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T07:39:19Z",
+    "event": "pin",
+    "run": "rar5-strict-long-e5e4-1",
+    "driver": 3856163,
+    "harness": [
+      3856229
+    ],
+    "cpu": 5,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T07:44:50Z",
+    "event": "pin",
+    "run": "rar5-strict-long-e5e4-2",
+    "driver": 4126159,
+    "harness": [
+      4126169
+    ],
+    "cpu": 8,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T07:55:35Z",
+    "event": "pin",
+    "run": "rar5-writer-long-e5e4-1",
+    "driver": 108751,
+    "harness": [
+      108783
+    ],
+    "cpu": 9,
+    "threads": 17,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T10:34:58Z",
+    "event": "pin",
+    "run": "rar5-writer-long-e5e4-2",
+    "driver": 2754533,
+    "harness": [
+      2754550
+    ],
+    "cpu": 7,
+    "threads": 17,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T10:36:58Z",
+    "event": "pin",
+    "run": "sevenzip-password-long-e5e4-1",
+    "driver": 2782947,
+    "harness": [
+      2782990
+    ],
+    "cpu": 10,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T12:45:34Z",
+    "event": "pin",
+    "run": "sevenzip-password-long-e5e4-2",
+    "driver": 360131,
+    "harness": [
+      360138
+    ],
+    "cpu": 11,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T13:20:05Z",
+    "event": "pin",
+    "run": "sevenzip-strict-long-e5e4-1",
+    "driver": 832940,
+    "harness": [
+      832955
+    ],
+    "cpu": 5,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T13:26:06Z",
+    "event": "pin",
+    "run": "sevenzip-strict-long-e5e4-2",
+    "driver": 914086,
+    "harness": [
+      914099
+    ],
+    "cpu": 8,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T13:37:06Z",
+    "event": "pin",
+    "run": "sevenzip-writer-long-e5e4-1",
+    "driver": 1060570,
+    "harness": [
+      1060580
+    ],
+    "cpu": 9,
+    "threads": 21,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T14:59:40Z",
+    "event": "pin",
+    "run": "sevenzip-writer-long-e5e4-2",
+    "driver": 2329174,
+    "harness": [
+      2329185
+    ],
+    "cpu": 6,
+    "threads": 17,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T15:10:11Z",
+    "event": "pin",
+    "run": "zip-archives-long-e5e4-1",
+    "driver": 2403051,
+    "harness": [
+      2403056
+    ],
+    "cpu": 4,
+    "threads": 18,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T15:21:11Z",
+    "event": "pin",
+    "run": "zip-archives-long-e5e4-2",
+    "driver": 2953618,
+    "harness": [
+      2953636
+    ],
+    "cpu": 4,
+    "threads": 17,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T15:48:42Z",
+    "event": "pin",
+    "run": "zip-archives-long-e5e4-3",
+    "driver": 122793,
+    "harness": [
+      122797
+    ],
+    "cpu": 4,
+    "threads": 18,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T16:16:14Z",
+    "event": "pin",
+    "run": "zip-archives-long-e5e4-4",
+    "driver": 1683532,
+    "harness": [
+      1683587
+    ],
+    "cpu": 7,
+    "threads": 16,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T16:18:14Z",
+    "event": "pin",
+    "run": "zip-archives-long-e5e4-5",
+    "driver": 1875404,
+    "harness": [
+      1875545
+    ],
+    "cpu": 10,
+    "threads": 18,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T17:22:47Z",
+    "event": "pin",
+    "run": "bzip2-strict-long-e5e4-1",
+    "driver": 3226318,
+    "harness": [
+      3226324
+    ],
+    "cpu": 10,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T17:22:47Z",
+    "event": "pin",
+    "run": "bzip2-strict-long-e5e4-2",
+    "driver": 3226320,
+    "harness": [
+      3226325
+    ],
+    "cpu": 7,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T17:22:47Z",
+    "event": "pin",
+    "run": "gzip-strict-long-e5e4-1",
+    "driver": 3226343,
+    "harness": [
+      3226348
+    ],
+    "cpu": 4,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T17:49:18Z",
+    "event": "pin",
+    "run": "standalone-streams-long-e5e4-1",
+    "driver": 3319665,
+    "harness": [
+      3319672
+    ],
+    "cpu": 10,
+    "threads": 21,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T17:49:18Z",
+    "event": "pin",
+    "run": "gzip-strict-long-e5e4-2",
+    "driver": 3319682,
+    "harness": [
+      3319685
+    ],
+    "cpu": 7,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T18:26:53Z",
+    "event": "pin",
+    "run": "bzip2-strict-long-e5e4-4",
+    "driver": 4090076,
+    "harness": [
+      4090113
+    ],
+    "cpu": 11,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T19:01:27Z",
+    "event": "pin",
+    "run": "bzip2-strict-long-e5e4-3",
+    "driver": 2480093,
+    "harness": [
+      2480372
+    ],
+    "cpu": 5,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T19:07:28Z",
+    "event": "pin",
+    "run": "standalone-streams-long-e5e4-2",
+    "driver": 3123477,
+    "harness": [
+      3123785
+    ],
+    "cpu": 8,
+    "threads": 19,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T19:18:44Z",
+    "event": "pin",
+    "run": "zstd-strict-long-e5e4-1",
+    "driver": 185563,
+    "harness": [
+      185947
+    ],
+    "cpu": 9,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T20:40:39Z",
+    "event": "pin",
+    "run": "zstd-strict-long-e5e4-2",
+    "driver": 1144666,
+    "harness": [
+      1144936
+    ],
+    "cpu": 6,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T21:36:45Z",
+    "event": "pin",
+    "run": "create-inputs-long-e5e4-1",
+    "driver": 3252924,
+    "harness": [
+      3253197
+    ],
+    "cpu": 4,
+    "threads": 18,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T22:03:33Z",
+    "event": "pin",
+    "run": "create-inputs-long-e5e4-2",
+    "driver": 2133160,
+    "harness": [
+      2133688
+    ],
+    "cpu": 10,
+    "threads": 20,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T22:03:33Z",
+    "event": "pin",
+    "run": "member-keys-long-e5e4-1",
+    "driver": 2133513,
+    "harness": [
+      2133935
+    ],
+    "cpu": 7,
+    "threads": 20,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T22:41:07Z",
+    "event": "pin",
+    "run": "member-keys-long-e5e4-2",
+    "driver": 2901744,
+    "harness": [
+      2902358
+    ],
+    "cpu": 11,
+    "threads": 20,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T23:15:42Z",
+    "event": "pin",
+    "run": "tar-strict-long-e5e4-1",
+    "driver": 3103055,
+    "harness": [
+      3103662
+    ],
+    "cpu": 5,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T23:21:43Z",
+    "event": "pin",
+    "run": "tar-strict-long-e5e4-2",
+    "driver": 3736585,
+    "harness": [
+      3737074
+    ],
+    "cpu": 8,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T23:32:45Z",
+    "event": "pin",
+    "run": "update-changes-long-e5e4-1",
+    "driver": 661771,
+    "harness": [
+      662195
+    ],
+    "cpu": 9,
+    "threads": 19,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T00:54:55Z",
+    "event": "pin",
+    "run": "update-changes-long-e5e4-2",
+    "driver": 2436812,
+    "harness": [
+      2437040
+    ],
+    "cpu": 6,
+    "threads": 20,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T01:00:11Z",
+    "event": "pin",
+    "run": "verify-output-long-e5e4-1",
+    "driver": 3133946,
+    "harness": [
+      3134261
+    ],
+    "cpu": 4,
+    "threads": 18,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T01:26:58Z",
+    "event": "pin",
+    "run": "verify-output-long-e5e4-2",
+    "driver": 281311,
+    "harness": [
+      281667
+    ],
+    "cpu": 10,
+    "threads": 20,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T01:26:58Z",
+    "event": "pin",
+    "run": "cab-trust-answer-long-e5e4-2",
+    "driver": 282952,
+    "harness": [
+      283505
+    ],
+    "cpu": 7,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T02:04:32Z",
+    "event": "pin",
+    "run": "cab-host-reader-long-e5e4-4",
+    "driver": 1208909,
+    "harness": [
+      1209306
+    ],
+    "cpu": 11,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T02:39:05Z",
+    "event": "pin",
+    "run": "cab-host-reader-long-e5e4-5",
+    "driver": 392004,
+    "harness": [
+      392404
+    ],
+    "cpu": 5,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T02:45:06Z",
+    "event": "pin",
+    "run": "pe-cabinet-locator-long-e5e4-4",
+    "driver": 1586637,
+    "harness": [
+      1587026
+    ],
+    "cpu": 8,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T02:56:22Z",
+    "event": "pin",
+    "run": "pe-cabinet-locator-long-e5e4-5",
+    "driver": 3827102,
+    "harness": [
+      3827407
+    ],
+    "cpu": 9,
+    "threads": 8,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T06:43:09Z",
+    "event": "exit",
+    "reason": "no campaign runner for the image"
+  }
+]

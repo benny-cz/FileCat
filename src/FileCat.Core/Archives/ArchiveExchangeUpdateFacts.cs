@@ -2,12 +2,19 @@ using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
 public enum ArchiveExchangeUpdatePhase
 {
     Reserved, MetadataApplied, ExchangeIntent, Exchanged, NotPublished, CleanupIntent, Cleaned, Completed, NeedsReview,
+}
+
+public static class ArchiveExchangeUpdatePhaseText
+{
+    public static LocalizedText DisplayName(this ArchiveExchangeUpdatePhase phase) => NamesMsg.ArchiveExchangeUpdatePhaseNameText(phase);
 }
 
 /// <summary>
@@ -19,9 +26,11 @@ public enum ArchiveExchangeUpdatePhase
 /// </summary>
 public sealed class ArchiveExchangeUpdateFacts
 {
+    [Technical]
     internal const string RecordType = "archive-exchange-update";
     public const int SchemaVersion = 1;
     public const int MaximumTransitions = 2 * (ArchiveTransactionFacts.MaxArtifacts + 1) + 8;
+    [Technical]
     internal const string PrivateDirectoryPrefix = ".filecat-archive-stage-";
 
     public Guid Nonce { get; }
@@ -213,11 +222,11 @@ public sealed class ArchiveExchangeUpdateFacts
         Keys(value, "identity", "length", "sha256");
         return new(Text(value, "identity"), Number<long>(value, "length"), Text(value, "sha256"));
     }
-    private static void Keys(JsonObject node, params string[] keys)
+    private static void Keys(JsonObject node, [Technical] params string[] keys)
     { if (node.Count != keys.Length || keys.Any(key => !node.ContainsKey(key))) throw Invalid(); }
     private static string Text(JsonObject node, string key) => OptionalText(node, key) ?? throw Invalid();
     private static string? OptionalText(JsonObject node, string key) => node[key] is null ? null :
         node[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : throw Invalid();
     private static T Number<T>(JsonObject node, string key) => node[key] is JsonValue value && value.TryGetValue<T>(out var number) ? number : throw Invalid();
-    private static ArgumentException Invalid() => new("Invalid, stale or inconsistent archive exchange-update facts.");
+    private static ArgumentException Invalid() => Fault.New<ArgumentException>(ArchivesMsg.InvalidStaleInconsistentArchiveExchangeUpdateText);
 }

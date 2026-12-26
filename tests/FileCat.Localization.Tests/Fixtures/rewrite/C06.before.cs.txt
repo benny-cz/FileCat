@@ -1,0 +1,13 @@
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C06
+{
+    static void Show(TextBlock block, int passed, int total, int folders)
+    {
+        block.Text = $"{passed} of {total} {(total == 1 ? "file" : "files")} passed the test.";
+        block.Text = total == 1 ? "This item cannot be recycled." : "These items cannot be recycled.";
+        block.Text = $"{total} {(total == 1 ? "file" : "files")} in {folders} {(folders == 1 ? "folder" : "folders")} will be copied.";
+    }
+}

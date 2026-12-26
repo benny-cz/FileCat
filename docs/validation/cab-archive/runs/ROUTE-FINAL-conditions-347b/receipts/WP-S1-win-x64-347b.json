@@ -1,0 +1,418 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-S1",
+  "rid": "win-x64",
+  "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+  "testedTree": "9b6f22470eca8a48c5a946103a33bfd1dafaacc4",
+  "sourcePacketSha256": "bf3e46179e46ba1826433ec67d3f7c58706f1b50c20454da9216470072b0917a",
+  "inventorySha256": "fe133dcca722c4a77405b045e2245ed310248d8dd3c61833080e666e21ce5c9a",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-s1-app",
+      "assemblySha256": "726c0f87596882d4809b6ed365e73ecab9d7afa9e5cb344a25284614fecd493d",
+      "trxSha256": "eae34c0a991cfafaea4dbbd380f0464e14a58c4906e4a927a0b1243ef3f6dce3",
+      "exitCode": 0,
+      "total": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-S1-CABINETTRUSTWIRINGTESTS-THE-VERIFIER-IS-SET-ON-WINDOWS-WHEN-THE-HELPER-EXISTS-AND-NOWHERE-ELSE",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-s1-core",
+      "assemblySha256": "b2d59cda94e35df74be9476538576fdceeec23f115010adba055676849dfbcff",
+      "trxSha256": "13aed0f08e65ff35896055d45bce48d36b948df861158ca63e80cc22276b7927",
+      "exitCode": 0,
+      "total": 16,
+      "passed": 16,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-BROKEN-REFERENCE-AND-A-HEX-OVERLAY-DO-NOT-START-A-CHECK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-BROKEN-SIGNATURE-REFERENCE-ASKS-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CABINET-THE-HELPER-FINDS-ON-NO-LOCAL-VOLUME-GIVES-THE-STATE-OF-ONE-THAT-IS-NOT-LOCAL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THAT-DID-NOT-FINISH-GIVES-ITS-REASON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THE-HELPER-DECLINED-FOR-A-DISTRUSTED-CERTIFICATE-SAYS-SO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THE-HELPER-DECLINED-SAYS-WINDOWS-MIGHT-ADD-A-ROOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-MODIFIED-HEX-OVERLAY-THAT-FORWARDS-THE-PATH-ASKS-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-CHECKED-WITHOUT-A-LEASE-IS-NO-CHECK-AND-NEVER-AN-ACCEPTANCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-EACH-ROW-OF-THE-TABLE-AFTER-A-WINDOWS-CHECK-GIVES-ITS-STATUS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-LISTING-COPYING-AND-TESTING-NEVER-ASK-THE-VERIFIER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-NESTED-EMBEDDED-AND-NETWORK-CABINETS-ASK-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-THE-INSPECTOR-PASSES-THE-HASH-OF-THE-AREA-IT-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-THE-LINES-FOLLOW-WHAT-IS-SHOWN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-TRUSTSTATUS-IS-THE-PURE-MAPPING-OF-BOTH-TABLES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNATURETRUSTANSWERTESTS-FORMAT-WRITES-THE-LINE-OF-THE-HELPER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNATURETRUSTANSWERTESTS-TRYPARSE-ACCEPTS-EXACTLY-THAT-SHAPE",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Platform.Windows.Tests",
+      "selection": "wp-s1-win",
+      "assemblySha256": "1e29e84aeb89699a1ccfa47757a2de22d06b727efa774703178454306ec77f2a",
+      "trxSha256": "16451995e518609184d458ce32b618052763f4e0764b78a92c4a05a04073a789",
+      "exitCode": 0,
+      "total": 75,
+      "passed": 69,
+      "skipped": 6,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-CABINET-WITHOUT-A-SIGNATURE-WINDOWS-CAN-DECODE-IS-LEFT-TO-WINDOWS-AND-ONE-IT-CANNOT-READ-ENDS-THE-CHECK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-CATALOG-IS-ASKED-ABOUT-ONLY-AFTER-THE-GUARD-AND-NEVER-WHEN-IT-HAS-A-VERDICT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-COUNTERSIGNATURE-WITHOUT-A-SIGNING-TIME-IS-CHAINED-FOR-CODE-SIGNING-AND-DECIDES-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-FILE-THAT-IS-NOT-A-CABINET-ANSWERS-NOTCAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-LOOKUP-THAT-MISSES-THE-MESSAGE-PUTS-THE-SIGNER-STORES-INTO-EVERY-CHAIN-OF-THE-MESSAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-NESTED-SIGNATURE-IS-CHAINED-WHEN-THE-PRIMARY-ONE-MAY-FAIL-AND-A-ROOT-IT-NEEDS-MAKES-THE-GUARD-DECLINE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-REQUEST-OF-ANOTHER-KIND-ENDS-THE-TRUST-MODE-WITH-CODE-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-SIGNATURE-CARRYING-MORE-CERTIFICATES-THAN-THE-GUARD-CHAINS-DECLINES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-SIGNER-CERTIFICATE-IN-A-SIGNER-STORE-IS-FOUND-AFTER-THE-MESSAGE-S-AND-CHAINED-WITH-THAT-STORE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-SIGNER-S-TIME-STAMP-IS-ITS-FIRST-COUNTERSIGNATURE-OR-ELSE-ITS-FIRST-TOKEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-SIGNER-STORE-CERTIFICATE-THAT-MAY-ISSUE-A-BAG-CERTIFICATE-IS-CHAINED-AND-ITS-MISSING-ROOT-DECLINES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-SIGNER-WITHOUT-A-CERTIFICATE-ANYWHERE-IS-NOT-CHAINED-AND-WINDOWS-IS-ASKED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-STRUCTURALLY-SIGNED-CABINET-IS-UNTRUSTED-AND-A-CHANGED-ONE-HAS-A-BAD-DIGEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-TEST-SIGNATURE-S-ROOT-IS-NOT-INSTALLED-AND-ITS-DIGEST-IS-CHECKED-WITHOUT-ASKING-WINDOWS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-TIME-STAMP-CHAIN-THAT-FAILS-BEFORE-A-LATER-SIGNER-S-FAILING-CHAIN-GIVES-THE-TIME-STAMP-S-ANSWER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-TOKEN-ON-A-LATER-SIGNERINFO-WHOSE-CHECK-DEPENDS-ON-THE-SIGNATURE-TAKEN-DECLINES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-TOKEN-S-SIGNER-IS-LOOKED-UP-IN-THE-TOKEN-AND-THE-MESSAGE-ONLY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-TOKEN-SIGNER-S-FIRST-CHAIN-IS-BUILT-WITH-THE-STORES-WINDOWS-MAY-HAVE-HAD-WHEN-IT-VERIFIED-THE-TOKEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-TRUST-SANDBOX-CATALOG-STAGE-RECORDS-THE-GUARD-S-CHAINS-BEFORE-EACH-WINDOWS-CATALOG-CHECK",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-TRUST-SANDBOX-PROGRAM-STAGE-RECORDS-THE-GUARD-AND-WINDOWS-FOR-SIGNED-PROGRAMS",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-TRUST-SANDBOX-STAGE-FINDS-THE-GUARD-S-ANSWER-TO-BE-WINDOWS",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-VERIFIED-TOKEN-S-CERTIFICATES-ARE-IN-EVERY-CHAIN-OF-THE-MESSAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-EACH-NATIVE-CHECK-S-FAILURE-IS-HANDLED-WHERE-THE-GUARD-MAKES-THE-CHECK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-EVERY-CERTIFICATE-OF-THE-BAGS-IS-CHAINED-AND-ONE-THAT-NEEDS-A-ROOT-KEEPS-WINDOWS-UNASKED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-NESTED-SIGNATURES-BEYOND-THE-MOST-THE-GUARD-WALKS-LEAVE-WINDOWS-UNASKED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-ONLY-A-BAD-SIGNATURE-COUNTS-AS-A-SIGNATURE-THAT-DOES-NOT-VERIFY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-ONLY-A-FORMAT-REFUSAL-OF-THE-SIGNED-MESSAGE-LETS-WINDOWS-BE-ASKED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-ONLY-ANSWERS-WINDOWS-WAS-SEEN-TO-GIVE-BEFORE-THE-CHAINS-ARE-GIVEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-ONLY-THE-END-OF-THE-CATALOG-SEARCH-COUNTS-AS-NO-CATALOG",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-SIGNED-CONTENT-THAT-IS-NO-INDIRECT-DATA-HAS-NO-SIGNATURE-FOR-WINDOWS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-CATALOG-MEMBER-NAMES-THE-FILE-ITS-HASH-AND-THE-CATALOG",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-CATALOG-SEARCH-TAKES-THE-FIRST-ACCEPTED-CATALOG-AND-THE-STATE-PAIR-FOLLOWS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-CHAIN-WALK-ANSWERS-ONLY-WHAT-WINDOWS-IS-KNOWN-TO-ANSWER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-CHECK-ASKS-WINDOWS-ABOUT-THE-FILE-ONLY-AFTER-THE-GUARD-AND-NEVER-WHEN-IT-HAS-A-VERDICT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-GUARD-ALONE-SURVEYS-ITS-ANSWERS-OVER-SIGNED-FILES",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-GUARD-S-ANSWER-IS-WINDOWS-ANSWER-FOR-EVERY-TEST-SIGNATURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-GUARD-S-CHAIN-BUILD-CHECKS-VALIDITY-AT-THE-TIME-IT-IS-GIVEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-GUARD-S-CHAIN-BUILD-MARKS-A-STATUS-WHOSE-OTHER-CHAINS-NEED-A-ROOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-GUARD-S-CHAIN-BUILD-REQUESTS-THE-USAGE-IT-IS-GIVEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-GUARD-VERDICT-IS-THE-OFFLINE-CODE-OF-A-CHAIN-THAT-NEEDS-A-ROOT-NOT-INSTALLED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-HELPER-ANSWERS-ONE-REQUEST-WITH-ONE-LINE-AND-EXITS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-HELPER-RUNS-AT-LOW-INTEGRITY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-REQUEST-CARRIES-THE-NO-WINDOW-NO-REVOCATION-AND-CACHE-ONLY-FLAGS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-ROOT-GUARD-BUILDS-THE-CHAINS-OF-EVERY-SIGNER-AND-OF-ITS-TIME-STAMP-WITH-ROOT-UPDATE-OFF",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-ROOT-GUARD-READS-THE-SIGNER-OF-A-WINDOWS-CATALOG",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-SERVE-MODE-IS-UNCHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-SIGNER-STORE-WALK-GOES-ON-TO-ISSUERS-ISSUERS-STARTS-FROM-SIGNERS-AND-STAMPS-AND-SHARES-THE-CAP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-TRUST-SANDBOX-WRITES-ITS-INPUTS",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-TWO-TIME-STAMPS-OF-A-KIND-ARE-BOTH-CHAINED-AND-THE-SECOND-DECIDES-NOTHING-KNOWN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-WINDOWS-OWN-CABINETS-GIVE-THE-STATES-OF-EX7",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CABINET-PUT-AT-THE-VIEWER-S-PATH-AFTER-THE-LEASE-IS-NEVER-THE-ONE-CHECKED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CABINET-REACHED-THROUGH-A-LINK-TO-A-NETWORK-FOLDER-IS-NOT-LOCAL",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CHANGE-TOKEN-THAT-DIFFERS-AFTER-THE-ANSWER-IS-FILECHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CHECK-LEAVES-THE-PICTURE-HELPER-UNTOUCHED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CHECKED-ANSWER-GIVES-BOTH-RESULTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CHECKED-ANSWER-GIVES-EMBEDDED-CATALOG-AND-NOTCAB-RESULTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-FILE-HELD-OPEN-FOR-WRITING-IS-FILECHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-FOLDER-OF-THE-PATH-THAT-CANNOT-BE-GUARDED-GIVES-NO-LEASE-AND-NO-CHECK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-HELPER-THAT-CANNOT-START-ENDS-EARLY-OR-ANSWERS-A-MALFORMED-LINE-IS-UNAVAILABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-HELPER-THAT-DOES-NOT-ANSWER-IS-ENDED-AT-THE-LIMIT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-HELPER-THAT-FAILS-BEFORE-OR-AFTER-ITS-READY-FRAME-IS-UNAVAILABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-LEASE-LEAVES-OTHER-PROGRAMS-FREE-TO-RENAME-INTO-THE-FOLDERS-OF-ITS-PATH",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-SECOND-FRAME-AFTER-THE-ANSWER-IS-UNAVAILABLE-AND-ENDS-THE-HELPER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-SHARING-CONFLICT-ON-A-FOLDER-OF-THE-PATH-IS-FILECHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-SIGNATURE-AREA-OTHER-THAN-THE-ONE-THE-INSPECTOR-READ-IS-FILECHANGED-AND-NO-HELPER-STARTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-AN-ABANDONED-EXIT-WAIT-STOPS-TOUCHING-THE-PROCESS-AFTER-DISPOSAL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-AN-ANSWER-ABOUT-ANOTHER-FILE-IS-FILECHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-CANCELLATION-ENDS-THE-HELPER-PROCESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-CANCELLATION-WHILE-WAITING-FOR-EOF-ENDS-THE-HELPER-PROCESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-EXTRA-OUTPUT-OR-A-NONZERO-EXIT-REFUSES-A-VALID-ANSWER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-NO-WRITER-CAN-OPEN-THE-FILE-WHILE-THE-CHECK-RUNS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-THE-HELPER-IS-ENDED-AND-RELEASED-AFTER-A-CHECK-A-TIME-OUT-AND-A-CANCELLATION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-THE-HELPER-RUNS-AT-LOW-INTEGRITY-OR-NOT-AT-ALL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-THE-NATIVE-HELPER-S-PROCESS-JOB-AND-PIPES-ARE-RELEASED-AFTER-A-CHECK-A-TIME-OUT-AND-A-CANCELLATION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-THE-TIME-LIMIT-IS-10-SECONDS-PLUS-1-PER-50-MIB-AT-MOST-120",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

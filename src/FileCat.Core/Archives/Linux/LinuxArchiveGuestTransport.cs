@@ -1,3 +1,4 @@
+// l10n-file: technical (diagnostics of the confined worker's own process on its standard error; the parent words what a person reads)
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Linux;

@@ -1,0 +1,133 @@
+{
+  "schema": "filecat-cab-windows-full-attempts/1",
+  "sourceCommit": "074977cb97318c2879c212808c5a885a37be3ecd",
+  "passing": [
+    {
+      "project": "FileCat.Core.Tests",
+      "attempt": "cab-win-full-074-elevated",
+      "trxSha256": "d849f35392f836a361c94946efdd01dc776a1c7c2fa8157e93cb46876e00e37b",
+      "logSha256": "b75a58416cdf6c19f1a426ffcf11e67faacf00f7d241b53d57e3b7f5e021ae49",
+      "counters": {
+        "total": 13375,
+        "passed": 11881,
+        "failed": 0,
+        "notExecuted": 0
+      }
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "attempt": "cab-win-full-074-elevated",
+      "trxSha256": "31a8a289f95c490b1c50be2d3a7c7545022daaa7830581ee7da36bb518b8393c",
+      "logSha256": "fb6f7b5af9dff5d8fd8cc7dbd41685d238247dca92cff135879830ca26429edb",
+      "counters": {
+        "total": 4316,
+        "passed": 3986,
+        "failed": 0,
+        "notExecuted": 0
+      }
+    },
+    {
+      "project": "FileCat.Platform.Windows.Tests",
+      "attempt": "cab-win-platform-074-serial",
+      "trxSha256": "2076c75e3ef50abe591ae728b14228fb499728b0baad9f4f3167806da7ce0fde",
+      "logSha256": "b8a1d7e6c5b97a1a4ac0f3056094ef754bb1b0273a15ed0bf0f7b3dd462a4aad",
+      "counters": {
+        "total": 2688,
+        "passed": 1610,
+        "failed": 0,
+        "notExecuted": 0
+      }
+    },
+    {
+      "project": "FileCat.Remote.Tests",
+      "attempt": "cab-win-remaining-074-elevated",
+      "trxSha256": "1970749573f4917997bc3704f0717d5db397ff155a7982e0308d4a4e16226545",
+      "logSha256": "d4b6d89a6f84d92f29d0302915f915707a4fe7ee9ecae31fbdb4a1e7affdf0eb",
+      "counters": {
+        "total": 2820,
+        "passed": 2600,
+        "failed": 0,
+        "notExecuted": 0
+      }
+    },
+    {
+      "project": "FileCat.Rendering.Tests",
+      "attempt": "cab-win-remaining-074-elevated",
+      "trxSha256": "a7475a7ca26973ee9a2a477ea738fa3e84b74da8ed91eab1719830a36df37b86",
+      "logSha256": "a92cef6a6f6de5602e6f9fbc950106ece3cac5cbeac8be0ea8b41fab3666d464",
+      "counters": {
+        "total": 1000,
+        "passed": 989,
+        "failed": 0,
+        "notExecuted": 0
+      }
+    }
+  ],
+  "failedAttempts": [
+    {
+      "label": "restricted-core",
+      "project": "FileCat.Core.Tests",
+      "attempt": "cab-win-full-074",
+      "trxSha256": "0de35a5e8f6f5177e7dafda29eb083e050f03c744ad80a34feae079e0ab4904c",
+      "logSha256": "beb4f66f47d9ed308b16eef781b87c5b41e92f0ca6030e19577ef343568abd4f",
+      "counters": {
+        "total": 13375,
+        "passed": 11836,
+        "failed": 42,
+        "notExecuted": 0
+      }
+    },
+    {
+      "label": "elevated-default-platform",
+      "project": "FileCat.Platform.Windows.Tests",
+      "attempt": "cab-win-full-074-elevated",
+      "trxSha256": "fb669759de20b6589014034db4a206e7ccdee6a1b7ad965aafa5d7ed0db79884",
+      "logSha256": "e1823e4a357647c742d487300c8dfbf89b950e07aed7143259a55467e77ed19c",
+      "counters": {
+        "total": 2688,
+        "passed": 1519,
+        "failed": 94,
+        "notExecuted": 0
+      }
+    },
+    {
+      "label": "elevated-workspace-temp-platform",
+      "project": "FileCat.Platform.Windows.Tests",
+      "attempt": "cab-win-full-074-elevated-retry",
+      "trxSha256": "a76a8ec91d95cf29beb9341b474e67666e27275cc6d5398b2357381e36915abe",
+      "logSha256": "b425da0b4c05578454a53722487952d730293883fd37c7694625aecb68270097",
+      "counters": {
+        "total": 2688,
+        "passed": 1539,
+        "failed": 74,
+        "notExecuted": 0
+      }
+    },
+    {
+      "label": "elevated-private-temp-platform",
+      "project": "FileCat.Platform.Windows.Tests",
+      "attempt": "cab-win-full-074-elevated-secure",
+      "trxSha256": "a4aa718d1f01afd69c04b97f913e4213ec5f07d2fbf5d031f183d9d2fe642d95",
+      "logSha256": "27e10870ac23276da15d34422ed919200d0cef19e39f7ee8b30194e0f73fa32a",
+      "counters": {
+        "total": 2688,
+        "passed": 1607,
+        "failed": 3,
+        "notExecuted": 0
+      }
+    },
+    {
+      "label": "elevated-private-temp-parallel-platform",
+      "project": "FileCat.Platform.Windows.Tests",
+      "attempt": "cab-win-platform-074-attempt4",
+      "trxSha256": "335ab32eea096ad900e947481fabd7c5bba8066d264b1eab53ef70280ac8b51e",
+      "logSha256": "f1fe1ec527cd4de5e5a54eb16de7b0bce7422d9dfb7ea988fc5f5df209e306aa",
+      "counters": {
+        "total": 2688,
+        "passed": 1608,
+        "failed": 2,
+        "notExecuted": 0
+      }
+    }
+  ]
+}

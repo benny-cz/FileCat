@@ -1,0 +1,194 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Main",
+  "messages": {
+    "TabAnnouncement": {
+      "text": "Tab {number} of {total}: {tab}",
+      "args": { "number": "number", "total": "number", "tab": { "type": "msg", "example": "Documents, Unlocked tab, C:\\Users\\me\\Documents" } },
+      "role": "announcement",
+      "note": "Read aloud when another tab comes to the front. {tab}: its name, whether it is locked, and its path."
+    },
+    "ErrorAnnouncement": {
+      "text": "Error: {message}",
+      "args": { "message": { "type": "msg", "example": "Access is denied." } },
+      "role": "announcement",
+      "note": "Read aloud when a notification appears that reports a fault. {message}: one or more whole sentences."
+    },
+    "NoticeAnnouncement": {
+      "text": "Notice: {message}",
+      "args": { "message": { "type": "msg", "example": "Copied 3 items." } },
+      "role": "announcement",
+      "note": "Read aloud when a notification appears that is no fault. {message}: one or more whole sentences."
+    },
+    "NoNotification": {
+      "text": "FileCat notification",
+      "role": "accessibleName",
+      "note": "Name of the place where notifications appear, while there is none."
+    },
+    "LayoutUnreadable": {
+      "text": "The saved window layout cannot be read safely. The default layout is shown and the original file will not be overwritten.",
+      "role": "notification",
+      "note": "The window layout is the arrangement of panels and tabs.",
+      "safety": true
+    },
+    "LayoutTooLarge": {
+      "text": "The saved window layout exceeds FileCat's safe input limit. The default layout is shown and the original file will not be overwritten.",
+      "role": "notification",
+      "note": "The window layout is the arrangement of panels and tabs. The limit is a largest size of the file.",
+      "safety": true
+    },
+    "LayoutFromNewer": {
+      "text": "The window layout was saved by a newer FileCat; this one starts with the default layout and does not save over it.",
+      "role": "notification",
+      "note": "The window layout is the arrangement of panels and tabs.",
+      "safety": true
+    },
+    "SettingsUnreadable": {
+      "text": "Settings cannot be read safely. A backup or defaults are shown read-only; the original file was left untouched.",
+      "role": "notification",
+      "safety": true
+    },
+    "SettingsTooLarge": {
+      "text": "Settings exceed FileCat's safe input limit. A backup or defaults are shown read-only; the original file was left untouched.",
+      "role": "notification",
+      "safety": true
+    },
+    "SettingsFromNewer": {
+      "text": "Settings were written by a newer FileCat and are opened read-only; changes will not be saved.",
+      "role": "notification",
+      "safety": true
+    },
+    "SettingsDamaged": {
+      "text": "Settings were damaged; FileCat restored a usable copy and kept the damaged file for inspection.",
+      "role": "notification",
+      "safety": true
+    },
+    "HistoryUnreadable": {
+      "text": "History cannot be read safely. It is shown from a backup or defaults and will not be saved over the original.",
+      "role": "notification",
+      "note": "The history holds the folders, files and commands that were used lately.",
+      "safety": true
+    },
+    "HistoryTooLarge": {
+      "text": "History exceeds FileCat's safe input limit. It is shown from a backup or defaults and will not be saved over the original.",
+      "role": "notification",
+      "note": "The history holds the folders, files and commands that were used lately.",
+      "safety": true
+    },
+    "KeyWithoutCommand": {
+      "text": "{key}: no command",
+      "args": { "key": { "type": "msg", "example": "Shift+F1" } },
+      "role": "accessibleName",
+      "note": "{key}: a key of the row of keys at the bottom of the window."
+    },
+    "KeyTip": {
+      "text": "{key}: {command}",
+      "args": { "key": { "type": "msg", "example": "F5" }, "command": { "type": "msg", "example": "Copy" } },
+      "role": "tooltip",
+      "note": "{key}: a key of the row of keys at the bottom of the window. {command}: the title of the command that it runs.",
+      "deferred": true
+    },
+    "UnavailableHere": {
+      "text": "Unavailable here: {reason}",
+      "args": { "reason": { "type": "msg", "example": "This archive is read-only." } },
+      "role": "tooltip",
+      "note": "Second line of a tooltip. {reason}: one or more whole sentences.",
+      "deferred": true
+    },
+    "NotInThisContext": {
+      "text": "This command is not available in the current context.",
+      "role": "error"
+    },
+    "SizingStopped": {
+      "text": {
+        "one": "Stopped sizing {count} folder; the sizes shown so far are lower bounds.",
+        "other": "Stopped sizing {count} folders; the sizes shown so far are lower bounds."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Sizing: FileCat adds up the sizes of all files in a folder. A lower bound: the real size is at least that."
+    },
+    "WindowPlaceNotRestored": {
+      "text": "Could not restore the administrator window size and position.",
+      "role": "notification",
+      "note": "A sentence that says why follows."
+    },
+    "AutosaveResumedIn": {
+      "text": "Workspace autosave resumed in named workspace “{name}” because another session owns the usual workspace.",
+      "args": { "name": { "type": "name", "example": "Second window" } },
+      "role": "notification",
+      "note": "A workspace is the arrangement of panels and tabs, which FileCat saves by itself. A session is a running FileCat."
+    },
+    "AutosaveResumed": {
+      "text": "Workspace autosave resumed using a verified local state volume.",
+      "role": "notification",
+      "note": "A workspace is the arrangement of panels and tabs, which FileCat saves by itself. The state volume is the disk that holds FileCat’s own files."
+    },
+    "CannotOpen": {
+      "text": "Could not open “{place}”.",
+      "args": { "place": { "type": "text", "max": 200, "example": "D:\\Missing" } },
+      "role": "notification",
+      "note": "{place}: what was given at the start of the program, a path or an address."
+    },
+    "CannotOpenList": {
+      "text": "Could not open the list “{file}”: {detail}",
+      "args": { "file": { "type": "text", "max": 200, "example": "files.txt" }, "detail": { "type": "msg", "example": "The path is too long." } },
+      "role": "notification",
+      "note": "A list is a text file that names files, one in each line. {detail}: one or more whole sentences that say what went wrong."
+    },
+    "ListTitle": {
+      "text": "List: {name}",
+      "args": { "name": { "type": "name", "example": "files.txt" } },
+      "role": "title",
+      "note": "Title of a panel’s tab that shows the items that a text file names. {name}: the name of that file."
+    },
+    "ListProvenance": {
+      "text": "Paths listed in {path}",
+      "args": { "path": { "type": "path", "max": 32000, "example": "C:\\Data\\files.txt" } },
+      "role": "label",
+      "note": "Says where the items of a list come from: a text file that names them, one in each line."
+    },
+    "CannotReadList": {
+      "text": "Could not read the list {path}: {detail}",
+      "args": { "path": { "type": "path", "example": "C:\\Data\\files.txt" }, "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "A list is a text file that names files, one in each line. {detail}: one or more whole sentences that say what went wrong."
+    },
+    "ListOpened": {
+      "text": { "one": "Opened {count} item from {name}.", "other": "Opened {count} items from {name}." },
+      "args": { "count": "count", "name": { "type": "name", "example": "files.txt" } },
+      "plural": "count",
+      "role": "status",
+      "note": "{name}: a text file that names files, one in each line.",
+      "deferred": true
+    },
+    "ListMissing": {
+      "text": { "one": "{count} named nothing that exists.", "other": "{count} named nothing that exists." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Follows “Opened 5 items from files.txt.” {count}: how many lines of that file name an item that does not exist.",
+      "deferred": true
+    },
+    "ListLeftOut": {
+      "text": {
+        "one": "{count} network, linked, or unsafe path was left out (list loading does not follow them; open trusted paths directly).",
+        "other": "{count} network, linked, or unsafe paths were left out (list loading does not follow them; open trusted paths directly)."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Follows “Opened 5 items from files.txt.” A path is linked when it leads through a link to another place.",
+      "deferred": true
+    },
+    "ListStops": {
+      "text": "The list stops at {max} items.",
+      "args": { "max": "count" },
+      "role": "status",
+      "note": "Follows “Opened 5 items from files.txt.” The file names more items than FileCat takes from a list.",
+      "deferred": true
+    }
+  }
+}

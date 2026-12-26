@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Archives;
@@ -8,6 +9,7 @@ using FileCat.Core.Compare;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using Location = FileCat.Core.Resources.Location;
@@ -58,8 +60,9 @@ public sealed partial class MainViewModel
         {
             if (registryRoot.Path.Length == 0)
             {
+                // l10n: technical (the names of the Registry's roots)
                 var roots = new[] { "HKCU", "HKLM", "HKCR", "HKU", "HKCC" };
-                var picked = await Dialogs.ChooseAsync(new ChoiceOptions("Search Registry root",
+                var picked = await Dialogs.ChooseAsync(new ChoiceOptions(ToolsMsg.RegistryRootTitle,
                     roots.Select(r => new ChoiceItem(r)).ToArray()));
                 if (picked.Index < 0) return;
                 registryRoot = registryRoot.WithPath(roots[picked.Index]);
@@ -83,24 +86,25 @@ public sealed partial class MainViewModel
     internal static string FindInitialRoot(Location? origin) => origin is { IsFileSystem: true } l ? l.Path
         : origin is null ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) : string.Empty;
 
-    internal void OpenResultSet(ResultSet set, CancellationTokenSource? running)
+    /// <param name="searchFinished">The set is a search that has already ended: its banner says whether it covered everything.</param>
+    internal void OpenResultSet(ResultSet set, CancellationTokenSource? running, bool searchFinished = false)
     {
         var panel = Workspace.ActivePanel;
         if (panel is null) return;
         var tab = panel.OpenTab(ResultSetProvider.LocationOf(set));
         // While the search still runs, the tab follows new results at a bounded rate.
-        var last = DateTime.MinValue;
+        long last = 0; // a Stopwatch stamp of the last refresh; 0 before the first
         bool pending = false;
         bool open = true;
         Action changed = () => Services.Ui.Post(() =>
         {
             if (!open || pending || tab.Location?.Session != set.Id) return;
-            var wait = TimeSpan.FromMilliseconds(600) - (DateTime.UtcNow - last);
+            var wait = last == 0 ? TimeSpan.Zero : TimeSpan.FromMilliseconds(600) - System.Diagnostics.Stopwatch.GetElapsedTime(last);
             pending = true;
             _ = Task.Delay(wait > TimeSpan.Zero ? wait : TimeSpan.Zero).ContinueWith(_ => Services.Ui.Post(() =>
             {
                 pending = false;
-                last = DateTime.UtcNow;
+                last = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (open && tab.Location?.Session == set.Id) tab.Refresh();
             }));
         });
@@ -110,8 +114,20 @@ public sealed partial class MainViewModel
             open = false;
             set.Changed -= changed;
         };
-        tab.Banner = set.Provenance + (running is null ? "" : " — still searching (Esc in the Find window stops it)");
+        tab.Banner = searchFinished ? SearchBanner(set)
+            : running is null ? set.Provenance : ToolsMsg.SearchRunning(set.Provenance);
         if (running is not null) _ = WatchSearchCompletionAsync(set, tab, running, () => open);
+    }
+
+    /// <summary>
+    /// A finished search's banner: what it searched and whether it covered everything. A search shown in a panel after it
+    /// ended carried only the first part, so a partial search looked complete there (RC rehearsal, 18 December 2026).
+    /// </summary>
+    internal static string SearchBanner(ResultSet set)
+    {
+        var search = set.Provenance;
+        return Fmt.Clauses(set.IsComplete ? ToolsMsg.SearchCompleteText(search) : ToolsMsg.SearchIncompleteText(search),
+            set.Issues.Count > 0 ? ToolsMsg.LocationsNotSearchedText(set.Issues.Count) : null);
     }
 
     private async Task WatchSearchCompletionAsync(ResultSet set, TabViewModel tab, CancellationTokenSource running, Func<bool> isOpen)
@@ -121,7 +137,7 @@ public sealed partial class MainViewModel
         Services.Ui.Post(() =>
         {
             if (!isOpen() || tab.Location?.Session != set.Id) return;
-            tab.Banner = set.Provenance + (set.IsComplete ? " — complete" : " — incomplete") + (set.Issues.Count > 0 ? $"; {set.Issues.Count} location(s) could not be searched" : "");
+            tab.Banner = SearchBanner(set);
             // A small search can finish before OpenResultSet subscribes to Changed. In that case its
             // first enumeration may have read an empty set and never receive another notification.
             tab.Refresh();
@@ -134,11 +150,11 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         if (tab?.Location is not { IsFileSystem: true } loc)
         {
-            Notify("Flat view works for file-system folders.");
+            Notify(ToolsMsg.FlatViewNeedsFolderText);
             return;
         }
         var folderName = Path.GetFileName(loc.Path.TrimEnd('\\', '/'));
-        var set = Services.ResultSets.Create($"Flat: {(folderName.Length > 0 ? folderName : loc.Path)}", $"All files below {loc.Path}");
+        var set = Services.ResultSets.Create(ToolsMsg.FlatTitle(folderName.Length > 0 ? folderName : loc.Path), ToolsMsg.FlatScope(PathValue.Local(loc.Path)));
         var session = new SearchSession(new SearchQuery { Roots = [loc.Path], IncludeDirectories = false, IncludeHidden = Services.Settings.ShowHidden }, set);
         var cts = new CancellationTokenSource();
         _flatViews[set.Id] = cts;
@@ -174,7 +190,7 @@ public sealed partial class MainViewModel
         var marked = MarkedFiles(tab);
         if (marked.Count > 2)
         {
-            Notify("More than two files are marked: mark the two to compare, or one here and one in the other panel.", true);
+            Notify(ToolsMsg.TooManyToCompareText, true);
             return;
         }
         if (marked.Count == 2)
@@ -186,20 +202,19 @@ public sealed partial class MainViewModel
         if (mine is null)
         {
             Notify(tab.Listing.TryGetFocused(out var focused) && focused.Kind != EntryKind.Parent && focused.IsContainer
-                ? "Compare files compares files: focus a file, or mark two. Compare directories (Ctrl+F10) compares folders."
-                : "Focus a file to compare it with the file of the same name in the other panel, or mark two files.", true);
+                ? ToolsMsg.CompareNeedsFilesText() : ToolsMsg.FocusFileToCompareText, true);
             return;
         }
         var other = Workspace.ActiveTarget?.ActiveTab;
         if (other?.Location is null || ReferenceEquals(other, tab))
         {
-            Notify("Mark two files to compare them, or show the file to compare with in a second panel.", true);
+            Notify(ToolsMsg.CompareNeedsSecondPanelText, true);
             return;
         }
         var theirs = MarkedFiles(other);
         if (theirs.Count > 1)
         {
-            Notify($"The other panel has several marked files: mark one there, or none to compare \"{mine.Name}\" with its namesake.", true);
+            Notify(ToolsMsg.OtherPanelHasMarksText(mine.Name), true);
             return;
         }
         var match = theirs.Count == 1 ? theirs[0] : Namesake(other, mine.Name);
@@ -207,10 +222,9 @@ public sealed partial class MainViewModel
         if (match is null || match.Equals(mine))
         {
             Notify(other.Listing.State == ListingState.Loading
-                ? "The other panel is still reading its folder: try again when it is complete."
-                : other.Location.Equals(tab.Location)
-                    ? "Both panels show the same folder: mark the two files to compare."
-                    : $"There is no \"{mine.Name}\" in {other.DisplayPath}. Focus the file to compare it with there, or mark one file in each panel.", true);
+                ? ToolsMsg.OtherPanelStillReadingText
+                : other.Location.Equals(tab.Location) ? ToolsMsg.SameFolderInBothPanelsText
+                    : ToolsMsg.NoNamesakeText(mine.Name, PathValue.Shown(other.DisplayPath)), true);
             return;
         }
         await OpenFileComparisonAsync(mine, match);
@@ -249,9 +263,9 @@ public sealed partial class MainViewModel
             if (Services.Io.IsStopped)
             {
                 source?.Dispose();
-                throw new OperationCanceledException("Comparison admission stopped.");
+                throw new OperationCanceledException();
             }
-            return source ?? throw new InvalidDataException($"\"{item.Name}\" has no content to compare.");
+            return source ?? throw Fault.New<InvalidDataException>(ToolsMsg.NoContentToCompareText(item.Name));
         }
         async Task<(IContentSource Left, IContentSource Right)> OpenBothAsync()
         {
@@ -270,7 +284,7 @@ public sealed partial class MainViewModel
             {
                 left.Dispose();
                 right.Dispose();
-                throw new OperationCanceledException("Comparison admission stopped.");
+                throw new OperationCanceledException();
             }
             Views.CompareWindow.Open(Display(a), left, Display(b), right, reopenAsync: OpenBothAsync,
                 contentFontSize: Services.Settings.ContentFontSize,
@@ -278,7 +292,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or OperationCanceledException or NotSupportedException)
         {
-            Notify("Cannot compare: " + (ex is OperationCanceledException ? "canceled." : ex.Message), true);
+            Notify(ex is OperationCanceledException ? ToolsMsg.CompareCanceledText : ToolsMsg.CannotCompareText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -290,13 +304,13 @@ public sealed partial class MainViewModel
         var right = Workspace.ActiveTarget?.ActiveTab;
         if (left?.Location is null || right?.Location is null)
         {
-            Notify("Compare needs a target panel with a folder.", true);
+            Notify(ToolsMsg.CompareNeedsTargetText, true);
             return;
         }
         if (left.Listing.State != ListingState.Complete || right.Listing.State != ListingState.Complete ||
             left.Listing.IsRefreshing || right.Listing.IsRefreshing || left.Listing.Issues.Count != 0 || right.Listing.Issues.Count != 0)
         {
-            Notify("Compare needs two complete listings without read errors. Reread both folders first.");
+            Notify(ToolsMsg.CompareNeedsCompleteListingsText);
             return;
         }
         int leftGeneration = left.Listing.Generation, rightGeneration = right.Listing.Generation;
@@ -312,18 +326,18 @@ public sealed partial class MainViewModel
         left.Closed += Closed; right.Closed += Closed;
         try
         {
-            var size = new CheckBox { Content = "Size", IsChecked = true };
-            var time = new CheckBox { Content = "Modification time", IsChecked = true };
-            var content = new CheckBox { Content = "Content (reads both files; slower)" };
-            var recursive = new CheckBox { Content = "Include subfolders: a preview of every difference below, marking nothing" };
+            var size = new CheckBox { Content = ToolsMsg.CompareSize, IsChecked = true };
+            var time = new CheckBox { Content = ToolsMsg.CompareTime, IsChecked = true };
+            var content = new CheckBox { Content = ToolsMsg.CompareContent };
+            var recursive = new CheckBox { Content = ToolsMsg.CompareSubfolders };
             var body = new StackPanel { Spacing = 6, Children =
             {
-                new TextBlock { Text = $"Compare {left.DisplayPath}\nwith {right.DisplayPath}", TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock { Text = ToolsMsg.CompareFolders(PathValue.Shown(left.DisplayPath), PathValue.Shown(right.DisplayPath)), TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { size, time, content } },
                 recursive,
-                new TextBlock { Text = "Names always match; folders compare by presence. Without subfolders, items that differ or exist on one side only are marked in both panels.", Classes = { "muted", "small" }, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock { Text = ToolsMsg.CompareRules, Classes = { "muted", "small" }, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
             } };
-            var go = await Dialogs.ShowCustomAsync("Compare directories", body, [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Compare", "ok", IsDefault: true)]);
+            var go = await Dialogs.ShowCustomAsync(ToolsMsg.CompareTitle, body, [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(ToolsMsg.Compare, "ok", IsDefault: true)]);
             if (go as string != "ok") return;
             if (!Current() || stop.IsCancellationRequested)
             {
@@ -335,7 +349,7 @@ public sealed partial class MainViewModel
                 if (left.Listing.State != ListingState.Complete || right.Listing.State != ListingState.Complete || left.Listing.IsRefreshing ||
                     right.Listing.IsRefreshing || left.Listing.Issues.Count != 0 || right.Listing.Issues.Count != 0)
                 {
-                    Notify("Compare needs two complete listings without read errors. Reread both folders first.");
+                    Notify(ToolsMsg.CompareNeedsCompleteListingsText);
                     return;
                 }
                 leftGeneration = left.Listing.Generation;
@@ -375,17 +389,42 @@ public sealed partial class MainViewModel
                 await CompareTreesAsync(left, right, criteria, tol, Current, stop.Token);
                 return;
             }
-            if ((criteria & CompareCriteria.Content) != 0) Notify("Comparing contents…");
+            if ((criteria & CompareCriteria.Content) != 0) Notify(ToolsMsg.ComparingContentsText);
             var io = new ComparisonIo(Services.Io, Services.Providers);
-            var result = await Task.Run(() => DirectoryCompare.CompareAsync(leftEntries, rightEntries, criteria, tol, async (ln, rn) =>
+            // The name checks (C-02) run on each folder's device worker, as its listing did, and both panels say how far
+            // they have come: on a share with many one-sided names they take minutes (C2 review).
+            bool finished = false;
+            string? checking = null;
+            var names = NameEquivalence.For(Services.Providers, checks => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
-                try
+                if (finished || !Current() || stop.IsCancellationRequested || checks.Done >= checks.Total) return;
+                checking = ToolsMsg.CheckingNames(checks.Done, checks.Total);
+                left.ComparisonLabel = right.ComparisonLabel = checking;
+            }));
+            DirectoryCompareResult result;
+            try
+            {
+                result = await Task.Run(() => DirectoryCompare.CompareAsync(leftEntries, rightEntries, criteria, tol, async (ln, rn) =>
                 {
-                    return await io.ContentEqualAsync(lp.GetItemRef(lloc, leftEntries.First(e => e.Name == ln)),
-                        rp.GetItemRef(rloc, rightEntries.First(e => e.Name == rn)), stop.Token);
+                    try
+                    {
+                        return await io.ContentEqualAsync(lp.GetItemRef(lloc, leftEntries.First(e => e.Name == ln)),
+                            rp.GetItemRef(rloc, rightEntries.First(e => e.Name == rn)), stop.Token);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException) { return null; }
+                }, stop.Token, new ComparedFolders(lloc, rloc, names), io));
+            }
+            finally
+            {
+                // A stopped compare takes its progress away, as a finished one does before it shows what it found: a stop
+                // throws, and the label stayed until the panel was left (C2 review).
+                finished = true;
+                if (checking is not null)
+                {
+                    if (ReferenceEquals(left.ComparisonLabel, checking)) left.ComparisonLabel = null;
+                    if (ReferenceEquals(right.ComparisonLabel, checking)) right.ComparisonLabel = null;
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException) { return null; }
-            }, stop.Token, caseInsensitiveNames: OperatingSystem.IsWindows() && lloc.IsFileSystem && rloc.IsFileSystem));
+            }
             if (!Current() || stop.IsCancellationRequested) return;
             left.Listing.UnmarkEverything();
             right.Listing.UnmarkEverything();
@@ -394,7 +433,7 @@ public sealed partial class MainViewModel
             var label = result.Describe(criteria, (criteria & CompareCriteria.Time) != 0 ? tol : TimeSpan.Zero);
             left.ComparisonLabel = label;
             right.ComparisonLabel = label;
-            Notify(result.LeftMarks.Count + result.RightMarks.Count == 0 ? "The folders match." : label);
+            Notify(result.LeftMarks.Count + result.RightMarks.Count == 0 ? ToolsMsg.FoldersMatchText : label);
         }
         catch (OperationCanceledException) { }
         finally
@@ -416,19 +455,21 @@ public sealed partial class MainViewModel
         string leftName = left.DisplayPath, rightName = right.DisplayPath;
         var leftPanel = left.Panel;
         var rightPanel = right.Panel;
-        var how = new List<string> { "name" };
-        if ((criteria & CompareCriteria.Size) != 0) how.Add("size");
-        if ((criteria & CompareCriteria.Time) != 0) how.Add($"time ±{tolerance.TotalSeconds:0.#} s");
-        if ((criteria & CompareCriteria.Content) != 0) how.Add("content");
-        bool caseInsensitive = OperatingSystem.IsWindows() && lloc.IsFileSystem && rloc.IsFileSystem;
+        var how = new List<LocalizedText> { ToolsMsg.ByNameText };
+        if ((criteria & CompareCriteria.Size) != 0) how.Add(ToolsMsg.BySizeText);
+        if ((criteria & CompareCriteria.Time) != 0) how.Add(ToolsMsg.ByTimeText(tolerance));
+        if ((criteria & CompareCriteria.Content) != 0) how.Add(ToolsMsg.ByContentText);
+        // Names pair as each folder decides, with lookups (C-02); the window shows how far they have come.
+        Views.DirectoryDiffWindow? window = null;
+        var names = NameEquivalence.For(Services.Providers, checks => window?.ShowNameChecks(checks));
         var lcaps = Services.Providers.For(lloc).GetCapabilities(lloc);
         var rcaps = Services.Providers.For(rloc).GetCapabilities(rloc);
         static bool Writable(Location l, LocationCapabilities c) => l.IsFileSystem && (c & LocationCapabilities.TransferTarget) != 0;
         // Folders inside each other (also through a link) are compared, but not offered for synchronizing (I94).
-        string? overlap = lloc.IsFileSystem && rloc.IsFileSystem ? SyncPlanner.Overlap(lloc.Path, rloc.Path, _ => null) : null;
+        LocalizedText? overlap = lloc.IsFileSystem && rloc.IsFileSystem ? SyncPlanner.Overlap(lloc.Path, rloc.Path, _ => null) : null;
         if (overlap is null && lloc.IsFileSystem && rloc.IsFileSystem)
         {
-            const string unknown = "The final paths of both folders could not be verified; their overlap is unknown.";
+            var unknown = ToolsMsg.PathsNotVerifiedText;
             try
             {
                 var files = Services.Platform.FileOperations;
@@ -438,7 +479,10 @@ public sealed partial class MainViewModel
                 var b = await Services.Io.Run(Services.Providers.For(rloc).GetDeviceKey(rloc), Core.Threading.IoPriority.Normal, _ =>
                 { ct.ThrowIfCancellationRequested(); return files.GetFinalPath(rloc.Path); });
                 if (!current() || ct.IsCancellationRequested) return;
-                overlap = string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b) ? unknown : SyncPlanner.Overlap(lloc.Path, rloc.Path, p => p == lloc.Path ? a : b);
+                // Identity, off the UI thread, finds the same folder under another path, such as a bind mount.
+                overlap = string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b) ? unknown
+                    : await Services.Io.Run(Services.Providers.For(rloc).GetDeviceKey(rloc), Core.Threading.IoPriority.Normal, _ =>
+                    { ct.ThrowIfCancellationRequested(); return SyncPlanner.Overlap(lloc.Path, rloc.Path, p => p == lloc.Path ? a : b, files.GetFileIdentity); });
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { overlap = unknown; }
         }
@@ -446,18 +490,18 @@ public sealed partial class MainViewModel
         // Where files cannot be replaced bound to what was compared, the plan keeps them rather than a step refusing later.
         bool Replaces(Location l) => l.IsFileSystem && Services.Platform.FileOperations.CanReplaceReviewed(l.Path);
         var sync = overlap is not null ? null : new Views.SyncContext(leftName, rightName, Writable(lloc, lcaps), Writable(rloc, rcaps),
-            (lcaps & LocationCapabilities.Recycle) != 0, (rcaps & LocationCapabilities.Recycle) != 0, OperatingSystem.IsWindows(),
+            (lcaps & LocationCapabilities.Recycle) != 0, (rcaps & LocationCapabilities.Recycle) != 0,
             (items, sourceIsLeft, permanent) => StartSync(items, sourceIsLeft, permanent, lloc, rloc), Replaces(lloc), Replaces(rloc));
-        Views.DirectoryDiffWindow.StartAsync(leftName, rightName,
-            $"Compared by {string.Join(", ", how)}; folders on one side are listed once; links to folders are not followed." +
-            (overlap is null ? "" : $" Synchronize is not offered. {overlap}"),
+        window = Views.DirectoryDiffWindow.StartAsync(leftName, rightName,
+            Fmt.Sentences(ToolsMsg.ComparedByText(Fmt.List(how, ListKind.Plain)), overlap is null ? null : ToolsMsg.SynchronizeNotOfferedText, overlap),
             // Without a synchronization to offer, nothing is reviewed for a Mirror's removals.
-            (progress, ct) => Task.Run(() => TreeCompare.CompareAsync(Services.Providers, lloc, rloc, criteria, tolerance, caseInsensitive, ct, progress,
-                new ComparisonIo(Services.Io, Services.Providers), Services.Platform.FileOperations, reviewRemovals: sync is not null)),
+            (progress, ct) => Task.Run(() => TreeCompare.CompareAsync(Services.Providers, lloc, rloc, criteria, tolerance, ct, progress,
+                new ComparisonIo(Services.Io, Services.Providers), Services.Platform.FileOperations, reviewRemovals: sync is not null, names: names)),
             (entries, leftSide) =>
             {
-                var set = Services.ResultSets.Create($"{(leftSide ? "Left" : "Right")} differences: {Path.GetFileName((leftSide ? leftName : rightName).TrimEnd('\\', '/'))}",
-                    $"Items that differ between {leftName} and {rightName}");
+                string side = Path.GetFileName((leftSide ? leftName : rightName).TrimEnd('\\', '/'));
+                var set = Services.ResultSets.Create(leftSide ? ToolsMsg.LeftDifferences(side) : ToolsMsg.RightDifferences(side),
+                    ToolsMsg.DifferencesBetween(PathValue.Shown(leftName), PathValue.Shown(rightName)));
                 foreach (var e in entries)
                 {
                     var data = leftSide ? e.Left : e.Right;
@@ -485,14 +529,13 @@ public sealed partial class MainViewModel
         var requests = SyncPlanner.BuildRequests(items, sourceIsLeft, target, Services.Providers, deletePermanently);
         if (requests.Count == 0)
         {
-            Notify("Nothing to synchronize.");
+            Notify(ToolsMsg.NothingToSynchronizeText);
             return false;
         }
         string sourceName = Services.Providers.Display(sourceIsLeft ? left : right);
         string targetName = Services.Providers.Display(target);
         var group = Services.Jobs.SubmitSyncGroup(requests, sourceName, targetName, SyncPlanner.Describe(items));
-        Notify($"Synchronizing {sourceName} → {targetName}: {group.ReviewedPlan}. " +
-               "Ctrl+J shows the plan, its steps and Stop this synchronization.");
+        Notify(ToolsMsg.SynchronizingText(PathValue.Shown(sourceName), PathValue.Shown(targetName), group.ReviewedPlan));
         return true;
     }
 
@@ -504,6 +547,52 @@ public sealed partial class MainViewModel
     }
 
     // ---- Archives ----------------------------------------------------------------------------------------------
+
+    /// <summary>The host search of Ctrl+PgDn (cabinets inside a program or package); a test replaces it to observe
+    /// that the search is cancelled with its preparation.</summary>
+    internal Func<string, CancellationToken, bool> ContainsCabinetsProbe { get; set; } =
+        FileCat.Archives.ArchiveFormats.ContainsCabinets;
+
+    private bool IsUnpackArchive(ItemRef item) => item.FileSystemPath is { } path && !item.IsContainer &&
+        (Services.Archives.IsContainer(Path.GetFileName(path)) || Services.Zip.IsContainer(Path.GetFileName(path)));
+
+    internal sealed record ExtractContextSelection(TabViewModel Tab, string SourceFolder, string? SourceFolderIdentity,
+        IReadOnlyList<ExtractContextSource> Archives, int ExcludedCount);
+
+    internal sealed record ExtractContextSource(string Path, string? Identity, FileSystemItemInfo? Info);
+
+    /// <summary>Capture the clicked archive or the marked set before the Windows native-menu handoff can await.</summary>
+    internal ExtractContextSelection? CaptureExtractContextSelection(TabViewModel? tab, int? invokedStoreIndex = null)
+    {
+        if (tab?.Location is not { IsFileSystem: true } location || tab.Listing.IsDisposed) return null;
+        var listing = tab.Listing;
+        int targetIndex = invokedStoreIndex ?? listing.FocusedStoreIndex;
+        int visible = listing.GetVisibleIndex(targetIndex);
+        if (visible < 0 || !IsUnpackArchive(listing.GetItemRef(targetIndex))) return null;
+        bool useMarks = listing.HasMarks && listing.IsVisibleMarked(visible);
+        IReadOnlyList<ItemRef> selected = useMarks ? listing.GetSelection() : [listing.GetItemRef(targetIndex)];
+        try
+        {
+            var archives = new List<ExtractContextSource>();
+            int excluded = 0;
+            foreach (var item in selected)
+            {
+                if (!IsUnpackArchive(item)) { excluded++; continue; }
+                string path = item.FileSystemPath!;
+                var files = Services.Platform.FileOperations;
+                archives.Add(new(path, files.GetFileIdentity(path), files.TryGetInfo(path)));
+            }
+            return archives.Count == 0 ? null : new(tab, location.Path,
+                Services.Platform.FileOperations.GetFileIdentity(location.Path), archives, excluded);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        { return null; }
+        finally { (selected as SelectionSnapshot)?.Release(); }
+    }
+
+    internal Task ExtractToAsync(ExtractContextSelection selection) => RunUnpackAsync(
+        selection.Tab, selection.Archives.Select(a => a.Path).ToArray(), selection.SourceFolder,
+        selection);
 
     /// <summary>
     /// Ctrl+PgDn on a file that is not a known archive: open it by its signature, as ZIP (e.g. .docx, .apk) or as one of
@@ -521,20 +610,41 @@ public sealed partial class MainViewModel
         try
         {
             var provider = Services.Providers.For(item.Parent);
-            var destination = await Services.Io.Run(provider.GetDeviceKey(item.Parent), Core.Threading.IoPriority.Interactive, _ =>
+            // The search stops when the preparation does (the listing changes, the tab closes) or the app shuts down (review
+            // E-04). Only the work sees the stop: the command still awaits its running call until that returns, so an ended
+            // preparation keeps the call it started until then and publishes nothing late (MetadataPreparationTests).
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(scope.Stop.Token, Services.Io.StoppingToken);
+            var result = await Services.Io.Run(provider.GetDeviceKey(item.Parent), Core.Threading.IoPriority.Interactive, ct =>
             {
+                using var search = CancellationTokenSource.CreateLinkedTokenSource(ct, stop.Token);
                 Check();
-                using var source = provider.OpenContent(item) ?? throw new NotSupportedException("This item has no readable content.");
+                using var source = provider.OpenContent(item) ?? throw new NotSupportedException();
                 using var stream = new SignatureStream(source, Check);
                 Span<byte> sig = stackalloc byte[4];
-                if (stream.ReadAtLeast(sig, 4, throwOnEndOfStream: false) == 4 && sig[0] == 'P' && sig[1] == 'K') return ZipProvider.ForFile(path);
+                if (stream.ReadAtLeast(sig, 4, throwOnEndOfStream: false) == 4 && sig[0] == 'P' && sig[1] == 'K')
+                    return (Destination: (Location?)ZipProvider.ForFile(path), Notice: (LocalizedText?)null);
                 var kind = FileCat.Archives.ArchiveFormats.BySignature(stream);
-                return kind is null ? null : FileCat.Archives.ArchiveProvider.ForFile(path, kind);
+                if (kind == FileCat.Archives.ArchiveKind.EmbeddedCabinets)
+                {
+                    try
+                    {
+                        if (!ContainsCabinetsProbe(path, search.Token))
+                            return (Destination: (Location?)null,
+                                Notice: (LocalizedText?)FileCat.Core.Archives.Cab.CabTexts.NoCabinetInside(Path.GetFileName(path)));
+                    }
+                    catch (InvalidDataException ex)
+                    {
+                        return (Destination: (Location?)null, Notice: (LocalizedText?)ErrorText.ForPeople(ex));
+                    }
+                }
+                return (Destination: kind is null ? null : FileCat.Archives.ArchiveProvider.ForFile(path, kind),
+                    Notice: (LocalizedText?)null);
             });
             // Stale preparation neither navigates nor reports a late failure.
             if (!Current()) return true;
-            if (destination is null) return false;
-            tab.Navigate(destination);
+            if (result.Notice is { } notice) { Notify(notice); return true; }
+            if (result.Destination is null) return false;
+            tab.Navigate(result.Destination);
             return true;
         }
         catch (OperationCanceledException) { return true; }
@@ -550,74 +660,157 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         var sel = tab?.Listing.GetSelection();
         if (tab is null || sel is null || sel.Count == 0) return;
-        var archives = sel.Where(s => s.FileSystemPath is { } p && !s.IsContainer).Select(s => s.FileSystemPath!).ToList();
+        List<string> archives;
+        try { archives = sel.Where(IsUnpackArchive).Select(s => s.FileSystemPath!).ToList(); }
+        finally { (sel as SelectionSnapshot)?.Release(); }
         if (archives.Count == 0)
         {
-            Notify("Focus or mark archives to unpack.");
+            Notify(CommandsMsg.FocusArchivesText);
             return;
         }
         var target = Workspace.ActiveTarget?.ActiveTab?.Location is { IsFileSystem: true } t ? t.Path : Path.GetDirectoryName(archives[0])!;
-        var r = await Dialogs.PromptAsync(new PromptOptions("Unpack", $"Unpack {Formatters.Plural(archives.Count, "archive", "archives")} to:")
+        await RunUnpackAsync(tab, archives, target);
+    }
+
+    private async Task RunUnpackAsync(TabViewModel tab, IReadOnlyList<string> archives, string target,
+        ExtractContextSelection? context = null)
+    {
+        if (context is not null && (tab.Listing.IsDisposed || context.Archives.Count == 0)) return;
+        string message = Fmt.Sentences(context is null ? ToolsMsg.UnpackPromptText(archives.Count) : ToolsMsg.ExtractPromptText(archives.Count),
+            context?.ExcludedCount > 0 ? ToolsMsg.NonArchivesExcludedText(context.ExcludedCount) : null);
+        DestinationPathReview? presentedDestination = null;
+        var r = await Dialogs.PromptAsync(new PromptOptions(context is null ? ToolsMsg.UnpackTitle : ToolsMsg.ExtractTitle, message)
         {
             Text = target,
-            CheckboxText = "Separate folder for each archive (named after it)",
+            CheckboxText = ToolsMsg.SeparateFolders,
             CheckboxValue = archives.Count > 1,
-            ConfirmText = "Unpack",
+            ConfirmText = context is null ? ToolsMsg.Unpack : ToolsMsg.Extract,
+            BrowseForFolder = context is not null,
+            Validate = context is null ? null : path =>
+            {
+                presentedDestination = null;
+                if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
+                    return ToolsMsg.ChooseFullPathText;
+                try
+                {
+                    presentedDestination = DestinationPathReview.Capture(path, Services.Platform.FileOperations, () => { });
+                    return null;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+                { return ToolsMsg.DestinationUnavailableText(ErrorText.ForPeople(ex)); }
+            },
+            Preview = context is null ? null : (path, separate) =>
+                ToolsMsg.ExtractResultText(Fmt.List(archives.Select(a =>
+                    DialogText.WholePath(separate ? Path.Combine(path, Path.GetFileNameWithoutExtension(a)) : path)), ListKind.Plain, 3, archives.Count - 3)),
         });
         if (r is null) return;
+        DestinationPathReview? destinationReview = null;
+        if (context is not null)
+        {
+            if (!ContextSourcesStillCurrent(context))
+            {
+                Notify(ToolsMsg.ArchiveChangedText, true);
+                return;
+            }
+            destinationReview = presentedDestination;
+            if (destinationReview is null || !string.Equals(destinationReview.Directory, r.Text, StringComparison.Ordinal) ||
+                !DestinationStillCurrent(destinationReview))
+            {
+                Notify(ToolsMsg.DestinationChangedText, true);
+                return;
+            }
+        }
         foreach (var archive in archives)
         {
+            if (context is not null && (!ContextSourcesStillCurrent(context) || destinationReview is null || !DestinationStillCurrent(destinationReview)))
+            {
+                Notify(ToolsMsg.ArchiveOrDestinationChangedText, true);
+                return;
+            }
             bool other = Services.Archives.IsContainer(Path.GetFileName(archive));
             var root = other ? FileCat.Archives.ArchiveProvider.ForFile(archive) : ZipProvider.ForFile(archive);
             var provider = Services.Providers.For(root);
             List<ItemRef> members;
-            List<string> warnings;
+            List<LocalizedText> warnings;
+            List<LocalizedText> notes;
             try
             {
                 // The approved archive paths and destination belong to this operation, independently of tab changes.
                 // Share bounded device workers with listings and viewers; retain the wait while an active call returns.
-                (members, warnings) = await Services.Io.Run(provider.GetDeviceKey(root), Core.Threading.IoPriority.Normal, _ =>
+                (members, warnings, notes) = await Services.Io.Run(provider.GetDeviceKey(root), Core.Threading.IoPriority.Normal, _ =>
                 {
-                    if (Services.Io.IsStopped) throw new OperationCanceledException("Archive admission stopped.");
+                    if (Services.Io.IsStopped) throw new OperationCanceledException();
                     var list = new List<EntryData>();
                     var sink = new CollectSink(list);
                     provider.EnumerateAsync(root, sink, CancellationToken.None).GetAwaiter().GetResult();
-                    if (Services.Io.IsStopped) throw new OperationCanceledException("Archive admission stopped.");
-                    return (list.Select(e => provider.GetItemRef(root, e)).ToList(), sink.Issues);
+                    if (Services.Io.IsStopped) throw new OperationCanceledException();
+                    return (list.Select(e => provider.GetItemRef(root, e)).ToList(), sink.Issues, sink.Notes);
                 });
             }
             catch (OperationCanceledException) when (Services.Io.IsStopped) { return; }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {
-                Notify($"\"{Path.GetFileName(archive)}\" cannot be read as {(other ? "an archive" : "a ZIP archive")}: {ex.Message}", true);
+                Notify(other ? ToolsMsg.NotReadableAsArchiveText(Path.GetFileName(archive), ErrorText.ForPeople(ex))
+                    : ToolsMsg.NotReadableAsZipText(Path.GetFileName(archive), ErrorText.ForPeople(ex)), true);
                 continue;
             }
             if (Services.Io.IsStopped) return;
             if (members.Count == 0)
             {
-                Notify($"\"{Path.GetFileName(archive)}\" has no members to extract." + (warnings.Count == 0 ? "" : " " + string.Join(" ", warnings)), warnings.Count > 0);
+                Notify(warnings.Count == 0 && notes.Count > 0 ? Fmt.Sentences([.. notes])
+                    : Fmt.Sentences([ToolsMsg.NoMembersText(Path.GetFileName(archive)), .. warnings]), warnings.Count > 0);
                 continue;
             }
-            if (warnings.Count > 0 && !await Dialogs.ConfirmAsync("Archive warnings",
-                $"\"{Path.GetFileName(archive)}\" reported these warnings:\n\n{string.Join("\n", warnings)}\n\nExtraction can only use the listed members. Extract them anyway?",
-                "Extract listed members")) continue;
+            if (warnings.Count > 0 && !await Dialogs.ConfirmAsync(ToolsMsg.ArchiveWarningsTitle,
+                DialogText.Paragraphs(ToolsMsg.ArchiveWarningsText(Path.GetFileName(archive)), Fmt.Lines([.. warnings]),
+                    Fmt.Sentences(ToolsMsg.OnlyListedMembersText, ToolsMsg.ExtractAnywayQuestionText)), ToolsMsg.ExtractListed)) continue;
             if (Services.Io.IsStopped) return;
+            if (context is not null && (!ContextSourcesStillCurrent(context) || destinationReview is null || !DestinationStillCurrent(destinationReview)))
+            {
+                Notify(ToolsMsg.ChangedDuringReviewText, true);
+                return;
+            }
             var dest = r.Checked ? Path.Combine(r.Text, Path.GetFileNameWithoutExtension(archive)) : r.Text;
             var job = Services.Jobs.Submit(new JobRequest { Kind = JobKind.Extract, Sources = members, Destination = Location.FileSystem(dest),
-                Description = warnings.Count == 0 ? $"Unpack \"{Path.GetFileName(archive)}\" to {dest}" : $"Extract listed members of \"{Path.GetFileName(archive)}\" to {dest}" });
+                Description = warnings.Count == 0 ? ToolsMsg.UnpackJobText(Path.GetFileName(archive), PathValue.Local(dest))
+                    : ToolsMsg.ExtractListedJobText(Path.GetFileName(archive), PathValue.Local(dest)) });
             Track(job, tab);
         }
     }
 
+    private bool ContextSourcesStillCurrent(ExtractContextSelection selection)
+    {
+        try
+        {
+            var files = Services.Platform.FileOperations;
+            if (files.GetFileIdentity(selection.SourceFolder) != selection.SourceFolderIdentity) return false;
+            foreach (var source in selection.Archives)
+                if (files.GetFileIdentity(source.Path) != source.Identity || files.TryGetInfo(source.Path) != source.Info)
+                    return false;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        { return false; }
+    }
+
+    private bool DestinationStillCurrent(DestinationPathReview review)
+    {
+        try { return review.Matches(Services.Platform.FileOperations, () => { }); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        { return false; }
+    }
+
     private sealed class CollectSink(List<EntryData> list) : IEnumerationSink
     {
-        public List<string> Issues { get; } = [];
+        public List<LocalizedText> Issues { get; } = [];
+        public List<LocalizedText> Notes { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries)
         {
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
+        public void ReportNote(LocalizedText message) => Notes.Add(message);
     }
 
     // ---- Quick view --------------------------------------------------------------------------------------------
@@ -628,7 +821,7 @@ public sealed partial class MainViewModel
         var target = Workspace.ActiveTarget;
         if (source is null || target is null)
         {
-            Notify("Quick view shows the focused item in the target panel; there is no target panel.", true);
+            Notify(ToolsMsg.QuickViewNeedsTargetText, true);
             return;
         }
         target.QuickViewSource = target.QuickViewSource is null ? source : null;
@@ -649,7 +842,7 @@ public sealed partial class MainViewModel
         catch (OperationCanceledException) { return; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            if (scope.Current) Notify(ex is NotSupportedException ? ex.Message : "The marked items no longer exist or cannot be read. " + ex.Message, true);
+            if (scope.Current) Notify(Fmt.Sentences(ex is NotSupportedException ? null : PreparationMsg.MarkedItemsGoneText, ErrorText.ForPeople(ex)), true);
             return;
         }
         if (!OperatingSystem.IsWindows())
@@ -659,22 +852,22 @@ public sealed partial class MainViewModel
         }
         bool? State(FileAttributes a) => metadata.State(a);
         CheckBox Box(string label, FileAttributes a) => new() { Content = label, IsThreeState = true, IsChecked = State(a), Tag = a };
-        var boxes = new[] { Box("Read-only", FileAttributes.ReadOnly), Box("Hidden", FileAttributes.Hidden), Box("System", FileAttributes.System), Box("Archive", FileAttributes.Archive) };
-        var modified = new TextBox { Text = metadata.Single?.ModifiedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty, PlaceholderText = "unchanged (yyyy-MM-dd HH:mm:ss)" };
-        var created = new TextBox { Text = metadata.Single?.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty, PlaceholderText = "unchanged" };
-        Avalonia.Automation.AutomationProperties.SetName(modified, "Modified");
-        Avalonia.Automation.AutomationProperties.SetName(created, "Created");
-        var recursive = new CheckBox { Content = "Also apply to everything inside the marked folders (links are not followed)", IsVisible = metadata.HasFolders };
+        var boxes = new[] { Box(ToolsMsg.ReadOnly, FileAttributes.ReadOnly), Box(ToolsMsg.Hidden, FileAttributes.Hidden), Box(ToolsMsg.System, FileAttributes.System), Box(ToolsMsg.Archive, FileAttributes.Archive) };
+        var modified = new TextBox { Text = metadata.Single?.ModifiedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty, PlaceholderText = ToolsMsg.UnchangedPattern("yyyy-MM-dd HH:mm:ss") };
+        var created = new TextBox { Text = metadata.Single?.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty, PlaceholderText = ToolsMsg.Unchanged };
+        Avalonia.Automation.AutomationProperties.SetName(modified, ToolsMsg.Modified);
+        Avalonia.Automation.AutomationProperties.SetName(created, ToolsMsg.Created);
+        var recursive = new CheckBox { Content = ToolsMsg.ApplyInside, IsVisible = metadata.HasFolders };
         var body = new StackPanel { Spacing = 6, MinWidth = 480 };
-        body.Children.Add(new TextBlock { Text = sel.Count == 1 ? sel[0].Name : Formatters.Plural(sel.Count, "item", "items"), FontWeight = Avalonia.Media.FontWeight.SemiBold });
+        body.Children.Add(new TextBlock { Text = sel.Count == 1 ? sel[0].Name : DialogContractsMsg.Items(sel.Count), FontWeight = Avalonia.Media.FontWeight.SemiBold });
         body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { boxes[0], boxes[1], boxes[2], boxes[3] } });
-        body.Children.Add(new TextBlock { Text = "A filled box sets, an empty box clears, a mixed box leaves the attribute unchanged.", Classes = { "muted", "small" } });
-        body.Children.Add(new TextBlock { Text = "Modified:" });
+        body.Children.Add(new TextBlock { Text = ToolsMsg.BoxRules, Classes = { "muted", "small" } });
+        body.Children.Add(new TextBlock { Text = ToolsMsg.ModifiedLabel });
         body.Children.Add(modified);
-        body.Children.Add(new TextBlock { Text = "Created:" });
+        body.Children.Add(new TextBlock { Text = ToolsMsg.CreatedLabel });
         body.Children.Add(created);
         body.Children.Add(recursive);
-        var r = await Dialogs.ShowCustomAsync("Attributes and times", body, [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Apply", "ok", IsDefault: true)]);
+        var r = await Dialogs.ShowCustomAsync(ToolsMsg.AttributesTitle, body, [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(DialogContractsMsg.Apply, "ok", IsDefault: true)]);
         if (r as string != "ok" || Services.Io.IsStopped) return;
         FileAttributes set = 0, clear = 0;
         foreach (var b in boxes)
@@ -689,7 +882,7 @@ public sealed partial class MainViewModel
         var cre = Parse(created, metadata.Single?.CreatedUtc);
         if (set == 0 && clear == 0 && mod is null && cre is null)
         {
-            Notify("Nothing to change.");
+            Notify(ToolsMsg.NothingToChangeText);
             return;
         }
         var job = Services.Jobs.Submit(new JobRequest

@@ -1,0 +1,46 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.System",
+  "area": "AppStream",
+  "messages": {
+    "Summary": {
+      "text": "Multi-panel file manager with built-in viewers and recovery",
+      "role": "system",
+      "note": "The line under FileCat's name in the software centers of Linux, without a period. Recovery is the recovery of deleted files."
+    },
+    "Paragraph1": {
+      "text": "FileCat is a keyboard-first file manager for local folders, removable storage, archives and remote servers. Arrange dockable panels and tabs around the task, save named workspaces and keep the source and destination visible when moving or copying files.",
+      "role": "system",
+      "note": "The first paragraph of FileCat's description in the software centers of Linux."
+    },
+    "Paragraph2": {
+      "text": "Built-in viewers open text, hex, images, PDF, HTML and Markdown. Structured inspectors show PE, ELF, Mach-O and APK/AAB files, plus image, audio and video metadata, without executing or playing the files. Search file names and contents, find duplicates, compare folders and batch-rename files.",
+      "role": "system",
+      "note": "The second paragraph of FileCat's description in the software centers of Linux. PE, ELF, Mach-O, APK and AAB are formats of program files."
+    },
+    "Paragraph3": {
+      "text": "Scan NTFS, FAT and exFAT disks or disk images for deleted files, preview recovery candidates and copy them to another drive. Recovery results show when file contents are incomplete or unavailable.",
+      "role": "system",
+      "note": "The third paragraph of FileCat's description in the software centers of Linux. NTFS, FAT and exFAT are file systems.",
+      "safety": true
+    },
+    "FlatpakParagraph3": {
+      "text": "Scan NTFS, FAT and exFAT disk images for deleted files, preview recovery candidates and copy them to another drive. Recovery results show when file contents are incomplete or unavailable.",
+      "role": "system",
+      "note": "The third paragraph of the description of FileCat's Flatpak in the software centers of Linux: this package scans disk images, not disks. NTFS, FAT and exFAT are file systems.",
+      "safety": true
+    },
+    "FlatpakParagraph4": {
+      "text": "This Flatpak starts only with FileCat's launch service, the system package filecat-flatpak-bridge. It is a preview: it cannot start programs of your system, change permissions, or scan drives and disks.",
+      "role": "system",
+      "note": "The last paragraph of the description of FileCat's Flatpak in the software centers of Linux. “Launch service” is the service that a person installs with the package filecat-flatpak-bridge; the package's name stays as it is.",
+      "safety": true
+    },
+    "Caption1": {
+      "text": "Four panels in Classic Dark on Ubuntu (development-source render)",
+      "role": "system",
+      "note": "The caption of the screenshot in the software centers of Linux. Classic Dark is the name of the color theme that the picture shows. “Development-source render”: the picture was made with FileCat built from its source during development.",
+      "quotes": ["Application.Drafts.ClassicDark"]
+    }
+  }
+}

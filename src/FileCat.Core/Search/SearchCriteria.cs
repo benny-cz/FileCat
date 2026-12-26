@@ -1,4 +1,5 @@
-using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Selection;
 
 namespace FileCat.Core.Search;
@@ -69,18 +70,22 @@ public sealed class TimeCriterion
         };
     }
 
-    /// <summary>"in the last 7 days", "from 1. 3. 2026", "1. 3. 2026 – 31. 3. 2026", or null when inactive.</summary>
-    public string? Describe()
+    /// <summary>
+    /// "modified in the last 7 days", "created from 1. 3. 2026", "modified 1. 3. 2026 – 31. 3. 2026", or null when inactive.
+    /// </summary>
+    internal LocalizedText? Describe(SearchTimeKind kind)
     {
-        static string When(DateTime t) => t.TimeOfDay == TimeSpan.Zero ? t.ToString("d", CultureInfo.CurrentCulture) : t.ToString("g", CultureInfo.CurrentCulture);
         return Mode switch
         {
-            TimeFilterMode.Within => $"in the last {Amount} {(Amount == 1 ? Unit.ToString().ToLowerInvariant().TrimEnd('s') : Unit.ToString().ToLowerInvariant())}",
-            TimeFilterMode.Between when From is { } f && To is { } t => $"{When(f)} – {When(t)}",
-            TimeFilterMode.Between when From is { } f => $"from {When(f)}",
-            TimeFilterMode.Between when To is { } t => $"until {When(t)}",
+            TimeFilterMode.Within => kind == SearchTimeKind.Created ? SearchMsg.CreatedInLastText(Unit, Amount) : SearchMsg.ModifiedInLastText(Unit, Amount),
+            TimeFilterMode.Between when From is { } from && To is { } to => SearchMsg.ModifiedBetweenText(kind, When(from), When(to)),
+            TimeFilterMode.Between when From is { } from => SearchMsg.ModifiedFromText(kind, When(from)),
+            TimeFilterMode.Between when To is { } to => SearchMsg.ModifiedUntilText(kind, When(to)),
             _ => null,
         };
+
+        static LocalizedText When(DateTime time) => LocalizedText.Of(
+            time.TimeOfDay == TimeSpan.Zero ? MessageArg.Date(time) : MessageArg.DateAndTime(time, DateStyle.RegionalMinutes));
     }
 
     public TimeCriterion Clone() => (TimeCriterion)MemberwiseClone();
@@ -90,12 +95,10 @@ public sealed class TimeCriterion
 public sealed class AdvancedSearchCriteria
 {
     /// <summary>The attributes the advanced criteria offer, in the order they are shown.</summary>
-    public static readonly (FileAttributes Attribute, string Name)[] Attributes =
+    public static readonly FileAttributes[] Attributes =
     [
-        (FileAttributes.Archive, "archive"), (FileAttributes.ReadOnly, "read-only"), (FileAttributes.Hidden, "hidden"),
-        (FileAttributes.System, "system"), (FileAttributes.Compressed, "compressed"), (FileAttributes.Encrypted, "encrypted"),
-        (FileAttributes.ReparsePoint, "reparse point attribute"), (FileAttributes.SparseFile, "sparse attribute"), (FileAttributes.Offline, "offline attribute"),
-        (FileAttributes.Directory, "folder"),
+        FileAttributes.Archive, FileAttributes.ReadOnly, FileAttributes.Hidden, FileAttributes.System, FileAttributes.Compressed,
+        FileAttributes.Encrypted, FileAttributes.ReparsePoint, FileAttributes.SparseFile, FileAttributes.Offline, FileAttributes.Directory,
     ];
 
     public FileAttributes AttributesSet { get; set; }
@@ -122,33 +125,31 @@ public sealed class AdvancedSearchCriteria
         _ => 1d,
     });
 
-    private static string Unit(SizeUnit unit) => unit == SizeUnit.Bytes ? "bytes" : unit.ToString();
-
     /// <summary>
     /// The active criteria on one line ("files only · not hidden · at least 10 KB · modified in the last 7 days"), or an
     /// empty string when none is active.
     /// </summary>
-    public string Summary()
+    public LocalizedText Summary()
     {
-        var parts = new List<string>();
-        if ((AttributesSet & FileAttributes.Directory) != 0) parts.Add("folders only");
-        if ((AttributesClear & FileAttributes.Directory) != 0) parts.Add("files only");
-        foreach (var (attribute, name) in Attributes)
+        var parts = new List<LocalizedText?>();
+        if ((AttributesSet & FileAttributes.Directory) != 0) parts.Add(SearchMsg.FoldersOnlyText);
+        if ((AttributesClear & FileAttributes.Directory) != 0) parts.Add(SearchMsg.FilesOnlyText);
+        foreach (var attribute in Attributes)
         {
             if (attribute == FileAttributes.Directory) continue;
-            string label = attribute is FileAttributes.Compressed or FileAttributes.Encrypted or FileAttributes.ReparsePoint or FileAttributes.SparseFile or FileAttributes.Offline
-                ? NativeSearchPredicates.Name(attribute) : name;
-            if ((AttributesSet & attribute) != 0) parts.Add(label);
-            if ((AttributesClear & attribute) != 0) parts.Add("not " + label);
+            if ((AttributesSet & attribute) != 0) parts.Add(SearchMsg.AttributeWantedText(attribute));
+            if ((AttributesClear & attribute) != 0) parts.Add(SearchMsg.AttributeUnwantedText(attribute));
         }
         if ((AttributesSet & AttributesClear) != 0)
-            parts.Add("conflicting attribute states — resolve in Advanced criteria");
-        if (SizeAtLeast is { } least) parts.Add($"at least {least.ToString("0.##", CultureInfo.CurrentCulture)} {Unit(SizeAtLeastUnit)}");
-        if (SizeAtMost is { } most) parts.Add($"at most {most.ToString("0.##", CultureInfo.CurrentCulture)} {Unit(SizeAtMostUnit)}");
-        if (Modified.Describe() is { } modified) parts.Add("modified " + modified);
-        if (Created.Describe() is { } created) parts.Add("created " + created);
-        if (CarriesHiddenData) parts.Add(HiddenDataScope == HiddenData.HiddenSearch.ScopeId ? HiddenData.HiddenSearch.Label : "older extra-data criterion — replace or clear before running");
-        return string.Join(" · ", parts);
+            parts.Add(SearchMsg.ConflictingAttributeStatesResolveAdvancedText);
+        if (SizeAtLeast is { } least)
+            parts.Add(SizeAtLeastUnit == SizeUnit.Bytes ? SearchMsg.AtLeastBytesText(Bytes(least, SizeUnit.Bytes)) : SearchMsg.AtLeastSizeText(SizeAtLeastUnit, least));
+        if (SizeAtMost is { } most)
+            parts.Add(SizeAtMostUnit == SizeUnit.Bytes ? SearchMsg.AtMostBytesText(Bytes(most, SizeUnit.Bytes)) : SearchMsg.AtMostSizeText(SizeAtMostUnit, most));
+        parts.Add(Modified.Describe(SearchTimeKind.Modified));
+        parts.Add(Created.Describe(SearchTimeKind.Created));
+        if (CarriesHiddenData) parts.Add(HiddenDataScope == HiddenData.HiddenSearch.ScopeId ? HiddenData.HiddenSearch.Label : SearchMsg.OlderExtraDataCriterionReplaceClearText);
+        return Fmt.Parts([.. parts]);
     }
 
     public AdvancedSearchCriteria Clone()
@@ -196,25 +197,25 @@ public sealed class SearchCriteria
     /// when a mask, hex pattern, or range cannot work, or a folder to search is missing.
     /// </summary>
     public bool TryBuildQuery(DateTime nowUtc, IReadOnlyList<string> ignoredFolders, IReadOnlyList<(Resources.ItemRef Item, string Relative)>? within,
-        out SearchQuery? query, out string? error, IArchiveMembers? archives = null, HiddenData.IHiddenData? hiddenData = null,
+        out SearchQuery? query, out LocalizedText? error, IArchiveMembers? archives = null, HiddenData.IHiddenData? hiddenData = null,
         IReadOnlyList<SearchRetryFolder>? retryFolders = null)
     {
         query = null;
         if (!NativeSearchPredicates.Validate(Advanced.AttributesSet, Advanced.AttributesClear, within, Advanced.CarriesHiddenData, out error)) return false;
         if (Advanced.CarriesHiddenData && Advanced.HiddenDataScope != HiddenData.HiddenSearch.ScopeId)
         {
-            error = "The saved streams/attributes criterion has an older or different platform scope. Open Advanced criteria and explicitly replace it with the displayed current scope, or clear it before running.";
+            error = SearchMsg.SavedStreamsAttributesCriterionHasOlderText;
             return false;
         }
         if (!Mask.TryParse(string.IsNullOrWhiteSpace(Names) ? "*" : Names, plainMeansContains: true, out var mask, out var maskError))
         {
-            error = "Names: " + maskError;
+            error = SearchMsg.NamesProblemText(maskError!);
             return false;
         }
         byte[]? bytes = null;
         if (Hex && !string.IsNullOrWhiteSpace(Text) && !HexPattern.TryParse(Text, out bytes, out var hexError))
         {
-            error = "Containing (hex): " + hexError;
+            error = SearchMsg.ContainingHexProblemText(hexError!);
             return false;
         }
         var roots = within is null ? Roots() : [];
@@ -222,12 +223,12 @@ public sealed class SearchCriteria
         {
             if (roots.Count == 0)
             {
-                error = "Enter a folder to search.";
+                error = SearchMsg.EnterFolderToSearchText;
                 return false;
             }
             if (roots.FirstOrDefault(r => !Directory.Exists(r)) is { } missing)
             {
-                error = $"\"{missing}\" is not a folder.";
+                error = SearchMsg.MissingNotFolderText(PathValue.Local(missing));
                 return false;
             }
         }
@@ -263,7 +264,7 @@ public sealed class SearchCriteria
         if (Advanced.CarriesHiddenData && hiddenData is not { IsSupported: true })
         {
             query = null;
-            error = "This system keeps no streams or attributes beside files: clear that criterion.";
+            error = SearchMsg.ThisSystemKeepsNoStreamsAttributesText;
             return false;
         }
         return SearchSession.TryValidate(query, out error);

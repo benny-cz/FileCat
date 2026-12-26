@@ -17,6 +17,9 @@ concurrency:
   group: windows-signing-pilot
   cancel-in-progress: false
 
+env:
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+
 jobs:
   build:
     name: Check the signing environment and build the unsigned payload
@@ -35,10 +38,16 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./eng/signing/Assert-SigningEnvironment.ps1 -Repository $env:GITHUB_REPOSITORY -Environment signing
+        # -Preflight: on GitLab this automatic build job checks the protected ref and the approver list; the signing job
+        # also checks that it was started by hand by an approver.
+        run: ./eng/signing/Assert-SigningEnvironment.ps1 -Repository $env:GITHUB_REPOSITORY -Environment signing -Preflight
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      # The terminal payload's notice check (eng/TerminalNotices) runs on Python.
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.12"
       - name: Publish the unsigned payload and its manifest
         id: build
         shell: pwsh
@@ -106,18 +115,7 @@ jobs:
       - name: Verify against Windows' roots with revocation, a silent install and the negative controls
         id: verify
         shell: pwsh
-        run: |
-          $work = Join-Path $env:RUNNER_TEMP 'signing-run'
-          $run = Get-Content -LiteralPath (Join-Path $work 'run.json') -Raw | ConvertFrom-Json
-          $verify = @{
-            Path = @($run.Outputs.Payload) + @($run.Outputs.Zips) + @($run.Outputs.Installers)
-            ExpectedSignerSha256 = $run.ExpectedSignerSHA256
-            SigningManifest = @(@($run.Runtimes) | ForEach-Object { Join-Path $work "artifacts/signing/$_/signed-outputs.json" })
-            # The silent install round trip needs a Setup this x64 runner can run.
-            Installer = @($run.Outputs.Installers) | Where-Object { $_ -like '*-win-x64-setup.exe' } | Select-Object -First 1
-            ReportPath = Join-Path $work 'verification.json'
-          }
-          ./eng/signing/Test-WindowsSignatures.ps1 @verify -CheckRevocation -PrivateIdentity
+        run: ./eng/signing/Test-WindowsSigningRun.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -CheckRevocation -PrivateIdentity
       - name: Put the signed files in a private draft release
         if: always() && steps.sign-payload.outcome == 'success'
         shell: pwsh

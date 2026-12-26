@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -10,7 +11,7 @@ internal sealed record SevenZipLogicalCatalog(SevenZipPhysicalCatalog Physical, 
 /// <summary>Complete source observation. No tolerant reader, pathname, expected-output hashes or publication authority.</summary>
 internal static class StrictSevenZipCatalog
 {
-    private const string EmptySha256 = "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855";
+    [Technical] private const string EmptySha256 = "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855";
     internal static SevenZipLogicalCatalog Read(Stream source, CancellationToken ct, SevenZipReadPasswordSession? password = null)
     {
         var physical = StrictSevenZipFraming.Read(source, ct, password);
@@ -56,10 +57,10 @@ internal static class StrictSevenZipCatalog
         catch (ArchiveWriteException) { throw; }
         catch (InvalidDataException ex) when (ex.InnerException is ArchiveWriteException) { throw (ArchiveWriteException)ex.InnerException; }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or SharpCompress.Common.SharpCompressException or ArgumentException)
-        { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, "The 7z member graph, checksum, password or complete stream ending is invalid.", ex); }
+        { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.N7zMemberGraphChecksumPasswordCompleteText, ex); }
         finally { CryptographicOperations.ZeroMemory(buffer); }
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidArchive, "The complete 7z member size, checksum or stream graph does not match.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The complete 7z source changed during payload verification.");
-    private static ArchiveWriteException Unsupported() => new(ArchiveWriteReason.UnsupportedFeature, "Encrypted 7z data needs its job password and a plaintext checksum to establish the password.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.Complete7zMemberSizeChecksumStreamText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.Complete7zSourceChangedDuringPayloadText);
+    private static ArchiveWriteException Unsupported() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.Encrypted7zDataNeedsItsJobText);
 }

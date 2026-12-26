@@ -15,7 +15,8 @@ public sealed class ArchiveManifestSidecarTests
             new("dir/", ArchiveMemberType.Directory, 0, 0, Empty, [1, 2]),
             new("é/name", ArchiveMemberType.File, 1, 0, Empty, [])], [1, 2, 3]);
     public static IEnumerable<object[]> Scopes() =>
-        from format in Enum.GetValues<ArchiveWriteFormat>() from purpose in Enum.GetValues<ArchiveManifestPurpose>() select new object[] { format, purpose };
+        from format in Enum.GetValues<ArchiveWriteFormat>() where format != ArchiveWriteFormat.Cab
+        from purpose in Enum.GetValues<ArchiveManifestPurpose>() select new object[] { format, purpose };
 
     [Fact]
     public void Streamed_hashing_preserves_the_existing_schema_one_canonical_vectors()

@@ -18,6 +18,7 @@ internal static class ArchiveNativeJobCases
     public static IEnumerable<object[]> EditProfiles() => Profiles().Where(row => (ArchiveWriteFormat)row[0] != ArchiveWriteFormat.Zip);
     internal static ArchiveWriteProfile Profile(ArchiveWriteFormat format, int mode) => format switch
     {
+        ArchiveWriteFormat.Cab => ArchiveWriteProfile.ForCab(ArchiveCabMethod.Stored),
         ArchiveWriteFormat.Rar5 => ArchiveWriteProfile.ForRar5(encryption: mode == 0 ? null : new((ArchiveEncryptionMode)mode)),
         ArchiveWriteFormat.SevenZip => ArchiveWriteProfile.ForSevenZip(compressionLevel: 1, dictionaryBytes: 1 << 20,
             encryption: mode == 0 ? null : new((ArchiveEncryptionMode)mode)),

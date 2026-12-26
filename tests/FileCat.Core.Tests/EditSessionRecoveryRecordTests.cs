@@ -58,7 +58,7 @@ public sealed class EditSessionRecoveryRecordTests
         if(shape=="unpaired-name")bytes=Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).Replace("\"Id\":","\"\\uD800\":",StringComparison.Ordinal));
         string path=Path.Combine(directory,"session.json");File.WriteAllBytes(path,bytes);
         var store=new EditSessionStore(root.Path,new PortableFileOperations());var loaded=Assert.Single(store.LoadAll());
-        Assert.False(loaded.IsSupported);Assert.NotEmpty(loaded.UnsupportedReason!);Assert.Equal(id,loaded.Id);
+        Assert.False(loaded.IsSupported);Assert.False(loaded.UnsupportedReason!.IsEmpty);Assert.NotEqual(EditUnsupportedKind.None,loaded.UnsupportedKind);Assert.Equal(id,loaded.Id);
         Assert.Equal(directory,store.SessionDirectory(loaded));
         Assert.Throws<NotSupportedException>(()=>store.Save(loaded));Assert.Throws<NotSupportedException>(()=>store.Discard(loaded));
         Assert.Equal(bytes,File.ReadAllBytes(path));Assert.Equal("keep the complete working bytes",File.ReadAllText(working));
@@ -106,7 +106,7 @@ public sealed class EditSessionRecoveryRecordTests
         var store=new EditSessionStore(root.Path,new PortableFileOperations());var loaded=Assert.Single(store.LoadAll());
         Assert.Equal(id,loaded.Id);Assert.Equal(directory,store.SessionDirectory(loaded));
         if(usable){Assert.True(loaded.IsSupported,loaded.UnsupportedReason);Assert.Equal(working,loaded.WorkingPath);return;}
-        Assert.False(loaded.IsSupported);Assert.NotEmpty(loaded.UnsupportedReason!);
+        Assert.False(loaded.IsSupported);Assert.False(loaded.UnsupportedReason!.IsEmpty);Assert.NotEqual(EditUnsupportedKind.None,loaded.UnsupportedKind);
         Assert.Throws<NotSupportedException>(()=>store.Save(loaded));Assert.Throws<NotSupportedException>(()=>store.Discard(loaded));
         Assert.Equal(bytes,File.ReadAllBytes(path));Assert.Equal("keep the complete working bytes",File.ReadAllText(working));
         Assert.True(loaded.WorkingPath==directory||loaded.WorkingPath==working,loaded.WorkingPath);

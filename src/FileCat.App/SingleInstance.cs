@@ -5,7 +5,10 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.State;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.App;
@@ -26,8 +29,13 @@ public static partial class SingleInstance
     private static FileStream? _independentLock;
     private static string? _independentFile;
 
+    [Technical]
     private const string UnixLockFile = "instance.lock";
+    [Technical]
     private const string UnixEndpointFile = "instance.pipe";
+    /// <summary>What the name of a kernel object begins with that only this session of Windows sees.</summary>
+    [Technical]
+    private const string SessionObject = "Local\\";
 
     public static event Action<string[]>? ArgumentsReceived;
 
@@ -54,7 +62,8 @@ public static partial class SingleInstance
         var inspectedImages = new Dictionary<string, bool?>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "FileCat", "dotnet" };
+            // l10n: technical (the names of the processes that can be FileCat)
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "FileCat", "filecat-tui", "dotnet" };
             if (System.Reflection.Assembly.GetEntryAssembly() == typeof(SingleInstance).Assembly)
             {
                 using var current = Process.GetCurrentProcess();
@@ -125,6 +134,7 @@ public static partial class SingleInstance
                             if (image.Path is { } inspectedPath) inspectedImages[inspectedPath] = match;
                         }
                         if (match is null)
+                            // l10n: technical (why a process stays unknown, which only the census's diagnostics print)
                             unknownReason = image.Path is null ? $"image error {image.Error}" : $"incomplete image scan: {image.Path}";
                     }
                     // Linux reads the image the process runs, never a name; macOS can only open the name Darwin gives.
@@ -138,9 +148,11 @@ public static partial class SingleInstance
                     }
                     if (match == true)
                     {
+                        // l10n: technical (a word of the census's diagnostics)
                         diagnostic?.Invoke(process.Id, process.ProcessName, "match");
                         return true;
                     }
+                    // l10n: technical (a word of the census's diagnostics)
                     if (match is null) diagnostic?.Invoke(process.Id, process.ProcessName, unknownReason ?? "unknown identity");
                     unknown |= match is null;
                 }
@@ -148,7 +160,7 @@ public static partial class SingleInstance
                                            or IOException or UnauthorizedAccessException)
                 {
                     // An inaccessible or disappearing executable is not evidence that no FileCat is running.
-                    diagnostic?.Invoke(process.Id, process.ProcessName, $"{ex.GetType().Name}: {ex.Message}");
+                    diagnostic?.Invoke(process.Id, process.ProcessName, $"{ex.GetType().Name}: {Fault.English(ex)}");
                     unknown = true;
                 }
                 finally { linux?.Dispose(); }
@@ -158,6 +170,7 @@ public static partial class SingleInstance
             listingLimit ??= enumerate is null && OperatingSystem.IsLinux() ? LinuxProcessListingLimit : null;
             if (listingLimit?.Invoke() is { } limit)
             {
+                // l10n: technical (Linux's folder of processes)
                 diagnostic?.Invoke(0, "/proc", limit);
                 return null;
             }
@@ -178,9 +191,7 @@ public static partial class SingleInstance
         return IsFileCatAppHost(input);
     }
 
-    // Electron and native tooling apphosts commonly exceed 64 MiB. Keep a finite
-    // limit, but inspect mainstream executable sizes before declaring identity unknown.
-    internal const int RecoveryProcessImageReadLimit = 512 * 1024 * 1024;
+    internal const int RecoveryProcessImageReadLimit = FileCatProcessImage.ReadLimit;
 
     /// <summary>Linux: the state letter of a stat line (proc(5) field 3); null when the line cannot be read.</summary>
     internal static char? StateFromStat(string stat)
@@ -226,34 +237,9 @@ public static partial class SingleInstance
             System.Globalization.CultureInfo.InvariantCulture, out uint flags) ? (flags & 0x00200000) != 0 : null;
     }
 
-    internal static bool? IsFileCatAppHost(Stream input)
-    {
-        // Published apphosts bind this NUL-terminated relative assembly path even when the executable is renamed.
-        // Bound reads of other executables; an incomplete inspection remains unknown, never an absent process.
-        ReadOnlySpan<byte> binding = "FileCat.dll\0"u8;
-        const int limit = RecoveryProcessImageReadLimit;
-        if (input.CanSeek && input.Length > limit) return null;
-        byte[] buffer = new byte[8192 + binding.Length];
-        int carry = 0, total = 0;
-        while (total < limit)
-        {
-            int count = input.Read(buffer, carry, Math.Min(8192, limit - total));
-            if (count == 0) return false;
-            total += count;
-            var data = buffer.AsSpan(0, carry + count);
-            int start = 0, offset;
-            while ((offset = data[start..].IndexOf(binding)) >= 0)
-            {
-                offset += start;
-                if (offset == 0 && total == count || offset > 0 && data[offset - 1] is 0 or (byte)'/' or (byte)'\\') return true;
-                start = offset + 1;
-            }
-            carry = Math.Min(binding.Length, data.Length);
-            data[^carry..].CopyTo(buffer);
-        }
-        return input.ReadByte() < 0 ? false : null;
-    }
+    internal static bool? IsFileCatAppHost(Stream input) => FileCatProcessImage.IsFileCatAppHost(input);
 
+    [return: Technical]
     private static string BaseName(string? profile, string? dataRoot)
     {
         // A FileCat keeping its files in a folder of their own (--data) is another instance than the usual one. The
@@ -270,10 +256,13 @@ public static partial class SingleInstance
 
     private static int UnixSocketPathLimit => OperatingSystem.IsMacOS() ? 104 : 108;
 
+    [Technical]
     private static string UnixPipeDirectory
     {
         get
         {
+            // Each start of the Flatpak has a /tmp of its own: only this folder is there for a second one to find the first.
+            if (Core.Platform.FlatpakSandbox.SharedRuntimeFolder is { } shared) return shared;
             string temp = Path.GetTempPath();
             // sun_path includes a terminating NUL; count UTF-8 bytes, not characters. An absolute pipe name avoids
             // .NET's additional CoreFxPipe_ prefix. If even that cannot fit, use a short, private per-user directory.
@@ -290,6 +279,7 @@ public static partial class SingleInstance
     private static string PipeName(string name)
     {
         if (OperatingSystem.IsWindows()) return name;
+        if (Core.Platform.FlatpakSandbox.SharedRuntimeFolder is { } shared) return Path.Combine(shared, name);
         // Use .NET's relative endpoint wherever its prefix fits; otherwise choose the shorter absolute path.
         return Encoding.UTF8.GetByteCount(Path.Combine(Path.GetTempPath(), "CoreFxPipe_" + name)) < UnixSocketPathLimit
             ? name : Path.Combine(UnixPipeDirectory, name);
@@ -323,6 +313,7 @@ public static partial class SingleInstance
         if (endpoint is not { Pipe: { } pipe, TemporaryFolder: { } temporary }) return null;
         string name = Path.GetFileName(pipe);
         if (name.StartsWith("CoreFxPipe_", StringComparison.Ordinal)) name = name[11..];
+        // l10n: technical (the hexadecimal digits of the name)
         return Path.IsPathFullyQualified(temporary) && !temporary.Contains('\0') &&
                Path.IsPathFullyQualified(pipe) && Encoding.UTF8.GetByteCount(pipe) < UnixSocketPathLimit &&
                !pipe.Contains('\0') && name.Length == 24 && name.StartsWith("FileCat-", StringComparison.Ordinal) &&
@@ -335,7 +326,7 @@ public static partial class SingleInstance
         // A persistent profile-local file instead elects one owner across sessions, inside the tracked write folders.
         // Do not unlink it on release: another opener must never lock a replacement inode while the old one is held.
         if (new FileInfo(path).LinkTarget is not null)
-            throw new UnauthorizedAccessException("The FileCat instance lock is a symbolic link.");
+            throw Fault.New<UnauthorizedAccessException>(StartupMsg.InstanceLockSymbolicLinkText);
         FileStream? stream = null;
         try
         {
@@ -356,8 +347,7 @@ public static partial class SingleInstance
                 if (Flock(stream.SafeFileHandle.DangerousGetHandle().ToInt32(), 2 | 4) == 0) return stream; // EX | NB
                 error = Marshal.GetLastPInvokeError();
             } while (error == 4); // EINTR
-            throw new IOException("Cannot lock the FileCat instance file: " + new Win32Exception(error).Message,
-                unchecked((int)0x80070000) | error);
+            throw SystemError(StartupMsg.InstanceFileNotLockedText(new Win32Exception(error).Message), error);
         }
         catch (IOException ex) when ((ex.HResult & 0xFFFF) is 11 or 35) // EWOULDBLOCK on Linux / macOS
         {
@@ -401,8 +391,12 @@ public static partial class SingleInstance
             // Re-read metadata: a new owner may have replaced the preceding instance's stale endpoint meanwhile.
             Thread.Sleep(20);
         } while (Environment.TickCount64 < until);
-        throw new TimeoutException("The running FileCat did not answer its instance connection.");
+        throw Fault.New<TimeoutException>(StartupMsg.RunningFileCatDidNotAnswerText);
     }
+
+    /// <summary>A failure of the system, with the number that callers decide by.</summary>
+    private static IOException SystemError(LocalizedText text, int error) =>
+        Fault.Attach(new IOException(text.ToString(), unchecked((int)0x80070000) | error), text);
 
     [LibraryImport("libc", EntryPoint = "flock", SetLastError = true)]
     private static partial int Flock(int fd, int operation);
@@ -432,7 +426,7 @@ public static partial class SingleInstance
                 try
                 {
                     if (UnixFiles.Stat(created.SafeFileHandle) is { IsRegular: true }) return created;
-                    throw new IOException("The FileCat instance file is not a regular file.");
+                    throw Fault.New<IOException>(StartupMsg.InstanceFileNotRegularText);
                 }
                 catch { created.Dispose(); throw; }
             }
@@ -446,15 +440,15 @@ public static partial class SingleInstance
         if (fd < 0)
         {
             int error = Marshal.GetLastPInvokeError();
-            if (error == 2) throw new FileNotFoundException("The FileCat instance file is absent.", path);
-            throw new IOException("Cannot open the FileCat instance file: " + new Win32Exception(error).Message,
-                unchecked((int)0x80070000) | error);
+            if (error != 2) throw SystemError(StartupMsg.InstanceFileNotOpenedText(new Win32Exception(error).Message), error);
+            // A start with --data ordinarily finds no such file, and nobody reads the text then: it goes along unrendered.
+            throw Fault.Attach(new FileNotFoundException(null, path), StartupMsg.InstanceFileAbsentText);
         }
         var handle = new SafeFileHandle((IntPtr)fd, ownsHandle: true);
         try
         {
             if (UnixFiles.Stat(handle) is not { IsRegular: true })
-                throw new IOException("The FileCat instance file is not a regular file.");
+                throw Fault.New<IOException>(StartupMsg.InstanceFileNotRegularText);
             return new FileStream(handle, create ? FileAccess.ReadWrite : FileAccess.Read, 1);
         }
         catch { handle.Dispose(); throw; }
@@ -467,7 +461,7 @@ public static partial class SingleInstance
     private static FileStream? OpenIndependentLock(string file, bool create)
     {
         if (new FileInfo(file).LinkTarget is not null)
-            throw new UnauthorizedAccessException("The FileCat instance lifetime file is a symbolic link.");
+            throw Fault.New<UnauthorizedAccessException>(StartupMsg.InstanceLifetimeFileSymbolicLinkText);
         FileStream? stream = null;
         try
         {
@@ -488,8 +482,7 @@ public static partial class SingleInstance
                     if (Flock(stream.SafeFileHandle.DangerousGetHandle().ToInt32(), 2 | 4) == 0) return stream;
                     error = Marshal.GetLastPInvokeError();
                 } while (error == 4);
-                throw new IOException("Cannot lock the FileCat instance lifetime: " + new Win32Exception(error).Message,
-                    unchecked((int)0x80070000) | error);
+                throw SystemError(StartupMsg.InstanceLifetimeNotLockedText(new Win32Exception(error).Message), error);
             }
             return stream;
         }
@@ -529,6 +522,7 @@ public static partial class SingleInstance
     internal static IReadOnlyList<string>? UsualProfiles(string? profile, string? baseDirectory = null)
     {
         // "default" is a special root; "DEFAULT" names profiles/DEFAULT even on a case-insensitive filesystem.
+        // l10n: technical (the folder name of the usual profile)
         var profiles = new HashSet<string>(StringComparer.Ordinal)
         {
             "default", Core.State.AppPaths.ProfileFolderName(profile),
@@ -556,9 +550,9 @@ public static partial class SingleInstance
     }
 
     /// <summary>Known live-instance write locations. Null means an active instance's locations cannot be known.</summary>
-    internal static IReadOnlyList<(string What, string Folder)>? UsualWriteFolders(string? profile, string? baseDirectory = null)
+    internal static IReadOnlyList<(LocalizedText What, string Folder)>? UsualWriteFolders(string? profile, string? baseDirectory = null)
     {
-        var folders = new List<(string What, string Folder)>();
+        var folders = new List<(LocalizedText What, string Folder)>();
         try
         {
             foreach (var paths in Core.State.AppPaths.UsualCandidates(profile, baseDirectory))
@@ -569,8 +563,8 @@ public static partial class SingleInstance
                     string file = Path.Combine(paths.LocalDirectory, UnixEndpointFile);
                     if (ReadUnixEndpoint(file) is not { } endpoint || Path.GetDirectoryName(endpoint.Pipe) is not { } socket)
                         return null;
-                    folders.Add(("the running FileCat's instance connection", socket));
-                    folders.Add(("the running FileCat's runtime temporary files", endpoint.TemporaryFolder));
+                    folders.Add((StartupMsg.RunningInstanceConnectionText, socket));
+                    folders.Add((StartupMsg.RunningTemporaryFilesText, endpoint.TemporaryFolder));
                 }
                 foreach (string file in IndependentFiles(paths))
                 {
@@ -583,7 +577,7 @@ public static partial class SingleInstance
                     var runtime = ReadInstanceMetadata<InstanceRuntime>(Path.ChangeExtension(file, ".json"));
                     if (runtime?.TemporaryFolder is not { } temp || !Path.IsPathFullyQualified(temp) || temp.Contains('\0'))
                         return null;
-                    if (!OperatingSystem.IsWindows()) folders.Add(("the running FileCat's runtime temporary files", temp));
+                    if (!OperatingSystem.IsWindows()) folders.Add((StartupMsg.RunningTemporaryFilesText, temp));
                 }
                 if (active) folders.AddRange(paths.WriteFolders);
             }
@@ -603,7 +597,7 @@ public static partial class SingleInstance
             stat.Uid != Core.FileSystem.UnixPermissions.CurrentUserId ||
             (File.GetUnixFileMode(folder) & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
                                            UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) != 0)
-            throw new UnauthorizedAccessException("The FileCat instance connection folder is not private to this account.");
+            throw Fault.New<UnauthorizedAccessException>(StartupMsg.InstanceConnectionFolderNotPrivateText);
     }
 
     /// <summary>
@@ -667,13 +661,13 @@ public static partial class SingleInstance
         try
         {
             string current = WindowsName(paths.LocalDirectory);
-            if (Mutex.TryOpenExisting("Local\\" + current, out var usual))
+            if (Mutex.TryOpenExisting(SessionObject + current, out var usual))
             {
                 usual.Dispose();
                 return true;
             }
             // Read-only compatibility probe for a running build using the older profile-only name.
-            if (!Mutex.TryOpenExisting("Local\\" + name, out var legacy)) return false;
+            if (!Mutex.TryOpenExisting(SessionObject + name, out var legacy)) return false;
             legacy.Dispose();
             return true;
         }
@@ -696,7 +690,7 @@ public static partial class SingleInstance
         {
             var paths = Core.State.AppPaths.Resolve(options.Profile, dataRoot: options.DataRoot);
             name = _windowsName = WindowsName(paths.LocalDirectory);
-            _mutex = new Mutex(initiallyOwned: true, "Local\\" + name, out bool created);
+            _mutex = new Mutex(initiallyOwned: true, SessionObject + name, out bool created);
             if (created) return false;
         }
         else
@@ -737,6 +731,7 @@ public static partial class SingleInstance
 
     private static void PublishUnixEndpoint(string file, string pipe)
     {
+        // l10n: technical (the name of a temporary file)
         string temporary = file + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {

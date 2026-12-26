@@ -1,7 +1,8 @@
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Unix;
@@ -15,7 +16,7 @@ internal static unsafe partial class UnixArchiveNative
     internal static void RequirePlatform()
     {
         if ((!Mac && !OperatingSystem.IsLinux()) || RuntimeInformation.ProcessArchitecture is not (Architecture.X64 or Architecture.Arm64))
-            throw new PlatformNotSupportedException("Native Unix archive storage requires x64 or ARM64.");
+            throw Fault.New<PlatformNotSupportedException>(ArchivesMsg.NativeUnixArchiveStorageRequiresX64Text);
     }
     internal static uint RequireOrdinaryIdentity()
     {
@@ -23,7 +24,7 @@ internal static unsafe partial class UnixArchiveNative
         if (!Mac) return Linux.LinuxArchiveNative.RequireOrdinaryIdentity();
         uint user = GetUid(), group = GetGid();
         if (user == 0 || group == 0 || GetEuid() != user || GetEgid() != group || IsSetugid() != 0)
-            throw new UnauthorizedAccessException("New archive storage requires an ordinary unchanged Unix identity.");
+            throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.NewArchiveStorageRequiresOrdinaryUnchangedText);
         int count = GetGroups(0, null); if (count is < 0 or > 65_536) throw Unavailable();
         uint[] groups = new uint[Math.Max(1, count)];
         fixed (uint* values = groups)
@@ -34,15 +35,15 @@ internal static unsafe partial class UnixArchiveNative
     {
         ArgumentNullException.ThrowIfNull(leaf);
         if (leaf.Length == 0 || leaf is "." or ".." || leaf.Any(c => c < 32 || c == 127 || c is '/' or '\\' or '\uFFFD'))
-            throw new ArgumentException("A single unambiguous Unix archive name is required.");
-        try { if (Utf8.GetByteCount(leaf) > 255) throw new ArgumentException("The Unix archive filename is too long."); }
-        catch (EncoderFallbackException) { throw new ArgumentException("The Unix archive filename has invalid Unicode."); }
+            throw Fault.New<ArgumentException>(ArchivesMsg.SingleUnambiguousUnixArchiveNameRequiredText);
+        try { if (Utf8.GetByteCount(leaf) > 255) throw Fault.New<ArgumentException>(ArchivesMsg.UnixArchiveFilenameTooLongText); }
+        catch (EncoderFallbackException) { throw Fault.New<ArgumentException>(ArchivesMsg.UnixArchiveFilenameHasInvalidUnicodeText); }
     }
     internal static SafeFileHandle PinDirectory(string path)
     {
         RequirePlatform();
         if (!Path.IsPathFullyQualified(path) || path != Path.GetFullPath(path) || (path.Length > 1 && path.EndsWith('/')))
-            throw new ArgumentException("An absolute canonical Unix archive directory is required.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.AbsoluteCanonicalUnixArchiveDirectoryRequiredText);
         var held = Handle(Open("/", SafeOpen | DirectoryFlag, 0));
         try
         {
@@ -55,9 +56,9 @@ internal static unsafe partial class UnixArchiveNative
         }
         catch { held.Dispose(); throw; }
     }
-    internal static SafeFileHandle Child(SafeFileHandle parent, string leaf, bool write = false)
+    internal static SafeFileHandle Child(SafeFileHandle parent, [Technical] string leaf, bool write = false)
     { Leaf(leaf); return Handle(OpenAt(Fd(parent), leaf, SafeOpen | (write ? 2 : 0), 0)); }
-    internal static SafeFileHandle ChildDirectory(SafeFileHandle parent, string leaf)
+    internal static SafeFileHandle ChildDirectory(SafeFileHandle parent, [Technical] string leaf)
     { Leaf(leaf); return Handle(OpenAt(Fd(parent), leaf, SafeOpen | DirectoryFlag, 0)); }
     internal static SafeFileHandle Create(SafeFileHandle parent, string fullPath, string leaf)
     {
@@ -130,14 +131,14 @@ internal static unsafe partial class UnixArchiveNative
     /// one; the backend words both by phase. The message is the wording for a failure once saving may have begun.
     /// </summary>
     internal static ArchiveWriteException SyncFailed(int errno) => new(ArchiveWriteReason.PublicationUnavailable, ArchiveWriteMessages.DriveErrorDuringSave,
-        new IOException("fsync failed (errno " + errno.ToString(CultureInfo.InvariantCulture) + ").") { HResult = errno });
+        WithCode(ArchivesMsg.FsyncFailedText(errno), errno));
     internal static void RequireCreationDirectory(SafeFileHandle directory, uint user)
     {
         var facts = UnixFiles.Stat(directory);
         if (facts is not { IsDirectory: true } || facts.Value.Owner != user || (facts.Value.Mode & 0x2 /* other write */) != 0 ||
             (facts.Value.Mode & 0x10 /* group write */) != 0 && !UserPrivateGroupFolder(directory))
             throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
-                "Archive writing needs a folder you own that no other user or shared group can change.");
+                ArchivesMsg.WritingNeedsOwnFolderText) { IsRequirementRefusal = true };
         if (!Mac) return; // POSIX named/group ACL permissions are limited by the mode's group mask.
         nint acl = GetAcl(Fd(directory), 0x100);
         if (acl == 0) { if (Marshal.GetLastPInvokeError() == 2) return; throw Unavailable(); }
@@ -156,7 +157,8 @@ internal static unsafe partial class UnixArchiveNative
                     AclGetFlag(flags, 1 << 5 /* ACL_ENTRY_FILE_INHERIT */) != 0 || AclGetFlag(flags, 1 << 6 /* ACL_ENTRY_DIRECTORY_INHERIT */) != 0 ||
                     AclGetFlag(flags, 1 << 8 /* ACL_ENTRY_ONLY_INHERIT */) != 0 || AclPermSet(entry, &rights) != 0 || !DeniesOnlyDeletion(rights))
                     throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
-                        "Archive writing needs a folder whose access list (ACL) gives no one else access and limits nothing but deleting the folder itself.");
+                        ArchivesMsg.WritingNeedsFolderWithoutAccessListText)
+                        { IsRequirementRefusal = true };
             }
             // Darwin acl_get_entry ends the list with -1/EINVAL; any other end is an access list not read in full.
             if (Marshal.GetLastPInvokeError() != 22) throw Unavailable();
@@ -214,13 +216,13 @@ internal static unsafe partial class UnixArchiveNative
     internal static int Fd(SafeFileHandle file) => checked((int)file.DangerousGetHandle()); // Caller retains/serializes ownership.
     internal static SafeFileHandle Handle(int fd) => fd < 0 ? throw OpenFailed(Marshal.GetLastPInvokeError()) : new((nint)fd, ownsHandle: true);
     // The raw errno is kept as HResult, as .NET keeps it, so a device or space error is recognized for the user's text.
-    private static IOException OpenFailed(int errno) =>
-        new("The native Unix archive open failed (errno " + errno.ToString(CultureInfo.InvariantCulture) + ").", errno);
+    private static IOException OpenFailed(int errno) => WithCode(ArchivesMsg.NativeArchiveOpenFailedText(errno), errno);
+    private static IOException WithCode(LocalizedText text, int errno) => Fault.Attach(new IOException(text.ToString(), errno), text);
     internal static ArchiveWriteException Unavailable() => new(ArchiveWriteReason.PublicationUnavailable, UnavailableText);
     /// <summary>The same refusal for a failed system call, with its errno kept as the HResult of the inner exception.</summary>
     internal static ArchiveWriteException Unavailable(int errno) => new(ArchiveWriteReason.PublicationUnavailable, UnavailableText,
-        new IOException("The native call failed (errno " + errno.ToString(CultureInfo.InvariantCulture) + ").", errno));
-    private const string UnavailableText = "The native Unix archive storage/permission control is unavailable; retain existing evidence.";
+        WithCode(ArchivesMsg.NativeCallFailedText(errno), errno));
+    private static LocalizedText UnavailableText => ArchivesMsg.FolderStorageNotVerifiedText;
     [LibraryImport("libc", EntryPoint = "open", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     private static partial int Open(string path, int flags, uint mode);
     [LibraryImport("libc", EntryPoint = "openat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]

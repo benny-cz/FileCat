@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -30,10 +31,10 @@ public sealed class StorageCurrentObservationTests
         {
             Actions.Add(action);
             if (target.Path.EndsWith("missing.bin", StringComparison.Ordinal))
-                throw new StorageInspectionException(new(StorageReasonKind.IdentityChanged, "open-status-C0000034", "The object is gone.", true));
+                throw new StorageInspectionException(new(StorageReasonKind.IdentityChanged, "open-status-C0000034", LocalizedText.Rendered("The object is gone."), true));
             var state = target.Path.EndsWith("compressed.bin", StringComparison.Ordinal) ? StorageObservationState.Enabled : StorageObservationState.Disabled;
             var problem = target.Path.EndsWith("junction", StringComparison.Ordinal)
-                ? new StorageProblem(StorageReasonKind.FileCatBoundary, "reparse-entry", "Reparse format.", false) : null;
+                ? new StorageProblem(StorageReasonKind.FileCatBoundary, "reparse-entry", LocalizedText.Rendered("Reparse format."), false) : null;
             var pin = new Pin(target, new(state, StorageObservationState.Disabled, new StorageObjectIdentity(9, target.Path) { VolumeBinding = "v" },
                 target.Source.Kind == EntryKind.Directory, problem));
             Pins.Add(pin);
@@ -76,7 +77,7 @@ public sealed class StorageCurrentObservationTests
     public void An_unavailable_adapter_reports_its_reason_for_every_object_without_inspecting()
     {
         using var temp = new TempDir();
-        var reason = new StorageProblem(StorageReasonKind.FileCatBoundary, "elevated-process", "Open FileCat as your usual Windows user.", false);
+        var reason = new StorageProblem(StorageReasonKind.FileCatBoundary, "elevated-process", LocalizedText.Rendered("Open FileCat as your usual Windows user."), false);
         var adapter = new Adapter(reason);
         var observed = Manager(temp, adapter).ObserveStorageObjects([(P("a.bin"), false), (P("b"), true)], TestContext.Current.CancellationToken);
         Assert.All(observed, o => { Assert.Null(o.Observation); Assert.Same(reason, o.Problem); });

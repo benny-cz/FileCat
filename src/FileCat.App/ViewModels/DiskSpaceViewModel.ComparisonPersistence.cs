@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -8,7 +10,7 @@ public sealed partial class DiskSpaceViewModel
     internal Task<Services.AnalysisOwnedComparisonMaintenanceCapture> PrepareSavedComparisonMaintenanceAsync(string name, CancellationToken cancellation)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (!HasPrivateStorage) throw new InvalidOperationException("Private comparison storage is unavailable.");
+        if (!HasPrivateStorage) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateComparisonStorageUnavailableText);
         return Services.AnalysisOwnedStoreAccess.PrepareComparisonAsync(_services!, name, _actualWork, cancellation);
     }
     private bool _comparisonReady;
@@ -27,7 +29,7 @@ public sealed partial class DiskSpaceViewModel
     internal void SetComparisonView(AnalysisComparisonView view)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (!_comparisonReady || Comparison?.Metric != view.Metric) throw new InvalidOperationException("Wait for the requested comparison metric before saving its display settings.");
+        if (!_comparisonReady || Comparison?.Metric != view.Metric) throw Fault.New<InvalidOperationException>(DiskUsageMsg.WaitRequestedComparisonMetricBeforeSavingText);
         AnalysisComparisonView.Validate(view); ComparisonView = view;
     }
     internal AnalysisComparisonQueryResult? TakeRestoredComparisonQuery()
@@ -58,7 +60,7 @@ public sealed partial class DiskSpaceViewModel
     internal ComparisonCapture CaptureComparison(bool forExport = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (forExport ? !CanExportComparison : !CanSaveComparison) throw new InvalidOperationException(forExport ? "Wait for an available captured comparison before exporting." : "Wait for an available comparison and private profile storage before saving.");
+        if (forExport ? !CanExportComparison : !CanSaveComparison) throw Fault.New<InvalidOperationException>(forExport ? DiskUsageMsg.WaitAvailableCapturedComparisonBeforeExportingText : DiskUsageMsg.WaitAvailableComparisonPrivateProfileStorageText);
         AnalysisSnapshotLease? before = null, now = null; AnalysisComparisonResult.ReadLease? rows = null;
         try
         {
@@ -72,9 +74,9 @@ public sealed partial class DiskSpaceViewModel
     internal async Task<AnalysisComparisonReceipt> SaveComparisonNewAsync(string name, ComparisonCapture captured, CancellationToken cancellation)
     {
         ObjectDisposedException.ThrowIf(_disposed, this); using var actualWork = _actualWork.Enter();
-        if (!HasPrivateStorage || IsSaving) throw new InvalidOperationException("Private comparison storage is unavailable or already saving.");
+        if (!HasPrivateStorage || IsSaving) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateComparisonStorageUnavailableAlreadySavingText);
         AnalysisPrivateInventoryStore.ValidateComparisonName(name); using var copy = captured.Retain();
-        string path = _services!.Paths.AnalysisSnapshotsDirectory; IsSaving = true; SetStatus("Saving both captured inputs and the applied comparison view…");
+        string path = _services!.Paths.AnalysisSnapshotsDirectory; IsSaving = true; SetStatus(DiskUsageMsg.SavingBothCapturedInputsAppliedComparison);
         try
         {
             var receipt = await RunPrivateIoAsync(path, token =>
@@ -83,25 +85,25 @@ public sealed partial class DiskSpaceViewModel
                 return store.SaveComparisonNew(name, Guid.NewGuid(), copy.Previous.Snapshot, copy.Current.Snapshot, copy.View, copy.Roots, copy.PreviousLabel, token, copy.PreviousRootIds, copy.CurrentRootIds);
             }, cancellation);
             SavedComparisonName = receipt.Name; _savedComparisonView = copy.View; _savedComparisonId = receipt.ComparisonId;
-            SetStatus("Saved " + AnalysisNames.Display(receipt.Name, 240) + ". Both captured inventories and the applied view are private; no source is connected.");
+            SetStatus(DiskUsageMsg.SavedComparisonAsText(AnalysisNames.Display(receipt.Name, 240)));
             return receipt;
         }
-        catch (AnalysisPublicationUncertainException) { SetStatus("The comparison name was published, but durability is uncertain. Keep the file and inspect it before retrying."); throw; }
-        catch (OperationCanceledException) { SetStatus("Comparison save canceled. No successful save is claimed."); throw; }
-        catch { SetStatus("Comparison was not saved. Existing files are preserved; choose another name or retry."); throw; }
+        catch (AnalysisPublicationUncertainException) { SetStatus(DiskUsageMsg.ComparisonNamePublishedButDurabilityUncertain); throw; }
+        catch (OperationCanceledException) { SetStatus(DiskUsageMsg.ComparisonSaveCanceledNoSuccessfulSave); throw; }
+        catch { SetStatus(DiskUsageMsg.ComparisonNotSavedExistingFilesPreserved); throw; }
         finally { IsSaving = false; if (!_disposed) Changed?.Invoke(); }
     }
     public async Task<ImmutableArray<string>> ReadSavedComparisonNamesAsync(CancellationToken cancellation = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this); using var actualWork = _actualWork.Enter();
-        if (!HasPrivateStorage) throw new InvalidOperationException("Private comparison storage is unavailable.");
+        if (!HasPrivateStorage) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateComparisonStorageUnavailableText);
         string path = _services!.Paths.AnalysisSnapshotsDirectory;
         return await RunPrivateIoAsync(path, token => { using var store = OpenPrivateStore(path); return store.ComparisonNames(token); }, cancellation);
     }
     public async Task<DiskSpaceViewModel> OpenSavedComparisonAsync(string name, CancellationToken cancellation = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this); using var actualWork = _actualWork.Enter();
-        if (!HasPrivateStorage) throw new InvalidOperationException("Private comparison storage is unavailable.");
+        if (!HasPrivateStorage) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateComparisonStorageUnavailableText);
         AnalysisPrivateInventoryStore.ValidateComparisonName(name); string path = _services!.Paths.AnalysisSnapshotsDirectory;
         using var saved = await RunPrivateIoAsync(path, token => { using var store = OpenPrivateStore(path); return store.LoadComparison(name, token); }, cancellation);
         return await RestoreComparisonAsync(_services!, saved, name, cancellation);
@@ -135,21 +137,21 @@ public sealed partial class DiskSpaceViewModel
                 SavedComparisonName = name,
                 _savedComparisonId = name is null ? null : saved.ComparisonId,
                 Metric = saved.View.Metric,
-                Chart = "Table",
+                Chart = AnalysisChartToken.Table,
                 Phase = AnalysisPhase.Stopped,
-                Status = name is null ? "Imported comparison · offline observations. Sources are disconnected; differences are unverified metadata observations."
-                    : "Saved offline comparison. Sources are disconnected; differences are metadata observations."
+                Status = name is null ? DiskUsageMsg.ImportedComparisonOfflineObservationsSources
+                    : DiskUsageMsg.SavedOfflineComparisonSourcesDisconnected
             };
             before = now = null; result = null;
             if (!string.IsNullOrWhiteSpace(saved.View.Query))
                 model._restoredComparisonQuery = await model.QueryComparisonAsync(saved.View.Query, saved.View.CaseSensitive, saved.View.QuerySide, cancellation);
             if (saved.View.FocusNode != 0 && model.Comparison!.Rows.Count(row => (saved.View.PreviousFocus ? row.Previous : row.Current)?.NodeIds.Contains(saved.View.FocusNode) == true) != 1)
-                throw new InvalidDataException("Saved comparison focus does not identify one accounting row.");
+                throw Fault.New<InvalidDataException>(DiskUsageMsg.SavedComparisonFocusDoesNotIdentifyText);
             if (saved.View.Chart != AnalysisComparisonChartMode.Table)
             {
                 using var chart = await model.BuildComparisonChartAsync(saved.View.PreviousChart, cancellation);
                 if (!chart.CanExplore(saved.View.ChartScope) || saved.View.ChartScope.StartsWith("other:", StringComparison.Ordinal) && chart.ChildrenOf(saved.View.ChartScope).IsEmpty)
-                    throw new InvalidDataException("Saved comparison chart scope is unavailable in its captured input.");
+                    throw Fault.New<InvalidDataException>(DiskUsageMsg.SavedComparisonChartScopeUnavailableItsText);
             }
             cancellation.ThrowIfCancellationRequested(); var success = model; model = null; return success;
         }

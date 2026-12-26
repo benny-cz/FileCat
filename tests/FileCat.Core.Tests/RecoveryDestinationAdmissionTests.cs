@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 
@@ -87,19 +88,19 @@ public sealed class RecoveryDestinationAdmissionTests
                 // Destination leases now refuse a linked component before recovery writes, even when it is on
                 // another disk. The marker under the link is kept; this is the consequential containment change.
                 Assert.Equal(JobState.Failed, job.State);
-                Assert.Contains(job.Issues, i => i.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
                 Assert.False(File.Exists(Path.Combine(actual, report.Name)));
             }
             else if (same == false)
             {
                 Assert.True(job.State is JobState.Completed or JobState.CompletedWithIssues);
-                Assert.DoesNotContain(job.Issues, i => i.Message.Contains("same physical disk", StringComparison.Ordinal) || i.Message.Contains("cannot tell", StringComparison.Ordinal));
+                Assert.DoesNotContain(job.Issues, i => i.Message.ToString().Contains("same physical disk", StringComparison.Ordinal) || i.Message.ToString().Contains("cannot tell", StringComparison.Ordinal));
                 Assert.Equal(recovered, File.ReadAllBytes(Path.Combine(actual, report.Name)));
             }
             else
             {
                 Assert.Equal(JobState.Failed, job.State);
-                Assert.Contains(job.Issues, i => i.Message.Contains(same == true ? "same physical disk" : "cannot tell", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains(same == true ? "same physical disk" : "cannot tell", StringComparison.Ordinal));
                 Assert.False(File.Exists(Path.Combine(actual, report.Name)));
                 if (route is "new-folder" or "relative-folder") Assert.False(Directory.Exists(child));
                 else Assert.Equal(["keep.bin"], Directory.GetFiles(actual).Select(Path.GetFileName));
@@ -168,7 +169,7 @@ public sealed class RecoveryDestinationAdmissionTests
                 Assert.Equal(JobState.Failed, job.State);
                 Assert.Equal(0, provider.Reads);
                 Assert.Equal(0, job.BytesDone);
-                Assert.Contains(job.Issues, i => i.Message.Contains(same == true ? "same physical disk" : "cannot tell", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains(same == true ? "same physical disk" : "cannot tell", StringComparison.Ordinal));
                 if (moment == "conflict") Assert.Equal(original, File.ReadAllBytes(target));
                 else Assert.False(File.Exists(target));
                 Assert.Equal(moment == "conflict" ? ["copy.bin"] : Array.Empty<string>(),
@@ -235,7 +236,7 @@ public sealed class RecoveryDestinationAdmissionTests
     {
         public List<EntryData> Entries { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private sealed class LateProvider(byte[] bytes, string moment, bool? same) : ResourceProvider
@@ -252,7 +253,7 @@ public sealed class RecoveryDestinationAdmissionTests
         public override Location? GetChildLocation(Location parent, in EntryData entry) => null;
         public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.ReadContent;
         public override Task EnumerateAsync(Location location, IEnumerationSink sink, CancellationToken ct) => Task.CompletedTask;
-        public override string? CheckTransferDestination(Location source, string destinationDirectory) =>
+        public override LocalizedText? CheckTransferDestination(Location source, string destinationDirectory) =>
             Changed ? _guard.CheckTransferDestination(_device, destinationDirectory) : null;
         public override IContentSource OpenContent(ItemRef item)
         {

@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Drives",
+  "messages": {
+    "DrivesRemoved": {
+      "text": {
+        "one": {
+          "one": "Drive {drives} was removed: {tabs} tab that showed it now shows {place}.",
+          "other": "Drive {drives} was removed: {tabs} tabs that showed it now show {place}."
+        },
+        "many": {
+          "one": "Drives {drives} were removed: {tabs} tab that showed them now shows {place}.",
+          "other": "Drives {drives} were removed: {tabs} tabs that showed them now show {place}."
+        }
+      },
+      "args": {
+        "amount": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] },
+        "drives": { "type": "msg", "example": "E:" },
+        "tabs": "count",
+        "place": { "type": "msg", "example": "This PC" }
+      },
+      "plural": "tabs",
+      "select": "amount",
+      "role": "notification",
+      "note": "{place}: the list of all drives, “This PC” or “Computer”."
+    },
+    "PinsNotSaved": {
+      "text": "Place pins cannot be saved while Settings is read-only.",
+      "role": "notification",
+      "note": "A pin keeps a place among the buttons above a panel."
+    },
+    "TooManyPins": {
+      "text": "Pin up to {max} places. Unpin one before adding another.",
+      "args": { "max": "count" },
+      "role": "notification",
+      "note": "A pin keeps a place among the buttons above a panel."
+    },
+    "PinsNotChanged": {
+      "text": "Place pins cannot be changed while Settings is read-only.",
+      "role": "notification",
+      "note": "A pin keeps a place among the buttons above a panel."
+    }
+  }
+}

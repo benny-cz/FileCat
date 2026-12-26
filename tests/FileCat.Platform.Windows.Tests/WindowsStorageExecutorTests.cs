@@ -9,7 +9,9 @@ using FileCat.Core.State;
 
 namespace FileCat.Platform.Windows.Tests;
 
-// Job admission scans every known journal root in this process. Keep each test's teardown outside other job admissions.
+// Job admission rechecks the evidence in every journal folder this process has used (StorageEvidenceBudget), and refuses
+// the job when one of them is being deleted. Every test class that runs a storage job therefore joins this collection, so
+// no test's teardown overlaps another test's job admission.
 [CollectionDefinition("Windows storage job evidence")]
 public sealed class WindowsStorageJobEvidenceCollection;
 

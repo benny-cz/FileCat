@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -45,7 +47,7 @@ internal sealed class AnalysisScratchVector : IDisposable
         lock (_gate)
         {
             Guard(); cancellation.ThrowIfCancellationRequested();
-            if (_accepted >= (ulong)_recordLimit) { _failed = true; throw new IOException("The indexed analysis record limit was reached. Keep the partial result."); }
+            if (_accepted >= (ulong)_recordLimit) { _failed = true; throw Fault.New<IOException>(AnalysisMsg.IndexedAnalysisRecordLimitReachedKeepText); }
             if (_pending == AnalysisLimits.BatchRecords || record.Length > _buffer.Length - _used) FlushCore(cancellation);
             record.CopyTo(_buffer.AsSpan(_used)); _used += record.Length; _pending++;
             BinaryPrimitives.WriteInt32LittleEndian(_buffer.AsSpan(16 + _pending * 4), _used);
@@ -61,7 +63,7 @@ internal sealed class AnalysisScratchVector : IDisposable
         if (_pending == 0) return;
         try
         {
-            if (_blocks >= _blockLimit) throw new IOException("The indexed analysis block-directory limit was reached. Keep the partial result.");
+            if (_blocks >= _blockLimit) throw Fault.New<IOException>(AnalysisMsg.IndexedAnalysisBlockDirectoryLimitReachedText);
             // Allocate directory capacity before the native write; no allocation can strand a committed block.
             if (_blocks / DirectoryPage == _directory.Count) _directory.Add(new AnalysisScratchBlock[DirectoryPage]);
             BinaryPrimitives.WriteUInt32LittleEndian(_buffer, Format);
@@ -81,7 +83,7 @@ internal sealed class AnalysisScratchVector : IDisposable
     private void Guard()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_failed) throw new IOException("The indexed analysis store cannot accept more records. Keep its last published partial result.");
+        if (_failed) throw Fault.New<IOException>(AnalysisMsg.IndexedAnalysisStoreCannotAcceptMoreText);
     }
 
     // Needed for parent/witness lookup while constructing a hierarchical store. Only the owning writer
@@ -145,7 +147,7 @@ internal sealed class AnalysisScratchVectorPublication(AnalysisScratchArena aren
     internal AnalysisScratchVectorCheckpoint Open(AnalysisScratchCheckpoint checkpoint)
     {
         if (!arena.Owns(checkpoint) || checkpoint.End < requiredEnd)
-            throw new InvalidDataException("The record table does not belong to this committed scratch revision.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.RecordTableDoesNotBelongToText);
         var lease = checkpoint.Borrow();
         try { return new(lease, directory, blocks, count); }
         catch { lease.Dispose(); throw; }
@@ -215,7 +217,7 @@ internal static class AnalysisScratchBlockReader
             if (id - block.First >= (ulong)block.Count) { low = at + 1; continue; }
             return at;
         }
-        throw new InvalidDataException("The indexed analysis directory does not contain this observation.");
+        throw Fault.New<InvalidDataException>(AnalysisMsg.IndexedAnalysisDirectoryDoesNotContainText);
     }
 
     internal static byte[] Extract(byte[] bytes, int row)
@@ -231,13 +233,13 @@ internal static class AnalysisScratchBlockReader
         if (bytes.Length < directory || bytes.Length > AnalysisLimits.BatchBytes || block.Count is < 1 or > AnalysisLimits.BatchRecords ||
             BinaryPrimitives.ReadUInt32LittleEndian(bytes) != AnalysisScratchVector.Format ||
             BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4)) != block.Count || BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(8)) != block.First)
-            throw new InvalidDataException("The indexed analysis block header is invalid.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.IndexedAnalysisBlockHeaderInvalidText);
         int previous = directory;
         for (int i = 0; i <= block.Count; i++)
         {
             int offset = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(16 + i * 4));
             if (offset < previous || offset > bytes.Length || i == 0 && offset != directory || i == block.Count && offset != bytes.Length)
-                throw new InvalidDataException("The indexed analysis record extent is invalid.");
+                throw Fault.New<InvalidDataException>(AnalysisMsg.IndexedAnalysisRecordExtentInvalidText);
             previous = offset;
         }
     }

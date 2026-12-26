@@ -1,4 +1,6 @@
 using System.Numerics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Compare;
@@ -361,7 +363,7 @@ public static class AlignedBinaryDiff
         while (done < into.Length)
         {
             int n = source.Read(at + done, into[done..]);
-            if (n <= 0) throw new IOException("The content ended before its length.");
+            if (n <= 0) throw Fault.New<IOException>(CompareMsg.ContentEndedBeforeItsLengthText);
             done += n;
         }
     }

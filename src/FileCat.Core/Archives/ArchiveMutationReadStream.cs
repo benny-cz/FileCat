@@ -1,3 +1,4 @@
+using FileCat.Core.Localization;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives;
@@ -7,12 +8,12 @@ internal sealed class ArchiveMutationReadStream : Stream
 {
     private readonly FileStream file;
     private readonly SafeFileHandle? windowsHandle;
-    private readonly string refusal;
+    private readonly LocalizedText refusal;
 
-    internal ArchiveMutationReadStream(string path, string refusal = ArchiveOuterEfs.UpdateUnavailable)
+    internal ArchiveMutationReadStream(string path, LocalizedText? refusal = null)
     {
-        this.refusal = refusal;
-        if (OperatingSystem.IsWindows()) ArchiveOuterEfs.RequireClear(File.GetAttributes(path), refusal);
+        this.refusal = refusal ?? ArchiveOuterEfs.UpdateUnavailable;
+        if (OperatingSystem.IsWindows()) ArchiveOuterEfs.RequireClear(File.GetAttributes(path), this.refusal);
         file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024, FileOptions.SequentialScan);
         try
         {

@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Runtime.ExceptionServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -66,7 +68,7 @@ public sealed partial class AnalysisDatasetGrouping
                 if (!Overview && (entry.Value & GeometryBucket) != 0) Shared = true;
                 else if (!Overview) Rows = checked(Rows + 1);
                 if (Overview) Rows = checked(Rows + 1);
-                yield return new(new(Number(entry.Value), entry.Value), checked((int)Math.Max(workBytes, 2048L + item.Name.Length * 2L + (item.NameEvidence?.Length ?? 0) * 2L)));
+                yield return new(new(Number(entry.Value), entry.Value), checked((int)Math.Max(workBytes, 2048L + item.Name.Length * 2L + (item.NameEvidence?.ToString().Length ?? 0) * 2L)));
             }
         }
         internal IEnumerable<AnalysisSortInput> PathEntries(CancellationToken token)
@@ -100,7 +102,7 @@ public sealed partial class AnalysisDatasetGrouping
         internal AnalysisDatasetGroup RequireGroup(string key, CancellationToken token)
         {
             var group = Snapshot.Group(key, token);
-            if (Overview ? !SelectedGroup(Hash(key), token) : key != ParentKey) throw new InvalidOperationException("This captured group is outside the Other scope.");
+            if (Overview ? !SelectedGroup(Hash(key), token) : key != ParentKey) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisCapturedGroupOutsideOtherScopeText);
             return group;
         }
         internal IEnumerable<AnalysisSortInput> ChargeEntries(CancellationToken token)

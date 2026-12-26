@@ -1,4 +1,5 @@
 using FileCat.App.Services;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -11,23 +12,19 @@ public sealed class PictureDecoderTimeoutTextTests
     [Fact]
     public void A_timeout_says_whether_the_start_the_reading_or_the_decoder_took_the_time()
     {
-        Assert.Equal("decoding it took longer than 30 seconds (its decoder took 30.4 s to start)",
+        Assert.Equal("decoding it took longer than 30 seconds (its decoder took 30.4 s to start).",
             PictureDecoder.TimeoutText(TimeSpan.FromSeconds(30.4), fed: false));
-        Assert.Equal("decoding it took longer than 30 seconds (its decoder started after 0.3 s while FileCat was still reading the picture)",
+        Assert.Equal("decoding it took longer than 30 seconds (its decoder started after 0.3 s while FileCat was still reading the picture).",
             PictureDecoder.TimeoutText(TimeSpan.FromSeconds(0.3), fed: false));
-        Assert.Equal("decoding it took longer than 30 seconds (its decoder started after 1.2 s, had the whole picture, and did not answer)",
+        Assert.Equal("decoding it took longer than 30 seconds (its decoder started after 1.2 s, had the whole picture, and did not answer).",
             PictureDecoder.TimeoutText(TimeSpan.FromSeconds(1.2), fed: true));
     }
 
     [Fact]
-    public void Its_numbers_read_the_same_in_every_culture()
+    public void Its_seconds_are_written_as_the_person_writes_numbers()
     {
-        var previous = System.Globalization.CultureInfo.CurrentCulture;
-        try
-        {
-            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("cs-CZ");
-            Assert.Contains("after 2.5 s", PictureDecoder.TimeoutText(TimeSpan.FromSeconds(2.5), fed: true));
-        }
-        finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
+        var text = PictureDecoder.TimeoutText(TimeSpan.FromSeconds(2.5), fed: true);
+        using (Loc.UseForTest("en", regional: RegionalFormat.Invariant)) Assert.Contains("after 2.5 s", text.ToString());
+        using (Loc.UseForTest("en", regional: RegionalFormat.ForTest("cs-CZ"))) Assert.Contains("after 2,5 s", text.ToString());
     }
 }

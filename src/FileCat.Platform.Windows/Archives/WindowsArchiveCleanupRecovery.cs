@@ -1,6 +1,8 @@
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -11,7 +13,7 @@ internal sealed class WindowsArchiveCleanupRecovery : IDisposable
     private WindowsArchiveCleanupRecovery(IArchiveContentCleanupRecoveryLease lease) => recovery = new(lease);
     internal ArchiveContentRecoveryFacts? Facts => recovery.Facts;
     internal ArchiveContentRecoveryFacts ResumeCleanup(CancellationToken ct) => recovery.ResumeCleanup(ct);
-    internal void Finish(string summary) => recovery.Finish(summary);
+    internal void Finish(LocalizedText summary) => recovery.Finish(summary);
     public void Dispose() => recovery.Dispose();
     internal static WindowsArchiveCleanupRecovery Open(string journalPath, string expectedJournalSha256, Guid nonce, CancellationToken ct)
         => new(OpenLease(journalPath, expectedJournalSha256, nonce, ct));
@@ -23,7 +25,7 @@ internal sealed class WindowsArchiveCleanupRecovery : IDisposable
     {
         try { return new NativeLease(journalPath, expectedJournalSha256, nonce, ct); }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException)
-        { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The journal lacks a complete matching recovery catalog or target observation; retain every artifact.", error); }
+        { throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.JournalLacksCompleteMatchingRecoveryCatalog, error), ArchivesMsg.JournalLacksCompleteMatchingRecoveryCatalogText); }
     }
 
     private sealed class NativeLease : IArchiveContentCleanupRecoveryLease
@@ -114,6 +116,6 @@ internal sealed class WindowsArchiveCleanupRecovery : IDisposable
             }
         }
         private static FileIdentity Identity(string value) => WindowsArchiveRecoveryIdentity.Parse(value);
-        private static ArchiveWriteException Changed() => new(ArchiveWriteReason.NeedsReview, "The recovery target, journal or catalog objects changed; retain them for review.");
+        private static ArchiveWriteException Changed() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecoveryTargetJournalCatalogObjectsChanged), ArchivesMsg.RecoveryTargetJournalCatalogObjectsChangedText);
     }
 }

@@ -1,0 +1,2 @@
+c00849c3 {"t":"begin","id":"e537698f3e0843a79cc8f94cdad280a7","kind":"Copy","title":"Synchronize: copy new items","undoOf":null,"created":"2026-12-23T20:12:17.8725817Z","sources":["C:\\Work\\a.txt"],"sourceCount":1,"dest":"{\u0022s\u0022:\u0022fs\u0022,\u0022p\u0022:\u0022D:\\\\Archive\u0022}","newName":null,"transferIntent":null,"transferIntentProblem":"The original operation has comparison or edit-commit conditions that must be reviewed again."}
+6986745e {"t":"intent","n":1,"op":"copy","path":"C:\\Work\\a.txt","target":"D:\\Archive\\a.txt","staged":null}

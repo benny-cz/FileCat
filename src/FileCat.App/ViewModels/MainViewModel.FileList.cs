@@ -1,8 +1,11 @@
 using Avalonia.Platform.Storage;
+using FileCat.App.Messages;
 using FileCat.App.Views;
 using FileCat.App.Services;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
@@ -20,7 +23,7 @@ public sealed partial class MainViewModel
         if (options is null) return;
         if (tab.Listing.IsDisposed || tab.NavigationGeneration != navigation || !root.Equals(tab.Location))
         {
-            Notify("The folder changed while Create file list was open. Open it again in the current folder.", true);
+            Notify(FileListMsg.FolderChangedText, true);
             return;
         }
         ItemRef[]? selected = null;
@@ -29,14 +32,14 @@ public sealed partial class MainViewModel
             var captured = tab.Listing.GetSelection();
             try { selected = [.. captured]; }
             finally { ItemSources.Release(captured); }
-            if (selected.Length == 0) { Notify("Select or focus an item first."); return; }
+            if (selected.Length == 0) { Notify(FileListMsg.SelectFirstText); return; }
         }
         var rule = options.Rule;
         Task<string> Generate(CancellationToken token) => FileListExport.GenerateAsync(Services.Providers, root, selected, rule, token);
 
         if (options.Destination == FileListDestination.Viewer)
         {
-            new ReportWindow("File list", Services.Providers.Display(root), Generate).Show();
+            new ReportWindow(FileListMsg.WindowTitleText, Services.Providers.Display(root), Generate, Services.Jobs).Show();
             return;
         }
 
@@ -46,39 +49,38 @@ public sealed partial class MainViewModel
             if (options.Destination == FileListDestination.TextFile)
             {
                 var top = View.TopLevel;
-                if (top is null) throw new InvalidOperationException("The save dialog is not available.");
+                if (top is null) throw Fault.New<InvalidOperationException>(FileListMsg.SaveDialogUnavailableText);
                 var picked = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
                 {
-                    Title = "Save file list as UTF-8 text",
-                    SuggestedFileName = "file-list.txt",
+                    Title = FileListMsg.SaveTitle,
+                    SuggestedFileName = FileListMsg.FileName(".txt"),
                     DefaultExtension = "txt",
-                    FileTypeChoices = [new FilePickerFileType("Text") { Patterns = ["*.txt"] }],
+                    FileTypeChoices = [new FilePickerFileType(FileListMsg.TextFiles) { Patterns = ["*.txt"] }],
                 });
                 if (picked is null) return;
-                outputPath = picked.TryGetLocalPath() ?? throw new NotSupportedException(
-                    "Choose a local destination for the file list.");
-                if (File.Exists(outputPath) && !await Dialogs.ConfirmAsync("Replace file list?",
-                    $"Replace {Formatters.SafeName(outputPath)} with this file list?", "Replace file")) return;
+                outputPath = picked.TryGetLocalPath() ?? throw Fault.New<NotSupportedException>(FileListMsg.ChooseLocalText);
+                if (File.Exists(outputPath) && !await Dialogs.ConfirmAsync(FileListMsg.ReplaceTitle,
+                    FileListMsg.ReplaceQuestion(PathValue.Local(outputPath)), FileListMsg.ReplaceFile)) return;
             }
-            Notify("Creating file list…");
+            Notify(FileListMsg.CreatingText);
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
             string text = await Task.Run(() => Generate(timeout.Token), timeout.Token);
             if (options.Destination == FileListDestination.Clipboard)
             {
-                if (View.Clipboard is null) throw new NotSupportedException("The clipboard is not available.");
-                await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(View.Clipboard, text);
-                Notify($"Copied {text.Count(c => c == '\n'):N0} file-list lines to the clipboard.");
+                if (View.Clipboard is null) throw Fault.New<NotSupportedException>(FileListMsg.ClipboardUnavailableText);
+                await TextClipboard.SetExactAsync(View.Clipboard, text);
+                Notify(FileListMsg.LinesCopiedText(text.Count(c => c == '\n')));
                 return;
             }
-            if (outputPath is null) throw new InvalidOperationException("The file-list destination is missing.");
-            await AdvancedTextFileExchange.WriteUtf8AtomicAsync(outputPath, text, timeout.Token);
-            Notify($"Saved the file list to {Formatters.SafeName(outputPath)}.");
+            if (outputPath is null) throw Fault.New<InvalidOperationException>(FileListMsg.DestinationMissingText);
+            await AdvancedTextFileExchange.WriteUtf8AtomicAsync(outputPath, text, timeout.Token, Services.Jobs);
+            Notify(FileListMsg.SavedText(PathValue.Local(outputPath)));
         }
-        catch (OperationCanceledException) { Notify("Creating the file list timed out. No partial list was exported.", true); }
+        catch (OperationCanceledException) { Notify(FileListMsg.TimedOutText, true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or FormatException or NotSupportedException or InvalidOperationException)
         {
             AppLog.Error("Create file list failed", ex);
-            Notify("Could not create the file list: " + ex.Message, true);
+            Notify(FileListMsg.FailedText(ErrorText.ForPeople(ex)), true);
         }
     }
 }

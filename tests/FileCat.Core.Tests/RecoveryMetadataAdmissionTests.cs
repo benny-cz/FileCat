@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 
@@ -101,9 +102,9 @@ public sealed class RecoveryMetadataAdmissionTests(ITestOutputHelper output)
         public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.ReadContent;
         public override Task EnumerateAsync(Location location, IEnumerationSink sink, CancellationToken ct) => Task.CompletedTask;
         public string? GetOriginMark(Location container) => marked ? "[ZoneTransfer]\nZoneId=3\nHostUrl=https://owned.invalid/source\n" : null;
-        public override string? CheckTransferDestination(Location source, string folder)
+        public override LocalizedText? CheckTransferDestination(Location source, string folder)
         {
-            string? refusal = Changed ? _guard.CheckTransferDestination(_device, folder) : null;
+            var refusal = Changed ? _guard.CheckTransferDestination(_device, folder) : null;
             Checks.Add((folder, Changed, refusal)); return refusal;
         }
         public override IContentSource OpenContent(ItemRef item) { Opens++; return new Source(this, bytes, moment); }

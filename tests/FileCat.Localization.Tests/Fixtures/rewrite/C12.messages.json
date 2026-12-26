@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C12",
+  "messages": {
+    "TestPercentDone": {
+      "text": "The test is {percent} done.",
+      "args": { "percent": "percent" },
+      "role": "label"
+    },
+    "FileChangedDateAtTime": {
+      "text": "The file was changed on {date} at {time}.",
+      "args": { "date": "date", "time": { "type": "time", "style": "regionalMinutes" } },
+      "role": "label"
+    },
+    "FileThisDriveCanHaveAt": {
+      "text": "A file on this drive can have at most {size}.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "label"
+    },
+    "FileHasSizeNow": {
+      "text": "The file has {size} now.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "label"
+    },
+    "RatioRatio": {
+      "text": "The ratio is {ratio}.",
+      "args": { "ratio": { "type": "number", "style": "fixed1" } },
+      "role": "label",
+      "note": "Label in the window of rule C12. {ratio}: a number with decimals; no plural form is chosen for it."
+    },
+    "TestTookElapsed": {
+      "text": "The test took {elapsed}.",
+      "args": { "elapsed": "duration" },
+      "role": "label",
+      "note": "Label in the window of rule C12. {elapsed}: a length of time."
+    }
+  }
+}

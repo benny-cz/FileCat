@@ -7,7 +7,10 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using FileCat.App.Services;
 using FileCat.Core.Compare;
+using FileCat.Core.Jobs;
 using FileCat.Core.Resources;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -23,31 +26,31 @@ public sealed class DirectoryDiffWindow : Window
         new FileCat.App.Controls.DescendantFocusWindowAutomationPeer(this);
 
     private static readonly List<DirectoryDiffWindow> s_open = [];
-    private static readonly (string Title, Func<TreeDiffEntry, bool> Show)[] Filters =
+    private static readonly (FolderDifferenceFilter Filter, Func<TreeDiffEntry, bool> Show)[] Filters =
     [
-        ("Differences", e => e.IsDifference),
-        ("Only on the left", e => e.Kind == TreeDiffKind.LeftOnly),
-        ("Only on the right", e => e.Kind == TreeDiffKind.RightOnly),
-        ("Newer on the left", e => e.Kind == TreeDiffKind.LeftNewer),
-        ("Newer on the right", e => e.Kind == TreeDiffKind.RightNewer),
-        ("Different", e => e.Kind is TreeDiffKind.Different or TreeDiffKind.TypeMismatch),
-        ("Undecided", e => e.Kind == TreeDiffKind.Unknown),
-        ("Everything", _ => true),
+        (FolderDifferenceFilter.Differences, e => e.IsDifference),
+        (FolderDifferenceFilter.LeftOnly, e => e.Kind == TreeDiffKind.LeftOnly),
+        (FolderDifferenceFilter.RightOnly, e => e.Kind == TreeDiffKind.RightOnly),
+        (FolderDifferenceFilter.LeftNewer, e => e.Kind == TreeDiffKind.LeftNewer),
+        (FolderDifferenceFilter.RightNewer, e => e.Kind == TreeDiffKind.RightNewer),
+        (FolderDifferenceFilter.Different, e => e.Kind is TreeDiffKind.Different or TreeDiffKind.TypeMismatch),
+        (FolderDifferenceFilter.Undecided, e => e.Kind == TreeDiffKind.Unknown),
+        (FolderDifferenceFilter.Everything, _ => true),
     ];
 
     private TreeCompareResult? _result;
     private bool _closed, _finished;
     private Action<IReadOnlyList<TreeDiffEntry>, bool> _openSide;
     private readonly CancellationTokenSource _stop = new();
-    private readonly Button _stopButton = new() { Content = "Stop", Classes = { "danger" } };
-    private readonly Button _openLeft = new() { Content = "Open left items as results", IsEnabled = false };
-    private readonly Button _openRight = new() { Content = "Open right items as results", IsEnabled = false };
-    private readonly Button _sync = new() { Content = "Synchronize…", IsEnabled = false };
+    private readonly Button _stopButton = new() { Content = CompareMsg.StopComparing, Classes = { "danger" } };
+    private readonly Button _openLeft = new() { Content = CompareMsg.OpenLeftItems, IsEnabled = false };
+    private readonly Button _openRight = new() { Content = CompareMsg.OpenRightItems, IsEnabled = false };
+    private readonly Button _sync = new() { Content = CompareMsg.SynchronizeMenu, IsEnabled = false };
     private SyncContext? _syncContext;
     private Action<TreeDiffEntry>? _compareFiles;
     private readonly TextBlock _compareHint = new()
     {
-        Text = "Enter or a double-click on a file present on both sides compares their contents.",
+        Text = CompareMsg.CompareFilesHint(),
         Classes = { "muted", "small" },
         TextWrapping = TextWrapping.Wrap,
         IsVisible = false,
@@ -96,6 +99,18 @@ public sealed class DirectoryDiffWindow : Window
 
     public bool IsComparing => !_closed && _result is null;
 
+    private LocalizedText _comparing = CompareMsg.ComparingText;
+    private LocalizedText? _nameChecks;
+
+    /// <summary>Shows how far the comparison's name checks have come (C-02): "Checking names in the target: n of N".</summary>
+    public void ShowNameChecks(NameCheckProgress checks) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        if (_closed || _result is not null) return;
+        // Counted in the culture the folder count uses, after a separator: the line before it ends with a folder (C2 review).
+        _nameChecks = checks.Total > checks.Done ? CompareMsg.CheckingNamesText(checks.Done, checks.Total) : null;
+        _summary.Text = Fmt.Parts(_comparing, _nameChecks);
+    });
+
     private async Task RunAsync(Func<Action<string>, CancellationToken, Task<TreeCompareResult>> compare)
     {
         int folders = 0;
@@ -106,7 +121,12 @@ public sealed class DirectoryDiffWindow : Window
             if (clock.ElapsedMilliseconds < 200) return;
             clock.Restart();
             int n = folders;
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (!_closed && _result is null) _summary.Text = $"Comparing… {n:N0} folders so far: {folder}"; });
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (_closed || _result is not null) return;
+                _comparing = CompareMsg.ComparingFoldersText(n, PathValue.Shown(folder));
+                _summary.Text = Fmt.Parts(_comparing, _nameChecks);
+            });
         }
         TreeCompareResult result;
         try
@@ -115,7 +135,7 @@ public sealed class DirectoryDiffWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            result = new TreeCompareResult([new TreeDiffEntry(".", TreeDiffKind.Unknown, null, null, ex.Message)], false, folders);
+            result = new TreeCompareResult([new TreeDiffEntry(".", TreeDiffKind.Unknown, null, null, ErrorText.ForPeople(ex))], false, folders);
         }
         catch (OperationCanceledException) { result = new TreeCompareResult([], false, folders, Canceled: true); }
         finally
@@ -127,7 +147,9 @@ public sealed class DirectoryDiffWindow : Window
         _result = result;
         _stopButton.IsVisible = false;
         _openLeft.IsEnabled = _openRight.IsEnabled = true;
-        _sync.IsEnabled = _syncContext is not null && _result.Entries.Any(e => e.IsDifference);
+        // A pair held back by its names alone is reported by the plan, also where nothing differs (C2 review).
+        _sync.IsEnabled = _syncContext is not null && _result.Entries.Any(e => e.IsDifference ||
+            e.IntoRight is { Kind: not NameVerdictKind.Inherited } || e.IntoLeft is { Kind: not NameVerdictKind.Inherited });
         Refresh();
     }
 
@@ -135,13 +157,13 @@ public sealed class DirectoryDiffWindow : Window
     {
         CriteriaText = criteria;
         _openSide = openSide;
-        Title = $"Compare folders: {Path.GetFileName(leftName.TrimEnd('\\', '/'))} ↔ {Path.GetFileName(rightName.TrimEnd('\\', '/'))}";
+        Title = CompareMsg.FoldersTitle(Path.GetFileName(leftName.TrimEnd('\\', '/')), Path.GetFileName(rightName.TrimEnd('\\', '/')));
         Width = 1100; Height = 700; MinWidth = 600; MinHeight = 300;
         WindowFit.Attach(this);
         try { Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://FileCat/Assets/filecat.ico"))); } catch (Exception) { }
-        Avalonia.Automation.AutomationProperties.SetName(_list, "Folder differences");
-        Avalonia.Automation.AutomationProperties.SetName(_filter, "Show");
-        _filter.ItemsSource = Filters.Select(f => f.Title).ToList();
+        Avalonia.Automation.AutomationProperties.SetName(_list, CompareMsg.FolderDifferences);
+        Avalonia.Automation.AutomationProperties.SetName(_filter, CompareMsg.Show);
+        _filter.ItemsSource = Filters.Select(f => CompareMsg.FilterName(f.Filter)).ToList();
         _filter.SelectedIndex = 0;
         _filter.SelectionChanged += (_, _) => Refresh();
         _list.ItemTemplate = new FuncDataTemplate<TreeDiffEntry>((e, _) => e is null ? new TextBlock() : Row(e));
@@ -153,16 +175,16 @@ public sealed class DirectoryDiffWindow : Window
         var openLeft = _openLeft;
         var openRight = _openRight;
         _stopButton.Click += (_, _) => _stop.Cancel();
-        ToolTip.SetTip(openLeft, "The shown items that exist on the left, as a result set in the left panel, ready for F5, F6, or F8");
-        ToolTip.SetTip(openRight, "The shown items that exist on the right, as a result set in the right panel");
+        ToolTip.SetTip(openLeft, CompareMsg.OpenLeftItemsHelp());
+        ToolTip.SetTip(openRight, CompareMsg.OpenRightItemsHelp);
         openLeft.Click += (_, _) => _openSide(Shown().Where(e => e.Left is not null).ToList(), true);
         openRight.Click += (_, _) => _openSide(Shown().Where(e => e.Right is not null).ToList(), false);
-        ToolTip.SetTip(_sync, "One-way: Update copies new and newer items; Mirror also removes what only the target has. Every step is previewed.");
+        ToolTip.SetTip(_sync, CompareMsg.SynchronizeHelp);
         _sync.Click += (_, _) => OpenSync();
         var bar = new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(8, 6),
-            Children = { new TextBlock { Text = "Show:", VerticalAlignment = VerticalAlignment.Center }, _filter, openLeft, openRight, _sync, _stopButton },
+            Children = { new TextBlock { Text = CompareMsg.ShowLabel, VerticalAlignment = VerticalAlignment.Center }, _filter, openLeft, openRight, _sync, _stopButton },
         };
         var info = new StackPanel
         {
@@ -242,34 +264,32 @@ public sealed class DirectoryDiffWindow : Window
     {
         if (_result is null)
         {
-            _summary.Text = "Comparing…";
+            _summary.Text = CompareMsg.Comparing;
             return;
         }
         var shown = Shown();
         ControlRetirement.ClearItems(_list);
         _list.ItemsSource = shown;
         int differences = _result.Entries.Count(e => e.IsDifference);
-        var parts = new List<string>();
-        void Part(TreeDiffKind kind, string text)
+        var same = _result.Count(TreeDiffKind.Same);
+        LocalizedText found;
+        if (differences == 0) found = CompareMsg.NoDifferencesInFoldersText(_result.FoldersVisited, CompareMsg.ItemsTheSameText(same));
+        else
         {
-            int n = _result.Count(kind);
-            if (n > 0) parts.Add($"{n:N0} {text}");
+            TreeDiffKind[] kinds = [TreeDiffKind.LeftOnly, TreeDiffKind.RightOnly, TreeDiffKind.LeftNewer, TreeDiffKind.RightNewer,
+                TreeDiffKind.Different, TreeDiffKind.TypeMismatch, TreeDiffKind.Unknown];
+            var counts = kinds.Where(kind => _result.Count(kind) > 0).Select(kind => CompareMsg.CountOfKindText(kind, _result.Count(kind)));
+            found = CompareMsg.DifferencesInFoldersText(Count.OneOrMany(_result.FoldersVisited), differences, _result.FoldersVisited,
+                Fmt.List(counts, ListKind.Plain), CompareMsg.CountTheSameText(same));
         }
-        Part(TreeDiffKind.LeftOnly, "only left");
-        Part(TreeDiffKind.RightOnly, "only right");
-        Part(TreeDiffKind.LeftNewer, "newer left");
-        Part(TreeDiffKind.RightNewer, "newer right");
-        Part(TreeDiffKind.Different, "different");
-        Part(TreeDiffKind.TypeMismatch, "file against folder");
-        Part(TreeDiffKind.Unknown, "undecided");
-        _summary.Text = (differences == 0 ? $"No differences in {_result.FoldersVisited:N0} folders ({_result.Count(TreeDiffKind.Same):N0} items the same)."
-                            : $"{differences:N0} differences in {_result.FoldersVisited:N0} folders: {string.Join(", ", parts)}; {_result.Count(TreeDiffKind.Same):N0} the same.")
-                        + (_result.Canceled ? " Stopped: the rest was not compared." : _result.Complete ? "" : $" Stopped after {TreeCompare.MaxEntries:N0} items; the rest was not compared.")
-                        + (shown.Count == 0 ? " Nothing matches the filter." : "");
+        _summary.Text = Fmt.Sentences(found,
+            _result.Canceled ? CompareMsg.ComparisonStoppedText : _result.Complete ? null : CompareMsg.ComparisonLimitReachedText(TreeCompare.MaxEntries),
+            shown.Count == 0 ? CompareMsg.NothingMatchesFilterText : null);
     }
 
     private static string Side(EntryData? e) =>
-        e is not { } d ? "" : d.IsContainer ? "folder" : $"{Formatters.Size(d.Size)}  {Formatters.Date(d)}";
+        e is not { } d ? "" : d.IsContainer ? CompareMsg.Folder
+            : Fmt.Gap(LocalizedText.Of(MessageArg.Size(d.Size, SizeStyle.Compact)), LocalizedText.Rendered(Formatters.Date(d)));
 
     private static Control Row(TreeDiffEntry e)
     {
@@ -285,7 +305,7 @@ public sealed class DirectoryDiffWindow : Window
         Cell(1, e.StatusText, e.Kind == TreeDiffKind.Unknown ? "error" : null);
         Cell(2, Side(e.Left), "muted");
         Cell(3, Side(e.Right), "muted");
-        Cell(4, e.Detail ?? "", "small");
+        Cell(4, e.Note?.ToString() ?? "", "small");
         return grid;
     }
 }

@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -25,7 +26,7 @@ public sealed partial class WindowsStorageTraversalTests
                 Kind = JobKind.StorageTransform, Sources = review.Sources,
                 StorageTransform = new(StorageAction.Compress, StorageScope.SelectedItems, review.Revision) { Roots = review.Roots },
             };
-            var job = new Job(request, "Native durable compression", "fixture", [], []);
+            var job = new Job(request, LocalizedText.Rendered("Native durable compression"), "fixture", [], []);
             job.SetState(JobState.Queued); job.SealAdmission(); Assert.Equal(JobStartDisposition.Started, job.TryStart());
             using var native = StorageReviewResources.EnterNative(TestContext.Current.CancellationToken);
             string evidence = Path.Join(root, "fixture-evidence.fcj");

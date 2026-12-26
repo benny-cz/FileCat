@@ -1,6 +1,8 @@
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -63,7 +65,7 @@ internal sealed class WindowsArchiveRestorationLease : IArchiveContentRestoratio
     {
         try { return new(path, expectedSha256, nonce, ct); }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException)
-        { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "A complete matching retained snapshot and current archive are required for restoration.", error); }
+        { throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.CompleteMatchingRetainedSnapshotCurrentArchive, error), ArchivesMsg.CompleteMatchingRetainedSnapshotCurrentArchiveText); }
     }
     public void Claim(CancellationToken ct)
     {
@@ -104,5 +106,5 @@ internal sealed class WindowsArchiveRestorationLease : IArchiveContentRestoratio
         }
     }
     private static FileIdentity Identity(string value) => WindowsArchiveRecoveryIdentity.Parse(value);
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.NeedsReview, "The current archive or retained snapshot differs from the reviewed restoration source; keep both versions.");
+    private static ArchiveWriteException Changed() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.CurrentArchiveRetainedSnapshotDiffersFrom), ArchivesMsg.CurrentArchiveRetainedSnapshotDiffersFromText);
 }

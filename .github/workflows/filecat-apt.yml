@@ -1,0 +1,109 @@
+name: Publish FileCat APT
+
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag, or leave empty for the latest eligible release
+        type: string
+      dry_run:
+        description: Validate and sign without pushing a public update
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: filecat-apt-publication
+  cancel-in-progress: false
+
+env:
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+
+jobs:
+  publish:
+    if: github.repository == 'benny-cz/FileCat' && (github.event_name != 'release' || !github.event.release.prerelease)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    environment: filecat-apt-publish
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: eng/apt
+      - name: Prepare the publisher
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends aptly
+          git clone --depth 1 --branch main https://github.com/benny-cz/filecat-apt.git "$RUNNER_TEMP/apt-deployment"
+      - name: Verify the release and sign the APT snapshot
+        id: snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          APT_ARCHIVE_PRIVATE_KEY: ${{ secrets.APT_ARCHIVE_PRIVATE_KEY }}
+          APT_ARCHIVE_PASSPHRASE: ${{ secrets.APT_ARCHIVE_PASSPHRASE }}
+        run: bash eng/apt/build-snapshot.sh "$RUNNER_TEMP/apt-deployment"
+      - name: Push the live snapshot or validate the scoped deployment key
+        if: steps.snapshot.outputs.ready == 'true'
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          VERSION: ${{ steps.snapshot.outputs.version }}
+          APT_REPO_DEPLOY_KEY: ${{ secrets.APT_REPO_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          repo="$RUNNER_TEMP/apt-deployment"
+          umask 077
+          ssh_home=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_home"' EXIT
+          printf '%s\n' "${APT_REPO_DEPLOY_KEY:?Missing repository deploy key}" | tr -d '\r' >"$ssh_home/id_ed25519"
+          unset APT_REPO_DEPLOY_KEY
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$ssh_home/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i $ssh_home/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_home/known_hosts -o BatchMode=yes"
+          git -C "$repo" add -- dists pool index.html
+          if git -C "$repo" diff --cached --quiet; then
+            echo 'The verified snapshot has no changes.'
+          else
+            git -C "$repo" -c user.name='FileCat release automation' \
+              -c user.email='5889050+benny-cz@users.noreply.github.com' commit -m "Publish FileCat $VERSION APT snapshot"
+          fi
+          if [[ "$DRY_RUN" == true ]]; then
+            git -C "$repo" push --dry-run git@github.com:benny-cz/filecat-apt.git HEAD:main
+            echo 'Dry run verified signing and write access without publishing.'
+          else
+            git -C "$repo" push git@github.com:benny-cz/filecat-apt.git HEAD:main
+          fi
+      - name: Verify the live HTTPS snapshot
+        if: steps.snapshot.outputs.ready == 'true' && !inputs.dry_run
+        env:
+          SUITES: ${{ steps.snapshot.outputs.suites }}
+        run: |
+          set -euo pipefail
+          base_url=https://benny-cz.github.io/filecat-apt
+          repo="$RUNNER_TEMP/apt-deployment"
+          read -r -a suites <<< "$SUITES"
+          matches_live() {
+            curl --silent --show-error --fail --proto '=https' --connect-timeout 5 --max-time 10 "$base_url/$1" |
+              cmp -s "$repo/$1" -
+          }
+          for attempt in {1..30}; do
+            remaining=()
+            for suite in "${suites[@]}"; do
+              if ! matches_live "dists/$suite/InRelease"; then remaining+=("$suite"); fi
+            done
+            if (( ${#remaining[@]} == 0 )) && matches_live index.html; then
+              echo "The signed snapshot is live for $SUITES."
+              exit 0
+            fi
+            echo "Waiting for Pages to serve current content. Pending suites: ${remaining[*]:-none}."
+            sleep 10
+          done
+          echo 'Pages did not serve the signed snapshot and landing page before the verification deadline.' >&2
+          exit 1

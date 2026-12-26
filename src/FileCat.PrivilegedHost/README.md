@@ -14,6 +14,8 @@ The caller checks the executable and each ancestor through Program Files before 
 
 Framework-dependent startup also checks the default architecture root's complete `shared` framework tree and its ancestors before loading hostfxr. The same ownership, grant, reparse and bounded-walk policy applies, including frameworks/versions that servicing could select. An unverifiable shared runtime is refused; installing a newer administrator-protected runtime remains supported.
 
+The bootstrap words its refusals in the language that FileCat passes behind the plan's arguments (`--ui-language` and an ID), and in English without it or with one that it does not have. The option chooses a text and nothing else: every check runs as it does without it. The texts are those of `eng/localization/messages/FileCat.Native/HelperBootstrap.messages.json`. `filecat-l10n native` writes them into a header before each compilation, and the receipt pins that header.
+
 The native build receipt includes hashes for C++ compiler-reported headers, linker-searched libraries and reported compiler components, including the linker. It retains the source-dependency JSON, linked-symbol map and original diagnostics. These are input pins collected after compilation; they do not trace individual bytes read, prove resource-compiler header coverage or complete license/system-library classification.
 
 These checks do not establish every possible dependency resolution route, eliminate concurrent file replacement, or qualify IPC token/path identity and limited-caller consent. Those remain in the release loader audit. All compiled/runtime components, including native compiler runtime inputs, must complete the release license/provenance inventory.

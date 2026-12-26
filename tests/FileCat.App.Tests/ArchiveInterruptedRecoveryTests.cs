@@ -16,6 +16,7 @@ using FileCat.App.Views;
 using FileCat.Core.Archives;
 using FileCat.Core.Content;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 using ResourceProvider = FileCat.Core.Resources.ResourceProvider;
@@ -37,7 +38,7 @@ public sealed class ArchiveInterruptedRecoveryTests
         Assert.False(row.CanCleanup);
         Assert.True(row.CanMarkReviewed);
         Assert.Contains("manual review", row.Details);
-        string report = InterruptedRecoveryReport.Format(job, "Inspection only", [], [], new([], [], false), false);
+        string report = InterruptedRecoveryReport.Format(job, LocalizedText.Rendered("Inspection only"), [], [], new([], [], false), false);
         Assert.Contains("manual review", report);
         Assert.Contains(JsonSerializer.Serialize(archive), report);
         Assert.Contains(JsonSerializer.Serialize(stage), report);
@@ -64,7 +65,7 @@ public sealed class ArchiveInterruptedRecoveryTests
         var job = f.Interrupted with { ArchiveTransactions = f.Interrupted.ArchiveTransactions with { ContentRestorations = [ArchiveContentRestorationFacts.Parse(node)] } };
         string summary = InterruptedRecoveryReport.ArchiveSummary(job);
         Assert.Contains(phase == ArchiveContentRestorationPhase.Committed ? "recorded as restored" : "restoration was interrupted", summary);
-        string report = InterruptedRecoveryReport.Format(job, "read-only restoration report", [], [], new([], [], false), false);
+        string report = InterruptedRecoveryReport.Format(job, LocalizedText.Rendered("read-only restoration report"), [], [], new([], [], false), false);
         Assert.Contains("Linked fresh restore journal (not inspected)", report); Assert.Contains("restore\\ncopy", report); Assert.DoesNotContain("restore\ncopy", report);
         Assert.Contains("its own rollback snapshot", report); Assert.Contains("does not confirm publication", report);
         static JsonObject Version(ArchiveObjectVersion value) => new() { ["identity"] = value.Identity, ["length"] = value.Length, ["sha256"] = value.Sha256 };
@@ -110,8 +111,8 @@ public sealed class ArchiveInterruptedRecoveryTests
             }
             if (state == "sidecar-reserved")
             {
-                Assert.Contains("Reserved sidecar ExpectedOutput (not inspected)", report.Text);
-                Assert.Contains("Reserved sidecar VerifiedOutput (not inspected)", report.Text);
+                Assert.Contains("Reserved sidecar Expected output (not inspected)", report.Text);
+                Assert.Contains("Reserved sidecar Verified output (not inspected)", report.Text);
                 Assert.Contains("Sidecar creation identity was not recorded", report.Text);
             }
             if (!state.StartsWith("legacy", StringComparison.Ordinal))
@@ -218,7 +219,7 @@ public sealed class ArchiveInterruptedRecoveryTests
             var manifest = new ArchiveObjectVersion("manifest-object", 3, new string('C', 64));
             var origin = new ArchiveObjectVersion("origin-object", 512, new string('F', 64));
             var profile = new ArchiveWriteProfile(ArchiveWriteFormat.Tar);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = new(archive, null, [], Profile: profile) }, "Owned archive review", "owned", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = new(archive, null, [], Profile: profile) }, LocalizedText.Rendered("Owned archive review"), "owned", [], []);
             Guid nonce = Guid.NewGuid(); string journalPath;
             using (var writer = JobJournal.Create(services.Paths.JournalDirectory, job))
             {

@@ -1,0 +1,80 @@
+[
+  {
+    "image": "cab-fuzz-913",
+    "run": "capture-record-long-913-1",
+    "target": "capture-record",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "journal-record-long-913-1",
+    "target": "journal-record",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "journal-state-long-913-1",
+    "target": "journal-state",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "manifest-member-long-913-1",
+    "target": "manifest-member",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "publication-races-long-913-1",
+    "target": "publication-races",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "repeated-cancel-long-913-1",
+    "target": "repeated-cancel",
+    "minimum_cpu_seconds": 6400
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "repeated-cancel-topup-913-3",
+    "target": "repeated-cancel",
+    "minimum_cpu_seconds": 700
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "repeated-cancel-topup-913-4",
+    "target": "repeated-cancel",
+    "minimum_cpu_seconds": 450
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "save-copy-intent-long-913-1",
+    "target": "save-copy-intent",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "save-copy-receipt-long-913-1",
+    "target": "save-copy-receipt",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "session-record-long-913-1",
+    "target": "session-record",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "stream-faults-long-913-1b",
+    "target": "stream-faults",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "worker-frames-long-913-1",
+    "target": "worker-frames",
+    "minimum_cpu_seconds": 7200
+  }
+]

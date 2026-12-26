@@ -2,6 +2,9 @@ using System.Text;
 
 namespace FileCat.Remote;
 
+/// <summary>The bound that a trust file is past, so that it was not read to its end.</summary>
+internal enum TrustFileBound { Size, LineLength }
+
 /// <summary>Read a small local trust file once, bounded by the opened bytes rather than path metadata.</summary>
 internal static class BoundedTrustText
 {
@@ -25,14 +28,13 @@ internal static class BoundedTrustText
 
     /// <summary>
     /// Passes each line to <paramref name="line"/>, holding one at a time, so that a long file is read (OpenSSH reads a
-    /// known_hosts of any length) and a runaway one is not. Returns why the file was not read to its end, or null.
+    /// known_hosts of any length) and a runaway one is not. Returns the bound that ended the reading early, or null.
     /// </summary>
-    public static string? ForEachLine(string path, long maxBytes, int maxLineChars, Action<string> line)
+    public static TrustFileBound? ForEachLine(string path, long maxBytes, int maxLineChars, Action<string> line)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 << 10,
             FileOptions.SequentialScan);
-        string tooLarge = $"is larger than {maxBytes >> 20} MiB", tooLong = $"has a line longer than {maxLineChars >> 10} KiB";
-        if (stream.Length > maxBytes) return tooLarge;
+        if (stream.Length > maxBytes) return TrustFileBound.Size;
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         var current = new StringBuilder();
         char[] buffer = new char[16 << 10];
@@ -40,17 +42,17 @@ internal static class BoundedTrustText
         int read;
         while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
         {
-            if ((total += read) > maxBytes) return tooLarge; // it grew while being read
+            if ((total += read) > maxBytes) return TrustFileBound.Size; // it grew while being read
             int start = 0;
             for (int i = 0; i < read; i++)
             {
                 if (buffer[i] != '\n') continue;
-                if (current.Length + i - start > maxLineChars) return tooLong;
+                if (current.Length + i - start > maxLineChars) return TrustFileBound.LineLength;
                 current.Append(buffer, start, i - start);
                 line(Take(current));
                 start = i + 1;
             }
-            if (current.Length + read - start > maxLineChars) return tooLong;
+            if (current.Length + read - start > maxLineChars) return TrustFileBound.LineLength;
             current.Append(buffer, start, read - start);
         }
         if (current.Length > 0) line(Take(current));

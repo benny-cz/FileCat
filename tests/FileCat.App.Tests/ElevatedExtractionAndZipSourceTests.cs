@@ -86,7 +86,7 @@ public sealed class ElevatedExtractionAndZipSourceTests
             Assert.NotEqual(JobState.Completed, refused.State);
             Assert.Equal("OWNED-EXTRACT-OUTSIDE-UNTOUCHED", File.ReadAllText(marker));
             Assert.False(File.Exists(Path.Combine(outside, "inside.txt")));
-            Assert.Contains(refused.Issues, i => i.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(refused.Issues, i => i.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
 
             string ordinary = Directory.CreateDirectory(Path.Combine(work, "ordinary")).FullName;
             var accepted = await Finish(jobs.Submit(Request(ordinary)));
@@ -174,7 +174,7 @@ public sealed class ElevatedExtractionAndZipSourceTests
             Assert.Equal(JobState.Failed, refused.State);
             Assert.False(File.Exists(zip));
             Assert.Equal("OWNED-ZIP-HIGH-ONLY-MARKER", File.ReadAllText(secret));
-            Assert.Contains(refused.Issues, i => i.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(refused.Issues, i => i.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
 
             string existingZip = Path.Combine(work, "existing.zip");
             using (var initial = ZipFile.Open(existingZip, ZipArchiveMode.Create))
@@ -190,7 +190,7 @@ public sealed class ElevatedExtractionAndZipSourceTests
             }));
             Assert.Equal(JobState.Failed, addRefused.State);
             Assert.Equal(originalZip, File.ReadAllBytes(existingZip));
-            Assert.Contains(addRefused.Issues, i => i.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(addRefused.Issues, i => i.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
             Assert.Equal("OWNED-ZIP-HIGH-ONLY-MARKER", File.ReadAllText(secret));
 
             string ordinary = Path.Combine(work, "ordinary.txt");

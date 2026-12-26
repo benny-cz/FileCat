@@ -1,0 +1,32 @@
+{
+  "schema": "filecat-cab-composition-probe/1",
+  "rid": "linux-x64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "appAssemblySha256": "183dcbf81ddb293b7a5ec69f68b6aceb2edb47f384820271bc06808a273c96c6",
+  "workerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+  "qualificationFormats": [
+    "Bzip2",
+    "Cab",
+    "Gzip",
+    "Rar5",
+    "SevenZip",
+    "Tar",
+    "TarBzip2",
+    "TarGzip",
+    "TarZstd",
+    "Zstd"
+  ],
+  "productionFormats": [
+    "Bzip2",
+    "Gzip",
+    "Rar5",
+    "SevenZip",
+    "Tar",
+    "TarBzip2",
+    "TarGzip",
+    "TarZstd",
+    "Zip",
+    "Zstd"
+  ],
+  "result": "passed"
+}

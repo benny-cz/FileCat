@@ -64,7 +64,7 @@ internal static class SevenZipBcj2Encoder
         input.End(); range.Finish();
         main.Finish(); calls.Finish(); jumps.Finish(); decisions.Finish();
         if (main.Bytes + calls.Bytes + jumps.Bytes != length || (calls.Bytes & 3) != 0 || (jumps.Bytes & 3) != 0)
-            throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "The BCJ2 split changed its byte extents.");
+            throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.Bcj2SplitChangedItsByteExtentsText);
         ct.ThrowIfCancellationRequested();
         return new(length, input.Digest(), input.Crc32,
             Array.AsReadOnly(new[] { main.Record(), calls.Record(), jumps.Record(), decisions.Record() }), markers, callCount, jumpCount);
@@ -180,7 +180,7 @@ internal static class SevenZipBcj2Encoder
         }
     }
 
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The BCJ2 source or four output grants are invalid.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The captured BCJ2 source changed or ended unexpectedly.");
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The BCJ2 output exceeded its derived stream budget.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.Bcj2SourceFourOutputGrantsInvalidText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CapturedBcj2SourceChangedEndedUnexpectedlyText);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.Bcj2OutputExceededItsDerivedStreamText);
 }

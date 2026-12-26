@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C09",
+  "messages": {
+    "MinimumSdk": {
+      "text": "Minimum SDK",
+      "role": "label",
+      "note": "Label in the window of rule C09."
+    },
+    "RgbWithAlpha": {
+      "text": "RGB with alpha",
+      "role": "label",
+      "note": "Label in the window of rule C09."
+    },
+    "MinimumSdkVersion": {
+      "text": "Minimum SDK {version}",
+      "args": { "version": "text" },
+      "role": "label",
+      "note": "Label in the window of rule C09. {version}: a text from outside FileCat."
+    }
+  }
+}

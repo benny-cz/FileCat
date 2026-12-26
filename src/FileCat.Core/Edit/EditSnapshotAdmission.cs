@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Edit;
 
 /// <summary>Independent of worker-input permits: queued snapshots must not consume the permits their jobs need.</summary>
@@ -24,15 +27,15 @@ internal sealed class EditSnapshotAdmission:IDisposable
     {
         lock(Gate)
         {
-            if(!held||reserved||length<0||length>EditSessionStore.MaxMemberBytes)throw new IOException("The private edit copy has an invalid size reservation.");
+            if(!held||reserved||length<0||length>EditSessionStore.MaxMemberBytes)throw Fault.New<IOException>(EditMsg.PrivateEditCopyHasInvalidSizeText);
             if(length>MaximumActiveBytes-activeBytes)throw Busy();
             activeBytes+=length;bytes=length;reserved=true;
         }
     }
     internal void Transfer()
-    {lock(Gate){if(!held||!reserved||transferred)throw new InvalidOperationException("The edit-copy reservation cannot be transferred.");transferred=true;}}
+    {lock(Gate){if(!held||!reserved||transferred)throw Fault.New<InvalidOperationException>(EditMsg.EditCopyReservationCannotTransferredText);transferred=true;}}
     internal void Release()
     {lock(Gate){if(!held)return;held=false;activeCopies--;activeBytes-=bytes;}}
     public void Dispose(){lock(Gate){if(!transferred)Release();}}
-    private static IOException Busy()=>new("Too many edits are waiting to commit. Finish or cancel a pending edit, then retry. Your working file is kept.");
+    private static IOException Busy()=>Fault.New<IOException>(EditMsg.TooManyEditsWaitingToCommitText);
 }

@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 
@@ -120,6 +121,66 @@ public sealed class BulkRenameTests : IDisposable
         Assert.Equal("C", File.ReadAllText(Path.Combine(_dir.Path, "c.txt")));
     }
 
+    [Fact]
+    public async Task A_reviewed_rename_keeps_an_item_replaced_after_review_and_renames_the_rest()
+    {
+        _dir.File("a.txt", "a");
+        _dir.File("b.txt", "b");
+        var items = new[] { Item("a.txt"), Item("b.txt") };
+        var files = new PortableFileOperations();
+        var reviews = items.ToDictionary(item => item, item => SourcePathReview.Capture(item.FileSystemPath!, files)!);
+        // After the review a.txt is replaced by another file with the same size and time; the old one stays alive
+        // elsewhere, so the replacement cannot reuse its identity.
+        string a = Path.Combine(_dir.Path, "a.txt");
+        var stamp = File.GetLastWriteTimeUtc(a);
+        File.Move(a, Path.Combine(_dir.Path, "a.old"));
+        File.WriteAllText(a, "z");
+        File.SetLastWriteTimeUtc(a, stamp);
+        var job = _jobs.Submit(new JobRequest
+        {
+            Kind = JobKind.Rename, Sources = items, NewNames = ["x.txt", "y.txt"], ExpectedSources = reviews,
+        });
+        while (!job.State.IsFinished()) await Task.Delay(10, TestContext.Current.CancellationToken);
+        if (reviews.Values.Any(review => review.Identity is null))
+        {
+            // Operations that report no native identity cannot bind a rename to its object: every item keeps its name.
+            Assert.Equal(JobState.Failed, job.State);
+            Assert.Equal("z", Read("a.txt"));
+            Assert.Equal("b", Read("b.txt"));
+            Assert.Empty(Directory.GetFiles(_dir.Path, BulkRenameRunner.TempPrefix + "*"));
+            return;
+        }
+        Assert.True(job.State == JobState.CompletedWithIssues,
+            $"{job.State}: {job.Summary} | {string.Join(" | ", job.ReadIssues(0, 10).Select(issue => issue.Message))}");
+        Assert.Equal("z", Read("a.txt"));
+        Assert.False(File.Exists(Path.Combine(_dir.Path, "x.txt")));
+        Assert.Equal("b", Read("y.txt"));
+        Assert.Equal("a", Read("a.old"));
+        Assert.Empty(Directory.GetFiles(_dir.Path, BulkRenameRunner.TempPrefix + "*"));
+        Assert.Contains(job.ReadIssues(0, 10), issue => issue.Message.ToString().Contains("keeps its name", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_staged_object_that_fails_verification_goes_back_under_its_name_unrenamed()
+    {
+        _dir.File("a.txt", "A");
+        _dir.File("b.txt", "B");
+        var seen = new List<string>();
+        var outcomes = BulkRenameRunner.Run([Pair("a.txt", "x.txt"), Pair("b.txt", "y.txt")], new PortableFileOperations(), () => { },
+            verifyStaged: (i, temp) =>
+            {
+                seen.Add(Path.GetFileName(temp));
+                return i == 0 ? LocalizedText.Rendered("Another object took its place.") : null;
+            }, alwaysStage: true);
+        Assert.False(outcomes[0].Done);
+        Assert.True(outcomes[0].Kept);
+        Assert.True(outcomes[1].Done);
+        Assert.Equal("A", Read("a.txt"));
+        Assert.Equal("B", Read("y.txt"));
+        Assert.All(seen, name => Assert.StartsWith(BulkRenameRunner.TempPrefix, name, StringComparison.Ordinal));
+        Assert.Empty(Directory.GetFiles(_dir.Path, BulkRenameRunner.TempPrefix + "*"));
+    }
+
     private BulkRenameRunner.Pair Pair(string from, string to) => new(Path.Combine(_dir.Path, from), Path.Combine(_dir.Path, to));
 
     private string Read(string name) => File.ReadAllText(Path.Combine(_dir.Path, name));
@@ -181,7 +242,7 @@ public sealed class BulkRenameTests : IDisposable
         // A swap interrupted after both items have temporary names, and a stranger takes one of the new names
         // meanwhile: the first item gets its original name back; the second finds both names taken and keeps the
         // temporary name, and the report says so.
-        JournalRecovery.Close(interrupted, "test");
+        JournalRecovery.Close(interrupted, LocalizedText.Rendered("test"));
         _dir.File("d.txt", "D");
         _dir.File("e.txt", "E");
         var job2 = new Job(new JobRequest { Kind = JobKind.Rename, Sources = [Item("d.txt"), Item("e.txt")], NewNames = ["e.txt", "d.txt"] }, title, device, reads, writes);

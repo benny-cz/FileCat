@@ -1,9 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Resources;
 
 /// <summary>Well-known provider schemes.</summary>
+[Tokens]
 public static class Schemes
 {
     public const string FileSystem = "fs";
@@ -43,7 +46,7 @@ public static class Schemes
 [JsonConverter(typeof(LocationJsonConverter))]
 public sealed class Location : IEquatable<Location>
 {
-    public Location(string scheme, string path, Location? container = null, string? session = null)
+    public Location(string scheme, string path, Location? container = null, [Technical] string? session = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(scheme);
         ArgumentNullException.ThrowIfNull(path);
@@ -117,7 +120,7 @@ public sealed class LocationJsonConverter : JsonConverter<Location>
     public override Location? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType == JsonTokenType.Null) return null;
-        if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("Location object expected.");
+        if (reader.TokenType != JsonTokenType.StartObject) throw Fault.New<JsonException>(ResourcesMsg.LocationObjectExpectedText);
         string? scheme = null, path = null, session = null;
         Location? container = null;
         while (reader.Read())
@@ -135,7 +138,7 @@ public sealed class LocationJsonConverter : JsonConverter<Location>
                 default: reader.Skip(); break;
             }
         }
-        if (string.IsNullOrEmpty(scheme) || path is null) throw new JsonException("Incomplete location.");
+        if (string.IsNullOrEmpty(scheme) || path is null) throw Fault.New<JsonException>(ResourcesMsg.IncompleteLocationText);
         return new Location(scheme, path, container, session);
     }
 

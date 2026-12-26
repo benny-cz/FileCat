@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows;
 
@@ -46,6 +47,6 @@ public sealed class NetworkShareProviderTests
         public readonly List<string> Issues = [];
 
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 }

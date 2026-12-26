@@ -36,7 +36,7 @@ public sealed partial class AnalysisComparisonTests
         Assert.DoesNotContain(comparison.Rows, row => row.Change == AnalysisChange.Moved);
         Assert.All(comparison.Rows, row => Assert.Equal(AnalysisComparisonEvidence.Structural, row.Evidence));
         Assert.Equal(new AnalysisDelta(false, 0), comparison.NetChange);
-        Assert.Contains(comparison.Compatibility.Explanations, reason => reason.Contains("Explicit structural comparison", StringComparison.Ordinal));
+        Assert.Contains(comparison.Compatibility.Explanations, reason => reason.ToString().Contains("Explicit structural comparison", StringComparison.Ordinal));
     }
 
     [Fact]

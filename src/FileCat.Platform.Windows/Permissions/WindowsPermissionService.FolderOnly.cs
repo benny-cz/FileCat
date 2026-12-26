@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
@@ -27,7 +29,7 @@ internal sealed unsafe partial class WindowsPermissionService
         if (!available || draft.Scope != PermissionScope.Objects ||
             draft.Changes is not [AddWindowsAce or ChangeWindowsAce] || source.Kind != EntryKind.Directory ||
             source.FileSystemPath != inspection.Snapshot.Subject.RawLocator)
-            throw new NotSupportedException("Review one qualified access-rule change on the original NTFS directory. A volume root requires separate approval.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewOneQualifiedAccessRuleChangeText);
         return PrepareChange(inspection, source, draft, null, ct, folderOnly: true);
     }
 
@@ -37,11 +39,11 @@ internal sealed unsafe partial class WindowsPermissionService
         bool root = original.Binding?.Identity.Kind == PermissionObjectKind.VolumeRoot;
         bool available = root ? TryGetVolumeRootDacl(original, out var control) : TryGetFolderOnlyDacl(original, out _, out control);
         if (change is not (AddWindowsAce or ChangeWindowsAce) || !available)
-            throw new NotSupportedException("This directory requires a simple unprotected DACL.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisDirectoryRequiresSimpleUnprotectedDaclText);
         var (expected, section, bytes) = Project(original, change, directory: true, ensureRule: ensureRule);
         if (expected.Access.Value?.Acl is not WindowsDacl { Revision: 2 } projected || !HasSimpleFolderDacl(projected, volumeRoot: root) ||
             WindowsPermissionAclPatch.HasRepeatedExplicitRules(projected))
-            throw new NotSupportedException("The folder-only setter requires a simple DACL whose explicit rules can keep their reviewed order.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.FolderOnlySetterRequiresSimpleDaclText);
         return (expected, section, ObjectDaclDescriptor(control, bytes, original.Subject.Authority.Id));
     }
 

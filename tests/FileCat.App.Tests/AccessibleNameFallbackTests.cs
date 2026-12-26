@@ -30,7 +30,7 @@ public sealed class AccessibleNameFallbackTests
 
     private static string? Name(Control control) => ControlAutomationPeer.CreatePeerForElement(control).GetName();
 
-    private static void ProductStyles(Window window) => window.Styles.Add(new StyleInclude(new Uri("avares://FileCat/"))
+    internal static void ProductStyles(Window window) => window.Styles.Add(new StyleInclude(new Uri("avares://FileCat/"))
         { Source = new Uri("avares://FileCat/Themes/Styles.axaml") });
 
     /// <summary>Every visible control under <paramref name="root"/> whose accessible name is implementation text.</summary>
@@ -61,9 +61,9 @@ public sealed class AccessibleNameFallbackTests
         {
             var dialogs = new OverlayDialogService(host, () => null);
             _ = dialogs.KeyboardReferenceAsync([
-                new KeyboardHelpEntry("file.copy", "Copy", "Files", "F5", "Copy the marked items to the target panel."),
-                new KeyboardHelpEntry("app.about", "About FileCat", "Application", null, null),
-                new KeyboardHelpEntry("app.settings", "Settings…", "Application", "Ctrl+,", null, false, "A dialog is open."),
+                new KeyboardHelpEntry("file.copy", "Copy", CommandCategory.File, "F5", "Copy the marked items to the target panel."),
+                new KeyboardHelpEntry("app.about", "About FileCat", CommandCategory.Application, null, null),
+                new KeyboardHelpEntry("app.settings", "Settings…", CommandCategory.Application, "Ctrl+,", null, false, "A dialog is open."),
             ]);
             ListBox? list = null;
             await WaitFor(() => (list = host.GetVisualDescendants().OfType<ListBox>()
@@ -77,6 +77,42 @@ public sealed class AccessibleNameFallbackTests
             // An unavailable command keeps its reason where a screen reader finds it.
             var unavailable = list.GetRealizedContainers().Single(item => ((KeyboardHelpEntry)item.DataContext!).Id == "app.settings");
             Assert.Equal("Unavailable: A dialog is open.", AutomationProperties.GetHelpText(unavailable));
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Linux: Avalonia's AT-SPI bridge names an element without a name after its class. The RC rehearsal heard empty
+    /// text as "TextBlock", button captions as "AccessText", fields as "TextBox", icons, shapes and images by type, and
+    /// scroll, item, tab and spin hosts, popups, validation wrappers and FileCat's own views by type. No element has a
+    /// class name to fall back to; a named control keeps its name.
+    /// </summary>
+    [AvaloniaFact]
+    public void Unnamed_text_icons_images_and_hosts_have_no_class_name_for_AT_SPI_to_read()
+    {
+        var unnamed = new Control[]
+        {
+            new TextBlock(), new Avalonia.Controls.Primitives.AccessText { Text = "_Copy" }, new TextBox(), new Avalonia.Controls.Shapes.Path(), new PathIcon(),
+            new Image(), new ScrollViewer(), new ContentControl(), new ItemsControl(), new TabControl(), new ButtonSpinner(), new Menu(),
+            new Avalonia.Controls.Primitives.ScrollBar(), new DataValidationErrors(), new UserControl(),
+            new FileCat.App.Controls.ThemeBackdrop(), new Border(), new Button(),
+            // Not Popup: Avalonia's PopupAutomationPeer reports "Popup" whatever the override says. A closed popup is an
+            // unfocusable node beside the content, which Orca does not speak.
+        };
+        var named = new Button { Content = "Copy" };
+        var window = new Window { Content = new StackPanel { Children = { named } } };
+        foreach (var control in unnamed) ((StackPanel)window.Content).Children.Add(control);
+        window.Styles.Add(FileCat.App.Controls.AtSpiLayoutNames.Style());
+        window.Show();
+        try
+        {
+            foreach (var control in unnamed)
+            {
+                var peer = ControlAutomationPeer.CreatePeerForElement(control);
+                Assert.True(peer.GetClassName() is null or "", $"{control.GetType().Name} keeps its class name \"{peer.GetClassName()}\" " +
+                    $"for AT-SPI to read (peer {peer.GetType().Name}, override \"{AutomationProperties.GetClassNameOverride(control)}\")");
+            }
+            Assert.Equal("Copy", ControlAutomationPeer.CreatePeerForElement(named).GetName());
         }
         finally { window.Close(); }
     }
@@ -105,11 +141,16 @@ public sealed class AccessibleNameFallbackTests
                     string Of(string part) => Name(Assert.Single(buttons, b => b.Name == part)) ?? "(none)";
                     Assert.True(Of("PART_IncreaseButton") == "Increase" && Of("PART_DecreaseButton") == "Decrease",
                         $"{page}, {AutomationProperties.GetName(box)}: the spin buttons are named \"{Of("PART_IncreaseButton")}\" and \"{Of("PART_DecreaseButton")}\"");
+                    // The text field takes the keyboard: it carries the box's name (Orca said "TextBox", NVDA nothing).
+                    var field = Assert.Single(box.GetVisualDescendants().OfType<TextBox>(), t => t.Name == "PART_TextBox");
+                    Assert.True(!string.IsNullOrWhiteSpace(Name(box)) && Name(field) == Name(box),
+                        $"{page}: the number box \"{Name(box)}\" has a text field named \"{Name(field)}\"");
                     spinners[page] = spinners.GetValueOrDefault(page) + 1;
                 }
             }
-            // The pages the report names: Appearance's two font sizes, and Columns' width.
-            Assert.Equal(2, spinners.GetValueOrDefault("Appearance"));
+            // Appearance has two font sizes and four editable color channels.
+            Assert.Equal(6, spinners.GetValueOrDefault("Appearance"));
+            Assert.Equal(1, spinners.GetValueOrDefault("Behavior"));
             Assert.Equal(1, spinners.GetValueOrDefault("Columns"));
         }
         finally { AccessibilityTests.Close(services, window, root); }

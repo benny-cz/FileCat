@@ -11,6 +11,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -159,21 +160,24 @@ internal sealed class DescendantFocusWindowAutomationPeer : WindowAutomationPeer
 
 /// <summary>
 /// Avalonia's AT-SPI bridge names an element without an accessible name after its class, so Orca announced
-/// "VisualLayerManager, Grid, Border, DockPanel" before every focused file or dialog field. On Linux, unnamed
-/// layout containers have no class name to fall back to; named containers and controls are unchanged.
+/// "VisualLayerManager, Grid, Border, DockPanel" before every focused file or dialog field. Layout containers lost
+/// that fallback first; the 1.2.0 RC rehearsal (18 December 2026) still found it on unnamed text ("TextBlock",
+/// "AccessText"), fields ("TextBox"), icons, shapes and images, scroll, item, tab and spin hosts, popups, validation
+/// wrappers, Avalonia's internal "WindowChrome" and FileCat's own views ("PanelView", "OperationsView"). A class name
+/// is never a name a user can act on, so on Linux no element falls back to one: a named element keeps its name.
+/// Avalonia's popup peer alone reports "Popup" whatever the override says; a closed popup is not spoken.
 /// </summary>
 internal static class AtSpiLayoutNames
 {
-    internal static void Install(Application application)
+    internal static void Install(Avalonia.Application application)
     {
         if (!OperatingSystem.IsLinux()) return;
-        foreach (var selector in new Func<Selector?, Selector>[]
-                 {
-                     s => s.Is<Panel>(), s => s.Is<Decorator>(), s => s.Is<ContentPresenter>(),
-                     s => s.OfType<ItemsPresenter>(), s => s.OfType<Viewbox>(),
-                 })
-            application.Styles.Add(new Style(selector) { Setters = { new Setter(AutomationProperties.ClassNameOverrideProperty, string.Empty) } });
+        application.Styles.Add(Style());
     }
+
+    /// <summary>The style that leaves every element no class name (tests apply it to a window of their own).</summary>
+    internal static Style Style() =>
+        new(s => s.Is<Control>()) { Setters = { new Setter(AutomationProperties.ClassNameOverrideProperty, string.Empty) } };
 }
 
 /// <summary>
@@ -407,6 +411,7 @@ internal static class LiveRegions
 /// applied to one ancestor, it restores that ancestor's links to its children (<see cref="Relink"/>). Each disables
 /// itself if its member is missing or fails, leaving Avalonia's unmodified behavior.
 /// </summary>
+[Tokens]
 internal static class NativeLiveRegionBridges
 {
     internal const string UiaNodeType = "Avalonia.Win32.Automation.AutomationNode, Avalonia.Win32.Automation";
@@ -448,7 +453,7 @@ internal static class NativeLiveRegionBridges
         catch (Exception ex)
         {
             s_relinkDisabled = true;
-            Core.Diagnostics.AppLog.Warn("Focus links on macOS fall back to Avalonia's default behavior: " + (ex.InnerException?.Message ?? ex.Message));
+            Core.Diagnostics.AppLog.Warn("Focus links on macOS fall back to Avalonia's default behavior: " + Fault.English(ex.InnerException ?? ex));
             return false;
         }
     }
@@ -472,7 +477,7 @@ internal static class NativeLiveRegionBridges
         catch (Exception ex)
         {
             s_uiaDisabled = true;
-            Core.Diagnostics.AppLog.Warn("Live regions on Windows fall back to Avalonia's default behavior: " + (ex.InnerException?.Message ?? ex.Message));
+            Core.Diagnostics.AppLog.Warn("Live regions on Windows fall back to Avalonia's default behavior: " + Fault.English(ex.InnerException ?? ex));
             return null;
         }
     }
@@ -491,7 +496,7 @@ internal static class NativeLiveRegionBridges
         catch (Exception ex)
         {
             s_macDisabled = true;
-            Core.Diagnostics.AppLog.Warn("Live regions on macOS fall back to Avalonia's default behavior: " + (ex.InnerException?.Message ?? ex.Message));
+            Core.Diagnostics.AppLog.Warn("Live regions on macOS fall back to Avalonia's default behavior: " + Fault.English(ex.InnerException ?? ex));
         }
     }
 }
@@ -502,6 +507,7 @@ internal static class NativeLiveRegionBridges
 /// the bridge's own <c>UiaCoreProviderApi.UiaRaiseAutomationPropertyChangedEvent</c>; it disables itself if that member is
 /// missing or fails, leaving Avalonia's unmodified behavior.
 /// </summary>
+[Tokens]
 internal static class UiaValueChanges
 {
     internal const string ApiType = "Avalonia.Win32.Automation.Interop.UiaCoreProviderApi, Avalonia.Win32.Automation";
@@ -536,7 +542,7 @@ internal static class UiaValueChanges
         catch (Exception ex)
         {
             s_disabled = true;
-            Core.Diagnostics.AppLog.Warn("Value changes on Windows fall back to Avalonia's default behavior: " + (ex.InnerException?.Message ?? ex.Message));
+            Core.Diagnostics.AppLog.Warn("Value changes on Windows fall back to Avalonia's default behavior: " + Fault.English(ex.InnerException ?? ex));
         }
     }
 }
@@ -548,8 +554,10 @@ internal static class UiaValueChanges
 /// enumeration attaches each node from the window to the focused peer. Announcements: the bridge never emits AT-SPI
 /// announcements, so a live region's text is sent as one from the window's node. Only the members named below are
 /// used, found on the actual subscriber of the window's focus event; each capability disables itself if a member is
-/// missing or fails, leaving Avalonia's unmodified behavior.
+/// missing or fails, leaving Avalonia's unmodified behavior. The first window's bridge also gives the application
+/// object the desktop as its parent (<see cref="AtSpiApplicationParent"/>).
 /// </summary>
+[Tokens]
 internal sealed class AtSpiBridge
 {
     internal const string RootNodeType = "Avalonia.FreeDesktop.AtSpi.RootAtSpiNode";
@@ -591,13 +599,16 @@ internal sealed class AtSpiBridge
                 Disable("the bridge members expected for Avalonia 12.1 were not found");
                 return null;
             }
+            // Avalonia builds a window's node while it adds the window, so for the first window this runs before the
+            // application is embedded.
+            AtSpiApplicationParent.Apply(instance);
             var announce = Announcements(root.GetType());
             if (announce is null) Disable("the bridge has no announcement members");
             return new AtSpiBridge(root, instance, attachedNode, ensureChildren, announce);
         }
         catch (Exception ex)
         {
-            Disable(ex.Message);
+            Disable(Fault.English(ex));
             return null;
         }
     }
@@ -662,7 +673,7 @@ internal sealed class AtSpiBridge
         catch (Exception ex)
         {
             _focusDisabled = true;
-            Disable(ex.InnerException?.Message ?? ex.Message);
+            Disable(Fault.English(ex.InnerException ?? ex));
         }
     }
 
@@ -682,7 +693,7 @@ internal sealed class AtSpiBridge
         catch (Exception ex)
         {
             _announceDisabled = true;
-            Disable(ex.InnerException?.Message ?? ex.Message);
+            Disable(Fault.English(ex.InnerException ?? ex));
         }
     }
 
@@ -698,11 +709,11 @@ internal sealed class AtSpiBridge
         catch (Exception ex)
         {
             _valueDisabled = true;
-            Disable(ex.InnerException?.Message ?? ex.Message);
+            Disable(Fault.English(ex.InnerException ?? ex));
         }
     }
 
-    private static void Disable(string reason)
+    private static void Disable([Technical] string reason)
     {
         if (s_reported) return;
         s_reported = true;

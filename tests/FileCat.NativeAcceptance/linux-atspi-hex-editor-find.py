@@ -237,7 +237,7 @@ def check(root, helper, require_scaled=False, narrow=False):
         send_key(helper, "shift+f3")
         wait_for(lambda: named(editor, "label", f"Found at 0x{FIRST:X}"), "native Shift+F3 match")
         send_key(helper, "shift+f3")
-        wait_for(lambda: named(editor, "label", '"NEEDLE" was not found before the cursor.'),
+        wait_for(lambda: named(editor, "label", "“NEEDLE” was not found before the cursor."),
                  "no-earlier-match feedback")
         if not query.set_text_contents("second"):
             raise AssertionError("AT-SPI could not change the query")

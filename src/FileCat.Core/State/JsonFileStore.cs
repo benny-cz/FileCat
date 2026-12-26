@@ -1,6 +1,9 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.State;
 
@@ -39,6 +42,62 @@ public static class JsonFileStore
         where T : class, IVersionedState =>
         Load(path, typeInfo, currentSchema, defaults, out status, out _);
 
+    /// <summary>Load state and retain the exact primary revision observed for a later conditional save.</summary>
+    public static T LoadWithRevision<T>(string path, JsonTypeInfo<T> typeInfo, int currentSchema, Func<T> defaults,
+        out StateLoadStatus status, out string? revision) where T : class, IVersionedState
+    {
+        T value = Load(path, typeInfo, currentSchema, defaults, out status, out byte[]? primary);
+        revision = primary is null ? null : Convert.ToHexString(SHA256.HashData(primary));
+        return value;
+    }
+
+    /// <summary>Read a bounded, ordinary primary file for a conditional save; absent state has a null revision.</summary>
+    public static string? ReadPrimaryRevision(string path)
+    {
+        if (!File.Exists(path)) return null;
+        if (OperatingSystem.IsWindows() &&
+            (File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+            throw Fault.New<IOException>(StateMsg.SavedStateNotOrdinaryFileText);
+        using var stream = OperatingSystem.IsWindows()
+            ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+            : new FileStream(UnixFiles.OpenRegularFileForRead(path), FileAccess.Read);
+        if (stream.Length > MaxStateBytes) throw Fault.New<IOException>(StateMsg.SavedStateExceedsSafeSizeLimitText);
+        byte[] bytes = new byte[checked((int)stream.Length)];
+        stream.ReadExactly(bytes);
+        if (stream.ReadByte() != -1) throw Fault.New<IOException>(StateMsg.SavedStateChangedDuringItsReadText);
+        return Convert.ToHexString(SHA256.HashData(bytes));
+    }
+
+    /// <summary>The bytes of an ordinary file, never of a link or a device; null when there is none.</summary>
+    internal static byte[]? ReadPrimary(string path, int maxBytes = MaxStateBytes)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            FileAttributes attributes;
+            try { attributes = File.GetAttributes(path); }
+            catch (FileNotFoundException) { return null; }
+            catch (DirectoryNotFoundException) { return null; }
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                throw Fault.New<IOException>(StateMsg.SavedStateNotOrdinaryFileText);
+        }
+        else
+        {
+            var facts = UnixFiles.Stat(path);
+            if (facts is null) return null;
+            if (facts is not { IsRegular: true, IsLink: false })
+                throw Fault.New<IOException>(StateMsg.SavedStateNotOrdinaryFileText);
+        }
+        using var stream = OperatingSystem.IsWindows()
+            ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+            : new FileStream(UnixFiles.OpenRegularFileForRead(path), FileAccess.Read);
+        if (stream.Length > maxBytes)
+            throw Fault.New<IOException>(StateMsg.SavedStateExceedsSafeSizeLimitText);
+        byte[] bytes = new byte[checked((int)stream.Length)];
+        stream.ReadExactly(bytes);
+        if (stream.ReadByte() != -1) throw Fault.New<IOException>(StateMsg.SavedStateChangedDuringItsReadText);
+        return bytes;
+    }
+
     internal static T Load<T>(string path, JsonTypeInfo<T> typeInfo, int currentSchema, Func<T> defaults,
         out StateLoadStatus status, out byte[]? primary)
         where T : class, IVersionedState
@@ -50,7 +109,7 @@ public static class JsonFileStore
             status = StateLoadStatus.UnavailableReadOnly;
             return defaults();
         }
-        if (!File.Exists(path) && !File.Exists(path + ".bak"))
+        if (!File.Exists(path) && !File.Exists(PathUtil.Beside(path, ".bak")))
         {
             status = StateLoadStatus.Missing;
             return defaults();
@@ -60,7 +119,7 @@ public static class JsonFileStore
             status = value!.SchemaVersion > currentSchema ? StateLoadStatus.NewerSchemaReadOnly : StateLoadStatus.Loaded;
             return value;
         }
-        bool backupLoaded = TryRead(path + ".bak", typeInfo, out var backup, out bool backupOversized, out bool backupUnavailable, out _);
+        bool backupLoaded = TryRead(PathUtil.Beside(path, ".bak"), typeInfo, out var backup, out bool backupOversized, out bool backupUnavailable, out _);
         if (primaryUnavailable || backupUnavailable || primaryOversized || backupOversized)
         {
             // A state we cannot safely read may be valid or from a newer release. Never overwrite it automatically.
@@ -135,31 +194,36 @@ public static class JsonFileStore
     public static void SaveNew<T>(string path, T value, JsonTypeInfo<T> typeInfo) =>
         SaveCore(path, fs => JsonSerializer.Serialize(fs, value, typeInfo), createNew: true, mayReplace: null);
 
-    internal static void SaveSettingsBytes(string path, byte[] bytes, Func<bool> mayReplace) =>
-        SaveCore(path, fs => fs.Write(bytes), createNew: false, mayReplace);
+    /// <summary>
+    /// Publishes settings text that was changed in place, as <see cref="Save"/> does, unless <paramref name="mayReplace"/>
+    /// finds that the file is no longer the one the change was made to.
+    /// </summary>
+    public static void SaveSettingsBytes(string path, byte[] bytes, Func<bool> mayReplace,
+        bool preserveExistingBackup = false) =>
+        SaveCore(path, fs => fs.Write(bytes), createNew: false, mayReplace, preserveExistingBackup);
 
-    private static void SaveCore(string path, Action<FileStream> write, bool createNew, Func<bool>? mayReplace)
+    private static void SaveCore(string path, Action<FileStream> write, bool createNew, Func<bool>? mayReplace,
+        bool preserveExistingBackup = false)
     {
         if (ProcessAuthority.IsElevatedOrRoot)
-            throw new IOException($"FileCat does not save user-profile state while running {ProcessAuthority.RunningAs}. " +
-                $"{ProcessAuthority.UsualProcessAdvice} to save changes.");
+            throw Fault.New<IOException>(StateMsg.FileCatDoesNotSaveUserProfileText(ProcessAuthority.Account));
         var dir = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(dir);
         if (!OperatingSystem.IsWindows())
         {
             // A same-user replacement must not turn the save/backup path into a blocking FIFO or device.
-            foreach (string existing in new[] { path, path + ".bak" })
+            foreach (string existing in new[] { path, PathUtil.Beside(path, ".bak") })
                 if (UnixFiles.Stat(existing) is { IsRegular: false })
-                    throw new IOException("The state or backup path is not a regular file.");
+                    throw Fault.New<IOException>(StateMsg.StateBackupPathNotRegularFileText);
         }
-        // Unix needs a fresh exclusive sibling so an old crash-left .tmp FIFO cannot block a save.
-        // Keep the existing Windows temporary path and overwrite behavior.
-        var tmp = OperatingSystem.IsWindows() ? path + ".tmp" : path + ".tmp-" + Guid.NewGuid().ToString("N");
+        // A new name may have concurrent creators. Unix also needs an exclusive sibling to avoid crash-left FIFOs.
+        bool exclusive = createNew || !OperatingSystem.IsWindows();
+        var tmp = exclusive ? PathUtil.Beside(path, ".tmp-" + Guid.NewGuid().ToString("N")) : PathUtil.Beside(path, ".tmp");
         try
         {
             var options = new FileStreamOptions
             {
-                Mode = OperatingSystem.IsWindows() ? FileMode.Create : FileMode.CreateNew,
+                Mode = exclusive ? FileMode.CreateNew : FileMode.Create,
                 Access = FileAccess.Write, Share = FileShare.None,
                 BufferSize = 4096, Options = FileOptions.WriteThrough,
             };
@@ -172,29 +236,36 @@ public static class JsonFileStore
                 if (writtenBytes <= MaxStateBytes) fs.Flush(flushToDisk: true);
             }
             if (writtenBytes > MaxStateBytes)
-                throw new IOException($"State exceeds the {MaxStateBytes}-byte read and write limit.");
+                throw Fault.New<IOException>(StateMsg.StateExceedsLimitText(MaxStateBytes));
             if (createNew)
             {
                 File.Move(tmp, path, overwrite: false);
                 return;
             }
             if (mayReplace is not null && !mayReplace())
-                throw new IOException("The saved state changed before it could be replaced.");
+                throw Fault.New<IOException>(StateMsg.SavedStateChangedBeforeItCouldText);
+            // A recovered primary is corrupt. Keep the last known good backup rather than
+            // rotating that corrupt primary over it during the first repaired save.
+            if (preserveExistingBackup)
+            {
+                File.Move(tmp, path, overwrite: true);
+                return;
+            }
             if (File.Exists(path))
             {
                 try
                 {
-                    File.Replace(tmp, path, path + ".bak", ignoreMetadataErrors: true);
+                    File.Replace(tmp, path, PathUtil.Beside(path, ".bak"), ignoreMetadataErrors: true);
                     return;
                 }
                 catch (PlatformNotSupportedException) { }
                 catch (IOException) { }
-                if (OperatingSystem.IsWindows()) File.Copy(path, path + ".bak", overwrite: true);
+                if (OperatingSystem.IsWindows()) File.Copy(path, PathUtil.Beside(path, ".bak"), overwrite: true);
                 else
                 {
                     // A failed Replace fallback still must not open a replaced special-file pathname.
                     using var source = new FileStream(UnixFiles.OpenRegularFileForRead(path), FileAccess.Read);
-                    string backupTemp = path + ".bak.tmp-" + Guid.NewGuid().ToString("N");
+                    string backupTemp = PathUtil.Beside(path, ".bak.tmp-" + Guid.NewGuid().ToString("N"));
                     try
                     {
                         using (var backup = new FileStream(backupTemp, options))
@@ -202,7 +273,7 @@ public static class JsonFileStore
                             source.CopyTo(backup);
                             backup.Flush(flushToDisk: true);
                         }
-                        File.Move(backupTemp, path + ".bak", overwrite: true);
+                        File.Move(backupTemp, PathUtil.Beside(path, ".bak"), overwrite: true);
                     }
                     finally { if (File.Exists(backupTemp)) File.Delete(backupTemp); }
                 }

@@ -1,6 +1,8 @@
 using System.Buffers;
 using System.Globalization;
 using System.Text;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -87,7 +89,7 @@ internal sealed class TextSourceSegment
                     source.Append(chars[..written]);
                     pending = at;
                 }
-                if (used == 0 && written == 0) throw new DecoderFallbackException("The selected decoder made no progress.");
+                if (used == 0 && written == 0) throw Fault.New<DecoderFallbackException>(ControlsMsg.DecoderMadeNoProgressText);
             }
         }
 

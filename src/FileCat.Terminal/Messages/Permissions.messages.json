@@ -1,0 +1,2240 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Permissions",
+  "messages": {
+    "ExtendedAclInspectionRequiresMacOS": {
+      "text": "Extended ACL inspection requires macOS.",
+      "role": "status",
+      "note": "\"Extended ACL\": the access rules that macOS has beside the permission bits of a file. The person pressed the key for them on another system.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadEntryFirstThenPressL": {
+      "text": "Read the entry first, then press {l} to inspect its access rules.",
+      "args": { "l": { "type": "key", "chord": "L" } },
+      "role": "status",
+      "note": "The person pressed {l} on macOS before the page of the properties had its facts. \"Entry\": the file or folder that the page is about.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinkSpecialEntryNotAdmittedAcl": {
+      "text": "A link or special entry is not an admitted ACL target.",
+      "role": "status",
+      "note": "The person pressed the key for access rules on a link or a device. \"Not admitted\": FileCat does not show or change access rules (ACL) of such items.",
+      "safety": true,
+      "deferred": true
+    },
+    "SelectedObjectsAclCouldNotRead": {
+      "text": "The selected object's ACL could not be read.",
+      "role": "status",
+      "note": "FileCat could not read the access rules (ACL) of the file or folder, and no other reason is known.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoExtendedAclModeBitsGovern": {
+      "text": "No extended ACL. Mode bits govern access.",
+      "role": "dialogBody",
+      "note": "On the page with the access rules on macOS: the file has none, so its ordinary permission bits decide.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclPresentButHasNoRules": {
+      "text": "The ACL is present but has no rules.",
+      "role": "dialogBody",
+      "note": "On the page with the access rules on macOS: the file has a list of rules (ACL), and it is empty.",
+      "safety": true,
+      "deferred": true
+    },
+    "StoredOrderInheritanceFlagsMatterMode": {
+      "text": "Stored order and inheritance flags matter. Mode bits also apply.",
+      "role": "dialogBody",
+      "note": "Under the access rules of a file on macOS. \"Stored order\": macOS reads the rules from the first to the last. \"Mode bits\": the ordinary permission bits.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadingSelectedObjectsAcl": {
+      "text": "Reading the selected object's ACL…",
+      "role": "status",
+      "note": "FileCat reads the access rules (ACL) of a file or folder on macOS.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadingWithoutChangingThisObject": {
+      "text": "Reading without changing this object…",
+      "role": "status",
+      "note": "While FileCat reads the access rules of a file or folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadOnlySnapshotRRechecksSame": {
+      "text": "Read-only snapshot. {r} rechecks the same listed identity.",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "label",
+      "note": "Under the access rules of a file on macOS. \"Snapshot\": as they were when the page was opened. \"Same listed identity\": the same file that stood in the panel.",
+      "safety": true,
+      "deferred": true
+    },
+    "RReadAgainUpDownPgUp": {
+      "fit": [
+        "{r} Read again   {up}/{down} & {pgUp}/{pgDn} Scroll   {esc} Properties",
+        "{r} Again  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Properties",
+        "{r} Again  {up}/{down} Scroll  {esc} Properties"
+      ],
+      "args": {
+        "r": { "type": "key", "chord": "R" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a file or folder on macOS. \"Properties\": the page before.",
+      "cells": 59,
+      "deferred": true
+    },
+    "OtherRights": {
+      "text": "other {rights}",
+      "args": { "rights": "code" },
+      "role": "inspectorValue",
+      "note": "At the end of the rights in an access rule on macOS: those that FileCat has no word for, as a number.",
+      "safety": true,
+      "deferred": true
+    },
+    "FilesInherit": {
+      "text": "files inherit",
+      "role": "inspectorValue",
+      "note": "In an access rule on macOS: files that are created in the folder get the rule as well.",
+      "safety": true,
+      "deferred": true
+    },
+    "FoldersInherit": {
+      "text": "folders inherit",
+      "role": "inspectorValue",
+      "note": "In an access rule on macOS: folders that are created in the folder get the rule as well.",
+      "safety": true,
+      "deferred": true
+    },
+    "LimitInheritance": {
+      "text": "limit inheritance",
+      "role": "inspectorValue",
+      "note": "In an access rule on macOS: what gets the rule from the folder does not hand it on.",
+      "safety": true,
+      "deferred": true
+    },
+    "InheritOnly": {
+      "text": "inherit only",
+      "role": "inspectorValue",
+      "note": "In an access rule on macOS: the rule does not count for the folder itself, only for what is created in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "OtherFlags": {
+      "text": "other {flags}",
+      "args": { "flags": "code" },
+      "role": "inspectorValue",
+      "note": "At the end of the words about how an access rule on macOS is inherited: marks that FileCat has no word for, as a number.",
+      "safety": true,
+      "deferred": true
+    },
+    "PosixAclInspectionQualifiedLinuxOnly": {
+      "text": "POSIX ACL inspection is qualified on Linux only.",
+      "role": "status",
+      "note": "The person pressed the key for access rules (ACL) on a system where FileCat does not read this kind.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadEntryFirstThenPressLTo": {
+      "text": "Read the entry first, then press {l} to inspect its ACLs.",
+      "args": { "l": { "type": "key", "chord": "L" } },
+      "role": "status",
+      "note": "The person pressed {l} on Linux before the page of the properties had its facts. \"Entry\": the file or folder that the page is about. ACLs: lists of access rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalPosixAclCouldNotRead": {
+      "text": "The original POSIX ACL could not be read.",
+      "role": "error",
+      "note": "FileCat could not read the access rules (ACL) of the file or folder on Linux, and no other reason is known.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadAclAgainBeforeAddingRule": {
+      "text": "Read the ACL again before adding a rule.",
+      "role": "error",
+      "note": "The access rules (ACL) on the page are no longer those of the file that FileCat holds on to.",
+      "safety": true,
+      "deferred": true
+    },
+    "DefaultAclRulesRequireBoundDirectory": {
+      "text": "Default ACL rules require a bound directory.",
+      "role": "error",
+      "note": "\"Default ACL rules\": rules for what will be created in a folder; the item is a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalDirectoryDefaultAclCouldNot": {
+      "text": "The original directory default ACL could not be established.",
+      "role": "error",
+      "note": "FileCat could not find out which rules a folder has for what will be created in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoNamedAccessRuleExistsThis": {
+      "text": "No named access rule exists on this bound object.",
+      "role": "error",
+      "note": "The person pressed the key that removes an access rule. \"Named\": for one account or one group; the file has none of these.",
+      "safety": true,
+      "deferred": true
+    },
+    "SelectBoundDirectoryWithReadableDefault": {
+      "text": "Select a bound directory with a readable default ACL to remove.",
+      "role": "error",
+      "note": "The person pressed the key that removes all rules for what will be created in a folder; the item has none, or FileCat could not read them.",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterNumericUidGidFrom0": {
+      "text": "Enter a numeric UID or GID from 0 to 4294967294.",
+      "role": "error",
+      "note": "UID: the number of an account; GID: the number of a group. The number stands without separators, as the field takes it.",
+      "safety": true,
+      "deferred": true
+    },
+    "SessionClosingNoAclChangeSubmitted": {
+      "text": "The session is closing; no ACL change was submitted.",
+      "role": "error",
+      "note": "FileCat is about to close when the person confirms a change of access rules (ACL). \"Session\": this run of FileCat.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoExtendedAccessAclTheseBase": {
+      "text": "No extended access ACL; these base entries come from mode bits.",
+      "role": "dialogBody",
+      "note": "On the page with the access rules on Linux, above three rows made from the ordinary permission bits of the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "CurrentAccessEntriesEffectiveRightsInclude": {
+      "text": "Current access entries · effective rights include the mask:",
+      "role": "dialogBody",
+      "note": "Heading over the access rules of a file on Linux. \"Effective\": what a rule gives after the mask has limited it. \"Entries\" are the rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "DefaultAclFutureChildren": {
+      "text": "DEFAULT ACL / FUTURE CHILDREN",
+      "role": "dialogBody",
+      "note": "Heading in capitals over the rules that apply to what will be created in a folder on Linux.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoDefaultAclNewChildrenUse": {
+      "text": "No default ACL. New children use the creating process's mode and umask.",
+      "role": "dialogBody",
+      "note": "The folder has no rules for what will be created in it. \"Mode and umask\": the permission bits that the program asks for and those that the system takes away.",
+      "safety": true,
+      "deferred": true
+    },
+    "DefaultAclExistsUnsupportedFormat": {
+      "text": "A default ACL exists in an unsupported format.",
+      "role": "dialogBody",
+      "note": "The folder has rules for what will be created in it, but FileCat cannot read them.",
+      "safety": true,
+      "deferred": true
+    },
+    "DefaultRulesAffectNewChildrenExisting": {
+      "text": "Default rules affect new children; existing children are unchanged.",
+      "role": "dialogBody",
+      "note": "Under the rules for what will be created in a folder on Linux. \"Children\": the files and folders in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "BoundCaptureExpiredRReadsOriginal": {
+      "text": "The bound capture expired. {r} reads the original object again.",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "dialogBody",
+      "note": "On the page with access rules on Linux: FileCat no longer holds on to the file that it read.",
+      "safety": true,
+      "deferred": true
+    },
+    "IdentityTabSwitchesNamedUserNamed": {
+      "text": "IDENTITY  {tab} switches named user / named group",
+      "args": { "tab": { "type": "key", "chord": "Tab" } },
+      "role": "hint",
+      "note": "On the page for an access rule on Linux, above the two choices whom the rule is for. \"Named\": given by a number.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "PreparingBoundAcl": {
+      "text": "Preparing the bound ACL…",
+      "role": "status",
+      "note": "FileCat works out the new list of access rules (ACL) before it asks whether to write it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReopenLFromPropertiesToRead": {
+      "text": "Reopen {l} from Properties to read the original ACL again.",
+      "args": { "l": { "type": "key", "chord": "L" } },
+      "role": "status",
+      "note": "In the place of a field on the page for an access rule on Linux. \"Properties\" is the page before; the key {l} there opens the access rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "TabKindEnterReviewEscAcl": {
+      "text": "{tab} Kind   {enter} Review   {esc} ACL",
+      "args": { "tab": { "type": "key", "chord": "Tab" }, "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that removes an access rule on Linux. \"Kind\": account or group. \"Review\": the page that asks before the change. \"ACL\": the page with all rules.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "TabKindUpDownRightsEnter": {
+      "text": "{tab} Kind   {up}/{down} Rights   {enter} Review   {esc} ACL",
+      "args": {
+        "tab": { "type": "key", "chord": "Tab" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that adds an access rule on Linux. \"Kind\": account or group. \"Review\": the page that asks before the change. \"ACL\": the page with all rules.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "YSubmitsThisBoundRuleEsc": {
+      "text": "{y} submits this bound rule; {esc} writes nothing.",
+      "args": { "esc": { "type": "key", "chord": "Escape" }, "y": { "type": "key", "chord": "Y" } },
+      "role": "question",
+      "note": "On the page that asks before an access rule is added. \"Bound\": the rule belongs to this very file, even if its name is given to another one.",
+      "safety": true,
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollFull": {
+      "text": "{up}/{down} and {pgUp}/{pgDn} scroll the full ID and original path.",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "help",
+      "note": "On the page that asks before an access rule on Linux is changed, where its facts do not fit the screen. ID: the number of the account.",
+      "deferred": true
+    },
+    "YApplyUpDownEvidenceEsc": {
+      "text": "{y} Apply   {up}/{down} Evidence   {esc} Back",
+      "args": {
+        "y": { "type": "key", "chord": "Y" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that asks before an access rule is changed. \"Evidence\": the facts above, which the two keys scroll.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "ThisTerminalModeEditorRequiresLinux": {
+      "text": "This terminal mode editor requires Linux or macOS.",
+      "role": "status",
+      "note": "\"Mode\": the permission bits of a file on Linux and macOS, such as 0644. The person pressed the key for them on another system.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadEntryFirstThenPressM": {
+      "text": "Read the entry first, then press {m} to review its mode.",
+      "args": { "m": { "type": "key", "chord": "M" } },
+      "role": "status",
+      "note": "The person pressed {m} before the page of the properties had its facts. \"Mode\": the permission bits. \"Entry\": the file or folder that the page is about.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinkSpecialEntryNotAdmittedMode": {
+      "text": "A link or special entry is not an admitted mode target.",
+      "role": "status",
+      "note": "The person pressed the key for permission bits on a link or a device. \"Not admitted\": FileCat does not change the permission bits of such items.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalObjectCouldNotBound": {
+      "text": "The original object could not be bound.",
+      "role": "error",
+      "note": "FileCat could not open the file or folder that was listed, so that it could hold on to it while its permissions are looked at or changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterThreeFourOctalDigitsSuch": {
+      "text": "Enter three or four octal digits, such as 0640.",
+      "role": "error",
+      "note": "On the page for new permission bits. \"Octal digits\": 0 to 7.",
+      "safety": true,
+      "deferred": true
+    },
+    "SessionClosingNoChangeSubmitted": {
+      "text": "The session is closing; no change was submitted.",
+      "role": "error",
+      "note": "FileCat is about to close when the person confirms a change of permission bits. \"Session\": this run of FileCat.",
+      "safety": true,
+      "deferred": true
+    },
+    "BindingOriginalObjectReadingItsAcl": {
+      "text": "Binding the original object and reading its ACL…",
+      "role": "status",
+      "note": "FileCat opens the file whose permission bits will be changed, so that no other file can take its place, and reads its access rules (ACL).",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingOriginalBinding": {
+      "text": "Checking the original binding…",
+      "role": "status",
+      "note": "FileCat checks that it still has the file that was listed, before its permissions can be changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "EditingUnavailableWarningAboveSaysWhy": {
+      "text": "Editing is unavailable; the warning above says why.",
+      "role": "status",
+      "note": "On the page for new permission bits, in the place of the field: FileCat cannot change them.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewNamesNativeCallItsOriginal": {
+      "text": "The review names the native call and its original binding.",
+      "role": "help",
+      "note": "On the page for new permission bits on macOS: the next page says which function of the system will be called and for which file.",
+      "safety": true,
+      "deferred": true
+    },
+    "ModeEditsKeepOriginalInodeMount": {
+      "fit": ["Mode edits keep the original inode and mount bound through review.", "The original inode and mount stay bound through review."],
+      "role": "help",
+      "note": "On the page for new permission bits on Linux: FileCat holds on to this very file and its file system until the change is confirmed. \"Inode\": the file itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "SetIdEffectsShownNextReview": {
+      "fit": ["Set-ID effects are shown in the next review and require {y} to accept.", "The review shows set-ID effects; {y} must accept them."],
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "help",
+      "note": "On the page for new permission bits. \"Set-ID\": the two bits that let a program run with the rights of the file's owner or group.",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterReviewProposedModeEscBack": {
+      "text": "{enter} Review proposed mode   {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page for new permission bits. \"Review\": the page that asks before the change.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "EscBack": {
+      "text": "{esc} Back",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "The only key of the page for new permission bits, while FileCat reads or cannot change them.",
+      "deferred": true
+    },
+    "ParentRouteNameReplacementCanMake": {
+      "text": "Parent route: name replacement can make outcome uncertain.",
+      "role": "dialogBody",
+      "note": "On the page that asks before permission bits are changed on macOS: the function takes the folder and the name of the file, so another file that gets this name meanwhile could be changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "DescriptorRouteOriginalObjectStaysOpen": {
+      "text": "Descriptor route: the original object stays open.",
+      "role": "dialogBody",
+      "note": "On the page that asks before permission bits are changed on macOS: the function takes the open file itself, so no other file can be changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "YExplicitlyAcceptsThisEffect": {
+      "text": "{y} explicitly accepts this effect.",
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "question",
+      "note": "Follows the sentence that says that the set-user-ID or set-group-ID bit will be cleared: the key {y} means that the person agrees to that.",
+      "safety": true,
+      "deferred": true
+    },
+    "YSubmitsThisReviewedCallEsc": {
+      "text": "{y} submits this reviewed call; {esc} writes nothing.",
+      "args": { "esc": { "type": "key", "chord": "Escape" }, "y": { "type": "key", "chord": "Y" } },
+      "role": "question",
+      "note": "On the page that asks before the permission bits of a file are changed. \"Call\": of the function of the system that is named above.",
+      "safety": true,
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollPath": {
+      "text": "{up}/{down} and {pgUp}/{pgDn} scroll path and binding details.",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "help",
+      "note": "On the page that asks before permission bits are changed, where its facts do not fit the screen.",
+      "deferred": true
+    },
+    "YApplyUpDownPathEsc": {
+      "text": "{y} Apply   {up}/{down} Path   {esc} Back",
+      "args": {
+        "y": { "type": "key", "chord": "Y" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that asks before permission bits are changed. \"Path\": the facts with the path of the file, which the two keys scroll.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "GrantReviewNeedsBoundLocalNtfs": {
+      "text": "Grant review needs a bound local NTFS file or folder.",
+      "role": "error",
+      "note": "The person pressed the key that adds an access rule. \"Bound\": FileCat holds on to this very item. NTFS is the name of the file system.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoExplicitNonInheritingAllowRule": {
+      "text": "No explicit non-inheriting ALLOW rule is available on this object.",
+      "role": "error",
+      "note": "The person pressed the key that removes an access rule. \"Explicit\": given to the item itself; \"non-inheriting\": it does not go on to what lies in a folder; ALLOW: it allows something. FileCat removes only such rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadThisObjectsCurrentPropertiesAgain": {
+      "text": "Read this object's current properties again before reviewing a grant.",
+      "role": "error",
+      "note": "The page of the properties no longer has the facts that a new access rule would be checked against. \"Grant\": giving an account rights.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalNtfsObjectCouldNotBound": {
+      "text": "The original NTFS object could not be bound.",
+      "role": "error",
+      "note": "FileCat could not open the file or folder that was listed, so that it could hold on to it while an access rule is added or removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessRulesThisObjectCouldNot": {
+      "text": "The access rules of this object could not be listed; nothing can be chosen here.",
+      "role": "error",
+      "note": "On the page that removes an access rule: the list to choose from is missing.",
+      "safety": true,
+      "deferred": true
+    },
+    "TypeNumberRuleListChooseOne": {
+      "text": "Type the number of a rule in the list, or choose one with {up}/{down}.",
+      "args": { "up": { "type": "key", "chord": "Up" }, "down": { "type": "key", "chord": "Down" } },
+      "role": "error",
+      "note": "On the page that removes an access rule: no rule is chosen yet.",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterCompleteSidS1Paste": {
+      "text": "Enter a complete SID (S-1-…), or paste one from whoami /user.",
+      "role": "error",
+      "note": "On the page that adds an access rule on Windows. SID: the number by which Windows knows an account; it begins with S-1-. \"whoami /user\" is a command that shows it.",
+      "safety": true,
+      "deferred": true
+    },
+    "BindingOriginalFileIdDiscretionaryDescriptor": {
+      "text": "Binding the original file ID and discretionary descriptor…",
+      "role": "status",
+      "note": "FileCat opens the file whose access rules will be changed, so that no other file can take its place. \"Discretionary descriptor\": the list of access rules on Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightsTabShiftTabChoosesOne": {
+      "text": "RIGHTS  {tab} / {shiftTab} chooses one",
+      "args": { "tab": { "type": "key", "chord": "Tab" }, "shiftTab": { "type": "key", "chord": "Shift+Tab" } },
+      "role": "hint",
+      "note": "In capitals on the page that adds an access rule on Windows, above the four sets of rights to choose from.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "EditingUnavailableThisObjectEscReturns": {
+      "text": "Editing unavailable on this object; {esc} returns to its ACL.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "In the place of the field on the pages that add or remove an access rule on Windows. \"Its ACL\": the page with the access rules of the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "DefaultSidThisAccountTypingPaste": {
+      "fit": ["Default SID is this account; typing or paste replaces the selected SID.", "Default SID: this account; typing or paste replaces it."],
+      "role": "help",
+      "note": "On the page that adds an access rule on Windows: the field holds the number (SID) of the person's own account until another one is typed.",
+      "safety": true,
+      "deferred": true
+    },
+    "OneExplicitNonInheritingAllowRule": {
+      "fit": ["One explicit non-inheriting ALLOW rule; no write before review and {y}.", "One explicit non-inheriting ALLOW rule; only {y} writes."],
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "help",
+      "note": "On the page that adds an access rule on Windows. \"Explicit\": given to the item itself; \"non-inheriting\": it does not go on to what lies in a folder; ALLOW: it allows something.",
+      "safety": true,
+      "deferred": true
+    },
+    "TabRightsEnterReviewExactRule": {
+      "fit": ["{tab} Rights   {enter} Review exact rule   {esc} Back to ACL", "{tab} Rights  {enter} Review  {esc} ACL"],
+      "args": { "tab": { "type": "key", "chord": "Tab" }, "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that adds an access rule on Windows. \"Rights\": goes through the four sets of rights. \"Review\": the page that asks before the change. \"ACL\": the page with all rules.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "TypeRulesNumberChooseOneWith": {
+      "fit": [
+        "Type a rule's number or choose one with {up}/{down}; its review names it before anything changes.",
+        "Type a number or choose with {up}/{down}; the review names it first.",
+        "Number or {up}/{down}; the review names it first."
+      ],
+      "args": { "up": { "type": "key", "chord": "Up" }, "down": { "type": "key", "chord": "Down" } },
+      "role": "help",
+      "note": "On the page that removes an access rule on Windows. \"Its review\": the page that asks before the rule is removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyOneExplicitNonInheritingAllow": {
+      "fit": [
+        "Only one explicit non-inheriting ALLOW rule; no write before review and {y}.",
+        "One explicit non-inheriting ALLOW rule; only {y} removes it."
+      ],
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "help",
+      "note": "On the page that removes an access rule on Windows. \"Explicit\": given to the item itself; \"non-inheriting\": it does not go on to what lies in a folder; ALLOW: it allows something.",
+      "safety": true,
+      "deferred": true
+    },
+    "UpDownChooseEnterReviewPgUp": {
+      "fit": [
+        "{up}/{down} Choose   {enter} Review   {pgUp}/{pgDn} Scroll   {esc} Back to ACL",
+        "{up}/{down} Choose  {enter} Review  {pgUp}/{pgDn}  {esc} ACL",
+        "{up}/{down} Choose  {enter} Review  {esc} ACL"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that removes an access rule on Windows. \"Choose\": a rule in the list. \"Review\": the page that asks before the rule is removed. \"ACL\": the page with all rules.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollFullSid": {
+      "text": "{up}/{down} and {pgUp}/{pgDn} scroll the full SID and original path.",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "help",
+      "note": "On the page that asks before an access rule on Windows is added, where its facts do not fit the screen. SID: the number of the account.",
+      "deferred": true
+    },
+    "YRemovesOnlyThisRuleEsc": {
+      "text": "{y} removes only this rule; {esc} writes nothing.",
+      "args": { "esc": { "type": "key", "chord": "Escape" }, "y": { "type": "key", "chord": "Y" } },
+      "role": "question",
+      "note": "On the page that asks before an access rule is removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollRule": {
+      "fit": [
+        "{up}/{down} and {pgUp}/{pgDn} scroll the rule and the DACL before and after.",
+        "{up}/{down} and {pgUp}/{pgDn} scroll the DACL before and after."
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "help",
+      "note": "On the page that asks before an access rule on Windows is removed. DACL: the list of access rules.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "UninterpretedAccount": {
+      "text": "uninterpreted account",
+      "role": "inspectorValue",
+      "note": "In the place of the account in an access rule on Windows: FileCat does not know this kind of rule.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessNotInterpreted": {
+      "text": "access not interpreted",
+      "role": "inspectorValue",
+      "note": "In the place of the rights in an access rule on Windows: FileCat does not know this kind of rule.",
+      "safety": true,
+      "deferred": true
+    },
+    "WaitLocalPropertiesToFinishReading": {
+      "text": "Wait for the local properties to finish reading, then press {m}.",
+      "args": { "m": { "type": "key", "chord": "M" } },
+      "role": "status",
+      "note": "The person pressed {m}, which shows the access rules, before the page of the properties had its facts.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadingCurrentMetadataPressMAgain": {
+      "text": "Reading current metadata; press {m} again for its access rules.",
+      "args": { "m": { "type": "key", "chord": "M" } },
+      "role": "status",
+      "note": "The person asked to read the access rules again; FileCat first reads the facts of the page before.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccountNameLookupFailed": {
+      "text": "Account name lookup failed.",
+      "role": "status",
+      "note": "FileCat asked Windows for the name of an account in an access rule and got a fault.",
+      "safety": true,
+      "deferred": true
+    },
+    "DaclAbsentUnrestrictedDiscretionaryAccess": {
+      "text": "DACL absent · unrestricted discretionary access",
+      "role": "dialogBody",
+      "note": "The file has no list of access rules (DACL) on Windows: everybody may do everything with it.",
+      "safety": true,
+      "deferred": true
+    },
+    "NullDaclUnrestrictedDiscretionaryAccess": {
+      "text": "NULL DACL · unrestricted discretionary access",
+      "role": "dialogBody",
+      "note": "The list of access rules (DACL) of the file is NULL, which on Windows means that everybody may do everything with it.",
+      "safety": true,
+      "deferred": true
+    },
+    "EmptyDaclNoDiscretionaryGrants": {
+      "text": "Empty DACL · no discretionary grants",
+      "role": "dialogBody",
+      "note": "The list of access rules (DACL) of the file has no rules, which on Windows means that it allows nobody anything.",
+      "safety": true,
+      "deferred": true
+    },
+    "SnapshotOnlyRReadsCurrentName": {
+      "text": "Snapshot only. {r} reads the current name again; a replacement needs a new inspection.",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "dialogBody",
+      "note": "On the page with the access rules of a file on Windows: what it shows is what FileCat read when the page was opened. \"Replacement\": another file that got the same name.",
+      "safety": true,
+      "deferred": true
+    },
+    "BindingOriginalFileIdReadingIts": {
+      "text": "Binding the original file ID and reading its NTFS descriptor…",
+      "role": "status",
+      "note": "FileCat opens the file that was listed and reads its owner and access rules. \"Descriptor\": the record with both on Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoQualifiedWindowsPermissionsRead": {
+      "text": "No qualified Windows permissions were read.",
+      "role": "status",
+      "note": "On the page with the owner and the access rules on Windows: there is nothing to show, and no other reason is known.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChangeNeedsSecondBoundReviewThis": {
+      "fit": ["A change needs a second bound review; this inspection writes nothing.", "Changes need a second bound review; this writes nothing."],
+      "role": "help",
+      "note": "Under the access rules of a file on Windows. \"Bound review\": the page that asks before a change of this very file.",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisAclInspectionOnlyHereDesktop": {
+      "fit": ["This ACL is inspection-only here; the desktop editor has wider routes.", "Inspection only here; the desktop editor has wider routes."],
+      "role": "help",
+      "note": "Under the access rules (ACL) of a file on Windows that FileCat cannot change here. \"The desktop editor\": the page for permissions in the FileCat with windows; it can change more kinds.",
+      "safety": true,
+      "deferred": true
+    },
+    "GGrantRuleURemoveRule": {
+      "fit": [
+        "{g} Grant rule   {u} Remove rule   {up}/{down} & {pgUp}/{pgDn} Scroll   {r} Read again   {esc} Properties",
+        "{g} Grant  {u} Remove  {up}/{down} {pgUp}/{pgDn} Scroll  {r} Again  {esc} Properties",
+        "{g} Grant  {u} Remove  {up}/{down} Scroll  {r} Again  {esc} Properties"
+      ],
+      "args": {
+        "g": { "type": "key", "chord": "G" },
+        "u": { "type": "key", "chord": "U" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a file on Windows. \"Grant\": give an account rights. \"Properties\": the page before.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "GGrantRuleUpDownPgUp": {
+      "fit": [
+        "{g} Grant rule   {up}/{down} & {pgUp}/{pgDn} Scroll   {r} Read again   {esc} Properties",
+        "{g} Grant  {up}/{down} {pgUp}/{pgDn} Scroll  {r} Again  {esc} Properties"
+      ],
+      "args": {
+        "g": { "type": "key", "chord": "G" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a file on Windows that has none which can be removed here. \"Grant\": give an account rights. \"Properties\": the page before.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollRRead": {
+      "fit": [
+        "{up}/{down} & {pgUp}/{pgDn} Scroll   {r} Read again   {esc} Properties",
+        "{up}/{down} {pgUp}/{pgDn} Scroll  {r} Again  {esc} Properties"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a file on Windows that FileCat can only show. \"Properties\": the page before.",
+      "cells": 59,
+      "deferred": true
+    },
+    "WindowsPermissionsTitle": {
+      "text": "PERMISSIONS / WINDOWS NTFS",
+      "role": "title",
+      "note": "Title of the page with the owner and the access rules of a file or folder on Windows. NTFS is the name of the file system.",
+      "deferred": true
+    },
+    "AddRuleTitle": {
+      "text": "NTFS / ADD ACCESS RULE",
+      "role": "title",
+      "note": "Title of the page on which a rule for one more account is given to a file or folder on Windows.",
+      "deferred": true
+    },
+    "RemoveRuleTitle": {
+      "text": "NTFS / REMOVE ACCESS RULE",
+      "role": "title",
+      "note": "Title of the page on which one of the access rules of a file or folder on Windows is chosen to be removed.",
+      "deferred": true
+    },
+    "ReviewAddRuleTitle": {
+      "text": "REVIEW NTFS ACCESS RULE",
+      "role": "title",
+      "note": "Title of the page that asks before a file or folder on Windows gets one more access rule. \"Review\": look it over and confirm.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewRemoveRuleTitle": {
+      "text": "REVIEW REMOVE NTFS RULE",
+      "role": "title",
+      "note": "Title of the page that asks before one access rule of a file or folder on Windows is removed. \"Review\": look it over and confirm.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalHeading": {
+      "text": "ORIGINAL",
+      "role": "inspectorLabel",
+      "note": "In capitals before the path of the file or folder whose permissions are shown: the item itself, not a copy of it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExactPathLabel": {
+      "text": "Exact path",
+      "role": "inspectorLabel",
+      "note": "Stands before the whole path of the file or folder whose access rules are shown.",
+      "deferred": true
+    },
+    "ExactOriginalPathLabel": {
+      "text": "Exact original path",
+      "role": "inspectorLabel",
+      "note": "Stands before the whole path of the file or folder whose permissions are shown or will be changed. \"Original\": the item itself, not a copy.",
+      "safety": true,
+      "deferred": true
+    },
+    "BoundLabel": {
+      "text": "Bound",
+      "role": "inspectorLabel",
+      "note": "Stands before the file system and the identification number of the file. \"Bound\": FileCat holds on to this very file, even if its name is given to another one.",
+      "deferred": true
+    },
+    "GroupLabel": {
+      "text": "Group",
+      "role": "inspectorLabel",
+      "note": "Stands before the group that a file belongs to.",
+      "safety": true,
+      "deferred": true
+    },
+    "InheritanceLabel": {
+      "text": "Inheritance",
+      "role": "inspectorLabel",
+      "note": "Stands before what is said about access rules that come from the folder above, or that go on to what lies in a folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ParentRulesKeptOut": {
+      "text": "protected; parent rules do not flow in",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Inheritance\": the item does not take over access rules of the folder that holds it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ParentRulesFlowIn": {
+      "text": "enabled; parent rules may flow in",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Inheritance\": the item takes over access rules of the folder that holds it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessRulesLabel": {
+      "text": "Access rules",
+      "role": "inspectorLabel",
+      "note": "Stands before the number of access rules of a file or folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "DaclRevision": {
+      "text": "revision {revision}",
+      "args": { "revision": { "type": "number", "style": "plain", "example": "2" } },
+      "role": "inspectorValue",
+      "note": "Behind the number of access rules on Windows: which version of the format the list has.",
+      "deferred": true
+    },
+    "RuleAllows": {
+      "text": "ALLOW",
+      "role": "inspectorValue",
+      "note": "The kind of an access rule, in capitals before the account: the rule allows it something.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleDenies": {
+      "text": "DENY",
+      "role": "inspectorValue",
+      "note": "The kind of an access rule, in capitals before the account: the rule forbids it something.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleOfOtherType": {
+      "text": "OTHER {type}",
+      "args": { "type": { "type": "code", "example": "0x1F" } },
+      "role": "inspectorValue",
+      "note": "The kind of an access rule on Windows that neither allows nor forbids. {type}: the number that Windows has for it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleInherited": {
+      "text": "inherited",
+      "role": "inspectorValue",
+      "note": "Behind an access rule: it comes from the folder that holds the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleExplicit": {
+      "text": "explicit",
+      "role": "inspectorValue",
+      "note": "Behind an access rule: it was given to the item itself and does not come from the folder that holds it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleAccessNotInterpreted": {
+      "text": "Access not interpreted",
+      "role": "inspectorValue",
+      "note": "In the place of the rights in an access rule, at the beginning of a row: FileCat does not know this kind of rule.",
+      "safety": true,
+      "deferred": true
+    },
+    "GrantUnavailable": {
+      "text": "Grant unavailable",
+      "role": "inspectorLabel",
+      "note": "Stands before the reason why FileCat cannot give this file or folder an access rule. \"Grant\": giving an account rights.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccountNameAndId": {
+      "text": "{name} ({id})",
+      "args": { "name": { "type": "msg", "example": "OFFICE\\Marta" }, "id": { "type": "msg", "example": "S-1-5-21-1004" } },
+      "role": "inspectorValue",
+      "note": "An account that owns a file or that a rule is for: its name, and the number by which Windows knows it.",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsPermissionsNotRead": {
+      "text": "Could not inspect the original Windows permissions.",
+      "role": "error",
+      "note": "FileCat wanted to read the owner and the access rules of a file or folder, and an unexpected fault stopped it.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeptRuleWhy": {
+      "text": {
+        "notInterpreted": "Rule {number} is a rule FileCat does not interpret",
+        "inherited": "Rule {number} is inherited from a parent folder",
+        "deny": "Rule {number} is a DENY rule",
+        "reachesChildren": "Rule {number} also reaches child objects"
+      },
+      "args": {
+        "number": { "type": "number", "style": "plain", "example": "3" },
+        "why": { "type": "enum", "of": "FileCat.Terminal.KeptRule", "members": ["notInterpreted", "inherited", "deny", "reachesChildren"] }
+      },
+      "select": "why",
+      "role": "error",
+      "note": "Why the page that removes access rules cannot remove this one. {number}: its number in the list. After it, behind a semicolon, stands which rules can be removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeptRuleFlags": {
+      "text": "Rule {number} has flags {flags}",
+      "args": { "number": { "type": "number", "style": "plain", "example": "3" }, "flags": { "type": "code", "example": "0x40" } },
+      "role": "error",
+      "note": "Why the page that removes access rules cannot remove this one: it carries marks that FileCat does not handle. After it, behind a semicolon, stands which rules can be removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyExplicitAllowRemovable": {
+      "text": {
+        "file": "only an explicit ALLOW rule for this file alone can be removed here.",
+        "folder": "only an explicit ALLOW rule for this folder alone can be removed here."
+      },
+      "args": { "item": { "type": "enum", "of": "FileCat.Terminal.RuledItem", "members": ["file", "folder"] } },
+      "select": "item",
+      "role": "error",
+      "note": "Follows, behind a semicolon, the reason why an access rule cannot be removed. \"Explicit\": given to the item itself, not taken over from a folder. ALLOW as in the list of the rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessChangeAccepted": {
+      "text": {
+        "ntfsRule": "{id} access rule grant accepted; {f12} shows its journaled outcome.",
+        "ntfsRemoval": "{id} access rule removal accepted; {f12} shows its journaled outcome.",
+        "accessRule": "{id} access ACL rule accepted; {f12} shows its journaled outcome.",
+        "accessRemoval": "{id} access ACL removal accepted; {f12} shows its journaled outcome.",
+        "defaultRule": "{id} default ACL rule accepted; {f12} shows its journaled outcome.",
+        "defaultRemoval": "{id} default ACL removal accepted; {f12} shows its journaled outcome.",
+        "mode": "{id} mode change accepted; {f12} shows its journaled outcome."
+      },
+      "args": {
+        "id": { "type": "code", "example": "7F3A" },
+        "f12": { "type": "key", "chord": "F12" },
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Terminal.AccessChange",
+          "members": ["ntfsRule", "ntfsRemoval", "accessRule", "accessRemoval", "defaultRule", "defaultRemoval", "mode"]
+        }
+      },
+      "select": "change",
+      "role": "status",
+      "note": "The job that changes the permissions of a file has been accepted and is carried out now. {id}: its short name. \"Journaled outcome\": what came of it, as FileCat wrote it down.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessRuleNotAdmitted": {
+      "text": "Access rule was not admitted: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The drive is full." } },
+      "role": "error",
+      "note": "The job that would give a file an access rule or remove one did not start.",
+      "safety": true,
+      "deferred": true
+    },
+    "BoundNtfsItem": {
+      "text": { "file": "Bound NTFS file", "folder": "Bound NTFS folder" },
+      "args": { "item": { "type": "enum", "of": "FileCat.Terminal.RuledItem", "members": ["file", "folder"] } },
+      "select": "item",
+      "role": "inspectorValue",
+      "note": "At the top of the pages that add or remove an access rule on Windows. \"Bound\": FileCat holds on to this very item, even if its name is given to another one.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExistingAccessRules": {
+      "text": { "one": "{count} existing access rule", "other": "{count} existing access rules" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "On the page that adds an access rule, after what it is added to: how many it has already.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleReachesEveryName": {
+      "fit": {
+        "one": [
+          "This file has {links} hard link; the rule affects every name for this object.",
+          "This file has {links} hard link; the rule covers every name."
+        ],
+        "other": [
+          "This file has {links} hard links; the rule affects every name for this object.",
+          "This file has {links} hard links; the rule covers every name."
+        ]
+      },
+      "args": { "links": "count" },
+      "plural": "links",
+      "role": "status",
+      "note": "On the page that adds an access rule: a file with several names (\"hard links\") has only one list of access rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovalReachesEveryName": {
+      "fit": {
+        "one": [
+          "This file has {links} hard link; the removal affects every name for this object.",
+          "This file has {links} hard link; the removal covers every name."
+        ],
+        "other": [
+          "This file has {links} hard links; the removal affects every name for this object.",
+          "This file has {links} hard links; the removal covers every name."
+        ]
+      },
+      "args": { "links": "count" },
+      "plural": "links",
+      "role": "status",
+      "note": "On the page that removes an access rule: a file with several names (\"hard links\") has only one list of access rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "CatOneFolderRule": {
+      "text": "One folder. One rule. No children.",
+      "role": "label",
+      "note": "Beside the small cat on the page that adds an access rule to a folder: only this folder gets it, not what lies in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "CatOneFileRule": {
+      "text": "One file. One rule. One review.",
+      "role": "label",
+      "note": "Beside the small cat on the page that adds an access rule to a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "CatKeepsOutcome": {
+      "text": "{f12} keeps the native outcome.",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "label",
+      "note": "Beside the small cat on the page that adds an access rule: the page Operations keeps what Windows answered.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccountSidLabel": {
+      "text": "Account SID",
+      "role": "label",
+      "note": "Stands before the field for the account that a rule is for, and before that account. SID: the number by which Windows knows an account.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleNumberLabel": {
+      "text": "Rule number",
+      "role": "label",
+      "note": "Stands before the field for the number of the access rule that is to be removed, as the list above it numbers the rules.",
+      "deferred": true
+    },
+    "BindingRuleToItem": {
+      "text": "Binding rule {number} to the original object for review…",
+      "args": { "number": { "type": "number", "style": "plain", "example": "2" } },
+      "role": "status",
+      "note": "FileCat checks that the chosen access rule still belongs to the file, before it asks whether to remove it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RulesChangedSinceRead": {
+      "fit": ["Changed since the permissions page read it; this list is current.", "Changed since it was read; this list is current."],
+      "role": "status",
+      "note": "On the page that removes an access rule: somebody changed the rules after FileCat had shown them on the page before. \"It\": the list of the rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovableRules": {
+      "text": { "one": "{count} removable here", "other": "{count} removable here" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "At the top of the page that removes an access rule: how many of the rules it can remove.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotRemovableHere": {
+      "text": "not removable here",
+      "role": "inspectorValue",
+      "note": "Behind an access rule in the list from which one is chosen to be removed: this page cannot remove it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AllowLabel": {
+      "text": "Allow",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before a rule is added, before the rights that the account gets.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessRulesBefore": {
+      "text": { "one": "{count} before", "other": "{count} before" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many access rules the item has before the change; an arrow and the number after it follow.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessRulesAfter": {
+      "text": { "one": "{count} after", "other": "{count} after" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many access rules the item will have after the change; stands behind the number before it and an arrow.",
+      "safety": true,
+      "deferred": true
+    },
+    "ScopeLabel": {
+      "text": "Scope",
+      "role": "inspectorLabel",
+      "note": "On a page that asks before permissions are changed: stands before what the change reaches.",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisNtfsItemOnly": {
+      "text": { "file": "This bound NTFS file only; no child or parent ACL", "folder": "This bound NTFS folder only; no child or parent ACL" },
+      "args": { "item": { "type": "enum", "of": "FileCat.Terminal.RuledItem", "members": ["file", "folder"] } },
+      "select": "item",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Scope\": the change touches this item alone, not the access rules (ACL) of the folder above it or of what lies in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckLabel": {
+      "text": "Check",
+      "role": "inspectorLabel",
+      "note": "On a page that asks before permissions are changed: stands before what FileCat checks right before the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "GrantChecks": {
+      "text": "File ID, parent, token and ACL before {call}",
+      "args": { "call": { "type": "code", "example": "NtSetSecurityObject" } },
+      "role": "inspectorValue",
+      "note": "Behind the label \"Check\". File ID: the number of the file in its file system; parent: the folder above it; token: the account and its rights; ACL: the access rules. {call}: the function of Windows that changes the rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovalChecks": {
+      "text": "File ID, parent, token and this DACL before {call}; a changed DACL is refused",
+      "args": { "call": { "type": "code", "example": "NtSetSecurityObject" } },
+      "role": "inspectorValue",
+      "note": "Behind the label \"Check\". DACL: the list of access rules. \"Refused\": FileCat removes nothing if the list is another one by then. {call}: the function of Windows that changes the rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReceiptLabel": {
+      "text": "Receipt",
+      "role": "inspectorLabel",
+      "note": "On a page that asks before permissions are changed: stands before how FileCat proves what came of the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "JournalAndReadBack": {
+      "text": { "file": "Private journal + native read-back of this file", "folder": "Private journal + native read-back of this folder" },
+      "args": { "item": { "type": "enum", "of": "FileCat.Terminal.RuledItem", "members": ["file", "folder"] } },
+      "select": "item",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Receipt\". \"Journal\": FileCat's own record of the change. \"Read-back\": FileCat reads the access rules again after the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "NamesShareAcl": {
+      "text": {
+        "one": "This object has {links} hard link. All names share this ACL.",
+        "other": "This object has {links} hard links. All names share this ACL."
+      },
+      "args": { "links": "count" },
+      "plural": "links",
+      "role": "dialogBody",
+      "note": "On a page that asks before access rules (ACL) are changed: the file has several names (\"hard links\"), and the change is seen under each of them.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoveLabel": {
+      "text": "Remove",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before an access rule is removed, before the rule.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightsLabel": {
+      "text": "Rights",
+      "role": "inspectorLabel",
+      "note": "Stands before the rights that an access rule is about, such as \"Read\".",
+      "safety": true,
+      "deferred": true
+    },
+    "PositionLabel": {
+      "text": "Position",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before an access rule is removed: stands before the place of the rule in the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleOfRules": {
+      "text": "rule {number} of {count}",
+      "args": {
+        "number": { "type": "number", "style": "integer", "example": "2" },
+        "count": { "type": "number", "style": "integer", "example": "4" }
+      },
+      "role": "inspectorValue",
+      "note": "Behind the label \"Position\": which of the access rules in the list it is.",
+      "safety": true,
+      "deferred": true
+    },
+    "IdenticalEntryOf": {
+      "text": "identical entry {number} of {count}",
+      "args": {
+        "number": { "type": "number", "style": "integer", "example": "1" },
+        "count": { "type": "number", "style": "integer", "example": "2" }
+      },
+      "role": "inspectorValue",
+      "note": "The list of access rules holds the same rule several times; this is the one that will be removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoIdenticalEntry": {
+      "text": "no other entry is identical",
+      "role": "inspectorValue",
+      "note": "Behind the place of an access rule in its list: the list holds this rule only once.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChangedLabel": {
+      "text": "Changed",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before an access rule is removed: stands before the note that the rules are not the same as before.",
+      "safety": true,
+      "deferred": true
+    },
+    "RulesChangedShownNow": {
+      "text": "The access rules changed after the permissions page read them; this review shows them as they are now.",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Changed\", on the page that asks before an access rule is removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "DaclBeforeLabel": {
+      "text": "DACL before",
+      "role": "inspectorLabel",
+      "note": "Heading of the list of access rules (DACL) as it is before one of them is removed. The number of rules follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "DaclAfterLabel": {
+      "text": "DACL after",
+      "role": "inspectorLabel",
+      "note": "Heading of the list of access rules (DACL) as it will be when one of them is removed. The number of rules follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleCount": {
+      "text": { "one": "{count} rule", "other": "{count} rules" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many access rules a list has.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleRemovedMark": {
+      "text": "removed",
+      "role": "inspectorValue",
+      "note": "Behind the access rule in the list that will be gone after the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "BoundDaclLabel": {
+      "text": "Bound DACL",
+      "role": "inspectorLabel",
+      "note": "Stands before the checksum of the list of access rules that the removal belongs to; with any other list FileCat removes nothing.",
+      "safety": true,
+      "deferred": true
+    },
+    "FactNotKnown": {
+      "text": "unavailable",
+      "role": "inspectorValue",
+      "note": "On a page about permissions, in the place of an account, of rights, of a rule or of an identification number: FileCat does not know them.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccountNameSought": {
+      "text": "{id} (looking up its name…)",
+      "args": { "id": { "type": "msg", "example": "S-1-5-21-1004" } },
+      "role": "inspectorValue",
+      "note": "The account of the access rule that will be removed: its number, while Windows is asked for its name.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccountNameUnknown": {
+      "text": "{id} (no account with this SID was found)",
+      "args": { "id": { "type": "msg", "example": "S-1-5-21-1004" } },
+      "role": "inspectorValue",
+      "note": "The account of the access rule that will be removed: Windows knows no account with this number.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccountNameUnavailable": {
+      "text": "{id} (its name is unavailable)",
+      "args": { "id": { "type": "msg", "example": "S-1-5-21-1004" } },
+      "role": "inspectorValue",
+      "note": "The account of the access rule that will be removed: Windows did not say its name.",
+      "safety": true,
+      "deferred": true
+    },
+    "SpecialRights": {
+      "text": "Special {mask}",
+      "args": { "mask": { "type": "code", "example": "0x001200A9" } },
+      "role": "inspectorValue",
+      "note": "The rights of an access rule in a list, where they are none of the usual sets such as \"Read\" or \"Modify\". {mask}: the rights as a number.",
+      "safety": true,
+      "deferred": true
+    },
+    "RulesChangedFrom": {
+      "text": {
+        "one": "Changed since the permissions page read it ({count} rule then); this list is current.",
+        "other": "Changed since the permissions page read it ({count} rules then); this list is current."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page that removes an access rule: somebody changed the rules after FileCat had shown them on the page before. \"It\": the list of the rules; \"then\": when FileCat read them.",
+      "safety": true,
+      "deferred": true
+    },
+    "PosixAclsTitle": {
+      "text": "POSIX ACLs / LINUX",
+      "role": "title",
+      "note": "Title of the page with the access rules of a file or folder on Linux. POSIX ACLs is the name of this kind of rules.",
+      "deferred": true
+    },
+    "Ext4AddAccessRuleTitle": {
+      "text": "EXT4 / ADD ACCESS RULE",
+      "role": "title",
+      "note": "Title of the page on which one account or group gets rights to a file or folder on Linux. EXT4 is the name of the file system.",
+      "deferred": true
+    },
+    "Ext4AddDefaultRuleTitle": {
+      "text": "EXT4 / ADD DEFAULT RULE",
+      "role": "title",
+      "note": "Title of the page on which a folder on Linux gets one more rule for the files that will be created in it. EXT4 is the name of the file system.",
+      "deferred": true
+    },
+    "Ext4RemoveAccessRuleTitle": {
+      "text": "EXT4 / REMOVE ACCESS RULE",
+      "role": "title",
+      "note": "Title of the page on which the rule of one account or group is taken away from a file or folder on Linux. EXT4 is the name of the file system.",
+      "deferred": true
+    },
+    "ReviewExt4AccessRuleTitle": {
+      "text": "REVIEW EXT4 ACCESS RULE",
+      "role": "title",
+      "note": "Title of the page that asks before a file or folder on Linux gets one more access rule. \"Review\": look it over and confirm.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewExt4DefaultRuleTitle": {
+      "text": "REVIEW EXT4 DEFAULT RULE",
+      "role": "title",
+      "note": "Title of the page that asks before a folder on Linux gets one more rule for the files that will be created in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewRemoveAccessRuleTitle": {
+      "text": "REVIEW REMOVE ACCESS RULE",
+      "role": "title",
+      "note": "Title of the page that asks before the access rule of one account or group is taken away from a file or folder on Linux.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewRemoveDefaultAclTitle": {
+      "text": "REVIEW REMOVE DEFAULT ACL",
+      "role": "title",
+      "note": "Title of the page that asks before a folder on Linux loses all rules for the files that will be created in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "BindingLabel": {
+      "text": "Binding",
+      "role": "inspectorLabel",
+      "note": "Stands before the file system and the identification number of the file that FileCat holds on to, even if its name is given to another one.",
+      "deferred": true
+    },
+    "AccessMaskValue": {
+      "text": "access mask {mask}",
+      "args": { "mask": { "type": "msg", "example": "r-x" } },
+      "role": "inspectorValue",
+      "note": "Behind the permission bits of a file on Linux. The mask is the most that the rules for named accounts and groups can give. {mask}: rights such as r-x, or \"none\".",
+      "safety": true,
+      "deferred": true
+    },
+    "CurrentMaskValue": {
+      "text": "current mask {mask}",
+      "args": { "mask": { "type": "msg", "example": "r-x" } },
+      "role": "inspectorValue",
+      "note": "On the page that adds an access rule on Linux, behind the permission bits. The mask is the most that the rules for named accounts and groups can give. {mask}: rights such as r-x, or \"none\".",
+      "safety": true,
+      "deferred": true
+    },
+    "NoAclMask": {
+      "text": "none",
+      "role": "inspectorValue",
+      "note": "In the place of the mask of a list of access rules on Linux: the list has none.",
+      "safety": true,
+      "deferred": true
+    },
+    "DefaultAclUnavailable": {
+      "text": "Default ACL unavailable",
+      "role": "inspectorLabel",
+      "note": "Stands before the reason why FileCat does not show the rules that new files in this folder get.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChangeUnavailable": {
+      "text": "Change unavailable",
+      "role": "inspectorLabel",
+      "note": "Stands before the reason why FileCat cannot change the access rules of this file or folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclFolderKeysDo": {
+      "text": "{n} adds access; {d} adds defaults; {x} removes default inheritance.",
+      "args": { "n": { "type": "key", "chord": "N" }, "d": { "type": "key", "chord": "D" }, "x": { "type": "key", "chord": "X" } },
+      "role": "help",
+      "note": "Under the access rules of a folder on Linux. \"Defaults\": rules for files that will be created in the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclFileKeysDo": {
+      "text": "{n} adds one named access rule on this bound ext4 object.",
+      "args": { "n": { "type": "key", "chord": "N" } },
+      "role": "help",
+      "note": "Under the access rules of a file on Linux. \"Named\": for one account or one group. \"Bound\": this very file, even if its name is given to another one.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoveNamedRuleKeyDoes": {
+      "text": "{u} removes one named access rule.",
+      "args": { "u": { "type": "key", "chord": "U" } },
+      "role": "help",
+      "note": "Follows the sentence about the key that adds a rule, where the file or folder has a rule for an account or a group.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadingAccessAcl": {
+      "text": "Reading the bound access ACL…",
+      "role": "status",
+      "note": "FileCat reads the access rules of a file or folder on Linux. \"Bound\": of this very file, even if its name is given to another one.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclReach": {
+      "fit": ["Access rules affect this inode; default rules affect future children.", "Access: this inode. Defaults: future children."],
+      "role": "label",
+      "note": "Under the access rules on Linux. \"Inode\": the file or folder itself. \"Future children\": what will be created in the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclKeysFolderBoth": {
+      "fit": [
+        "{n} Add access   {u} Remove access   {d} Add default   {x} Remove default   {up}/{down} Scroll   {r} Again   {esc}",
+        "{n} Add access  {u} Remove access  {d} Add default  {x} Remove default  {r}  {esc}",
+        "{n} Add  {u} Remove access  {d} Default  {x} Remove default  {r}  {esc}"
+      ],
+      "args": {
+        "n": { "type": "key", "chord": "N" },
+        "u": { "type": "key", "chord": "U" },
+        "d": { "type": "key", "chord": "D" },
+        "x": { "type": "key", "chord": "X" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a folder on Linux. \"Access\": rules for the folder; \"default\": rules for what will be created in it. The remove keys say which of the two they remove. {r} reads again.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclKeysFolderDefaults": {
+      "fit": [
+        "{n} Add access   {d} Add default   {x} Remove default   {up}/{down} Scroll   {r} Again   {esc}",
+        "{n} Add  {d} Default  {x} Remove default  {up}/{down}  {r}  {esc}"
+      ],
+      "args": {
+        "n": { "type": "key", "chord": "N" },
+        "d": { "type": "key", "chord": "D" },
+        "x": { "type": "key", "chord": "X" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a folder on Linux that has default rules, but no rule for a named account or group. {r} reads again.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclKeysFolderNamed": {
+      "fit": [
+        "{n} Add access   {u} Remove access   {d} Add default   {up}/{down} Scroll   {r} Again   {esc}",
+        "{n} Add  {u} Remove access  {d} Default  {up}/{down}  {r}  {esc}"
+      ],
+      "args": {
+        "n": { "type": "key", "chord": "N" },
+        "u": { "type": "key", "chord": "U" },
+        "d": { "type": "key", "chord": "D" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a folder on Linux that has a rule for a named account or group, but no default rules. {r} reads again.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclKeysFolder": {
+      "fit": [
+        "{n} Access rule   {d} Add default   {up}/{down} Scroll   {r} Again   {esc} Properties",
+        "{n} Access  {d} Default  {up}/{down}  {r} Again  {esc}"
+      ],
+      "args": {
+        "n": { "type": "key", "chord": "N" },
+        "d": { "type": "key", "chord": "D" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a folder on Linux that has neither default rules nor a rule for a named account or group.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclKeysFileNamed": {
+      "fit": [
+        "{n} Add access   {u} Remove access   {up}/{down} Scroll   {r} Again   {esc} Properties",
+        "{n} Add  {u} Remove access  {up}/{down}  {r}  {esc}"
+      ],
+      "args": {
+        "n": { "type": "key", "chord": "N" },
+        "u": { "type": "key", "chord": "U" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a file on Linux that has a rule for a named account or group.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclKeysFile": {
+      "fit": [
+        "{n} Add access rule   {up}/{down} & {pgUp}/{pgDn} Scroll   {r} Read again   {esc} Properties",
+        "{n} Add  {up}/{down} Scroll  {r} Again  {esc} Properties"
+      ],
+      "args": {
+        "n": { "type": "key", "chord": "N" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a file on Linux that has no rule for a named account or group.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclKeysUnchangeable": {
+      "fit": ["{up}/{down} & {pgUp}/{pgDn} Scroll   {r} Read again   {esc} Properties", "{up}/{down} Scroll  {r} Again  {esc} Properties"],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the access rules of a file or folder on Linux that FileCat can only show.",
+      "deferred": true
+    },
+    "BoundExt4Item": {
+      "text": "Bound ext4 object",
+      "role": "inspectorValue",
+      "note": "At the top of the page that adds or removes an access rule on Linux. \"Bound\": FileCat holds on to this very file, even if its name is given to another one. ext4 is the name of the file system.",
+      "safety": true,
+      "deferred": true
+    },
+    "CurrentAclEntries": {
+      "text": {
+        "access": { "one": "{count} current access entry", "other": "{count} current access entries" },
+        "default": { "one": "{count} current default entry", "other": "{count} current default entries" }
+      },
+      "args": { "count": "count", "list": { "type": "enum", "of": "FileCat.Terminal.AclList", "members": ["access", "default"] } },
+      "plural": "count",
+      "select": "list",
+      "role": "inspectorValue",
+      "note": "On the page that adds or removes an access rule on Linux: how many rules the list has now. \"Default\": the list for what will be created in the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ModeValue": {
+      "text": "Mode {mode}",
+      "args": { "mode": { "type": "code", "example": "0644" } },
+      "role": "inspectorValue",
+      "note": "The permission bits of a file on Linux, as a number.",
+      "safety": true,
+      "deferred": true
+    },
+    "NamedUserChoice": {
+      "text": "Named user",
+      "role": "choice",
+      "note": "One of two choices on the page for an access rule on Linux: the rule is for one account, given by its number.",
+      "safety": true,
+      "deferred": true
+    },
+    "NamedGroupChoice": {
+      "text": "Named group",
+      "role": "choice",
+      "note": "One of two choices on the page for an access rule on Linux: the rule is for one group, given by its number.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleHeading": {
+      "text": "RULE",
+      "role": "label",
+      "note": "In capitals before the sentence that says which access rule is to be entered.",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterExactId": {
+      "text": "Enter the exact UID or GID shown in the access ACL.",
+      "role": "label",
+      "note": "On the page that removes an access rule on Linux. UID and GID: the numbers of an account and of a group.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightsCycle": {
+      "text": "RIGHTS  {up}/{down} cycles  {rights} ({number})",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "rights": { "type": "code", "example": "r-x" },
+        "number": { "type": "number", "style": "plain", "example": "5" }
+      },
+      "role": "hint",
+      "note": "On the page that adds an access rule on Linux: the two keys go through the eight combinations of rights. {rights} and {number}: the one that is chosen, as letters and as a number.",
+      "safety": true,
+      "deferred": true
+    },
+    "OneNamedEntryRemoved": {
+      "text": "One named access entry is removed; base entries remain.",
+      "role": "label",
+      "note": "On the page that removes an access rule on Linux. \"Base entries\": the ordinary permissions of the owner, the group and all others.",
+      "safety": true,
+      "deferred": true
+    },
+    "CatFutureChildren": {
+      "text": "Future children. One default rule.",
+      "role": "label",
+      "note": "Beside the small cat on the page that adds a default rule: it is about what will be created in the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "CatOneInodeRemoval": {
+      "text": "One inode. One named rule goes.",
+      "role": "label",
+      "note": "Beside the small cat on the page that removes an access rule. \"Inode\": the file or folder itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "CatOneInodeRule": {
+      "text": "One inode. One access rule.",
+      "role": "label",
+      "note": "Beside the small cat on the page that adds an access rule. \"Inode\": the file or folder itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "CatReviewMask": {
+      "text": "Review the mask before {y}.",
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "label",
+      "note": "Beside the small cat on the pages that change access rules on Linux. The mask is the most that the rules for named accounts and groups can give; {y} confirms on the next page.",
+      "safety": true,
+      "deferred": true
+    },
+    "NumericGidLabel": {
+      "text": "Numeric GID",
+      "role": "label",
+      "note": "Stands before the field for the group that an access rule on Linux is for. GID: the number of a group.",
+      "safety": true,
+      "deferred": true
+    },
+    "NumericUidLabel": {
+      "text": "Numeric UID",
+      "role": "label",
+      "note": "Stands before the field for the account that an access rule on Linux is for. UID: the number of an account.",
+      "safety": true,
+      "deferred": true
+    },
+    "NumericIdAdvice": {
+      "fit": ["Use a numeric ID from id/getent; names may change or be unavailable.", "Use numeric ID (id/getent); names can change or vanish."],
+      "role": "label",
+      "note": "Under the field for the account of an access rule on Linux. \"id\" and \"getent\" are two commands that show the numbers.",
+      "safety": true,
+      "deferred": true
+    },
+    "DefaultRuleReach": {
+      "fit": ["One default rule; this directory and existing children stay unchanged.", "Default rule only; existing children unchanged."],
+      "role": "label",
+      "note": "On the page that adds a rule for what will be created in a folder on Linux. \"Children\": what lies in the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessRuleReach": {
+      "fit": ["One access rule; directory defaults and descendants stay unchanged.", "Access rule only; defaults and children unchanged."],
+      "role": "label",
+      "note": "On the page that adds an access rule on Linux. \"Directory defaults\": the rules for what will be created in the folder. \"Descendants\": everything that lies in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessRemovalReach": {
+      "fit": ["Only this inode's access ACL changes; defaults and children stay unchanged.", "Access rule only; defaults and children unchanged."],
+      "role": "label",
+      "note": "On the page that removes an access rule on Linux. \"Inode\": the file or folder itself. \"Defaults\": the rules for what will be created in the folder. \"Children\": what lies in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclChangeNotAdmitted": {
+      "text": "ACL change was not admitted: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The drive is full." } },
+      "role": "error",
+      "note": "The job that would change the access rules of a file or folder on Linux did not start.",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectLabel": {
+      "text": "Effect",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before a folder on Linux loses its default rules: stands before what that means.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewChildrenStopInheriting": {
+      "text": "New children stop inheriting this directory's default ACL.",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Effect\": what will be created in the folder from then on does not get the default rules any more.",
+      "safety": true,
+      "deferred": true
+    },
+    "NamedGroupGidLabel": {
+      "text": "Named group GID",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before access rules on Linux are changed: stands before the number of the group that the rule is for.",
+      "safety": true,
+      "deferred": true
+    },
+    "NamedUserUidLabel": {
+      "text": "Named user UID",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before access rules on Linux are changed: stands before the number of the account that the rule is for.",
+      "safety": true,
+      "deferred": true
+    },
+    "RequestedLabel": {
+      "text": "Requested",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before an access rule on Linux is added: stands before the rights that were chosen.",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectiveBeforeMask": {
+      "text": "effective before mask {rights}",
+      "args": { "rights": { "type": "code", "example": "r--" } },
+      "role": "inspectorValue",
+      "note": "Behind the rights of the access rule that will be removed: what it gives now, as the mask limits it.",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectiveAfterMask": {
+      "text": "effective after mask {rights}",
+      "args": { "rights": { "type": "code", "example": "r--" } },
+      "role": "inspectorValue",
+      "note": "Behind the rights of the access rule that will be added: what it will give, as the mask limits it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessEntriesLabel": {
+      "text": "Access entries",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before access rules on Linux are changed: stands before how many there are before and after.",
+      "safety": true,
+      "deferred": true
+    },
+    "DefaultEntriesLabel": {
+      "text": "Default entries",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before the rules for what will be created in a folder are changed: stands before how many there are before and after.",
+      "safety": true,
+      "deferred": true
+    },
+    "MaskLabel": {
+      "text": "Mask",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before access rules on Linux are changed: stands before the mask, the most that the rules for named accounts and groups can give.",
+      "safety": true,
+      "deferred": true
+    },
+    "ValueBefore": {
+      "text": "{value} before",
+      "args": { "value": { "type": "msg", "example": "r-x" } },
+      "role": "inspectorValue",
+      "note": "The mask or the permission bits of a file before the change; an arrow and the value after it follow.",
+      "safety": true,
+      "deferred": true
+    },
+    "ValueAfter": {
+      "text": "{value} after",
+      "args": { "value": { "type": "msg", "example": "rwx" } },
+      "role": "inspectorValue",
+      "note": "The mask or the permission bits of a file after the change; stands behind the value before it and an arrow.",
+      "safety": true,
+      "deferred": true
+    },
+    "FutureChildrenScope": {
+      "text": "Directory default ACL; future children only, no existing child",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Scope\": the change is about the rules for what will be created in the folder, not about what lies in it already.",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisInodeScope": {
+      "text": "This inode's access ACL; no directory default or child ACL",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Scope\": the change is about the access rules of this file or folder alone, not about those for what will be created in it or lies in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclChecks": {
+      "text": "Mount, inode, owner, security revision before {call}",
+      "args": { "call": { "type": "code", "example": "setxattr" } },
+      "role": "inspectorValue",
+      "note": "Behind the label \"Check\": what FileCat compares right before the change. \"Mount\": the file system; \"inode\": the number of the file; \"security revision\": whether the permissions are still those that were read. {call}: the function of Linux that changes the rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "JournalAndReadBackOfObject": {
+      "text": "Private journal + native read-back of this object",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Receipt\". \"Journal\": FileCat's own record of the change. \"Read-back\": FileCat reads the access rules again after the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "InodeNamesShareAcl": {
+      "text": {
+        "one": "This inode has {links} hard link. All names share this ACL.",
+        "other": "This inode has {links} hard links. All names share this ACL."
+      },
+      "args": { "links": "count" },
+      "plural": "links",
+      "role": "dialogBody",
+      "note": "On the page that asks before access rules on Linux are changed: the file has several names (\"hard links\"), and the change is seen under each of them.",
+      "safety": true,
+      "deferred": true
+    },
+    "IdBitsClearedHere": {
+      "text": {
+        "user": "The set-user-ID bit will be cleared on this object.",
+        "group": "The set-group-ID bit will be cleared on this object.",
+        "both": "The set-user-ID and set-group-ID bits will be cleared on this object."
+      },
+      "args": { "bits": { "type": "enum", "of": "FileCat.Terminal.ClearedIdBits", "members": ["user", "group", "both"] } },
+      "select": "bits",
+      "role": "dialogBody",
+      "note": "A warning on the page that asks before access rules on Linux are changed. A program with such a bit runs with the rights of the file's owner or group; the change takes that away.",
+      "safety": true,
+      "deferred": true
+    },
+    "MacAclTitle": {
+      "text": "ACCESS RULES / MAC",
+      "role": "title",
+      "note": "Title of the page with the access rules of a file or folder on macOS.",
+      "deferred": true
+    },
+    "OwnerUidLabel": {
+      "text": "Owner UID",
+      "role": "inspectorLabel",
+      "note": "Stands before the number of the account that owns the file. UID: the number of an account.",
+      "safety": true,
+      "deferred": true
+    },
+    "GroupGidLabel": {
+      "text": "Group GID",
+      "role": "inspectorLabel",
+      "note": "Stands before the number of the group that the file belongs to. GID: the number of a group.",
+      "safety": true,
+      "deferred": true
+    },
+    "OrderedAclHeading": {
+      "text": "ORDERED EXTENDED ACL",
+      "role": "inspectorLabel",
+      "note": "Heading in capitals over the access rules of a file on macOS; how many there are follows. \"Ordered\": macOS reads them one after the other.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleIsOpaque": {
+      "text": "OPAQUE",
+      "role": "inspectorValue",
+      "note": "The kind of an access rule on macOS, in capitals before the account: FileCat does not know this kind.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExtendedAclUnavailable": {
+      "text": "Extended ACL unavailable",
+      "role": "inspectorLabel",
+      "note": "Stands before the reason why FileCat does not show the access rules of a file on macOS.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalBindingUnavailable": {
+      "text": "Original binding unavailable",
+      "role": "inspectorLabel",
+      "note": "Stands before the reason why FileCat could not open the file or folder that was listed, so that it shows no access rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadPropertiesAgain": {
+      "text": "Read Properties again before inspecting this path.",
+      "role": "inspectorValue",
+      "note": "Behind \"Original binding unavailable\", where no other reason is known. \"Properties\" is the page with the facts about the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "MacRightWords": {
+      "text": {
+        "list": "list",
+        "read": "read",
+        "addFile": "add file",
+        "write": "write",
+        "search": "search",
+        "execute": "execute",
+        "delete": "delete",
+        "addFolder": "add folder",
+        "append": "append",
+        "deleteChild": "delete child",
+        "readAttributes": "read attrs",
+        "writeAttributes": "write attrs",
+        "readExtendedAttributes": "read xattrs",
+        "writeExtendedAttributes": "write xattrs",
+        "readSecurity": "read security",
+        "writeSecurity": "write security",
+        "changeOwner": "change owner",
+        "synchronize": "synchronize"
+      },
+      "args": {
+        "right": {
+          "type": "enum",
+          "of": "FileCat.Terminal.MacRight",
+          "members": [
+            "list",
+            "read",
+            "addFile",
+            "write",
+            "search",
+            "execute",
+            "delete",
+            "addFolder",
+            "append",
+            "deleteChild",
+            "readAttributes",
+            "writeAttributes",
+            "readExtendedAttributes",
+            "writeExtendedAttributes",
+            "readSecurity",
+            "writeSecurity",
+            "changeOwner",
+            "synchronize"
+          ]
+        }
+      },
+      "select": "right",
+      "role": "inspectorValue",
+      "note": "One of the rights in an access rule on macOS; several stand in a row with commas. \"List\", \"add file\", \"search\", \"add folder\" and \"delete child\" are about a folder. \"Attrs\": attributes; \"xattrs\": extended attributes; \"security\": the permissions.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoRightRecognized": {
+      "text": "none recognized",
+      "role": "inspectorValue",
+      "note": "In the place of the rights in an access rule on macOS: FileCat knows none of them.",
+      "safety": true,
+      "deferred": true
+    },
+    "MacEveryone": {
+      "text": "everyone",
+      "role": "inspectorValue",
+      "note": "In an access rule on macOS, before the number of the account: the rule is for all accounts.",
+      "safety": true,
+      "deferred": true
+    },
+    "AceFlags": {
+      "text": "ACE flags {flags}",
+      "args": { "flags": { "type": "code", "example": "0x00000010" } },
+      "role": "inspectorValue",
+      "note": "Behind the words about how an access rule on macOS is inherited: the same as a number. ACE: access control entry, one rule.",
+      "safety": true,
+      "deferred": true
+    },
+    "MacModeTitle": {
+      "text": "PERMISSIONS / MAC MODE",
+      "role": "title",
+      "note": "Title of the page that changes the permission bits of a file or folder on macOS.",
+      "deferred": true
+    },
+    "LinuxModeTitle": {
+      "text": "PERMISSIONS / LINUX MODE",
+      "role": "title",
+      "note": "Title of the page that changes the permission bits of a file or folder on Linux.",
+      "deferred": true
+    },
+    "ReviewModeTitle": {
+      "text": "REVIEW MODE CHANGE",
+      "role": "title",
+      "note": "Title of the page that asks before the permission bits of a file or folder are changed. \"Mode\": the permission bits, such as 0644.",
+      "safety": true,
+      "deferred": true
+    },
+    "ObservedLabel": {
+      "text": "Observed",
+      "role": "inspectorLabel",
+      "note": "Stands before the permission bits of the file as FileCat read them.",
+      "safety": true,
+      "deferred": true
+    },
+    "GroupValue": {
+      "text": "Group {id}",
+      "args": { "id": { "type": "msg", "example": "1000" } },
+      "role": "inspectorValue",
+      "note": "Behind the owner of a file: the number of the group that it belongs to.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewOctalModeLabel": {
+      "text": "New octal mode",
+      "role": "label",
+      "note": "Stands before the field for the new permission bits of a file, a number such as 0640 with digits from 0 to 7 (\"octal\").",
+      "safety": true,
+      "deferred": true
+    },
+    "BeforeLabel": {
+      "text": "Before",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before the permission bits of a file are changed: stands before the present ones.",
+      "safety": true,
+      "deferred": true
+    },
+    "AfterLabel": {
+      "text": "After",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before the permission bits of a file are changed: stands before the new ones.",
+      "safety": true,
+      "deferred": true
+    },
+    "OneItemScope": {
+      "text": "Exactly one bound local file or folder",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Scope\": what a change of permission bits reaches. \"Bound\": this very file, even if its name is given to another one.",
+      "safety": true,
+      "deferred": true
+    },
+    "CallLabel": {
+      "text": "Call",
+      "role": "inspectorLabel",
+      "note": "On the page that asks before the permission bits of a file are changed: stands before the function of the system that will be called.",
+      "safety": true,
+      "deferred": true
+    },
+    "ModeChecks": {
+      "text": "Original mount, inode, ACL, security revision",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Check\": what FileCat compares right before the permission bits are changed. \"Mount\": the file system; \"inode\": the number of the file; \"security revision\": whether the permissions are still those that were read.",
+      "safety": true,
+      "deferred": true
+    },
+    "ModeReceipt": {
+      "text": "Private journal; read-back or uncertainty",
+      "role": "inspectorValue",
+      "note": "Behind the label \"Receipt\". \"Journal\": FileCat's own record of the change. \"Read-back or uncertainty\": FileCat reads the bits again, or says that it is not certain what came of the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "IdBitsCleared": {
+      "text": {
+        "user": "The set-user-ID bit will be cleared.",
+        "group": "The set-group-ID bit will be cleared.",
+        "both": "The set-user-ID and set-group-ID bits will be cleared."
+      },
+      "args": { "bits": { "type": "enum", "of": "FileCat.Terminal.ClearedIdBits", "members": ["user", "group", "both"] } },
+      "select": "bits",
+      "role": "dialogBody",
+      "note": "A warning on the page that asks before the permission bits of a file are changed. A program with such a bit runs with the rights of the file's owner or group; the change takes that away.",
+      "safety": true,
+      "deferred": true
+    },
+    "NativeCallLabel": {
+      "text": "Native call",
+      "role": "inspectorLabel",
+      "note": "Stands before the function of the system that will change the permission bits.",
+      "safety": true,
+      "deferred": true
+    },
+    "BindingNoteLabel": {
+      "text": "Binding note",
+      "role": "inspectorLabel",
+      "note": "Stands before a sentence that says how FileCat makes sure that it changes this very file.",
+      "safety": true,
+      "deferred": true
+    },
+    "ModeChangeNotAdmitted": {
+      "text": "Mode change was not admitted: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The drive is full." } },
+      "role": "error",
+      "note": "The job that would change the permission bits of a file did not start.",
+      "safety": true,
+      "deferred": true
+    }
+  }
+}

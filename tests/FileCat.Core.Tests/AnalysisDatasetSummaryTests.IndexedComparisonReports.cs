@@ -27,7 +27,8 @@ public sealed partial class AnalysisDatasetSummaryTests
     {
         string name = report.Format == AnalysisReportFormat.Html ? "report.html" : report.Format == AnalysisReportFormat.Csv ? "report.csv" : "report.md";
         var output = new ComparisonReportDestination(); var receipt = await report.ExportNewAsync(name, "comparison-report", () => output, redact, token);
-        Assert.Equal(output.Bytes.LongLength, receipt.Bytes); return Encoding.UTF8.GetString(output.Bytes);
+        Assert.Equal(output.Bytes.LongLength, receipt.Bytes); string text = Encoding.UTF8.GetString(output.Bytes);
+        return report.Format == AnalysisReportFormat.Html ? AnalysisReportSamples.WithoutElements(text) : text;
     }
     [Theory]
     [MemberData(nameof(IndexedComparisonReportCases))]

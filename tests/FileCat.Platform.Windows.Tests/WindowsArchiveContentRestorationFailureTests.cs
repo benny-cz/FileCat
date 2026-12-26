@@ -1,5 +1,6 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -63,7 +64,7 @@ public sealed partial class WindowsArchiveStorageTests
             using (var cleanup = WindowsArchiveCleanupRecovery.Open(freshJournal, RecoveryCrashHash(freshJournal), content.Nonce, ct))
             {
                 Assert.Equal(committed ? ArchiveContentRecoveryTarget.PublishedIntact : ArchiveContentRecoveryTarget.OriginalIntact, cleanup.ResumeCleanup(ct).TargetState);
-                cleanup.Finish("fresh restore failure independently reconciled without replay");
+                cleanup.Finish(LocalizedText.Rendered("fresh restore failure independently reconciled without replay"));
             }
             Assert.All(catalog.Artifacts, row => Assert.False(File.Exists(row.Path)));
         }
@@ -78,7 +79,7 @@ public sealed partial class WindowsArchiveStorageTests
         using (var cleanup = WindowsArchiveCleanupRecovery.Open(oldJob.JournalPath, RecoveryCrashHash(oldJob.JournalPath), oldContent.Nonce, ct))
         {
             Assert.Equal(committed ? ArchiveContentRecoveryTarget.RestoredIntact : ArchiveContentRecoveryTarget.PublishedIntact, cleanup.ResumeCleanup(ct).TargetState);
-            cleanup.Finish("source restore catalog independently reconciled after failure or cancellation");
+            cleanup.Finish(LocalizedText.Rendered("source restore catalog independently reconciled after failure or cancellation"));
         }
         Assert.Equal(expected, RecoveryCrashHash(target)); Assert.All(oldCatalog.Artifacts, row => Assert.False(File.Exists(row.Path)));
         Assert.Equal("owned unchanged restoration fault sentinel", File.ReadAllText(Path.Combine(root, "sentinel")));

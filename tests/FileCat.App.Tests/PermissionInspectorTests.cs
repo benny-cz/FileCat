@@ -13,6 +13,7 @@ using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Permissions;
@@ -120,7 +121,7 @@ public sealed class PermissionInspectorTests
             new(authority, "fixture", 1), PermissionObjectKind.File, PermissionLinkPolicy.NoFollow)
             { LastMountObservation = observed };
         using var inspection = PermissionSnapshots.Unavailable(subject, PermissionSections.Ordinary, PermissionReadStatus.Failed,
-            "Permission metadata is unavailable.");
+            LocalizedText.Rendered("Permission metadata is unavailable."));
         var view = new PermissionInspectorView([("item", inspection.Snapshot)], copy: null);
         string?[] labels = view.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text).ToArray();
         Assert.Contains("Permission metadata is unavailable.", labels);
@@ -135,7 +136,7 @@ public sealed class PermissionInspectorTests
         var subject = new PermissionSubject(Location.FileSystem("/fixture"), "/fixture/report.txt", "/fixture/report.txt",
             new(PermissionAuthorityKind.Local, "local", 0), PermissionObjectKind.File, PermissionLinkPolicy.NoFollow);
         using var inspection = PermissionSnapshots.Unavailable(subject, PermissionSections.Ordinary, PermissionReadStatus.Failed,
-            "Permission metadata is unavailable.");
+            LocalizedText.Rendered("Permission metadata is unavailable."));
         var view = new PermissionInspectorView([("report.txt", inspection.Snapshot)], copy: _ => Task.CompletedTask);
         var copyPath = view.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Copy exact path"));
         Assert.Equal("/fixture/report.txt", Avalonia.Automation.AutomationProperties.GetHelpText(copyPath));
@@ -156,6 +157,35 @@ public sealed class PermissionInspectorTests
         foreach (string name in new[] { "Copy exact owner ID", "Copy exact primary group ID" })
             Assert.Equal("1000", Avalonia.Automation.AutomationProperties.GetHelpText(
                 principals.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, name))));
+    }
+
+    [AvaloniaFact]
+    public void The_close_button_says_why_the_selected_subject_was_not_read()
+    {
+        // R2-22: the reason follows the selected subject; a subject that was read leaves the Close button without it.
+        static PermissionSubject Subject(string name) => new(Location.FileSystem("/fixture"), "/fixture/" + name, "/fixture/" + name,
+            new(PermissionAuthorityKind.Local, "local", 0), PermissionObjectKind.File, PermissionLinkPolicy.NoFollow);
+        using var unread = PermissionSnapshots.Unavailable(Subject("unread.txt"), PermissionSections.Ordinary,
+            PermissionReadStatus.Unsupported, LocalizedText.Rendered("This reader requires a supported Linux x64 filesystem."));
+        var now = DateTimeOffset.UtcNow;
+        var read = PermissionSnapshots.Create(Subject("read.txt"), PermissionModel.PosixAcl, null,
+            PermissionSections.Owner | PermissionSections.Group, now, "test") with
+        {
+            Owner = new(PermissionReadStatus.Present, "test", now, new Principal(PrincipalKind.UnixUser, "1000", "local")),
+            Group = new(PermissionReadStatus.Present, "test", now, new Principal(PrincipalKind.UnixGroup, "1000", "local"))
+        };
+        var view = new PermissionInspectorView([("unread.txt", unread.Snapshot), ("read.txt", read)], copy: null);
+        var close = view.CloseButton();
+        string? Help() => close.Presentation!.Snapshot.HelpText;
+        const string Reason = "The permissions could not be read. This reader requires a supported Linux x64 filesystem.";
+        Assert.Equal(Reason, Help());
+        var subjects = view.Children.OfType<ComboBox>().Single(box => AutomationProperties.GetName(box) == "Permission subject");
+        subjects.SelectedIndex = 1;
+        Assert.Null(view.Unreadable);
+        Assert.Null(Help());
+        subjects.SelectedIndex = 0;
+        Assert.Equal(Reason, Help());
+        Assert.Equal(("Close", "close", true, true), (close.Text, close.Result, close.IsDefault, close.IsCancel));
     }
 
     private static WindowsDacl ManyEntryDacl(int count) => new(WindowsDaclForm.Entries, 2, [.. Enumerable.Range(0, count).Select(index =>
@@ -220,7 +250,7 @@ public sealed class PermissionInspectorTests
         public PermissionInspection Inspect(PermissionSubject subject, PermissionSections sections, CancellationToken cancellationToken)
         {
             lock (Subjects) Subjects.Add(subject);
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, "Fixture permissions reader.");
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, LocalizedText.Rendered("Fixture permissions reader."));
         }
     }
 
@@ -239,7 +269,7 @@ public sealed class PermissionInspectorTests
             var before = panel.ActiveTab!;
             var originalLocation = before.Location;
             string placePath = Path.Combine(root, "files", "place");
-            var place = new FileCat.App.ViewModels.Place("Fixture place", null, Location.FileSystem(placePath), () => null);
+            var place = new FileCat.App.ViewModels.Place(LocalizedText.Foreign("Fixture place"), null, Location.FileSystem(placePath), () => null);
             var view = window.GetVisualDescendants().OfType<PanelView>().First(v => ReferenceEquals(v.DataContext, panel));
             var item = Assert.IsAssignableFrom<IEnumerable<Control>>(view.PlaceMenu(place).ItemsSource).OfType<MenuItem>()
                 .Single(menuItem => Equals(menuItem.Header, "Permissions and ownership…"));
@@ -248,6 +278,9 @@ public sealed class PermissionInspectorTests
 
             var inspection = vm.InspectPlacePermissionsAsync(panel, place);
             await Until(() => TextPresent(window, "Fixture permissions reader."), ct);
+            // The refusal is a visual note: the focused Close button says it too (R2-22: Orca read only "Close button").
+            Assert.Equal("The permissions could not be read. Fixture permissions reader.",
+                AutomationProperties.GetHelpText(FindButton(window, "Close")!));
             // The original tab keeps its location; the new tab shows exactly the place, and the inspected object is it.
             Assert.Equal(originalLocation, before.Location);
             Assert.NotSame(before, panel.ActiveTab);
@@ -257,7 +290,7 @@ public sealed class PermissionInspectorTests
             await inspection.WaitAsync(TimeSpan.FromSeconds(10), ct);
 
             // A place outside the file system has no route here.
-            var server = new FileCat.App.ViewModels.Place("Server", null, null, () => null) { Connects = true };
+            var server = new FileCat.App.ViewModels.Place(LocalizedText.Foreign("Server"), null, null, () => null) { Connects = true };
             Assert.DoesNotContain(Assert.IsAssignableFrom<IEnumerable<Control>>(view.PlaceMenu(server).ItemsSource).OfType<MenuItem>(),
                 menuItem => Equals(menuItem.Header, "Permissions and ownership…"));
         }

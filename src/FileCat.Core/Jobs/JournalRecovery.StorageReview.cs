@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Jobs;
@@ -13,7 +15,7 @@ public static partial class JournalRecovery
         string destination, CancellationToken ct)
     {
         if (!SameStorageReview(ReadStorageReview(evidence, ct), reviewed))
-            throw new IOException("The storage evidence changed; review the current snapshot before exporting.");
+            throw Fault.New<IOException>(JobsMsg.StorageEvidenceChangedReviewCurrentSnapshotText);
         using var output = evidence.CreateExport(destination, ct);
         CopyStorageReview(evidence, reviewed, output.Stream, ct);
         return output.Publish(ct);
@@ -22,9 +24,9 @@ public static partial class JournalRecovery
     internal static void CopyStorageReview(StorageReviewEvidence evidence, StorageReviewedJournal reviewed, Stream destination, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        if (!destination.CanWrite) throw new ArgumentException("A writable export stream is required.", nameof(destination));
+        if (!destination.CanWrite) throw Fault.Attach(new ArgumentException(JobsMsg.WritableExportStreamRequired, nameof(destination)), JobsMsg.WritableExportStreamRequiredText);
         var current = ReadStorageReview(evidence, ct);
-        if (!SameStorageReview(current, reviewed)) throw new IOException("The storage evidence changed; review the current snapshot before exporting.");
+        if (!SameStorageReview(current, reviewed)) throw Fault.New<IOException>(JobsMsg.StorageEvidenceChangedReviewCurrentSnapshotText);
         evidence.Journal.Position = 0;
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer = new byte[64 * 1024]; long remaining = reviewed.Evidence.ByteLength;
@@ -32,12 +34,12 @@ public static partial class JournalRecovery
         {
             ct.ThrowIfCancellationRequested();
             int got = evidence.Journal.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
-            if (got == 0) throw new IOException("The retained evidence ended during export.");
+            if (got == 0) throw Fault.New<IOException>(JobsMsg.RetainedEvidenceEndedDuringExportText);
             destination.Write(buffer, 0, got); digest.AppendData(buffer, 0, got); remaining -= got;
         }
         ct.ThrowIfCancellationRequested();
         if (evidence.Journal.ReadByte() != -1 || Convert.ToHexString(digest.GetHashAndReset()) != reviewed.Evidence.Sha256)
-            throw new IOException("The exported evidence no longer matches the reviewed snapshot.");
+            throw Fault.New<IOException>(JobsMsg.ExportedEvidenceNoLongerMatchesReviewedText);
     }
 
     internal static StorageReviewedJournal ReadStorageReview(StorageReviewEvidence evidence, CancellationToken ct = default)
@@ -49,7 +51,7 @@ public static partial class JournalRecovery
         var read = StorageTransformJournalReader.Read(evidence.Journal, named ? job : Guid.Empty, ct: ct);
         if (!named || read.Collector.Header is null) read.Collector.Fault();
         var after = InspectStorageEvidence(evidence.Journal, () => evidence.JournalIdentity, ct);
-        if (version != after) throw new IOException("The owned journal changed during review; review its exact current contents again.");
+        if (version != after) throw Fault.New<IOException>(JobsMsg.OwnedJournalChangedDuringReviewReviewText);
         Guid association = named ? job : new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(evidence.DirectoryIdentity + "\0" + evidence.JournalLeaf)).AsSpan(0, 16));
         return new(association, evidence.DirectoryIdentity, evidence.JournalLeaf, version, DescribeStorageHistory(read))
         { CreatedUtc = read.Collector.Header?.CreatedUtc };
@@ -58,7 +60,7 @@ public static partial class JournalRecovery
     internal static StorageReviewStatus ReadStorageReviewStatus(StorageReviewEvidence evidence, CancellationToken ct = default)
     {
         var current = ReadStorageReview(evidence, ct);
-        var issues = ImmutableArray.CreateBuilder<string>();
+        var issues = ImmutableArray.CreateBuilder<LocalizedText>();
         var catalog = StorageCatalog(evidence, current.AssociationId, ct);
         foreach (var info in catalog)
         {
@@ -78,10 +80,10 @@ public static partial class JournalRecovery
     {
         if (choice != StorageReviewChoice.AcknowledgeReviewedHistory) throw new ArgumentOutOfRangeException(nameof(choice));
         if (reviewText is null || Encoding.UTF8.GetByteCount(reviewText) > StorageReviewNames.ReportBytes / 2)
-            throw new IOException("The retained review text exceeds its storage-history allowance.");
+            throw Fault.New<IOException>(JobsMsg.RetainedReviewTextExceedsItsStorageText);
         var current = ReadStorageReview(evidence, ct);
-        if (!SameStorageReview(current, reviewed)) throw new IOException("The journal or reviewed facts changed; review the current snapshot before acknowledging.");
-        var issues = ImmutableArray.CreateBuilder<string>();
+        if (!SameStorageReview(current, reviewed)) throw Fault.New<IOException>(JobsMsg.JournalReviewedFactsChangedReviewCurrentText);
+        var issues = ImmutableArray.CreateBuilder<LocalizedText>();
         var catalog = StorageCatalog(evidence, current.AssociationId, ct);
         var pairs = new List<StorageVerifiedPair>();
         foreach (var info in catalog)
@@ -105,7 +107,7 @@ public static partial class JournalRecovery
         // The compact acknowledgment's exact size is bounded independently. Retained pair + publication overlap fits 2 MiB.
         long retained = catalog.Aggregate(0L, (sum, item) => checked(sum + item.ByteLength));
         if (retained > StorageJournalPolicy.ReviewWriteBytes - reportBytes.Length - StorageReviewNames.AckBytes)
-            throw new IOException("Storage review artifacts fill this journal's write allowance; existing evidence was retained.");
+            throw Fault.New<IOException>(JobsMsg.StorageReviewArtifactsFillThisJournalsText);
 
         StorageEvidenceVersion reportVersion;
         using (var artifact = evidence.CreateArtifact(StorageReviewNames.Temporary(current.AssociationId, "report", reportId), ct))
@@ -114,21 +116,21 @@ public static partial class JournalRecovery
             reportVersion = InspectStorageEvidence(artifact.Stream, () => artifact.Identity, ct);
             evidence.PublishNew(artifact, reportLeaf, ct);
             if (artifact.Leaf != reportLeaf || InspectStorageEvidence(artifact.Stream, () => artifact.Identity, ct) != reportVersion)
-                throw new IOException("The published storage report did not retain its exact identity and bytes.");
+                throw Fault.New<IOException>(JobsMsg.PublishedStorageReportDidNotRetainText);
         }
         // Recheck the actual published report, not the serializer's input or an App-side closure boolean.
         using (var saved = evidence.OpenArtifact(new(reportLeaf, reportVersion.Identity, reportVersion.ByteLength), ct))
         {
             var actual = ReadStorageArtifact<StorageRetainedReviewReport>(saved, StorageReviewNames.ReportBytes, ct);
             if (actual.Version != reportVersion || actual.Value.ReportId != reportId || !SameStorageReview(actual.Value.Reviewed, current))
-                throw new IOException("The retained storage report changed before acknowledgment.");
+                throw Fault.New<IOException>(JobsMsg.RetainedStorageReportChangedBeforeAcknowledgmentText);
         }
         if (!SameStorageReview(ReadStorageReview(evidence, ct), current))
-            throw new IOException("The journal changed before acknowledgment publication; review remains pending.");
+            throw Fault.New<IOException>(JobsMsg.JournalChangedBeforeAcknowledgmentPublicationText);
         var acknowledgment = new StorageReviewAcknowledgment(StorageReviewNames.Version, acknowledgmentId, reportId,
             choice, StorageReviewBinding.From(current), reportLeaf, reportVersion, DateTime.UtcNow);
         byte[] acknowledgmentBytes = StorageReviewBytes(acknowledgment, StorageReviewNames.AckBytes);
-        if (reportBytes.Length + acknowledgmentBytes.Length > StorageJournalPolicy.ReviewBytes) throw new IOException("The retained storage review pair exceeds 1 MiB.");
+        if (reportBytes.Length + acknowledgmentBytes.Length > StorageJournalPolicy.ReviewBytes) throw Fault.New<IOException>(JobsMsg.RetainedStorageReviewPairExceedsSizeText(1L << 20));
         using (var artifact = evidence.CreateArtifact(StorageReviewNames.Temporary(current.AssociationId, "ack", acknowledgmentId), ct))
         {
             artifact.Stream.Write(acknowledgmentBytes); artifact.FlushDurable(ct);
@@ -149,11 +151,11 @@ public static partial class JournalRecovery
             }
         }
         var newInfo = StorageCatalog(evidence, current.AssociationId, ct).SingleOrDefault(i => i.Leaf == acknowledgmentLeaf)
-            ?? throw new IOException("The new storage acknowledgment is missing; review remains pending.");
+            ?? throw Fault.New<IOException>(JobsMsg.NewStorageAcknowledgmentMissingReviewRemainsText);
         var verified = TryStoragePair(evidence, newInfo, current, ct)
-            ?? throw new IOException("The new storage acknowledgment/report pair could not be verified; review remains pending.");
+            ?? throw Fault.New<IOException>(JobsMsg.NewStorageAcknowledgmentReportPairCouldText);
         if (!SameStorageReview(ReadStorageReview(evidence, ct), current))
-            throw new IOException("The journal changed after publication; its old acknowledgment no longer applies.");
+            throw Fault.New<IOException>(JobsMsg.JournalChangedAfterPublicationItsOldText);
         // Old reports stay immutable. A deliberately revised review is a new report/pair; obsolete pairs retire only now.
         var retainedReports = new HashSet<string>(StringComparer.Ordinal);
         foreach (var old in pairs)
@@ -248,7 +250,7 @@ public static partial class JournalRecovery
 
     private static void ReconcileStorageArtifacts(StorageReviewEvidence evidence, StorageReviewedJournal current,
         IReadOnlyList<StorageReviewArtifactInfo> catalog, IReadOnlyList<StorageVerifiedPair> pairs,
-        ImmutableArray<string>.Builder issues, CancellationToken ct)
+        ImmutableArray<LocalizedText>.Builder issues, CancellationToken ct)
     {
         foreach (var info in catalog)
         {
@@ -275,7 +277,7 @@ public static partial class JournalRecovery
                 evidence.DeleteArtifact(artifact, version, ct);
             }
             catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException)
-            { AddStorageIssue(issues, "An associated storage artifact was retained: " + error.Message); }
+            { AddStorageIssue(issues, JobsMsg.AssociatedStorageArtifactRetainedDetailText(ErrorText.ForPeople(error))); }
         }
     }
 
@@ -284,7 +286,7 @@ public static partial class JournalRecovery
         RequireStorageOwner(evidence);
         var catalog = evidence.Artifacts(association, StorageReviewNames.ArtifactCount, ct);
         if (catalog.Count > StorageReviewNames.ArtifactCount || catalog.Any(i => i is null || i.ByteLength < 0 || string.IsNullOrEmpty(i.Identity) || i.Identity.Length > 1024))
-            throw new IOException("Storage artifact inventory exceeds its bounded review allowance.");
+            throw Fault.New<IOException>(JobsMsg.StorageArtifactInventoryExceedsItsBoundedText);
         return catalog;
     }
     private static bool ValidStorageReport(StorageRetainedReviewReport report, Guid association, Guid nonce) =>
@@ -304,64 +306,64 @@ public static partial class JournalRecovery
     private static byte[] StorageReviewBytes<T>(T value, int maximum)
     {
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(value, StorageTransformJournalCollector.Json);
-        if (bytes.Length > maximum) throw new IOException("The exact retained storage record exceeds its byte allowance; no facts were truncated.");
+        if (bytes.Length > maximum) throw Fault.New<IOException>(JobsMsg.ExactRetainedStorageRecordExceedsItsText);
         return bytes;
     }
     private static (T Value, StorageEvidenceVersion Version) ReadStorageArtifact<T>(StorageReviewArtifact artifact, int maximum, CancellationToken ct) where T : class
     {
-        if (artifact.Stream.Length > maximum) throw new IOException("The storage review artifact exceeds its schema allowance.");
+        if (artifact.Stream.Length > maximum) throw Fault.New<IOException>(JobsMsg.StorageReviewArtifactExceedsItsSchemaText);
         var version = InspectStorageEvidence(artifact.Stream, () => artifact.Identity, ct);
-        if (version.ByteLength > maximum) throw new IOException("The storage review artifact exceeds its schema allowance.");
+        if (version.ByteLength > maximum) throw Fault.New<IOException>(JobsMsg.StorageReviewArtifactExceedsItsSchemaText);
         byte[] bytes = new byte[(int)version.ByteLength]; artifact.Stream.Position = 0;
         for (int offset = 0; offset < bytes.Length;)
-        { ct.ThrowIfCancellationRequested(); int got = artifact.Stream.Read(bytes, offset, bytes.Length - offset); if (got == 0) throw new IOException("The storage artifact changed during reading."); offset += got; }
+        { ct.ThrowIfCancellationRequested(); int got = artifact.Stream.Read(bytes, offset, bytes.Length - offset); if (got == 0) throw Fault.New<IOException>(JobsMsg.StorageArtifactChangedDuringReadingText); offset += got; }
         if (artifact.Stream.ReadByte() != -1 || artifact.Identity != version.Identity || Convert.ToHexString(SHA256.HashData(bytes)) != version.Sha256)
-            throw new IOException("The storage artifact changed during verification.");
+            throw Fault.New<IOException>(JobsMsg.StorageArtifactChangedDuringVerificationText);
         using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 32 });
         StorageTransformJournalCollector.ValidateTree(document.RootElement);
-        return (document.RootElement.Deserialize<T>(StorageTransformJournalCollector.Json) ?? throw new InvalidDataException("The storage review record is missing."), version);
+        return (document.RootElement.Deserialize<T>(StorageTransformJournalCollector.Json) ?? throw Fault.New<InvalidDataException>(JobsMsg.StorageReviewRecordMissingText), version);
     }
     internal static StorageEvidenceVersion InspectStorageEvidence(Stream stream, Func<string> identity, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (!stream.CanRead || !stream.CanSeek) throw new IOException("Complete storage evidence must be readable through its held object.");
+        if (!stream.CanRead || !stream.CanSeek) throw Fault.New<IOException>(JobsMsg.CompleteStorageEvidenceMustReadableThroughText);
         string id = identity(); long length = stream.Length;
-        if (string.IsNullOrEmpty(id) || id.Length > 1024 || length < 0) throw new IOException("Storage evidence identity or length is unavailable.");
+        if (string.IsNullOrEmpty(id) || id.Length > 1024 || length < 0) throw Fault.New<IOException>(JobsMsg.StorageEvidenceIdentityLengthUnavailableText);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); byte[] buffer = new byte[64 * 1024]; stream.Position = 0;
         long read = 0;
         while (read < length)
-        { ct.ThrowIfCancellationRequested(); int got = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, length - read)); if (got == 0) throw new IOException("Storage evidence ended during complete hashing."); hash.AppendData(buffer, 0, got); read += got; }
-        if (stream.ReadByte() != -1 || stream.Length != length || identity() != id) throw new IOException("Storage evidence changed during complete hashing.");
+        { ct.ThrowIfCancellationRequested(); int got = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, length - read)); if (got == 0) throw Fault.New<IOException>(JobsMsg.StorageEvidenceEndedDuringCompleteHashingText); hash.AppendData(buffer, 0, got); read += got; }
+        if (stream.ReadByte() != -1 || stream.Length != length || identity() != id) throw Fault.New<IOException>(JobsMsg.StorageEvidenceChangedDuringCompleteHashingText);
         return new(id, length, Convert.ToHexString(hash.GetHashAndReset()));
     }
     private static bool TryDeleteStorageArtifact(StorageReviewEvidence evidence, StorageReviewArtifactInfo info, StorageEvidenceVersion expected,
-        ImmutableArray<string>.Builder issues, CancellationToken ct)
+        ImmutableArray<LocalizedText>.Builder issues, CancellationToken ct)
     {
         try
         {
             using var artifact = evidence.OpenArtifact(info, ct);
-            if (InspectStorageEvidence(artifact.Stream, () => artifact.Identity, ct) != expected) throw new IOException("The obsolete artifact changed; it was retained.");
+            if (InspectStorageEvidence(artifact.Stream, () => artifact.Identity, ct) != expected) throw Fault.New<IOException>(JobsMsg.ObsoleteArtifactChangedItRetainedText);
             evidence.DeleteArtifact(artifact, expected, ct); return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        { AddStorageIssue(issues, "An obsolete storage review artifact was retained: " + error.Message); return false; }
+        { AddStorageIssue(issues, JobsMsg.ObsoleteStorageReviewArtifactRetainedDetailText(ErrorText.ForPeople(error))); return false; }
     }
     private static string TextHash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-    private static void AddStorageIssue(ImmutableArray<string>.Builder issues, string message)
-    { if (issues.Count < 64) issues.Add(message.Length <= 2000 ? message : message[..2000]); }
+    private static void AddStorageIssue(ImmutableArray<LocalizedText>.Builder issues, LocalizedText message)
+    { if (issues.Count < 64) issues.Add(message); }
     private static void RequireStorageOwner(StorageReviewEvidence evidence)
     {
         RequireStorageArtifacts(evidence);
         if (
             !StorageJournalPolicy.IsCandidate(evidence.JournalLeaf) || evidence.JournalLeaf.Length > 255 ||
             evidence.JournalLeaf.IndexOfAny(['\\', '/', ':', '\0']) >= 0)
-            throw new IOException("An inactive, object-bound storage journal owner is required.");
+            throw Fault.New<IOException>(JobsMsg.InactiveObjectBoundStorageJournalOwnerText);
     }
     private static void RequireStorageArtifacts(StorageReviewArtifacts evidence)
     {
-        if (ProcessAuthority.IsElevatedOrRoot) throw new IOException("Storage history must be reviewed in the normal user process.");
+        if (ProcessAuthority.IsElevatedOrRoot) throw Fault.New<IOException>(JobsMsg.StorageHistoryMustReviewedNormalUserText);
         if (!evidence.IsOwned || string.IsNullOrEmpty(evidence.DirectoryIdentity) || evidence.DirectoryIdentity.Length > 1024)
-            throw new IOException("Owned private storage artifact access is required.");
+            throw Fault.New<IOException>(JobsMsg.OwnedPrivateStorageArtifactAccessRequiredText);
     }
 
     // Only ambiguous publication failures need a process-local latch: after a restart, a complete published pair that
@@ -371,7 +373,7 @@ public static partial class JournalRecovery
         private static readonly object Gate = new();
         private static readonly Dictionary<(string Directory, string Journal, Guid Nonce), StorageEvidenceVersion> Failed = [];
         internal static void RequireCapacity()
-        { lock (Gate) if (Failed.Count >= StorageReviewNames.ArtifactCount) throw new IOException("Failed storage acknowledgment publications require reconciliation before another save."); }
+        { lock (Gate) if (Failed.Count >= StorageReviewNames.ArtifactCount) throw Fault.New<IOException>(JobsMsg.FailedStorageAcknowledgmentPublicationsRequireText); }
         internal static void Record(StorageReviewEvidence evidence, Guid nonce, StorageEvidenceVersion version)
         { lock (Gate) Failed[(evidence.DirectoryIdentity, evidence.JournalIdentity, nonce)] = version; }
         internal static StorageEvidenceVersion? Find(StorageReviewEvidence evidence, Guid nonce)

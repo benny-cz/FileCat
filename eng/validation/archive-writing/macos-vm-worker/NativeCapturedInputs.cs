@@ -2,6 +2,7 @@ using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 /// <summary>Owned development workflow: native Mac sources/stages, actual separate Linux VM transform/verifier roles.</summary>
 internal static class NativeCapturedInputs
@@ -31,7 +32,7 @@ internal static class NativeCapturedInputs
                     .Select(id => new ArchiveTransformAddition("界-" + id + ".bin", ArchiveMemberType.File, id)).ToArray(), ct);
                 string target = Path.Combine(sources, "result-" + format);
                 using var journal = JobJournal.Create(Path.Combine(output, "journals-" + format), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                    Archive = new(target, null, [], Profile: profile) }, "owned native capture", "owned", [], []));
+                    Archive = new(target, null, [], Profile: profile) }, LocalizedText.Rendered("owned native capture"), "owned", [], []));
                 VmProcess Launch(byte role, Guid nonce, TimeSpan cpu)
                 {
                     var worker = new VmProcess(native, kernel, initrd, nonce, role, Path.Combine(output, format + "-" + role + ".log"));

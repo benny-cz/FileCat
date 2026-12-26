@@ -1,5 +1,7 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Operations;
@@ -8,7 +10,7 @@ namespace FileCat.Core.Operations;
 public sealed record LinkOptions(LinkKind Kind, bool RelativeTarget = false);
 
 /// <summary>One planned link: <see cref="LinkPath"/> will point to <see cref="Target"/> (stored as <see cref="TargetText"/>).</summary>
-public sealed record LinkPreview(ItemRef Item, string LinkPath, string Target, string TargetText, string? Problem);
+public sealed record LinkPreview(ItemRef Item, string LinkPath, string Target, string TargetText, LocalizedText? Problem);
 
 /// <summary>
 /// Link creation (FAR's Create link; plan §23.3): checks every link against what the link's drive, the target's drive,
@@ -16,32 +18,27 @@ public sealed record LinkPreview(ItemRef Item, string LinkPath, string Target, s
 /// </summary>
 public static class LinkPlanner
 {
-    public static string KindName(LinkKind kind) => kind switch
-    {
-        LinkKind.Junction => "junction",
-        LinkKind.Hard => "hard link",
-        _ => "symbolic link",
-    };
-
     /// <summary>Why this kind of link cannot be created here, or null.</summary>
-    public static string? Check(LinkKind kind, bool targetIsDirectory, VolumeInfo linkVolume, VolumeInfo targetVolume)
+    public static LocalizedText? Check(LinkKind kind, bool targetIsDirectory, VolumeInfo linkVolume, VolumeInfo targetVolume)
     {
-        string Drive(VolumeInfo v) => v.FileSystem is { Length: > 0 } f ? $"The link's drive ({f})" : "The link's drive";
+        LocalizedText NotSupported() => linkVolume.FileSystem is { Length: > 0 } format
+            ? OperationsMsg.LinkDriveFormatDoesNotSupportSymbolicLinksText(kind, format)
+            : OperationsMsg.LinkDriveDoesNotSupportSymbolicLinksText(kind);
         switch (kind)
         {
             case LinkKind.Hard:
-                if (targetIsDirectory) return "Hard links point to files; use a junction or a symbolic link for a folder.";
-                if (!PathUtil.SafetyComparer.Equals(linkVolume.DeviceKey, targetVolume.DeviceKey)) return "A hard link must be on the same drive as its file.";
-                if (!linkVolume.SupportsHardLinks) return $"{Drive(linkVolume)} does not support hard links.";
+                if (targetIsDirectory) return OperationsMsg.HardLinksPointToFilesUseText;
+                if (!PathUtil.SafetyComparer.Equals(linkVolume.DeviceKey, targetVolume.DeviceKey)) return OperationsMsg.HardLinkMustSameDriveAsText;
+                if (!linkVolume.SupportsHardLinks) return NotSupported();
                 return null;
             case LinkKind.Junction:
-                if (!OperatingSystem.IsWindows()) return "Junctions exist only on Windows; use a symbolic link.";
-                if (!targetIsDirectory) return "Junctions point to folders; use a symbolic link or a hard link for a file.";
-                if (linkVolume.IsRemote || targetVolume.IsRemote) return "Junctions work only between local drives; use a symbolic link for network locations.";
-                if (!linkVolume.SupportsSymbolicLinks) return $"{Drive(linkVolume)} does not support junctions.";
+                if (!OperatingSystem.IsWindows()) return OperationsMsg.JunctionsExistOnlyWindowsUseSymbolicText;
+                if (!targetIsDirectory) return OperationsMsg.JunctionsPointToFoldersUseSymbolicText;
+                if (linkVolume.IsRemote || targetVolume.IsRemote) return OperationsMsg.JunctionsWorkOnlyBetweenLocalDrivesText;
+                if (!linkVolume.SupportsSymbolicLinks) return NotSupported();
                 return null;
             default:
-                if (!linkVolume.SupportsSymbolicLinks) return $"{Drive(linkVolume)} does not support symbolic links.";
+                if (!linkVolume.SupportsSymbolicLinks) return NotSupported();
                 return null;
         }
     }
@@ -68,23 +65,27 @@ public static class LinkPlanner
             string linkPath = Path.Combine(destinationFolder, name);
             if (item.FileSystemPath is not { } target)
             {
-                rows.Add(new LinkPreview(item, linkPath, item.Name, item.Name, "Links point only to files and folders on disk."));
+                rows.Add(new LinkPreview(item, linkPath, item.Name, item.Name, OperationsMsg.LinksPointOnlyToFilesFoldersDiskText));
                 continue;
             }
             string folder = Path.GetDirectoryName(target) ?? target;
             if (!volumes.TryGetValue(folder, out var targetVolume)) volumes[folder] = targetVolume = volumeOf(folder);
             string text = TargetText(options.Kind, target, linkPath, options.RelativeTarget);
-            string? problem = PathUtil.ValidateNewName(name)
+            LocalizedText? problem = NameProblem(name)
                 ?? Check(options.Kind, item.IsContainer, linkVolume, targetVolume)
-                ?? (PathUtil.SafetyComparer.Equals(linkPath, target) ? "The link would take the place of the item itself; choose another folder or name." : null)
+                ?? (PathUtil.SafetyComparer.Equals(linkPath, target) ? OperationsMsg.LinkWouldTakePlaceItemItselfText : null)
                 ?? (item.IsContainer && options.Kind != LinkKind.Hard && PathUtil.IsSameOrUnder(linkPath, target)
-                    ? "The link would be inside the folder it points to, which makes a loop." : null)
-                ?? (!seen.Add(linkPath) ? "Another link gets the same name." : null)
-                ?? (exists(linkPath) ? "An item with this name exists." : null);
+                    ? OperationsMsg.LinkWouldInsideFolderItPointsText : null)
+                ?? (!seen.Add(linkPath) ? OperationsMsg.AnotherLinkGetsSameNameText : null)
+                ?? (exists(linkPath) ? OperationsMsg.ItemWithThisNameExistsText : null);
             rows.Add(new LinkPreview(item, linkPath, target, text, problem));
         }
         return rows;
     }
+
+    /// <summary>Why the name cannot be a new item's, or null.</summary>
+    internal static LocalizedText? NameProblem(string name) =>
+        PathUtil.ValidateNewName(name);
 }
 
 /// <summary>
@@ -96,9 +97,9 @@ internal sealed class LinkExecutor(Job job, IFileSystemOperations fs, JobJournal
     public override void Execute()
     {
         var r = Job.Request;
-        var options = r.Link ?? throw new InvalidOperationException("Link options are required.");
-        if (r.Destination is not { IsFileSystem: true } destination) throw new NotSupportedException("Links are created only in folders on disk.");
-        if (r.NewNames is { } names && names.Count != r.Sources.Count) throw new InvalidOperationException("Every link needs exactly one name.");
+        var options = r.Link ?? throw Fault.New<InvalidOperationException>(OperationsMsg.LinkOptionsRequiredText);
+        if (r.Destination is not { IsFileSystem: true } destination) throw Fault.New<NotSupportedException>(OperationsMsg.LinksCreatedOnlyFoldersDiskText);
+        if (r.NewNames is { } names && names.Count != r.Sources.Count) throw Fault.New<InvalidOperationException>(OperationsMsg.EveryLinkNeedsExactlyOneNameText);
         Job.AddTotals(r.Sources.Count, 0);
         for (int i = 0; i < r.Sources.Count; i++)
         {
@@ -107,10 +108,10 @@ internal sealed class LinkExecutor(Job job, IFileSystemOperations fs, JobJournal
             string name = r.NewNames?[i] ?? item.Name;
             string linkPath = Path.Combine(destination.Path, name);
             Job.SetCurrent(linkPath);
-            string? problem = item.FileSystemPath is null ? "Links point only to files and folders on disk." : PathUtil.ValidateNewName(name);
+            var problem = item.FileSystemPath is null ? OperationsMsg.LinksPointOnlyToFilesFoldersDiskText : LinkPlanner.NameProblem(name);
             var info = item.FileSystemPath is { } p ? Fs.TryGetInfo(p) : null;
-            if (problem is null && info is null) problem = "The item no longer exists.";
-            if (problem is null && Fs.TryGetInfo(linkPath) is not null) problem = "An item with this name exists now.";
+            if (problem is null && info is null) problem = OperationsMsg.ItemNoLongerExistsText;
+            if (problem is null && Fs.TryGetInfo(linkPath) is not null) problem = OperationsMsg.ItemWithThisNameExistsNowText;
             if (problem is not null)
             {
                 Fail(i, linkPath, problem);
@@ -131,16 +132,16 @@ internal sealed class LinkExecutor(Job job, IFileSystemOperations fs, JobJournal
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
             {
-                Journal.Done(step, StepOutcome.Failed, ex.Message);
+                Journal.Done(step, StepOutcome.Failed, ErrorText.ForPeople(ex).ToEnglish());
                 Fail(i, linkPath, ErrorText.Describe(ex));
             }
         }
     }
 
-    private void Fail(int index, string linkPath, string problem)
+    private void Fail(int index, string linkPath, LocalizedText problem)
     {
         Job.ItemFailed();
         Job.RootFailed(index);
-        Issue(IssueSeverity.Error, linkPath, $"Link not created: {problem}", StepOutcome.Failed);
+        Issue(IssueSeverity.Error, linkPath, OperationsMsg.LinkNotCreatedProblemText(problem), StepOutcome.Failed);
     }
 }

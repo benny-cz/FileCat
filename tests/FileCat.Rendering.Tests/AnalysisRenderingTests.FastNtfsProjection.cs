@@ -102,7 +102,16 @@ public sealed partial class AnalysisRenderingTests
                 var detailed = Assert.Single(source.MeasureDiscoveryChildren([branch], [leaf], detailed: true, token));
                 Assert.NotNull(detailed);
                 Assert.Equal(AnalysisComponents.NamedStreamBasis, detailed.ExtraAllocation?.Basis);
-                Assert.True(detailed.ExtraAllocation?.Measurement.Value >= (UInt128)extra.Length);
+                var named = detailed.ExtraAllocation!.Measurement;
+                var attributes = File.GetAttributes(file);
+                string namedEvidence = $"Named stream allocation: {named.State}/{named.Value}; file attributes: {attributes}.";
+                if ((attributes & FileAttributes.Compressed) != 0)
+                {
+                    // This worktree can inherit NTFS compression. A compressible ADS can occupy fewer clusters than
+                    // its logical length; if the native primary/stream allocation facts disagree, Unsupported is safe.
+                    Assert.True((named.IsKnown && named.Value > 0) || named.State == MeasurementState.Unsupported, namedEvidence);
+                }
+                else Assert.True(named.Value >= (UInt128)extra.Length, namedEvidence);
 
                 var wrongCase = leaf with { RawName = Raw("primary.bin") };
                 var wrongId = leaf with { ObjectId = leaf.ObjectId ^ 1 };

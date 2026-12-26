@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
@@ -24,12 +26,12 @@ public static class RecycleBinRecords
     private const int MaxPathCharacters = 32_767;
 
     /// <summary>The record's item, or null with <paramref name="problem"/> saying why the bytes are not a record.</summary>
-    public static RecycleBinRecord? Parse(ReadOnlySpan<byte> data, out string? problem)
+    public static RecycleBinRecord? Parse(ReadOnlySpan<byte> data, out LocalizedText? problem)
     {
         problem = null;
         if (data.Length < Header + 2)
         {
-            problem = $"too short for a record ({data.Length} bytes)";
+            problem = FileSystemMsg.BinRecordTooShortText(data.Length);
             return null;
         }
         long version = BinaryPrimitives.ReadInt64LittleEndian(data);
@@ -41,7 +43,7 @@ public static class RecycleBinRecords
             case 1:
                 if (data.Length < Version1Length)
                 {
-                    problem = $"a version 1 record holds {Version1Length} bytes, this one {data.Length}";
+                    problem = FileSystemMsg.BinRecordVersion1LengthText(Version1Length, data.Length);
                     return null;
                 }
                 pathBytes = data.Slice(Header, 260 * 2);
@@ -49,29 +51,29 @@ public static class RecycleBinRecords
             case 2:
                 if (data.Length < Header + 4)
                 {
-                    problem = $"too short for a version 2 record ({data.Length} bytes)";
+                    problem = FileSystemMsg.BinRecordTooShortForVersion2Text(data.Length);
                     return null;
                 }
                 int characters = BinaryPrimitives.ReadInt32LittleEndian(data[Header..]);
                 if (characters is <= 1 or > MaxPathCharacters || Header + 4 + (long)characters * 2 > data.Length)
                 {
-                    problem = $"its path length ({characters} characters) does not fit the record ({data.Length} bytes)";
+                    problem = FileSystemMsg.BinRecordPathLengthText(characters, data.Length);
                     return null;
                 }
                 pathBytes = data.Slice(Header + 4, characters * 2);
                 break;
             default:
-                problem = $"unknown record version {version}";
+                problem = FileSystemMsg.BinRecordVersionUnknownText(version);
                 return null;
         }
         if (size < 0)
         {
-            problem = "a negative size";
+            problem = FileSystemMsg.BinRecordNegativeSizeText;
             return null;
         }
         if (fileTime <= 0 || fileTime > DateTime.MaxValue.ToFileTimeUtc())
         {
-            problem = "no deletion time";
+            problem = FileSystemMsg.BinRecordNoDeletionTimeText;
             return null;
         }
         string path = Encoding.Unicode.GetString(pathBytes);
@@ -79,7 +81,7 @@ public static class RecycleBinRecords
         if (end >= 0) path = path[..end];
         if (path.Length == 0 || !IsWindowsFullPath(path))
         {
-            problem = "no full original path";
+            problem = FileSystemMsg.BinRecordNoOriginalPathText;
             return null;
         }
         return new RecycleBinRecord(path, size, DateTime.FromFileTimeUtc(fileTime), (int)version);
@@ -91,6 +93,7 @@ public static class RecycleBinRecords
         path.Length >= 5 && path.StartsWith(@"\\", StringComparison.Ordinal) && path.IndexOf('\\', 2) > 2;
 
     /// <summary>The <c>$R</c> name that holds the item a <c>$I</c> record describes ("$IAB12CD.txt" → "$RAB12CD.txt").</summary>
+    [return: Technical]
     public static string? DataName(string recordName) =>
         recordName.Length > 2 && recordName.StartsWith("$I", StringComparison.OrdinalIgnoreCase) ? "$R" + recordName[2..] : null;
 }

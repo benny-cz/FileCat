@@ -1,4 +1,6 @@
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using FileCat.Remote.Messages;
 using Renci.SshNet.Common;
 using Renci.SshNet.Sftp;
 
@@ -11,7 +13,7 @@ internal sealed partial class SshNetChannel
         var connection = client.ConnectionInfo;
         if (!string.Equals(profile.Host, connection.Host, StringComparison.OrdinalIgnoreCase) || profile.Port != connection.Port ||
             profile.User != connection.Username || profile.Protocol != RemoteProtocols.Sftp)
-            throw new IOException("The authenticated SFTP connection differs from the configured profile.");
+            throw Fault.New<IOException>(SftpMsg.ConnectionDiffersFromProfileText);
         return new(profile.Id, connection.Host.ToLowerInvariant(), connection.Port, connection.Username,
             profile.Auth, profile.KeyFile, profile.InitialPath, hostKeyDigest, generation);
     }
@@ -43,7 +45,7 @@ internal sealed partial class SshNetChannel
 internal sealed record SftpServerAuthority(string ProfileId, string Host, int Port, string User, string Auth,
     string? KeyFile, string? InitialPath, string HostKeySha256, long Generation)
 {
-    internal string Display => $"{User}@{Host} · port {Port}";
+    internal string Display => SftpMsg.AccountAtPort($"{User}@{Host}", Port);
 
     internal bool MatchesProfile(RemoteProfile profile) =>
         profile.Id == ProfileId && profile.Protocol == RemoteProtocols.Sftp &&

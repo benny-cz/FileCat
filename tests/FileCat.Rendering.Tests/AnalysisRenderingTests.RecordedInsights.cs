@@ -205,7 +205,7 @@ public sealed partial class AnalysisRenderingTests
             Click(window, "Close preview");
 
             var metric = ComparisonControl<ComboBox>(window, indexed ? "Indexed metric" : "Analysis metric")!;
-            await ChangeMetricAsync(AnalysisMetric.FileSize, "File size:");
+            await ChangeMetricAsync(AnalysisMetric.FileSize);
             await SelectInsightAsync("Largest folders");
             await Until(() => ComparisonControl<ListBox>(window, "Captured recipe candidates")?.ItemCount == 5,
                 () => ComparisonText(window), TimeSpan.FromSeconds(20));
@@ -222,7 +222,7 @@ public sealed partial class AnalysisRenderingTests
             Assert.True(window.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible && Equals(button.Content, "Close preview")).IsDefault);
             Click(window, "Close preview");
 
-            await ChangeMetricAsync(AnalysisMetric.Files, "Files:");
+            await ChangeMetricAsync(AnalysisMetric.Files);
             await SelectInsightAsync("Largest folders");
             await Until(() => ComparisonControl<ListBox>(window, "Captured recipe candidates") is not null &&
                 ComparisonText(window).Contains("by recorded file count", StringComparison.Ordinal), () => ComparisonText(window), TimeSpan.FromSeconds(20));
@@ -251,7 +251,9 @@ public sealed partial class AnalysisRenderingTests
                 () => ComparisonText(window), TimeSpan.FromSeconds(20));
             var issues = ComparisonControl<ListBox>(window, "Captured recipe candidates")!;
             var row = Assert.Single(issues.Items.Cast<string>(), item => item.Contains("insight-fixture-unreadable", StringComparison.Ordinal));
-            Assert.Contains("Failed observation", row);
+            // L-03: the recorded state reads in words, after the recorded code (review round 1, #16).
+            Assert.Contains("Recorded as ", row); Assert.Contains(" · Could not be read.", row);
+            Assert.DoesNotContain("Failed observation", row);
             Assert.DoesNotContain("0 B", row);
             issues.SelectedItem = row;
             Click(window, "Inspect recorded candidate");
@@ -283,12 +285,16 @@ public sealed partial class AnalysisRenderingTests
                 Click(window, "View candidates");
             }
 
-            async Task ChangeMetricAsync(AnalysisMetric measure, string heading)
+            async Task ChangeMetricAsync(AnalysisMetric measure)
             {
                 metric.SelectedIndex = (int)measure;
+                // M-03 (review round 2, L1): the indexed reading names its measure plainly: "128,1 KiB in files", "38 files".
+                bool Reads(string? text) => text?.Replace('\u00a0', ' ') is { } amount && (measure == AnalysisMetric.Files
+                    ? !amount.Contains(" in ", StringComparison.Ordinal) && (amount.EndsWith(" files", StringComparison.Ordinal) || amount.EndsWith(" file", StringComparison.Ordinal))
+                    : amount.EndsWith(measure switch { AnalysisMetric.FileSize => " in files", AnalysisMetric.UniqueFileSize => " in unique files", _ => " on disk" }, StringComparison.Ordinal));
                 await Until(() => indexed
                     ? window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible &&
-                        text.Text?.StartsWith(heading, StringComparison.Ordinal) == true)
+                        Avalonia.Automation.AutomationProperties.GetAutomationId(text) == "AnalysisReadingAmount" && Reads(text.Text))
                     : opened.Memory!.Tree?.Metric == measure, () => ComparisonText(window), TimeSpan.FromSeconds(20));
             }
         }

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -11,8 +13,10 @@ namespace FileCat.App.Services;
 /// </summary>
 internal static partial class MacPictureSandbox
 {
+    [Technical]
     internal const string Executable = "/usr/bin/sandbox-exec";
 
+    [Technical]
     private static readonly string[] SystemReadRoots =
     [
         "/System",
@@ -26,15 +30,16 @@ internal static partial class MacPictureSandbox
     ];
 
     /// <summary>The devices it reads; never the user's terminals.</summary>
+    [Technical]
     private static readonly string[] Devices = ["/dev/null", "/dev/zero", "/dev/random", "/dev/urandom"];
 
     internal static ProcessStartInfo StartInfo(string executable, IReadOnlyList<string> arguments)
     {
-        if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException("The macOS picture sandbox is available only on macOS.");
+        if (!OperatingSystem.IsMacOS()) throw Fault.New<PlatformNotSupportedException>(ServicesMsg.PictureSandboxMacOnlyText);
         if (!File.Exists(Executable))
-            throw new InvalidOperationException("The macOS picture sandbox is unavailable; FileCat will not decode the picture outside it.");
+            throw Fault.New<InvalidOperationException>(ServicesMsg.PictureSandboxUnavailableText);
         if (!Path.IsPathFullyQualified(executable))
-            throw new InvalidOperationException("The picture worker executable must have a full path before entering the macOS sandbox.");
+            throw Fault.New<InvalidOperationException>(ServicesMsg.PictureWorkerNeedsFullPathText);
         var start = new ProcessStartInfo(Executable)
         {
             RedirectStandardInput = true,
@@ -67,23 +72,23 @@ internal static partial class MacPictureSandbox
         // system baseline so dyld and other OS runtime machinery retain their non-path-filtered read grants. Restore
         // application/runtime paths explicitly, and put the process, network, and write denials last so the imported
         // baseline cannot widen those boundaries.
-        StringBuilder profile = new("(version 1)(allow default)(deny file-read*)(import \"system.sb\")");
-        foreach (string root in roots)
-            profile.Append("(allow file-read* (subpath ").Append(Quote(root)).Append("))");
-        foreach (string path in metadataPaths)
-            profile.Append("(allow file-read-metadata (literal ").Append(Quote(path)).Append("))");
-        foreach (string device in Devices)
-            profile.Append("(allow file-read* (literal ").Append(Quote(device)).Append("))");
-        profile.Append("(deny file-write*)(deny process-fork)(deny network*)");
+        var profile = new StringBuilder();
+        Rules("(version 1)(allow default)(deny file-read*)(import \"system.sb\")");
+        foreach (string root in roots) Rules($"(allow file-read* (subpath {Quote(root)}))");
+        foreach (string path in metadataPaths) Rules($"(allow file-read-metadata (literal {Quote(path)}))");
+        foreach (string device in Devices) Rules($"(allow file-read* (literal {Quote(device)}))");
+        Rules("(deny file-write*)(deny process-fork)(deny network*)");
         // Nothing another process could do for it (review finding R-H4): no program but the worker itself, which
         // sandbox-exec starts under this profile; no launchd job (launchd asks the sandbox before creating one, however
         // the request is made), no system service lookup, Apple event, signal to another process, I/O Kit device or
         // terminal.
-        profile.Append("(deny process-exec*)(allow process-exec (literal ").Append(Quote(RealPath(executable))).Append("))");
+        Rules($"(deny process-exec*)(allow process-exec (literal {Quote(RealPath(executable))}))");
         // "(target others)" is not enforced (a probe still signals another process); a signal to itself stays allowed.
-        profile.Append("(deny job-creation)(deny mach-lookup)(deny appleevent-send)(deny signal)(allow signal (target self))");
-        profile.Append("(deny iokit-open)(deny pseudo-tty)(deny file-read* (regex #\"^/dev/(tty|pty|ptmx)\"))");
+        Rules("(deny job-creation)(deny mach-lookup)(deny appleevent-send)(deny signal)(allow signal (target self))");
+        Rules("(deny iokit-open)(deny pseudo-tty)(deny file-read* (regex #\"^/dev/(tty|pty|ptmx)\"))");
         return profile.ToString();
+
+        void Rules([Technical] string rules) => profile.Append(rules);
 
         void Add(string? path)
         {

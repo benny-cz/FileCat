@@ -1,6 +1,8 @@
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
@@ -13,11 +15,11 @@ internal sealed record MetadataRowContext(EntryStore Store, int StoreIndex, stri
 
 internal readonly record struct MetadataCellPresentation(MetadataState State, string Text, string Detail,
     bool Applicable = true, bool NeedsExplanation = false, string? InspectionOverride = null, bool Quiet = false,
-    bool DetailLines = false)
+    IReadOnlyList<TipLine>? Lines = null)
 {
     public static MetadataCellPresentation Inapplicable => new(MetadataState.Absent, "", "", Applicable: false);
-    public const string NotRead = "(not read yet: bring the row into view and scroll the column into view, or use View → Analyze folder)";
-    public string InspectionValue => InspectionOverride ?? (Text.Length > 0 ? Text : State == MetadataState.NotRequested ? NotRead : "(none)");
+    public static string NotRead => TabMsg.NotRead;
+    public string InspectionValue => InspectionOverride ?? (Text.Length > 0 ? Text : State == MetadataState.NotRequested ? NotRead : TabMsg.NoValue);
 }
 
 public sealed partial class TabViewModel
@@ -87,7 +89,7 @@ public sealed partial class TabViewModel
         if (fieldId == BuiltInFields.Verified.Id && Location.IsFileSystem && entry.Kind == EntryKind.File && Core.State.ProcessAuthority.IsElevatedOrRoot)
         {
             var elevated = Elevated;
-            return new(MetadataState.Available, elevated.Text, string.Join('\n', elevated.Details.Select(Formatters.SafeName)));
+            return new(MetadataState.Available, elevated.Text, Fmt.Lines([.. elevated.Details]));
         }
         if (context is not null && (!ReferenceEquals(context.Store, Listing.Store) || context.StoreIndex != storeIndex ||
             context.Name != entry.Name || context.Kind != entry.Kind)) context = null;
@@ -101,8 +103,8 @@ public sealed partial class TabViewModel
         capturedContext = context;
         if (context.Path is not { } path)
             // A dash that says why, not a blank a neighbouring column's values could be read into.
-            return new(MetadataState.Unsupported, "—", "Not available for items in this location: this column reads files on disk.",
-                NeedsExplanation: true, InspectionOverride: "(not available for items in this location)");
+            return new(MetadataState.Unsupported, "—", TabMsg.NotHere,
+                NeedsExplanation: true, InspectionOverride: TabMsg.NotHereShort);
         var captured = context;
         var value = demand ? Services.Metadata.Get(fieldId, path, entry, context.DeviceKey, context.SlowLocation,
             () => ReferenceEquals(captured.Store, Listing.Store) && VisibleStoreIndices.Contains(storeIndex) &&
@@ -111,30 +113,32 @@ public sealed partial class TabViewModel
         // A value past its interval is read again as soon as the list draws it (Get schedules that). Meanwhile it shows
         // as it was, so every 20 seconds a column does not flash "(last known)" through each row; a peek (inspection,
         // which reads nothing) still says the value is last known, as does a read that failed.
-        if (demand && value is { State: MetadataState.Available, Observation: MetadataObservation.LastKnown, Detail: MetadataService.ExpiredDetail })
-            value = value with { Observation = MetadataObservation.Current, Detail = "Being read again; this is the value read before." };
+        if (demand && value is { State: MetadataState.Available, Observation: MetadataObservation.LastKnown, Expired: true })
+            value = value with { Observation = MetadataObservation.Current, Detail = TabMsg.BeingReadAgain };
         string text = value.State switch
         {
-            MetadataState.Available => field.Format(value.Value) + (value.Observation == MetadataObservation.LastKnown ? " (last known)" : ""),
+            MetadataState.Available => value.Observation == MetadataObservation.LastKnown
+                ? TabMsg.LastKnown(LocalizedText.Rendered(field.Shown(value.Value))) : field.Shown(value.Value),
             MetadataState.Pending => "…",
-            MetadataState.Denied => "no access",
+            MetadataState.Denied => TabMsg.NoAccess,
             MetadataState.Unsupported => "—",
-            MetadataState.Failed => "error",
+            MetadataState.Failed => TabMsg.ReadError,
             _ => "",
         };
-        // A field whose explanations are FileCat's own lines keeps them, each escaped. A value's detail may quote an
-        // exception, and so a name, so it is escaped whole, line feeds included.
-        var detail = new List<string>(2);
-        if (value.State == MetadataState.Available && field.Detail?.Invoke(value.Value) is { Length: > 0 } fieldDetail)
-            detail.Add(field.DetailLines
-                ? string.Join('\n', fieldDetail.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => Formatters.SafeName(line)))
-                : Formatters.SafeName(fieldDetail));
+        // A field whose explanations are FileCat's own lines keeps them: their messages escape the values. A value's
+        // detail may quote an exception, and so a name, so it is escaped whole, line feeds included.
+        var detail = new List<TipLine>(4);
+        if (value.State == MetadataState.Available && field.Lines is { } lines)
+            detail.AddRange(lines(value.Value).Where(line => line.Text.Length > 0));
+        else if (value.State == MetadataState.Available && field.Detail?.Invoke(value.Value) is { Length: > 0 } fieldDetail)
+            detail.Add(Formatters.SafeName(fieldDetail));
         if (value.Detail is { Length: > 0 } reason) detail.Add(Formatters.SafeName(reason));
-        else if (value.State == MetadataState.Pending) detail.Add("Being read.");
+        else if (value.State == MetadataState.Pending) detail.Add(TabMsg.BeingRead);
         bool explain = value.State is MetadataState.Denied or MetadataState.Unsupported or MetadataState.Failed ||
             value.State == MetadataState.Available && (value.Observation == MetadataObservation.LastKnown ||
                 !string.IsNullOrEmpty(value.Detail) || field.NeedsExplanation?.Invoke(value.Value) == true);
-        return new(value.State, text, string.Join('\n', detail), NeedsExplanation: explain,
-            Quiet: value.State == MetadataState.Available && field.Quiet?.Invoke(value.Value) == true, DetailLines: field.DetailLines);
+        return new(value.State, text, detail.Count == 0 ? "" : Fmt.Lines([.. detail.Select(line => LocalizedText.Rendered(line.Text))]), NeedsExplanation: explain,
+            Quiet: value.State == MetadataState.Available && field.Quiet?.Invoke(value.Value) == true,
+            Lines: field.Lines is null ? null : detail);
     }
 }

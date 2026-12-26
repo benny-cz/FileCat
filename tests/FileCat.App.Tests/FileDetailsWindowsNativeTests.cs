@@ -12,6 +12,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -361,7 +362,7 @@ public sealed class FileDetailsWindowsNativeTests
         {
             calls.Add(target);
             return Task.FromResult(new FileDetailsTargetCheck(target, DateTimeOffset.UtcNow,
-                ObservedFact<FileObjectKind>.Unavailable(FactState.Unsupported, FactScope.Entry, "fixture", "No navigation was expected.")));
+                ObservedFact<FileObjectKind>.Unavailable(FactState.Unsupported, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("No navigation was expected."))));
         });
         window.Closed += (_, _) => reader.Dispose();
         window.Show();

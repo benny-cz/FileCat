@@ -9,6 +9,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
@@ -80,11 +81,11 @@ public sealed partial class OwnerColumnTests
             var inner = Services.Providers.Get(Schemes.FileSystem);
             Provider = new CountingOwnerProvider(new SyntheticListingProvider(inner, Root, 120));
             Services.Providers.Register(Provider);
-            ColumnSpec name = new(ColumnField.Name, "Name", 200, Star: true);
+            ColumnSpec name = new(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true);
             Services.Columns.Replace(new[]
             {
                 ("Name", new[] { name }),
-                ("Owner", new[] { name, new ColumnSpec(ColumnField.Metadata, "Owner", 170) { MetadataId = "owner" } }),
+                ("Owner", new[] { name, new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Owner"), 170) { MetadataId = "owner" } }),
             });
             var workspace = new WorkspaceViewModel(Services);
             var panel = new PanelViewModel(workspace, Services);
@@ -159,7 +160,7 @@ public sealed partial class OwnerColumnTests
         public ConcurrentQueue<string> ReadPaths { get; } = new();
         public int NameCalls;
         public Func<string, OwnerRead>? ReadOverride { get; set; }
-        public PrincipalName NameAnswer { get; set; } = new(NameStatus.Resolved, "fixture\u202Euser", "User");
+        public PrincipalName NameAnswer { get; set; } = new(NameStatus.Resolved, "fixture\u202Euser", LocalizedText.Rendered("User"));
         public Func<Principal, PrincipalName>? NameOverride { get; set; }
         public OwnerRead ReadOwner(string path) { ReadPaths.Enqueue(path); return ReadOverride?.Invoke(path) ?? new(OwnerReadStatus.Ok, new Principal(PrincipalKind.UnixUser, "42")); }
         public OwnerRead ReadGroup(string path) => new(OwnerReadStatus.Unsupported);

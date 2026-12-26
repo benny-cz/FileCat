@@ -1,0 +1,386 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "BulkRename",
+  "messages": {
+    "AtMost": {
+      "text": { "one": "Rename at most {limit} item at a time.", "other": "Rename at most {limit} items at a time." },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "notification"
+    },
+    "OnlyOnDisk": {
+      "text": "Bulk rename works on files and folders on disk. Archive members are renamed with {rename}.",
+      "args": { "rename": { "type": "command", "id": "file.rename" } },
+      "role": "notification"
+    },
+    "IncludeHidden": {
+      "text": { "one": "Include {count} marked item hidden by the filter", "other": "Include {count} marked items hidden by the filter" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "choice",
+      "note": "A check box of the window “Bulk rename”: marked items that the panel does not show are renamed too."
+    },
+    "HiddenNotice": {
+      "text": {
+        "one": "{count} marked item is hidden by the current filter. Only visible marked items are included unless you choose otherwise.",
+        "other": "{count} marked items are hidden by the current filter. Only visible marked items are included unless you choose otherwise."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label"
+    },
+    "NameMask": {
+      "text": "Name mask",
+      "role": "accessibleName",
+      "note": "A mask is a pattern for the new names, such as “[N]_[C]”. This field holds the part before the extension."
+    },
+    "ExtensionMask": {
+      "text": "Extension mask",
+      "role": "accessibleName",
+      "note": "A mask is a pattern for the new names. This field holds the part after the last period."
+    },
+    "SearchForName": {
+      "text": "Search for",
+      "role": "accessibleName",
+      "note": "A field of the window “Bulk rename”: the text that is replaced in every name."
+    },
+    "ReplaceWithName": {
+      "text": "Replace with",
+      "role": "accessibleName",
+      "note": "A field of the window “Bulk rename”: the text that takes the place of the text found in every name."
+    },
+    "RegularExpression": {
+      "text": "Regular expression",
+      "role": "choice",
+      "note": "A check box: the text to search for is a regular expression."
+    },
+    "MatchCase": {
+      "text": "Match case",
+      "role": "choice",
+      "note": "A check box: the search tells capital letters from small ones."
+    },
+    "CaseUnchanged": {
+      "text": "Unchanged",
+      "role": "choice",
+      "note": "An entry of the list of letter cases of the window “Bulk rename”: the letters of the names stay as they are."
+    },
+    "CaseLower": {
+      "text": "lower case",
+      "role": "choice",
+      "note": "An entry of the list of letter cases of the window “Bulk rename”: all letters become small. The entry is itself written that way."
+    },
+    "CaseUpper": {
+      "text": "UPPER CASE",
+      "role": "choice",
+      "note": "An entry of the list of letter cases of the window “Bulk rename”: all letters become capitals. The entry is itself written that way."
+    },
+    "CaseFirst": {
+      "text": "First letter upper",
+      "role": "choice",
+      "note": "An entry of the list of letter cases of the window “Bulk rename”: the first letter of the name becomes a capital, the others small."
+    },
+    "CaseTitle": {
+      "text": "Title Case",
+      "role": "choice",
+      "note": "An entry of the list of letter cases of the window “Bulk rename”: the first letter of every word becomes a capital. The entry is itself written that way."
+    },
+    "LetterCase": {
+      "text": "Letter case",
+      "role": "accessibleName",
+      "note": "Name of the list from which the person chooses small or capital letters for the new names."
+    },
+    "CounterStart": {
+      "text": "Counter start",
+      "role": "accessibleName",
+      "note": "A field of the window “Bulk rename”: the first number that the counter [C] writes."
+    },
+    "CounterStep": {
+      "text": "Counter step",
+      "role": "accessibleName",
+      "note": "A field of the window “Bulk rename”: how much the counter [C] grows from one name to the next."
+    },
+    "CounterDigits": {
+      "text": "Counter digits",
+      "role": "accessibleName",
+      "note": "A field of the window “Bulk rename”: how many digits the counter [C] writes at least."
+    },
+    "StepHelp": {
+      "text": "A negative step counts down; zero repeats the counter value.",
+      "role": "accessibleHelp"
+    },
+    "StartHint": {
+      "text": "Use a signed 64-bit whole number.",
+      "role": "accessibleHelp",
+      "deferred": true
+    },
+    "StepHint": {
+      "text": "Negative counts down; zero repeats the counter value.",
+      "role": "accessibleHelp",
+      "note": "About the number that is added to the counter from one name to the next.",
+      "deferred": true
+    },
+    "DigitsHint": {
+      "text": "Use 1 to 12 digits.",
+      "role": "accessibleHelp",
+      "deferred": true
+    },
+    "EnterStart": {
+      "text": "Enter a counter start.",
+      "role": "error",
+      "note": "Counter start: the first number that the counter writes."
+    },
+    "EnterStep": {
+      "text": "Enter a counter step.",
+      "role": "error",
+      "note": "Counter step: how much the counter grows from one name to the next."
+    },
+    "EnterDigits": {
+      "text": "Enter counter digits (1–12).",
+      "role": "error",
+      "note": "Counter digits: how many digits the counter writes at least."
+    },
+    "StartWhole": {
+      "text": "Counter start must be a signed 64-bit whole number.",
+      "role": "error"
+    },
+    "StepWhole": {
+      "text": "Counter step must be a signed 64-bit whole number.",
+      "role": "error"
+    },
+    "DigitsWhole": {
+      "text": "Counter digits must be a whole number from 1 to 12.",
+      "role": "error"
+    },
+    "EditNames": {
+      "text": "Edit names in editor…",
+      "role": "button",
+      "note": "Button of the window “Bulk rename”: the new names open as a text file in the editor that the person uses."
+    },
+    "AsAdministrator": {
+      "text": "Review as administrator…",
+      "role": "button",
+      "note": "Button of the window “Bulk rename”: a second FileCat window that runs as administrator opens and shows the same new names. The other button, “Rename”, renames in this window.",
+      "safety": true
+    },
+    "Checking": {
+      "text": "Checking names…",
+      "role": "status",
+      "note": "Shown below the list of the new names while FileCat looks for names that are taken or wrong."
+    },
+    "CannotCheck": {
+      "text": "Cannot check the proposed names: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "Changing": {
+      "text": { "one": "{changing} of {total} name changes", "other": "{changing} of {total} names change" },
+      "args": { "changing": "number", "total": "count" },
+      "plural": "total",
+      "role": "label",
+      "note": "First part of a status row: how many of the names get another name.",
+      "deferred": true
+    },
+    "ProblemsBlock": {
+      "text": { "one": "{count} problem blocks the rename", "other": "{count} problems block the rename" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of a status row.",
+      "deferred": true
+    },
+    "IncludesHidden": {
+      "text": { "one": "includes {count} hidden marked item", "other": "includes {count} hidden marked items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of a status row: marked items that the panel does not show are renamed too.",
+      "deferred": true
+    },
+    "HiddenExcluded": {
+      "text": { "one": "{count} hidden marked item excluded", "other": "{count} hidden marked items excluded" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of a status row: marked items that the panel does not show are not renamed.",
+      "deferred": true
+    },
+    "NamesFromEditor": {
+      "text": "names come from the editor; change a rule to go back to the rules",
+      "role": "label",
+      "note": "Last part of a status row.",
+      "deferred": true
+    },
+    "ScopeChanged": {
+      "text": "The rename rules or scope changed while the names were being edited. Review the current items and edit their names again.",
+      "role": "notification",
+      "note": "Scope: which items are renamed."
+    },
+    "Options": {
+      "text": "Counter, search and case options",
+      "role": "title",
+      "note": "Heading of a part of the window “Bulk rename” that can be opened and closed. Case: small or capital letters."
+    },
+    "CounterFrom": {
+      "text": "Counter from",
+      "role": "label",
+      "note": "Above the field for the first number that the counter writes."
+    },
+    "StepLabel": {
+      "text": "Step (negative counts down; zero repeats)",
+      "role": "label",
+      "note": "Above the field for the number that is added to the counter from one name to the next."
+    },
+    "DigitsLabel": {
+      "text": "Digits (1–12)",
+      "role": "label",
+      "note": "Above the field for how many digits the counter writes at least."
+    },
+    "SearchLabel": {
+      "text": "Search:",
+      "role": "label",
+      "note": "Before the field for the text that is replaced in every name."
+    },
+    "ReplaceLabel": {
+      "text": "Replace:",
+      "role": "label",
+      "note": "Before the field for the text that takes the place of the text found in every name."
+    },
+    "CaseLabel": {
+      "text": "Case:",
+      "role": "label",
+      "note": "Before the list from which the person chooses small or capital letters for the new names."
+    },
+    "NameLabel": {
+      "text": "Name:",
+      "role": "label",
+      "note": "Before the field for the pattern of the new names, without the extension."
+    },
+    "ExtensionLabel": {
+      "text": "Extension:",
+      "role": "label",
+      "note": "Before the field for the pattern of the new extensions."
+    },
+    "MaskHelp": {
+      "text": "[N] name · [N2-5] characters 2 to 5 · [N3-] from 3 on · [E] extension · [C] counter · [P] folder · [YMD] date · [hms] time; other text is kept as typed",
+      "role": "dialogBody",
+      "note": "What can be written into the pattern for the new names. The signs in square brackets are typed as they stand and are not translated."
+    },
+    "Title": {
+      "text": "Bulk rename",
+      "role": "title",
+      "note": "Title of the window that gives many items new names at once."
+    },
+    "AdministratorTitle": {
+      "text": "Review bulk rename as administrator",
+      "role": "title",
+      "safety": true
+    },
+    "AdministratorQuestion": {
+      "text": { "one": "Review the exact new names for {count} selected item.", "other": "Review the exact new names for {count} selected items." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CannotRecheck": {
+      "text": "Could not recheck the names before rename: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "PreviewChanged": {
+      "text": "The rename preview changed before the job could start. Open Bulk rename again and review the current names.",
+      "role": "notification",
+      "note": "“Bulk rename” is the command.",
+      "quotes": ["App.BulkRename.Title"]
+    },
+    "JobTitle": {
+      "text": { "one": "Rename {count} item", "other": "Rename {count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true
+    },
+    "NothingVisible": {
+      "text": "There are no visible files or folders to rename in this panel.",
+      "role": "notification"
+    },
+    "EditorTitle": {
+      "text": "Edit names in the editor",
+      "role": "title",
+      "note": "Title of the dialog that waits until the person has saved the names in the editor."
+    },
+    "EditorBody": {
+      "text": {
+        "one": "Change the names in the editor (one per line, {count} line, same order), save the file, then choose Load names.",
+        "other": "Change the names in the editor (one per line, {count} lines, same order), save the file, then choose Load names."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "“Load names” is the button of this dialog.",
+      "quotes": ["App.BulkRename.LoadNames"]
+    },
+    "LoadNames": {
+      "text": "Load names",
+      "role": "button",
+      "note": "Button of the dialog “Edit names in the editor”: FileCat reads the saved names. The other button is “Cancel”."
+    },
+    "ListNotLoaded": {
+      "text": "Name list cannot be loaded",
+      "role": "title"
+    },
+    "LinesChanged": {
+      "text": "Line count changed",
+      "role": "title",
+      "note": "Title of the dialog that says that the saved file has more or fewer lines than there are names."
+    },
+    "FileLines": {
+      "text": { "one": "The file has {count} line.", "other": "The file has {count} lines." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "NamesNeeded": {
+      "text": {
+        "one": "{count} name is needed. Keep one line per item in the same order, save, and load again.",
+        "other": "{count} names are needed. Keep one line per item in the same order, save, and load again."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Follows the sentence that says how many lines the file has.",
+      "deferred": true
+    },
+    "ListKept": {
+      "text": "The temporary rename list was kept at {file}: {detail}",
+      "args": { "file": "path", "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "ListTooLarge": {
+      "text": "The edited name list exceeds its limit of {limit}. Save a shorter list and load it again.",
+      "args": { "limit": { "type": "size", "style": "exact" } },
+      "role": "error"
+    },
+    "ListGrew": {
+      "text": "The edited name list grew while being read. Save it and load it again.",
+      "role": "error"
+    },
+    "NameTooLong": {
+      "text": {
+        "one": "An edited name is longer than {limit} character. Shorten it and load the list again.",
+        "other": "An edited name is longer than {limit} characters. Shorten it and load the list again."
+      },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "error"
+    }
+  }
+}

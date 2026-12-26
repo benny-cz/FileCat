@@ -1,0 +1,98 @@
+{
+  "replay": "replay-3480-osx-arm64-shared.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 11,
+  "skipped": [],
+  "files": 23748,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "capture-record",
+      "files": 914,
+      "accepted": 62,
+      "refused": 852,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "journal-record",
+      "files": 1540,
+      "accepted": 13,
+      "refused": 1527,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.3
+    },
+    {
+      "target": "journal-state",
+      "files": 2383,
+      "accepted": 19,
+      "refused": 2364,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.4
+    },
+    {
+      "target": "manifest-member",
+      "files": 135,
+      "accepted": 9,
+      "refused": 126,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.0
+    },
+    {
+      "target": "publication-races",
+      "files": 1864,
+      "accepted": 752,
+      "refused": 1112,
+      "rid": "osx-arm64",
+      "cpu_seconds": 312.6
+    },
+    {
+      "target": "repeated-cancel",
+      "files": 3829,
+      "accepted": 1299,
+      "refused": 2530,
+      "rid": "osx-arm64",
+      "cpu_seconds": 51.6
+    },
+    {
+      "target": "save-copy-intent",
+      "files": 1184,
+      "accepted": 25,
+      "refused": 1159,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "save-copy-receipt",
+      "files": 1050,
+      "accepted": 48,
+      "refused": 1002,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "session-record",
+      "files": 3182,
+      "accepted": 78,
+      "refused": 3104,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.5
+    },
+    {
+      "target": "stream-faults",
+      "files": 5447,
+      "accepted": 4159,
+      "refused": 1288,
+      "rid": "osx-arm64",
+      "cpu_seconds": 16.8
+    },
+    {
+      "target": "worker-frames",
+      "files": 2220,
+      "accepted": 25,
+      "refused": 2195,
+      "rid": "osx-arm64",
+      "cpu_seconds": 1.2
+    }
+  ]
+}

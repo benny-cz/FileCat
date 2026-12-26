@@ -1,5 +1,6 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
 using FileCat.Tests;
@@ -29,7 +30,7 @@ public sealed partial class ArchiveAppContainerTests
             var plan = captured.CreatePlan(profile, null, [], Enumerable.Range(1, count).Reverse()
                 .Select(id => new ArchiveTransformAddition("界-" + id + ".bin", ArchiveMemberType.File, id)).ToArray(), ct);
             using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, "captured LPAC inputs", "owned", [], []));
+                Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, LocalizedText.Rendered("captured LPAC inputs"), "owned", [], []));
             var workers = new List<ArchiveAppContainer>();
             try
             {

@@ -1,0 +1,3277 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Settings",
+  "messages": {
+    "LanguageRowLabel": {
+      "text": "Language",
+      "role": "label",
+      "max": 40,
+      "note": "The setting that chooses the language of FileCat's windows: its label in Settings, the title of the question about a new language, and the line in “About FileCat”.",
+      "deferred": true
+    },
+    "SystemDefaultLanguage": {
+      "text": "System default ({language})",
+      "args": { "language": { "type": "name", "example": "Deutsch" } },
+      "deferred": true,
+      "role": "choice",
+      "note": "First item in the list of languages: FileCat follows the operating system. {language}: the own name of the language that this gives now."
+    },
+    "LanguagePreview": {
+      "text": "{language} (Preview)",
+      "args": { "language": { "type": "name", "example": "Deutsch" } },
+      "deferred": true,
+      "role": "choice",
+      "note": "Item in the list of languages. {language}: the language's own name. A Preview is a translation that no native speaker has reviewed yet."
+    },
+    "LanguageNotIncludedThisVersion": {
+      "text": "{language} (not included in this version)",
+      "args": { "language": { "type": "name", "example": "German" } },
+      "deferred": true,
+      "role": "choice",
+      "note": "Last item in the list of languages: the stored one, which this version of FileCat does not have. {language}: its English name, or its short code."
+    },
+    "LanguageAfterRestart": {
+      "text": "{language} (after restart)",
+      "args": { "language": { "type": "msg", "example": "Deutsch (Preview)" } },
+      "role": "choice",
+      "note": "The selected item of the list of languages while the list is closed: FileCat uses this language when it is started again. {language}: the item's own text."
+    },
+    "LanguageStatePreview": {
+      "text": "Preview",
+      "role": "accessibleName",
+      "deferred": true,
+      "note": "Last word of a language's tooltip and spoken name, after its own name and its English name: no native speaker has reviewed the translation yet."
+    },
+    "LanguageStateTest": {
+      "text": "Test",
+      "role": "accessibleName",
+      "deferred": true,
+      "note": "The same for a language that exists only for tests of FileCat."
+    },
+    "LanguageStateNotIncluded": {
+      "text": "not included in this version",
+      "role": "accessibleName",
+      "deferred": true,
+      "note": "The same for the stored language when this version of FileCat does not have it."
+    },
+    "SetByUiLanguageThisRun": {
+      "text": "Set by --ui-language for this run.",
+      "role": "label",
+      "deferred": true,
+      "note": "Under the list of languages: FileCat was started with the option --ui-language, which decides the language until it ends."
+    },
+    "SetByFilecatuilanguageThisRun": {
+      "text": "Set by FILECAT_UI_LANGUAGE for this run.",
+      "role": "label",
+      "deferred": true,
+      "note": "The same for an environment variable of this name."
+    },
+    "ThisSettingSavedByNewerFileCat": {
+      "text": "This setting was saved by a newer FileCat. Change it there.",
+      "role": "label",
+      "deferred": true,
+      "note": "Under the list of languages, which cannot be changed here."
+    },
+    "AdministratorWindowUsesLanguageWindowThat": {
+      "text": "The administrator window uses the language of the window that opened it.",
+      "role": "label",
+      "deferred": true,
+      "note": "Under the list of languages, which cannot be changed in a window that runs as administrator."
+    },
+    "FileCatRunAsRootUsesEnglish": {
+      "text": "FileCat run as root uses English unless it was started with --ui-language.",
+      "role": "label",
+      "deferred": true,
+      "note": "The same on Linux and macOS, where root is the account that may do everything."
+    },
+    "KeyBinding": {
+      "text": "Key binding: {conflict}",
+      "args": { "conflict": { "type": "msg", "example": "F5 is used twice." } },
+      "role": "notification",
+      "note": "{conflict}: one or more whole sentences about a keyboard shortcut in the settings that cannot be used."
+    },
+    "AdministratorSettingsReadOnly": {
+      "text": "Administrator Settings are read-only. You can copy appearance and open folders from a normal window.",
+      "role": "label",
+      "note": "Above the settings in a FileCat window that runs as administrator on Windows. A normal window: one that does not.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootSettingsReadOnly": {
+      "text": "Settings are read-only while FileCat runs as root: it neither reads nor saves your settings, and shows the defaults. Start FileCat as your usual user to change them.",
+      "role": "label",
+      "note": "Above the settings on Linux and macOS. Root: the account that may do everything there.",
+      "safety": true,
+      "deferred": true
+    },
+    "SettingsTitle": {
+      "text": "Settings",
+      "role": "title",
+      "note": "Title of the window in which a person changes how FileCat looks and works."
+    },
+    "SettingsReadOnlyTitle": {
+      "text": "Settings — read-only",
+      "role": "title",
+      "note": "Title of the same window when nothing in it can be changed; its first lines say why."
+    },
+    "AppearancePage": {
+      "text": "Appearance",
+      "role": "label",
+      "note": "Name of a page of the settings: the colors, the fonts and what the main window shows.",
+      "deferred": true
+    },
+    "BehaviorPage": {
+      "text": "Behavior",
+      "role": "label",
+      "note": "Name of a page of the settings: how FileCat shows, searches, copies and deletes files.",
+      "deferred": true
+    },
+    "ToolsPage": {
+      "text": "Tools",
+      "role": "label",
+      "note": "Name of a page of the settings: the other programs that FileCat starts.",
+      "deferred": true
+    },
+    "ColumnsPage": {
+      "text": "Columns",
+      "role": "label",
+      "note": "Name of a page of the settings: the columns of the file lists.",
+      "deferred": true
+    },
+    "KeyboardPage": {
+      "text": "Keyboard",
+      "role": "label",
+      "note": "Name of a page of the settings: the keyboard shortcuts.",
+      "deferred": true
+    },
+    "PrivacyPage": {
+      "text": "Privacy",
+      "role": "label",
+      "note": "Name of a page of the settings: the log, the check for updates and what the programs of Windows may see.",
+      "deferred": true
+    },
+    "AnalysisHistoryPage": {
+      "text": "Analysis history",
+      "role": "label",
+      "note": "Name of a page of the settings: which past results of Disk usage FileCat keeps.",
+      "deferred": true
+    },
+    "DensityCompact": {
+      "text": "Compact",
+      "role": "choice",
+      "note": "Interface density: rows and controls stand close together. The other choice is \"Comfortable\"."
+    },
+    "DensityComfortable": {
+      "text": "Comfortable",
+      "role": "choice",
+      "note": "Interface density: rows and controls have more space around them. The other choice is \"Compact\"."
+    },
+    "ShowFunctionKeyBar": {
+      "text": "Show the function-key bar",
+      "role": "choice",
+      "note": "A box to tick. The bar at the bottom of the main window has a button for each function key."
+    },
+    "ShowToolbar": {
+      "text": "Show the toolbar",
+      "role": "choice",
+      "note": "A box to tick. The toolbar is the row of buttons at the top of the main window."
+    },
+    "ClassicToolbar": {
+      "text": "Classic full toolbar (all commands)",
+      "role": "choice",
+      "note": "A box to tick: the toolbar has a button for every command, as in earlier versions."
+    },
+    "ToolbarNote": {
+      "text": "The focused toolbar keeps frequent actions in a stable row; More holds the remaining commands. The classic option restores the complete toolbar. Menus and shortcuts work in either layout.",
+      "role": "label",
+      "note": "Under the box \"Classic full toolbar (all commands)\". Focused toolbar: the short one, which FileCat shows when the box is not ticked. \"More\" is its last button."
+    },
+    "ShowPlaceButtons": {
+      "text": "Show place buttons above the panels (drives, folders, bookmarks, servers)",
+      "role": "choice",
+      "note": "A box to tick. Each of these buttons opens a place in the panel under it."
+    },
+    "KeepLocationMenuOrder": {
+      "text": "Keep the location menu order in the Places row",
+      "role": "choice",
+      "note": "A box to tick. The Places row holds the place buttons above the panels; the location menu lists the same places."
+    },
+    "PlacesNote": {
+      "text": "When unchecked, common and pinned Places appear first. The row fills the available width; the » menu and {left}/{right} reach places that do not fit. Pin or unpin from a place's menu.",
+      "args": { "left": { "type": "command", "id": "nav.locationLeft" }, "right": { "type": "command", "id": "nav.locationRight" } },
+      "role": "label",
+      "note": "Under the box \"Keep the location menu order in the Places row\". Places: the buttons above the panels. »: the button at the end of the row."
+    },
+    "ShowCommandLine": {
+      "text": "Show the command line",
+      "role": "choice",
+      "note": "A box to tick. The command line stands under the panels."
+    },
+    "InterfaceDensity": {
+      "text": "Interface density",
+      "role": "label",
+      "note": "Before a list with \"Compact\" and \"Comfortable\"."
+    },
+    "ListFontSize": {
+      "text": "List font size",
+      "role": "label",
+      "note": "Before a number box: the size of the text in the file lists."
+    },
+    "ContentFontSize": {
+      "text": "Text, hex and comparison size",
+      "role": "label",
+      "note": "Before a number box: the size of the text in the viewer, the hex editor and the comparisons."
+    },
+    "ContentFontSizeNote": {
+      "text": "Content size starts new viewers and comparisons at this value; {ctrl}+plus/minus and the visible size controls adjust the open view.",
+      "args": { "ctrl": { "type": "key", "chord": "Ctrl" } },
+      "role": "label",
+      "note": "Under the number box \"Text, hex and comparison size\". Plus/minus: the keys + and −."
+    },
+    "DateFormatLabel": {
+      "text": "Date format",
+      "role": "label",
+      "note": "Before a list of forms in which the file lists show a date and a time."
+    },
+    "RegionalDateFormat": {
+      "text": "Culture",
+      "role": "choice",
+      "note": "First item in the list of date formats: dates as the region that is set in the operating system writes them. The other items are patterns such as yyyy-MM-dd HH:mm.",
+      "deferred": true
+    },
+    "ThemeNote": {
+      "text": "View → Theme… previews every theme. System high contrast takes priority. FileCat follows reduced-motion settings on Windows, macOS, and GNOME; on other desktops, turn off Animate theme effects here.",
+      "role": "label",
+      "note": "Under the settings of the colors. \"View → Theme…\" is a command in FileCat's menu, \"Animate theme effects\" the box above this text.",
+      "quotes": ["App.MainMenu.View", "App.Themes.Animate"]
+    },
+    "ShowHiddenItems": {
+      "text": "Show hidden files and folders",
+      "role": "choice",
+      "note": "A box to tick."
+    },
+    "HiddenItemsNote": {
+      "text": "Windows: items with the Hidden or System attribute. macOS and Linux: names beginning with a dot (.). Hidden items are dimmed when shown. {toggle} toggles this in the panels.",
+      "args": { "toggle": { "type": "command", "id": "nav.toggleHidden" } },
+      "role": "label",
+      "note": "Under the box \"Show hidden files and folders\": what counts as hidden on each system. {toggle}: a keyboard shortcut."
+    },
+    "NaturalSort": {
+      "text": "Natural sort (file2 before file10)",
+      "role": "choice",
+      "note": "A box to tick: numbers in names count as numbers when a list is sorted by name."
+    },
+    "FoldersFirst": {
+      "text": "Folders before files",
+      "role": "choice",
+      "note": "A box to tick: in every list the folders stand first."
+    },
+    "ConfirmRecycle": {
+      "text": {
+        "recycleBin": "Ask before moving items to the Recycle Bin",
+        "macTrash": "Ask before moving items to the Trash",
+        "trash": "Ask before moving items to the Trash"
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "choice",
+      "note": "A box to tick: FileCat asks before it deletes something into the bin of the operating system.",
+      "safety": true
+    },
+    "SpaceSizesFolder": {
+      "text": "{space} computes the size of a marked folder",
+      "args": { "space": { "type": "key", "chord": "Space" } },
+      "role": "choice",
+      "note": "A box to tick: marking a folder with this key also counts how much it holds."
+    },
+    "SpaceSizesSlowFolders": {
+      "text": "…also on network, removable, and cloud locations",
+      "role": "choice",
+      "note": "A box under \"Space computes the size of a marked folder\", whose text goes on here. In such places the counting can take long."
+    },
+    "SpaceSizesSlowFoldersOff": {
+      "text": "Turn on folder sizing with {space} to use this option.",
+      "args": { "space": { "type": "key", "chord": "Space" } },
+      "role": "tooltip",
+      "note": "Why the box \"…also on network, removable, and cloud locations\" cannot be ticked."
+    },
+    "QuickSearchAnywhere": {
+      "text": "Quick search matches anywhere in the name (instead of the beginning)",
+      "role": "choice",
+      "note": "A box to tick. Quick search: typing in a panel goes to the next name with these letters."
+    },
+    "QuickSearchHides": {
+      "text": "Hide items that do not match quick search",
+      "role": "choice",
+      "note": "A box to tick."
+    },
+    "SingleWindow": {
+      "text": "One FileCat window per profile (a new launch opens its paths in the running window)",
+      "role": "choice",
+      "note": "A box to tick. Profile: a set of FileCat's settings with a name of its own. Paths: the folders and files that FileCat was asked to open."
+    },
+    "KeepAwake": {
+      "text": "Keep the computer awake while operations run",
+      "role": "choice",
+      "note": "A box to tick: the computer does not go to sleep while FileCat copies, moves or deletes."
+    },
+    "DefaultCopyVerification": {
+      "text": "Default copy verification",
+      "role": "label",
+      "note": "Before a list with \"Size and metadata (fast)\" and \"Read back and compare content\"."
+    },
+    "VerifyAutomaticallyUpTo": {
+      "text": "Verify automatically up to",
+      "role": "label",
+      "note": "Before a number box with a size in MiB; the text under it explains it."
+    },
+    "VerifyNote": {
+      "text": "Files next to a checksum file or signature (SHA256SUMS, name.sha256, .minisig, .asc…) are checked when shown up to this size; larger ones, and files on the network, on request: File → Verify checksums and signatures. 0 checks only on request.",
+      "role": "label",
+      "note": "Under the box \"Verify automatically up to\". When shown: as soon as the file list shows them. \"name.sha256\": the name of the file with this ending. \"File → Verify checksums and signatures\" is a command in FileCat's menu.",
+      "quotes": ["App.MainMenu.File", "Core.CommandTitles.VerifyChecksums"]
+    },
+    "FiltersNote": {
+      "text": "Use filters as @name in any mask: select ({select}), quick filter, copy filters, Find, and compare.",
+      "args": { "select": { "type": "command", "id": "mark.select" } },
+      "role": "label",
+      "note": "Under the list of saved filters. @name: the sign @ with the name of a filter. Mask: a pattern of names such as *.txt."
+    },
+    "AutomaticEditor": {
+      "text": "auto: {program}",
+      "args": { "program": { "type": "path", "example": "notepad.exe" } },
+      "role": "placeholderText",
+      "note": "In the empty box \"Editor (F4) program\": without an entry FileCat uses this program, which it found itself."
+    },
+    "AllowBatchShell": {
+      "text": "Allow shell interpretation for batch programs",
+      "role": "choice",
+      "note": "A box to tick. Batch program: a file of commands (.bat or .cmd). The text under the box warns of the danger.",
+      "safety": true
+    },
+    "BrowseForEditor": {
+      "text": "Browse for editor…",
+      "role": "button",
+      "note": "Button: opens a window in which a person looks for the program that edits files."
+    },
+    "ChooseEditorTitle": {
+      "text": "Choose editor program",
+      "role": "title",
+      "note": "Title of the window in which a person looks for the program that edits files."
+    },
+    "ChooseLocalProgram": {
+      "text": "Choose a program on this computer.",
+      "role": "error",
+      "note": "Said when the chosen program is on a phone, a server or another place that is no folder of this computer."
+    },
+    "ProgramPickerFailed": {
+      "text": "Could not open the program picker: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences. The picker is the operating system's window for choosing a file."
+    },
+    "TokenToAdd": {
+      "text": "Argument token to add",
+      "role": "accessibleName",
+      "note": "Name of a list with tokens such as {file} and {dir}: FileCat puts the selected files or a folder in their place when it starts the program."
+    },
+    "PreviewHint": {
+      "text": "Choose Preview invocation to inspect the resolved argument vector. Nothing is run.",
+      "role": "label",
+      "note": "In the place of a result that is not there yet. \"Preview invocation\" is the button above. Argument vector: the arguments as the program would get them, one by one.",
+      "quotes": ["App.Settings.PreviewInvocation"]
+    },
+    "EditorPreviewName": {
+      "text": "Editor invocation preview",
+      "role": "accessibleName",
+      "note": "Name of the text that shows with which arguments FileCat would start the editor."
+    },
+    "AddToken": {
+      "text": "Add token",
+      "role": "button",
+      "note": "Button: puts the token that is chosen in the list beside it at the end of the arguments."
+    },
+    "PreviewInvocation": {
+      "text": "Preview invocation",
+      "role": "button",
+      "note": "Button: shows with which arguments FileCat would start the program, and starts nothing."
+    },
+    "PreviewOutOfDate": {
+      "text": "Preview out of date. Choose Preview invocation again.",
+      "role": "status",
+      "note": "In the place of the result, after the program, its arguments or the example changed.",
+      "quotes": ["App.Settings.PreviewInvocation"]
+    },
+    "CheckingInvocation": {
+      "text": "Checking invocation…",
+      "role": "status",
+      "note": "In the place of the result while FileCat works it out."
+    },
+    "EnterPreviewPath": {
+      "text": "Preview file: enter a full local path.",
+      "role": "error",
+      "note": "\"Preview file\" is the box with the path of an example file.",
+      "deferred": true
+    },
+    "SampleInvocation": {
+      "text": "Sample invocation; no program or list file was created.",
+      "role": "report",
+      "note": "First line of the result of \"Preview invocation\". List file: a temporary file with the names of the selected files, which some programs read.",
+      "deferred": true
+    },
+    "AutomaticEditorSelected": {
+      "text": "Automatic editor selected.",
+      "role": "report",
+      "note": "A line of the same result: no program is entered, so FileCat uses the editor that it found itself.",
+      "deferred": true
+    },
+    "PreviewProgram": {
+      "text": "Program: {program}",
+      "args": { "program": { "type": "path", "max": 32000, "example": "C:\\Tools\\editor.exe" } },
+      "role": "report",
+      "note": "A line of the same result: the program that would be started.",
+      "deferred": true
+    },
+    "PreviewArguments": {
+      "text": "Arguments ({count}):",
+      "args": { "count": "number" },
+      "role": "report",
+      "note": "A line of the same result; under it stands each argument on a line of its own.",
+      "deferred": true
+    },
+    "ListFileOnLaunch": {
+      "text": "A list file is created only when this tool is launched.",
+      "role": "report",
+      "note": "A line of the same result.",
+      "deferred": true
+    },
+    "PreviewTruncatedInspect": {
+      "text": "Preview truncated; inspect the argument fields for the full values.",
+      "role": "report",
+      "note": "Last line of a result that is too long to show whole.",
+      "deferred": true
+    },
+    "PreviewTruncated": {
+      "text": "Preview truncated.",
+      "role": "report",
+      "note": "Last line of a result that is too long to show whole.",
+      "deferred": true
+    },
+    "PreviewFailed": {
+      "text": "Preview could not resolve the invocation: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences.",
+      "deferred": true
+    },
+    "EditorProgramLabel": {
+      "text": "Editor ({key}) program",
+      "args": { "key": { "type": "command", "id": "file.edit" } },
+      "role": "label",
+      "note": "Above the box with the program that edits files. {key}: the key that starts it."
+    },
+    "EditorProgram": {
+      "text": "Editor program",
+      "role": "label",
+      "note": "Before what is wrong with the program that edits files: \"Editor program: …\".",
+      "deferred": true
+    },
+    "EditorArguments": {
+      "text": "Editor arguments",
+      "role": "label",
+      "note": "Above the box with what the editor gets when it starts, and before what is wrong with it.",
+      "deferred": true
+    },
+    "AddArgumentToken": {
+      "text": "Add argument token",
+      "role": "label",
+      "note": "Before the list of tokens such as {file} and the button \"Add token\"."
+    },
+    "PreviewFileLabel": {
+      "text": "Preview file (sample only)",
+      "role": "label",
+      "note": "Above the box with the path of an example file, which \"Preview invocation\" uses."
+    },
+    "BatchShellNote": {
+      "text": "Batch programs normally reject selected names with shell characters such as &, | or >. Enable this only if you trust both the batch program and the names it receives; a normal executable is safer.",
+      "role": "label",
+      "note": "Under the box \"Allow shell interpretation for batch programs\".",
+      "safety": true
+    },
+    "ArgumentsNote": {
+      "text": "Arguments stay separate: quote an argument containing spaces or pipes; doubled quotes represent a literal quote, and backslashes stay literal. \"\" is one empty argument. An empty field means no arguments. The @json: array form preserves embedded line breaks.",
+      "role": "label",
+      "note": "Under the boxes for the editor. Pipe: the character |. \"\" is typed so, with straight quotation marks; so is @json:."
+    },
+    "CommandLineShell": {
+      "text": "Command line shell",
+      "role": "label",
+      "note": "Before a list of the programs that can run what a person types: cmd, powershell and others."
+    },
+    "AutomaticShell": {
+      "text": "auto",
+      "role": "choice",
+      "note": "First item in the list \"Command line shell\": FileCat chooses the program itself. The other items are names of programs such as pwsh.",
+      "deferred": true
+    },
+    "AssociationsNote": {
+      "text": "{view}, {edit}, and {open} use the first matching association for that action; {alternate} always opens the internal viewer.",
+      "args": {
+        "view": { "type": "command", "id": "file.view" },
+        "edit": { "type": "command", "id": "file.edit" },
+        "open": { "type": "command", "id": "file.open" },
+        "alternate": { "type": "command", "id": "file.viewAlternate" }
+      },
+      "role": "label",
+      "note": "Under the list of associations. Each placeholder is a key: {view} looks at a file, {edit} edits it, {open} opens it."
+    },
+    "BindingsPlaceholder": {
+      "text": "command.id = {first}, {second}",
+      "args": { "first": { "type": "key", "chord": "Ctrl+Shift+X" }, "second": { "type": "key", "chord": "F12" } },
+      "role": "placeholderText",
+      "note": "In the empty box for shortcuts: how a line there looks. \"command.id\" stands for the ID of a command, such as file.copy."
+    },
+    "KeyboardNote": {
+      "text": "Choose a command and press its new shortcut above, or edit the bindings directly below. Use one command id per line; an empty box keeps the defaults. The keyboard reference ({help}) also opens the shortcut chooser.",
+      "args": { "help": { "type": "command", "id": "app.help" } },
+      "role": "label",
+      "note": "On the page for keyboard shortcuts. Binding: a command with its keyboard shortcuts."
+    },
+    "FindChangeShortcut": {
+      "text": "Find and change a shortcut…",
+      "role": "button",
+      "note": "Button: opens the list of all commands with their keyboard shortcuts."
+    },
+    "ShortcutsSavedWithOk": {
+      "text": "Shortcut changes are saved with OK.",
+      "role": "label",
+      "note": "Under the button \"Find and change a shortcut…\".",
+      "quotes": ["App.DialogContracts.Ok"]
+    },
+    "ContextPreviewName": {
+      "text": "Find shortcut context preview",
+      "role": "accessibleName",
+      "note": "Name of the text that says which shortcuts of the window Find are shortcuts of the file panels too."
+    },
+    "ShortcutConflicts": {
+      "text": "Shortcut conflicts in one context: {conflicts}",
+      "args": { "conflicts": "msg" },
+      "role": "status",
+      "note": "{conflicts}: one or more whole sentences. Context: the part of FileCat in which a shortcut works, for example the file panels."
+    },
+    "ShortcutInTwoContexts": {
+      "text": {
+        "find": "{chord}: {command} in Find criteria and results; {other} in file panels.",
+        "findCriteria": "{chord}: {command} in Find criteria; {other} in file panels.",
+        "findResults": "{chord}: {command} in Find results; {other} in file panels."
+      },
+      "args": {
+        "context": { "type": "enum", "of": "FileCat.Core.Commands.CommandContext", "members": ["find", "findCriteria", "findResults"] },
+        "chord": "key",
+        "command": "msg",
+        "other": "msg"
+      },
+      "select": "context",
+      "role": "status",
+      "note": "One shortcut does two things: {command} is the title of the command that it runs in a part of the window Find, {other} the title of the one in the file panels.",
+      "deferred": true
+    },
+    "NoShortcutsOverlap": {
+      "text": "No Find/panel shortcuts overlap.",
+      "role": "status",
+      "note": "No shortcut of the window Find is one of the file panels too."
+    },
+    "ShortcutsOverlap": {
+      "text": "Context overlaps keep both bindings; Find uses its own action while open.",
+      "role": "status",
+      "note": "Shown before sentences that name the shortcuts which work both in the window Find and in the file panels.",
+      "deferred": true
+    },
+    "FixBindingsFirst": {
+      "text": "Fix custom bindings first: {problem}",
+      "args": { "problem": "msg" },
+      "role": "status",
+      "note": "{problem}: a whole sentence on what is wrong in the box \"Custom bindings\"."
+    },
+    "SaveSettingsToKeep": {
+      "text": "Save Settings to keep this change.",
+      "role": "status",
+      "note": "Follows the sentence that says which shortcut a command has now.",
+      "deferred": true
+    },
+    "CustomBindings": {
+      "text": "Custom bindings",
+      "role": "label",
+      "note": "Above the box with the commands whose shortcuts a person changed, and before what is wrong in it.",
+      "deferred": true
+    },
+    "DiagnosticMode": {
+      "text": "Diagnostic mode: include file paths in the local log (off by default)",
+      "role": "choice",
+      "note": "A box to tick. The log is a file on this computer in which FileCat writes down what it does.",
+      "safety": true
+    },
+    "CheckUpdates": {
+      "text": "Automatically check for updates",
+      "role": "choice",
+      "note": "A box to tick."
+    },
+    "UpdatesNote": {
+      "text": "On by default for new profiles. At startup, FileCat checks www.filecat.eu for a newer release unless its last check finished less than a day ago, and offers its release page. The request carries no identifier other than FileCat's version in its User-Agent; the website logs it, with your IP address, as any web server does. A check cut short by closing FileCat runs again at the next start. You can skip one version or turn this off. It does not download or install update packages. Help → Check for updates and network locations still connect when you request them.",
+      "role": "label",
+      "note": "Under the box \"Automatically check for updates\". User-Agent: the line of a request to a website that names the program. \"Help → Check for updates\" is a command in FileCat's menu.",
+      "quotes": ["App.MainMenu.Help", "Core.CommandTitles.CheckUpdates"]
+    },
+    "ShellPictures": {
+      "text": "Shell pictures: thumbnails in quick view and programs' own icons, from Windows' handlers run in a separate restricted process",
+      "role": "choice",
+      "note": "A box to tick. Shell: the part of Windows that shows files. Handlers: the programs that draw a small picture of a file for it."
+    },
+    "NoShellPictureHelper": {
+      "text": "This build has no Shell picture helper.",
+      "role": "tooltip",
+      "note": "Why the box \"Shell pictures: …\" cannot be ticked. Helper: a small program that comes with FileCat on Windows."
+    },
+    "ShellPicturesSlow": {
+      "text": "…also on network and removable drives (their handlers may contact other computers)",
+      "role": "choice",
+      "note": "A box under \"Shell pictures: …\", whose text goes on here.",
+      "safety": true
+    },
+    "ShellPicturesSlowOff": {
+      "text": "Turn on Shell pictures to use this option.",
+      "role": "tooltip",
+      "note": "Why the box \"…also on network and removable drives …\" cannot be ticked. \"Shell pictures\" is the box above."
+    },
+    "ShellNeverGets": {
+      "text": "Shortcuts, internet shortcuts, libraries, themes, desktop.ini, and cloud placeholders are never handed to the Shell.",
+      "role": "label",
+      "note": "Under the boxes for Shell pictures. All of these are kinds of files of Windows.",
+      "deferred": true
+    },
+    "NoShellHelper": {
+      "text": "This build has no Shell helper, so icons come from file types only.",
+      "role": "label",
+      "note": "In the place of the same text when FileCat's small program for pictures is missing.",
+      "deferred": true
+    },
+    "StorageLabel": {
+      "text": "Storage",
+      "role": "label",
+      "note": "Before the folders in which FileCat keeps its settings and its own files."
+    },
+    "SettingsFolder": {
+      "text": "Settings: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "The folder with FileCat's settings.",
+      "deferred": true
+    },
+    "LocalDataFolder": {
+      "text": "Local data: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "The folder with files that FileCat keeps on this computer only: its history, its logs and others.",
+      "deferred": true
+    },
+    "PortableMode": {
+      "text": "(portable mode)",
+      "role": "label",
+      "note": "Under the two folders: FileCat keeps its settings beside the program and not in the folder of the user.",
+      "deferred": true
+    },
+    "SearchSettings": {
+      "text": "Search settings",
+      "role": "placeholderText",
+      "note": "In an empty box above the pages of the settings."
+    },
+    "SearchSettingsName": {
+      "text": "Search settings",
+      "role": "accessibleName",
+      "note": "Name of the box that finds a setting by a word of its text."
+    },
+    "MatchingSettings": {
+      "text": "Matching settings",
+      "role": "accessibleName",
+      "note": "Name of the list of settings whose texts hold the words of the search."
+    },
+    "GoToSetting": {
+      "text": "Go to setting",
+      "role": "button",
+      "note": "Button: opens the page with the setting that is chosen in the list of results."
+    },
+    "OpenPage": {
+      "text": "Open {page} tab",
+      "args": { "page": "msg" },
+      "role": "choice",
+      "note": "A result of the search in the settings: the page itself. {page}: its name, for example \"Appearance\"."
+    },
+    "NoSettingsMatch": {
+      "text": "No settings match.",
+      "role": "status",
+      "note": "Under the box that searches the settings."
+    },
+    "FirstMatchesShown": {
+      "text": { "one": "Showing the first {count} matches.", "other": "Showing the first {count} matches." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Under the box that searches the settings; {count} is always 40."
+    },
+    "SettingsFound": {
+      "text": { "one": "{count} matching setting.", "other": "{count} matching settings." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Under the box that searches the settings."
+    },
+    "SettingsOfNewerFileCat": {
+      "text": "These settings were written by a newer FileCat. They can be inspected here, but this version cannot change them.",
+      "role": "label",
+      "note": "Above the settings when nothing in them can be changed.",
+      "deferred": true
+    },
+    "SettingsTooLarge": {
+      "text": "The settings exceed the safe input limit. A backup or defaults are shown for inspection; the original file is preserved.",
+      "role": "label",
+      "note": "Above the settings when nothing in them can be changed: the file with the settings is larger than FileCat reads.",
+      "safety": true,
+      "deferred": true
+    },
+    "SettingsUnreadable": {
+      "text": "The settings could not be read safely. A backup or defaults are shown for inspection; the original file is preserved.",
+      "role": "label",
+      "note": "Above the settings when nothing in them can be changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "CloseSettingsTitle": {
+      "text": "Close Settings?",
+      "role": "title",
+      "note": "Title of the question that comes when a person leaves the settings with changes in them.",
+      "safety": true
+    },
+    "CloseSettingsQuestion": {
+      "text": "Settings changes are saved only with OK. Close this draft without saving?",
+      "role": "question",
+      "note": "Draft: the changed settings, which are not in use yet.",
+      "quotes": ["App.DialogContracts.Ok"],
+      "safety": true
+    },
+    "DiscardDraft": {
+      "text": "Discard draft",
+      "role": "button",
+      "note": "Button: closes the settings and forgets the changes. The other button is \"Keep editing\".",
+      "safety": true
+    },
+    "HistoryPolicyKept": {
+      "text": "History policy was kept",
+      "role": "title",
+      "note": "Title over the reason why the settings for the history of Disk usage could not be changed; they stay as they were."
+    },
+    "OptionUnavailable": {
+      "text": "This option is unavailable in this build.",
+      "role": "tooltip",
+      "note": "Why a box cannot be ticked. Build: this edition of FileCat."
+    },
+    "AdditionalOption": {
+      "text": "Additional option for {option}",
+      "args": { "option": { "type": "text", "max": 400 } },
+      "role": "tooltip",
+      "note": "{option}: the text of the box above, on which this box depends."
+    },
+    "FilterLineInvalid": {
+      "text": "“{line}”: expected name = mask, with a name of letters, digits, - or _.",
+      "args": { "line": { "type": "text", "max": 200 } },
+      "role": "error",
+      "note": "{line}: what a person typed. \"name = mask\" is the form that a line must have: a name, the sign = and a pattern such as *.txt.",
+      "deferred": true
+    },
+    "FilterDefinedTwice": {
+      "text": "The saved filter “{name}” is defined twice.",
+      "args": { "name": "name" },
+      "role": "error",
+      "deferred": true
+    },
+    "FilterInvalid": {
+      "text": "Saved filter “{name}”: {problem}",
+      "args": { "name": "name", "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: a whole sentence on what is wrong with the filter's mask.",
+      "deferred": true
+    },
+    "BindingLineInvalid": {
+      "text": "“{line}”: expected command.id = Gesture.",
+      "args": { "line": { "type": "text", "max": 200 } },
+      "role": "error",
+      "note": "{line}: what a person typed. \"command.id = Gesture\" is the form that a line must have: the ID of a command, such as file.copy, the sign = and a keyboard shortcut.",
+      "deferred": true
+    },
+    "UnknownCommandId": {
+      "text": "Unknown command id “{id}”.",
+      "args": { "id": { "type": "text", "max": 200 } },
+      "role": "error",
+      "note": "{id}: what a person typed before the sign =.",
+      "deferred": true
+    },
+    "NotKeyCombination": {
+      "text": "“{text}” is not a key combination (for example {first}, {second}, {third}).",
+      "args": {
+        "text": { "type": "text", "max": 200 },
+        "first": { "type": "key", "chord": "Ctrl+Shift+F5" },
+        "second": { "type": "key", "chord": "Add" },
+        "third": { "type": "key", "chord": "Alt+Left" }
+      },
+      "role": "error",
+      "note": "{text}: what a person typed. The other three are keyboard shortcuts as FileCat writes them.",
+      "deferred": true
+    },
+    "PreviewFileName": {
+      "text": { "command": "Command preview file", "association": "Association preview file" },
+      "args": { "tool": { "type": "enum", "of": "FileCat.App.Views.PreviewedTool", "members": ["command", "association"] } },
+      "select": "tool",
+      "role": "accessibleName",
+      "note": "Name of a box with the path of an example file: FileCat shows how the chosen program would be started for it."
+    },
+    "InvocationPreviewName": {
+      "text": { "command": "Command invocation preview", "association": "Association invocation preview" },
+      "args": { "tool": { "type": "enum", "of": "FileCat.App.Views.PreviewedTool", "members": ["command", "association"] } },
+      "select": "tool",
+      "role": "accessibleName",
+      "note": "Name of the text that shows with which arguments FileCat would start the program of a command or of an association."
+    },
+    "ArgumentTokenName": {
+      "text": { "command": "Command argument token", "association": "Association argument token" },
+      "args": { "tool": { "type": "enum", "of": "FileCat.App.Views.PreviewedTool", "members": ["command", "association"] } },
+      "select": "tool",
+      "role": "accessibleName",
+      "note": "Name of a list with tokens such as {file} and {dir}, which can be added to the arguments."
+    },
+    "AddToolToken": {
+      "text": { "command": "Add command token", "association": "Add association token" },
+      "args": { "tool": { "type": "enum", "of": "FileCat.App.Views.PreviewedTool", "members": ["command", "association"] } },
+      "select": "tool",
+      "role": "button",
+      "note": "Button: puts the token that is chosen in the list beside it at the end of the arguments."
+    },
+    "PreviewToolInvocation": {
+      "text": { "command": "Preview command invocation", "association": "Preview association invocation" },
+      "args": { "tool": { "type": "enum", "of": "FileCat.App.Views.PreviewedTool", "members": ["command", "association"] } },
+      "select": "tool",
+      "role": "button",
+      "note": "Button: shows with which arguments FileCat would start the program, and starts nothing."
+    },
+    "ArgumentBoundariesHint": {
+      "text": "Choose Preview invocation to inspect argument boundaries. Nothing is launched or written.",
+      "role": "label",
+      "note": "In the place of a result that is not there yet. \"Preview invocation\" stands for the button above, \"Preview command invocation\" or \"Preview association invocation\". Argument boundaries: where one argument ends and the next one begins.",
+      "quotes": ["App.Settings.PreviewInvocation"]
+    },
+    "ArgumentsField": {
+      "text": "Arguments",
+      "role": "label",
+      "note": "Above the box with what a program gets when it starts, and before what is wrong with it.",
+      "deferred": true
+    },
+    "SelectCommandFirst": {
+      "text": "Select a command first.",
+      "role": "error",
+      "note": "In the place of the preview when a menu, or nothing, is chosen in the list of commands.",
+      "deferred": true
+    },
+    "SelectAssociationFirst": {
+      "text": "Select an association first.",
+      "role": "error",
+      "note": "In the place of the preview when nothing is chosen in the list of associations.",
+      "deferred": true
+    },
+    "EnterProgram": {
+      "text": "Program: enter a program.",
+      "role": "error",
+      "note": "\"Program\" is the box whose text is missing.",
+      "deferred": true
+    },
+    "NameField": {
+      "text": "Name",
+      "role": "label",
+      "note": "Above the box with the name of a command, an association or a filter that a person defines."
+    },
+    "ProgramField": {
+      "text": "Program",
+      "role": "label",
+      "note": "Above the box with the path of the program that a command or an association starts."
+    },
+    "DirectoryField": {
+      "text": "Working directory",
+      "role": "label",
+      "note": "Above the box with the folder in which the program starts."
+    },
+    "ShortcutField": {
+      "text": "Shortcut (optional)",
+      "role": "label",
+      "note": "Above the box with the keyboard shortcut of a command or an association."
+    },
+    "InterpretedNamesNote": {
+      "text": "Batch programs can interpret selected names as commands when shell interpretation is enabled. Prefer a normal executable.",
+      "role": "label",
+      "note": "Under the box \"Allow shell interpretation for this command\". Batch program: a file of commands (.bat or .cmd).",
+      "safety": true
+    },
+    "CopyMark": {
+      "text": "copy",
+      "role": "proposedName",
+      "note": "FileCat adds this word to the name of a command, a menu or a filter that was duplicated, for example \"Open in editor copy\". The person can change the name."
+    },
+    "UserCommandsTitle": {
+      "text": "User commands ({key})",
+      "args": { "key": { "type": "command", "id": "app.userMenu" } },
+      "role": "label",
+      "note": "Heading over the settings of the commands that a person defines. {key}: the key that opens their menu."
+    },
+    "UserCommands": {
+      "text": "User commands",
+      "role": "label",
+      "note": "Before what is wrong with the commands that a person defined: \"User commands: …\".",
+      "deferred": true
+    },
+    "EditCommandsAsText": {
+      "text": "Edit user commands as text",
+      "role": "choice",
+      "note": "A box to tick: the list of commands changes into one box with a line of text for each command."
+    },
+    "CommandListName": {
+      "text": "User command and menu list",
+      "role": "accessibleName",
+      "note": "Name of the list with the commands that a person defined and the menus that hold them."
+    },
+    "CommandNameBox": {
+      "text": "Selected command or menu name",
+      "role": "accessibleName",
+      "note": "Name of a box for the command or the menu that is chosen in the list."
+    },
+    "CommandProgramBox": {
+      "text": "Selected command program",
+      "role": "accessibleName",
+      "note": "Name of a box for the command that is chosen in the list."
+    },
+    "CommandArgumentsBox": {
+      "text": "Selected command arguments",
+      "role": "accessibleName",
+      "note": "Name of a box for the command that is chosen in the list."
+    },
+    "CommandDirectoryBox": {
+      "text": "Selected command working directory",
+      "role": "accessibleName",
+      "note": "Name of a box for the command that is chosen in the list."
+    },
+    "CommandShortcutBox": {
+      "text": "Selected command shortcut",
+      "role": "accessibleName",
+      "note": "Name of a box for the command that is chosen in the list."
+    },
+    "CommandsTextBox": {
+      "text": "User commands advanced text",
+      "role": "accessibleName",
+      "note": "Name of the box with a line of text for each command."
+    },
+    "AddCommand": {
+      "text": "Add command",
+      "role": "button",
+      "note": "Button above the settings of the chosen command."
+    },
+    "AddMenu": {
+      "text": "Add menu",
+      "role": "button",
+      "note": "Button: adds a menu that can hold commands of the person."
+    },
+    "DuplicateCommand": {
+      "text": "Duplicate command or menu",
+      "role": "button"
+    },
+    "RemoveCommand": {
+      "text": "Remove command or menu",
+      "role": "button"
+    },
+    "MoveCommandUp": {
+      "text": "Move command or menu up",
+      "role": "button"
+    },
+    "MoveCommandDown": {
+      "text": "Move command or menu down",
+      "role": "button"
+    },
+    "CommandOrderNote": {
+      "text": "Select a menu to add inside it. Move controls reorder siblings; a menu moves with its commands.",
+      "role": "label",
+      "note": "Over the list of commands and menus. Move controls: the buttons \"Move command or menu up\" and \"Move command or menu down\". Siblings: the entries of one menu."
+    },
+    "BrowseForCommandProgram": {
+      "text": "Browse for command program…",
+      "role": "button",
+      "note": "Button: opens a window in which a person looks for the program that the command starts."
+    },
+    "ChooseCommandProgram": {
+      "text": "Choose command program",
+      "role": "title",
+      "note": "Title of the window in which a person looks for the program that a command starts."
+    },
+    "AllowCommandShell": {
+      "text": "Allow shell interpretation for this command",
+      "role": "choice",
+      "note": "A box to tick. The text under the box warns of the danger.",
+      "safety": true
+    },
+    "CommandsTextNote": {
+      "text": "Advanced text supports nested Group > Name entries and the lossless @tools: JSON form.",
+      "role": "label",
+      "note": "Over the box with a line of text for each command. \"Group > Name\" shows how such a line begins; \"@tools:\" is typed so. Lossless: it keeps everything that a command has."
+    },
+    "CommandsTextHelp": {
+      "text": "One command per line: Name | program | arguments | options. Group > Name adds a command to a submenu. Quote arguments containing spaces. Options: key=HOTKEY, dir=FOLDER, shell. Tokens: {{file}} {{files}} {{listfile}} {{dir}} {{target}} {{name}} {{prompt}}. Programs must be executables; batch files with shell metacharacters require the shell option.",
+      "role": "label",
+      "note": "How a person writes commands as text. \"key=\", \"dir=\", \"shell\" and the tokens in braces are typed so; HOTKEY stands for a keyboard shortcut and FOLDER for a folder. | is typed so too."
+    },
+    "CommandRow": {
+      "text": "Command: {name}",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "A row of the list of the commands that a person defined."
+    },
+    "MenuRow": {
+      "text": "Menu: {name}",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "A row of the same list: a menu that holds commands."
+    },
+    "NewCommandRow": {
+      "text": "Command: New command (enter a name)",
+      "role": "label",
+      "note": "A row of the same list: a command that has no name yet."
+    },
+    "NewMenuRow": {
+      "text": "Menu: New menu (enter a name)",
+      "role": "label",
+      "note": "A row of the same list: a menu that has no name yet."
+    },
+    "NewCommand": {
+      "text": "New command",
+      "role": "placeholderText",
+      "note": "In the empty box for the name of a command."
+    },
+    "NewMenu": {
+      "text": "New menu",
+      "role": "placeholderText",
+      "note": "In the empty box for the name of a menu."
+    },
+    "CommandNeedsName": {
+      "text": "Item {number}, name: enter a name.",
+      "args": { "number": "ordinal" },
+      "role": "error",
+      "note": "{number}: the place of a command or a menu in the list. \"name\" is the box whose text is missing.",
+      "deferred": true
+    },
+    "CommandTooDeep": {
+      "text": "Item {number} ({name}): use at most 31 submenu levels.",
+      "args": { "number": "ordinal", "name": "name" },
+      "role": "error",
+      "note": "{number} and {name}: a command or a menu of the list, which stands in too many menus inside each other.",
+      "deferred": true
+    },
+    "CommandNeedsProgram": {
+      "text": "Item {number} ({name}), program: enter a program.",
+      "args": { "number": "ordinal", "name": "name" },
+      "role": "error",
+      "note": "{number} and {name}: a command of the list. \"program\" is the box whose text is missing.",
+      "deferred": true
+    },
+    "CommandArgumentsWrong": {
+      "text": "Item {number} ({name}), arguments: {problem}",
+      "args": { "number": "ordinal", "name": "name", "problem": "msg" },
+      "role": "error",
+      "note": "{number} and {name}: a command of the list. {problem}: one or more whole sentences on what is wrong in the box for its arguments.",
+      "deferred": true
+    },
+    "Associations": {
+      "text": "Associations",
+      "role": "label",
+      "note": "Heading over the settings that say which program opens which files, and before what is wrong with them: \"Associations: …\".",
+      "deferred": true
+    },
+    "EditAssociationsAsText": {
+      "text": "Edit associations as text",
+      "role": "choice",
+      "note": "A box to tick: the list of associations changes into one box with a line of text for each association."
+    },
+    "AssociationListName": {
+      "text": "Association priority list",
+      "role": "accessibleName",
+      "note": "Name of the list with the associations; the first one that fits a file is used."
+    },
+    "AssociationNameBox": {
+      "text": "Association name",
+      "role": "accessibleName",
+      "note": "Name of a box for the association that is chosen in the list."
+    },
+    "AssociationMaskBox": {
+      "text": "Association mask",
+      "role": "accessibleName",
+      "note": "Name of a box for the association that is chosen in the list. Mask: a pattern of file names such as *.txt."
+    },
+    "AssociationActionBox": {
+      "text": "Association action",
+      "role": "accessibleName",
+      "note": "Name of a list with \"view\", \"edit\" and \"open\" for the association that is chosen in the list."
+    },
+    "AssociationProgramBox": {
+      "text": "Association program",
+      "role": "accessibleName",
+      "note": "Name of a box for the association that is chosen in the list."
+    },
+    "AssociationArgumentsBox": {
+      "text": "Association arguments",
+      "role": "accessibleName",
+      "note": "Name of a box for the association that is chosen in the list."
+    },
+    "AssociationDirectoryBox": {
+      "text": "Association working directory",
+      "role": "accessibleName",
+      "note": "Name of a box for the association that is chosen in the list."
+    },
+    "AssociationShortcutBox": {
+      "text": "Association shortcut",
+      "role": "accessibleName",
+      "note": "Name of a box for the association that is chosen in the list."
+    },
+    "AssociationsTextBox": {
+      "text": "Associations advanced text",
+      "role": "accessibleName",
+      "note": "Name of the box with a line of text for each association."
+    },
+    "AssociationActionView": {
+      "text": "view",
+      "role": "choice",
+      "note": "What an association is for: looking at a file. An item of a list with \"edit\" and \"open\"; it also stands inside a row such as \"1. *.txt · view → Notes\".",
+      "deferred": true
+    },
+    "AssociationActionEdit": {
+      "text": "edit",
+      "role": "choice",
+      "note": "What an association is for: changing a file. An item of a list with \"view\" and \"open\"; it also stands inside a row such as \"1. *.txt · edit → Notes\".",
+      "deferred": true
+    },
+    "AssociationActionOpen": {
+      "text": "open",
+      "role": "choice",
+      "note": "What an association is for: opening a file. An item of a list with \"view\" and \"edit\"; it also stands inside a row such as \"1. *.txt · open → Notes\".",
+      "deferred": true
+    },
+    "AddAssociation": {
+      "text": "Add association",
+      "role": "button",
+      "note": "Button: adds a program for files with certain names."
+    },
+    "DuplicateAssociation": {
+      "text": "Duplicate association",
+      "role": "button",
+      "note": "Button: adds a copy of the chosen association."
+    },
+    "RemoveAssociation": {
+      "text": "Remove association",
+      "role": "button",
+      "note": "Button: takes the chosen association out of the list."
+    },
+    "MoveAssociationUp": {
+      "text": "Move association up",
+      "role": "button",
+      "note": "Button: an association that stands higher in the list is tried first."
+    },
+    "MoveAssociationDown": {
+      "text": "Move association down",
+      "role": "button",
+      "note": "Button: an association that stands higher in the list is tried first."
+    },
+    "AssociationOrderNote": {
+      "text": "First matching mask for an action wins. Move a specific match above a broad one.",
+      "role": "label",
+      "note": "Over the list of associations."
+    },
+    "MaskField": {
+      "text": "Mask (use | for exclusions)",
+      "role": "label",
+      "note": "Above the box with a pattern of file names. The names that fit a pattern after the sign | are left out."
+    },
+    "ActionField": {
+      "text": "Action",
+      "role": "label",
+      "note": "Above a list with \"view\", \"edit\" and \"open\"."
+    },
+    "BrowseForAssociationProgram": {
+      "text": "Browse for association program…",
+      "role": "button",
+      "note": "Button: opens a window in which a person looks for the program that the association starts."
+    },
+    "ChooseAssociationProgram": {
+      "text": "Choose association program",
+      "role": "title",
+      "note": "Title of the window in which a person looks for the program that an association starts."
+    },
+    "AllowAssociationShell": {
+      "text": "Allow shell interpretation for this association",
+      "role": "choice",
+      "note": "A box to tick. The text under the box warns of the danger.",
+      "safety": true
+    },
+    "SampleNameBox": {
+      "text": "Association preview filename",
+      "role": "accessibleName",
+      "note": "Name of a box with an example of a file name: FileCat shows which association fits it."
+    },
+    "SampleActionBox": {
+      "text": "Association preview action",
+      "role": "accessibleName",
+      "note": "Name of a list with \"view\", \"edit\" and \"open\": FileCat shows which association fits the example."
+    },
+    "FirstMatchHint": {
+      "text": "Choose Preview first match to see which association wins. Nothing is launched.",
+      "role": "label",
+      "note": "In the place of a result that is not there yet. \"Preview first match\" is the button above.",
+      "quotes": ["App.Settings.PreviewFirstMatch"]
+    },
+    "FirstMatchName": {
+      "text": "Association first match preview",
+      "role": "accessibleName",
+      "note": "Name of the text that says which association fits the example."
+    },
+    "PreviewFirstMatch": {
+      "text": "Preview first match",
+      "role": "button",
+      "note": "Button: shows which association fits the example of a file name, and starts nothing."
+    },
+    "SampleNameField": {
+      "text": "Preview filename",
+      "role": "label",
+      "note": "Above a box with an example of a file name."
+    },
+    "FixAssociationFirst": {
+      "text": "Fix the association draft before preview: {problem}",
+      "args": { "problem": "msg" },
+      "role": "status",
+      "note": "{problem}: one or more whole sentences. Draft: the associations as they stand in this window, not saved yet."
+    },
+    "EnterSampleName": {
+      "text": "Enter a sample filename.",
+      "role": "status",
+      "note": "In the place of the result when the box with the example is empty."
+    },
+    "NoAssociationMatches": {
+      "text": "{name} · {action}: no custom association matches; the usual action applies.",
+      "args": { "name": "name", "action": "msg" },
+      "role": "status",
+      "note": "{name}: the example of a file name. {action}: \"view\", \"edit\" or \"open\"."
+    },
+    "AssociationWins": {
+      "text": "{name} · {action}: association {number} wins ({mask}).",
+      "args": { "name": "name", "action": "msg", "number": "ordinal", "mask": { "type": "text", "max": 400 } },
+      "role": "status",
+      "note": "{name}: the example of a file name. {action}: \"view\", \"edit\" or \"open\". {mask}: the pattern of the association that fits.",
+      "deferred": true
+    },
+    "NoProgramStarted": {
+      "text": "No program was started.",
+      "role": "label",
+      "note": "Last line of a result that only shows what would happen.",
+      "deferred": true
+    },
+    "FirstMatchOutOfDate": {
+      "text": "Preview out of date. Choose Preview first match again.",
+      "role": "status",
+      "note": "In the place of the result after an association or the example changed. \"Preview first match\" is the button above.",
+      "quotes": ["App.Settings.PreviewFirstMatch"]
+    },
+    "AssociationsTextNote": {
+      "text": "Advanced definitions use mask | action | program | arguments | options, or the lossless @tools: form.",
+      "role": "label",
+      "note": "Over the box with a line of text for each association. The words between the signs | say what stands there; \"@tools:\" is typed so. Lossless: it keeps everything that an association has."
+    },
+    "NewAssociation": {
+      "text": "New association",
+      "role": "placeholderText",
+      "note": "In the empty box for the name of an association."
+    },
+    "AssociationRow": {
+      "text": "{number}. {mask} · {action} → {name}",
+      "args": { "number": "ordinal", "mask": { "type": "text", "max": 400 }, "action": "msg", "name": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "A row of the list of associations. {action}: \"view\", \"edit\" or \"open\"."
+    },
+    "NewAssociationRow": {
+      "text": "{number}. {mask} · {action} → New association (enter a name)",
+      "args": { "number": "ordinal", "mask": { "type": "text", "max": 400 }, "action": "msg" },
+      "role": "label",
+      "note": "A row of the same list: an association that has no name yet."
+    },
+    "AssociationNeedsName": {
+      "text": "Association {number}, name: enter a name.",
+      "args": { "number": "ordinal" },
+      "role": "error",
+      "note": "{number}: the place of an association in the list. \"name\" is the box whose text is missing.",
+      "deferred": true
+    },
+    "AssociationNeedsMask": {
+      "text": "Association {number}, mask: enter a mask.",
+      "args": { "number": "ordinal" },
+      "role": "error",
+      "note": "{number}: the place of an association in the list. \"mask\" is the box whose text is missing.",
+      "deferred": true
+    },
+    "AssociationMaskWrong": {
+      "text": "Association {number}, mask: {problem}",
+      "args": { "number": "ordinal", "problem": "msg" },
+      "role": "error",
+      "note": "{number}: the place of an association in the list. {problem}: a whole sentence on what is wrong in the box for its mask.",
+      "deferred": true
+    },
+    "AssociationNeedsAction": {
+      "text": "Association {number}, action: choose view, edit or open.",
+      "args": { "number": "ordinal" },
+      "role": "error",
+      "note": "{number}: the place of an association in the list. \"view\", \"edit\" and \"open\" are the items of the list \"Action\".",
+      "deferred": true,
+      "quotes": ["App.Settings.AssociationActionView", "App.Settings.AssociationActionEdit", "App.Settings.AssociationActionOpen"]
+    },
+    "AssociationNeedsProgram": {
+      "text": "Association {number}, program: enter a program.",
+      "args": { "number": "ordinal" },
+      "role": "error",
+      "note": "{number}: the place of an association in the list. \"program\" is the box whose text is missing.",
+      "deferred": true
+    },
+    "AssociationArgumentsWrong": {
+      "text": "Association {number}, arguments: {problem}",
+      "args": { "number": "ordinal", "problem": "msg" },
+      "role": "error",
+      "note": "{number}: the place of an association in the list. {problem}: one or more whole sentences on what is wrong in the box for its arguments.",
+      "deferred": true
+    },
+    "SavedFilters": {
+      "text": "Saved filters",
+      "role": "label",
+      "note": "Heading over the patterns of names that a person saved, and before what is wrong with them: \"Saved filters: …\".",
+      "deferred": true
+    },
+    "EditFiltersAsText": {
+      "text": "Edit filter definitions as text",
+      "role": "choice",
+      "note": "A box to tick: the list of filters changes into one box with a line of text for each filter."
+    },
+    "FilterListName": {
+      "text": "Saved filter list",
+      "role": "accessibleName",
+      "note": "Name of the list with the filters that a person saved."
+    },
+    "FilterNameBox": {
+      "text": "Selected filter name",
+      "role": "accessibleName",
+      "note": "Name of a box for the filter that is chosen in the list."
+    },
+    "FilterMaskBox": {
+      "text": "Selected filter mask",
+      "role": "accessibleName",
+      "note": "Name of a box for the filter that is chosen in the list. Mask: a pattern of names such as *.txt."
+    },
+    "FiltersTextBox": {
+      "text": "Saved filters advanced text",
+      "role": "accessibleName",
+      "note": "Name of the box with a line of text for each filter."
+    },
+    "AddFilter": {
+      "text": "Add filter",
+      "role": "button",
+      "note": "Button under the list of saved filters."
+    },
+    "DuplicateFilter": {
+      "text": "Duplicate filter",
+      "role": "button",
+      "note": "Button: adds a copy of the chosen filter."
+    },
+    "RemoveFilter": {
+      "text": "Remove filter",
+      "role": "button",
+      "note": "Button: takes the chosen filter out of the list."
+    },
+    "MoveFilterUp": {
+      "text": "Move filter up",
+      "role": "button",
+      "note": "Button: changes the place of the chosen filter in the list."
+    },
+    "MoveFilterDown": {
+      "text": "Move filter down",
+      "role": "button",
+      "note": "Button: changes the place of the chosen filter in the list."
+    },
+    "FilterNote": {
+      "text": "Choose a filter to edit its name and mask. Exclude patterns with |, for example {example}.",
+      "args": { "example": { "type": "code", "example": "*.cs|*.g.cs" } },
+      "role": "label",
+      "note": "Over the list of saved filters. The names that fit a pattern after the sign | are left out."
+    },
+    "FilterMaskField": {
+      "text": "Mask",
+      "role": "label",
+      "note": "Above the box with the pattern of names of a saved filter."
+    },
+    "FiltersTextNote": {
+      "text": "One filter per line: name = mask. Return to the list to check and edit individual fields.",
+      "role": "label",
+      "note": "Over the box with a line of text for each filter. \"name = mask\" is the form of such a line: a name, the sign = and a pattern such as *.txt."
+    },
+    "FilterRow": {
+      "text": "{number}. {name} — {mask}",
+      "args": { "number": "ordinal", "name": { "type": "name", "max": 400 }, "mask": { "type": "text", "max": 400 } },
+      "role": "label",
+      "note": "A row of the list of saved filters."
+    },
+    "UnnamedFilterRow": {
+      "text": "{number}. (unnamed) — {mask}",
+      "args": { "number": "ordinal", "mask": { "type": "text", "max": 400 } },
+      "role": "label",
+      "note": "A row of the list of saved filters: a filter without a name."
+    },
+    "NewFilterName": {
+      "text": "new-filter",
+      "role": "proposedName",
+      "note": "The name of a filter that was just added; the person can change it. A space, a comma and the signs * ? ; | \" @ are not allowed in it."
+    },
+    "SampleFileName": {
+      "text": "example file{extension}",
+      "args": { "extension": { "type": "code", "example": ".txt" } },
+      "role": "proposedName",
+      "note": "The name of an example file, which need not exist. With a space in it: it shows how an argument with a space looks."
+    },
+    "SampleName": {
+      "text": "example{extension}",
+      "args": { "extension": { "type": "code", "example": ".txt" } },
+      "role": "proposedName",
+      "note": "An example of a file name, for which FileCat shows the association that fits."
+    },
+    "CopyBetweenSessions": {
+      "text": "Copy appearance and workspace between sessions…",
+      "role": "button",
+      "note": "Button in the settings on Windows: moves colors, fonts, panels and tabs between a normal FileCat window and one that runs as administrator. Workspace: the panels and the tabs with their folders.",
+      "safety": true
+    },
+    "CopyBetweenSessionsTitle": {
+      "text": "Copy appearance and workspace between sessions",
+      "role": "title",
+      "note": "Title of the window that the button \"Copy appearance and workspace between sessions…\" opens.",
+      "safety": true
+    },
+    "KeepMySettings": {
+      "text": "Keep my settings",
+      "role": "button",
+      "note": "Button in a review of changes: nothing changes.",
+      "safety": true
+    },
+    "CopyBothForAdministrator": {
+      "text": "Copy appearance and workspace for administrator",
+      "role": "button",
+      "note": "Button in a normal FileCat window: puts the colors, the fonts, the panels and the tabs as a text on the clipboard, for a window that runs as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyWorkspaceForAdministrator": {
+      "text": "Copy current workspace for administrator",
+      "role": "button",
+      "note": "Button in a normal FileCat window. Workspace: the panels and the tabs with their folders.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyAppearanceForAdministrator": {
+      "text": "Copy saved appearance for administrator",
+      "role": "button",
+      "note": "Button in a normal FileCat window. Appearance: the colors and the fonts that the settings hold.",
+      "safety": true,
+      "deferred": true
+    },
+    "UseCopiedBoth": {
+      "text": "Use copied appearance and workspace",
+      "role": "button",
+      "note": "Button in a FileCat window that runs as administrator: takes over what was copied in a normal window.",
+      "safety": true,
+      "deferred": true
+    },
+    "UseCopiedWorkspace": {
+      "text": "Use copied workspace for this session",
+      "role": "button",
+      "note": "Button in a FileCat window that runs as administrator. Session: the time until this window is closed.",
+      "safety": true,
+      "deferred": true
+    },
+    "UseCopiedAppearance": {
+      "text": "Use copied appearance for this session",
+      "role": "button",
+      "note": "Button in a FileCat window that runs as administrator. Session: the time until this window is closed.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopySessionAppearance": {
+      "text": "Copy this session’s appearance",
+      "role": "button",
+      "note": "Button in a FileCat window that runs as administrator: puts its colors and fonts as a text on the clipboard, for a normal window.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewAdministratorAppearance": {
+      "text": "Review administrator appearance",
+      "role": "button",
+      "note": "Button in a normal FileCat window: shows the colors and the fonts that were copied in a window that runs as administrator, before they replace the saved ones.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewAdministratorAppearanceTitle": {
+      "text": "Review administrator appearance",
+      "role": "title",
+      "note": "Title of the window in which a person pastes the text with the colors and the fonts that were copied in a window that runs as administrator.",
+      "safety": true
+    },
+    "UseCopiedTitle": {
+      "text": {
+        "appearance": "Use copied appearance",
+        "workspace": "Use copied workspace",
+        "appearanceAndWorkspace": "Use copied appearance and workspace"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "title",
+      "note": "Title of the window in which a person pastes the text that was copied in a normal FileCat window.",
+      "safety": true
+    },
+    "TransferAccount": {
+      "text": "Account {account}",
+      "args": { "account": { "type": "name", "max": 400, "example": "PC\\Alex" } },
+      "role": "label",
+      "note": "First line of the window for copying settings: the account of the operating system that FileCat runs with.",
+      "deferred": true
+    },
+    "TransferProfile": {
+      "text": "Profile {profile}",
+      "args": { "profile": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "Second line of the same window. Profile: a set of FileCat's settings with a name of its own.",
+      "deferred": true
+    },
+    "RememberTransfer": {
+      "text": "Remember for future administrator launches",
+      "role": "choice",
+      "note": "A box to tick: later windows that run as administrator start with the same colors, panels and tabs.",
+      "safety": true
+    },
+    "TransferTextName": {
+      "text": {
+        "appearance": "Appearance text to copy",
+        "workspace": "Workspace text to copy",
+        "appearanceAndWorkspace": "Appearance and workspace text to copy"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "accessibleName",
+      "note": "Name of a box with the text that carries the settings; a person can copy it from there."
+    },
+    "TransferCopied": {
+      "text": {
+        "appearance": "Appearance copied. Choose “{action}” in the other FileCat window.",
+        "workspace": "Workspace copied. Choose “{action}” in the other FileCat window.",
+        "appearanceAndWorkspace": "Appearance and workspace copied. Choose “{action}” in the other FileCat window."
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        },
+        "action": "msg"
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "{action}: the text of a button in the other window.",
+      "safety": true
+    },
+    "TransferNotCopied": {
+      "text": {
+        "appearance": "Clipboard copy failed. Select and copy the appearance text below, then choose “{action}” in the other FileCat window.",
+        "workspace": "Clipboard copy failed. Select and copy the workspace text below, then choose “{action}” in the other FileCat window.",
+        "appearanceAndWorkspace": "Clipboard copy failed. Select and copy the appearance and workspace text below, then choose “{action}” in the other FileCat window."
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        },
+        "action": "msg"
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "{action}: the text of a button in the other window.",
+      "safety": true
+    },
+    "NoSavedSettings": {
+      "text": "This profile has no saved settings yet. Save them in a normal FileCat window first.",
+      "role": "status",
+      "note": "Said when there is nothing to copy. A normal window: one that does not run as administrator.",
+      "safety": true
+    },
+    "NoSavedAppearance": {
+      "text": "This profile has no saved appearance yet. Save Settings in the normal window and try again.",
+      "role": "status",
+      "note": "Said when there is nothing to copy. The normal window: the one that does not run as administrator.",
+      "safety": true
+    },
+    "CouldNotCopyBoth": {
+      "text": "Could not copy the appearance and workspace. {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences.",
+      "safety": true
+    },
+    "CouldNotCopyWorkspace": {
+      "text": "Could not copy the workspace. {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences.",
+      "safety": true
+    },
+    "PanelNumber": {
+      "text": "Panel {number}",
+      "args": { "number": "ordinal" },
+      "role": "label",
+      "note": "A line of a review; under it stand the folders of the panel's tabs.",
+      "deferred": true
+    },
+    "HomePlace": {
+      "text": "Home",
+      "role": "label",
+      "note": "Follows \"Panel 1\": the panel opens the folder of the user's account.",
+      "deferred": true
+    },
+    "CopiedColumnProfiles": {
+      "text": "Column profiles: {profiles}",
+      "args": { "profiles": { "type": "msg", "example": "Details, Links" } },
+      "role": "label",
+      "note": "A line of a review. {profiles}: names of sets of columns for the file lists.",
+      "deferred": true
+    },
+    "ColumnsNotShownHere": {
+      "text": "Not shown here, because they read file contents: {columns}",
+      "args": { "columns": { "type": "msg", "example": "Dimensions, Duration" } },
+      "role": "label",
+      "note": "A line of a review. {columns}: titles of columns of the file list that a window with administrator rights does not show.",
+      "safety": true,
+      "deferred": true
+    },
+    "UseInAdministratorSession": {
+      "text": {
+        "appearance": "Use appearance in this administrator session",
+        "workspace": "Use workspace in this administrator session",
+        "appearanceAndWorkspace": "Use appearance and workspace in this administrator session"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "title",
+      "note": "Title of a review of what will change in a window that runs as administrator.",
+      "safety": true
+    },
+    "TransferEffect": {
+      "text": {
+        "appearance": "Apply the copied appearance to this administrator session.",
+        "workspace": "Replace the panels and tabs in this administrator session.",
+        "appearanceAndWorkspace": "Apply the appearance and replace the panels and tabs in this administrator session."
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "dialogBody",
+      "note": "First sentence of the review: what happens when the person agrees.",
+      "safety": true,
+      "deferred": true
+    },
+    "TransferBringsProfiles": {
+      "text": "The column profiles come too, with the columns that read file-system metadata, and each tab keeps its profile.",
+      "role": "dialogBody",
+      "note": "A sentence of the review. Column profile: a set of columns for the file lists, with a name.",
+      "safety": true,
+      "deferred": true
+    },
+    "TransferOpensLocalFolders": {
+      "text": "Only available local folders open. You can restore the previous workspace.",
+      "role": "dialogBody",
+      "note": "Two sentences of the review.",
+      "safety": true,
+      "deferred": true
+    },
+    "TransferForSessionOnly": {
+      "text": "This launch uses --data. The transfer applies for this session only.",
+      "role": "dialogBody",
+      "note": "Two sentences of the review. \"--data\" is typed so when FileCat is started: it keeps its data in another folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ApplyForSession": {
+      "text": "Apply for this session",
+      "role": "button",
+      "note": "Button at the end of a review: the window that runs as administrator takes over the colors and the fonts, or these and the panels.",
+      "safety": true
+    },
+    "ApplyWorkspaceForSession": {
+      "text": "Apply workspace for this session",
+      "role": "button",
+      "note": "Button at the end of a review: the window that runs as administrator takes over the panels and the tabs.",
+      "safety": true
+    },
+    "ApplyAndRemember": {
+      "text": "Apply and remember",
+      "role": "button",
+      "note": "The same button when the box \"Remember for future administrator launches\" is ticked.",
+      "safety": true
+    },
+    "AppearanceApplied": {
+      "text": "Appearance applied to this administrator session.",
+      "role": "notification",
+      "safety": true,
+      "deferred": true
+    },
+    "AppearanceAppliedRemembered": {
+      "text": "Appearance applied and remembered for future administrator launches.",
+      "role": "notification",
+      "safety": true,
+      "deferred": true
+    },
+    "CouldNotRememberAppearance": {
+      "text": "Could not remember it. {reason}",
+      "args": { "reason": "msg" },
+      "role": "notification",
+      "note": "Follows the sentence \"Appearance applied to this administrator session.\" {reason}: one or more whole sentences.",
+      "safety": true,
+      "deferred": true
+    },
+    "ForgetTransfers": {
+      "text": "Forget remembered transfers…",
+      "role": "button",
+      "note": "Button: opens a question.",
+      "safety": true
+    },
+    "ForgetTransfersTitle": {
+      "text": "Forget remembered transfers?",
+      "role": "title",
+      "note": "Title of the question that the button \"Forget remembered transfers…\" opens.",
+      "safety": true
+    },
+    "ForgetTransfersQuestion": {
+      "text": "Future administrator launches use default appearance and panels. This window keeps its current appearance and workspace.",
+      "role": "dialogBody",
+      "note": "What happens when a person agrees that FileCat forgets the remembered colors, panels and tabs.",
+      "safety": true
+    },
+    "ConfirmForgetTransfers": {
+      "text": "Forget remembered transfers",
+      "role": "button",
+      "note": "Button that answers the question \"Forget remembered transfers?\" with yes.",
+      "safety": true
+    },
+    "TransfersForgotten": {
+      "text": "Remembered transfers cleared.",
+      "role": "status",
+      "note": "Said after the button “Forget remembered transfers”: FileCat no longer knows what it copied between the sessions.",
+      "safety": true
+    },
+    "CouldNotForgetTransfers": {
+      "text": "Could not clear remembered transfers. {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences.",
+      "safety": true
+    },
+    "DataLaunchesRememberNothing": {
+      "text": "Administrator launches using --data apply transfers for this session only.",
+      "role": "label",
+      "note": "In the place of the button \"Forget remembered transfers…\". \"--data\" is typed so when FileCat is started: it keeps its data in another folder.",
+      "safety": true
+    },
+    "UndoAppearanceReplacement": {
+      "text": "Undo appearance replacement",
+      "role": "button",
+      "note": "Button: brings back the colors and the fonts that were replaced last.",
+      "safety": true
+    },
+    "UndoAppearanceReplacementTitle": {
+      "text": "Undo appearance replacement",
+      "role": "title",
+      "note": "Title of the review that the button \"Undo appearance replacement\" opens.",
+      "safety": true
+    },
+    "ReplaceNormalAppearanceTitle": {
+      "text": "Replace normal appearance settings",
+      "role": "title",
+      "note": "Title of a review: the colors and the fonts of the settings are replaced with those of a window that runs as administrator.",
+      "safety": true
+    },
+    "RestorePreviousAppearance": {
+      "text": "Restore previous appearance",
+      "role": "button",
+      "note": "Button at the end of the review \"Undo appearance replacement\".",
+      "safety": true
+    },
+    "ReplaceAppearanceSettings": {
+      "text": "Replace these appearance settings",
+      "role": "button",
+      "note": "Button at the end of the review \"Replace normal appearance settings\".",
+      "safety": true
+    },
+    "SaveDraftFirst": {
+      "text": "Save or discard the open Settings draft before replacing saved appearance.",
+      "role": "status",
+      "note": "Draft: changes in the open settings that are not saved yet.",
+      "safety": true
+    },
+    "AppearanceAlreadyMatches": {
+      "text": "These appearance settings already match.",
+      "role": "status",
+      "note": "Said when nothing would change."
+    },
+    "NormalAppearanceSaved": {
+      "text": "Normal appearance saved",
+      "role": "title",
+      "note": "Title over the path of the file with the former settings. Normal: of the windows that do not run as administrator.",
+      "safety": true
+    },
+    "PreviousSettingsSaved": {
+      "text": "Previous settings were saved to\n{path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "dialogBody",
+      "note": "The path stands on a line of its own.",
+      "safety": true
+    },
+    "CopyBack": {
+      "text": "Copy back…",
+      "role": "label",
+      "note": "Heading of a part that opens: its buttons bring the colors and the fonts of a window that runs as administrator back to the normal settings.",
+      "safety": true
+    },
+    "PasteTransferHint": {
+      "text": {
+        "appearance": "Paste or enter appearance text",
+        "workspace": "Paste or enter workspace text",
+        "appearanceAndWorkspace": "Paste or enter appearance and workspace text"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "placeholderText",
+      "note": "In the empty box for the text that was copied in the other window."
+    },
+    "PastedTransferName": {
+      "text": { "appearance": "Appearance text", "workspace": "Workspace text", "appearanceAndWorkspace": "Appearance and workspace text" },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "accessibleName",
+      "note": "Name of the box for the text that was copied in the other window."
+    },
+    "PasteTransfer": {
+      "text": {
+        "appearance": "Paste appearance text",
+        "workspace": "Paste workspace text",
+        "appearanceAndWorkspace": "Paste appearance and workspace text"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "button",
+      "note": "Button: puts the text from the clipboard into the box."
+    },
+    "CopyInNormalWindow": {
+      "text": "In the normal FileCat window, choose “{action}”, then paste the text here.",
+      "args": { "action": "msg" },
+      "role": "status",
+      "note": "{action}: the text of a button in the other window.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyInAdministratorWindow": {
+      "text": "In the administrator FileCat window, choose “{action}”, then paste the text here.",
+      "args": { "action": "msg" },
+      "role": "status",
+      "note": "{action}: the text of a button in the other window.",
+      "safety": true,
+      "deferred": true
+    },
+    "OtherTransferPasted": {
+      "text": {
+        "appearance": "This is appearance text.",
+        "workspace": "This is workspace text.",
+        "appearanceAndWorkspace": "This text contains appearance and workspace."
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "Said when the pasted text carries something else than this window reads. What to do follows.",
+      "deferred": true
+    },
+    "ChooseInTransferDialog": {
+      "text": "Choose “{action}” in the transfer dialog.",
+      "args": { "action": "msg" },
+      "role": "status",
+      "note": "{action}: the text of a button in the window \"Copy appearance and workspace between sessions\".",
+      "deferred": true
+    },
+    "NothingToPaste": {
+      "text": "No readable text is available on the clipboard.",
+      "role": "status",
+      "note": "What to do follows.",
+      "deferred": true
+    },
+    "TransferTooLong": {
+      "text": {
+        "appearance": "The appearance text exceeds the size limit.",
+        "workspace": "The workspace text exceeds the size limit.",
+        "appearanceAndWorkspace": "The appearance and workspace text exceeds the size limit."
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "Said when the pasted text is too long. What to do follows.",
+      "deferred": true
+    },
+    "TransferUnreadable": {
+      "text": {
+        "appearance": "Enter valid appearance text copied from FileCat.",
+        "workspace": "Enter valid workspace text copied from FileCat.",
+        "appearanceAndWorkspace": "Enter valid appearance and workspace text copied from FileCat."
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Views.AppearanceTransferKind",
+          "members": ["appearance", "workspace", "appearanceAndWorkspace"]
+        }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "Said when FileCat cannot read the text in the box. What to do follows.",
+      "deferred": true
+    },
+    "ReviewTransfer": {
+      "text": "Review",
+      "role": "button",
+      "note": "Button: shows what will change, before anything does."
+    },
+    "ProfileListName": {
+      "text": "Column profiles",
+      "role": "accessibleName",
+      "note": "Name of the list with the sets of columns that a file list can show."
+    },
+    "ColumnListName": {
+      "text": "Columns of the selected profile",
+      "role": "accessibleName",
+      "note": "Name of a list. Profile: a set of columns for the file lists, with a name."
+    },
+    "ProfileNameBox": {
+      "text": "Profile name",
+      "role": "accessibleName",
+      "note": "Name of a box with the name of a set of columns."
+    },
+    "ColumnWidthBox": {
+      "text": "Column width in pixels, 0 fills the remaining space",
+      "role": "accessibleName",
+      "note": "Name of a number box."
+    },
+    "ColumnToAdd": {
+      "text": "Column to add",
+      "role": "accessibleName",
+      "note": "Name of a list with all columns that FileCat has."
+    },
+    "NewProfileName": {
+      "text": "New profile",
+      "role": "proposedName",
+      "note": "The name of a set of columns that was just added; the person can change it."
+    },
+    "NewItem": {
+      "text": "New",
+      "role": "button",
+      "note": "Button: adds a set of columns to the list above."
+    },
+    "DuplicateItem": {
+      "text": "Duplicate",
+      "role": "button",
+      "note": "Button: adds a copy of the set of columns, or of the rule, that is chosen."
+    },
+    "MoveUp": {
+      "text": "Up",
+      "role": "button",
+      "note": "Button: moves the chosen set of columns, or the chosen column, one place towards the top of its list."
+    },
+    "MoveDown": {
+      "text": "Down",
+      "role": "button",
+      "note": "Button: moves the chosen set of columns, or the chosen column, one place towards the end of its list."
+    },
+    "NewProfileButton": {
+      "text": "New profile",
+      "role": "accessibleName",
+      "note": "Name of the button \"New\", which adds a set of columns."
+    },
+    "DuplicateProfileButton": {
+      "text": "Duplicate profile",
+      "role": "accessibleName",
+      "note": "Name of the button \"Duplicate\", which adds a copy of the chosen set of columns."
+    },
+    "RemoveProfileButton": {
+      "text": "Remove profile",
+      "role": "accessibleName",
+      "note": "Name of the button \"Remove\", which takes the chosen set of columns out of the list."
+    },
+    "ProfileUpButton": {
+      "text": "Up profile",
+      "role": "accessibleName",
+      "note": "Name of the button \"Up\", which moves the chosen set of columns towards the top of the list."
+    },
+    "ProfileDownButton": {
+      "text": "Down profile",
+      "role": "accessibleName",
+      "note": "Name of the button \"Down\", which moves the chosen set of columns towards the end of the list."
+    },
+    "AddColumnButton": {
+      "text": "Add column",
+      "role": "accessibleName",
+      "note": "Name of the button \"Add\", which adds a column to the chosen set."
+    },
+    "RemoveColumnButton": {
+      "text": "Remove column",
+      "role": "accessibleName",
+      "note": "Name of the button \"Remove\", which takes the chosen column out of the set."
+    },
+    "ColumnUpButton": {
+      "text": "Up column",
+      "role": "accessibleName",
+      "note": "Name of the button \"Up\", which moves the chosen column towards the top of the list."
+    },
+    "ColumnDownButton": {
+      "text": "Down column",
+      "role": "accessibleName",
+      "note": "Name of the button \"Down\", which moves the chosen column towards the end of the list."
+    },
+    "RestoreDefaults": {
+      "text": "Restore defaults",
+      "role": "button",
+      "note": "Button: brings back the sets of columns that FileCat comes with."
+    },
+    "ProfilesLabel": {
+      "text": "Profiles ({key} is the first)",
+      "args": { "key": { "type": "key", "chord": "Alt+D0" } },
+      "role": "label",
+      "note": "Above the list with the sets of columns. {key} shows the first set in a panel, the next key the second one."
+    },
+    "ColumnsLabel": {
+      "text": "Columns",
+      "role": "label",
+      "note": "Above the list with the columns of the chosen set."
+    },
+    "WidthLabel": {
+      "text": "Width",
+      "role": "label",
+      "note": "Before the number box with the width of a column."
+    },
+    "WidthNote": {
+      "text": "pixels; 0 fills the remaining space",
+      "role": "label",
+      "note": "After the number box with the width of a column."
+    },
+    "ColumnsNote": {
+      "text": "Dragging a column border in a panel also stores its width here. The Name column is always kept.",
+      "role": "label",
+      "note": "Under the list of columns. \"Name\" is the title of a column."
+    },
+    "ColumnFills": {
+      "text": "{column} — fills",
+      "args": { "column": { "type": "msg", "example": "Name" } },
+      "role": "label",
+      "note": "A row of the list of columns: this one takes the space that the others leave."
+    },
+    "ColumnWidth": {
+      "text": "{column} — {width} px",
+      "args": { "column": { "type": "msg", "example": "Size" }, "width": "number" },
+      "role": "label",
+      "note": "A row of the list of columns with its width in pixels."
+    },
+    "MaxProfilesReached": {
+      "text": "Maximum profiles reached ({limit}).",
+      "args": { "limit": "number" },
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "SelectProfileToDuplicate": {
+      "text": "Select a profile to duplicate.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "OneProfileRequired": {
+      "text": "At least one profile is required.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "SelectProfileToRemove": {
+      "text": "Select a profile to remove.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "FirstProfileCannotMoveUp": {
+      "text": "The first profile cannot move up.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "LastProfileCannotMoveDown": {
+      "text": "The last profile cannot move down.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "ColumnAlreadyInProfile": {
+      "text": "This column is already in the profile.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "ChooseProfileAndColumn": {
+      "text": "Choose a profile and column to add.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "NameColumnRequired": {
+      "text": "The Name column is required.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used. \"Name\" is the title of a column.",
+      "deferred": true
+    },
+    "SelectColumnToRemove": {
+      "text": "Select a column to remove.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "FirstColumnCannotMoveUp": {
+      "text": "The first column cannot move up.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "LastColumnCannotMoveDown": {
+      "text": "The last column cannot move down.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "TheseSettingsReadOnly": {
+      "text": "These settings are read-only.",
+      "role": "tooltip",
+      "note": "Why a button cannot be used.",
+      "deferred": true
+    },
+    "RuleKindAny": {
+      "text": "Any",
+      "role": "choice",
+      "note": "To which items a rule for the colors of rows applies: files and folders. The other choices are \"File\" and \"Folder\".",
+      "deferred": true
+    },
+    "RuleKindFile": {
+      "text": "File",
+      "role": "choice",
+      "note": "To which items a rule for the colors of rows applies: files only. The other choices are \"Any\" and \"Folder\".",
+      "deferred": true
+    },
+    "RuleKindFolder": {
+      "text": "Folder",
+      "role": "choice",
+      "note": "To which items a rule for the colors of rows applies: folders only. The other choices are \"Any\" and \"File\".",
+      "deferred": true
+    },
+    "RuleAttributeNone": {
+      "text": "None",
+      "role": "choice",
+      "note": "Which attribute an item must have for a rule for the colors of rows to apply: none in particular.",
+      "deferred": true
+    },
+    "RuleAttributeCompressed": {
+      "text": "Compressed",
+      "role": "choice",
+      "note": "An attribute of files and folders in a list; a rule for the colors of rows applies to the items that have it.",
+      "deferred": true
+    },
+    "RuleAttributeEncrypted": {
+      "text": "Encrypted",
+      "role": "choice",
+      "note": "An attribute of files and folders in a list; a rule for the colors of rows applies to the items that have it.",
+      "deferred": true
+    },
+    "RuleAttributeHidden": {
+      "text": "Hidden",
+      "role": "choice",
+      "note": "An attribute of files and folders in a list; a rule for the colors of rows applies to the items that have it.",
+      "deferred": true
+    },
+    "RuleAttributeSystem": {
+      "text": "System",
+      "role": "choice",
+      "note": "An attribute of files and folders in a list: they belong to the operating system. A rule for the colors of rows applies to the items that have it.",
+      "deferred": true
+    },
+    "RuleAttributeLink": {
+      "text": "Link",
+      "role": "choice",
+      "note": "An attribute of files and folders in a list: links to other items. A rule for the colors of rows applies to the items that have it.",
+      "deferred": true
+    },
+    "SampleRuleName": {
+      "text": "backup{extension}",
+      "args": { "extension": { "type": "code", "example": ".zip" } },
+      "role": "proposedName",
+      "note": "An example of a file name, with which a person tries the rules for the colors of rows."
+    },
+    "ExactNames": {
+      "text": "Exact names",
+      "role": "choice",
+      "note": "How a rule compares the example with its pattern: capital and small letters differ. The other choice is \"Case-folded names\"."
+    },
+    "CaseFoldedNames": {
+      "text": "Case-folded names",
+      "role": "choice",
+      "note": "How a rule compares the example with its pattern: capital and small letters are the same. The other choice is \"Exact names\"."
+    },
+    "RuleSampleNameBox": {
+      "text": "Highlight rule example filename",
+      "role": "accessibleName",
+      "note": "Name of a box with an example of a file name for the rules for the colors of rows."
+    },
+    "RuleSampleKindBox": {
+      "text": "Highlight rule example kind",
+      "role": "accessibleName",
+      "note": "Name of a list with \"File\" and \"Folder\" for the example."
+    },
+    "RuleSampleAttributeBox": {
+      "text": "Highlight rule example attribute",
+      "role": "accessibleName",
+      "note": "Name of a list with attributes such as \"Hidden\" for the example."
+    },
+    "RuleSampleComparisonBox": {
+      "text": "Highlight rule example name comparison",
+      "role": "accessibleName",
+      "note": "Name of a list with \"Exact names\" and \"Case-folded names\" for the example."
+    },
+    "AddRule": {
+      "text": "Add rule",
+      "role": "button",
+      "note": "Button: adds a rule for the colors of rows."
+    },
+    "ResetRules": {
+      "text": "Reset rules",
+      "role": "button",
+      "note": "Button: removes all rules for the colors of rows."
+    },
+    "NewRuleName": {
+      "text": "New rule",
+      "role": "proposedName",
+      "note": "The name of a rule for the colors of rows that was just added; the person can change it."
+    },
+    "RuleLimitReached": {
+      "text": "The {limit}-rule limit is reached.",
+      "args": { "limit": "number" },
+      "role": "error",
+      "note": "{limit} is always 64."
+    },
+    "PanelRules": {
+      "text": "Panel highlight rules",
+      "role": "label",
+      "note": "Heading over the rules that give rows of the file lists their own colors."
+    },
+    "PanelRulesNote": {
+      "text": "First enabled match wins. Rules change only file-list appearance; focus, marks and warnings keep their cues.",
+      "role": "label",
+      "note": "Under the heading \"Panel highlight rules\". Cues: the colors and signs by which a person tells them."
+    },
+    "TryRules": {
+      "text": "Try a filename and known attribute",
+      "role": "label",
+      "note": "Heading over an example with which a person tries the rules."
+    },
+    "TryRulesNote": {
+      "text": "The sample's comparison choice stands in for a folder. An unknown folder rule leaves filename patterns unmatched.",
+      "role": "label",
+      "note": "Under the example: whether capital and small letters differ depends on the folder of a file, and the list beside the example takes its place."
+    },
+    "FixRuleFirst": {
+      "text": "Fix the rule shown above to preview matches.",
+      "role": "status",
+      "note": "In the place of the result when a rule is not valid."
+    },
+    "FirstRuleMatch": {
+      "text": "First match: {number}. {name}",
+      "args": { "number": "ordinal", "name": "name" },
+      "role": "status",
+      "note": "{number} and {name}: the rule that applies to the example."
+    },
+    "NoRuleMatches": {
+      "text": "No rule matches this example; the theme's built-in row colors apply.",
+      "role": "status",
+      "note": "In the place of the result for the example."
+    },
+    "RuleHeader": {
+      "text": "{number}. {name}",
+      "args": { "number": "ordinal", "name": "name" },
+      "role": "label",
+      "note": "Heading of a rule; it opens to show the rule's settings."
+    },
+    "DisabledRuleHeader": {
+      "text": "{number}. {name} (disabled)",
+      "args": { "number": "ordinal", "name": "name" },
+      "role": "label",
+      "note": "Heading of a rule that is not in use."
+    },
+    "RuleNameBox": {
+      "text": "Rule name for {name}",
+      "args": { "name": "name" },
+      "role": "accessibleName",
+      "note": "{name}: the rule to which the box belongs."
+    },
+    "RuleGlobBox": {
+      "text": "Filename glob for {name}",
+      "args": { "name": "name" },
+      "role": "accessibleName",
+      "note": "{name}: the rule to which the box belongs. Glob: a pattern with * and ?."
+    },
+    "RuleExtensionBox": {
+      "text": "File extension for {name}",
+      "args": { "name": "name" },
+      "role": "accessibleName",
+      "note": "{name}: the rule to which the box belongs."
+    },
+    "RuleNameColorBox": {
+      "text": "Name color for {name}",
+      "args": { "name": "name" },
+      "role": "accessibleName",
+      "note": "{name}: the rule to which the box belongs. The color of file names."
+    },
+    "RuleIconColorBox": {
+      "text": "Icon color for {name}",
+      "args": { "name": "name" },
+      "role": "accessibleName",
+      "note": "{name}: the rule to which the box belongs."
+    },
+    "RuleRowColorBox": {
+      "text": "Ordinary row background for {name}",
+      "args": { "name": "name" },
+      "role": "accessibleName",
+      "note": "{name}: the rule to which the box belongs. Ordinary: a row without the focus and without a mark."
+    },
+    "RuleKindBox": {
+      "text": "Item kind for {name}",
+      "args": { "name": "name" },
+      "role": "accessibleName",
+      "note": "{name}: the rule to which the list with \"Any\", \"File\" and \"Folder\" belongs."
+    },
+    "RuleAttributeBox": {
+      "text": "Known attribute for {name}",
+      "args": { "name": "name" },
+      "role": "accessibleName",
+      "note": "{name}: the rule to which the list with attributes such as \"Hidden\" belongs."
+    },
+    "RuleEnabled": {
+      "text": "Enabled",
+      "role": "choice",
+      "note": "A box to tick: the rule is in use."
+    },
+    "MoveRuleUp": {
+      "text": "Move up",
+      "role": "button",
+      "note": "Button: a rule that stands higher is tried first."
+    },
+    "MoveRuleDown": {
+      "text": "Move down",
+      "role": "button",
+      "note": "Button: a rule that stands higher is tried first."
+    },
+    "DeleteRule": {
+      "text": "Delete rule",
+      "role": "button",
+      "note": "Button: takes the rule out of the settings."
+    },
+    "NameColorField": {
+      "text": "Name",
+      "role": "label",
+      "note": "Above a box with a color: that of the names in the file lists. Beside it stand \"Icon (optional)\" and \"Row (optional)\"."
+    },
+    "IconColorField": {
+      "text": "Icon (optional)",
+      "role": "label",
+      "note": "Above a box with a color: that of the pictures before the names."
+    },
+    "RowColorField": {
+      "text": "Row (optional)",
+      "role": "label",
+      "note": "Above a box with a color: that of the background of the row."
+    },
+    "RuleKindField": {
+      "text": "File or folder",
+      "role": "label",
+      "note": "Above a list with \"Any\", \"File\" and \"Folder\"."
+    },
+    "RuleGlobField": {
+      "text": "Filename glob (* and ?)",
+      "role": "label",
+      "note": "Above a box with a pattern of file names. Glob: a pattern in which * stands for any text and ? for one character."
+    },
+    "RuleExtensionField": {
+      "text": "Extension",
+      "role": "label",
+      "note": "Above a box with the ending of file names, such as zip."
+    },
+    "RuleAttributeField": {
+      "text": "Known attribute",
+      "role": "label",
+      "note": "Above a list with attributes such as \"Hidden\". Known: an attribute that the file list knows without reading the file."
+    },
+    "DesktopThemeBox": {
+      "text": "Desktop theme",
+      "role": "accessibleName",
+      "note": "Name of the list with FileCat's color themes."
+    },
+    "ColorRoleBox": {
+      "text": "Theme color role",
+      "role": "accessibleName",
+      "note": "Name of the list with the parts of the window that have a color."
+    },
+    "ColorValueBox": {
+      "text": "Selected color hex value",
+      "role": "accessibleName",
+      "note": "Name of the box with a color written as #RRGGBB."
+    },
+    "OpacityBox": {
+      "text": "Color opacity",
+      "role": "accessibleName",
+      "note": "Name of a number box for a color."
+    },
+    "RedBox": {
+      "text": "Color red component",
+      "role": "accessibleName",
+      "note": "Name of a number box for a color."
+    },
+    "GreenBox": {
+      "text": "Color green component",
+      "role": "accessibleName",
+      "note": "Name of a number box for a color."
+    },
+    "BlueBox": {
+      "text": "Color blue component",
+      "role": "accessibleName",
+      "note": "Name of a number box for a color."
+    },
+    "OpacityChannel": {
+      "text": "A",
+      "role": "label",
+      "note": "One letter before a number box for a color: its opacity (alpha). The other boxes have \"R\", \"G\" and \"B\"."
+    },
+    "RedChannel": {
+      "text": "R",
+      "role": "label",
+      "note": "One letter before a number box for a color: its red part. The other boxes have \"A\", \"G\" and \"B\"."
+    },
+    "GreenChannel": {
+      "text": "G",
+      "role": "label",
+      "note": "One letter before a number box for a color: its green part. The other boxes have \"A\", \"R\" and \"B\"."
+    },
+    "BlueChannel": {
+      "text": "B",
+      "role": "label",
+      "note": "One letter before a number box for a color: its blue part. The other boxes have \"A\", \"R\" and \"G\"."
+    },
+    "ThemeCopyNameBox": {
+      "text": "Theme copy name",
+      "role": "accessibleName",
+      "note": "Name of the box with the name of a color theme that a person made."
+    },
+    "ColorPreviewName": {
+      "text": "Selected color preview",
+      "role": "accessibleName",
+      "note": "Name of a small field that shows the color."
+    },
+    "InterfaceFontBox": {
+      "text": "Interface font family",
+      "role": "accessibleName",
+      "note": "Name of a list of fonts for menus, buttons and other texts of the window."
+    },
+    "ListFontBox": {
+      "text": "Panel list font family",
+      "role": "accessibleName",
+      "note": "Name of a list of fonts for the file lists."
+    },
+    "ContentFontBox": {
+      "text": "Text and hex content font family",
+      "role": "accessibleName",
+      "note": "Name of a list of fonts for the viewer, the hex editor and the comparisons."
+    },
+    "UseColorForm": {
+      "text": "Use #RRGGBB or #AARRGGBB.",
+      "role": "error",
+      "note": "How a color is written: a pair of digits for red, green and blue, and one before them for the opacity."
+    },
+    "UseColorFormForSelected": {
+      "text": "Use #RRGGBB or #AARRGGBB for the selected color.",
+      "role": "error",
+      "note": "How a color is written: a pair of digits for red, green and blue, and one before them for the opacity.",
+      "deferred": true
+    },
+    "ResetColor": {
+      "text": "Reset color",
+      "role": "button",
+      "note": "Button: the chosen color becomes that of the theme again."
+    },
+    "ResetTheme": {
+      "text": "Reset theme",
+      "role": "button",
+      "note": "Button: all colors become those of the theme again."
+    },
+    "CreateThemeCopy": {
+      "text": "Create named copy",
+      "role": "button",
+      "note": "Button: makes a color theme of the person's own from the chosen one."
+    },
+    "RenameThemeCopy": {
+      "text": "Rename copy",
+      "role": "button",
+      "note": "Button: gives the person's own color theme the name in the box."
+    },
+    "DeleteThemeCopy": {
+      "text": "Delete copy",
+      "role": "button",
+      "note": "Button: removes the person's own color theme that is chosen."
+    },
+    "ThemeCopyLimit": {
+      "text": "The theme copy limit is reached.",
+      "role": "error",
+      "note": "Said when a person has made as many color themes as FileCat keeps."
+    },
+    "CopyOfTheme": {
+      "text": "Copy of {theme}",
+      "args": { "theme": { "type": "msg", "example": "Classic" } },
+      "role": "proposedName",
+      "note": "The name of a color theme that a person made from {theme}, when the box for its name is empty."
+    },
+    "UniqueThemeName": {
+      "text": "Choose a unique theme name.",
+      "role": "error",
+      "note": "Said when another color theme has this name, or the name is not allowed."
+    },
+    "UniqueThemeCopyName": {
+      "text": "Choose a unique theme copy name.",
+      "role": "error",
+      "note": "Said when another color theme has this name, or the name is not allowed.",
+      "deferred": true
+    },
+    "ThemeLabel": {
+      "text": "Theme",
+      "role": "label",
+      "note": "Above the list with FileCat's color themes."
+    },
+    "ThemeCopyLabel": {
+      "text": "Named copy",
+      "role": "label",
+      "note": "Above the box with the name of a color theme that a person made."
+    },
+    "SemanticColor": {
+      "text": "Semantic color",
+      "role": "label",
+      "note": "Above a list with the parts of the window that have a color, such as the names of folders."
+    },
+    "LiveSample": {
+      "text": "Live two-panel sample",
+      "role": "label",
+      "note": "Above a small picture of two panels in the chosen colors."
+    },
+    "InterfaceFontLabel": {
+      "text": "Interface font",
+      "role": "label",
+      "note": "Above a list of fonts for menus, buttons and other texts of the window."
+    },
+    "ListFontLabel": {
+      "text": "Panel list font",
+      "role": "label",
+      "note": "Above a list of fonts for the file lists."
+    },
+    "ContentFontLabel": {
+      "text": "Text, hex and comparison font",
+      "role": "label",
+      "note": "Above a list of fonts for the viewer, the hex editor and the comparisons."
+    },
+    "FontNote": {
+      "text": "Font choices come from this computer. An unavailable saved family stays in the profile and uses a fallback here. Terminal fonts are chosen in the terminal application.",
+      "role": "label",
+      "note": "Under the lists of fonts. Family: a font with its name. Fallback: another font that is used instead."
+    },
+    "FontUnavailable": {
+      "text": {
+        "interface": "Interface font is unavailable on this computer.",
+        "panelList": "Panel list font is unavailable on this computer.",
+        "content": "Content font is unavailable on this computer."
+      },
+      "args": { "use": { "type": "enum", "of": "FileCat.App.Views.FontUse", "members": ["interface", "panelList", "content"] } },
+      "select": "use",
+      "role": "error",
+      "note": "Interface: menus and buttons. Panel list: the file lists. Content: the viewer, the hex editor and the comparisons.",
+      "deferred": true
+    },
+    "MonospacedFontNeeded": {
+      "text": "Text, hex and comparison content need a monospaced font.",
+      "role": "error",
+      "note": "Monospaced: all characters are equally wide.",
+      "deferred": true
+    },
+    "FollowsComputerColors": {
+      "text": "Follows light, dark and high contrast on this computer.",
+      "role": "label",
+      "note": "Describes the color theme \"System (light or dark)\"."
+    },
+    "CopyOfThemeNote": {
+      "text": "Personal copy of {theme}.",
+      "args": { "theme": { "type": "msg", "example": "Classic" } },
+      "role": "label",
+      "note": "Describes a color theme that a person made. {theme}: the name of the theme that it began with."
+    },
+    "SampleRowFolder": {
+      "text": "Folder",
+      "role": "label",
+      "note": "A row in a small picture of a panel, which shows the color of folders."
+    },
+    "SampleRowFocused": {
+      "text": "focused{extension}",
+      "args": { "extension": { "type": "code", "example": ".zip" } },
+      "role": "label",
+      "note": "A row in a small picture of a panel: a file on which the focus stands."
+    },
+    "SampleRowMarked": {
+      "text": "marked{extension}",
+      "args": { "extension": { "type": "code", "example": ".txt" } },
+      "role": "label",
+      "note": "A row in a small picture of a panel: a file that is marked."
+    },
+    "SampleRowCompressed": {
+      "text": "compressed{extension}",
+      "args": { "extension": { "type": "code", "example": ".bin" } },
+      "role": "label",
+      "note": "A row in a small picture of a panel: a file that the file system compresses."
+    },
+    "SampleRowEncrypted": {
+      "text": "encrypted{extension}",
+      "args": { "extension": { "type": "code", "example": ".dat" } },
+      "role": "label",
+      "note": "A row in a small picture of a panel: a file that the file system encrypts."
+    },
+    "SampleRowInactive": {
+      "text": "Inactive panel",
+      "role": "label",
+      "note": "A row in a small picture of the panel that does not have the keyboard."
+    },
+    "SampleRowWarning": {
+      "text": "warning",
+      "role": "label",
+      "note": "A row in a small picture of a panel, which shows the color of warnings."
+    },
+    "SampleRowSearchHit": {
+      "text": "search hit",
+      "role": "label",
+      "note": "A row in a small picture of a panel, which shows the color of found text."
+    },
+    "DefaultFont": {
+      "text": "Theme or platform default",
+      "role": "choice",
+      "note": "First item of a list of fonts: the font that the color theme or the operating system uses."
+    },
+    "UnavailableFont": {
+      "text": "{font} (unavailable here; fallback shown)",
+      "args": { "font": { "type": "name", "max": 400 } },
+      "role": "choice",
+      "note": "An item of a list of fonts: the settings name a font that this computer does not have."
+    },
+    "FontsResolved": {
+      "text": "Resolved here: interface {interface}; panel {panel}; content {content}. Individual multilingual glyphs may use an operating-system fallback.",
+      "args": {
+        "interface": { "type": "name", "example": "Inter" },
+        "panel": { "type": "name", "example": "Inter" },
+        "content": { "type": "name", "example": "Cascadia Mono" }
+      },
+      "role": "label",
+      "note": "Which fonts are really used on this computer: for the window, for the file lists, and for the viewer and the comparisons. Glyph: the picture of a character."
+    },
+    "FontsResolvedFallback": {
+      "text": "Resolved here: interface {interface}; panel {panel}; content {content} (portable fallback; selected family is unavailable or not monospaced). Individual multilingual glyphs may use an operating-system fallback.",
+      "args": {
+        "interface": { "type": "name", "example": "Inter" },
+        "panel": { "type": "name", "example": "Inter" },
+        "content": { "type": "name", "example": "Cascadia Mono" }
+      },
+      "role": "label",
+      "note": "The same when the chosen font for the viewer and the comparisons cannot be used. Portable fallback: a font that FileCat brings with it. Monospaced: all characters are equally wide."
+    },
+    "ImportSettings": {
+      "text": "Import settings",
+      "role": "button",
+      "note": "Button in the settings: opens a list of other file managers."
+    },
+    "ImportFrom": {
+      "text": {
+        "totalCommander": "Import from Total Commander…",
+        "doubleCommander": "Import from Double Commander…",
+        "salamander": "Import from Salamander…",
+        "farManager": "Import from Far Manager…"
+      },
+      "args": {
+        "source": {
+          "type": "enum",
+          "of": "FileCat.App.Services.ImportSource",
+          "members": ["totalCommander", "doubleCommander", "salamander", "farManager"]
+        }
+      },
+      "select": "source",
+      "role": "menuItem",
+      "note": "An entry of the list that the button \"Import settings\" opens. The names are those of other file managers."
+    },
+    "ImportFromTitle": {
+      "text": {
+        "totalCommander": "Import from Total Commander",
+        "doubleCommander": "Import from Double Commander",
+        "salamander": "Import from Salamander",
+        "farManager": "Import from Far Manager"
+      },
+      "args": {
+        "source": {
+          "type": "enum",
+          "of": "FileCat.App.Services.ImportSource",
+          "members": ["totalCommander", "doubleCommander", "salamander", "farManager"]
+        }
+      },
+      "select": "source",
+      "role": "title",
+      "note": "Title of the window in which a person chooses a file of another file manager."
+    },
+    "ImportInstructions": {
+      "text": {
+        "totalCommander": "Choose the INI shown in Help → About Total Commander, a saved .tab file, or the INI containing a separate directory hotlist.",
+        "doubleCommander": "Choose the profile folder shown in Configuration → Options → Configuration, doublecmd.xml, or a saved tab set or hotlist.",
+        "salamander": "In Altap Salamander 4.0, use Options → Export Configuration. Save the current state when prompted, then choose the exported .reg file here.",
+        "farManager": "In Far Manager 3, save setup with {save}. Run Far.exe -export <file.farconfig> and choose the export here. Include the local profile to import the starting folders."
+      },
+      "args": {
+        "source": {
+          "type": "enum",
+          "of": "FileCat.App.Services.ImportSource",
+          "members": ["totalCommander", "doubleCommander", "salamander", "farManager"]
+        },
+        "save": { "type": "key", "chord": "Shift+F9" }
+      },
+      "select": "source",
+      "role": "dialogBody",
+      "note": "How a person gets a file with the settings of another file manager. The menus with \"→\" are those of that program: write their names as its version in your language shows them, or in English."
+    },
+    "LegacyEncodingLabel": {
+      "text": "Encoding for legacy files without a Unicode marker",
+      "role": "label",
+      "note": "Above a list of encodings. Unicode marker: the first bytes of a text file that name its encoding."
+    },
+    "LegacyEncodingBox": {
+      "text": "Legacy text encoding",
+      "role": "accessibleName",
+      "note": "Name of a list with items such as \"Central European (1250)\"."
+    },
+    "CodePageSystem": {
+      "text": "System default",
+      "role": "choice",
+      "note": "An item of a list of encodings: the one that the operating system uses for old text files.",
+      "deferred": true
+    },
+    "CodePage1250": {
+      "text": "Central European (1250)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage1252": {
+      "text": "Western European (1252)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage1251": {
+      "text": "Cyrillic (1251)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage1253": {
+      "text": "Greek (1253)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage1254": {
+      "text": "Turkish (1254)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage1255": {
+      "text": "Hebrew (1255)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage1256": {
+      "text": "Arabic (1256)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage1257": {
+      "text": "Baltic (1257)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage1258": {
+      "text": "Vietnamese (1258)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage874": {
+      "text": "Thai (874)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage932": {
+      "text": "Japanese (932)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage936": {
+      "text": "Simplified Chinese (936)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage949": {
+      "text": "Korean (949)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "CodePage950": {
+      "text": "Traditional Chinese (950)",
+      "role": "choice",
+      "note": "An item of a list of encodings; the number is that of the code page.",
+      "deferred": true
+    },
+    "ChooseProfileFolder": {
+      "text": "Choose profile folder…",
+      "role": "button",
+      "note": "Button: opens a window in which a person chooses the folder with the settings of Double Commander."
+    },
+    "ChooseImportFile": {
+      "text": "Choose file…",
+      "role": "button",
+      "note": "Button: opens a window in which a person chooses a file of another file manager."
+    },
+    "ChooseProfileFolderTitle": {
+      "text": "Choose Double Commander profile folder",
+      "role": "title",
+      "note": "Title of the window in which a person chooses the folder with the settings of Double Commander."
+    },
+    "ImportPickerFailed": {
+      "text": "Could not open the picker. {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences. The picker is the operating system's window for choosing a file."
+    },
+    "ChooseLocalImport": {
+      "text": "Choose a file or folder accessible through this computer’s file system.",
+      "role": "error",
+      "note": "Said when the chosen place is on a phone, a server or another place that is no folder of this computer."
+    },
+    "XmlExportUnreadable": {
+      "text": "The XML export could not be read. Check the file format and choose it again.",
+      "role": "error",
+      "note": "Export: the file that another file manager wrote.",
+      "deferred": true
+    },
+    "ExportNotDecoded": {
+      "text": "The text could not be decoded. Check the export’s encoding.",
+      "role": "error",
+      "note": "Export: the file that another file manager wrote.",
+      "deferred": true
+    },
+    "ImportedWorkspacesHeading": {
+      "text": "New saved workspaces",
+      "role": "label",
+      "note": "Heading in a review of what will be imported. Workspace: the panels and the tabs with their folders, saved under a name."
+    },
+    "ImportedFoldersNote": {
+      "text": "FileCat checks imported folders when you open the workspace.",
+      "role": "label",
+      "note": "Under the heading \"New saved workspaces\"."
+    },
+    "BookmarksHeading": {
+      "text": "Bookmarks",
+      "role": "label",
+      "note": "Heading in a review of what will be imported."
+    },
+    "AddBookmarks": {
+      "text": { "one": "Add {count} bookmark", "other": "Add {count} bookmarks" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "choice",
+      "note": "A box to tick in a review of what will be imported."
+    },
+    "BookmarksReadOnly": {
+      "text": "The bookmark store is read-only.",
+      "role": "label",
+      "note": "Why bookmarks cannot be imported."
+    },
+    "DuplicateBookmarksFound": {
+      "text": {
+        "one": "{count} duplicate already present or repeated in the source.",
+        "other": "{count} duplicates already present or repeated in the source."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Under the box \"Add 5 bookmarks\": these ones are left out. Source: the file that is imported."
+    },
+    "UnnumberedBookmarksFound": {
+      "text": {
+        "one": "{count} bookmark will be added without a number because its slot is occupied.",
+        "other": "{count} bookmarks will be added without a number because their slots are occupied."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Under the box \"Add 5 bookmarks\". A bookmark can have a number from 0 to 9, its slot, and is opened with Ctrl and this number."
+    },
+    "ReviewBookmarks": {
+      "text": "Review bookmarks",
+      "role": "label",
+      "note": "Heading of a part that opens and shows the bookmarks that will be imported."
+    },
+    "ImportedBookmarksName": {
+      "text": "Imported bookmarks",
+      "role": "accessibleName",
+      "note": "Name of the list with the bookmarks that will be imported."
+    },
+    "PreferencesHeading": {
+      "text": "Preferences",
+      "role": "label",
+      "note": "Heading in a review of what will be imported: single settings such as the toolbar."
+    },
+    "PreferenceUnchanged": {
+      "text": { "off": "{preference} is already Off.", "on": "{preference} is already On." },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.App.Views.SwitchState", "members": ["off", "on"] },
+        "preference": { "type": "msg", "example": "Show toolbar" }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "{preference}: a setting. The imported file has the same value."
+    },
+    "PreferenceChange": {
+      "text": { "off": "{preference} (On → Off)", "on": "{preference} (Off → On)" },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.App.Views.SwitchState", "members": ["off", "on"] },
+        "preference": { "type": "msg", "example": "Show toolbar" }
+      },
+      "select": "state",
+      "role": "choice",
+      "note": "A box to tick. {preference}: a setting. The sign → stands between its value now and the imported one."
+    },
+    "NothingToImport": {
+      "text": "No compatible tabs, bookmarks, or preferences were found.",
+      "role": "label",
+      "note": "Said when the file of another file manager holds nothing that FileCat can take over."
+    },
+    "ImportNotesHeading": {
+      "text": "Import notes",
+      "role": "label",
+      "note": "Heading over sentences on what was left out or changed."
+    },
+    "WorkspaceNameTaken": {
+      "text": "Choose a different name for each workspace. This name is already in use.",
+      "role": "error",
+      "note": "Said when a saved workspace has the name already.",
+      "deferred": true
+    },
+    "ReviewImportTitle": {
+      "text": {
+        "totalCommander": "Review Total Commander import",
+        "doubleCommander": "Review Double Commander import",
+        "salamander": "Review Salamander import",
+        "farManager": "Review Far Manager import"
+      },
+      "args": {
+        "source": {
+          "type": "enum",
+          "of": "FileCat.App.Services.ImportSource",
+          "members": ["totalCommander", "doubleCommander", "salamander", "farManager"]
+        }
+      },
+      "select": "source",
+      "role": "title",
+      "note": "Title of the window that shows what will be imported, before anything is."
+    },
+    "ImportNow": {
+      "text": "Import",
+      "role": "button",
+      "note": "Button at the end of a review of what will be imported."
+    },
+    "ApplyPreferencesTitle": {
+      "text": "Apply imported preferences?",
+      "role": "title",
+      "note": "Title of a question that comes when the open settings hold changes that are not saved.",
+      "safety": true
+    },
+    "ApplyPreferencesQuestion": {
+      "text": "Applying these preferences closes Settings and discards its unsaved draft.",
+      "role": "dialogBody",
+      "note": "Draft: changes in the open settings that are not saved yet.",
+      "safety": true
+    },
+    "DiscardDraftAndImport": {
+      "text": "Discard draft and import",
+      "role": "button",
+      "note": "Button: the changes in the open settings are lost.",
+      "safety": true
+    },
+    "ImportSaved": {
+      "text": "Saved: {items}.",
+      "args": { "items": { "type": "msg", "example": "1 workspace, 2 bookmarks, and 1 preference change" } },
+      "role": "label",
+      "note": "First line after an import. {items}: counted things, for example \"1 workspace, 2 bookmarks, and 1 preference change\"."
+    },
+    "SavedWorkspaceCount": {
+      "text": { "one": "{count} workspace", "other": "{count} workspaces" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of the line \"Saved: 1 workspace, 2 bookmarks, and 1 preference change.\"",
+      "deferred": true
+    },
+    "SavedBookmarkCount": {
+      "text": { "one": "{count} bookmark", "other": "{count} bookmarks" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of the line \"Saved: 1 workspace, 2 bookmarks, and 1 preference change.\"",
+      "deferred": true
+    },
+    "SavedPreferenceCount": {
+      "text": { "one": "{count} preference change", "other": "{count} preference changes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of the line \"Saved: 1 workspace, 2 bookmarks, and 1 preference change.\"",
+      "deferred": true
+    },
+    "SkippedDuplicateBookmarks": {
+      "text": { "one": "Skipped {count} duplicate bookmark.", "other": "Skipped {count} duplicate bookmarks." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A line after an import."
+    },
+    "AddedUnnumberedBookmarks": {
+      "text": { "one": "Added {count} bookmark without a number.", "other": "Added {count} bookmarks without a number." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A line after an import. Number: the one from 0 to 9 with which a bookmark can be opened."
+    },
+    "WorkspaceToOpen": {
+      "text": "Imported workspace to open",
+      "role": "accessibleName",
+      "note": "Name of a list with the workspaces that were imported."
+    },
+    "OpenImportedWorkspace": {
+      "text": "Open imported workspace",
+      "role": "button",
+      "note": "Button after an import: opens the workspace that is chosen in the list."
+    },
+    "ImportResultsTitle": {
+      "text": "Import results",
+      "role": "title",
+      "note": "Title of the window that says what was imported."
+    },
+    "WorkspaceWithTabs": {
+      "text": { "one": "{name} ({count} tab)", "other": "{name} ({count} tabs)" },
+      "args": { "name": { "type": "name", "max": 400 }, "count": "count" },
+      "plural": "count",
+      "role": "choice",
+      "note": "A box to tick. {name}: a workspace of the other file manager."
+    },
+    "WorkspaceNameBox": {
+      "text": "Saved workspace name",
+      "role": "accessibleName",
+      "note": "Name of the box with the name under which FileCat saves an imported workspace."
+    },
+    "WorkspaceNameField": {
+      "text": "Saved workspace name",
+      "role": "label",
+      "note": "Above the box with the name under which FileCat saves an imported workspace."
+    },
+    "SinglePanelChoice": {
+      "text": "Single panel",
+      "role": "choice",
+      "note": "An item of the list \"Place exported tabs in\": the workspace has one panel only."
+    },
+    "LeftPanelChoice": {
+      "text": "Left panel",
+      "role": "choice",
+      "note": "An item of the list \"Place exported tabs in\" and of \"Place the first exported group in\"."
+    },
+    "RightPanelChoice": {
+      "text": "Right panel",
+      "role": "choice",
+      "note": "An item of the list \"Place exported tabs in\" and of \"Place the first exported group in\"."
+    },
+    "PlaceTabsBox": {
+      "text": "Place exported tabs in",
+      "role": "accessibleName",
+      "note": "Name of a list with \"Single panel\", \"Left panel\" and \"Right panel\"."
+    },
+    "PlaceTabsField": {
+      "text": "Place exported tabs in",
+      "role": "label",
+      "note": "Above a list with \"Single panel\", \"Left panel\" and \"Right panel\"."
+    },
+    "PlaceFirstGroupBox": {
+      "text": "Place the first exported group in",
+      "role": "accessibleName",
+      "note": "Name of a list with \"Left panel\" and \"Right panel\". Group: the tabs of one panel."
+    },
+    "PlaceFirstGroupField": {
+      "text": "Place the first exported group in",
+      "role": "label",
+      "note": "Above a list with \"Left panel\" and \"Right panel\". Group: the tabs of one panel."
+    },
+    "ImportedTabsName": {
+      "text": "Imported tabs",
+      "role": "accessibleName",
+      "note": "Name of the list with the tabs of an imported workspace."
+    },
+    "WorkspaceDetails": {
+      "text": "Workspace name and tabs",
+      "role": "label",
+      "note": "Heading of a part that opens."
+    },
+    "ImportedPanelPlace": {
+      "text": { "only": "Panel", "top": "Top", "bottom": "Bottom", "left": "Left", "right": "Right" },
+      "args": { "place": { "type": "enum", "of": "FileCat.App.Views.PanelPlace", "members": ["only", "top", "bottom", "left", "right"] } },
+      "select": "place",
+      "role": "label",
+      "note": "Begins a row of the list of imported tabs, for example \"Left · C:\\Work · focused tab\": the panel in which the tab stands. \"Panel\" stands for a workspace with one panel only.",
+      "deferred": true
+    },
+    "ComputerPlace": {
+      "text": "Computer",
+      "role": "label",
+      "note": "Stands in place of a folder in a row of the list of imported tabs: the tab shows the drives of the computer.",
+      "deferred": true
+    },
+    "FocusedTab": {
+      "text": "focused tab",
+      "role": "label",
+      "note": "Ends a row of the list of imported tabs: the tab that has the keyboard.",
+      "deferred": true
+    },
+    "SelectedTab": {
+      "text": "selected tab",
+      "role": "label",
+      "note": "Ends a row of the list of imported tabs: the tab that is in front in the other panel.",
+      "deferred": true
+    },
+    "RootLock": {
+      "text": "root lock",
+      "role": "label",
+      "note": "Ends a row of the list of imported tabs: the tab returns to its folder.",
+      "deferred": true
+    },
+    "NavigationLock": {
+      "text": "navigation lock",
+      "role": "label",
+      "note": "Ends a row of the list of imported tabs: the tab keeps its folder, and other folders open in a new tab.",
+      "deferred": true
+    }
+  }
+}

@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Platform;
 using FileCat.App.Controls;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
@@ -19,7 +20,7 @@ public sealed class PageLoadTimeoutTests
         public string? Title => null;
         public int BlockedCount => 0;
         public event Action? Changed { add { } remove { } }
-        public event Action<bool, string?>? Loaded;
+        public event Action<bool, LocalizedText?>? Loaded;
         public Func<Key, KeyModifiers, bool>? KeyRequested { get; set; }
         public void Show(HtmlPage page) { }
         public void Complete() => Loaded?.Invoke(true, null);
@@ -36,7 +37,7 @@ public sealed class PageLoadTimeoutTests
         {
             var view = new PageView(folder) { LoadTimeout = TimeSpan.FromMilliseconds(200) };
             var failures = new List<string>();
-            view.Failed += failures.Add;
+            view.Failed += text => failures.Add(text);
             var engine = new SilentEngine();
             view.InstallEngineForTests(engine);
             var page = new HtmlPage(new MemoryContentSource("silent.html", "<html><body>never loads</body></html>"u8.ToArray()), "silent.html");

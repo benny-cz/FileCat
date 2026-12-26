@@ -1,0 +1,110 @@
+{
+  "SchemaVersion": 1,
+  "AnalysisPreferences": {
+    "RollingHistory": {
+      "Enabled": false,
+      "MaximumEntries": 10,
+      "MaximumAgeDays": 30,
+      "MaximumBytes": 1073741824
+    },
+    "AlwaysShowOptions": false
+  },
+  "Theme": "Classic",
+  "ThemeAnimations": true,
+  "ShowHidden": true,
+  "NaturalSort": true,
+  "DirectoriesFirst": true,
+  "ConfirmRecycle": true,
+  "SizeFolderOnSpace": true,
+  "SizeFolderOnSlowLocations": false,
+  "ShowFunctionKeyBar": true,
+  "ShowCommandLine": true,
+  "ShowToolbar": true,
+  "ClassicToolbar": false,
+  "CompactPlaces": true,
+  "PinnedPlaces": [],
+  "OperationsDrawerHeight": 300,
+  "ShowDriveButtons": true,
+  "ShowTabsAlways": true,
+  "FontFamily": "",
+  "Appearance": {
+    "SchemaVersion": 1,
+    "PresetOverrides": {},
+    "NamedThemes": [],
+    "HighlightRules": [
+      {
+        "Id": "rule-fa7a4591bece4f4f9bb8c5939729c2a9",
+        "Name": "New rule",
+        "Enabled": false,
+        "Kind": "File",
+        "Glob": "",
+        "Extension": "",
+        "Attribute": "Compressed",
+        "NameColor": "#1B1B1B"
+      }
+    ],
+    "ListFontFamily": "",
+    "ContentFontFamily": ""
+  },
+  "FontSize": 13,
+  "ContentFontSize": 13,
+  "RowDensity": "Comfortable",
+  "DateFormat": "yyyy-MM-dd HH:mm:ss",
+  "SizeFormat": "Auto",
+  "Terminal": {
+    "Shell": "cmd",
+    "Defaults": 1
+  },
+  "UserCommands": [],
+  "SavedFilters": [],
+  "FileListRules": [
+    {
+      "Name": "My list",
+      "Template": "{Type}\t{Size}\t{Modified}\t{RelativePath}",
+      "Recursive": false,
+      "IncludeFiles": true,
+      "IncludeFolders": true
+    },
+    {
+      "Name": "Files only",
+      "Template": "{Name}",
+      "Recursive": false,
+      "IncludeFiles": true,
+      "IncludeFolders": false
+    }
+  ],
+  "SavedSearches": [],
+  "SearchIgnoredFolders": [],
+  "SearchLogOnErrors": false,
+  "RemoteProfiles": [],
+  "Associations": [
+    {
+      "Name": "Notes",
+      "Executable": "notes",
+      "Arguments": [
+        "{file}"
+      ],
+      "WorkingDirectory": "{dir}",
+      "ShellMode": false,
+      "Intent": "edit",
+      "Mask": "*.txt"
+    }
+  ],
+  "KeyBindings": {},
+  "ColumnProfiles": [],
+  "KeepAwakeDuringJobs": false,
+  "CheckForUpdates": true,
+  "DiagnosticMode": false,
+  "RecentlyClosedTabs": 25,
+  "HistorySize": 200,
+  "ContentCacheMiB": 64,
+  "DefaultVerify": "ReadBack",
+  "QuickSearchMatchAnywhere": false,
+  "QuickSearchHidesNonmatchingItems": false,
+  "SingleInstance": true,
+  "ViewerEncoding": "Auto",
+  "ViewerWrap": true,
+  "VerifyAutomaticallyUpToMiB": 256,
+  "ShellPictures": true,
+  "ShellPicturesOnNetworkAndRemovable": false
+}

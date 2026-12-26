@@ -1,0 +1,210 @@
+{
+  "schema": "filecat-fuzz-mixed-candidate/1",
+  "candidate": "4693358d699c43ec5b9bd63642486112479073bd",
+  "runs": [
+    {
+      "image": "cab-fuzz-read-5a12",
+      "run": "authenticode-signature-long-read-5a12-1",
+      "target": "authenticode-signature",
+      "minimum_cpu_seconds": 6400,
+      "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The two changed CAB read harness lines are guarded by target == cab-reader or inside Reader; this authenticode-signature run never executes that branch."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the authenticode-signature target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-read-5a12",
+      "run": "authenticode-signature-topup-read-5a12-3",
+      "target": "authenticode-signature",
+      "minimum_cpu_seconds": 750,
+      "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The two changed CAB read harness lines are guarded by target == cab-reader or inside Reader; this authenticode-signature run never executes that branch."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the authenticode-signature target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-read-5a12",
+      "run": "cab-header-long-read-5a12-1",
+      "target": "cab-header",
+      "minimum_cpu_seconds": 10700,
+      "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The two changed CAB read harness lines are guarded by target == cab-reader or inside Reader; this cab-header run never executes that branch."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the cab-header target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-read-5a12",
+      "run": "cab-inspector-long-read-5a12-1",
+      "target": "cab-inspector",
+      "minimum_cpu_seconds": 8900,
+      "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The two changed CAB read harness lines are guarded by target == cab-reader or inside Reader; this cab-inspector run never executes that branch."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the cab-inspector target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-read-5a12",
+      "run": "cab-lzx-decoder-long-read-5a12-1",
+      "target": "cab-lzx-decoder",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The two changed CAB read harness lines are guarded by target == cab-reader or inside Reader; this cab-lzx-decoder run never executes that branch."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the cab-lzx-decoder target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-read-5a12",
+      "run": "cab-lzx-tokens-long-read-5a12-1",
+      "target": "cab-lzx-tokens",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The two changed CAB read harness lines are guarded by target == cab-reader or inside Reader; this cab-lzx-tokens run never executes that branch."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the cab-lzx-tokens target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-read-5a12",
+      "run": "cab-mszip-decoder-long-read-5a12-1",
+      "target": "cab-mszip-decoder",
+      "minimum_cpu_seconds": 8700,
+      "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The two changed CAB read harness lines are guarded by target == cab-reader or inside Reader; this cab-mszip-decoder run never executes that branch."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the cab-mszip-decoder target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-reader-1e2",
+      "run": "cab-reader-long-reader-1e2-2",
+      "target": "cab-reader",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "1e2ee6931d7314a8bdc4a80a62b36a68013a2b4c",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the cab-reader target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-read-5a12",
+      "run": "cab-set-long-read-5a12-1",
+      "target": "cab-set",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The two changed CAB read harness lines are guarded by target == cab-reader or inside Reader; this cab-set run never executes that branch."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the cab-set target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-read-5a12",
+      "run": "cab-test-long-read-5a12-2",
+      "target": "cab-test",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The two changed CAB read harness lines are guarded by target == cab-reader or inside Reader; this cab-test run never executes that branch."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames CAB witness chunking and seed generation changed; the cab-test target dispatches through CabReadTargets and does not execute WorkerFrames."
+        }
+      ]
+    }
+  ]
+}

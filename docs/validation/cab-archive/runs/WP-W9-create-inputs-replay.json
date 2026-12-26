@@ -1,0 +1,1 @@
+{"target":"create-inputs","files":4,"bytes":1504,"corpus_sha256":"BB028A495E4EAAAE18710F58CE12F0E54893A8CC3DFEC6FAEFA94376BAE77D33","accepted":4,"refused":0,"failures":[],"live_bytes_after":815856,"committed_bytes_after":5500928,"reach":{},"generation_bytes_after":[0,560,554856,626688,8184],"os":"win-x64","elapsed_wall_seconds":0.2839606,"process_cpu_seconds":0.359375}

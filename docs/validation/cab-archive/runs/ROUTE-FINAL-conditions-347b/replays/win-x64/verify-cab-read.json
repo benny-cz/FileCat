@@ -1,0 +1,82 @@
+{
+  "replay": "replay-347b-win-x64-cab-read.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 9,
+  "skipped": [],
+  "files": 16413,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "authenticode-signature",
+      "files": 921,
+      "accepted": 76,
+      "refused": 845,
+      "rid": "win-x64",
+      "cpu_seconds": 0.4
+    },
+    {
+      "target": "cab-header",
+      "files": 1107,
+      "accepted": 1063,
+      "refused": 44,
+      "rid": "win-x64",
+      "cpu_seconds": 0.4
+    },
+    {
+      "target": "cab-inspector",
+      "files": 1142,
+      "accepted": 1134,
+      "refused": 8,
+      "rid": "win-x64",
+      "cpu_seconds": 0.4
+    },
+    {
+      "target": "cab-lzx-decoder",
+      "files": 1020,
+      "accepted": 1019,
+      "refused": 1,
+      "rid": "win-x64",
+      "cpu_seconds": 3.2
+    },
+    {
+      "target": "cab-lzx-tokens",
+      "files": 1240,
+      "accepted": 1239,
+      "refused": 1,
+      "rid": "win-x64",
+      "cpu_seconds": 1.0
+    },
+    {
+      "target": "cab-mszip-decoder",
+      "files": 1465,
+      "accepted": 14,
+      "refused": 1451,
+      "rid": "win-x64",
+      "cpu_seconds": 1.9
+    },
+    {
+      "target": "cab-reader",
+      "files": 2127,
+      "accepted": 2060,
+      "refused": 67,
+      "rid": "win-x64",
+      "cpu_seconds": 12.2
+    },
+    {
+      "target": "cab-set",
+      "files": 6470,
+      "accepted": 1894,
+      "refused": 4576,
+      "rid": "win-x64",
+      "cpu_seconds": 5.8
+    },
+    {
+      "target": "cab-test",
+      "files": 921,
+      "accepted": 880,
+      "refused": 41,
+      "rid": "win-x64",
+      "cpu_seconds": 6.9
+    }
+  ]
+}

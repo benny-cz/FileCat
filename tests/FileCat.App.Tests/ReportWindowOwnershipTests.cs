@@ -5,6 +5,7 @@ using System.Text.Json;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -56,7 +57,7 @@ public sealed class ReportWindowOwnershipTests
         var chars = Enumerable.Repeat('r', count).ToArray();
         for (int i = 79; i < chars.Length; i += 80) chars[i] = '\n';
         var producer = new Producer(new string(chars));
-        var window = new ReportWindow("Owned report", "synthetic report", producer.Read);
+        var window = new ReportWindow(LocalizedText.Rendered("Owned report"), "synthetic report", producer.Read);
         window.Show();
         return new Observed(window, new WeakReference(producer), new WeakReference(producer.Text), count);
     }

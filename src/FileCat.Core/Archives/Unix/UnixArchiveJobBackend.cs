@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -11,10 +13,9 @@ namespace FileCat.Core.Archives.Unix;
 /// </summary>
 internal static class UnixArchiveJobBackend
 {
-    internal const string Unavailable = "Archive writing is not available in this folder: FileCat could not hold it the way it holds a " +
-        "folder it writes in.";
-    internal const string LinkedArchive = "This archive is a symbolic link or not an ordinary file, which FileCat does not change.";
-    internal const string NotOrdinaryUser = "Archive writing needs FileCat running as an ordinary user, not as root.";
+    internal static LocalizedText Unavailable => ArchivesMsg.UnavailableText;
+    internal static LocalizedText LinkedArchive => ArchivesMsg.LinkedArchiveText;
+    internal static LocalizedText NotOrdinaryUser => ArchivesMsg.NotOrdinaryUserText;
 
     /// <summary>
     /// Why this writer cannot write <paramref name="archivePath"/> at all, from its own checks, or null when it can: an
@@ -23,7 +24,7 @@ internal static class UnixArchiveJobBackend
     /// Documents and Downloads); and an existing archive the job's update admission accepts. A few system calls; holds
     /// nothing; the job checks all of it again.
     /// </summary>
-    internal static string? TargetProblem(string archivePath)
+    internal static LocalizedText? TargetProblem(string archivePath)
     {
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS()) return null;
         if (Environment.IsPrivilegedProcess) return NotOrdinaryUser;
@@ -39,7 +40,7 @@ internal static class UnixArchiveJobBackend
             return directory.ProbeExisting(leaf);
         }
         catch (UnauthorizedAccessException) { return NotOrdinaryUser; }
-        catch (ArchiveWriteException error) when (error.Message.StartsWith("Archive writing needs", StringComparison.Ordinal)) { return error.Message; }
+        catch (ArchiveWriteException error) when (error.IsRequirementRefusal) { return ErrorText.ForPeople(error); }
         // A file being written as it is looked at: nothing to say for good; the job reads it again and says what it finds.
         catch (ArchiveWriteException error) when (error.Reason == ArchiveWriteReason.SourceChanged) { return null; }
         catch (Exception error) when (error is IOException or ArgumentException or NotSupportedException) { return Unavailable; }
@@ -73,13 +74,13 @@ internal sealed class UnixArchiveJobScope : IArchiveJobNativeScope<UnixArchiveFi
     // A move removes sources only while this reader still binds the verified publication (plan §11.6.1).
     private UnixArchiveFile? publicationTarget;
     private ArchiveFileObservation? publishedObservation;
-    private string? publicationPinFailure;
+    private LocalizedText? publicationPinFailure;
     public ArchiveRetainedBinding? Original { get; }
 
     internal UnixArchiveJobScope(ArchivePlan plan, CancellationToken ct, bool retainArtifacts)
     {
         this.ct = ct; this.retainArtifacts = retainArtifacts; ct.ThrowIfCancellationRequested(); leaf = Path.GetFileName(plan.ArchivePath);
-        target = UnixArchiveDirectory.Open(Path.GetDirectoryName(plan.ArchivePath) ?? throw new ArgumentException("A target directory is required."));
+        target = UnixArchiveDirectory.Open(Path.GetDirectoryName(plan.ArchivePath) ?? throw Fault.New<ArgumentException>(ArchivesMsg.TargetDirectoryRequiredText));
         try
         {
             if (plan.Baseline is not null)
@@ -98,7 +99,7 @@ internal sealed class UnixArchiveJobScope : IArchiveJobNativeScope<UnixArchiveFi
     public ArchiveArtifactReservation Reserve(Guid nonce, ArchiveArtifactKind kind, long maximum)
     {
         if (privateDirectory is null) { privateDirectory = target.CreatePrivateStageDirectory(nonce, ct); privateNonce = nonce; }
-        else if (privateNonce != nonce) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "One archive scope prepares one transaction.");
+        else if (privateNonce != nonce) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OneArchiveScopePreparesOneTransactionText);
         return privateDirectory.ReserveArtifact(nonce, (UnixArchiveArtifactKind)kind, maximum);
     }
 
@@ -113,7 +114,7 @@ internal sealed class UnixArchiveJobScope : IArchiveJobNativeScope<UnixArchiveFi
     public ArchiveJobPublication Publish(JobJournal journal, ArchivePreparedContainer<UnixArchiveFile> prepared,
         IReadOnlyDictionary<int, ArchiveRetainedBinding> inputs, CancellationToken token)
     {
-        if (privateDirectory is null) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The transaction has no private stage folder.");
+        if (privateDirectory is null) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.TransactionHasNoPrivateStageFolderText);
         if (original is null)
         {
             // Exclusive move into the archive folder, then exact destruction of the sidecars and removal of the empty folder.
@@ -143,22 +144,22 @@ internal sealed class UnixArchiveJobScope : IArchiveJobNativeScope<UnixArchiveFi
         {
             publicationTarget = target.OpenSource(leaf, published.Version.Length);
             if (((IArchiveRetainedFile)publicationTarget).ObjectIdentity != published.Version.Identity)
-            { publicationTarget.Dispose(); publicationTarget = null; publicationPinFailure = "Another object now has the archive name."; }
+            { publicationTarget.Dispose(); publicationTarget = null; publicationPinFailure = ArchivesMsg.AnotherObjectNowHasArchiveNameText; }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        { publicationPinFailure = error.Message; } // Publication committed; a move then keeps its originals.
+        { publicationPinFailure = ErrorText.ForPeople(error); } // Publication committed; a move then keeps its originals.
     }
 
     public void ReviewPublication(ArchiveJobPublication published, bool verifyBytes, CancellationToken token)
     {
         if (publicationTarget is null || !ReferenceEquals(published.Published, publishedObservation))
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The published archive no longer has its live native move reader. " + publicationPinFailure);
+            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, Fmt.Sentences(ArchivesMsg.PublishedArchiveReaderLostText, publicationPinFailure));
         var file = (IArchiveRetainedFile)publicationTarget;
         if (verifyBytes) file.Review(published.Published, token);
         else { using var view = file.OpenReadView(published.Published, token); }
     }
 
-    public (bool Kept, string? Location, string? Reason) DiscardUnpublished(JobJournal journal, CancellationToken token)
+    public (bool Kept, string? Location, LocalizedText? Reason) DiscardUnpublished(JobJournal journal, CancellationToken token)
     {
         var preparation = journal.DiscardableArchiveTransaction();
         if (preparation is null) return (journal.NeedsRecovery, privateDirectory?.DisplayPath, null);
@@ -171,7 +172,7 @@ internal sealed class UnixArchiveJobScope : IArchiveJobNativeScope<UnixArchiveFi
         }
         catch (Exception error) when (error is ArchiveWriteException or IOException or UnauthorizedAccessException or InvalidOperationException or
             ArgumentException or ObjectDisposedException)
-        { return (true, privateDirectory.DisplayPath, error.Message); }
+        { return (true, privateDirectory.DisplayPath, ErrorText.ForPeople(error)); }
     }
 
     private static bool NotPublished(JobJournal journal, ArchivePreparedContainer<UnixArchiveFile> prepared)

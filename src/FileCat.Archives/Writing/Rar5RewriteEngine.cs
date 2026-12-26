@@ -45,7 +45,7 @@ internal static class Rar5RewriteEngine
         var result = Rar5ArchiveAssembler.Create(stage, entries, openCaptured, OpenPacked, profile,
             ArchiveRar5Features.Decode(plan.Expected.Features), ct, encryption);
         if (result.Manifest.Digest != plan.Expected.Digest)
-            throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "RAR assembly disagrees with the independently planned semantic output.");
+            throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.RarAssemblyDisagreesWithIndependentlyPlannedText);
         if (source is not null)
         {
             if (source.Length != catalog!.Physical.Length) throw Changed();
@@ -102,6 +102,6 @@ internal static class Rar5RewriteEngine
         public override void Flush() { } public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] bytes, int start, int count) => throw new NotSupportedException();
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The RAR rewrite's source, stage or numeric grants are invalid.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The complete reviewed RAR source changed during the rewrite.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.RarRewritesSourceStageNumericGrantsText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CompleteReviewedRarSourceChangedDuringText);
 }

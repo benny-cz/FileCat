@@ -1,0 +1,81 @@
+{
+  "passes": [
+    "cab-read-evidence.tar.gz"
+  ],
+  "targets": 9,
+  "skipped": [],
+  "cpu_hours": 4.787,
+  "calls": 302160334,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "authenticode-signature",
+      "calls": 45845302,
+      "cpu_seconds": 1816.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-header",
+      "calls": 207498465,
+      "cpu_seconds": 1817.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-inspector",
+      "calls": 19268678,
+      "cpu_seconds": 2305.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-lzx-decoder",
+      "calls": 307562,
+      "cpu_seconds": 1849.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-lzx-tokens",
+      "calls": 26471579,
+      "cpu_seconds": 1915.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-mszip-decoder",
+      "calls": 1065037,
+      "cpu_seconds": 1819.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-reader",
+      "calls": 264675,
+      "cpu_seconds": 1866.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-set",
+      "calls": 1000190,
+      "cpu_seconds": 1990.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-test",
+      "calls": 438846,
+      "cpu_seconds": 1852.6,
+      "oracle_skipped": 0
+    }
+  ]
+}

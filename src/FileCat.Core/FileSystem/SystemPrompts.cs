@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.FileSystem;
@@ -22,6 +24,7 @@ public static partial class SystemPrompts
     internal const int MaxAnswers = 256;
     private const int MaxAnswersFileBytes = 64 * 1024;
     private const uint MountLocal = 0x1000, MountRemovable = 0x200;
+    [Technical]
     internal const string Desktop = "desktop", Documents = "documents", Downloads = "downloads", ICloudDrive = "icloud-drive",
         AppData = "app-data", RemovableVolumes = "removable-volumes", NetworkVolumes = "network-volumes", FileProviderPrefix = "file-provider:";
     private static readonly string[] FixedKinds = [Desktop, Documents, Downloads, ICloudDrive, AppData, RemovableVolumes, NetworkVolumes];
@@ -109,6 +112,8 @@ public static partial class SystemPrompts
         return new FolderRead(kind, DeviceIoScheduler.AwaitingUser());
     }
 
+    [Technical] private const string DataVolume = "/System/Volumes/Data";
+
     /// <summary>
     /// The kind of macOS protected place <paramref name="folder"/> is in, or null. <paramref name="volumeFlags"/> is asked only
     /// for folders outside the protected home folders, and not at all when <paramref name="volumesAnswered"/>.
@@ -116,7 +121,7 @@ public static partial class SystemPrompts
     internal static string? MacKind(string folder, string? home, Func<uint?> volumeFlags, bool volumesAnswered = false)
     {
         // The data volume's firmlinked path names the same folders as the usual one.
-        const string data = "/System/Volumes/Data";
+        string data = DataVolume;
         string path = folder.Length > data.Length && folder.StartsWith(data + "/", StringComparison.Ordinal) ? folder[data.Length..] : folder;
         if (home is { Length: > 1 } && home[0] == '/')
         {
@@ -146,10 +151,10 @@ public static partial class SystemPrompts
         return home.Length > 1 ? home : null;
     }
 
-    private static bool Under(string path, string place) =>
+    private static bool Under(string path, [Technical] string place) =>
         path.StartsWith(place, StringComparison.OrdinalIgnoreCase) && (path.Length == place.Length || path[place.Length] == '/');
 
-    private static string? Child(string path, string parent)
+    private static string? Child(string path, [Technical] string parent)
     {
         if (!Under(path, parent) || path.Length <= parent.Length + 1) return null;
         string rest = path[(parent.Length + 1)..];
@@ -170,6 +175,7 @@ public static partial class SystemPrompts
         {
             if (Answers.Count >= MaxAnswers || !Answers.Add(kind) || _answersFile is not { } file) return;
             // Rare and tiny: written whole under the lock, so two answers never interleave their files.
+            // l10n: technical (the name of a temporary file)
             string temp = file + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
             try
             {
@@ -216,6 +222,10 @@ public static partial class SystemPrompts
 
     /// <summary>Tests only: the statfs flags of <paramref name="folder"/>'s volume on macOS.</summary>
     internal static uint? MacVolumeFlagsForTests(string folder) => OperatingSystem.IsMacOS() ? MacVolumeFlags(folder) : null;
+
+    /// <summary>A recovery claim cannot rely on kernel file locks on a remote macOS home volume.</summary>
+    internal static bool IsLocalMacVolume(string folder) =>
+        OperatingSystem.IsMacOS() && MacVolumeFlags(folder) is { } flags && (flags & MountLocal) != 0;
 
     // Darwin's statfs (the 64-bit inode layout): f_flags at offset 64. x64 names it statfs$INODE64; arm64 has only that layout.
     private static unsafe uint? MacVolumeFlags(string folder)

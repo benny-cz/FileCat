@@ -1,0 +1,24 @@
+// The members of the terminal that put a text on the screen, and what the build of a real project adds.
+#pragma warning disable
+global using System;
+global using System.Collections.Generic;
+global using System.IO;
+global using System.Linq;
+using FileCat.Core.Localization;
+
+namespace FileCat.Terminal;
+
+public sealed class TerminalFrame
+{
+    public string? Status { get; set; }
+    public void Put(int row, int column, string text) { }
+    public void Put(int row, int column, LocalizedText text) { }
+}
+
+public sealed partial class LocalTerminalSession
+{
+    private static string FitKeys(int width, params string[] variants) => variants[0];
+    // The form that package L-B12 adds.
+    private static string FitKeys(int width, IReadOnlyList<LocalizedText> steps) => steps[0].ToString();
+    private static object HelpTable(params (string Key, string Action)[] rows) => rows;
+}

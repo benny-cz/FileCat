@@ -81,7 +81,7 @@ internal sealed class Rar5Decoder : RarDecoder
             {
                 // Tolerant browsing may discard an incomplete symbol at a block end. A rewrite catalog must
                 // account for every declared bit and distinguish a truncated physical stream from a block end.
-                if (_strict && !_input.BlockComplete) throw RarData.Corrupt("incomplete RAR 5 block ending");
+                if (_strict && !_input.BlockComplete) throw RarData.Corrupt(WritingMsg.IncompleteRar5BlockEndingText);
                 _input.EndBlock();
                 _inBlock = false;
                 continue;
@@ -122,9 +122,9 @@ internal sealed class Rar5Decoder : RarDecoder
             throw RarData.Truncated();
         }
         _sawHeader = true;
-        if (_strict && (flags & 0x20) != 0) throw RarData.Unsupported("unknown RAR 5 block flags");
+        if (_strict && (flags & 0x20) != 0) throw RarData.Unsupported(WritingMsg.UnknownRar5BlockFlagsText);
         int byteCount = ((flags >> 3) & 3) + 1;
-        if (byteCount == 4) throw RarData.Corrupt("RAR 5 block header");
+        if (byteCount == 4) throw RarData.Corrupt(WritingMsg.Rar5BlockHeaderText);
         byte checksum = NextHeaderByte();
         int sum = 0x5A ^ flags;
         long blockBytes = 0;
@@ -134,7 +134,7 @@ internal sealed class Rar5Decoder : RarDecoder
             sum ^= b;
             blockBytes |= (long)b << (8 * i);
         }
-        if ((byte)sum != checksum) throw RarData.Corrupt("RAR 5 block header checksum");
+        if ((byte)sum != checksum) throw RarData.Corrupt(WritingMsg.Rar5BlockHeaderChecksumText);
         long blockBits = (flags & 7) + 1 + (blockBytes - 1) * 8;
         _input.BeginBlock(blockBits);
         _inBlock = true;
@@ -150,7 +150,7 @@ internal sealed class Rar5Decoder : RarDecoder
         }
         else if (!_main.IsBuilt || !_offset.IsBuilt)
         {
-            throw RarData.Corrupt("RAR 5 block without code tables");
+            throw RarData.Corrupt(WritingMsg.Rar5BlockWithoutCodeTablesText);
         }
         return true;
     }
@@ -225,7 +225,7 @@ internal sealed class Rar5Decoder : RarDecoder
         long offset = ReadFilterData();
         long length = ReadFilterData();
         int type = (int)_input.Read(3);
-        if (length > RarLimits.MaxFilterBlockBytes) throw RarData.Corrupt("filter block size");
+        if (length > RarLimits.MaxFilterBlockBytes) throw RarData.Corrupt(WritingMsg.FilterBlockSizeText);
         long start = window.Written + offset;
         RarFilter filter = type switch
         {
@@ -233,7 +233,7 @@ internal sealed class Rar5Decoder : RarDecoder
             1 => new RarFilter { Type = RarFilterType.E8, Start = start, Length = (int)length, Rar5 = true },
             2 => new RarFilter { Type = RarFilterType.E8E9, Start = start, Length = (int)length, Rar5 = true },
             3 => new RarFilter { Type = RarFilterType.Arm, Start = start, Length = (int)length, Rar5 = true },
-            _ => throw RarData.Unsupported("an unknown RAR 5 filter"),
+            _ => throw RarData.Unsupported(WritingMsg.UnknownRar5FilterText),
         };
         window.AddFilter(filter);
         Filters |= (Rar5FilterFeatures)(1 << type);

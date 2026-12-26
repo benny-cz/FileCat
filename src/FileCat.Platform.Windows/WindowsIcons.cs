@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using FileCat.Core.Localization;
 using Microsoft.Win32;
 
 namespace FileCat.Platform.Windows;
@@ -112,7 +113,7 @@ public static unsafe partial class WindowsIcons
     /// that does not exist and that only an administrator could make. Told not to touch the file, the Shell's handler for
     /// .url still tried to open a bare "file.url", as C:ile.url (release plan V24, the file trace of browsing).
     /// </summary>
-    public static string TypeProbe(string name) => Path.Combine(Environment.SystemDirectory, "FileCat type probe", Path.GetFileName(name));
+    public static string TypeProbe([Technical] string name) => Path.Combine(Environment.SystemDirectory, "FileCat type probe", Path.GetFileName(name));
 
     /// <summary>What a type's association says about its icon (<see cref="AssociatedIcon"/>).</summary>
     public enum AssociatedIconKind

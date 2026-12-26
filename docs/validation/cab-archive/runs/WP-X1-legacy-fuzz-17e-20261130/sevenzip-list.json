@@ -1,0 +1,38 @@
+[
+  {
+    "minimum_cpu_seconds": 15120,
+    "target": "sevenzip-strict",
+    "image": "cab-fuzz-17e",
+    "run": "sevenzip-strict-long-17e-1"
+  },
+  {
+    "minimum_cpu_seconds": 15120,
+    "target": "sevenzip-strict",
+    "image": "cab-fuzz-17e",
+    "run": "sevenzip-strict-long-17e-2"
+  },
+  {
+    "minimum_cpu_seconds": 15120,
+    "target": "sevenzip-password",
+    "image": "cab-fuzz-17e",
+    "run": "sevenzip-password-long-17e-1"
+  },
+  {
+    "minimum_cpu_seconds": 15120,
+    "target": "sevenzip-password",
+    "image": "cab-fuzz-17e",
+    "run": "sevenzip-password-long-17e-2"
+  },
+  {
+    "minimum_cpu_seconds": 15120,
+    "target": "sevenzip-writer",
+    "image": "cab-fuzz-17e",
+    "run": "sevenzip-writer-long-17e-1"
+  },
+  {
+    "minimum_cpu_seconds": 15120,
+    "target": "sevenzip-writer",
+    "image": "cab-fuzz-17e",
+    "run": "sevenzip-writer-long-17e-2"
+  }
+]

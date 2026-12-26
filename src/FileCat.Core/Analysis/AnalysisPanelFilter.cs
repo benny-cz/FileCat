@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Selection;
 
 namespace FileCat.Core.Analysis;
@@ -18,7 +20,7 @@ internal static class AnalysisPanelFilter
     {
         if (snapshot.Length is 0 or > AnalysisLimits.QueryBytes || Encoding.UTF8.GetByteCount(snapshot) > AnalysisLimits.QueryBytes ||
             !AnalysisPrivateInventoryStore.WellFormedText(snapshot))
-            throw new FormatException("The captured panel filter exceeds the display filter limits.");
+            throw Fault.New<FormatException>(AnalysisMsg.CapturedPanelFilterExceedsDisplayFilterText);
         try
         {
             // Eight nested saved masks can add an object, term, and array at each level.
@@ -26,7 +28,7 @@ internal static class AnalysisPanelFilter
             if (Mask.TryRestoreSnapshot(value, out var mask, allowRegex: false) && mask is not null) return mask;
         }
         catch (JsonException) { }
-        throw new FormatException("The captured panel filter could not be read.");
+        throw Fault.New<FormatException>(AnalysisMsg.CapturedPanelFilterCouldNotReadText);
     }
 
     internal static AnalysisTruth Match(Mask mask, AnalysisNode node)

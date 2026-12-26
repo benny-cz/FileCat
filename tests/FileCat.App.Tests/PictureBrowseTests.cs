@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
 using FileCat.App.Views;
@@ -143,7 +144,10 @@ public sealed class PictureBrowseTests
             for (int i = 0; i < 250 && viewer.DisplayName != second; i++)
                 await Task.Delay(20, TestContext.Current.CancellationToken);
             Assert.Equal(second, viewer.DisplayName);
-            Assert.Equal("c.bmp — FileCat Viewer", viewer.Title);
+            Assert.Equal($"{second} — FileCat Viewer", viewer.Title);
+            Assert.Equal(second, viewer.ViewedPath);
+            await viewer.CopyFullPathToAsync(viewer.Clipboard);
+            Assert.Equal(second, await ClipboardExtensions.TryGetTextAsync(viewer.Clipboard!));
             Assert.NotNull(viewer.Picture);
             Assert.Single(ViewerWindow.OpenWindows, w => ReferenceEquals(w, viewer));
 
@@ -155,6 +159,7 @@ public sealed class PictureBrowseTests
             for (int i = 0; i < 250 && viewer.DisplayName != first; i++)
                 await Task.Delay(20, TestContext.Current.CancellationToken);
             Assert.Equal(first, viewer.DisplayName);
+            Assert.Equal($"{first} — FileCat Viewer", viewer.Title);
             viewer.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
             Assert.Equal(first, viewer.DisplayName);
             Assert.Contains("First supported picture", viewer.StatusLine);

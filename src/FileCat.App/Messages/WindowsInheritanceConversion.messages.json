@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "WindowsInheritanceConversion",
+  "messages": {
+    "ConvertTitle": {
+      "text": "Convert to automatic inheritance",
+      "role": "title",
+      "safety": true
+    },
+    "Explanation": {
+      "text": "This DACL is stored without the automatic-inheritance mark. The conversion stores it as Windows tools read it against the parent folder: entries that the parent's inheritable rules produce are marked inherited and listed last. No other object changes.",
+      "role": "dialogBody",
+      "deferred": true,
+      "safety": true
+    },
+    "ExplanationProtected": {
+      "text": "This DACL is stored without the automatic-inheritance mark. The conversion stores it as Windows tools read it against the parent folder: entries that the parent's inheritable rules produce are marked inherited and listed last, and the DACL is protected because those rules no longer match it. No other object changes.",
+      "role": "dialogBody",
+      "deferred": true,
+      "safety": true
+    },
+    "AfterwardsPropagation": {
+      "text": "Afterwards native propagation can be reviewed for this folder.",
+      "role": "dialogBody",
+      "deferred": true,
+      "safety": true
+    },
+    "StoredAndConverted": {
+      "text": "Stored and converted access rules",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "ApproveConversion": {
+      "text": "Approve storing this DACL in automatic-inheritance form",
+      "role": "choice",
+      "note": "Check box.",
+      "safety": true
+    },
+    "Convert": {
+      "text": "Convert",
+      "role": "button",
+      "note": "Button: stores the access rules in the other form. The other button is Cancel.",
+      "safety": true
+    },
+    "SelectionChangedInspect": {
+      "text": "The original selection changed. Inspect it again.",
+      "role": "error",
+      "safety": true
+    },
+    "ConversionQueued": {
+      "text": "Inheritance conversion queued. Follow progress in Operations.",
+      "role": "notification",
+      "note": "Operations: the name of a window.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "ConversionUnavailableTitle": {
+      "text": "Conversion unavailable",
+      "role": "title",
+      "note": "Title of a message: inherited permissions cannot be made into explicit ones here.",
+      "safety": true
+    },
+    "StoredNow": {
+      "text": "Stored now",
+      "role": "label",
+      "note": "Start of a line; an access rule as it is stored follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "AfterConversion": {
+      "text": "After conversion",
+      "role": "label",
+      "note": "Start of a line; an access rule after the conversion follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "InheritanceProtected": {
+      "text": "inheritance protected",
+      "role": "label",
+      "note": "Part of a line after a separator: the folder takes over no rules of its parent folder.",
+      "deferred": true,
+      "safety": true
+    }
+  }
+}

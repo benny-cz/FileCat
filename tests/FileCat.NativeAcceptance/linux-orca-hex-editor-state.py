@@ -153,7 +153,7 @@ def run(app_path, report_path, key_helper, blocked=False, trace_startup=False):
                                           "spoken": heard[:12]})
         if blocked:
             step("pending setup byte", "a", "pending first nibble A", "pending first nibble A")
-            step("unsaved setup byte", "c", "1 modified bytes, unsaved", "unsaved")
+            step("unsaved setup byte", "c", "1 modified byte, unsaved", "unsaved")
             speech.take()
             send_key(key_helper, password, "ctrl+s")
             approval = wait_for(lambda: find(editor, "button", "Save in place"),
@@ -198,7 +198,7 @@ def run(app_path, report_path, key_helper, blocked=False, trace_startup=False):
                            "injectedSourceWrite": True})
             return result
         step("pending hex nibble", "a", "pending first nibble A", "pending first nibble A")
-        step("unsaved hex byte", "c", "1 modified bytes, unsaved", "unsaved")
+        step("unsaved hex byte", "c", "1 modified byte, unsaved", "unsaved")
         step("text typing column", "tab", "active typing column: text (ASCII)", "Typing: text (ASCII)")
         step("unsaved text byte", "a", "2 modified bytes, unsaved", "unsaved")
         step("selected source bytes", "shift+left", "Selected bytes", "Selected bytes")

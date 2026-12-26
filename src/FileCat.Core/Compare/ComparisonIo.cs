@@ -1,6 +1,9 @@
 using System.Runtime.ExceptionServices;
+using FileCat.Core.Content;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -12,7 +15,7 @@ public sealed class ComparisonIo(DeviceIoScheduler io, ProviderRegistry provider
     private void Check(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (io.IsStopped) throw new OperationCanceledException("Comparison admission stopped.");
+        if (io.IsStopped) throw Fault.New<OperationCanceledException>(CompareMsg.ComparisonAdmissionStoppedText);
     }
 
     private async Task<T> Run<T>(ResourceProvider provider, Location location, CancellationToken ct, Func<T> work)
@@ -25,13 +28,14 @@ public sealed class ComparisonIo(DeviceIoScheduler io, ProviderRegistry provider
         return value;
     }
 
-    private async Task<IContentSource?> Open(ResourceProvider provider, ItemRef item, CancellationToken ct)
+    private async Task<IContentSource?> Open(ResourceProvider provider, ItemRef item, ArchiveReadOperation operation)
     {
+        var ct = operation.CancellationToken;
         Check(ct);
-        var source = await io.Run(provider.GetDeviceKey(item.Parent), IoPriority.Normal, _ =>
+        var source = await io.Run(provider.GetDeviceKey(item.Parent), IoPriority.Normal, workerToken =>
         {
             Check(ct);
-            return provider.OpenContent(item);
+            return ArchiveReadOperation.OpenContent(provider, item, operation, null, out _);
         }).ConfigureAwait(false);
         try { Check(ct); return source; }
         catch
@@ -42,8 +46,12 @@ public sealed class ComparisonIo(DeviceIoScheduler io, ProviderRegistry provider
         }
     }
 
-    public async Task<bool?> ContentEqualAsync(ItemRef left, ItemRef right, CancellationToken ct)
+    public Task<bool?> ContentEqualAsync(ItemRef left, ItemRef right, CancellationToken ct) =>
+        ContentEqualAsync(left, right, new ArchiveReadOperation(ct));
+
+    internal async Task<bool?> ContentEqualAsync(ItemRef left, ItemRef right, ArchiveReadOperation operation)
     {
+        var ct = operation.CancellationToken;
         var lp = providers.For(left.Parent);
         var rp = providers.For(right.Parent);
         IContentSource? a = null, b = null;
@@ -51,10 +59,10 @@ public sealed class ComparisonIo(DeviceIoScheduler io, ProviderRegistry provider
         bool? result = null;
         try
         {
-            a = await Open(lp, left, ct).ConfigureAwait(false);
+            a = await Open(lp, left, operation).ConfigureAwait(false);
             if (a is not null)
             {
-                b = await Open(rp, right, ct).ConfigureAwait(false);
+                b = await Open(rp, right, operation).ConfigureAwait(false);
                 if (b is not null)
                     result = await DirectoryCompare.ContentEqualAsync(() => Run(lp, left.Parent, ct, () => DirectoryCompare.ReadState(a, ct)),
                         () => Run(rp, right.Parent, ct, () => DirectoryCompare.ReadState(b, ct)),
@@ -92,4 +100,8 @@ public sealed class ComparisonIo(DeviceIoScheduler io, ProviderRegistry provider
     /// <summary>The review of an item on one side only, for a removal to check (it reads the item's bytes), on that device's worker.</summary>
     public Task<T> ReviewAsync<T>(ResourceProvider provider, Location folder, Func<T> review, CancellationToken ct)
         => Run(provider, folder, ct, review);
+
+    /// <summary>The same, on the worker of the folder's own provider.</summary>
+    public Task<T> ReviewAsync<T>(Location folder, Func<T> review, CancellationToken ct)
+        => Run(providers.For(folder), folder, ct, review);
 }

@@ -1,3 +1,6 @@
+using System.Globalization;
+using FileCat.Core.Localization;
+
 namespace FileCat.App;
 
 /// <summary>
@@ -5,6 +8,7 @@ namespace FileCat.App;
 /// of the active panel (or with --left/--right in a given panel), --profile selects a profile, --data keeps
 /// everything FileCat writes in one folder, and --new-instance bypasses forwarding to a running instance.
 /// </summary>
+[Tokens]
 public sealed class StartupOptions
 {
     public List<string> Locations { get; } = [];
@@ -21,13 +25,20 @@ public sealed class StartupOptions
     public string? ListFile { get; set; }
     public bool NewInstance { get; set; }
     public bool ResetLayout { get; set; }
+    /// <summary>
+    /// --restarted-from: the process of FileCat that has started this one and is about to end (<see cref="Services.AppRestart"/>).
+    /// It is FileCat's own, like the administrator options: no help lists it, and no start hands it on.
+    /// </summary>
+    internal int? RestartedFrom { get; private set; }
     internal (string Root, string Volume)? StartupJournal { get; private set; }
     internal (string Folder, string Volume)? AdministratorFolder { get; private set; }
     internal (string Path, string Hash)? AdministratorLinkReview { get; private set; }
     internal (string Path, string Hash)? AdministratorRequest { get; private set; }
     internal Services.AdministratorTask? AdministratorTask { get; set; }
     internal Services.AdministratorLinkDraft? LinkDraft { get; set; }
-    internal string? LinkDraftProblem { get; set; }
+    /// <summary>Why the request of the ordinary window could not be read.</summary>
+    internal LocalizedText? LinkDraftProblem { get; set; }
+    internal const string RestartedFromArgument = "--restarted-from";
     internal const string OpenJournalArgument = "--change-journal";
     internal const string ReopenFolderArgument = "--reopen-denied-folder";
     internal const string ReviewLinksArgument = "--review-symbolic-links";
@@ -39,6 +50,11 @@ public sealed class StartupOptions
     public string? BenchmarkOut { get; set; }
     /// <summary>Optional real directory whose first-rows time is measured three times.</summary>
     public string? BenchmarkDirectory { get; set; }
+    /// <summary>
+    /// --benchmark-startup: an ordinary start, in the profile that --data names, that writes its stamps to the file of
+    /// --benchmark-out once the first frame is drawn, and ends. Implies a new instance and a reset layout.
+    /// </summary>
+    public bool BenchmarkStartup { get; set; }
 
     public static StartupOptions Parse(string[] args)
     {
@@ -56,6 +72,9 @@ public sealed class StartupOptions
                 case "--analysis-scratch": o.AnalysisScratchParent = i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal) ? Next() : ""; break;
                 case "--workspace": o.Workspace = Next(); break;
                 case "--list" or "--loadlist": o.ListFile = Next(); break;
+                case RestartedFromArgument:
+                    o.RestartedFrom = int.TryParse(Next(), NumberStyles.None, CultureInfo.InvariantCulture, out int previous) && previous > 0 ? previous : null;
+                    break;
                 case OpenJournalArgument:
                     if (Next() is { Length: > 0 } root && Next() is { Length: > 0 } volume)
                         o.StartupJournal = (root, volume);
@@ -79,6 +98,11 @@ public sealed class StartupOptions
                     o.NewInstance = true;
                     o.ResetLayout = true;
                     break;
+                case "--benchmark-startup":
+                    o.BenchmarkStartup = true;
+                    o.NewInstance = true;
+                    o.ResetLayout = true;
+                    break;
                 case "--benchmark-panels": o.BenchmarkPanels = int.TryParse(Next(), out int panels) ? panels : 4; break;
                 case "--benchmark-out": o.BenchmarkOut = Next(); break;
                 case "--benchmark-dir": o.BenchmarkDirectory = Next(); break;
@@ -94,12 +118,18 @@ public sealed class StartupOptions
     public string[] ToForwardArgs()
     {
         var list = new List<string>();
-        if (LeftLocation is not null) list.AddRange(["--left", LeftLocation]);
-        if (RightLocation is not null) list.AddRange(["--right", RightLocation]);
+        if (LeftLocation is not null) Add("--left", LeftLocation);
+        if (RightLocation is not null) Add("--right", RightLocation);
         // Relative paths are this process's: the running instance has another current folder.
-        if (ListFile is not null) list.AddRange(["--list", Path.IsPathRooted(ListFile) ? ListFile : Path.GetFullPath(ListFile)]);
-        if (Workspace is not null) list.AddRange(["--workspace", Workspace]);
+        if (ListFile is not null) Add("--list", Path.IsPathRooted(ListFile) ? ListFile : Path.GetFullPath(ListFile));
+        if (Workspace is not null) Add("--workspace", Workspace);
         list.AddRange(Locations.Select(l => Path.IsPathRooted(l) ? l : Path.GetFullPath(l)));
         return list.ToArray();
+
+        void Add(string option, string value)
+        {
+            list.Add(option);
+            list.Add(value);
+        }
     }
 }

@@ -1,0 +1,175 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Undo",
+  "messages": {
+    "UndoRunning": {
+      "text": "An Undo is being reviewed or is still running. Review it in Operations ({operations}) before starting another Undo.",
+      "args": { "operations": { "type": "command", "id": "app.operations" } },
+      "role": "notification",
+      "note": "“Operations” is the list of operations.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "NoStepsRecorded": {
+      "text": {
+        "one": "“{title}” changed more than {limit} item, so no undo steps were recorded for it.",
+        "other": "“{title}” changed more than {limit} items, so no undo steps were recorded for it."
+      },
+      "args": { "title": "msg", "limit": "count" },
+      "plural": "limit",
+      "role": "notification",
+      "note": "{title}: the title of an operation, such as “Move 3 items”.",
+      "safety": true
+    },
+    "RestoreFromBin": {
+      "text": {
+        "recycleBin": "Items moved to the Recycle Bin can still be restored there.",
+        "macTrash": "Items moved to the Trash can still be restored there.",
+        "trash": "Items moved to the Trash can still be restored there."
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.FileSystem.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "notification",
+      "safety": true
+    },
+    "NothingToUndo": {
+      "text": "There is no operation that can be undone safely. Permanent deletions, overwrites, and copies are never undone automatically.",
+      "role": "notification",
+      "safety": true
+    },
+    "RecentRegistryTitle": {
+      "text": "Review most recent undoable Registry operation",
+      "role": "title",
+      "safety": true
+    },
+    "RegistryTitle": {
+      "text": "Undo Registry changes",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the question whether to undo changes to the Windows Registry."
+    },
+    "NewerNotCovered": {
+      "text": "More recent finished operations are not covered by this Undo.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryQuestion": {
+      "text": "Undo “{title}”? FileCat applies these changes only where the data is still exactly what the operation left:",
+      "args": { "title": "msg" },
+      "role": "question",
+      "note": "A list of the changes follows, one on a line. {title}: the title of an operation, such as “Import settings.reg”.",
+      "safety": true,
+      "deferred": true
+    },
+    "SubtreesNotRestored": {
+      "text": {
+        "one": "{count} deleted key subtree is not restored: its data was not retained.",
+        "other": "{count} deleted key subtrees are not restored: their data was not retained."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Key subtree: a key of the Windows Registry with everything below it.",
+      "safety": true,
+      "deferred": true
+    },
+    "Undo": {
+      "text": "Undo",
+      "role": "button",
+      "note": "Button of the question whether to undo changes to the Registry: they are undone. The other button is “Cancel”.",
+      "safety": true
+    },
+    "Started": {
+      "text": "{title}: {state}. Progress and the complete result are kept in Operations ({operations}).",
+      "args": { "title": "msg", "state": "msg", "operations": { "type": "command", "id": "app.operations" } },
+      "role": "notification",
+      "note": "{title}: the title of an operation. {state}: a word such as “queued” or “running”. “Operations” is the list of operations.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "StateWord": {
+      "text": {
+        "planning": "planning",
+        "queued": "queued",
+        "running": "running",
+        "awaitingDecision": "waiting for your decision",
+        "pausing": "pausing",
+        "paused": "paused",
+        "stopping": "stopping",
+        "canceled": "canceled",
+        "interrupted": "interrupted",
+        "reconciliation": "reconciliation",
+        "completed": "completed",
+        "completedWithIssues": "completed with issues",
+        "failed": "failed"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.JobState",
+          "members": [
+            "planning",
+            "queued",
+            "running",
+            "awaitingDecision",
+            "pausing",
+            "paused",
+            "stopping",
+            "canceled",
+            "interrupted",
+            "reconciliation",
+            "completed",
+            "completedWithIssues",
+            "failed"
+          ]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "The state of an operation. It stands after the title of the operation and a colon.",
+      "deferred": true
+    },
+    "NotStarted": {
+      "text": "Undo could not be started: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "StepsRemain": {
+      "text": "The original steps remain available if admission did not complete.",
+      "role": "notification",
+      "note": "Follows “Undo could not be started: …”. Steps: what FileCat recorded to undo an operation. Admission: FileCat had taken the Undo into its list of operations.",
+      "safety": true
+    },
+    "ReportLater": {
+      "text": "The Undo report is available after this attempt finishes.",
+      "role": "notification",
+      "quotes": ["App.Undo.ReportTitle"]
+    },
+    "ReportTitle": {
+      "text": "Undo report",
+      "role": "title",
+      "note": "Title of the window with the report on what an Undo did.",
+      "deferred": true
+    },
+    "AffectedGone": {
+      "text": "None of the affected paths currently exists. The Undo report keeps the recorded paths and outcomes.",
+      "role": "notification",
+      "quotes": ["App.Undo.ReportTitle"]
+    },
+    "AffectedTitle": {
+      "text": "Undo affected files",
+      "role": "title",
+      "note": "Name of a list of the files that an Undo changed, as the title of a tab."
+    },
+    "AffectedFrom": {
+      "text": "Existing affected paths from {title}",
+      "args": { "title": "msg" },
+      "role": "label",
+      "note": "Says where the list “Undo affected files” comes from. {title}: the title of an operation."
+    }
+  }
+}

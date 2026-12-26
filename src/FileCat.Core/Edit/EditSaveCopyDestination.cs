@@ -1,4 +1,5 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Edit;
 
@@ -23,4 +24,4 @@ internal interface IEditSaveCopyInspection:IArchiveRetainedFile
 public enum EditSavedCopyRecoveryState { Interrupted, NeedsReview, MatchesRecordedCopy }
 
 /// <summary>Current read-only observations. These fields authorize no replacement or cleanup.</summary>
-public sealed record EditSavedCopyRecovery(string Destination,EditSavedCopyRecoveryState State,string Reason);
+public sealed record EditSavedCopyRecovery(string Destination,EditSavedCopyRecoveryState State,LocalizedText Reason);

@@ -1,0 +1,14 @@
+using Avalonia.Controls;
+using FileCat.App.Messages;
+
+namespace FileCat.App.Rules;
+
+static class C11
+{
+    static void Show(TextBlock block, string name)
+    {
+        block.Text = C11Msg.FolderNameEmpty(name);
+        block.Text = C11Msg.FolderNameDeleted(name);
+        block.Text = C11Msg.FolderNameMoved(name);
+    }
+}

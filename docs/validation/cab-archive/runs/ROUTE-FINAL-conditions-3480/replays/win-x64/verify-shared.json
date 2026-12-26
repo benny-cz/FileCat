@@ -1,0 +1,92 @@
+{
+  "replay": "replay-3480-win-x64-shared.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 10,
+  "skipped": [
+    "publication-races"
+  ],
+  "files": 21884,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "capture-record",
+      "files": 914,
+      "accepted": 62,
+      "refused": 852,
+      "rid": "win-x64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "journal-record",
+      "files": 1540,
+      "accepted": 13,
+      "refused": 1527,
+      "rid": "win-x64",
+      "cpu_seconds": 0.5
+    },
+    {
+      "target": "journal-state",
+      "files": 2383,
+      "accepted": 19,
+      "refused": 2364,
+      "rid": "win-x64",
+      "cpu_seconds": 0.8
+    },
+    {
+      "target": "manifest-member",
+      "files": 135,
+      "accepted": 9,
+      "refused": 126,
+      "rid": "win-x64",
+      "cpu_seconds": 0.0
+    },
+    {
+      "target": "repeated-cancel",
+      "files": 3829,
+      "accepted": 1299,
+      "refused": 2530,
+      "rid": "win-x64",
+      "cpu_seconds": 34.1
+    },
+    {
+      "target": "save-copy-intent",
+      "files": 1184,
+      "accepted": 0,
+      "refused": 1184,
+      "rid": "win-x64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "save-copy-receipt",
+      "files": 1050,
+      "accepted": 48,
+      "refused": 1002,
+      "rid": "win-x64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "session-record",
+      "files": 3182,
+      "accepted": 0,
+      "refused": 3182,
+      "rid": "win-x64",
+      "cpu_seconds": 1.4
+    },
+    {
+      "target": "stream-faults",
+      "files": 5447,
+      "accepted": 4159,
+      "refused": 1288,
+      "rid": "win-x64",
+      "cpu_seconds": 19.7
+    },
+    {
+      "target": "worker-frames",
+      "files": 2220,
+      "accepted": 25,
+      "refused": 2195,
+      "rid": "win-x64",
+      "cpu_seconds": 1.3
+    }
+  ]
+}

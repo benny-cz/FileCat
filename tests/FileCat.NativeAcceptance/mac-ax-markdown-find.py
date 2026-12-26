@@ -198,7 +198,7 @@ def run(source):
         set_query()
         click_named("AXButton", "Find next match", viewer=True)
         forward = snapshot()
-        if 'Found "marker" in the page.' not in forward["status"]:
+        if "Found “marker” in the page." not in forward["status"]:
             raise AssertionError(f"Page Next did not find the marker: {forward}")
         if forward["count"] != "At least 1 match · total unavailable in Page mode":
             raise AssertionError(f"Page match status overclaims or is absent: {forward}")
@@ -206,19 +206,19 @@ def run(source):
             raise AssertionError(f"Page navigation controls absent: {forward}")
         click_named("AXButton", "Find next match", viewer=True)
         second = snapshot()
-        if 'Found "marker" in the page.' not in second["status"]:
+        if "Found “marker” in the page." not in second["status"]:
             raise AssertionError(f"Second Page match missing: {second}")
         click_named("AXButton", "Find previous match", viewer=True)
         backward = snapshot()
-        if 'Found "marker" in the page.' not in backward["status"]:
+        if "Found “marker” in the page." not in backward["status"]:
             raise AssertionError(f"Page Previous did not find a match: {backward}")
         send_f3(backward=False)
         keyboard_next = snapshot()
-        if 'Found "marker" in the page.' not in keyboard_next["status"]:
+        if "Found “marker” in the page." not in keyboard_next["status"]:
             raise AssertionError(f"Page F3 did not find a match: {keyboard_next}")
         send_f3(backward=True)
         keyboard_previous = snapshot()
-        if 'Found "marker" in the page.' not in keyboard_previous["status"]:
+        if "Found “marker” in the page." not in keyboard_previous["status"]:
             raise AssertionError(f"Page Shift+F3 did not find a match: {keyboard_previous}")
         close_viewer()
         if fixture.read_bytes() != CONTENT:

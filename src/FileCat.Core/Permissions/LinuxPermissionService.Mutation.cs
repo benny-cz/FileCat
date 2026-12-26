@@ -2,6 +2,9 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.Archives.Unix;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -10,7 +13,9 @@ namespace FileCat.Core.Permissions;
 internal sealed unsafe partial class LinuxPermissionService
 {
     private const ushort PermissionBits = 0xfff, SetGroupId = 0x400, SetIdBits = 0xc00;
+    [Technical]
     private const string AccessAttribute = "system.posix_acl_access";
+    [Technical]
     private const string DefaultAttribute = "system.posix_acl_default";
     private const PermissionSections FileSecurity = PermissionSections.Owner | PermissionSections.Group | PermissionSections.Mode | PermissionSections.Access;
 
@@ -25,15 +30,15 @@ internal sealed unsafe partial class LinuxPermissionService
         catch { prepared.Target.Mutation.Dispose(); throw; }
     }
 
-    internal static string? ModeReviewRefusal(PermissionSnapshot snapshot)
+    internal static LocalizedText? ModeReviewRefusal(PermissionSnapshot snapshot)
     {
         if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) return refusal;
         if (snapshot.BindingProblem is { } problem) return problem;
         if (snapshot.Mount is { } projected) return projected.ChangeRefusal;
         if (!IsWritableObject(snapshot))
-            return "Changing mode requires a bound file or directory on a qualified writable Linux filesystem.";
-        if (snapshot.Owner.Value is null) return "FileCat could not read the original object's owner.";
-        if (!IsEffectiveOwner(snapshot)) return "The original object is not owned by this FileCat user.";
+            return PermissionsMsg.ChangingModeRequiresBoundFileDirectoryText;
+        if (snapshot.Owner.Value is null) return PermissionsMsg.FileCatCouldNotReadOriginalObjectsText;
+        if (!IsEffectiveOwner(snapshot)) return PermissionsMsg.OriginalObjectNotOwnedByThisText;
         var sections = SecuritySections(snapshot.Binding!);
         try
         {
@@ -41,7 +46,7 @@ internal sealed unsafe partial class LinuxPermissionService
             _ = RequireRevision(snapshot, sections);
             return null;
         }
-        catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return error.Message; }
+        catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return ErrorText.ForPeople(error); }
     }
 
     internal static ushort PreviewMode(PermissionSnapshot snapshot, ChangePermissionMode change) =>
@@ -52,31 +57,31 @@ internal sealed unsafe partial class LinuxPermissionService
         ChangePermissionMode mode => ForecastMode(snapshot, mode, acceptSetIdClear: true, out _),
         ChangePosixAcl { IsDefault: false } access => ForecastAccess(snapshot, access, acceptSetIdClear: true),
         ChangePosixAcl defaults => ForecastDefaults(snapshot, defaults),
-        _ => throw new NotSupportedException("Select a supported access or mode change.")
+        _ => throw Fault.New<NotSupportedException>(PermissionsMsg.SelectSupportedAccessModeChangeText)
     };
 
     internal static (ReviewedPermissionTarget Target, PermissionSnapshot Expected) PrepareTarget(PermissionInspection inspection, ItemRef source,
         PermissionDraft draft, bool acceptSetIdClear, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw new UnauthorizedAccessException(refusal);
+        if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw Fault.New<UnauthorizedAccessException>(refusal);
         var original = inspection.Snapshot;
         RequireUnprotected(original);
         if (!IsWritableObject(original) || original.Subject.RawLocator != source.FileSystemPath)
-            throw new NotSupportedException("This change requires a retained file or directory on a qualified writable Linux filesystem.");
-        if (!IsEffectiveOwner(original)) throw new UnauthorizedAccessException("The original object is not owned by this FileCat user.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisChangeRequiresRetainedFileDirectoryText);
+        if (!IsEffectiveOwner(original)) throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.OriginalObjectNotOwnedByThisText);
         var binding = original.Binding!;
         bool editDefaults = draft.Scope == PermissionScope.DefaultsForNewChildren;
         if (editDefaults)
         {
             if (binding.Identity.Kind != PermissionObjectKind.Directory || draft.Changes.IsDefaultOrEmpty ||
                 draft.Changes is not [ChangePosixAcl { IsDefault: true }])
-                throw new NotSupportedException("Review one default ACL change on the selected directory.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewOneDefaultAclChangeSelectedText);
         }
         else if (draft.Scope != PermissionScope.Objects || draft.Changes.IsDefaultOrEmpty || draft.Changes.Length > 2 ||
             draft.Changes.Any(change => change is not (ChangePermissionMode or ChangePosixAcl { IsDefault: false } or ChangePermissionTimes)) ||
             draft.Changes.Count(change => change is not ChangePermissionTimes) > 1 || draft.Changes.Count(change => change is ChangePermissionTimes) > 1)
-            throw new NotSupportedException("Review a single access or mode change and an optional modification time.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewSingleAccessModeChangeOptionalText);
 
         bool security = draft.Changes.Any(change => change is ChangePermissionMode or ChangePosixAcl);
         var sections = security ? SecuritySections(binding) : PermissionSections.Owner;
@@ -100,17 +105,17 @@ internal sealed unsafe partial class LinuxPermissionService
         {
             case ChangePermissionMode { Bits: <= PermissionBits, TouchedBits: <= PermissionBits } mode:
                 var expected = ForecastMode(snapshot, mode, acceptSetIdClear, out ushort requested);
-                return new(new ChangePermissionMode(requested, PermissionBits), expected, "fchmodat2 (held descriptor)");
+                return new(new ChangePermissionMode(requested, PermissionBits), expected, NativeCallText.Of("fchmodat2", NativeCallTarget.HeldDescriptor));
             case ChangePosixAcl { IsDefault: false } access:
-                return new(access, ForecastAccess(snapshot, access, acceptSetIdClear), "setxattr (held descriptor)");
+                return new(access, ForecastAccess(snapshot, access, acceptSetIdClear), NativeCallText.Of("setxattr", NativeCallTarget.HeldDescriptor));
             case ChangePosixAcl defaults:
-                return new(defaults, ForecastDefaults(snapshot, defaults), defaults.Entries.IsEmpty
-                    ? "removexattr default ACL (held descriptor)" : "setxattr default ACL (held descriptor)");
+                return new(defaults, ForecastDefaults(snapshot, defaults), NativeCallText.Of(defaults.Entries.IsEmpty
+                    ? "removexattr" : "setxattr", NativeCallTarget.HeldDescriptor, PermissionsMsg.WorkDefaultAclText));
             case ChangePermissionTimes { Modified: { } modified, Created: null } when CanWriteModifiedTime(modified):
                 return new(change, snapshot with { Times = snapshot.Times! with { Value = new(modified.ToUniversalTime(), null) } },
-                    "utimensat (held descriptor)");
+                    NativeCallText.Of("utimensat", NativeCallTarget.HeldDescriptor));
             default:
-                throw new NotSupportedException("This component is unavailable for the reviewed Linux object.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.ThisComponentUnavailableReviewedLinuxObjectText);
         }
     }
 
@@ -123,16 +128,16 @@ internal sealed unsafe partial class LinuxPermissionService
         var sections = startingRevision.Sections;
         var final = RequireRevision(expected, sections);
         var mutation = inspection.TransferLease<LinuxBoundPermission>() ??
-            throw new InvalidOperationException("This Linux permission binding has already been released.");
+            throw Fault.New<InvalidOperationException>(PermissionsMsg.ThisLinuxPermissionBindingHasAlreadyText);
         try
         {
             if (editDefaults && !mutation.DefaultWritesEnabled)
-                throw new NotSupportedException("The Linux default ACL writer has not been qualified for release.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.LinuxDefaultAclWriterHasNotText);
             if (groupAuthority is not null) mutation.AdmitGroupReview(groupAuthority);
             if (reviewProtection) mutation.AdmitProtectionReview(ct);
             var current = mutation.CheckCurrent(sections, ct);
             if (binding != current.Binding || startingRevision != RequireRevision(current, sections))
-                throw new PermissionBindingConflictException("The current state changed since inspection.");
+                throw new PermissionBindingConflictException(PermissionsMsg.CurrentStateChangedSinceInspectionText);
             return (new(source, original.Subject, binding, components, final, mutation), expected);
         }
         catch
@@ -158,7 +163,7 @@ internal sealed unsafe partial class LinuxPermissionService
 
     private static PermissionRevision RequireRevision(PermissionSnapshot snapshot, PermissionSections sections) =>
         PermissionRevision.Read(snapshot, sections) ??
-        throw new NotSupportedException("The reviewed change depends on security or time information that could not be read.");
+        throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewedChangeDependsSecurityTimeInformationText);
 
     private static PermissionSnapshot ForecastMode(PermissionSnapshot snapshot, ChangePermissionMode change, bool acceptSetIdClear, out ushort requested,
         bool? mayRetainSetGroupId = null)
@@ -182,7 +187,7 @@ internal sealed unsafe partial class LinuxPermissionService
     private static PermissionSnapshot ForecastAccess(PermissionSnapshot snapshot, ChangePosixAcl change, bool acceptSetIdClear,
         bool? mayRetainSetGroupId = null)
     {
-        if (snapshot.Binding?.PosixAclDisabled == true) throw new NotSupportedException("This filesystem has POSIX ACLs disabled.");
+        if (snapshot.Binding?.PosixAclDisabled == true) throw Fault.New<NotSupportedException>(PermissionsMsg.ThisFilesystemHasPosixACLsDisabledText);
         ValidateKnownAcl(snapshot);
         ushort oldMode = snapshot.Mode.Value!.Value;
         var acl = LinuxPermissionAcl.Encode(change.Entries, snapshot.Subject.Authority.Id);
@@ -199,13 +204,13 @@ internal sealed unsafe partial class LinuxPermissionService
 
     private static PermissionSnapshot ForecastDefaults(PermissionSnapshot snapshot, ChangePosixAcl change)
     {
-        if (snapshot.Binding?.PosixAclDisabled == true) throw new NotSupportedException("This filesystem has POSIX ACLs disabled.");
+        if (snapshot.Binding?.PosixAclDisabled == true) throw Fault.New<NotSupportedException>(PermissionsMsg.ThisFilesystemHasPosixACLsDisabledText);
         ValidateKnownAcl(snapshot);
         if (snapshot.Binding?.Identity.Kind != PermissionObjectKind.Directory ||
             snapshot.Defaults.Status != PermissionReadStatus.Absent && snapshot.Defaults.Value?.Acl is not PosixAcl)
-            throw new NotSupportedException("The selected directory's current default ACL could not be established.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.SelectedDirectorysCurrentDefaultAclCouldText);
         if (change.Entries.IsDefault)
-            throw new InvalidDataException("A default ACL edit requires a supplied rule list.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.DefaultAclEditRequiresSuppliedRuleText);
         if (change.Entries.IsEmpty)
             return snapshot with { Defaults = snapshot.Defaults with { Status = PermissionReadStatus.Absent, Value = null } };
         var acl = LinuxPermissionAcl.Encode(change.Entries, snapshot.Subject.Authority.Id);
@@ -217,10 +222,10 @@ internal sealed unsafe partial class LinuxPermissionService
         if (snapshot.Binding?.PosixAclDisabled == true && snapshot.Model == PermissionModel.UnixMode) return;
         // A denied, failed or unsupported read (a seccomp policy that refuses getxattr, say) is not an ACL with unknown rules.
         if (snapshot.Access.Status is not (PermissionReadStatus.Present or PermissionReadStatus.Absent))
-            throw new NotSupportedException("This change depends on the access ACL, and FileCat could not read it.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisChangeDependsAccessAclFileCatText);
         if ((snapshot.Access.Status != PermissionReadStatus.Absent && snapshot.Access.Value?.Acl is not PosixAcl) ||
             snapshot.Defaults.Value?.Acl is OpaquePermissionAcl)
-            throw new NotSupportedException("This change depends on a POSIX ACL with unsupported rules.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisChangeDependsPosixAclWithText);
     }
 
     private static ushort ForecastSetId(PermissionSnapshot snapshot, ushort requested, ushort touched, bool acceptClear,
@@ -229,28 +234,28 @@ internal sealed unsafe partial class LinuxPermissionService
         if ((requested & SetGroupId) != 0 && !(mayRetainSetGroupId ?? MayRetainSetGroupId(snapshot)))
         {
             if ((touched & SetGroupId) != 0)
-                throw new UnauthorizedAccessException("The kernel would clear the requested set-group-ID bit for this user.");
+                throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.KernelWouldClearRequestedSetGroupText);
             requested &= unchecked((ushort)~SetGroupId);
         }
         if (!acceptClear && (snapshot.Mode.Value!.Value & SetIdBits & ~requested) != 0)
-            throw new InvalidOperationException("Review and accept clearing the existing set-ID bits before applying.");
+            throw Fault.New<InvalidOperationException>(PermissionsMsg.ReviewAcceptClearingExistingSetIdText);
         return requested;
     }
 
     private static bool MayRetainSetGroupId(PermissionSnapshot snapshot)
     {
         if (!uint.TryParse(snapshot.Group.Value?.Id, NumberStyles.None, CultureInfo.InvariantCulture, out uint group))
-            throw new NotSupportedException("The file group could not be verified.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.FileGroupCouldNotVerifiedText);
         if (GetEffectiveGid() == group) return true;
         int count = GetGroups(0, null);
-        if (count is < 0 or > 65536) throw new IOException("The current supplementary groups could not be verified.");
+        if (count is < 0 or > 65536) throw Fault.New<IOException>(PermissionsMsg.CurrentSupplementaryGroupsCouldNotVerifiedText);
         var groups = new uint[count];
         fixed (uint* ids = groups)
-            if (GetGroups(groups.Length, ids) != count) throw new IOException("The current supplementary groups changed during review.");
+            if (GetGroups(groups.Length, ids) != count) throw Fault.New<IOException>(PermissionsMsg.CurrentSupplementaryGroupsChangedDuringReviewText);
         if (groups.Contains(group)) return true;
         int* header = stackalloc int[2] { 0x20080522, 0 };
         uint* capabilities = stackalloc uint[6];
-        if (CapGet(header, capabilities) != 0) throw new IOException("The current file set-ID capability could not be verified.");
+        if (CapGet(header, capabilities) != 0) throw Fault.New<IOException>(PermissionsMsg.CurrentFileSetIdCapabilityCouldText);
         return (capabilities[0] & (1u << 4)) != 0; // CAP_FSETID
     }
 
@@ -273,7 +278,7 @@ internal sealed unsafe partial class LinuxPermissionService
             var before = ReadStamp(pin);
             UnixArchiveNative.EnumerateSelectionNames(pin, visit, ct);
             if (ReadStamp(pin) != before)
-                throw new ReadFailure(PermissionReadStatus.Stale, "The directory changed while capturing its entries.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.DirectoryChangedWhileCapturingItsEntriesText);
             return before;
         }
 
@@ -284,17 +289,17 @@ internal sealed unsafe partial class LinuxPermissionService
                 if (ReadStamp(pin) == listing) return;
             }
             catch (ReadFailure) { }
-            throw new PermissionBindingConflictException("The directory changed while capturing its entries. Review the scope again.");
+            throw new PermissionBindingConflictException(PermissionsMsg.DirectoryChangedWhileCapturingItsEntriesReviewText);
         }
 
         internal Stamp ReadTreeChild(string name, ulong inode)
         {
-            using var child = OpenSameMountChild(pin, name, PinFlags, "Bind a captured directory entry");
+            using var child = OpenSameMountChild(pin, name, PinFlags, PermissionStep.BindDirectoryEntry);
             var facts = ReadStamp(child);
             if (facts.Mount != ancestry[^1].Mount || facts.Device != ancestry[^1].Device)
-                throw new ReadFailure(PermissionReadStatus.Unsupported, "The entry crosses a mount or Btrfs subvolume boundary.", 18); // EXDEV
+                throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.EntryCrossesMountBtrfsSubvolumeBoundaryText, 18); // EXDEV
             if (facts.Inode != inode)
-                throw new ReadFailure(PermissionReadStatus.Stale, "The directory entry changed during review.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.DirectoryEntryChangedDuringReviewText);
             return facts;
         }
 
@@ -307,52 +312,52 @@ internal sealed unsafe partial class LinuxPermissionService
             using var proc = OpenOwnProc(out string pid, cancellation);
             var mounts = ReadMounts(proc, pid, cancellation);
             if (!NamespaceMatches(mounts, cancellation, original) || ReadStamp(pin) != original)
-                throw new PermissionBindingConflictException("The original item changed before it could be handed to the permissions broker.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OriginalItemChangedBeforeItCouldText);
 
             // The broker compares the non-recycled mount ID. The ordinary inspector still uses mountinfo's ID.
             const uint required = Type | Inode | UniqueMountId;
             byte* facts = stackalloc byte[256];
             new Span<byte>(facts, 256).Clear();
             if (Statx(pin, "", AtEmptyPath, required, facts) != 0)
-                throw Failure("Read the unique held mount identity", Marshal.GetLastPInvokeError());
+                throw Failure(PermissionStep.ReadHeldMountIdentity, Marshal.GetLastPInvokeError());
             if ((*(uint*)facts & required) != required || *(ulong*)(facts + 144) == 0)
-                throw new NotSupportedException("The kernel did not return a unique mount identity for the broker.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.KernelDidNotReturnUniqueMountText);
             var identity = new LinuxBrokerIdentity(*(ulong*)(facts + 144), *(ulong*)(facts + 32),
                 *(uint*)(facts + 136), *(uint*)(facts + 140), (ushort)(*(ushort*)(facts + 28) & 0xf000));
             if (identity.Inode != original.Inode || identity.Kind != original.FileKind ||
                 ((ulong)identity.DeviceMajor << 32 | identity.DeviceMinor) != original.Device || ReadStamp(pin) != original)
-                throw new PermissionBindingConflictException("The held item changed while reading its broker identity.");
+                throw new PermissionBindingConflictException(PermissionsMsg.HeldItemChangedWhileReadingItsText);
 
             cancellation.ThrowIfCancellationRequested();
             int descriptor = DuplicateBrokerPin(pin, 1030 /* F_DUPFD_CLOEXEC */, 3);
-            if (descriptor < 0) throw Failure("Duplicate the held descriptor for the broker", Marshal.GetLastPInvokeError());
+            if (descriptor < 0) throw Failure(PermissionStep.DuplicateDescriptor, Marshal.GetLastPInvokeError());
             return new(subject.RawLocator == "/" ? "/" : subject.RawLocator.TrimEnd('/'),
                 identity, new SafeFileHandle((nint)descriptor, ownsHandle: true));
         }
 
         internal void AdmitGroupReview(LinuxGroupAuthority authority)
         {
-            if (!qualifyGroupWrites) throw new NotSupportedException("The Linux group writer awaits release qualification.");
+            if (!qualifyGroupWrites) throw Fault.New<NotSupportedException>(PermissionsMsg.LinuxGroupWriterAwaitsReleaseQualificationText);
             _groupAuthority = authority;
         }
 
         internal void AdmitProtectionReview(CancellationToken ct)
         {
             if (!qualifyProtectionWrites || binding.FileSystem != "ext4" || binding.ReadOnly != false)
-                throw new NotSupportedException("The Linux inode protection setter awaits release qualification.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.LinuxInodeProtectionSetterAwaitsReleaseText);
             try
             {
                 using var proc = OpenOwnProc(out string pid, ct);
                 _flagAuthority = ReadGroupAuthority(proc, pid);
                 if ((_flagAuthority.Capabilities & ImmutableCapability) == 0)
-                    throw new UnauthorizedAccessException("Changing inode protection requires CAP_LINUX_IMMUTABLE.");
+                    throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.ChangingInodeProtectionRequiresCaplinuximmutableText);
                 _flagsHandle = OpenFlagHandle(proc, pid, pin, ancestry[^1], ct);
             }
             catch (ReadFailure failure) when (failure.Status is PermissionReadStatus.Stale or PermissionReadStatus.Gone)
             {
-                throw new PermissionBindingConflictException(failure.Message);
+                throw new PermissionBindingConflictException(ErrorText.ForPeople(failure));
             }
-            catch (ReadFailure failure) { throw new IOException(failure.Message); }
+            catch (ReadFailure failure) { throw Fault.New<IOException>(ErrorText.ForPeople(failure)); }
         }
 
         public PermissionSnapshot CheckCurrent(PermissionSections sections, CancellationToken cancellation)
@@ -363,17 +368,17 @@ internal sealed unsafe partial class LinuxPermissionService
             {
                 using var proc = OpenOwnProc(out string pid, cancellation);
                 if (_groupAuthority is { } credentials && ReadGroupAuthority(proc, pid) != credentials)
-                    throw new PermissionBindingConflictException("FileCat's group credentials changed since review.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.FileCatsGroupCredentialsChangedSinceReviewText);
                 if (_flagAuthority is { } flagCredentials && ReadGroupAuthority(proc, pid) != flagCredentials)
-                    throw new PermissionBindingConflictException("FileCat's inode protection credentials changed since review.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.FileCatsInodeProtectionCredentialsChangedSinceText);
                 var mounts = ReadMounts(proc, pid, cancellation);
                 var observed = ReadBound(sections, proc, pid, mounts, cancellation, out var stamp);
                 if (!NamespaceMatches(mounts, cancellation, stamp))
-                    throw new PermissionBindingConflictException("The original namespace changed after inspection.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.OriginalNamespaceChangedAfterInspectionText);
                 if ((stamp.Valid & Uid) == 0)
-                    throw new UnauthorizedAccessException("statx did not return the original object's owner.");
+                    throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.StatxDidNotReturnOriginalObjectsText);
                 if (GetEffectiveUid() == 0 || stamp.User != GetEffectiveUid())
-                    throw new UnauthorizedAccessException("The original object is not owned by this FileCat user.");
+                    throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.OriginalObjectNotOwnedByThisText);
                 if (_flagsHandle is not null && observed.Flags.Value is { KnownBits: uint.MaxValue } flags)
                     _checkedFlags = (uint)flags.Bits;
                 _checked = stamp;
@@ -381,9 +386,9 @@ internal sealed unsafe partial class LinuxPermissionService
             }
             catch (ReadFailure failure) when (failure.Status is PermissionReadStatus.Stale or PermissionReadStatus.Gone)
             {
-                throw new PermissionBindingConflictException(failure.Message);
+                throw new PermissionBindingConflictException(ErrorText.ForPeople(failure));
             }
-            catch (ReadFailure failure) { throw new IOException(failure.Message); }
+            catch (ReadFailure failure) { throw Fault.New<IOException>(ErrorText.ForPeople(failure)); }
         }
 
         public PermissionMutationReturn Apply(PermissionDelta change)
@@ -392,7 +397,7 @@ internal sealed unsafe partial class LinuxPermissionService
             _checked = null;
             var checkedFlags = _checkedFlags;
             _checkedFlags = null;
-            if (checkedStamp is null) throw new InvalidOperationException("The original permissions must be rechecked before a call.");
+            if (checkedStamp is null) throw Fault.New<InvalidOperationException>(PermissionsMsg.OriginalPermissionsMustRecheckedBeforeCallText);
             try
             {
                 if (ReadStamp(pin) != checkedStamp) return new(RejectedBeforeChange: true);
@@ -400,7 +405,7 @@ internal sealed unsafe partial class LinuxPermissionService
                 {
                     if (!HasImmutableCapability()) return new(1, RejectedBeforeChange: true);
                     if (ReadInodeFlags(_flagsHandle) != checkedFlags || ReadStamp(pin) != checkedStamp)
-                        return new(RejectedBeforeChange: true, BindingConflict: true, Detail: "The reviewed inode flags or security state changed.");
+                        return new(RejectedBeforeChange: true, BindingConflict: true, Detail: PermissionsMsg.ReviewedInodeFlagsSecurityStateChangedText);
                 }
                 if (checkedStamp.Value.Protection != 0 && change is not ChangePermissionFlags)
                     return new(1, RejectedBeforeChange: true); // EPERM
@@ -415,7 +420,7 @@ internal sealed unsafe partial class LinuxPermissionService
                         TryGroupId(group.Principal, subject.Authority.Id, out uint gid) && credentials.Includes(gid) =>
                         NativeResult(FchownAt(pin, "", uint.MaxValue, gid, AtEmptyPath)),
                     ChangePermissionTimes { Modified: { } modified, Created: null } => ApplyTime(modified),
-                    _ => throw new InvalidOperationException("This change was not prepared for the held Linux descriptor.")
+                    _ => throw Fault.New<InvalidOperationException>(PermissionsMsg.ThisChangeNotPreparedHeldLinuxText)
                 };
             }
             catch (ReadFailure failure) { return new(failure.Error, RejectedBeforeChange: true); }
@@ -425,7 +430,7 @@ internal sealed unsafe partial class LinuxPermissionService
         {
             if (change.TouchedBits == 0 || (change.TouchedBits & ~(ulong)InodeProtection) != 0 ||
                 (change.Bits & ~change.TouchedBits) != 0)
-                throw new InvalidOperationException("Only reviewed immutable and append-only bits can be written.");
+                throw Fault.New<InvalidOperationException>(PermissionsMsg.OnlyReviewedImmutableAppendOnlyBitsText);
             uint flags = (current & ~(uint)change.TouchedBits) | (uint)change.Bits;
             return NativeResult(InodeFlagIoctl(handle, SetInodeFlags, &flags));
         }
@@ -472,19 +477,19 @@ internal sealed unsafe partial class LinuxPermissionService
         {
             using var proc = OpenOwnProc(out string pid, CancellationToken.None);
             var mounts = ReadMounts(proc, pid, CancellationToken.None);
-            string? unflushed = FlushRefusal(mounts);
+            var unflushed = FlushRefusal(mounts);
             var observed = ReadBound(sections, proc, pid, mounts, CancellationToken.None, out _);
             if (unflushed is not null) return new(observed, PermissionVerification.Unavailable, Detail: unflushed);
             bool changed = !NamespaceMatches(mounts, CancellationToken.None);
             return new(observed, PermissionVerification.SameObject, changed, changed
-                ? "The original object was verified on its held descriptor. Its name or folder changed during the call." : null);
+                ? PermissionsMsg.OriginalObjectVerifiedItsHeldDescriptorText : null);
         }
 
         // The kernel answers a read-back from memory, so a device that fails before the filesystem commits a change can lose
         // it after it read back as applied (ext4 on a failed device: chmod and statx succeed, syncfs fails with EIO, and the
         // mode on disk is unchanged). Ask the object's own filesystem to write its pending changes first; an error leaves
         // the result unverified. Without a readable root on the same mount, the read-back stays the kernel's view.
-        private string? FlushRefusal(Dictionary<ulong, Mount> mounts)
+        private LocalizedText? FlushRefusal(Dictionary<ulong, Mount> mounts)
         {
             var held = ancestry[^1];
             if (!mounts.TryGetValue(held.Mount, out var mount)) return null;
@@ -500,8 +505,7 @@ internal sealed unsafe partial class LinuxPermissionService
             catch (Exception error) when (error is IOException or ReadFailure) { return null; }
             if (SyncFs(root) == 0) return null;
             int failure = Marshal.GetLastPInvokeError();
-            return $"The filesystem could not write its pending changes to the device (error {failure}). " +
-                "The change may not persist; inspect the object again once its device is available.";
+            return PermissionsMsg.FilesystemCouldNotWriteItsPendingText(failure);
         }
 
         private PermissionSnapshot ReadBound(PermissionSections sections, SafeFileHandle proc, string pid, Dictionary<ulong, Mount> mounts,
@@ -509,14 +513,14 @@ internal sealed unsafe partial class LinuxPermissionService
         {
             stamp = ReadStamp(pin);
             if (stamp.Identity != ancestry[^1].Identity || (stamp.Valid & ChangeTime) == 0)
-                throw new PermissionBindingConflictException("The held object could not corroborate its reviewed identity or security revision.");
+                throw new PermissionBindingConflictException(PermissionsMsg.HeldObjectCouldNotCorroborateItsText);
             var mount = AdmitMount(pin, stamp, mounts, binding.MountRoot, additionalFileSystems);
             if (mount.FileSystem != binding.FileSystem || mount.PosixAclDisabled != binding.PosixAclDisabled)
-                throw new PermissionBindingConflictException("The mounted filesystem or its ACL policy changed after review.");
+                throw new PermissionBindingConflictException(PermissionsMsg.MountedFilesystemItsAclPolicyChangedAfterText);
             var observed = ReadSnapshot(subject, binding with { ReadOnly = mount.ReadOnly }, pin, stamp, proc, pid, sections, ct,
                 _flagsHandle, qualifyProtectionWrites);
             if (ReadStamp(pin) != stamp)
-                throw new PermissionBindingConflictException("The held object changed while reading the requested section.");
+                throw new PermissionBindingConflictException(PermissionsMsg.HeldObjectChangedWhileReadingRequestedText);
             return observed;
         }
 

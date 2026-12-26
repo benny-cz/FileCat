@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+
 namespace FileCat.Core.Metadata;
 
 /// <summary>A synchronous retirement reason; a null key denotes field-wide or service-wide invalidation.</summary>
@@ -28,7 +30,7 @@ public sealed partial class MetadataService
     // Called only under the same lock as cache publication/invalidation. Retirement merely flips a claim;
     // it never calls user code, waits on the UI, sorts, or reads providers. Whole-field retirement is conservative
     // when a targeted Forget affects a field whose retained values may already have left the ordinary cache.
-    private void RetireSnapshots(string? fieldId, string? key, object? origin, string? folder = null)
+    private void RetireSnapshots([Technical] string? fieldId, string? key, object? origin, string? folder = null)
     {
         var publication = new MetadataPublication(fieldId, key, ++_publicationRevision, origin);
         foreach (var claim in _snapshots)

@@ -1,5 +1,6 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -196,7 +197,7 @@ public sealed class ArchiveSidecarJournalTests
                 originEvidenceSources: origin?.Identity is null ? null : origin.OriginSources, originEvidence: origin?.Version, stageMaximumLength: 4096, sidecars: sidecars);
         }
         internal JobJournal Journal() => JobJournal.Create(Root.Dir("journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(Path.Combine(Root.Path, "output.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned sidecar journal", "owned", [], []));
+            Archive = new(Path.Combine(Root.Path, "output.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned sidecar journal"), "owned", [], []));
         public void Dispose() => Root.Dispose();
     }
 }

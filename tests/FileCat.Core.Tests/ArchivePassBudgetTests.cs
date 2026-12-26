@@ -108,7 +108,7 @@ public sealed class ArchivePassBudgetTests
             // the gigabyte to the limit takes a second even on a slow runner, where bzip2's took a minute.
             using var reader = Open("FileCat.Bomb.tar.zst");
             var warnings = new List<string>();
-            var members = reader.List(warnings.Add, TestContext.Current.CancellationToken).ToList();
+            var members = reader.List(warning => warnings.Add(warning), TestContext.Current.CancellationToken).ToList();
             Assert.Equal(["a-zeros.bin"], members.Select(m => m.Path));
             Assert.Contains(warnings, w => w.Contains("1000:1", StringComparison.Ordinal));
             return true;

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Starts FileCat's texts as an entry point does and prints what that has done to its process. LocStartTests reads it: in
+    the process of a test a start applies nothing (tests/TestHost.cs).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <FileCatPinUiLanguage>false</FileCatPinUiLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FileCat.Core\FileCat.Core.csproj" />
+  </ItemGroup>
+</Project>

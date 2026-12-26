@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
@@ -176,7 +178,7 @@ public static class ShellFileIcons
         return Encoding.Latin1.GetString(bytes);
     }
 
-    private static Dictionary<string, string>? Ini(string text, string sectionName)
+    private static Dictionary<string, string>? Ini(string text, [Technical] string sectionName)
     {
         Dictionary<string, string>? section = null;
         bool inSection = false;

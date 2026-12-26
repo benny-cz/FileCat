@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Permissions;
@@ -28,17 +30,17 @@ internal sealed unsafe partial class DarwinPermissionService
         PermissionObservation<PermissionAclValue> access, string authority)
     {
         if (user == 0 || (mount.Flags & (MountReadOnly | MountIgnoreOwnership)) != 0 || (mount.Owner != 0 && mount.Owner != user))
-            throw new NotSupportedException("This route requires a writable local volume that honors ownership and is mounted by this user or root.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisRouteRequiresWritableLocalVolumeText);
         if (folder.Kind != PermissionObjectKind.Directory || folder.FileSystem != mount.Id || (folder.Owner != user && folder.Owner != 0) ||
             (folder.Mode & GroupOrOtherWrite) != 0)
-            throw new NotSupportedException("Another account could change this parent directory.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.AnotherAccountCouldChangeThisParentText);
         AdmitDirectoryAcl(access, parent: true, user, authority);
     }
 
     private static Entry ReadAdmittedParent(SafeFileHandle handle, FileIdentity identity, Mount mount, uint user, string authority)
     {
         var parent = ReadEntry(handle, ".");
-        if (parent.Object != identity) throw new PermissionBindingConflictException("The held Darwin parent changed.");
+        if (parent.Object != identity) throw new PermissionBindingConflictException(PermissionsMsg.HeldDarwinParentChangedText);
         var access = ReadAcl(handle, ".", parent, authority, DateTimeOffset.UtcNow);
         AdmitParent(mount, user, parent, access, authority);
         return parent;
@@ -48,7 +50,7 @@ internal sealed unsafe partial class DarwinPermissionService
     {
         if (entry.Kind != PermissionObjectKind.Directory) return;
         if ((entry.Mode & GroupOrOtherWrite) != 0 && entry.Mode != expectedWritableDirectory)
-            throw new NotSupportedException("Another account could change this directory.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.AnotherAccountCouldChangeThisDirectoryText);
         if (!reviewedAcl) AdmitDirectoryAcl(snapshot.Access, parent: false, user, snapshot.Subject.Authority.Id);
     }
 
@@ -56,13 +58,13 @@ internal sealed unsafe partial class DarwinPermissionService
     {
         if (access.Status == PermissionReadStatus.Absent) return;
         if (access.Value?.Acl is not DarwinAcl acl)
-            throw new NotSupportedException("The directory's extended permissions could not be verified.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.DirectorysExtendedPermissionsCouldNotVerifiedText);
         if (!HasOutsideNamespaceGrant(acl, parent, null, null)) return;
         var requester = DarwinPrincipalNames.UserUuid(user, authority);
         var root = DarwinPrincipalNames.UserUuid(0, authority);
         if (HasOutsideNamespaceGrant(acl, parent, requester, root))
-            throw new NotSupportedException(parent ? "The parent ACL could allow another account to change its entries."
-                : "The selected directory ACL could allow another account to change its namespace.");
+            throw Fault.New<NotSupportedException>(parent ? PermissionsMsg.ParentAclCouldAllowAnotherAccountText
+                : PermissionsMsg.SelectedDirectoryAclCouldAllowAnotherText);
     }
 
     private sealed class DirectoryWatch : IDisposable
@@ -99,12 +101,12 @@ internal sealed unsafe partial class DarwinPermissionService
             if (count == 0) return false;
             if (current.Identifier != _identifier || current.Filter != VnodeFilter || (current.Flags & ErrorOrEof) != 0 ||
                 (current.Note & Invalidated) != 0)
-                throw new PermissionBindingConflictException("The original parent directory watch was invalidated.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OriginalParentDirectoryWatchInvalidatedText);
             return true;
         }
 
         public void Dispose() => _queue.Dispose();
-        private static IOException WatchFailure() => new($"The Darwin directory watch failed (errno {Marshal.GetLastPInvokeError()}).");
+        private static IOException WatchFailure() => Fault.New<IOException>(PermissionsMsg.DarwinDirectoryWatchFailedErrnoErrorText(Marshal.GetLastPInvokeError()));
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -117,7 +119,7 @@ internal sealed unsafe partial class DarwinPermissionService
     // A test may fail the flush of objects at chosen locators with an errno.
     internal static Func<string, int>? FlushFaultForTests;
 
-    internal static string? FlushRefusal(SafeFileHandle handle, string locator)
+    internal static LocalizedText? FlushRefusal(SafeFileHandle handle, string locator)
     {
         int error = FlushFaultForTests?.Invoke(locator) ?? 0;
         if (error == 0)
@@ -130,8 +132,7 @@ internal sealed unsafe partial class DarwinPermissionService
                 error = Marshal.GetLastPInvokeError();
             }
         }
-        return $"The file system could not write its pending changes to the device (error {error}). " +
-            "The change may not persist; inspect the object again once its device is available.";
+        return PermissionsMsg.FileSystemCouldNotWriteItsText(error);
     }
 
     // fcntl is variadic; F_FULLFSYNC passes no argument, so the fixed two-argument form is the same call on arm64.

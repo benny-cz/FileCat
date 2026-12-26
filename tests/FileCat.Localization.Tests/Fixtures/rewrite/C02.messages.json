@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C02",
+  "messages": {
+    "TooManyFiles": {
+      "text": "A cabinet can hold at most {limit} files. This change would make {count}.",
+      "args": { "limit": "count", "count": "count" },
+      "role": "status"
+    },
+    "NameNameUsedRowRow": {
+      "text": "The name “{name}” is used in row {row}.",
+      "args": { "name": "name", "row": "ordinal" },
+      "role": "label"
+    },
+    "RowRowEmpty": {
+      "text": "Row {row} is empty.",
+      "args": { "row": "ordinal" },
+      "role": "label",
+      "note": "Label in the window of rule C02. {row}: the number of a thing, not how many there are."
+    },
+    "Windows10Version1607LaterNeeded": {
+      "text": "Windows 10 version 1607 or later is needed.",
+      "role": "label"
+    },
+    "RowRowNotFile": {
+      "text": "Row {row} is not {{file}}.",
+      "args": { "row": "ordinal" },
+      "role": "label"
+    }
+  }
+}

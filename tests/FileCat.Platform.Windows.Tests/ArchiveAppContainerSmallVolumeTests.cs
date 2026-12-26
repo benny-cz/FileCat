@@ -45,7 +45,7 @@ public sealed partial class ArchiveAppContainerTests
             {
                 await Finish(job);
                 Assert.True(job.State == JobState.Failed, job.State + ": " + Issues(job));
-                Assert.True(job.Issues.Any(issue => issue.Message.StartsWith("Saving this archive needs up to", StringComparison.Ordinal)), Issues(job));
+                Assert.True(job.Issues.Any(issue => issue.Message.ToString().StartsWith("Saving this archive needs up to", StringComparison.Ordinal)), Issues(job));
             }
             Assert.Equal(original, File.ReadAllBytes(target));
             Assert.Equal(new[] { "filler.bin", "kept.7z" }, Directory.GetFileSystemEntries(folder).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase));
@@ -65,8 +65,8 @@ public sealed partial class ArchiveAppContainerTests
             await Finish(update);
             if (update.State != JobState.Failed) Assert.Skip("The rebuild finished before the drive could be filled; " + update.State + ": " + Issues(update));
             Assert.True(update.Issues.Any(issue => issue.Message == ArchiveWriteMessages.OutOfSpace ||
-                issue.Message.StartsWith("Saving this archive needs up to", StringComparison.Ordinal)), Issues(update));
-            Assert.DoesNotContain(update.Issues, issue => issue.Message.Contains("could not confirm which version", StringComparison.Ordinal));
+                issue.Message.ToString().StartsWith("Saving this archive needs up to", StringComparison.Ordinal)), Issues(update));
+            Assert.DoesNotContain(update.Issues, issue => issue.Message.ToString().Contains("could not confirm which version", StringComparison.Ordinal));
             File.Delete(filler);
             Assert.Equal(original, File.ReadAllBytes(target));
             // NTFS can remove while full, so the live discard leaves nothing; a kept transaction would be named in the issues.

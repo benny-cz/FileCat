@@ -1,0 +1,53 @@
+{
+  "passes": [
+    "cab-write-evidence.tar.gz"
+  ],
+  "targets": 5,
+  "skipped": [],
+  "cpu_hours": 5.976,
+  "calls": 222984775,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-lzx-roundtrip",
+      "calls": 119625,
+      "cpu_seconds": 3304.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-mszip-roundtrip",
+      "calls": 4907907,
+      "cpu_seconds": 3305.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-plan-assessment",
+      "calls": 210076061,
+      "cpu_seconds": 3296.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-strict-catalog",
+      "calls": 6126205,
+      "cpu_seconds": 3464.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-writer",
+      "calls": 1754977,
+      "cpu_seconds": 8142.3,
+      "oracle_skipped": 0
+    }
+  ]
+}

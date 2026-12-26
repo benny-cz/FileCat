@@ -1,6 +1,9 @@
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Permissions;
@@ -10,7 +13,7 @@ internal sealed unsafe partial class DarwinPermissionService
     private const int SearchDirectory = 0x40100000, ExecuteFile = 0x40000000, NoFollowCloseOnExec = 0x01000100;
     private const uint GenericRead = 1u << 24, GenericWrite = 1u << 23, GenericExecute = 1u << 22, GenericAll = 1u << 21;
     private const uint ReadData = 1u << 1, WriteData = 1u << 2, ExecuteRight = 1u << 3, InheritOnly = 1u << 8;
-    internal const string HeldDescriptorReviewNotice = "FileCat keeps the selected object open. If its name changes during the call, the result identifies the original object.";
+    internal static LocalizedText HeldDescriptorReviewNotice => PermissionsMsg.HeldDescriptorReviewNoticeText;
 
     private static bool CanOpenMetadataDescriptor(Entry entry, PermissionObservation<PermissionAclValue> access) =>
         entry.Kind == PermissionObjectKind.Directory || entry.Kind == PermissionObjectKind.File &&
@@ -23,11 +26,11 @@ internal sealed unsafe partial class DarwinPermissionService
         {
             PermissionObjectKind.Directory => SearchDirectory,
             PermissionObjectKind.File => ExecuteFile,
-            _ => throw new NotSupportedException("Only a directory or an executable regular file can be opened for reviewed metadata.")
+            _ => throw Fault.New<NotSupportedException>(PermissionsMsg.OnlyDirectoryExecutableRegularFileCanText)
         });
         // Both opens let the kernel reject a special node before its filesystem open operation.
         int fd = OpenAt(parent, leaf, flags);
-        if (fd < 0) throw NativeFailure("Open the reviewed Darwin metadata descriptor", Marshal.GetLastPInvokeError());
+        if (fd < 0) throw NativeFailure(PermissionStep.OpenDarwinDescriptor, Marshal.GetLastPInvokeError());
         return new(fd, ownsHandle: true);
     }
 
@@ -63,7 +66,7 @@ internal sealed unsafe partial class DarwinPermissionService
     }
 
     private static NotSupportedException ExchangeRefusal() =>
-        new("An HFS+ regular-file descriptor requires proof that other accounts cannot obtain both read-data and write-data access.");
+        Fault.New<NotSupportedException>(PermissionsMsg.HfsRegularFileDescriptorRequiresProofText);
 
     private sealed class DescriptorMutation(PermissionSubject subject, PermissionBinding binding, InspectionPin pin, SafeFileHandle descriptor,
         uint user, ImmutableArray<ReviewedPermissionComponent> components, DarwinGroupAuthority? groupAuthority) : IBoundPermissionMutation
@@ -81,21 +84,21 @@ internal sealed unsafe partial class DarwinPermissionService
                     var observation = ReadDescriptor(sections);
                     if (!GroupAuthorityMatches(groupAuthority, cancellation) || !NameMatches(observation.Entry) ||
                         _previous is { } previous && !SameObservation(previous, observation, sections))
-                        throw new PermissionBindingConflictException("The original name or retained descriptor changed before the call.");
+                        throw new PermissionBindingConflictException(PermissionsMsg.OriginalNameRetainedDescriptorChangedBeforeText);
                     return observation;
-                }, (_, reason) => throw new IOException(reason));
+                }, (_, reason) => throw Fault.New<IOException>(reason));
                 return _checked.Snapshot;
             }
             catch (Exception error) when (error is ReadFailure or IOException or NotSupportedException or UnauthorizedAccessException)
-            { throw new PermissionBindingConflictException(error.Message); }
+            { throw new PermissionBindingConflictException(ErrorText.ForPeople(error)); }
         }
 
         public PermissionMutationReturn Apply(PermissionDelta change)
         {
-            var prior = _checked ?? throw new InvalidOperationException("The Darwin descriptor must be rechecked before dispatch.");
+            var prior = _checked ?? throw Fault.New<InvalidOperationException>(PermissionsMsg.DarwinDescriptorMustRecheckedBeforeDispatchText);
             _checked = null;
             var component = components.FirstOrDefault(item => ReferenceEquals(item.Change, change)) ??
-                throw new InvalidOperationException("Darwin requires the original reviewed component.");
+                throw Fault.New<InvalidOperationException>(PermissionsMsg.DarwinRequiresOriginalReviewedComponentText);
             return MacMaterializationPolicy.Run(CancellationToken.None, () =>
             {
                 LaneObservation current;
@@ -121,7 +124,7 @@ internal sealed unsafe partial class DarwinPermissionService
                     ChangePermissionFlags flags => SetProtectedFlags(descriptor, PatchFlags(current.Entry.Flags, flags)),
                     ApplyDarwinAcl acl => SetAcl(descriptor, null, acl),
                     AssignPermissionPrincipal group => SetGroup(descriptor, null, subject, group),
-                    _ => throw new InvalidOperationException("The component is outside the Darwin descriptor route.")
+                    _ => throw Fault.New<InvalidOperationException>(PermissionsMsg.ComponentOutsideDarwinDescriptorRouteText)
                 });
             }, (_, _) => _dispatched ? new PermissionMutationReturn() : new PermissionMutationReturn(BindingConflict: true));
         }
@@ -132,7 +135,7 @@ internal sealed unsafe partial class DarwinPermissionService
             {
                 return MacMaterializationPolicy.Run(CancellationToken.None, () =>
                 {
-                    string? unflushed = FlushRefusal(descriptor, subject.RawLocator);
+                    var unflushed = FlushRefusal(descriptor, subject.RawLocator);
                     var observed = ReadDescriptor(sections);
                     _folderChanged |= !NameMatches(observed.Entry);
                     if (_dispatched) _previous = observed;
@@ -140,26 +143,26 @@ internal sealed unsafe partial class DarwinPermissionService
                     if (unflushed is not null)
                         return new PermissionReadBack(observed.Snapshot, PermissionVerification.Unavailable, _folderChanged, unflushed);
                     return new PermissionReadBack(observed.Snapshot, PermissionVerification.SameObject, _folderChanged, _folderChanged
-                        ? "The retained object was verified. Its original name or folder changed." : null);
+                        ? PermissionsMsg.RetainedObjectVerifiedItsOriginalNameText : null);
                 }, (_, reason) => Unverified(sections, reason));
             }
             catch (Exception error) when (error is ReadFailure or IOException or NotSupportedException or UnauthorizedAccessException)
-            { return Unverified(sections, error.Message); }
+            { return Unverified(sections, ErrorText.ForPeople(error)); }
         }
 
         private LaneObservation ReadDescriptor(PermissionSections sections)
         {
             var mount = ReadMount(descriptor);
             if (EffectiveUser() != user || mount != pin.Mount)
-                throw new PermissionBindingConflictException("The retained object's mount or acting user changed.");
+                throw new PermissionBindingConflictException(PermissionsMsg.RetainedObjectsMountActingUserChangedText);
             var before = ReadEntry(descriptor, null);
             if (!SameIdentity(before, pin.Entry) || before.Owner != user)
-                throw new PermissionBindingConflictException("The retained descriptor no longer corroborates the reviewed identity or owner.");
+                throw new PermissionBindingConflictException(PermissionsMsg.RetainedDescriptorNoLongerCorroboratesReviewedText);
             var currentBinding = binding with { LinkCount = before.Links };
             var snapshot = ReadSnapshot(subject, currentBinding, sections, descriptor, null, before, mount);
             CheckExchangeAdmission(snapshot);
             if (ReadEntry(descriptor, null) != before || ReadMount(descriptor) != pin.Mount)
-                throw new PermissionBindingConflictException("The retained descriptor changed while its security was read.");
+                throw new PermissionBindingConflictException(PermissionsMsg.RetainedDescriptorChangedWhileItsSecurityText);
             return new(before, snapshot);
         }
 
@@ -177,9 +180,9 @@ internal sealed unsafe partial class DarwinPermissionService
         private static bool SameIdentity(Entry first, Entry second) =>
             first.Object == second.Object && first.FileSystem == second.FileSystem && first.Kind == second.Kind;
 
-        private PermissionReadBack Unverified(PermissionSections sections, string reason) => new(
+        private PermissionReadBack Unverified(PermissionSections sections, LocalizedText reason) => new(
             Unavailable(subject, sections, PermissionReadStatus.Stale, reason), PermissionVerification.Unavailable,
-            Detail: "The original Darwin descriptor could not be verified after the call. " + reason);
+            Detail: Fmt.Sentences(PermissionsMsg.OriginalDarwinDescriptorCouldNotVerifiedText, reason));
 
         public void Dispose() => pin.Dispose();
     }

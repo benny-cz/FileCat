@@ -1,5 +1,6 @@
 using FileCat.Core.HiddenData;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -20,7 +21,7 @@ public sealed class HiddenInventoryRefreshTests
         public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.Enumerate;
         public override ItemRef GetItemRef(Location listing, in EntryData entry) =>
             new(listing, entry.Name, entry.Kind) { Ordinal = HiddenIdentities.Ordinal(((HiddenEntryTag)entry.Tag!).Item.Kind) };
-        private static EntryData Row(HiddenKind kind) => new("same", EntryKind.File, 5) { Tag = new HiddenEntryTag(new("same", kind, 5), "Not read", []) };
+        private static EntryData Row(HiddenKind kind) => new("same", EntryKind.File, 5) { Tag = new HiddenEntryTag(new("same", kind, 5), LocalizedText.Rendered("Not read"), []) };
         public override Task EnumerateAsync(Location location, IEnumerationSink sink, CancellationToken ct)
         {
             int call = Interlocked.Increment(ref _calls);

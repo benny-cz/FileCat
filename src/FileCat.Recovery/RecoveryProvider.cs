@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Recovery.Messages;
 
 namespace FileCat.Recovery;
 
@@ -10,30 +12,153 @@ namespace FileCat.Recovery;
 /// own to judge: it says so, and its items carry their own states. A folder that was not deleted says so, and how many
 /// deleted items it holds (why it is listed), instead of two blank cells.
 /// </summary>
-public sealed record RecoveryEntryTag(RecoveryState? State, string Reasons, int Ordinal, bool Uncertain, bool DeletedFolder = false,
+public sealed record RecoveryEntryTag(RecoveryState? State, LocalizedText Reasons, int Ordinal, bool Uncertain, bool DeletedFolder = false,
     bool Live = false, int DeletedInside = 0) : IDisplayDetails
 {
-    public string KindText => DeletedFolder ? "Deleted folder" : State switch
-    {
-        RecoveryState.Recoverable => "Recoverable",
-        RecoveryState.Uncertain => "Uncertain",
-        RecoveryState.Partial => "Partly lost",
-        RecoveryState.Overwritten => "Overwritten",
-        RecoveryState.NameOnly => "Name only",
-        null when Live => "Not deleted",
-        _ => string.Empty,
-    };
+    public string? SourceToken { get; init; }
+    public string? SourceIdentity { get; init; }
 
-    public string DetailsText => Live && State is null && DeletedInside > 0
-        ? $"Holds {DeletedInside.ToString("N0", CultureInfo.CurrentCulture)} deleted item{(DeletedInside == 1 ? "" : "s")}." + (Reasons.Length > 0 ? " " + Reasons : "")
-        : Reasons;
+    /// <summary>A partly lost or uncertain file's ranges that recovery reads back as zeros (file offsets, in order).</summary>
+    public IReadOnlyList<(long Offset, long Length)> ZeroFilled { get; init; } = [];
+
+    /// <summary>A folder's partly lost and uncertain files, at any depth, among those its recovery copies.</summary>
+    public RecoveryInside Inside { get; init; }
+
+    /// <summary>
+    /// Where a file's bytes are read from, in order: image offsets and what holds each place now (the first 64 runs).
+    /// Empty for a folder and for content stored inside its entry.
+    /// </summary>
+    public IReadOnlyList<RecoveryRun> Runs { get; init; } = [];
+
+    /// <summary>How many runs the file has in all (<see cref="Runs"/> keeps the first 64).</summary>
+    public int RunCount { get; init; }
+
+    /// <summary>The content is stored inside the file-system entry itself (NTFS resident data): it has no runs.</summary>
+    public bool Resident { get; init; }
+
+    /// <summary>
+    /// A partly lost or uncertain file's bytes that are not its own, as numbers; <see cref="Reasons"/> states them in words
+    /// and <see cref="Notes"/> leaves that sentence out, for a host that words and formats them itself. Null when none.
+    /// </summary>
+    public RecoveryLoss? Loss { get; init; }
+
+    /// <summary><see cref="Reasons"/> without the sentence that states <see cref="Loss"/>.</summary>
+    public LocalizedText Notes { get; init; } = LocalizedText.Empty;
+
+    /// <summary>
+    /// Only the first cluster is recorded (FAT): <see cref="Runs"/> past it are FileCat's guess of one continuous run. For a
+    /// deleted folder, <see cref="Runs"/> holds the first cluster of its list of contents.
+    /// </summary>
+    public bool RunGuessed { get; init; }
+
+    public string KindText => Kind.ToString();
+    public string DetailsText => Details.ToString();
+
+    internal LocalizedText Kind => DeletedFolder ? RecoveryMsg.DeletedFolderText
+        : State is { } state ? state.DisplayName()
+        : Live ? RecoveryMsg.NotDeletedText : LocalizedText.Empty;
+
+    internal LocalizedText Details => Live && State is null && DeletedInside > 0
+        ? Fmt.Sentences(RecoveryMsg.HoldsDeletedItemsText(DeletedInside), Reasons) : Reasons;
 }
 
+/// <summary>
+/// How many files below a folder are partly lost, how many uncertain (a guessed start or name), and how many incomplete:
+/// partly lost only where FAT's one-run guess met other data, so their other pieces may be intact in free space.
+/// </summary>
+public readonly record struct RecoveryInside(int Partial, int Uncertain, int Incomplete = 0);
+
+/// <summary>Which deeper search a hint is about: a disk's space in no partition, or a FAT volume's free space.</summary>
+public enum RecoverySearchKind { Disk, FreeSpace }
+
+/// <summary>
+/// Where a deeper search could find more, for a host's own words (<see cref="RecoveryProvider.SearchHint"/>): the
+/// <see cref="Bytes"/> it reads, whether it ran already, and (free space) how many deleted folders' lists may go on there.
+/// </summary>
+public readonly record struct RecoverySearchHint(RecoverySearchKind Kind, long Bytes, bool Searched, int OpenListings);
+
+/// <summary>
+/// One run of a file's content: <see cref="Length"/> bytes at <see cref="ImageOffset"/> in the image or disk (null when the
+/// run has no place there: a missing or genuinely zero range), and what holds that place now.
+/// </summary>
+public readonly record struct RecoveryRun(long? ImageOffset, long Length, ExtentState State);
+
 /// <summary>A volume row in a source's list of volumes.</summary>
-public sealed record RecoveryVolumeTag(string FileSystem, string Details) : IDisplayDetails
+public sealed record RecoveryVolumeTag(LocalizedText FileSystem, LocalizedText Details) : IDisplayDetails
 {
-    public string KindText => FileSystem;
-    public string DetailsText => Details;
+    public string? SourceToken { get; init; }
+    public string? SourceIdentity { get; init; }
+    public string KindText => FileSystem.ToString();
+    public string DetailsText => Details.ToString();
+
+    /// <summary>What <see cref="Details"/> is made of, for a volume FileCat could read; null for an unknown one.</summary>
+    public RecoveryVolumeFacts? Facts { get; init; }
+
+    /// <summary>The volume's partly lost and uncertain files, among those its recovery copies.</summary>
+    public RecoveryInside Inside { get; init; }
+}
+
+/// <summary>
+/// What a readable volume row's details say, kept in parts so a host can show the numbers in its own style and the volume
+/// label, the one part read from the image, as it shows untrusted text. <see cref="Describe"/> gives the row's
+/// <see cref="RecoveryVolumeTag.Details"/>.
+/// </summary>
+public sealed class RecoveryVolumeFacts
+{
+    private readonly VolumeOrigin _origin;
+    private readonly long _offset, _length;
+    private readonly bool _damagedStart, _wholeFileSystem;
+    private readonly int _count;
+
+    internal RecoveryVolumeFacts(VolumeOrigin origin, long offset, bool damagedStart, string? label, long length, int count,
+        bool wholeFileSystem)
+    {
+        _origin = origin;
+        _offset = offset;
+        _damagedStart = damagedStart;
+        Label = string.IsNullOrWhiteSpace(label) ? null : label.Trim();
+        _length = length;
+        _count = count;
+        _wholeFileSystem = wholeFileSystem;
+    }
+
+    /// <summary>The volume's own label as read from the image; null when it has none.</summary>
+    public string? Label { get; }
+
+    /// <summary>Where the volume starts in its source, in bytes, and how long it is.</summary>
+    public long Offset => _offset;
+
+    public long Length => _length;
+
+    /// <summary>What says the volume is there: the partition table, only its backup copy, or a search.</summary>
+    public VolumeOrigin Origin => _origin;
+
+    /// <summary>The volume's first sector is damaged: its file system was read from a backup boot sector.</summary>
+    public bool DamagedStart => _damagedStart;
+
+    /// <summary>
+    /// How many items the volume's scan lists: deleted items, or all files when the file system is lost as a whole
+    /// (<see cref="WholeFileSystem"/>).
+    /// </summary>
+    public int Count => _count;
+
+    public bool WholeFileSystem => _wholeFileSystem;
+
+    /// <summary>The details: the volume's origin, its label, its size and its item count.</summary>
+    public LocalizedText Describe()
+    {
+        var (unit, place, sector) = PartitionSearch.Place(_offset);
+        return Fmt.Parts(
+            _origin switch
+            {
+                VolumeOrigin.Search => RecoveryMsg.LostPartitionAtText(unit, place, sector),
+                VolumeOrigin.BackupTable => RecoveryMsg.ListedOnlyInBackupTableText,
+                _ => _damagedStart ? RecoveryMsg.FirstSectorDamagedText : null,
+            },
+            Label is null ? null : LocalizedText.Foreign(Label),
+            LocalizedText.Of(MessageArg.Size(_length, SizeStyle.Binary)),
+            _wholeFileSystem ? RecoveryMsg.VolumeHoldsFilesText(_count) : RecoveryMsg.VolumeHoldsDeletedItemsText(_count));
+    }
 }
 
 /// <summary>
@@ -44,8 +169,14 @@ public sealed record RecoveryVolumeTag(string FileSystem, string Details) : IDis
 /// <see cref="Location.Session"/> the volume number (none for the list of volumes), and <see cref="Location.Path"/> the
 /// folder inside the volume ('/'-separated; items that share a name carry "\0" and their ordinal).
 /// </summary>
-public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutput
+public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutput, ISelectedSourceReview
 {
+    /// <summary>
+    /// A host's own words where a deeper search could find more (space in no partition, a FAT volume's free space). Null
+    /// keeps the desktop's, which name its Recover deleted files command in the Tools menu.
+    /// </summary>
+    public Func<RecoverySearchHint, LocalizedText>? SearchHint { get; init; }
+
     private const int MaxSessions = 4;
     // Unix source paths can differ only by case. Admission and cached scans must not cross that boundary.
     private readonly ConcurrentDictionary<string, Session> _sessions = new(PathUtil.SafetyComparer);
@@ -60,6 +191,8 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
     // A device may be opened after one explicit choice only. Cached sessions can be reused or rescanned,
     // but a tab whose session was evicted must not silently open a later device at the same path.
     private readonly HashSet<string> _pendingDeviceChoices = new(PathUtil.SafetyComparer);
+    /// <summary>Readers a caller opened (and checked while holding them) for a pending choice, not yet read.</summary>
+    private readonly ConcurrentDictionary<string, IBlockSource> _openedDevices = new(PathUtil.SafetyComparer);
 
     /// <summary>Stable image-file identity, following links; the platform supplies Windows IDs.</summary>
     public Func<string, string?> GetSourceIdentity { get; set; } =
@@ -77,6 +210,8 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
     private sealed class Session(IBlockSource source, IReadOnlyList<RecoveryVolume> volumes, bool device,
         Action? verifyImageContent = null, Action? verifyListing = null) : IDisposable
     {
+        public string? ImageIdentity { get; init; }
+        public string? ImageToken { get; init; }
         public IBlockSource Source { get; } = source;
         public Action? VerifyImageContent { get; } = verifyImageContent;
         public Action? VerifyListing { get; } = verifyListing;
@@ -96,9 +231,11 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
         /// <summary>The volumes shown come from a scan that searched the whole disk for deleted partitions.</summary>
         public bool DiskSearched { get; set; }
 
-        public IBlockSource Window(RecoveryVolume v) => _image is null
-            ? new WindowSource(Source, v.Offset, v.Length, $"{Source.Description}, {v.Title}")
-            : _image.Acquire(v.Offset, v.Length, $"{Source.Description}, {v.Title}");
+        public IBlockSource Window(RecoveryVolume v)
+        {
+            string description = RecoveryMsg.VolumeOfSource(Source.Description, v.Title);
+            return _image is null ? new WindowSource(Source, v.Offset, v.Length, description) : _image.Acquire(v.Offset, v.Length, description);
+        }
 
         public void Dispose()
         {
@@ -185,15 +322,21 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
     /// a partition) and opens at that volume; without, it is a whole disk and opens at its list of volumes. This is the only
     /// way a device's scan opens, after the user chose it and its checks passed: a device location reached otherwise (a
     /// bookmark, the folder history) is refused. With <paramref name="length"/> (its size when it was chosen), a device that
-    /// opens with another size is refused: a disk replaced meanwhile can take the chosen one's name.
+    /// opens with another size is refused: a disk replaced meanwhile can take the chosen one's name. With
+    /// <paramref name="opened"/>, the caller already opened the device through <see cref="OpenDevice"/> (Linux: with its
+    /// exclusive claim, terminal gate 1) and checked again while holding it; the scan reads that reader instead of opening
+    /// another, and takes it over.
     /// </summary>
-    public Location ForDevice(string device, string name, int? volume = null, long length = 0, string? identity = null)
+    public Location ForDevice(string device, string name, int? volume = null, long length = 0, string? identity = null,
+        IBlockSource? opened = null)
     {
         lock (_scanLock)
         {
             // This is a fresh explicit choice after the caller's safety checks, not an ordinary repeat or rescan.
             // A replaced device can reuse the same path (and size): do not inherit the previous reader or scan.
             if (_sessions.TryRemove("device|" + device, out var previous)) previous.Dispose();
+            if (_openedDevices.TryRemove(device, out var stale)) stale.Dispose();
+            if (opened is not null) _openedDevices[device] = opened;
             _deviceNames[device] = name;
             if (volume is not null) _volumeDevices[device] = true;
             else _volumeDevices.TryRemove(device, out _);
@@ -206,10 +349,42 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
         return new(Schemes.Recovery, string.Empty, new Location(Schemes.Device, device), volume?.ToString(CultureInfo.InvariantCulture));
     }
 
+    /// <summary>
+    /// Closes this provider's reader of <paramref name="device"/> before the device is chosen again: its cached scan, or a
+    /// reader handed to <see cref="ForDevice"/> and not read yet, with that choice. On Linux each reader holds the device
+    /// exclusively (terminal gate 1), so a new reader of the same device cannot open while an earlier one is held; and a
+    /// choice whose reader closed must not stay behind for a listing to open afresh, without the checks its caller took
+    /// under the claim. A fresh choice replaces the earlier scan anyway.
+    /// <para>
+    /// With <paramref name="only"/>, a choice dropped before its scan opened (its tab could not open): that reader and its
+    /// choice close, if nothing took them meanwhile; a newer choice of the same device, or a scan already reading the
+    /// reader, stays. The provider's lock waits while a scan runs: hosts call this off their UI loop.
+    /// </para>
+    /// </summary>
+    public void ReleaseDevice(string device, IBlockSource? only = null)
+    {
+        lock (_scanLock)
+        {
+            if (only is not null)
+            {
+                if (_openedDevices.TryGetValue(device, out var pending) && ReferenceEquals(pending, only) &&
+                    _openedDevices.TryRemove(device, out _))
+                {
+                    _pendingDeviceChoices.Remove(device);
+                    only.Dispose();
+                }
+                return;
+            }
+            if (_sessions.TryRemove("device|" + device, out var previous)) previous.Dispose();
+            if (_openedDevices.TryRemove(device, out var stale)) stale.Dispose();
+            _pendingDeviceChoices.Remove(device);
+        }
+    }
+
     public static bool IsDevice(Location location) => location.Container?.Scheme == Schemes.Device;
 
     private static string SourcePath(Location location) =>
-        location.Container is { } c && (c.IsFileSystem || c.Scheme == Schemes.Device) ? c.Path : throw new InvalidOperationException("A recovery location without its source.");
+        location.Container is { } c && (c.IsFileSystem || c.Scheme == Schemes.Device) ? c.Path : throw Fault.New<InvalidOperationException>(RecoveryMsg.LocationWithoutSourceText);
 
     private string SourceName(Location location) =>
         IsDevice(location) ? _deviceNames.GetValueOrDefault(SourcePath(location)) ?? SourcePath(location) : SourcePath(location);
@@ -218,16 +393,30 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
 
     public override string GetDisplayPath(Location location)
     {
-        var parts = new List<string> { SourceName(location) + " › deleted items" };
-        if (location.Session is { } volume && !IsOnlyVolume(location)) parts.Add("volume " + volume);
-        if (location.Path.Length > 0) parts.Add(string.Join(Path.DirectorySeparatorChar, location.Path.Split('/').Select(Display)));
-        return string.Join(" › ", parts);
+        var source = ShownVolume(location) is { } volume ? RecoveryMsg.DeletedItemsOfVolumeText(SourceName(location), volume)
+            : RecoveryMsg.DeletedItemsOfText(SourceName(location));
+        return TextDirection.StripIsolates(location.Path.Length == 0 ? source.ToString()
+            : RecoveryMsg.FolderOfDeletedItems(source, PathValue.Local(string.Join(Path.DirectorySeparatorChar, FoldersOf(location)))));
     }
+
+    /// <summary>
+    /// The parts of <see cref="GetDisplayPath"/>: the source (an image's path or a drive's name), "volume N" when the source
+    /// shows several, and the folders inside the volume as shown (a name that several items share carries its ordinal). A
+    /// host that escapes the names read from the source joins them with separators of its own.
+    /// </summary>
+    public (string Source, LocalizedText? Volume, IReadOnlyList<string> Folders) GetDisplayParts(Location location) =>
+        (SourceName(location), ShownVolume(location) is { } volume ? RecoveryMsg.VolumeInPathText(volume) : null, FoldersOf(location));
+
+    /// <summary>The number of the volume that a location names, where its source shows several; null otherwise.</summary>
+    private int? ShownVolume(Location location) =>
+        int.TryParse(location.Session, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && !IsOnlyVolume(location) ? number : null;
+
+    private static string[] FoldersOf(Location location) => location.Path.Length > 0 ? location.Path.Split('/').Select(Display).ToArray() : [];
 
     public override string GetDisplayName(Location location)
     {
         if (location.Path.Length > 0) return Display(location.Path[(location.Path.LastIndexOf('/') + 1)..]);
-        if (location.Session is { } volume && !IsOnlyVolume(location)) return "Volume " + volume;
+        if (ShownVolume(location) is { } volume) return TextDirection.StripIsolates(RecoveryMsg.VolumeNumber(volume));
         return IsDevice(location) ? SourceName(location) : Path.GetFileName(SourcePath(location));
     }
 
@@ -254,22 +443,22 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
 
     public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.Enumerate | LocationCapabilities.ReadContent;
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
     {
-        LocationCapabilities.MoveSource => "Recovery never changes the source: copy (recover) items with F5 instead.",
+        LocationCapabilities.MoveSource => RecoveryMsg.NeverChangesSourceCopyText(),
         LocationCapabilities.CreateDirectory or LocationCapabilities.CreateFile or LocationCapabilities.Delete or LocationCapabilities.Rename or
             LocationCapabilities.TransferTarget or LocationCapabilities.ExternalEdit or LocationCapabilities.Recycle =>
-            "Recovery only reads: nothing in the source is changed or cleaned up. Copy (recover) items with F5 to a folder.",
+            RecoveryMsg.OnlyReadsCopyText(),
         _ => base.ExplainUnavailable(location, capability),
     };
 
     /// <summary>A drive's deleted files are recovered only to another physical disk: writing to the source can overwrite them.</summary>
-    public override string? CheckTransferDestination(Location source, string destinationDirectory)
+    public override LocalizedText? CheckTransferDestination(Location source, string destinationDirectory)
     {
         if (source.Scheme != Schemes.Recovery || !IsDevice(source)) return null;
         if (_sessions.TryGetValue(Key(source), out var session) &&
             session.Source is IDevicePathGuard identity && !identity.IsCurrentDevicePath(SourcePath(source)))
-            return $"Nothing was copied: {SourceName(source)} changed or was removed since it was opened. Select the device again before recovering files.";
+            return RecoveryMsg.NothingCopiedDeviceChangedText(SourceName(source));
         // A helper/direct reader may still hold the original device after its path is reused.
         // Once opened, its held identity takes precedence over classifying that path again.
         bool? shares = session?.Source is IDeviceDestinationGuard held
@@ -278,8 +467,8 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
         return shares switch
         {
             false => null,
-            true => $"Nothing was copied: {destinationDirectory} is on the same physical disk as {SourceName(source)}, and writing there can overwrite the very files being recovered. Choose a folder on another disk.",
-            _ => $"Nothing was copied: FileCat cannot tell whether {destinationDirectory} is on the same physical disk as {SourceName(source)}, where writing could overwrite the files being recovered. Choose a folder on a disk you know is separate (another drive, a USB stick, or a network share).",
+            true => RecoveryMsg.NothingCopiedSameDiskText(PathValue.Local(destinationDirectory), SourceName(source)),
+            _ => RecoveryMsg.NothingCopiedDiskUnknownText(PathValue.Local(destinationDirectory), SourceName(source)),
         };
     }
 
@@ -291,6 +480,8 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
     private bool IsVolumeDevice(Location location) =>
         IsDevice(location) && (SourcePath(location).StartsWith(@"\\?\Volume{", StringComparison.OrdinalIgnoreCase) || _volumeDevices.ContainsKey(SourcePath(location)));
 
+    /// <summary>The name of a volume's row, which is read back from it (<see cref="GetChildLocation(Location, in EntryData)"/>).</summary>
+    // l10n: stored-form (a row's name, which code reads back)
     private static string VolumeName(int number) => "Volume " + number.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>A path segment as shown: the name without the ordinal that tells same-named items apart.</summary>
@@ -308,25 +499,22 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
             {
                 var v = session.Volumes[i];
                 int count = v.WholeFileSystem ? Files(v.Root) : Count(v.Root);
-                string what = v.WholeFileSystem ? $"{count} file{(count == 1 ? "" : "s")}" : $"{count} deleted item{(count == 1 ? "" : "s")}";
-                string? origin = v.Origin switch
-                {
-                    VolumeOrigin.Search => $"Lost partition at {PartitionSearch.Place(v.Offset)}",
-                    VolumeOrigin.BackupTable => "Listed only in the backup partition table",
-                    _ => v.DamagedStart ? "First sector damaged" : null,
-                };
-                string details = v.FileSystem == "Unknown" ? string.Join(" ", v.Warnings)
-                    : string.Join(" · ", new[] { origin, string.IsNullOrWhiteSpace(v.Label) ? null : v.Label!.Trim(), RecoveryItem.Bytes(v.Length), what }.Where(s => s is not null));
+                var facts = v.FileSystem is null ? null
+                    : new RecoveryVolumeFacts(v.Origin, v.Offset, v.DamagedStart, v.Label, v.Length, count, v.WholeFileSystem);
+                var details = facts is null ? Fmt.Sentences([.. v.Warnings]) : facts.Describe();
                 rows.Add(new EntryData(VolumeName(i + 1), EntryKind.Directory)
                 {
-                    Tag = new RecoveryVolumeTag(v.FileSystem, details),
-                    Flags = v.FileSystem == "Unknown" ? EntryFlags.Unavailable : EntryFlags.None,
+                    Tag = new RecoveryVolumeTag(v.FileSystemText, details)
+                    {
+                        SourceToken = session.ImageToken, SourceIdentity = session.ImageIdentity, Facts = facts,
+                        Inside = facts is null ? default : Unsure(v.Root, v.WholeFileSystem),
+                    },
+                    Flags = v.FileSystem is null ? EntryFlags.Unavailable : EntryFlags.None,
                 });
             }
             if (DescribeDiskSearch(session, location) is { } search)
-                sink.ReportIssue(search.Searched
-                    ? $"The search for deleted partitions read all {RecoveryItem.Bytes(search.Unpartitioned)} of this disk that is in no partition."
-                    : $"{RecoveryItem.Bytes(search.Unpartitioned)} of this disk is in no partition. Recover deleted files (Tools menu) here offers to search it for deleted partitions.");
+                sink.ReportIssue(SearchHint?.Invoke(new RecoverySearchHint(RecoverySearchKind.Disk, search.Unpartitioned, search.Searched, 0)) ??
+                    (search.Searched ? RecoveryMsg.DiskSearchReadAllText(search.Unpartitioned) : RecoveryMsg.SpaceInNoPartitionText(search.Unpartitioned)));
             // The issue callback may change the image. Admit its catalog after that callback,
             // before any volume rows are published to the caller.
             session.VerifyListing?.Invoke();
@@ -337,13 +525,17 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
         if (location.Path.Length == 0 && Explain(volume) is { } explanation) sink.ReportIssue(explanation);
         foreach (var warning in volume.Warnings) sink.ReportIssue(warning);
         // An empty volume says why rather than looking like a failed listing (its own warnings, if any, explain more).
-        if (location.Path.Length == 0 && folder.Children.Count == 0 && volume.Warnings.Count == 0)
-            sink.ReportIssue(volume.WholeFileSystem
-                ? $"No files were found on this {volume.FileSystem} volume."
-                : $"No deleted items were found on this {volume.FileSystem} volume. Deleted files leave traces only until their entries or space are used again.");
+        // (A volume whose file system FileCat does not know always has a warning.)
+        if (location.Path.Length == 0 && folder.Children.Count == 0 && volume.Warnings.Count == 0 && volume.FileSystem is { } fileSystem)
+            sink.ReportIssue(volume.WholeFileSystem ? RecoveryMsg.NoFilesOnVolumeText(fileSystem) : RecoveryMsg.NoDeletedItemsOnVolumeText(fileSystem));
+        if (location.Path.Length == 0 && volume.FreeSpaceSearched && SearchHint is { } searchedHint)
+            sink.ReportIssue(searchedHint(new RecoverySearchHint(RecoverySearchKind.FreeSpace, volume.FreeBytes ?? 0, true, volume.OpenListings)));
+        if (location.Path.Length == 0 && volume.OpenListings == 0 && !volume.FreeSpaceSearched && volume.FreeBytes > 0 &&
+            SearchHint is { } offer)
+            sink.ReportIssue(offer(new RecoverySearchHint(RecoverySearchKind.FreeSpace, volume.FreeBytes ?? 0, false, 0)));
         if (location.Path.Length == 0 && volume.OpenListings > 0 && !volume.FreeSpaceSearched)
-            sink.ReportIssue($"The lists of contents of {volume.OpenListings} deleted folder{(volume.OpenListings == 1 ? "" : "s")} may go on where FAT no longer points. " +
-                             $"Recover deleted files (Tools menu) here offers to search the {RecoveryItem.Bytes(volume.FreeBytes ?? 0)} of free space for the rest.");
+            sink.ReportIssue(SearchHint?.Invoke(new RecoverySearchHint(RecoverySearchKind.FreeSpace, volume.FreeBytes ?? 0, false, volume.OpenListings)) ??
+                RecoveryMsg.ListsMayGoOnText(volume.OpenListings, volume.FreeBytes ?? 0));
         var batch = new List<EntryData>(folder.Children.Count);
         foreach (var item in folder.Children)
         {
@@ -352,9 +544,21 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
             batch.Add(new EntryData(item.Name, item.IsDirectory ? EntryKind.Directory : EntryKind.File, item.IsDirectory ? -1 : item.Size, item.ModifiedUtc?.Ticks ?? 0)
             {
                 Created = item.CreatedUtc?.Ticks ?? 0,
-                Tag = new RecoveryEntryTag(item.IsDeleted || volume.WholeFileSystem && !item.IsDirectory ? item.State : null, string.Join(" ", item.Evidence), item.Ordinal,
+                Tag = new RecoveryEntryTag(item.IsDeleted || volume.WholeFileSystem && !item.IsDirectory ? item.State : null, Fmt.Sentences([.. item.Evidence]), item.Ordinal,
                     item.NameUncertain, item.IsDirectory && item.IsDeleted, Live: !item.IsDeleted,
-                    DeletedInside: item.IsDirectory && !item.IsDeleted ? Count(item) : 0),
+                    DeletedInside: item.IsDirectory ? Count(item) : 0)
+                {
+                    SourceToken = session.ImageToken, SourceIdentity = session.ImageIdentity,
+                    Loss = item.Loss,
+                    Notes = Fmt.Sentences([.. item.Evidence.Where(note => note != item.LossNote)]),
+                    ZeroFilled = item.IsDirectory ? [] : ZeroFilled(item),
+                    Inside = item.IsDirectory ? Unsure(item, volume.WholeFileSystem) : default,
+                    // A deleted FAT folder's one run is where its list of contents starts.
+                    Runs = item.Resident is not null ? [] : Runs(item, volume.Offset),
+                    RunCount = item.Resident is not null ? 0 : item.Extents.Count,
+                    RunGuessed = item.RunGuessed,
+                    Resident = !item.IsDirectory && item.Resident is not null,
+                },
                 Flags = lost ? EntryFlags.Unavailable : EntryFlags.None,
             });
         }
@@ -367,19 +571,89 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
 
     private static int Count(RecoveryItem folder) => folder.Children.Sum(c => (c.IsDeleted ? 1 : 0) + (c.IsDirectory ? Count(c) : 0));
 
+    /// <summary>
+    /// Where a partly lost or uncertain file's recovered content reads back as zeros, in file offsets: bytes in use by other
+    /// data now or unreadable (the scanners record a missing tail as unreadable).
+    /// </summary>
+    private static IReadOnlyList<(long Offset, long Length)> ZeroFilled(RecoveryItem item)
+    {
+        if (item.State is not (RecoveryState.Partial or RecoveryState.Uncertain) || item.Resident is not null || item.Compression is not null)
+            return [];
+        var ranges = new List<(long Offset, long Length)>();
+        long at = 0;
+        foreach (var extent in item.Extents)
+        {
+            if (at >= item.Size) break;
+            long length = Math.Min(extent.Length, item.Size - at);
+            if (extent.State is ExtentState.InUse or ExtentState.Unreadable)
+            {
+                if (ranges.Count > 0 && ranges[^1].Offset + ranges[^1].Length == at)
+                    ranges[^1] = (ranges[^1].Offset, ranges[^1].Length + length);
+                else ranges.Add((at, length));
+            }
+            at += length;
+        }
+        if (at < item.Size) ranges.Add((at, item.Size - at));
+        return ranges;
+    }
+
+    /// <summary>A file's first 64 runs with their image offsets: a missing or genuinely zero run has no place in the image.</summary>
+    private static IReadOnlyList<RecoveryRun> Runs(RecoveryItem item, long volumeOffset) => item.Extents.Take(64)
+        .Select(extent => new RecoveryRun(extent.State is ExtentState.Zero || extent.State is ExtentState.Unreadable && extent.Offset == 0
+            ? null : volumeOffset + extent.Offset, extent.Length, extent.State))
+        .ToArray();
+
+    /// <summary>Partly lost and uncertain files below a folder, among the items its recovery would copy.</summary>
+    private static RecoveryInside Unsure(RecoveryItem folder, bool wholeFileSystem)
+    {
+        int partial = 0, uncertain = 0, incomplete = 0;
+        foreach (var child in folder.Children)
+        {
+            if (child.IsDirectory)
+            {
+                var inner = Unsure(child, wholeFileSystem);
+                partial += inner.Partial;
+                uncertain += inner.Uncertain;
+                incomplete += inner.Incomplete;
+            }
+            else if (child.IsDeleted || wholeFileSystem)
+            {
+                if (child.State == RecoveryState.Partial && child.Loss is { Guessed: true }) incomplete++;
+                else if (child.State == RecoveryState.Partial) partial++;
+                else if (child.State == RecoveryState.Uncertain || child.State == RecoveryState.Recoverable && child.NameUncertain) uncertain++;
+            }
+        }
+        return new RecoveryInside(partial, uncertain, incomplete);
+    }
+
     private static int Files(RecoveryItem folder) => folder.Children.Sum(c => c.IsDirectory ? Files(c) : 1);
 
     /// <summary>Why a volume lists all of its files rather than its deleted ones, and how FileCat came to read it.</summary>
-    private static string? Explain(RecoveryVolume volume) => volume.Origin switch
+    internal static LocalizedText? Explain(RecoveryVolume volume)
     {
-        VolumeOrigin.Search => $"This partition is in no partition table: it was deleted, or the table was lost. FileCat found it because {volume.Found}. " +
-                               "All of its files are listed, not only deleted ones; each can be recovered until something is written over that part of the disk.",
-        VolumeOrigin.BackupTable => "Only the copy of the GPT partition table at the end of the disk lists this partition: the table at its start is damaged or was erased. " +
-                                    "All of its files are listed, not only deleted ones.",
-        _ when volume.DamagedStart => $"This volume's first sector is damaged, so the operating system may not read it (Windows calls such a volume RAW). FileCat read it because {volume.Found}. " +
-                                      "All of its files are listed, not only deleted ones.",
-        _ => null,
-    };
+        var (unit, place, sector) = PartitionSearch.Place(volume.Found?.Offset ?? 0);
+        return volume.Origin switch
+        {
+            VolumeOrigin.Search => Fmt.Sentences(RecoveryMsg.PartitionInNoTableText, volume.Found?.Kind switch
+            {
+                VolumeProofKind.BootSector => RecoveryMsg.FoundByBootSectorText(unit, place, sector),
+                VolumeProofKind.Fat32Copy => RecoveryMsg.FoundByFat32CopyText,
+                VolumeProofKind.ExFatBackup => RecoveryMsg.FoundByExFatBackupText,
+                VolumeProofKind.NtfsCopy => RecoveryMsg.FoundByNtfsCopyText(unit, place, sector),
+                _ => null,
+            }, RecoveryMsg.AllFilesListedUntilOverwrittenText),
+            VolumeOrigin.BackupTable => RecoveryMsg.OnlyBackupTableListsPartitionText,
+            // Its own boot sector proves nothing here: that is the damaged one.
+            _ when volume.DamagedStart => Fmt.Sentences(RecoveryMsg.FirstSectorDamagedRawText, volume.Found?.Kind switch
+            {
+                VolumeProofKind.Fat32Copy => RecoveryMsg.ReadByFat32CopyText,
+                VolumeProofKind.ExFatBackup => RecoveryMsg.ReadByExFatBackupText,
+                VolumeProofKind.NtfsCopy => RecoveryMsg.ReadByNtfsCopyText(unit, place, sector),
+                _ => null,
+            }, RecoveryMsg.AllFilesListedText),
+            _ => null,
+        };
+    }
 
     public override Location? GetChildLocation(Location parent, in EntryData entry)
     {
@@ -393,10 +667,89 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
         return parent.WithPath(parent.Path.Length == 0 ? segment : parent.Path + "/" + segment);
     }
 
+    public override Location? GetChildLocation(ItemRef item)
+    {
+        if (item.Kind != EntryKind.Directory) return null;
+        if (item.Parent.Session is null) return GetChildLocation(item.Parent, new EntryData(item.Name, item.Kind));
+        string segment = item.Ordinal > 0 ? item.Name + "\0" + item.Ordinal.ToString(CultureInfo.InvariantCulture) : item.Name;
+        return item.Parent.WithPath(item.Parent.Path.Length == 0 ? segment : item.Parent.Path + "/" + segment);
+    }
+
     public override ItemRef GetItemRef(Location listing, in EntryData entry) =>
-        entry.Tag is RecoveryEntryTag { Ordinal: > 0 } t
-            ? new ItemRef(listing, entry.Name, entry.Kind, entry.Size, entry.Modified) { Ordinal = t.Ordinal, Flags = entry.Flags }
-            : base.GetItemRef(listing, entry);
+        new(listing, entry.Name, entry.Kind, entry.Size, entry.Modified)
+        {
+            Ordinal = entry.Tag is RecoveryEntryTag recoveryEntry ? recoveryEntry.Ordinal : 0,
+            Flags = entry.Flags,
+            RecoverySourceToken = entry.Tag switch
+            {
+                RecoveryEntryTag t => t.SourceToken,
+                RecoveryVolumeTag t => t.SourceToken,
+                _ => null,
+            },
+            RecoverySourceIdentity = entry.Tag switch
+            {
+                RecoveryEntryTag t => t.SourceIdentity,
+                RecoveryVolumeTag t => t.SourceIdentity,
+                _ => null,
+            },
+            RecoveryEvidence = entry.Tag switch
+            {
+                RecoveryEntryTag t => Fmt.LabelValue(t.Kind, t.Details),
+                RecoveryVolumeTag t => Fmt.LabelValue(t.FileSystem, t.Details),
+                _ => null,
+            },
+            RecoveryDetails = entry.Tag is RecoveryEntryTag or RecoveryVolumeTag ? (IDisplayDetails)entry.Tag : null,
+        };
+
+    public bool MatchesSelectedSources(IReadOnlyList<ItemRef> items, CancellationToken ct)
+    {
+        try
+        {
+            lock (_scanLock)
+            {
+                foreach (var item in items)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (item.Parent.Scheme != Schemes.Recovery) return false;
+                    Session session;
+                    if (IsDevice(item.Parent))
+                    {
+                        // A live disk's item (terminal gate 1): the scan that listed it must still be open, its reader still
+                        // naming the chosen device and holding it exclusively, so that nothing can have mounted it since.
+                        if (!_sessions.TryGetValue(Key(item.Parent), out var held) || held.Stale ||
+                            held.Source is not IExclusiveDeviceClaim { HoldsExclusiveClaim: true }) return false;
+                        session = held;
+                    }
+                    else
+                    {
+                        if (string.IsNullOrEmpty(item.RecoverySourceToken) || string.IsNullOrEmpty(item.RecoverySourceIdentity)) return false;
+                        string image = SourcePath(item.Parent);
+                        if (!string.Equals(GetSourceIdentity(image), item.RecoverySourceIdentity, StringComparison.Ordinal) ||
+                            !string.Equals(GetImageChangeToken(image), item.RecoverySourceToken, StringComparison.Ordinal)) return false;
+                        session = GetSession(item.Parent, ct);
+                        if (session.ImageToken != item.RecoverySourceToken || session.ImageIdentity != item.RecoverySourceIdentity) return false;
+                    }
+                    session.VerifyListing?.Invoke();
+                    if (item.Parent.Session is null)
+                    {
+                        if (item.Kind != EntryKind.Directory || !item.Name.StartsWith("Volume ", StringComparison.Ordinal) ||
+                            !int.TryParse(item.Name.AsSpan(7), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ||
+                            number < 1 || number > session.Volumes.Count) return false;
+                        continue;
+                    }
+                    var (_, folder) = Resolve(session, item.Parent);
+                    var current = folder.Child(item.Name, item.Ordinal);
+                    if (current is null || item.Kind != (current.IsDirectory ? EntryKind.Directory : EntryKind.File) ||
+                        item.Size != (current.IsDirectory ? -1 : current.Size) ||
+                        item.Modified != (current.ModifiedUtc?.Ticks ?? 0)) return false;
+                }
+            }
+            return true;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or InvalidOperationException)
+        { return false; }
+    }
 
     // ---- Content ----------------------------------------------------------------------------------------------
 
@@ -422,13 +775,13 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
         var protection = image.ObserveEfsProtection();
         if (output is null || protection == OutputEfsObservation.State.Clear) return;
         if (protection == OutputEfsObservation.State.Unknown)
-            throw new IOException("FileCat cannot verify Windows EFS protection for this disk image, so it cannot prepare this output.");
-        throw new IOException(output switch
+            throw Fault.New<IOException>(RecoveryMsg.EfsNotVerifiedText);
+        throw Fault.New<IOException>(output switch
         {
-            ContentOutputKind.Drag => "This disk image uses Windows EFS. FileCat cannot stage its files for dragging without losing that protection. Use a reviewed recovery that preserves EFS.",
-            ContentOutputKind.DiskCache => "This disk image uses Windows EFS. FileCat cannot keep its recovered content in a disk cache that lacks EFS protection.",
-            ContentOutputKind.RemoteUpload => "This disk image uses Windows EFS. FileCat cannot upload its recovered files without losing that protection.",
-            _ => "This disk image uses Windows EFS. FileCat cannot verify that this recovery will retain EFS protection.",
+            ContentOutputKind.Drag => RecoveryMsg.EfsNoDragText,
+            ContentOutputKind.DiskCache => RecoveryMsg.EfsNoDiskCacheText,
+            ContentOutputKind.RemoteUpload => RecoveryMsg.EfsNoUploadText,
+            _ => RecoveryMsg.EfsRetentionNotVerifiedText,
         });
     }
 
@@ -440,19 +793,23 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
         lock (_scanLock)
         {
             var session = GetSession(item.Parent, CancellationToken.None);
+            if (!IsDevice(item.Parent) &&
+                (item.RecoverySourceToken is not null && item.RecoverySourceToken != session.ImageToken ||
+                 item.RecoverySourceIdentity is not null && item.RecoverySourceIdentity != session.ImageIdentity))
+                throw Fault.New<IOException>(RecoveryMsg.ImageChangedSinceListedText);
             var (volume, folder) = Resolve(session, item.Parent);
             var found = folder.Child(item.Name, item.Ordinal) is { IsDirectory: false } file ? file
-                        : throw new FileNotFoundException($"\"{item.Name}\" is not among the deleted items any more.");
+                        : throw Fault.New<FileNotFoundException>(RecoveryMsg.NotAmongDeletedItemsText(item.Name));
             if (found.State == RecoveryState.Overwritten)
-                throw new InvalidDataException($"\"{found.Name}\" is overwritten: the space it used holds other data now, so nothing of it can be recovered.");
+                throw Fault.New<InvalidDataException>(RecoveryMsg.ItemOverwrittenText(found.Name));
             if (found.State == RecoveryState.NameOnly)
-                throw new InvalidDataException($"Only the name of \"{found.Name}\" survives: {string.Join(" ", found.Evidence)}");
+                throw Fault.New<InvalidDataException>(RecoveryMsg.OnlyNameSurvivesText(found.Name, Fmt.Sentences([.. found.Evidence])));
             // A same-size in-place rewrite can restore mtime and keep the same file identity. Without
             // a native change token there is no way to attest that a held image still has the scanned
             // bytes, so do not issue a reader that would return unauthenticated deleted-file content.
             bool device = IsDevice(item.Parent);
             if (!device && session.VerifyImageContent is null)
-                throw new IOException("This disk image is on a filesystem without a usable change token. Move it to a filesystem with change tracking, then open it again before recovering deleted content.");
+                throw Fault.New<IOException>(RecoveryMsg.ImageWithoutChangeTokenText);
             Action? verifySource = device ? session.VerifyListing : session.VerifyImageContent;
             if (OperatingSystem.IsWindows() && !device && session.Source is ImageFileSource image)
             {
@@ -478,7 +835,7 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
     private static (RecoveryVolume Volume, RecoveryItem Folder) Resolve(Session session, Location location)
     {
         if (!int.TryParse(location.Session, NumberStyles.None, CultureInfo.InvariantCulture, out int number) || number < 1 || number > session.Volumes.Count)
-            throw new DirectoryNotFoundException("This volume is not on the source any more.");
+            throw Fault.New<DirectoryNotFoundException>(RecoveryMsg.VolumeNotOnSourceAnyMoreText);
         var volume = session.Volumes[number - 1];
         var folder = volume.Root;
         if (location.Path.Length > 0)
@@ -488,7 +845,7 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
                 var parts = segment.Split('\0');
                 int ordinal = parts.Length > 1 && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int o) ? o : 0;
                 folder = folder.Child(parts[0], ordinal) is { IsDirectory: true } child ? child
-                         : throw new DirectoryNotFoundException($"\"{parts[0]}\" is not among the deleted items any more.");
+                         : throw Fault.New<DirectoryNotFoundException>(RecoveryMsg.NotAmongDeletedItemsText(parts[0]));
             }
         }
         return (volume, folder);
@@ -498,6 +855,7 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
     private string Key(Location location) => IsDevice(location) ? Key(location, null, null)
         : Key(location, GetSourceIdentity(SourcePath(location)), GetImageChangeToken(SourcePath(location)));
 
+    [return: Technical]
     private static string Key(Location location, string? identity, string? changeToken)
     {
         string path = SourcePath(location);
@@ -507,7 +865,15 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
     }
 
     /// <summary>What searching a volume's free space involves, for the user to decide (<see cref="SearchFreeSpace"/>).</summary>
-    public sealed record FreeSpaceSearch(string Volume, long FreeBytes, int OpenListings, bool Searched);
+    public sealed record FreeSpaceSearch(LocalizedText Volume, long FreeBytes, int OpenListings, bool Searched);
+
+    /// <summary>The file system of the scanned volume shown at <paramref name="location"/> ("FAT12", "NTFS"); null before a scan.</summary>
+    public string? FileSystemOf(Location location)
+    {
+        if (location.Scheme != Schemes.Recovery || location.Session is null || !_sessions.TryGetValue(Key(location), out var session)) return null;
+        if (!int.TryParse(location.Session, NumberStyles.None, CultureInfo.InvariantCulture, out int number) || number < 1 || number > session.Volumes.Count) return null;
+        return session.Volumes[number - 1].FileSystemText.ToString();
+    }
 
     /// <summary>
     /// The volume shown at <paramref name="location"/>, if its free space can be searched (FAT, already scanned); null
@@ -560,9 +926,25 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
     private DiskSearch? DescribeDiskSearch(Session session, Location location)
     {
         if (IsVolumeDevice(location)) return null;
-        long free = PartitionSearch.Gaps(session.Source.Length, session.Volumes.Select(v => (v.Offset, v.Length)))
-            .Where(g => g.Length >= NoticeableGap).Sum(g => g.Length);
-        return free > 0 || session.DiskSearched ? new DiskSearch(free, session.DiskSearched) : null;
+        // The hint needs one gap large enough to matter; its size is all that the search reads (every gap of 64 KiB or
+        // more, the aligned room before the first partition too: a 48 MiB disk with two 20 MiB partitions reads 8 MiB).
+        var gaps = PartitionSearch.Gaps(session.Source.Length, session.Volumes.Select(v => (v.Offset, v.Length)));
+        return gaps.Any(g => g.Length >= NoticeableGap) || session.DiskSearched
+            ? new DiskSearch(gaps.Sum(g => g.Length), session.DiskSearched) : null;
+    }
+
+    /// <summary>
+    /// How many items the scan lists at <paramref name="location"/>'s level: a source's volumes, or a volume's deleted items
+    /// (all its files when its file system is lost as a whole); null before a scan. A host compares it before and after a
+    /// deeper search to say what the search found.
+    /// </summary>
+    public int? ItemCount(Location location)
+    {
+        if (location.Scheme != Schemes.Recovery || !_sessions.TryGetValue(Key(location), out var session)) return null;
+        if (location.Session is null) return session.Volumes.Count;
+        if (!int.TryParse(location.Session, NumberStyles.None, CultureInfo.InvariantCulture, out int number) || number < 1 || number > session.Volumes.Count) return null;
+        var volume = session.Volumes[number - 1];
+        return volume.WholeFileSystem ? Files(volume.Root) : Count(volume.Root);
     }
 
     /// <summary>The next listing of the location's source scans it again and searches all space in no partition for deleted partitions.</summary>
@@ -590,7 +972,7 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
     {
         string path = SourcePath(location);
         bool device = IsDevice(location);
-        if (!device && !File.Exists(path)) throw new FileNotFoundException("The disk image no longer exists.", path);
+        if (!device && !File.Exists(path)) throw Fault.Attach(new FileNotFoundException(RecoveryMsg.ImageNoLongerExists, path), RecoveryMsg.ImageNoLongerExistsText);
         string? identity = device ? null : GetSourceIdentity(path);
         string? changeToken = device ? null : GetImageChangeToken(path);
         string key = Key(location, identity, changeToken);
@@ -599,16 +981,16 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
         {
             if (device || scanned is not ImageFileSource image) return;
             if (identity is not null && !string.Equals(GetSourceIdentity(path), identity, StringComparison.Ordinal))
-                throw new IOException("The disk image changed while it was being scanned. Open it again.");
+                throw Fault.New<IOException>(RecoveryMsg.ImageChangedWhileScannedText);
             if (changeToken is not null &&
                 (image.CurrentChangeToken() != changeToken || GetImageChangeToken(path) != changeToken))
-                throw new IOException("The disk image changed while it was being scanned. Open it again.");
+                throw Fault.New<IOException>(RecoveryMsg.ImageChangedWhileScannedText);
         }
         void VerifySourceListing(IBlockSource scanned)
         {
             VerifyImageScan(scanned);
             if (device && scanned is IDevicePathGuard held && !held.IsCurrentDevicePath(path))
-                throw new IOException("The selected device changed or was removed while its deleted items were listed. Select it again.");
+                throw Fault.New<IOException>(RecoveryMsg.DeviceChangedWhileListedText);
         }
         Session? cached;
         if (reuse && _sessions.TryGetValue(key, out cached) && !cached.Stale)
@@ -656,24 +1038,24 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
                 foreach (var old in _sessions.Where(s => s.Key.StartsWith(Path.GetFullPath(path) + "|", PathUtil.SafetyComparison)).ToList())
                     if (_sessions.TryRemove(old.Key, out var stale)) stale.Dispose();
             if (device && !_pendingDeviceChoices.Remove(path))
-                throw new UnauthorizedAccessException("A drive's deleted files are scanned only when you ask for it: right-click the drive or disk and choose Find deleted files, so that FileCat can first check that it may.");
+                throw Fault.New<UnauthorizedAccessException>(RecoveryMsg.DeviceScannedOnlyWhenAskedText);
             IBlockSource source = device
-                ? (OpenDevice ?? throw new NotSupportedException("Reading drives directly is not available here: make an image of the drive on another drive, then open the image."))
+                ? _openedDevices.TryRemove(path, out var preopened) ? preopened
+                : (OpenDevice ?? throw Fault.New<NotSupportedException>(RecoveryMsg.ReadingDrivesNotAvailableText))
                     .Invoke(path, SourceName(location), ct)
                 : new ImageFileSource(path, handle =>
                 {
                     OpenedSourceIdentity.RequireMatch(handle, identity, GetOpenedSourceIdentity);
                     if (changeToken is not null && SourceChangeToken.FromHandle(handle) != changeToken)
-                        throw new IOException("The disk image changed before it could be opened. Open it again.");
+                        throw Fault.New<IOException>(RecoveryMsg.ImageChangedBeforeOpenedText);
                 });
             try
             {
                 if (device && _deviceLengths.TryGetValue(path, out long chosen) && source.Length != chosen)
-                    throw new IOException($"{SourceName(location)} is not the disk that was chosen: it now holds {source.Length:N0} bytes, not {chosen:N0}. " +
-                                          "A disk plugged in meanwhile can take another one's place: choose it again from the list of drives.");
+                    throw Fault.New<IOException>(RecoveryMsg.DeviceHasOtherSizeText(SourceName(location), source.Length, chosen));
                 if (device && _deviceIdentities.TryGetValue(path, out string? selectedIdentity) &&
                     (source is not IDeviceSelectionIdentity opened || !string.Equals(opened.SelectionIdentity, selectedIdentity, StringComparison.OrdinalIgnoreCase)))
-                    throw new IOException($"{SourceName(location)} is not the disk that was chosen: its device identity changed or could not be verified. Choose it again from the list of drives.");
+                    throw Fault.New<IOException>(RecoveryMsg.DeviceIdentityChangedText(SourceName(location)));
                 Action? verifyImageContent = null;
                 if (!device && changeToken is not null && source is ImageFileSource image)
                 {
@@ -686,19 +1068,19 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
                         if (identity is null)
                         {
                             if (image.CurrentChangeToken() != changeToken)
-                                throw new IOException("The disk image changed while its deleted content was being read. Open it again.");
+                                throw Fault.New<IOException>(RecoveryMsg.ImageChangedWhileContentReadText);
                             return;
                         }
                         string? currentIdentity = getIdentity(path);
                         if (currentIdentity is null)
-                            throw new IOException("The disk image's path identity cannot be verified while reading it.");
+                            throw Fault.New<IOException>(RecoveryMsg.ImagePathNotVerifiedText);
                         // A replaced path can leave this handle on the former file. Its change token may
                         // advance for a rename, so we cannot distinguish that from a later rewrite of the
                         // former file. Refuse the stale path rather than return unverified recovered bytes.
                         if (!string.Equals(currentIdentity, identity, StringComparison.Ordinal))
-                            throw new IOException("The disk image no longer names the source being read. Open it again.");
+                            throw Fault.New<IOException>(RecoveryMsg.ImagePathNamesAnotherText);
                         if (image.CurrentChangeToken() != changeToken)
-                            throw new IOException("The disk image changed while its deleted content was being read. Open it again.");
+                            throw Fault.New<IOException>(RecoveryMsg.ImageChangedWhileContentReadText);
                     };
                 }
                 var volumes = Scan(source, device, ct, searchImageFreeSpace, sink, searchImageDisk);
@@ -706,7 +1088,7 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
                 VerifySourceListing(source);
                 var session = new Session(source, volumes, device,
                     verifyImageContent, () => VerifySourceListing(source))
-                { DiskSearched = searchImageDisk };
+                { DiskSearched = searchImageDisk, ImageIdentity = identity, ImageToken = changeToken };
                 _sessions[key] = session;
                 while (_sessions.Count > MaxSessions)
                 {
@@ -732,21 +1114,25 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
             SearchFreeSpace = searchFreeSpace,
             Progress = sink is null ? null : (done, total) => sink.ReportProgress(SearchProgress(done, total, clock.Elapsed)),
             SearchDisk = searchDisk,
-            DiskProgress = sink is null ? null : (done, total) => sink.ReportProgress(SearchProgress(done, total, clock.Elapsed, "Searching for deleted partitions")),
+            DiskProgress = sink is null ? null : (done, total) => sink.ReportProgress(SearchProgress(done, total, clock.Elapsed, RecoverySearchKind.Disk)),
         });
         if (device)
-            foreach (var v in volumes)
-                v.Warnings.Insert(0, "This drive is in use while FileCat reads it: the operating system and other programs can change it at any moment, so this is a snapshot, and deleted files can be overwritten while you work. Recover to another disk, and write nothing to this one meanwhile.");
+        {
+            // Linux holds the device exclusively (terminal gate 1): nothing can mount it while the scan reads it.
+            var warning = source is IExclusiveDeviceClaim { HoldsExclusiveClaim: true } ? RecoveryMsg.DeviceHeldExclusivelyText : RecoveryMsg.DriveInUseSnapshotText;
+            foreach (var v in volumes) v.Warnings.Insert(0, warning);
+        }
         return volumes;
     }
 
-    /// <summary>"Searching free space: 40% (3 of 7.4 GiB), about 3 minutes left".</summary>
-    internal static string SearchProgress(long done, long total, TimeSpan elapsed, string what = "Searching free space")
+    /// <summary>"Searching free space: 40% (3.0 GiB of 7.4 GiB), about 3 minutes left".</summary>
+    internal static string SearchProgress(long done, long total, TimeSpan elapsed, RecoverySearchKind search = RecoverySearchKind.FreeSpace)
     {
-        string text = $"{what}: {(total > 0 ? done * 100 / total : 100)}% ({RecoveryItem.Bytes(done)} of {RecoveryItem.Bytes(total)})";
-        if (done <= 0 || done >= total || elapsed < TimeSpan.FromSeconds(3)) return text;
+        double percent = total > 0 ? done * 100 / total / 100.0 : 1; // whole percents, rounded down
+        if (done <= 0 || done >= total || elapsed < TimeSpan.FromSeconds(3)) return RecoveryMsg.SearchProgress(search, percent, done, total);
         double left = elapsed.TotalSeconds * (total - done) / done;
-        return text + (left < 90 ? $", about {Math.Max(1, (int)Math.Round(left / 10) * 10)} seconds left" : $", about {(int)Math.Round(left / 60)} minutes left");
+        return left < 90 ? RecoveryMsg.SearchProgressSeconds(search, percent, done, total, Math.Max(1, (int)Math.Round(left / 10) * 10))
+            : RecoveryMsg.SearchProgressMinutes(search, percent, done, total, (int)Math.Round(left / 60));
     }
 
     /// <summary>Reread: scans the source again (a drive keeps its approved helper session; an image is simply read again).</summary>
@@ -773,6 +1159,8 @@ public sealed class RecoveryProvider : ResourceProvider, IUnprotectedContentOutp
         {
             foreach (var key in _sessions.Keys.ToList())
                 if (_sessions.TryRemove(key, out var session)) session.Dispose();
+            foreach (var key in _openedDevices.Keys.ToList())
+                if (_openedDevices.TryRemove(key, out var opened)) opened.Dispose();
             _pendingDeviceChoices.Clear();
         }
     }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 
@@ -74,7 +75,7 @@ public sealed class RecoveryPublicationAdmissionTests(ITestOutputHelper output)
                 Assert.Equal(JobState.Failed, job.State); Assert.Equal(0, job.BytesDone); Assert.Equal(0, files.Published);
                 Assert.Equal(moment is "retry" or "auto" ? 1 : 0, files.Attempts);
                 Assert.Equal(moment == "retry" ? 2 : 1, decisions.Count);
-                Assert.Contains(job.Issues, i => i.Message.Contains(same == true ? "same physical disk" : "cannot tell", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains(same == true ? "same physical disk" : "cannot tell", StringComparison.Ordinal));
                 if (replace) Assert.Equal(previous, File.ReadAllBytes(target)); else Assert.False(File.Exists(target));
                 Assert.Equal(replace ? ["copy.bin"] : Array.Empty<string>(), Directory.GetFiles(destination).Select(Path.GetFileName));
                 Assert.Contains(provider.Checks, c => c.Changed && c.Refusal is not null && c.Folder == destination);
@@ -118,9 +119,9 @@ public sealed class RecoveryPublicationAdmissionTests(ITestOutputHelper output)
         public override Location? GetChildLocation(Location parent, in EntryData entry) => null;
         public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.ReadContent;
         public override Task EnumerateAsync(Location location, IEnumerationSink sink, CancellationToken ct) => Task.CompletedTask;
-        public override string? CheckTransferDestination(Location source, string folder)
+        public override LocalizedText? CheckTransferDestination(Location source, string folder)
         {
-            string? refusal = Changed ? _guard.CheckTransferDestination(_device, folder) : null;
+            var refusal = Changed ? _guard.CheckTransferDestination(_device, folder) : null;
             Checks.Add((folder, Changed, refusal)); return refusal;
         }
         public override IContentSource OpenContent(ItemRef item) { Opens++; return new Source(this, Opens); }

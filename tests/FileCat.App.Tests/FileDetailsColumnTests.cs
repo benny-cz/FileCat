@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using Avalonia.Headless.XUnit;
 using FileCat.App.Controls;
+using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
@@ -30,8 +32,8 @@ public sealed class FileDetailsColumnTests
             return new(path, DateTimeOffset.UtcNow, Guid.NewGuid())
             {
                 Kind = Path.GetFileName(path) == "sub" ? FileObjectKind.Directory : FileObjectKind.File,
-                Allocated = ObservedFact<long>.Known(Path.GetFileName(path) == "z-small.txt" ? 512 : 4096, FactScope.Entry, "fixture"),
-                ReparseTag = ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, "fixture", "No reparse tag."),
+                Allocated = ObservedFact<long>.Known(Path.GetFileName(path) == "z-small.txt" ? 512 : 4096, FactScope.Entry, LocalizedText.Rendered("fixture")),
+                ReparseTag = ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("No reparse tag.")),
             };
         }
     }
@@ -48,7 +50,7 @@ public sealed class FileDetailsColumnTests
         Assert.Contains(ColumnProfileSet.Choices, c => c.Key == "meta:" + FileDetailsFields.HardLinks);
         Assert.Equal(OperatingSystem.IsWindows(), ColumnProfileSet.Choices.Any(c => c.Key == "meta:" + FileDetailsFields.ReparseType));
         Assert.DoesNotContain(ColumnProfiles.Defaults.SelectMany(p => p.Columns), c => c.MetadataId is FileDetailsFields.Allocated or FileDetailsFields.HardLinks or FileDetailsFields.ReparseType);
-        var saved = new ColumnSpec(ColumnField.Metadata, "Streams", 70) { MetadataId = "hidden" };
+        var saved = new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Streams"), 70) { MetadataId = "hidden" };
         Assert.Equal("Streams", saved.Header); Assert.Equal("Extra data", saved.DisplayHeader);
         Assert.Contains("not recursive", ColumnDescriptions.For(FileDetailsFields.Allocated));
     }
@@ -142,8 +144,8 @@ public sealed class FileDetailsColumnTests
         public FileDetailsSnapshot ReadSummary(string path, CancellationToken ct) => new(path, DateTimeOffset.UtcNow, Guid.NewGuid())
         {
             Kind = FileObjectKind.File,
-            LinkCount = links.TryGetValue(Path.GetFileName(path), out var fact) ? fact : ObservedFact<uint>.Known(1, FactScope.Entry, "fixture"),
-            ReparseTag = ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, "fixture", "No reparse tag."),
+            LinkCount = links.TryGetValue(Path.GetFileName(path), out var fact) ? fact : ObservedFact<uint>.Known(1, FactScope.Entry, LocalizedText.Rendered("fixture")),
+            ReparseTag = ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("No reparse tag.")),
         };
     }
 
@@ -157,9 +159,9 @@ public sealed class FileDetailsColumnTests
             var (count, complete) = counts.TryGetValue(Path.GetFileName(path), out var known) ? known : (0, true);
             return new(path, DateTimeOffset.UtcNow,
                 [.. Enumerable.Range(0, count).Select(i => new Core.HiddenData.HiddenItem("stream" + i, Core.HiddenData.HiddenKind.Stream, 1))],
-                [new(Core.HiddenData.HiddenKind.Stream, Core.HiddenData.HiddenInventoryState.Complete, count, "fixture"),
-                 new(Core.HiddenData.HiddenKind.NtfsAttribute, complete ? Core.HiddenData.HiddenInventoryState.Complete : Core.HiddenData.HiddenInventoryState.NotInspected, 0, "fixture")],
-                "fixture") { BoundToObject = true };
+                [new(Core.HiddenData.HiddenKind.Stream, Core.HiddenData.HiddenInventoryState.Complete, count, LocalizedText.Rendered("fixture")),
+                 new(Core.HiddenData.HiddenKind.NtfsAttribute, complete ? Core.HiddenData.HiddenInventoryState.Complete : Core.HiddenData.HiddenInventoryState.NotInspected, 0, LocalizedText.Rendered("fixture"))],
+                LocalizedText.Rendered("fixture")) { BoundToObject = true };
         }
         public byte[] Read(string path, Core.HiddenData.HiddenItem item, int max) => throw new InvalidOperationException("Value read.");
         public Stream Open(string path, Core.HiddenData.HiddenItem item) => throw new InvalidOperationException("Value open.");
@@ -177,13 +179,13 @@ public sealed class FileDetailsColumnTests
                 File.WriteAllText(Path.Combine(folder, name), name);
         });
         var previousHidden = BuiltInFields.HiddenDataSource;
-        static ObservedFact<uint> Links(uint count) => ObservedFact<uint>.Known(count, FactScope.Entry, "fixture");
+        static ObservedFact<uint> Links(uint count) => ObservedFact<uint>.Known(count, FactScope.Entry, LocalizedText.Rendered("fixture"));
         var links = new Dictionary<string, ObservedFact<uint>>(StringComparer.Ordinal)
         {
             ["a.txt"] = Links(5), ["b.txt"] = Links(2), ["c-three.bin"] = Links(3), ["d-zero.bin"] = Links(0), ["e-one.bin"] = Links(1),
             // A lower bound with the same value as b.txt, and an unreturned field whose default value is zero.
-            ["f-partial.bin"] = new(FactState.Partial, 2, FactScope.Entry, "fixture", "At least two names were enumerated."),
-            ["g-unknown.bin"] = ObservedFact<uint>.Unavailable(FactState.Unsupported, FactScope.Entry, "fixture", "The link count was not returned."),
+            ["f-partial.bin"] = new(FactState.Partial, 2, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("At least two names were enumerated.")),
+            ["g-unknown.bin"] = ObservedFact<uint>.Unavailable(FactState.Unsupported, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("The link count was not returned.")),
         };
         var inventories = new Dictionary<string, (int, bool)>(StringComparer.Ordinal)
         {
@@ -198,10 +200,11 @@ public sealed class FileDetailsColumnTests
             await Until(() => tab.Listing.State == ListingState.Complete && !tab.Listing.IsRefreshing && tab.Listing.TotalCount == 7);
             string[] Names() => Enumerable.Range(0, tab.Listing.VisibleCount).Select(i => tab.Listing.GetVisible(i))
                 .Where(entry => entry.Kind != EntryKind.Parent).Select(entry => entry.Name).ToArray();
-            string Text(string name, string field)
+            MetadataCellPresentation Cell(string name, string field)
             {
                 int index = tab.Listing.FindStoreIndex(name);
-                return tab.GetMetadataText(tab.Listing.Store[index], index, field, out _);
+                var entry = tab.Listing.Store[index];
+                return tab.MetadataPresentation(entry, index, field, tab.CaptureMetadataContext(entry, index), demand: false);
             }
             string[] exact = ["d-zero.bin", "e-one.bin", "b.txt", "c-three.bin", "a.txt"];
             string[] unknown = ["f-partial.bin", "g-unknown.bin"];
@@ -218,12 +221,18 @@ public sealed class FileDetailsColumnTests
                 Assert.Equal(unknown, Names()[5..].Order(StringComparer.Ordinal));
             }
             // The lower bound and the uninspected zero read as such, never as the exact numbers they resemble.
-            Assert.Equal("2+", Text("f-partial.bin", "hidden"));
-            Assert.Equal("Not inspected", Text("g-unknown.bin", "hidden"));
-            Assert.Equal("0", Text("d-zero.bin", "hidden"));
-            Assert.Equal("Partial", Text("f-partial.bin", FileDetailsFields.HardLinks));
-            Assert.NotEqual("0", Text("g-unknown.bin", FileDetailsFields.HardLinks));
-            Assert.Equal("0", Text("d-zero.bin", FileDetailsFields.HardLinks));
+            var partial = Cell("f-partial.bin", "hidden");
+            Assert.Equal("2+", partial.Text);
+            Assert.Contains("Press Alt+Shift+Enter to open Streams and attributes.\n" +
+                "Click Read extended attributes… and confirm.\n" +
+                "Select an attribute and press F3 to view its value.", partial.Detail);
+            Assert.Equal("Not inspected", Cell("g-unknown.bin", "hidden").Text);
+            var empty = Cell("d-zero.bin", "hidden");
+            Assert.Equal("0", empty.Text);
+            Assert.DoesNotContain("Read extended attributes", empty.Detail);
+            Assert.Equal("Partial", Cell("f-partial.bin", FileDetailsFields.HardLinks).Text);
+            Assert.NotEqual("0", Cell("g-unknown.bin", FileDetailsFields.HardLinks).Text);
+            Assert.Equal("0", Cell("d-zero.bin", FileDetailsFields.HardLinks).Text);
         }
         finally
         {
@@ -286,13 +295,29 @@ public sealed class FileDetailsColumnTests
         try
         {
             var tab = vm.Workspace.ActiveTab!;
-            for (int i = 0; i < 3000 && !(tab.Listing.State == ListingState.Complete && !tab.Listing.IsRefreshing && tab.Listing.TotalCount == Listed); i++)
-                await Task.Delay(10, TestContext.Current.CancellationToken);
-            Assert.Equal(Listed, tab.Listing.TotalCount);
+            async Task Settled()
+            {
+                for (int i = 0; i < 3000 && !(tab.Listing.State == ListingState.Complete && !tab.Listing.IsRefreshing && tab.Listing.TotalCount == Listed); i++)
+                    await Task.Delay(10, TestContext.Current.CancellationToken);
+                Assert.Equal(Listed, tab.Listing.TotalCount);
+            }
+            await Settled();
+            // A reread of the folder retires a running or finished analysis by design: the order then stays partial. On a busy
+            // runner a change notice can still arrive after the listing settled (R2-21), so an analysis that a reread overtook
+            // is done again, at most three times. An analysis left partial without a reread still fails below.
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            await tab.AnalyzeAsync(FileDetailsFields.Allocated);
+            int attempts = 0, before, after;
+            do
+            {
+                if (attempts++ > 0) await Settled();
+                before = tab.Listing.Generation;
+                await tab.AnalyzeAsync(FileDetailsFields.Allocated);
+                after = tab.Listing.Generation;
+            }
+            while (after != before && attempts < 3);
             watch.Stop();
-            TestContext.Current.TestOutputHelper?.WriteLine($"Analyze Allocated over {Listed:N0} native rows: {watch.Elapsed.TotalMilliseconds:F0} ms. {tab.Banner}");
+            TestContext.Current.TestOutputHelper?.WriteLine($"Analyze Allocated over {Listed:N0} native rows: {watch.Elapsed.TotalMilliseconds:F0} ms " +
+                $"({attempts} attempt(s), listing generation {before} -> {after}). {tab.Banner}");
             Assert.Contains($"Read Allocated for {Listed:N0} items: {Listed:N0} current values.", tab.Banner);
             Assert.Contains($"The order retains all {Listed:N0} items' results.", tab.Banner);
             Assert.Equal(Listed, tab.Listing.AppliedMetadataCoverage?.Count);

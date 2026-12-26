@@ -1,9 +1,11 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Jobs;
 
 public sealed record StorageHistoryAccounting(long EvidenceBytes, long ReservedReviewBytes, long Journals,
-    long PendingHistories, long Artifacts, bool Complete, string? Problem)
+    long PendingHistories, long Artifacts, bool Complete, LocalizedText? Problem)
 {
     public long ChargedBytes => EvidenceBytes > long.MaxValue - ReservedReviewBytes ? long.MaxValue : EvidenceBytes + ReservedReviewBytes;
 }
@@ -20,9 +22,9 @@ internal static partial class StorageEvidenceAccounting
     internal static StorageHistoryAccounting Census(string directory, IReadOnlySet<Guid>? live, CancellationToken ct, StorageEvidenceBackend? backend = null)
     {
         if (backend is not null) return QualifiedCensus(directory, live, backend, ct);
-        if (ProcessAuthority.IsElevatedOrRoot) throw new IOException("Storage history must be accounted in the normal user process.");
+        if (ProcessAuthority.IsElevatedOrRoot) throw Fault.New<IOException>(JobsMsg.StorageHistoryMustAccountedNormalUserText);
         long bytes = 0, reserve = 0, journals = 0, pending = 0, artifacts = 0;
-        bool complete = true; string? problem = null;
+        bool complete = true; LocalizedText? problem = null;
         using var cursor = StorageEvidenceLanes.EnterCursor(ct);
         try
         {
@@ -35,7 +37,7 @@ internal static partial class StorageEvidenceAccounting
                 journals++;
                 bool named = StorageJournalPolicy.TryJobId(Path.GetFileName(path), out Guid job);
                 if (named && HasOtherJournal(directory, path, job, ct))
-                    throw new IOException("More than one storage journal claims the same job identity; review is required.");
+                    throw Fault.New<IOException>(JobsMsg.MoreThanOneStorageJournalClaimsText);
                 if (named && live?.Contains(job) == true) continue; // that owner's whole potential is charged separately
                 var before = OrdinaryFile(path);
                 bytes = checked(bytes + before.Length);
@@ -48,14 +50,14 @@ internal static partial class StorageEvidenceAccounting
                 }
                 var after = OrdinaryFile(path);
                 if (before.Length != after.Length || before.LastWriteTimeUtc != after.LastWriteTimeUtc || before.CreationTimeUtc != after.CreationTimeUtc)
-                    throw new IOException("Storage evidence changed during accounting; check history again.");
+                    throw Fault.New<IOException>(JobsMsg.StorageEvidenceChangedDuringAccountingCheckText);
                 long associated = named ? AssociatedBytes(directory, job, ct) : 0;
                 if (needsReview)
                 {
                     pending++;
                     reserve = checked(reserve + Math.Max(0, StorageJournalPolicy.ReviewWriteBytes - associated));
                 }
-                if (!named) { complete = false; problem ??= "A storage journal has an unrecognized identity; review is required."; }
+                if (!named) { complete = false; problem ??= JobsMsg.StorageJournalHasUnrecognizedIdentityReviewText; }
             }
             // Count every private storage artifact, including malformed names and crash temporaries, exactly once.
             // Per-journal association above only reduces its remaining reserved capacity; it adds no physical bytes.
@@ -68,11 +70,11 @@ internal static partial class StorageEvidenceAccounting
                 bool named = StorageJournalPolicy.TryArtifactJobId(name, out Guid job);
                 artifacts++; bytes = checked(bytes + OrdinaryFile(path).Length);
                 if (!named || !HasJournal(directory, job, ct))
-                { complete = false; problem ??= "Unassociated storage review artifacts require reconciliation."; }
+                { complete = false; problem ??= JobsMsg.UnassociatedStorageReviewArtifactsRequireText; }
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or OverflowException)
-        { complete = false; problem ??= "Storage history accounting could not finish: " + error.Message; }
+        { complete = false; problem ??= JobsMsg.StorageHistoryAccountingCouldNotFinishText(ErrorText.ForPeople(error)); }
         return new(bytes, reserve, journals, pending, artifacts, complete, problem);
     }
 
@@ -89,7 +91,7 @@ internal static partial class StorageEvidenceAccounting
     {
         var file = new FileInfo(path); file.Refresh();
         if (!file.Exists || file.Length < 0 || (file.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0 || file.LinkTarget is not null)
-            throw new IOException("Storage evidence is missing or is not an ordinary file.");
+            throw Fault.New<IOException>(JobsMsg.StorageEvidenceMissingNotOrdinaryFileText);
         return file;
     }
     private static long AssociatedBytes(string directory, Guid job, CancellationToken ct)
@@ -143,7 +145,7 @@ internal sealed class StorageEvidenceBudget
 
     internal IDisposable Reserve(string directory, Guid job, CancellationToken ct, StorageEvidenceBackend? backend = null)
     {
-        if (job == Guid.Empty) throw new ArgumentException("A storage reservation needs its job identity.", nameof(job));
+        if (job == Guid.Empty) throw Fault.Attach(new ArgumentException(JobsMsg.StorageReservationNeedsItsJobIdentity, nameof(job)), JobsMsg.StorageReservationNeedsItsJobIdentityText);
         directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         _admission.Wait(ct);
         try
@@ -159,7 +161,7 @@ internal sealed class StorageEvidenceBudget
                 KeyValuePair<string, StorageEvidenceBackend?>[] directories; Dictionary<Guid, string> live; long generation;
                 lock (_lock)
                 {
-                    if (_live.ContainsKey(job)) throw new InvalidOperationException("This storage job already owns its evidence reservation.");
+                    if (_live.ContainsKey(job)) throw Fault.New<InvalidOperationException>(JobsMsg.ThisStorageJobAlreadyOwnsItsText);
                     directories = _directories.ToArray(); live = new(_live); generation = _generation;
                 }
                 long charge = checked((live.Count + 1L) * _potential);
@@ -169,7 +171,7 @@ internal sealed class StorageEvidenceBudget
                     var ids = live.Where(p => p.Value == root).Select(p => p.Key).ToHashSet();
                     if (entry.Value is { } nativeBackend) StorageEvidenceRetention.ApplyPolicy(root, nativeBackend, ids, ct);
                     var account = _census is null ? StorageEvidenceAccounting.Census(root, ids, ct, entry.Value) : _census(root, ids, ct);
-                    if (!account.Complete) throw new IOException(account.Problem ?? "Storage history accounting is still incomplete.");
+                    if (!account.Complete) throw Fault.New<IOException>(account.Problem ?? JobsMsg.StorageHistoryAccountingStillIncompleteText);
                     charge = checked(charge + account.ChargedBytes);
                 }
                 if (charge > _limit)
@@ -205,5 +207,8 @@ internal sealed class StorageEvidenceBudget
     }
 }
 
-internal sealed class StorageEvidenceLimitException() : IOException(
-    "The storage-history allowance is full. Review retained storage changes before starting another transform.");
+internal sealed class StorageEvidenceLimitException : IOException
+{
+    internal StorageEvidenceLimitException() : this(JobsMsg.StorageHistoryFullText) { }
+    private StorageEvidenceLimitException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+}

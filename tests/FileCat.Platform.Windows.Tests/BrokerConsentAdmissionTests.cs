@@ -1,6 +1,7 @@
 using System.Security.Principal;
 using System.Text.Json;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 using BrokerProgram = FileCat.PrivilegedHost.Program;
 
@@ -57,7 +58,7 @@ public sealed class BrokerConsentAdmissionTests(ITestOutputHelper output)
             using var exchange = BrokerExchange.Open(request.VolumePlanPath);
             var services = new BrokerProgram.RunServices(
                 () => now,
-                (_, _) => { checks++; return requesterAlive ? null : "The owned requester has exited."; },
+                (_, _) => { checks++; return requesterAlive ? null : LocalizedText.Rendered("The owned requester has exited."); },
                 (_, _) => { claims++; return scenario != "replay"; },
                 (title, content, pages, footer) =>
                 {
@@ -72,7 +73,7 @@ public sealed class BrokerConsentAdmissionTests(ITestOutputHelper output)
                     if (scenario == "stop-during-consent") request.RequestStop();
                     return scenario != "declined";
                 },
-                refusals.Add,
+                refusal => refusals.Add(refusal),
                 (path, name, sid, pid) =>
                 {
                     reads++;
@@ -80,7 +81,7 @@ public sealed class BrokerConsentAdmissionTests(ITestOutputHelper output)
                     Assert.Equal(plan.Steps[0].Name, name);
                     Assert.Equal(plan.UserSid, sid);
                     Assert.Equal(plan.RequesterProcessId, pid);
-                    return "Owned read callback; no device opened.";
+                    return LocalizedText.Rendered("Owned read callback; no device opened.");
                 });
             int code = BrokerProgram.Run(exchange, scenario == "changed-digest" ? new string('0', 64) : request.Hash, "owned-broker-directory", services);
             var result = request.ReadResult();
@@ -104,7 +105,7 @@ public sealed class BrokerConsentAdmissionTests(ITestOutputHelper output)
             if (expectedEffect)
             {
                 Assert.True(result.Finished);
-                Assert.Null(result.Refused);
+                Assert.Equal((RefusalKind.None, null), (result.Kind, result.Refused));
                 Assert.Single(result.Steps);
                 Assert.Equal(ElevatedOutcome.Committed, result.Steps[0].Outcome);
                 Assert.Equal(1, asks);
@@ -115,8 +116,8 @@ public sealed class BrokerConsentAdmissionTests(ITestOutputHelper output)
             {
                 Assert.False(result.Finished);
                 Assert.Empty(result.Steps);
-                Assert.NotNull(result.Refused);
-                if (expectedCode == 1) Assert.Equal(ElevationMessages.Declined, result.Refused);
+                Assert.Equal(expectedCode == 1 ? RefusalKind.Declined : RefusalKind.Refused, result.Kind);
+                Assert.Equal(expectedCode == 1, result.Refused is null);
             }
         }
         finally

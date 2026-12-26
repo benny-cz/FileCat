@@ -138,7 +138,7 @@ public sealed class UnixFiemapDetailsTests
         Assert.Equal(FactState.Partial, result.State);
         Assert.Equal(UnixFileRecords.FiemapRecordsPerQuery, result.Value!.Count);
         Assert.Equal(0x2000u, result.Value[0].Flags);
-        Assert.NotEmpty(result.Reason!);
+        Assert.NotEmpty(result.Reason!.ToString());
     }
 
     [Fact]

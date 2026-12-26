@@ -1,0 +1,140 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "MainMenu",
+  "messages": {
+    "File": {
+      "text": "_File",
+      "role": "menuHeader",
+      "note": "Menu with the commands for files and folders: open, view, copy, move, delete, archives, properties.",
+      "mnemonics": "mainMenu",
+      "deferred": true
+    },
+    "Mark": {
+      "text": "_Mark",
+      "role": "menuHeader",
+      "note": "Menu with the commands that mark and unmark items in a panel.",
+      "mnemonics": "mainMenu",
+      "deferred": true
+    },
+    "Navigate": {
+      "text": "_Navigate",
+      "role": "menuHeader",
+      "note": "Menu with the commands that go to another folder, back, forward, to bookmarks and to history.",
+      "mnemonics": "mainMenu",
+      "deferred": true
+    },
+    "Commands": {
+      "text": "_Commands",
+      "role": "menuHeader",
+      "note": "Menu with searching, comparing, the command line, the clipboard and network connections.",
+      "mnemonics": "mainMenu",
+      "deferred": true
+    },
+    "Panels": {
+      "text": "_Panels",
+      "role": "menuHeader",
+      "note": "Menu for the panels of the window, each of which shows a folder, and for their tabs.",
+      "mnemonics": "mainMenu",
+      "deferred": true
+    },
+    "View": {
+      "text": "_View",
+      "role": "menuHeader",
+      "note": "Menu with the ways to show a folder: sort order, columns, pictures, themes. Not a command to view a file.",
+      "mnemonics": "mainMenu",
+      "deferred": true
+    },
+    "Tools": {
+      "text": "_Tools",
+      "role": "menuHeader",
+      "note": "Menu with disk usage, deleted files, operations, settings, workspaces and diagnostics.",
+      "mnemonics": "mainMenu",
+      "deferred": true
+    },
+    "Help": {
+      "text": "_Help",
+      "role": "menuHeader",
+      "note": "Menu with the keyboard reference, updates and the program’s version.",
+      "mnemonics": "mainMenu",
+      "deferred": true
+    },
+    "Archives": {
+      "text": "_Archives",
+      "role": "menuItem",
+      "note": "Submenu of File: pack, unpack and test archives such as ZIP.",
+      "mnemonics": "mainMenu.file",
+      "deferred": true
+    },
+    "Inspect": {
+      "text": "_Inspect",
+      "role": "menuItem",
+      "note": "Submenu of File: permissions, checksums, attributes, protection and hidden data of an item.",
+      "mnemonics": "mainMenu.file",
+      "deferred": true
+    },
+    "WorkingSets": {
+      "text": "_Working sets",
+      "role": "menuItem",
+      "note": "Submenu of File. A working set is a named list of items from any places; it holds references, not copies.",
+      "mnemonics": "mainMenu.file",
+      "deferred": true
+    },
+    "Registry": {
+      "text": "_Registry",
+      "role": "menuItem",
+      "note": "Submenu of File. The Registry is Windows’ database of settings.",
+      "mnemonics": "mainMenu.file",
+      "deferred": true
+    },
+    "Arrange": {
+      "text": "_Arrange",
+      "role": "menuItem",
+      "note": "Submenu of Panels: move, swap, rotate and resize the panels of the window.",
+      "mnemonics": "mainMenu.panels",
+      "deferred": true
+    },
+    "NavigateSection": {
+      "text": "Navigate",
+      "role": "menuItem",
+      "note": "Submenu of the toolbar’s More menu: commands that go to another folder. No access key.",
+      "deferred": true
+    },
+    "ClipboardSection": {
+      "text": "Clipboard",
+      "role": "menuItem",
+      "note": "Submenu of the toolbar’s More menu: cut, copy and paste through the clipboard. No access key.",
+      "deferred": true
+    },
+    "FileAndArchiveSection": {
+      "text": "File and archive",
+      "role": "menuItem",
+      "note": "Submenu of the toolbar’s More menu: rename, properties, pack and unpack. No access key.",
+      "deferred": true
+    },
+    "MarkSection": {
+      "text": "Mark",
+      "role": "menuItem",
+      "note": "Submenu of the toolbar’s More menu: commands that mark and unmark items. No access key.",
+      "deferred": true
+    },
+    "CompareAndInspectSection": {
+      "text": "Compare and inspect",
+      "role": "menuItem",
+      "note": "Submenu of the toolbar’s More menu: compare folders and files, show a file beside the list, open a terminal. No access key.",
+      "deferred": true
+    },
+    "ViewAndSettingsSection": {
+      "text": "View and Settings",
+      "role": "menuItem",
+      "note": "Submenu of the toolbar’s More menu: hidden items, settings and the keyboard reference. No access key.",
+      "deferred": true
+    },
+    "MenuPath": {
+      "text": "{menu} › {submenu}",
+      "args": { "menu": { "type": "msg", "example": "File" }, "submenu": { "type": "msg", "example": "Registry" } },
+      "role": "label",
+      "note": "Where a command is in the menus: a menu, then its submenu. Shown beside a command in the command search."
+    }
+  }
+}

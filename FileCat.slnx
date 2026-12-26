@@ -1,5 +1,11 @@
 <Solution>
+  <Folder Name="/eng/">
+    <Project Path="eng/localization/tool/FileCat.Localization.Tool.csproj">
+      <BuildType Solution="Debug|*" Project="Release" />
+    </Project>
+  </Folder>
   <Folder Name="/src/">
+    <Project Path="src/FileCat.Application/FileCat.Application.csproj" />
     <Project Path="src/FileCat.App/FileCat.App.csproj" />
     <Project Path="src/FileCat.Archives/FileCat.Archives.csproj" />
     <Project Path="src/FileCat.Archives.Writing/FileCat.Archives.Writing.csproj" />
@@ -11,21 +17,31 @@
     <Project Path="src/FileCat.Recovery/FileCat.Recovery.csproj" />
     <Project Path="src/FileCat.Remote/FileCat.Remote.csproj" />
     <Project Path="src/FileCat.ShellHost/FileCat.ShellHost.csproj" />
+    <Project Path="src/FileCat.Terminal/FileCat.Terminal.csproj" />
+    <Project Path="src/FileCat.Terminal.CompatHost/FileCat.Terminal.CompatHost.csproj" />
+    <Project Path="src/FileCat.Terminal.PrivateHost/FileCat.Terminal.PrivateHost.csproj" />
+    <Project Path="src/FileCat.Terminal.WindowsHost/FileCat.Terminal.WindowsHost.csproj" />
   </Folder>
   <Folder Name="/src/ThirdParty/">
     <Project Path="src/ThirdParty/SharpCompress/FileCat.SharpCompress.csproj" />
     <Project Path="src/ThirdParty/SshNet/FileCat.SshNet.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/FileCat.Application.Tests/FileCat.Application.Tests.csproj" />
     <Project Path="tests/FileCat.App.Tests/FileCat.App.Tests.csproj" />
     <Project Path="tests/FileCat.ArchiveQualificationHost/FileCat.ArchiveQualificationHost.csproj" />
     <Project Path="tests/FileCat.Core.Tests/FileCat.Core.Tests.csproj" />
     <Project Path="tests/FileCat.CoreCrashHarness/FileCat.CoreCrashHarness.csproj" />
+    <Project Path="tests/FileCat.Localization.Benchmark/FileCat.Localization.Benchmark.csproj" />
+    <Project Path="tests/FileCat.Localization.Probe/FileCat.Localization.Probe.csproj" />
+    <Project Path="tests/FileCat.Localization.Tests/FileCat.Localization.Tests.csproj" />
     <Project Path="tests/FileCat.NativeAcceptance/FileCat.NativeAcceptance.csproj" />
     <Project Path="tests/FileCat.Platform.Windows.Tests/FileCat.Platform.Windows.Tests.csproj" />
     <Project Path="tests/FileCat.Remote.Tests/FileCat.Remote.Tests.csproj" />
     <Project Path="tests/FileCat.RemoteCrashHarness/FileCat.RemoteCrashHarness.csproj" />
     <Project Path="tests/FileCat.Rendering.Tests/FileCat.Rendering.Tests.csproj" />
+    <Project Path="tests/FileCat.Screenshots/FileCat.Screenshots.csproj" />
+    <Project Path="tests/FileCat.Terminal.Tests/FileCat.Terminal.Tests.csproj" />
     <Project Path="tests/FileCat.WorkerProbe/FileCat.WorkerProbe.csproj" />
   </Folder>
 </Solution>

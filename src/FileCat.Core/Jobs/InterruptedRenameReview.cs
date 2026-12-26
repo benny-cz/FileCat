@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -11,7 +13,7 @@ public static partial class JournalRecovery
     {
         public long Bytes => Items.Sum(i => i.Content?.Length ?? 0);
     }
-    public sealed record RenameRecoveryResult(bool Resolved, int Finished, IReadOnlyList<string> Report);
+    public sealed record RenameRecoveryResult(bool Resolved, int Finished, IReadOnlyList<LocalizedText> Report);
 
     /// <summary>
     /// Reviews a finite local temporary item, including complete ordinary-file bytes and directory descendants.
@@ -47,22 +49,22 @@ public static partial class JournalRecovery
     public static RenameRecoveryResult FinishReviewedRename(RenameReview reviewed, IFileSystemOperations files, ResourceProvider provider, Action? check = null)
     {
         if (ProcessAuthority.IsElevatedOrRoot)
-            return new(false, 0, [$"FileCat does not apply user-profile rename recovery while running {ProcessAuthority.RunningAs}."]);
+            return new(false, 0, [JobsMsg.RenameRecoveryNotWhileElevatedText(ProcessAuthority.Account)]);
         var intent = reviewed.Intent; var via = intent.Via!; var target = intent.Target!;
         foreach (var destination in new[] { target, intent.Path }.Distinct(PathUtil.SafetyComparer))
         {
             var current = ReviewRename(intent, files, provider, check);
             if (current is null || !current.Items.SequenceEqual(reviewed.Items) || !current.Parents.SequenceEqual(reviewed.Parents))
-                return new(false, 0, [$"{via}: the temporary item or its parent path changed or could not be completely checked; it is kept for review."]);
+                return new(false, 0, [JobsMsg.RenameItemChangedKeptText(PathValue.Local(via))]);
             check?.Invoke();
             try
             {
                 if (files.TryGetInfo(destination) is not null) continue;
                 check?.Invoke(); files.Move(via, destination, replaceExisting: false, writeThrough: true);
-                return destination == target ? new(true, 1, []) : new(true, 0, [$"{Path.GetFileName(destination)}: the new name \"{Path.GetFileName(target)}\" is taken, so it has its original name again."]);
+                return destination == target ? new(true, 1, []) : new(true, 0, [JobsMsg.DestinationNewNameTargetTakenSoText(Path.GetFileName(destination), Path.GetFileName(target))]);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
-        return new(false, 0, [$"{via}: neither \"{Path.GetFileName(target)}\" nor \"{Path.GetFileName(intent.Path)}\" could be used; it keeps this temporary name for review."]);
+        return new(false, 0, [JobsMsg.RenameNoFreeNameText(PathValue.Local(via), Path.GetFileName(target), Path.GetFileName(intent.Path))]);
     }
 }

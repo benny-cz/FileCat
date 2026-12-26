@@ -222,7 +222,7 @@ try {
     Invoke $move
     $script:result.Moves.ByAutomation.Heard = @(Hear 'earlier in the queue')
     # The selected row is heard as the operation and where it stands, not as a class name.
-    if (-not @($script:result.Moves.ByAutomation.Heard | Where-Object { $_.Contains('Copy "d.bin" to') -and $_ -notmatch 'earlier in the queue' }).Count -or
+    if (-not @($script:result.Moves.ByAutomation.Heard | Where-Object { $_ -match 'Copy .d\.bin. to' -and $_ -notmatch 'earlier in the queue' }).Count -or
         @($script:result.Moves.ByAutomation.Heard | Where-Object { $_ -match 'JobViewModel' }).Count) {
         throw "NVDA did not name d's row: $($script:result.Moves.ByAutomation.Heard -join ' / ')"
     }
@@ -261,7 +261,7 @@ try {
     $watch = [Diagnostics.Stopwatch]::StartNew()
     while ($done.Count -lt 3 -and $watch.Elapsed.TotalSeconds -lt 20) {
         foreach ($line in @(TakeSpeech)) {
-            if ($line -match 'Copy "([bcd])\.bin" to .*: done') { $done.Add($Matches[1] + '.bin') }
+            if ($line -match 'Copy .([bcd])\.bin. to .*: done') { $done.Add($Matches[1] + '.bin') }
         }
         Start-Sleep -Milliseconds 200
     }

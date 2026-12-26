@@ -1,0 +1,1291 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "HiddenData",
+  "messages": {
+    "StreamKind": {
+      "text": "Stream",
+      "role": "inspectorValue",
+      "note": "The kind of a row in a file's extra data: an NTFS alternate data stream.",
+      "deferred": true
+    },
+    "ExtendedAttributeKind": {
+      "text": "Extended attribute",
+      "role": "inspectorValue",
+      "note": "The kind of a row in a file's extra data: an extended attribute.",
+      "deferred": true
+    },
+    "ResourceForkKind": {
+      "text": "Resource fork",
+      "role": "inspectorValue",
+      "note": "The kind of a row in a file's extra data: the resource fork of a Mac file.",
+      "deferred": true
+    },
+    "KindInNamespace": {
+      "text": "{kind} ({space})",
+      "args": { "kind": "msg", "space": { "type": "code", "example": "user" } },
+      "role": "inspectorValue",
+      "note": "The kind of an attribute and the Linux namespace it is in. {kind}: “Extended attribute”. {space}: user, system, security or trusted."
+    },
+    "ResourceForkSize": {
+      "text": "Resource fork, {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "What a stream or an attribute holds: the resource fork of a Mac file.",
+      "deferred": true
+    },
+    "SmartScreenChecked": {
+      "text": "SmartScreen checked it",
+      "role": "inspectorValue",
+      "note": "What a stream says. SmartScreen: the part of Windows that checks downloads. It: the file.",
+      "deferred": true
+    },
+    "SmartScreenCheckedBy": {
+      "text": "SmartScreen checked it ({source})",
+      "args": { "source": "text" },
+      "role": "inspectorValue",
+      "note": "What a stream says. SmartScreen: the part of Windows that checks downloads. It: the file. {source}: the word that SmartScreen wrote.",
+      "deferred": true
+    },
+    "WindowsOverlayData": {
+      "text": "Compressed data (Windows Overlay Filter, compact.exe), {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "MacForkOnShare": {
+      "text": "A Mac resource fork kept on an SMB share, {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "MarkedForEncryption": {
+      "text": "Marked for encryption by Windows (Protected Data)",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "DropboxAttributes": {
+      "text": "Dropbox's attributes, {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "What a stream holds: data that the program Dropbox keeps with a file.",
+      "deferred": true
+    },
+    "WebPageIcon": {
+      "text": "A web page's icon, {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "MarkOfTheWebZone": {
+      "text": {
+        "thisComputer": "Mark of the Web: from this computer",
+        "localIntranet": "Mark of the Web: from the local intranet",
+        "trustedSites": "Mark of the Web: from a trusted site",
+        "internet": "Mark of the Web: from the Internet",
+        "restrictedSites": "Mark of the Web: from a restricted site",
+        "other": "Mark of the Web: from zone {id}",
+        "unknown": "Mark of the Web: from an unknown zone"
+      },
+      "args": {
+        "zone": {
+          "type": "enum",
+          "of": "FileCat.Core.HiddenData.DownloadZone",
+          "members": ["thisComputer", "localIntranet", "trustedSites", "internet", "restrictedSites", "other", "unknown"]
+        },
+        "id": { "type": "number", "style": "plain" }
+      },
+      "select": "zone",
+      "role": "inspectorValue",
+      "note": "What a stream says about where the file came from. Mark of the Web: the mark that Windows puts on downloads. {id}: the number of a security zone.",
+      "deferred": true
+    },
+    "ZoneLine": {
+      "text": {
+        "thisComputer": "Zone: this computer ({id})",
+        "localIntranet": "Zone: the local intranet ({id})",
+        "trustedSites": "Zone: a trusted site ({id})",
+        "internet": "Zone: the Internet ({id})",
+        "restrictedSites": "Zone: a restricted site ({id})",
+        "other": "Zone: zone {id} ({id})",
+        "unknown": "Zone: an unknown zone ({id})"
+      },
+      "args": {
+        "zone": {
+          "type": "enum",
+          "of": "FileCat.Core.HiddenData.DownloadZone",
+          "members": ["thisComputer", "localIntranet", "trustedSites", "internet", "restrictedSites", "other", "unknown"]
+        },
+        "id": "text"
+      },
+      "select": "zone",
+      "role": "inspectorValue",
+      "note": "A line of a download's mark: the security zone of Windows that the file came from. {id}: the zone's number as the mark has it.",
+      "deferred": true
+    },
+    "DownloadedFromLine": {
+      "text": "Downloaded from: {address}",
+      "args": { "address": { "type": "text", "max": 4096 } },
+      "role": "inspectorValue",
+      "note": "A line of a download's mark. {address}: the web address.",
+      "deferred": true
+    },
+    "LinkedFromLine": {
+      "text": "Linked from: {address}",
+      "args": { "address": { "type": "text", "max": 4096 } },
+      "role": "inspectorValue",
+      "note": "A line of a download's mark. {address}: the web page that held the link.",
+      "deferred": true
+    },
+    "WrittenByAppLine": {
+      "text": "Written by the app: {app}",
+      "args": { "app": "text" },
+      "role": "inspectorValue",
+      "note": "A line of a download's mark. {app}: the name of the app's package.",
+      "deferred": true
+    },
+    "AppZoneLine": {
+      "text": "App zone: {id}",
+      "args": { "id": "text" },
+      "role": "inspectorValue",
+      "note": "A line of a download's mark: the security zone of the app that wrote the file. {id}: the zone's number.",
+      "deferred": true
+    },
+    "FinderInfoOnShare": {
+      "text": "A Mac's Finder information on an SMB share: {information}",
+      "args": { "information": "msg" },
+      "role": "inspectorValue",
+      "note": "What a stream holds. Finder: the file manager of macOS. {information}: what the information says, for example “Finder information: alias”.",
+      "deferred": true
+    },
+    "WslOwner": {
+      "text": "WSL: owner uid {uid}",
+      "args": { "uid": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "An attribute that the Windows Subsystem for Linux (WSL) keeps: the Linux user ID of the file's owner.",
+      "deferred": true
+    },
+    "WslGroup": {
+      "text": "WSL: group gid {gid}",
+      "args": { "gid": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "An attribute that the Windows Subsystem for Linux (WSL) keeps: the Linux group ID of the file.",
+      "deferred": true
+    },
+    "WslMode": {
+      "text": "WSL: mode {mode} ({letters})",
+      "args": { "mode": { "type": "code", "example": "100644" }, "letters": { "type": "code", "example": "-rw-r--r--" } },
+      "role": "inspectorValue",
+      "note": "An attribute that the Windows Subsystem for Linux (WSL) keeps: the file's Linux permissions as an octal number and as letters.",
+      "deferred": true
+    },
+    "WslDevice": {
+      "text": "WSL: device {major}, {minor}",
+      "args": { "major": { "type": "number", "style": "plain" }, "minor": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "An attribute that the Windows Subsystem for Linux (WSL) keeps: the two numbers of a Linux device.",
+      "deferred": true
+    },
+    "Wsl1Attributes": {
+      "text": "WSL 1: mode {mode} ({letters}), uid {uid}, gid {gid}",
+      "args": {
+        "mode": { "type": "code", "example": "100644" },
+        "letters": { "type": "code", "example": "-rw-r--r--" },
+        "uid": { "type": "number", "style": "plain" },
+        "gid": { "type": "number", "style": "plain" }
+      },
+      "role": "inspectorValue",
+      "note": "The attributes that version 1 of the Windows Subsystem for Linux (WSL) keeps: permissions, the owner's user ID and the group ID.",
+      "deferred": true
+    },
+    "AccessedLine": {
+      "text": "Accessed: {time}",
+      "args": { "time": "dateTime" },
+      "role": "inspectorValue",
+      "note": "When the file was last read.",
+      "deferred": true
+    },
+    "ModifiedLine": {
+      "text": "Modified: {time}",
+      "args": { "time": "dateTime" },
+      "role": "inspectorValue",
+      "note": "When the file's contents were last changed.",
+      "deferred": true
+    },
+    "ChangedLine": {
+      "text": "Changed: {time}",
+      "args": { "time": "dateTime" },
+      "role": "inspectorValue",
+      "note": "When anything about the file, such as its permissions, was last changed.",
+      "deferred": true
+    },
+    "SignedByCatalog": {
+      "text": "Code Integrity: signed by the catalog {catalog}",
+      "args": { "catalog": "text" },
+      "role": "inspectorValue",
+      "note": "Code Integrity: the part of Windows that checks signatures. {catalog}: the file name of a security catalog.",
+      "deferred": true
+    },
+    "CatalogHint": {
+      "text": "Code Integrity catalog hint, {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "Code Integrity: the part of Windows that checks signatures. The hint names the security catalog that signs a file.",
+      "deferred": true
+    },
+    "KeptByWindowsKernel": {
+      "text": "Kept by the Windows kernel ({name}): Smart App Control and AppLocker cache their verdicts here (undocumented), {size}",
+      "args": { "name": "text", "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "What an attribute holds. {name}: the attribute's name. Undocumented: Microsoft has not described it.",
+      "deferred": true
+    },
+    "DownloadedFrom": {
+      "text": "Downloaded from {address}",
+      "args": { "address": { "type": "text", "max": 4096 } },
+      "role": "inspectorValue",
+      "note": "What an attribute says. {address}: the web address.",
+      "deferred": true
+    },
+    "LinkedFrom": {
+      "text": "Linked from {address}",
+      "args": { "address": { "type": "text", "max": 4096 } },
+      "role": "inspectorValue",
+      "note": "What an attribute says. {address}: the web page that held the link.",
+      "deferred": true
+    },
+    "CommentValue": {
+      "text": "Comment: {comment}",
+      "args": { "comment": { "type": "text", "max": 4096 } },
+      "role": "inspectorValue",
+      "note": "What an attribute holds. {comment}: a comment that someone gave the file.",
+      "deferred": true
+    },
+    "PublishedBy": {
+      "text": "Published by {publisher}",
+      "args": { "publisher": "text" },
+      "role": "inspectorValue",
+      "note": "What an attribute says. {publisher}: who published the file.",
+      "deferred": true
+    },
+    "SelinuxLabel": {
+      "text": "SELinux label {label}",
+      "args": { "label": "text" },
+      "role": "inspectorValue",
+      "note": "SELinux: a security part of Linux. {label}: the file's label.",
+      "deferred": true
+    },
+    "AppArmorProfile": {
+      "text": "AppArmor profile {profile}",
+      "args": { "profile": "text" },
+      "role": "inspectorValue",
+      "note": "AppArmor: a security part of Linux. {profile}: the profile's name.",
+      "deferred": true
+    },
+    "SmackLabel": {
+      "text": "Smack label {label}",
+      "args": { "label": "text" },
+      "role": "inspectorValue",
+      "note": "Smack: a security part of Linux. {label}: the file's label.",
+      "deferred": true
+    },
+    "AccessList": {
+      "text": "Access list: {entries}",
+      "args": { "entries": { "type": "code", "example": "user::rw-,group::r--,other::r--" } },
+      "role": "inspectorValue",
+      "note": "A POSIX access control list. {entries}: its entries as Linux writes them.",
+      "deferred": true
+    },
+    "DefaultAccessList": {
+      "text": "Default list for new items: {entries}",
+      "args": { "entries": { "type": "code", "example": "user::rw-,group::r--,other::r--" } },
+      "role": "inspectorValue",
+      "note": "The access control list that new files in the folder get. {entries}: its entries as Linux writes them.",
+      "deferred": true
+    },
+    "ImaMeasurement": {
+      "text": "IMA measurement (integrity), {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "IMA: the part of Linux that measures files so that a change is noticed.",
+      "deferred": true
+    },
+    "EvmSignature": {
+      "text": "EVM signature (integrity), {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "EVM: the part of Linux that protects a file's attributes against changes.",
+      "deferred": true
+    },
+    "InlineData": {
+      "text": "Data kept in the inode (ext4 inline data), {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "Capabilities": {
+      "text": "Capabilities",
+      "role": "inspectorLabel",
+      "note": "Before a colon: the rights of a Linux program that root would have. Example: “Capabilities: cap_net_raw=ep”.",
+      "deferred": true
+    },
+    "NoCapabilities": {
+      "text": "none",
+      "role": "inspectorValue",
+      "note": "After “Capabilities:”: the file gives a program no right that root would have.",
+      "deferred": true
+    },
+    "NoCapabilitiesForUser": {
+      "text": "none {user}",
+      "args": { "user": { "type": "code", "example": "[rootid=1000]" } },
+      "role": "inspectorValue",
+      "note": "After “Capabilities:”: the file gives a program no right that root would have. {user}: the user it would hold for, as the tool getcap writes it.",
+      "deferred": true
+    },
+    "FromLine": {
+      "text": "From: {address}",
+      "args": { "address": { "type": "text", "max": 4096 } },
+      "role": "inspectorValue",
+      "note": "Where a file was downloaded from. {address}: a web address.",
+      "deferred": true
+    },
+    "ViaLine": {
+      "text": "Via: {address}",
+      "args": { "address": { "type": "text", "max": 4096 } },
+      "role": "inspectorValue",
+      "note": "A web page through which a file was downloaded, after the line “From: …”. {address}: its web address.",
+      "deferred": true
+    },
+    "DownloadedAt": {
+      "text": "Downloaded {time}",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "inspectorValue",
+      "note": "When a file was downloaded.",
+      "deferred": true
+    },
+    "LastOpened": {
+      "text": "Last opened {time}",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "inspectorValue",
+      "note": "When a file was last opened.",
+      "deferred": true
+    },
+    "ProvenanceId": {
+      "text": "Provenance: which app brought it here (undocumented), id {id}",
+      "args": { "id": { "type": "code", "example": "0123456789ABCDEF" } },
+      "role": "inspectorValue",
+      "note": "An attribute of macOS that says which app wrote the file. Undocumented: Apple has not described it. {id}: the app's number.",
+      "deferred": true
+    },
+    "Provenance": {
+      "text": "Provenance (undocumented), {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "An attribute of macOS that says which app wrote the file. Undocumented: Apple has not described it.",
+      "deferred": true
+    },
+    "AppsGrantedAccess": {
+      "text": "Apps granted access by the user (undocumented): {count}",
+      "args": { "count": "count" },
+      "role": "inspectorValue",
+      "note": "An attribute of macOS: how many apps the user let open this file. Undocumented: Apple has not described it.",
+      "deferred": true
+    },
+    "NoAppsGrantedAccess": {
+      "text": "Apps granted access by the user (undocumented): none",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "SystemIntegrityProtection": {
+      "text": "Protected by System Integrity Protection",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "SystemIntegrityProtectionLabel": {
+      "text": "Protected by System Integrity Protection ({label})",
+      "args": { "label": "text" },
+      "role": "inspectorValue",
+      "note": "System Integrity Protection: a part of macOS that keeps system files unchanged. {label}: a word that macOS wrote.",
+      "deferred": true
+    },
+    "TextEncodingName": {
+      "text": "Text encoding {encoding}",
+      "args": { "encoding": "text" },
+      "role": "inspectorValue",
+      "note": "The encoding that a program wrote into a file's attributes. {encoding}: its name, for example UTF-8.",
+      "deferred": true
+    },
+    "LastOpenedOldForm": {
+      "text": "Last opened (old form), {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "An attribute of macOS for the time a file was last opened, in a form that FileCat does not read.",
+      "deferred": true
+    },
+    "FinderTags": {
+      "text": { "one": "Finder tag: {tags}", "many": "Finder tags: {tags}" },
+      "args": { "number": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] }, "tags": "msg" },
+      "select": "number",
+      "role": "inspectorValue",
+      "note": "The colored tags that the Finder of macOS shows. {tags}: their names, separated by commas.",
+      "deferred": true
+    },
+    "MoreTagsNotShown": {
+      "text": { "one": "{count} more tag not shown", "other": "{count} more tags not shown" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "Quarantined": {
+      "text": "Quarantined",
+      "role": "inspectorValue",
+      "note": "macOS checks the file when it is first opened, because it came from outside.",
+      "deferred": true
+    },
+    "QuarantinedBy": {
+      "text": "Quarantined: downloaded by {app}",
+      "args": { "app": "text" },
+      "role": "inspectorValue",
+      "note": "macOS checks the file when it is first opened. {app}: the program that downloaded it.",
+      "deferred": true
+    },
+    "QuarantinedAt": {
+      "text": "Quarantined on {time}",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "inspectorValue",
+      "note": "macOS checks the file when it is first opened.",
+      "deferred": true
+    },
+    "QuarantinedByAt": {
+      "text": "Quarantined: downloaded by {app} on {time}",
+      "args": { "app": "text", "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "inspectorValue",
+      "note": "macOS checks the file when it is first opened. {app}: the program that downloaded it.",
+      "deferred": true
+    },
+    "WhenLine": {
+      "text": "When: {time}",
+      "args": { "time": "dateTime" },
+      "role": "inspectorValue",
+      "note": "When a file was downloaded.",
+      "deferred": true
+    },
+    "FlagsLine": {
+      "text": "Flags: {flags}",
+      "args": { "flags": { "type": "code", "example": "0x0083" } },
+      "role": "inspectorValue",
+      "note": "The flags of a file's quarantine mark as a number.",
+      "deferred": true
+    },
+    "FlagsApprovedLine": {
+      "text": "Flags: {flags} (the user approved opening it)",
+      "args": { "flags": { "type": "code", "example": "0x00C3" } },
+      "role": "inspectorValue",
+      "note": "The flags of a file's quarantine mark as a number.",
+      "deferred": true
+    },
+    "EventLine": {
+      "text": "Event: {id}",
+      "args": { "id": "text" },
+      "role": "inspectorValue",
+      "note": "The download that a file's quarantine mark belongs to. {id}: its identifier.",
+      "deferred": true
+    },
+    "FinderInfoEmpty": {
+      "text": "Finder information (empty)",
+      "role": "inspectorValue",
+      "note": "What the Finder of macOS keeps with a file: here nothing.",
+      "deferred": true
+    },
+    "FinderInfo": {
+      "text": "Finder information: {details}",
+      "args": { "details": "msg" },
+      "role": "inspectorValue",
+      "note": "What the Finder of macOS keeps with a file. {details}: words separated by commas, for example “alias, invisible”.",
+      "deferred": true
+    },
+    "FinderFlags": {
+      "text": "flags {flags}",
+      "args": { "flags": { "type": "code", "example": "0x0100" } },
+      "role": "label",
+      "note": "After “Finder information:”: the flags as a number, where none of them has a name.",
+      "deferred": true
+    },
+    "FinderAlias": {
+      "text": "alias",
+      "role": "label",
+      "note": "A property of a file in the Finder of macOS, in a list after “Finder information:”.",
+      "deferred": true
+    },
+    "FinderInvisible": {
+      "text": "invisible",
+      "role": "label",
+      "note": "A property of a file in the Finder of macOS, in a list after “Finder information:”.",
+      "deferred": true
+    },
+    "FinderHasBundle": {
+      "text": "has bundle",
+      "role": "label",
+      "note": "A property of a file in the Finder of macOS, in a list after “Finder information:”: it brings its own icon and file types.",
+      "deferred": true
+    },
+    "FinderNameLocked": {
+      "text": "name locked",
+      "role": "label",
+      "note": "A property of a file in the Finder of macOS, in a list after “Finder information:”: its name cannot be changed.",
+      "deferred": true
+    },
+    "FinderStationery": {
+      "text": "stationery",
+      "role": "label",
+      "note": "A property of a file in the Finder of macOS, in a list after “Finder information:”: a template that opens as a copy.",
+      "deferred": true
+    },
+    "FinderCustomIcon": {
+      "text": "custom icon",
+      "role": "label",
+      "note": "A property of a file in the Finder of macOS, in a list after “Finder information:”.",
+      "deferred": true
+    },
+    "FinderColorLabel": {
+      "text": "color label {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "A property of a file in the Finder of macOS, in a list after “Finder information:”.",
+      "deferred": true
+    },
+    "FinderType": {
+      "text": "type “{type}”",
+      "args": { "type": "text" },
+      "role": "label",
+      "note": "In a list after “Finder information:”: the four letters of a classic Mac file type.",
+      "deferred": true
+    },
+    "FinderCreator": {
+      "text": "creator “{creator}”",
+      "args": { "creator": "text" },
+      "role": "label",
+      "note": "In a list after “Finder information:”: the four letters of the classic Mac program that made the file.",
+      "deferred": true
+    },
+    "CompressionHeader": {
+      "text": {
+        "inAttribute": "Header declares {format}, in the attribute, {size} uncompressed",
+        "inResourceFork": "Header declares {format}, in the resource fork, {size} uncompressed",
+        "storedInAttribute": "Header declares stored, in the attribute, {size} uncompressed",
+        "storedInResourceFork": "Header declares stored, in the resource fork, {size} uncompressed"
+      },
+      "args": {
+        "place": {
+          "type": "enum",
+          "of": "FileCat.Core.HiddenData.MacCompression",
+          "members": ["inAttribute", "inResourceFork", "storedInAttribute", "storedInResourceFork"]
+        },
+        "format": { "type": "code", "example": "LZFSE" },
+        "size": { "type": "size", "style": "binary" }
+      },
+      "select": "place",
+      "role": "inspectorValue",
+      "note": "The header of a file that macOS compressed. {format}: the compression method. Stored: kept without compression.",
+      "deferred": true
+    },
+    "CompressionHeaderTooLarge": {
+      "text": {
+        "inAttribute": "Header declares {format}, in the attribute; unsigned size exceeds the supported range",
+        "inResourceFork": "Header declares {format}, in the resource fork; unsigned size exceeds the supported range",
+        "storedInAttribute": "Header declares stored, in the attribute; unsigned size exceeds the supported range",
+        "storedInResourceFork": "Header declares stored, in the resource fork; unsigned size exceeds the supported range"
+      },
+      "args": {
+        "place": {
+          "type": "enum",
+          "of": "FileCat.Core.HiddenData.MacCompression",
+          "members": ["inAttribute", "inResourceFork", "storedInAttribute", "storedInResourceFork"]
+        },
+        "format": { "type": "code", "example": "LZFSE" }
+      },
+      "select": "place",
+      "role": "inspectorValue",
+      "note": "The header of a file that macOS compressed. {format}: the compression method. Stored: kept without compression.",
+      "deferred": true
+    },
+    "CompressionHeaderTruncated": {
+      "text": "Truncated decmpfs header; representation not interpreted",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "CompressionHeaderUnknown": {
+      "text": "Header declares method {method}; representation not interpreted",
+      "args": { "method": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "CompressionRawBytes": {
+      "text": "Raw size/context bytes: {bytes}",
+      "args": { "bytes": { "type": "code", "example": "0011223344556677" } },
+      "role": "inspectorValue",
+      "note": "{bytes}: hexadecimal digits.",
+      "deferred": true
+    },
+    "CompressionUnsignedSize": {
+      "text": "Declared unsigned size: {size}",
+      "args": { "size": { "type": "code", "example": "18446744073709551615" } },
+      "role": "inspectorValue",
+      "note": "{size}: a number of bytes that is too large for FileCat.",
+      "deferred": true
+    },
+    "CompressionNotActive": {
+      "text": "A decoded header does not establish active compression.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "EmptyValue": {
+      "text": "Empty",
+      "role": "inspectorValue",
+      "note": "What a stream or an attribute holds: nothing.",
+      "deferred": true
+    },
+    "BinaryDataSize": {
+      "text": "{size} of binary data",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "What a stream or an attribute holds, where FileCat cannot read it as text.",
+      "deferred": true
+    },
+    "PathPlace": {
+      "text": { "windows": "{path} › streams and attributes", "macOS": "{path} › attributes", "linux": "{path} › attributes" },
+      "args": { "host": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] }, "path": "path" },
+      "select": "host",
+      "role": "title",
+      "note": "Where the panel is: the extra data of a file or folder, shown as a list."
+    },
+    "NamePlace": {
+      "text": { "windows": "{name} › streams and attributes", "macOS": "{name} › attributes", "linux": "{name} › attributes" },
+      "args": { "host": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] }, "name": "name" },
+      "select": "host",
+      "role": "title",
+      "note": "The tab's title: the extra data of a file or folder, shown as a list."
+    },
+    "NotReadYet": {
+      "text": "Not read — {f3} to view",
+      "args": { "f3": { "type": "key", "chord": "F3" } },
+      "role": "inspectorValue",
+      "note": "In a list of streams and attributes: the value was not read. {f3}: the key that shows it.",
+      "deferred": true
+    },
+    "NotReadableHere": {
+      "text": "Not readable here",
+      "role": "inspectorValue",
+      "note": "In a list of streams and attributes: this value cannot be read here.",
+      "deferred": true
+    },
+    "NativeFlags": {
+      "text": "native flags {flags}",
+      "args": { "flags": { "type": "code", "example": "0x80" } },
+      "role": "inspectorValue",
+      "note": "After “ · ” in a list of streams and attributes: the attribute's flags as a number.",
+      "deferred": true
+    },
+    "ReadOnlyWhenAsked": {
+      "text": {
+        "windows": "Streams and attributes are read only when asked ({f3}), so they show as plain tiles.",
+        "macOS": "Attributes are read only when asked ({f3}), so they show as plain tiles.",
+        "linux": "Attributes are read only when asked ({f3}), so they show as plain tiles."
+      },
+      "args": {
+        "host": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] },
+        "f3": { "type": "key", "chord": "F3" }
+      },
+      "select": "host",
+      "role": "status",
+      "deferred": true
+    },
+    "SelectedValue": {
+      "text": "Selected value",
+      "role": "title",
+      "note": "A heading of a report about one stream or attribute.",
+      "deferred": true
+    },
+    "FieldFile": {
+      "text": "File",
+      "role": "inspectorLabel",
+      "note": "A field of a report about one stream or attribute: the file that carries it.",
+      "deferred": true
+    },
+    "FieldName": {
+      "text": "Name",
+      "role": "inspectorLabel",
+      "note": "A field of a report about one stream or attribute, and the heading of a column.",
+      "deferred": true
+    },
+    "FieldKind": {
+      "text": "Kind",
+      "role": "inspectorLabel",
+      "note": "A field of a report about one stream or attribute, and the heading of a column: stream, extended attribute or resource fork.",
+      "deferred": true
+    },
+    "FieldBytes": {
+      "text": "Bytes",
+      "role": "inspectorLabel",
+      "note": "A field of a report about one stream or attribute, and the heading of a column: its size in bytes.",
+      "deferred": true
+    },
+    "FieldPreviewBytes": {
+      "text": "Preview bytes",
+      "role": "inspectorLabel",
+      "note": "A field of a report about one stream or attribute: how many of its bytes the report shows.",
+      "deferred": true
+    },
+    "FieldSummary": {
+      "text": "Summary",
+      "role": "inspectorLabel",
+      "note": "A field of a report about one stream or attribute: what it says, in a few words.",
+      "deferred": true
+    },
+    "SupplementaryValue": {
+      "text": "Supplementary value",
+      "role": "title",
+      "note": "The title of a report about one stream or attribute.",
+      "deferred": true
+    },
+    "FirstBytesOnly": {
+      "text": "The report includes the first {size}.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "StreamsAndAttributes": {
+      "text": "Streams and attributes ({count})",
+      "args": { "count": "count" },
+      "role": "title",
+      "note": "A heading in a file's record. {count}: how many there are.",
+      "deferred": true
+    },
+    "ColumnSays": {
+      "text": "What it says",
+      "role": "column",
+      "note": "The heading of a column: what a stream or an attribute holds, in a few words.",
+      "deferred": true
+    },
+    "MoreNotListed": {
+      "text": { "one": "{count} more is not listed.", "other": "{count} more are not listed." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "ListKeys": {
+      "text": "{hiddenData} lists them to view, copy out, or delete.",
+      "args": { "hiddenData": { "type": "command", "id": "file.hiddenData" } },
+      "role": "inspectorValue",
+      "note": "Under a table of streams and attributes. {hiddenData}: the key of the command that opens the list.",
+      "deferred": true
+    },
+    "NotRead": {
+      "text": "not read: {reason}",
+      "args": { "reason": "msg" },
+      "role": "inspectorValue",
+      "note": "In a table of streams and attributes: the value could not be read. {reason}: why.",
+      "deferred": true
+    },
+    "NoAccess": {
+      "text": "no access",
+      "role": "label",
+      "note": "A cell of the column “Extra data”: the system refused to list it."
+    },
+    "ReadError": {
+      "text": "error",
+      "role": "label",
+      "note": "A cell of the column “Extra data”: it could not be read."
+    },
+    "ChangedWhileRead": {
+      "text": "changed",
+      "role": "label",
+      "note": "A cell of the column “Extra data”: the file changed while its extra data was read."
+    },
+    "NotInspected": {
+      "text": "Not inspected",
+      "role": "label",
+      "note": "A cell of the column “Extra data”: FileCat did not look."
+    },
+    "AtLeastCell": {
+      "text": "{count}+",
+      "args": { "count": "count" },
+      "role": "label",
+      "note": "A cell of the column “Extra data”: at least this many."
+    },
+    "CategoryCount": {
+      "text": {
+        "stream": { "one": "{count} named stream ({scope})", "other": "{count} named streams ({scope})" },
+        "attribute": { "one": "{count} attribute ({scope})", "other": "{count} attributes ({scope})" },
+        "ntfsAttribute": { "one": "{count} extended attribute ({scope})", "other": "{count} extended attributes ({scope})" },
+        "resourceFork": { "one": "{count} resource fork ({scope})", "other": "{count} resource forks ({scope})" }
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.HiddenData.HiddenKind", "members": ["stream", "attribute", "ntfsAttribute", "resourceFork"] },
+        "count": "count",
+        "scope": "msg"
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "inspectorValue",
+      "note": "What a file carries beside its contents. {scope}: how FileCat looked.",
+      "deferred": true
+    },
+    "CategoryName": {
+      "text": { "stream": "named streams", "attribute": "attributes", "ntfsAttribute": "extended attributes", "resourceFork": "resource forks" },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.HiddenData.HiddenKind", "members": ["stream", "attribute", "ntfsAttribute", "resourceFork"] }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "Before a colon and the state of the inspection: “named streams: not inspected”.",
+      "deferred": true
+    },
+    "CategoryState": {
+      "text": {
+        "complete": "complete",
+        "partial": "partial",
+        "notInspected": "not inspected",
+        "denied": "denied",
+        "unsupported": "unsupported",
+        "changed": "changed",
+        "failed": "failed"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.HiddenData.HiddenInventoryState",
+          "members": ["complete", "partial", "notInspected", "denied", "unsupported", "changed", "failed"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "How an inspection of a file's streams or attributes ended, after its name and a colon.",
+      "deferred": true
+    },
+    "CategoryAtLeast": {
+      "text": "at least {count}",
+      "args": { "count": "count" },
+      "role": "label",
+      "note": "After the state of an inspection and a comma: “not inspected, at least 1”.",
+      "deferred": true
+    },
+    "CategoryReason": {
+      "text": "{state} — {reason}",
+      "args": { "state": "msg", "reason": "msg" },
+      "role": "inspectorValue",
+      "note": "{state}: how an inspection ended, for example “not inspected, at least 1”. {reason}: a sentence that says why.",
+      "deferred": true
+    },
+    "ScopeNotQualified": {
+      "text": "not qualified",
+      "role": "label",
+      "note": "How FileCat looked at a file's attributes, in parentheses: no tested way was at hand.",
+      "deferred": true
+    },
+    "ScopeHeldInode": {
+      "text": "visible to this user; held inode",
+      "role": "label",
+      "note": "How FileCat looked at a file's attributes, in parentheses. Inode: the file itself, whatever its name is.",
+      "deferred": true
+    },
+    "ScopeCompressionView": {
+      "text": "Darwin held directory compression-visible view",
+      "role": "label",
+      "note": "How FileCat looked at a folder's attributes, in parentheses. Darwin: the core of macOS.",
+      "deferred": true
+    },
+    "ScopeOrdinaryView": {
+      "text": "Darwin held directory ordinary view",
+      "role": "label",
+      "note": "How FileCat looked at a folder's attributes, in parentheses. Darwin: the core of macOS.",
+      "deferred": true
+    },
+    "ScopePathView": {
+      "text": "Darwin ordinary no-follow path view",
+      "role": "label",
+      "note": "How FileCat looked at a file's attributes, in parentheses. Darwin: the core of macOS. No-follow: a link was not followed.",
+      "deferred": true
+    },
+    "MacInventoryNotice": {
+      "text": {
+        "included": "Compression backing was included in the requested API view. No values read for this inventory. Explicit directory value reads and exports use a fresh held descriptor. Deletion requires a fresh held descriptor and complete compression-visible inventory.",
+        "refused": "Compression backing: not inventoried; this filesystem refused the requested API view. No values read for this inventory. Explicit directory value reads and exports use a fresh held descriptor. Deletion requires a complete compression-visible inventory.",
+        "notRequested": "Compression backing was not requested. No values read for this inventory. Explicit directory value reads and exports use a fresh held descriptor. Deletion requires a complete compression-visible inventory."
+      },
+      "args": {
+        "backing": { "type": "enum", "of": "FileCat.Core.HiddenData.CompressionBacking", "members": ["included", "refused", "notRequested"] }
+      },
+      "select": "backing",
+      "role": "status",
+      "deferred": true
+    },
+    "ObservedAttributes": {
+      "text": "Observed: {counts}.",
+      "args": { "counts": "msg" },
+      "role": "status",
+      "note": "How many attributes and resource forks a Mac file has. {counts}: for example “2 ordinary attributes and 1 resource fork”.",
+      "deferred": true
+    },
+    "OrdinaryAttributes": {
+      "text": { "one": "{count} ordinary attribute", "other": "{count} ordinary attributes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list after “Observed:”.",
+      "deferred": true
+    },
+    "ResourceForks": {
+      "text": { "one": "{count} resource fork", "other": "{count} resource forks" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list after “Observed:”.",
+      "deferred": true
+    },
+    "BackingNotInventoried": {
+      "text": "Compression backing: not inventoried.",
+      "role": "status",
+      "deferred": true
+    },
+    "BackingNotRequested": {
+      "text": "Compression backing: not requested.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoValuesRead": {
+      "text": "No values read.",
+      "role": "status",
+      "note": "FileCat listed a file's attributes by name and size and read none of their values.",
+      "deferred": true
+    },
+    "ListNotBound": {
+      "text": "FileCat could not bind this list to its object. Refresh it and try again.",
+      "role": "status",
+      "deferred": true
+    },
+    "MacValueRefusal": {
+      "text": "FileCat reads, copies and deletes attribute values on macOS only for folders. It acts on an item it holds open, and only for a folder can macOS refuse to open whatever is put in the item's place, such as a pipe or a device. Names and sizes are listed.",
+      "role": "status",
+      "deferred": true
+    },
+    "MacValueRefusalReason": {
+      "text": "FileCat reads, copies and deletes attribute values on macOS only for folders.",
+      "role": "error"
+    },
+    "MacValueRefusalSummary": {
+      "text": "Not readable on macOS: FileCat reads attribute values of folders only",
+      "role": "status",
+      "deferred": true
+    },
+    "IncompleteValueRefusal": {
+      "text": "Attribute values are read only from a complete list of the folder's attributes. Refresh the list and try again.",
+      "role": "status",
+      "deferred": true
+    },
+    "IncompleteValueSummary": {
+      "text": "Not readable until the list is complete",
+      "role": "status",
+      "deferred": true
+    },
+    "ExtendedAttributesUnsupported": {
+      "text": "Extended attributes are unsupported on this platform.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoAttributeValuesRead": {
+      "text": "No attribute values were read. Namespaces inaccessible to this user may be omitted by the filesystem.",
+      "role": "status",
+      "deferred": true
+    },
+    "SourceHeldInodeAt": {
+      "text": "listxattrat / getxattrat length queries on the held inode",
+      "role": "inspectorValue",
+      "note": "How FileCat looked at a file's attributes: names of functions of Linux. Inode: the file itself, whatever its name is.",
+      "deferred": true
+    },
+    "SourceHeldInode": {
+      "text": "flistxattr / fgetxattr length queries on the held inode",
+      "role": "inspectorValue",
+      "note": "How FileCat looked at a file's attributes: names of functions of Linux. Inode: the file itself, whatever its name is.",
+      "deferred": true
+    },
+    "SourceHeldDirectory": {
+      "text": "flistxattr / fgetxattr size queries on a held directory",
+      "role": "inspectorValue",
+      "note": "How FileCat looked at a folder's attributes: names of functions of macOS.",
+      "deferred": true
+    },
+    "SourcePathQueries": {
+      "text": "listxattr / getxattr size queries",
+      "role": "inspectorValue",
+      "note": "How FileCat looked at a file's attributes: names of functions of macOS.",
+      "deferred": true
+    },
+    "SourceNoMaterialization": {
+      "text": "macOS metadata with materialization disabled",
+      "role": "inspectorValue",
+      "note": "How FileCat looked at a file's attributes. Materialization: macOS downloads a file whose contents are kept in the cloud.",
+      "deferred": true
+    },
+    "BindingNotQualified": {
+      "text": "Same-object lifetime binding is not qualified for this API view; counts are observational lower bounds.",
+      "role": "status",
+      "deferred": true
+    },
+    "AttributeCategoryNotResolved": {
+      "text": "The attribute category could not be completely resolved; refresh required.",
+      "role": "error"
+    },
+    "SearchLabel": {
+      "text": {
+        "windows": "Carries alternate data streams besides its download mark",
+        "macOS": "Carries ordinary-view attributes or resource forks besides its download mark",
+        "linux": "Carries attributes visible to this user besides its download mark"
+      },
+      "args": { "host": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] } },
+      "select": "host",
+      "role": "choice",
+      "deferred": true
+    },
+    "SearchHelp": {
+      "text": {
+        "windows": "Examines named alternate data streams only. Extended attributes (EAs) are excluded; no EA-value query is issued. A match can be managed metadata and does not grant a value or deletion action. Incomplete inventories are reported as unexamined.",
+        "macOS": "Examines bounded names and lengths visible to this user, without reading values. A match can be managed metadata and does not grant a value or deletion action. Incomplete inventories are reported as unexamined. macOS uses the ordinary API view; compression backing is not inventoried.",
+        "linux": "Examines bounded names and lengths visible to this user, without reading values. A match can be managed metadata and does not grant a value or deletion action. Incomplete inventories are reported as unexamined."
+      },
+      "args": { "host": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] } },
+      "select": "host",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "NoInventoryAdapter": {
+      "text": "A bounded inventory adapter is unavailable.",
+      "role": "status",
+      "deferred": true
+    },
+    "HiddenDataBelongsToFileDisk": {
+      "text": "Hidden data belongs to a file on disk.",
+      "role": "error"
+    },
+    "StreamsAttributesSavedAsFilesF5": {
+      "text": "Streams and attributes are saved as files ({f5}) or deleted ({f8}); they are not moved or renamed here.",
+      "args": { "f5": { "type": "key", "chord": "F5" }, "f8": { "type": "key", "chord": "F8" } },
+      "role": "status",
+      "deferred": true
+    },
+    "NewStreamsAttributesNotWrittenFrom": {
+      "text": "New streams and attributes are not written from FileCat.",
+      "role": "status",
+      "deferred": true
+    },
+    "SupplementaryRowCategoryUnavailableRefresh": {
+      "text": "Supplementary row category is unavailable; refresh required.",
+      "role": "error"
+    },
+    "SupplementarySourceIdentityUnavailableRefresh": {
+      "text": "The supplementary source identity is unavailable; refresh the inventory and try again.",
+      "role": "error"
+    },
+    "BoundSupplementaryValueReportUnavailableThis": {
+      "text": "A bound supplementary value report is unavailable on this system.",
+      "role": "error"
+    },
+    "SupplementaryValueItsProtectionChangedWhile": {
+      "text": "The supplementary value or its protection changed while the report was read. Refresh the inventory and try again.",
+      "role": "error"
+    },
+    "FileCatCouldNotVerifyWindowsEfs": {
+      "text": "FileCat could not verify Windows EFS protection for this supplementary value.",
+      "role": "error",
+      "safety": true
+    },
+    "SupplementaryCategoryMissingObsoleteRefresh": {
+      "text": "The supplementary category is missing or obsolete; refresh required.",
+      "role": "error"
+    },
+    "BoundSupplementaryDataActionUnavailableThis": {
+      "text": "A bound supplementary-data action is unavailable for this observation.",
+      "role": "error"
+    },
+    "BoundSupplementaryDataDeleteUnavailableThis": {
+      "text": "A bound supplementary-data delete is unavailable on this system.",
+      "role": "error"
+    },
+    "ThisSupplementaryValueUsesWindowsEfs": {
+      "text": "This supplementary value uses Windows EFS. This output route cannot preserve its protection.",
+      "role": "error",
+      "safety": true
+    },
+    "PinnedInodeMetadataUnavailable": {
+      "text": "Pinned inode metadata is unavailable.",
+      "role": "error"
+    },
+    "SupplementaryDataUnavailableThisObjectKind": {
+      "text": "Supplementary data is unavailable for this object kind.",
+      "role": "error"
+    },
+    "ReopenedInodeMetadataUnavailable": {
+      "text": "Reopened inode metadata is unavailable.",
+      "role": "error"
+    },
+    "PinnedInodeCouldNotReacquiredSafely": {
+      "text": "The pinned inode could not be reacquired safely.",
+      "role": "error"
+    },
+    "HeldDirectoryMetadataUnavailable": {
+      "text": "Held directory metadata is unavailable.",
+      "role": "error"
+    },
+    "HeldXattrObjectNotDirectory": {
+      "text": "The held xattr object is not a directory.",
+      "role": "error"
+    },
+    "HeldSupplementaryDataObjectNotDirectory": {
+      "text": "The held supplementary-data object is not a directory.",
+      "role": "error"
+    },
+    "AttributeCategoryNativeNameInvalidRefresh": {
+      "text": "The attribute category or native name is invalid; refresh required.",
+      "role": "error"
+    },
+    "SupplementaryValueBelongsToDifferentDirectory": {
+      "text": "The supplementary value belongs to a different directory. Refresh the inventory and try again.",
+      "role": "error"
+    },
+    "ExactAttributeMissingRefreshRequired": {
+      "text": "The exact attribute is missing; refresh required.",
+      "role": "error"
+    },
+    "HeldDirectoryRevisionUnavailableRefreshRequired": {
+      "text": "Held directory revision is unavailable; refresh required.",
+      "role": "error"
+    },
+    "DirectoryChangedWhileItsAttributeRead": {
+      "text": "The directory changed while its attribute was read; refresh required.",
+      "role": "error"
+    },
+    "DeletionRequiresCompleteCompressionVisible": {
+      "text": "Deletion requires a complete compression-visible directory inventory.",
+      "role": "error"
+    },
+    "DirectoryChangedBeforeItsAttributeCould": {
+      "text": "The directory changed before its attribute could be removed; refresh required.",
+      "role": "error"
+    },
+    "AttributeMayHaveRemovedButFileCat": {
+      "text": "The attribute may have been removed, but FileCat could not restore the metadata policy. Refresh the inventory before another action.",
+      "role": "error",
+      "safety": true
+    },
+    "AttributeExceedsSizeExplicitValueAcquisition": {
+      "text": "The attribute exceeds the {size} explicit-value acquisition limit.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "AttributeQueryReturnedInvalidLength": {
+      "text": "The attribute query returned an invalid length.",
+      "role": "error"
+    },
+    "AttributeKeptGrowingBeyondTwoRetries": {
+      "text": "The attribute kept growing beyond two retries; refresh required.",
+      "role": "error"
+    },
+    "InventoryObjectMissing": {
+      "text": "The inventory object is missing.",
+      "role": "error"
+    },
+    "BoundSupplementaryValueAdapterUnavailableThis": {
+      "text": "A bound supplementary value adapter is unavailable on this system.",
+      "role": "error"
+    },
+    "SupplementaryValueBelongsToDifferentFile": {
+      "text": "The supplementary value belongs to a different file. Refresh the inventory and try again.",
+      "role": "error"
+    },
+    "HeldObjectAttributeValueActionAdapter": {
+      "text": "A held-object attribute value/action adapter is not qualified on this platform.",
+      "role": "error"
+    },
+    "DeleteRefusal": {
+      "text": {
+        "storageBacking": "This is filesystem-managed storage backing; it cannot be deleted as an attachment.",
+        "storagePolicy": "This attribute controls filesystem storage policy and cannot be deleted here.",
+        "securityMetadata": "This is managed security or operating-system metadata; use the responsible system tool.",
+        "requiredMetadata": "The filesystem marks this extended attribute as required; generic deletion is unavailable.",
+        "unqualified": "The role of this metadata is not qualified; deletion is unavailable."
+      },
+      "args": {
+        "role": {
+          "type": "enum",
+          "of": "FileCat.Core.HiddenData.HiddenMetadataRole",
+          "members": ["storageBacking", "storagePolicy", "securityMetadata", "requiredMetadata", "unqualified"]
+        }
+      },
+      "select": "role",
+      "role": "error",
+      "note": "Why FileCat does not delete a stream or an attribute that a file carries. Storage backing: the file system keeps the file's own contents there."
+    },
+    "NamesExceedLimit": {
+      "text": "Native names exceed the {size} acquisition limit.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "status",
+      "note": "Why a file's extra data is not listed in full. Native names: the names of its attributes as the system gives them.",
+      "deferred": true
+    },
+    "NamesLongerThanBuffer": {
+      "text": "Native names length exceeds the supplied buffer.",
+      "role": "status",
+      "note": "Why a file's extra data could not be listed. Native names: the names of its attributes as the system gives them.",
+      "deferred": true
+    },
+    "NamesChangedDuringQuery": {
+      "text": "Attribute names changed between the size probe and the bounded list query.",
+      "role": "status",
+      "deferred": true
+    },
+    "LengthsUnavailableOrChanged": {
+      "text": "Some attribute lengths were unavailable or changed after the name query.",
+      "role": "status",
+      "deferred": true
+    },
+    "NamesKeptGrowing": {
+      "text": "The names inventory kept growing beyond two resize/retry cycles.",
+      "role": "status",
+      "deferred": true
+    },
+    "NameMalformed": {
+      "text": "Malformed or unterminated native attribute name.",
+      "role": "status",
+      "deferred": true
+    },
+    "NameTooLong": {
+      "text": "A native attribute name exceeds the qualified per-name bound.",
+      "role": "status",
+      "deferred": true
+    },
+    "NameNotUtf8": {
+      "text": "A native name cannot round-trip as UTF-8; no replacement/normalization is used.",
+      "role": "status",
+      "deferred": true
+    },
+    "NameRepeated": {
+      "text": "Attribute enumeration repeated a name.",
+      "role": "status",
+      "deferred": true
+    },
+    "NamesLimitReached": {
+      "text": "The {count}-entry/{size} retained names limit was reached.",
+      "args": { "count": "count", "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "status",
+      "note": "Why a file's extra data is not listed in full: there are too many attributes. {count}: how many FileCat keeps; {size}: how much their names may take.",
+      "deferred": true
+    },
+    "CategoryNotResolved": {
+      "text": "The requested category could not be completely resolved; refresh required.",
+      "role": "error"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>FileCat.CabInterop</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\FileCat.Core\FileCat.Core.csproj" />
+    <ProjectReference Include="..\..\..\..\src\FileCat.Archives\FileCat.Archives.csproj" />
+    <Compile Include="..\..\..\..\tests\FileCat.Core.Tests\CabFixtureInputs.cs" Link="CabFixtureInputs.cs" />
+    <Compile Include="..\..\..\..\tests\FileCat.Core.Tests\CabFixtureRecipes.cs" Link="CabFixtureRecipes.cs" />
+    <Compile Include="..\..\..\..\tests\FileCat.Core.Tests\CabTestParser.cs" Link="CabTestParser.cs" />
+    <Compile Include="..\..\..\..\tests\FileCat.Core.Tests\CabTestBuilder.cs" Link="CabTestBuilder.cs" />
+    <Compile Include="..\..\..\..\tests\FileCat.Core.Tests\LzxTestStream.cs" Link="LzxTestStream.cs" />
+    <Compile Include="..\..\..\..\tests\FileCat.Core.Tests\CabFixtures.cs" Link="CabFixtures.cs" />
+    <Compile Include="..\..\..\..\tests\FileCat.Core.Tests\CabReadCorpus.cs" Link="CabReadCorpus.cs" />
+    <Compile Include="..\..\..\..\tests\FileCat.Core.Tests\CabSignedFixture.cs" Link="CabSignedFixture.cs" />
+    <Compile Include="..\..\..\..\tests\FileCat.Core.Tests\DeflateTestBits.cs" Link="DeflateTestBits.cs" />
+  </ItemGroup>
+</Project>

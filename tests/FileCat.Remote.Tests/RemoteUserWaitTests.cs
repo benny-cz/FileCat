@@ -14,7 +14,12 @@ public sealed class RemoteUserWaitTests : IDisposable
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "filecat-remote-tests", Guid.NewGuid().ToString("N"));
 
-    public RemoteUserWaitTests() => Directory.CreateDirectory(_dir);
+    public RemoteUserWaitTests()
+    {
+        Directory.CreateDirectory(_dir);
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(_dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
 
     public void Dispose()
     {

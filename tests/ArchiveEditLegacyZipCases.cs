@@ -3,6 +3,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -118,7 +119,7 @@ internal static class ArchiveEditLegacyZipCases
     {
         internal readonly List<EntryData> Entries=[];
         public void AddBatch(ReadOnlySpan<EntryData> entries){foreach(var entry in entries)Entries.Add(entry);}
-        public void ReportIssue(string message)=>throw new IOException(message);
+        public void ReportIssue(LocalizedText message)=>throw new IOException(message);
     }
     private sealed class GuardedInputs(IFileSystemOperations native):PortableFileOperations
     {

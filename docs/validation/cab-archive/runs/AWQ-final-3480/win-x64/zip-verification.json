@@ -1,0 +1,37 @@
+{
+  "passes": [
+    "zip-evidence.tar.gz",
+    "zip-pass2-evidence.tar.gz"
+  ],
+  "targets": 1,
+  "skipped": [],
+  "cpu_hours": 5.465,
+  "calls": 5790285,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ],
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "zip-evidence.tar.gz",
+      "target": "zip-archives",
+      "calls": 2014798,
+      "cpu_seconds": 10591.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "zip-pass2-evidence.tar.gz",
+      "target": "zip-archives",
+      "calls": 3775487,
+      "cpu_seconds": 9083.2,
+      "oracle_skipped": 0
+    }
+  ]
+}

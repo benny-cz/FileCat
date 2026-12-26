@@ -63,11 +63,11 @@ public sealed partial class AnalysisRenderingTests
             Assert.Equal("/fixture/Projects/source.cs", await ClipboardExtensions.TryGetTextAsync(window.Clipboard!));
             Click(window, "Copy details");
             Assert.StartsWith("source.cs\n", await ClipboardExtensions.TryGetTextAsync(window.Clipboard!));
-            Click(window, "Close details");
+            Click(window, "Close");
             Frame(window);
             Click(window, "Copy summary");
             var summary = await ClipboardExtensions.TryGetTextAsync(window.Clipboard!);
-            Assert.Contains("On disk", summary);
+            Assert.Contains("on disk", summary); // M-03: the plain reading names the measure after the amount.
             Assert.Contains("Traversal complete under the captured policy", summary);
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }
@@ -105,7 +105,8 @@ public sealed partial class AnalysisRenderingTests
             Assert.Contains("match-target.bin", await ClipboardExtensions.TryGetTextAsync(window.Clipboard!));
             Click(window, "Copy summary");
             var summary = await ClipboardExtensions.TryGetTextAsync(window.Clipboard!);
-            Assert.Contains("Files:", summary);
+            // M-03 (review round 2, L1): the reading in plain words, its amount first ("2 files").
+            Assert.Matches(@"\n[0-9]+ files? · ", summary);
             Assert.Contains("Complete under the scan policy", summary);
             Assert.False(File.Exists(fixture.PayloadPath));
             Assert.Equal(fixture.Payload, File.ReadAllBytes(Path.Combine(fixture.Root, "moved", "folder", "match-target.bin")));

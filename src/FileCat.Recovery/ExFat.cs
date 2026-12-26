@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Recovery.Messages;
 
 namespace FileCat.Recovery;
 
@@ -32,7 +34,7 @@ internal sealed class ExFatScanner
         _volume = volume;
         _whole = slot.WholeFileSystem;
         int sectorShift = boot[108], clusterShift = boot[109];
-        if (sectorShift is < 9 or > 12 || clusterShift > 25 - sectorShift) throw new InvalidDataException("the exFAT boot sector has impossible sector or cluster sizes.");
+        if (sectorShift is < 9 or > 12 || clusterShift > 25 - sectorShift) throw Fault.New<InvalidDataException>(RecoveryMsg.ExFatSizesImpossibleText);
         int sector = 1 << sectorShift;
         _clusterSize = sector << clusterShift;
         _fatOffset = (long)BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(80)) * sector;
@@ -41,11 +43,11 @@ internal sealed class ExFatScanner
         // Only the clusters within the volume exist: a damaged boot sector declaring more made the table, the allocation
         // bitmap and every folder read as large as their limits allow (release issue I37, as in FAT).
         long present = (volume.Length - _heapOffset) / _clusterSize;
-        if (present <= 0) throw new InvalidDataException("the exFAT cluster heap lies beyond the end of the volume.");
+        if (present <= 0) throw Fault.New<InvalidDataException>(RecoveryMsg.ExFatClusterHeapBeyondEndText);
         _clusterCount = (uint)Math.Min(BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(92)), present);
         RootCluster = BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(96));
         long fatBytes = Math.Min(fatLength, (_clusterCount + 2L) * 4);
-        if (fatBytes > MaxTableBytes) throw new InvalidDataException("the allocation table is larger than FileCat reads.");
+        if (fatBytes > MaxTableBytes) throw Fault.New<InvalidDataException>(RecoveryMsg.AllocationTableTooLargeText);
         _fat = volume.ReadExactly(_fatOffset, (int)fatBytes);
         _result = new RecoveryVolume
         {
@@ -62,7 +64,7 @@ internal sealed class ExFatScanner
     public static RecoveryVolume Scan(IBlockSource volume, byte[] boot, VolumeSlot slot, CancellationToken ct)
     {
         var scanner = new ExFatScanner(volume, boot, slot);
-        if (!scanner.Valid(scanner.RootCluster)) throw new InvalidDataException("the root folder's first cluster is outside the volume.");
+        if (!scanner.Valid(scanner.RootCluster)) throw Fault.New<InvalidDataException>(RecoveryMsg.RootFolderOutsideVolumeText);
         scanner._directories.Add(scanner.RootCluster);
         var root = scanner.ReadRun(scanner.Chain(scanner.RootCluster, MaxDirectoryBytes, contiguous: false), MaxDirectoryBytes);
         scanner.LoadBitmap(root);
@@ -114,7 +116,7 @@ internal sealed class ExFatScanner
             {
                 int n = _volume.Read(ClusterOffset(clusters[i]) + done, data.AsSpan(start + done, length - done));
                 if (n <= 0 || n > length - done)
-                    throw new IOException("The exFAT directory or allocation bitmap ended before its reported length.");
+                    throw Fault.New<IOException>(RecoveryMsg.ExFatDirectoryEndedEarlyText);
                 done += n;
             }
         }
@@ -138,14 +140,14 @@ internal sealed class ExFatScanner
             if (root[at] == 0x83 && root[at + 1] is > 0 and <= 11)
                 _result.Label = Encoding.Unicode.GetString(root, at + 2, root[at + 1] * 2);
         }
-        throw new InvalidDataException("the allocation bitmap is missing, so free and used space cannot be told apart.");
+        throw Fault.New<InvalidDataException>(RecoveryMsg.AllocationBitmapMissingText);
     }
 
     private void ParseDirectory(RecoveryItem folder, byte[] data, bool insideDeleted, int depth, CancellationToken ct)
     {
         if (depth > MaxDepth)
         {
-            _result.Warnings.Add("Folders are nested deeper than FileCat follows; deeper deleted items are not listed.");
+            _result.Warnings.Add(RecoveryMsg.FoldersNestedDeeperThanFileCatFollowsText);
             return;
         }
         for (int at = 0; at + 32 <= data.Length; at += 32)
@@ -218,11 +220,11 @@ internal sealed class ExFatScanner
             ModifiedUtc = set.Modified,
             CreatedUtc = set.Created,
         };
-        if (!set.ChecksumMatches) item.Evidence.Add("The entry's checksum does not match: its details may have been changed since.");
+        if (!set.ChecksumMatches) item.Evidence.Add(RecoveryNotes.EntryChecksumDoesNotMatch);
         folder.Children.Add(item);
         if (set.DataLength == 0 || !Valid(set.FirstCluster))
         {
-            if (set.DataLength > 0) item.Evidence.Add("No valid first cluster is recorded, so the content cannot be located.");
+            if (set.DataLength > 0) item.Evidence.Add(RecoveryNotes.NoValidFirstCluster);
             item.Classify(_clusterSize);
             return;
         }
@@ -232,11 +234,11 @@ internal sealed class ExFatScanner
             item.Classify(_clusterSize);
             if (clusters.Any(Allocated) || !_directories.Add(set.FirstCluster))
             {
-                item.Evidence.Add("Its list of contents is gone: the space it used is in use by other data now.");
+                item.Evidence.Add(RecoveryNotes.ListOfContentsGone);
                 return;
             }
             ParseDirectory(item, ReadRun(clusters, MaxDirectoryBytes), insideDeleted: true, depth + 1, ct);
-            item.Evidence.Add(item.Children.Count > 0 ? "Its list of contents survives." : "Its list of contents survives but is empty.");
+            item.Evidence.Add(item.Children.Count > 0 ? RecoveryNotes.ListOfContentsSurvives : RecoveryNotes.ListOfContentsSurvivesEmpty);
             return;
         }
         var extents = new List<Extent>();
@@ -262,7 +264,7 @@ internal sealed class ExFatScanner
         folder.Children.Add(item);
         if (set.DataLength == 0 || !Valid(set.FirstCluster))
         {
-            if (set.DataLength > 0) item.Evidence.Add("No valid first cluster is recorded, so the content cannot be located.");
+            if (set.DataLength > 0) item.Evidence.Add(RecoveryNotes.NoValidFirstCluster);
             item.Classify(_clusterSize);
             return;
         }
@@ -278,7 +280,7 @@ internal sealed class ExFatScanner
         if (remaining > 0)
         {
             Append(extents, 0, remaining, ExtentState.Unreadable);
-            item.Evidence.Add("Its clusters end before its size: the rest is missing.");
+            item.Evidence.Add(RecoveryNotes.ClustersEndBeforeSize);
         }
         item.Extents = extents;
         item.Classify(_clusterSize);
@@ -293,18 +295,18 @@ internal sealed class ExFatScanner
         long needed = (set.DataLength + _clusterSize - 1) / _clusterSize;
         if (set.NoFatChain)
         {
-            item.Evidence.Add("exFAT recorded that it was stored in one piece.");
+            item.Evidence.Add(RecoveryNotes.StoredInOnePiece);
             return Chain(set.FirstCluster, set.DataLength, contiguous: true);
         }
         var chain = Chain(set.FirstCluster, set.DataLength, contiguous: false);
         if (chain.Count == needed && Next(chain[^1]) == 0xFFFFFFFF)
         {
             item.Evidence.Add(chain.Zip(chain.Skip(1)).All(p => p.Second == p.First + 1)
-                ? "The allocation table still lists its clusters."
-                : $"The allocation table still lists its {chain.Count} clusters, stored in pieces.");
+                ? RecoveryNotes.TableStillListsClusters
+                : RecoveryMsg.TableStillListsClustersInPiecesText(chain.Count));
             return chain;
         }
-        item.Evidence.Add("The allocation table no longer lists its pieces: FileCat reads it as one continuous run from its first cluster.");
+        item.Evidence.Add(RecoveryNotes.TableNoLongerListsPieces);
         return Chain(set.FirstCluster, set.DataLength, contiguous: true);
     }
 

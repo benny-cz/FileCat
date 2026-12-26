@@ -2,9 +2,12 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -33,7 +36,7 @@ public sealed partial class DiskSpaceWindow
                 try { if (admission is not null) await admission.CloseAfterAsync(close); else await close; }
                 catch (Exception error) when (AnalysisCloseUnconfirmedException.IsPresent(error)) { RecordIndexedCloseFailure(error); throw; }
             }
-            finally { if (--_pendingIndexed == 0) { _indexedIdle.TrySetResult(); if (_closed) _indexedLifetime.Dispose(); } }
+            finally { if (--_pendingIndexed == 0) { _indexedIdle.TrySetResult(); if (_closed) _indexedLifetime.Dispose(); else CloseIfLeftEmpty(); } }
         }
         async Task CloseImportedAsync()
         {
@@ -47,7 +50,7 @@ public sealed partial class DiskSpaceWindow
     {
         AnalysisInventoryInput.ValidateChosenPath(path);
         return AddPreparedIndexedSessionAsync(Load, AnalysisMetric.OnDisk, null, null, cancellation, services,
-            historyNotice: "Imported inventory · offline observations. Recorded locations stay disconnected; source actions require a separate current-source binding and review.");
+            historyNotice: DiskUsageWindowMsg.ImportedInventoryOfflineObservationsRecorded);
         async Task<AnalysisDatasetLease> Load(CancellationToken token)
         {
             AnalysisDatasetLease? retained = null;
@@ -64,26 +67,25 @@ public sealed partial class DiskSpaceWindow
     {
         var closer = new DialogCloser();
         using var close = cancellation.Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => closer.Close(false)));
-        return await dialogs.ShowCustomAsync(comparison ? "Import comparison" : "Import inventory", new TextBlock
+        return await dialogs.ShowCustomAsync(comparison ? DiskUsageWindowMsg.ImportComparison : DiskUsageWindowMsg.ImportInventory, new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
-            Text = (comparison ? "Open both captured inventories and the saved comparison view as offline observations:\n" : "Open this inventory as offline observations:\n") + AnalysisNames.Display(path, 4096) +
-                "\nRecorded locations are not opened, and imported claims cannot grant file actions. The complete record graph and accounting must validate before a tab opens. Maximum input size: 8 GiB." +
-                (comparison ? " Private scratch and profile capacity limits also apply; an input that exceeds them is refused without opening a partial comparison." : "")
-        }, [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true), new DialogButton("Import observations", true)], closer: closer) is true;
+            Text = Fmt.Lines(comparison ? DiskUsageWindowMsg.OpenBothInventoriesText : DiskUsageWindowMsg.OpenThisInventoryText, DialogText.WholePath(path),
+                Fmt.Sentences(DiskUsageWindowMsg.RecordedLocationsNotOpenedText(AnalysisLimits.InventoryBytes), comparison ? DiskUsageWindowMsg.ImportLimitsAlsoApplyText : null))
+        }, [new DialogButton(DialogContractsMsg.Cancel, false, IsDefault: true, IsCancel: true), new DialogButton(DiskUsageWindowMsg.ImportObservations, true)], closer: closer) is true;
     }
     private async Task ImportExternalInventoryAsync(AppServices services, CancellationToken lifetime, Action<Exception> rememberFailure)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime, _indexedLifetime.Token);
         try
         {
-            if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+            if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
             var items = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            { Title = "Import offline analysis", AllowMultiple = false, FileTypeFilter = [new FilePickerFileType("FileCat inventory or comparison") { Patterns = ["*.fcdsa", "*.FCDSA", "*.fcdsc", "*.FCDSC"] }, FilePickerFileTypes.All] });
+            { Title = DiskUsageWindowMsg.ImportOfflineAnalysis, AllowMultiple = false, FileTypeFilter = [new FilePickerFileType(DiskUsageWindowMsg.FileCatInventoryComparison) { Patterns = ["*.fcdsa", "*.FCDSA", "*.fcdsc", "*.FCDSC"] }, FilePickerFileTypes.All] });
             using var picked = new PickedStorageItems(items);
             cancel.Token.ThrowIfCancellationRequested();
             if (items.Count == 0) return;
-            string path = items[0].TryGetLocalPath() ?? throw new NotSupportedException("Choose an inventory on a directly accessible local drive.");
+            string path = items[0].TryGetLocalPath() ?? throw Fault.New<NotSupportedException>(DiskUsageWindowMsg.ChooseInventoryDirectlyAccessibleLocalDriveText);
             bool comparison = path.EndsWith(".fcdsc", StringComparison.OrdinalIgnoreCase);
             AnalysisInventoryInput.ValidateChosenPath(path, comparison);
             if (!await ConfirmExternalInventoryAsync(_dialogs, path, cancel.Token, comparison)) return;
@@ -92,9 +94,9 @@ public sealed partial class DiskSpaceWindow
             if (task.IsCompleted) { await task; return; }
             var closer = new DialogCloser();
             using var close = cancel.Token.Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => closer.Close(false)));
-            var dismissed = _dialogs.ShowCustomAsync("Opening imported observations", new TextBlock
-                { Text = "Validating the captured observations. Cancel requests a stop and waits for outstanding work to finish.", TextWrapping = TextWrapping.Wrap },
-                [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true)], closer: closer);
+            var dismissed = _dialogs.ShowCustomAsync(DiskUsageWindowMsg.OpeningImportedObservations, new TextBlock
+                { Text = DiskUsageWindowMsg.ValidatingCapturedObservationsCancelRequestsStop, TextWrapping = TextWrapping.Wrap },
+                [new DialogButton(DialogContractsMsg.Cancel, false, IsDefault: true, IsCancel: true)], closer: closer);
             try { if (await Task.WhenAny(task, dismissed) == dismissed) cancel.Cancel(); await task; }
             finally { closer.Close(null); }
         }
@@ -102,12 +104,12 @@ public sealed partial class DiskSpaceWindow
         catch (AggregateException error)
         {
             rememberFailure(new AnalysisCloseUnconfirmedException(error));
-            if (!cancel.IsCancellationRequested) await _dialogs.AlertAsync("Inventory picker cleanup is unconfirmed", "Any imported tab remains open. A selected picker item could not confirm release; close this analysis before further file operations.");
+            if (!cancel.IsCancellationRequested) await _dialogs.AlertAsync(DiskUsageWindowMsg.InventoryPickerCleanupUnconfirmed, DiskUsageWindowMsg.AnyImportedTabRemainsOpenSelected);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException or FormatException or OverflowException)
         {
             rememberFailure(error);
-            if (!cancel.IsCancellationRequested) await _dialogs.AlertAsync("Analysis was not imported", AnalysisNames.Display(error.Message, 600));
+            if (!cancel.IsCancellationRequested) await _dialogs.AlertAsync(DiskUsageWindowMsg.AnalysisNotImported, ErrorText.ForPeople(error));
         }
     }
     internal sealed class PickedStorageItems(IReadOnlyList<IDisposable> items) : IDisposable
@@ -117,12 +119,12 @@ public sealed partial class DiskSpaceWindow
         {
             if (_disposed) return; _disposed = true; var failures = new List<Exception>();
             foreach (var item in items) try { item.Dispose(); } catch (Exception error) { failures.Add(error); }
-            if (failures.Count != 0) throw new AggregateException("The inventory picker could not release every selected item.", failures);
+            if (failures.Count != 0) throw Fault.Attach(new AggregateException(DiskUsageWindowMsg.InventoryPickerCouldNotReleaseEvery, failures), DiskUsageWindowMsg.InventoryPickerCouldNotReleaseEveryText);
         }
     }
     private sealed partial class SessionView
     {
-        private readonly Button _importExternal = new() { Content = "Import analysis…" };
+        private readonly Button _importExternal = new() { Content = DiskUsageWindowMsg.ImportAnalysis };
         private async Task ImportExternalAsync()
         {
             if (_disposed || _persistenceBusy || Model.HistoryServices is not { } services) return;
@@ -133,7 +135,7 @@ public sealed partial class DiskSpaceWindow
     }
     private sealed partial class IndexedSessionView
     {
-        private readonly Button _importExternal = new() { Content = "Import analysis…" };
+        private readonly Button _importExternal = new() { Content = DiskUsageWindowMsg.ImportAnalysis };
         private async Task ImportExternalAsync()
         {
             if (_disposed || _persistenceBusy || !HasInventoryStore) return;

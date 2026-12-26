@@ -1,0 +1,77 @@
+# The texts of FORMATTING.md's tables for the areas Units and Lists, with those of the words for seconds, minutes, hours and days.
+# They are test data: a real translation can word a unit differently. A cell is empty where the language has no such plural
+# category, or where the tables give no text; the English text serves then. {00A0} stands for the character with that code.
+message	cs	de	es	fr	pl	pt-BR	sk	ru	uk	he	zh-Hans
+Units.Bytes.one	{count}{00A0}bajt	{count}{00A0}Byte	{count}{00A0}byte	{count}{00A0}octet	{count}{00A0}bajt	{count}{00A0}byte	{count}{00A0}bajt	{count}{00A0}байт	{count}{00A0}байт	בייט אחד	
+Units.Bytes.two										{count} בייטים	
+Units.Bytes.few	{count}{00A0}bajty				{count}{00A0}bajty		{count}{00A0}bajty	{count}{00A0}байта	{count}{00A0}байти		
+Units.Bytes.many			{count}{00A0}bytes	{count}{00A0}octets	{count}{00A0}bajtów	{count}{00A0}bytes		{count}{00A0}байт	{count}{00A0}байтів		
+Units.Bytes.other	{count}{00A0}bajtů	{count}{00A0}Bytes	{count}{00A0}bytes	{count}{00A0}octets		{count}{00A0}bytes	{count}{00A0}bajtov			{count} בייטים	{count}字节
+Units.ByteSymbol	{value}{00A0}B	{value}{00A0}B	{value}{00A0}B	{value}{00A0}o	{value}{00A0}B	{value}{00A0}B	{value}{00A0}B	{value}{00A0}Б	{value}{00A0}Б	{value}{00A0}B	{value}{00A0}B
+Units.SizeKB	{value}{00A0}kB	{value}{00A0}KB	{value}{00A0}KB	{value}{00A0}Ko	{value}{00A0}KB	{value}{00A0}KB	{value}{00A0}kB	{value}{00A0}КБ	{value}{00A0}КБ	{value}{00A0}KB	{value}{00A0}KB
+Units.SizeMB	{value}{00A0}MB	{value}{00A0}MB	{value}{00A0}MB	{value}{00A0}Mo	{value}{00A0}MB	{value}{00A0}MB	{value}{00A0}MB	{value}{00A0}МБ	{value}{00A0}МБ	{value}{00A0}MB	{value}{00A0}MB
+Units.SizeGB	{value}{00A0}GB	{value}{00A0}GB	{value}{00A0}GB	{value}{00A0}Go	{value}{00A0}GB	{value}{00A0}GB	{value}{00A0}GB	{value}{00A0}ГБ	{value}{00A0}ГБ	{value}{00A0}GB	{value}{00A0}GB
+Units.SizeTB	{value}{00A0}TB	{value}{00A0}TB	{value}{00A0}TB	{value}{00A0}To	{value}{00A0}TB	{value}{00A0}TB	{value}{00A0}TB	{value}{00A0}ТБ	{value}{00A0}ТБ	{value}{00A0}TB	{value}{00A0}TB
+Units.SizePB	{value}{00A0}PB	{value}{00A0}PB	{value}{00A0}PB	{value}{00A0}Po	{value}{00A0}PB	{value}{00A0}PB	{value}{00A0}PB	{value}{00A0}ПБ	{value}{00A0}ПБ	{value}{00A0}PB	{value}{00A0}PB
+Units.SizeEB	{value}{00A0}EB	{value}{00A0}EB	{value}{00A0}EB	{value}{00A0}Eo	{value}{00A0}EB	{value}{00A0}EB	{value}{00A0}EB	{value}{00A0}ЭБ	{value}{00A0}ЕБ	{value}{00A0}EB	{value}{00A0}EB
+Units.SizeKiB	{value}{00A0}KiB	{value}{00A0}KiB	{value}{00A0}KiB	{value}{00A0}Kio	{value}{00A0}KiB	{value}{00A0}KiB	{value}{00A0}KiB	{value}{00A0}КиБ	{value}{00A0}КіБ	{value}{00A0}KiB	{value}{00A0}KiB
+Units.SizeMiB	{value}{00A0}MiB	{value}{00A0}MiB	{value}{00A0}MiB	{value}{00A0}Mio	{value}{00A0}MiB	{value}{00A0}MiB	{value}{00A0}MiB	{value}{00A0}МиБ	{value}{00A0}МіБ	{value}{00A0}MiB	{value}{00A0}MiB
+Units.SizeGiB	{value}{00A0}GiB	{value}{00A0}GiB	{value}{00A0}GiB	{value}{00A0}Gio	{value}{00A0}GiB	{value}{00A0}GiB	{value}{00A0}GiB	{value}{00A0}ГиБ	{value}{00A0}ГіБ	{value}{00A0}GiB	{value}{00A0}GiB
+Units.SizeTiB	{value}{00A0}TiB	{value}{00A0}TiB	{value}{00A0}TiB	{value}{00A0}Tio	{value}{00A0}TiB	{value}{00A0}TiB	{value}{00A0}TiB	{value}{00A0}ТиБ	{value}{00A0}ТіБ	{value}{00A0}TiB	{value}{00A0}TiB
+Units.SizePiB	{value}{00A0}PiB	{value}{00A0}PiB	{value}{00A0}PiB	{value}{00A0}Pio	{value}{00A0}PiB	{value}{00A0}PiB	{value}{00A0}PiB	{value}{00A0}ПиБ	{value}{00A0}ПіБ	{value}{00A0}PiB	{value}{00A0}PiB
+Units.SizeEiB	{value}{00A0}EiB	{value}{00A0}EiB	{value}{00A0}EiB	{value}{00A0}Eio	{value}{00A0}EiB	{value}{00A0}EiB	{value}{00A0}EiB	{value}{00A0}ЭиБ	{value}{00A0}ЕіБ	{value}{00A0}EiB	{value}{00A0}EiB
+Units.Rate	{size}/s	{size}/s	{size}/s	{size}/s	{size}/s	{size}/s	{size}/s	{size}/с	{size}/с	{size}/שנ׳	{size}/秒
+Units.RateBytes	{value}{00A0}B/s	{value}{00A0}B/s	{value}{00A0}B/s	{value}{00A0}o/s	{value}{00A0}B/s	{value}{00A0}B/s	{value}{00A0}B/s	{value}{00A0}Б/с	{value}{00A0}Б/с	{value}{00A0}B/שנ׳	{value}{00A0}B/秒
+Units.DurationS	{s}{00A0}s	{s} s	{s} s	{s} s	{s}{00A0}s	{s} s	{s}{00A0}s	{s} с	{s} с	{s} שנ׳	{s}秒
+Units.DurationMin	{m}{00A0}min	{m} min	{m} min	{m} min	{m}{00A0}min	{m} min	{m}{00A0}min	{m} мин	{m} хв	{m} דק׳	{m}分钟
+Units.DurationMinS	{m}{00A0}min {s}{00A0}s	{m} min {s} s	{m} min {s} s	{m} min {s} s	{m}{00A0}min {s}{00A0}s	{m} min {s} s	{m}{00A0}min {s}{00A0}s	{m} мин {s} с	{m} хв {s} с	{m} דק׳ {s} שנ׳	{m}分钟{s}秒
+Units.DurationH	{h}{00A0}h	{h} h	{h} h	{h} h	{h}{00A0}godz.	{h} h	{h}{00A0}h	{h} ч	{h} год	{h} שע׳	{h}小时
+Units.DurationHMin	{h}{00A0}h {m}{00A0}min	{h} h {m} min	{h} h {m} min	{h} h {m} min	{h}{00A0}godz. {m}{00A0}min	{h} h {m} min	{h}{00A0}h {m}{00A0}min	{h} ч {m} мин	{h} год {m} хв	{h} שע׳ {m} דק׳	{h}小时{m}分钟
+Units.DurationDH	{d}{00A0}d {h}{00A0}h	{d} T {h} h	{d} d {h} h	{d} j {h} h	{d}{00A0}d {h}{00A0}godz.	{d} d {h} h	{d}{00A0}d {h}{00A0}h	{d} дн. {h} ч	{d} дн. {h} год	{d} ימ׳ {h} שע׳	{d}天{h}小时
+Units.Seconds.one	{count}{00A0}sekunda	{count} Sekunde	{count} segundo	{count} seconde	{count}{00A0}sekunda	{count} segundo	{count}{00A0}sekunda	{count} секунда	{count} секунда	שנייה אחת	
+Units.Seconds.two										שתי שניות	
+Units.Seconds.few	{count}{00A0}sekundy				{count}{00A0}sekundy		{count}{00A0}sekundy	{count} секунды	{count} секунди		
+Units.Seconds.many			{count} segundos	{count} secondes	{count}{00A0}sekund	{count} segundos		{count} секунд	{count} секунд		
+Units.Seconds.other	{count}{00A0}sekund	{count} Sekunden	{count} segundos	{count} secondes		{count} segundos	{count}{00A0}sekúnd			{count} שניות	{count}秒
+Units.Minutes.one	{count}{00A0}minuta	{count} Minute	{count} minuto	{count} minute	{count}{00A0}minuta	{count} minuto	{count}{00A0}minúta	{count} минута	{count} хвилина	דקה אחת	
+Units.Minutes.two										שתי דקות	
+Units.Minutes.few	{count}{00A0}minuty				{count}{00A0}minuty		{count}{00A0}minúty	{count} минуты	{count} хвилини		
+Units.Minutes.many			{count} minutos	{count} minutes	{count}{00A0}minut	{count} minutos		{count} минут	{count} хвилин		
+Units.Minutes.other	{count}{00A0}minut	{count} Minuten	{count} minutos	{count} minutes		{count} minutos	{count}{00A0}minút			{count} דקות	{count}分钟
+Units.Hours.one	{count}{00A0}hodina	{count} Stunde	{count} hora	{count} heure	{count}{00A0}godzina	{count} hora	{count}{00A0}hodina	{count} час	{count} година	שעה אחת	
+Units.Hours.two										שעתיים	
+Units.Hours.few	{count}{00A0}hodiny				{count}{00A0}godziny		{count}{00A0}hodiny	{count} часа	{count} години		
+Units.Hours.many			{count} horas	{count} heures	{count}{00A0}godzin	{count} horas		{count} часов	{count} годин		
+Units.Hours.other	{count}{00A0}hodin	{count} Stunden	{count} horas	{count} heures		{count} horas	{count}{00A0}hodín			{count} שעות	{count}小时
+Units.Days.one	{count}{00A0}den	{count} Tag	{count} día	{count} jour	{count}{00A0}dzień	{count} dia	{count}{00A0}deň	{count} день	{count} день	יום אחד	
+Units.Days.two										יומיים	
+Units.Days.few	{count}{00A0}dny				{count}{00A0}dni		{count}{00A0}dni	{count} дня	{count} дні		
+Units.Days.many			{count} días	{count} jours	{count}{00A0}dni	{count} dias		{count} дней	{count} днів		
+Units.Days.other	{count}{00A0}dní	{count} Tage	{count} días	{count} jours		{count} dias	{count}{00A0}dní			{count} ימים	{count}天
+Units.TimeAbout								примерно {duration}	приблизно {duration}		
+Units.TimeRangeS	{low}–{high}{00A0}s	{low}–{high} s	{low}–{high} s	{low}–{high} s	{low}–{high}{00A0}s	{low}–{high} s	{low} – {high}{00A0}s	{low}–{high} с	{low}–{high} с	{low}–{high} שנ׳	{low}–{high}秒
+Units.TimeRangeMin	{low}–{high}{00A0}min	{low}–{high} min	{low}–{high} min	{low}–{high} min	{low}–{high}{00A0}min	{low}–{high} min	{low} – {high}{00A0}min	{low}–{high} мин	{low}–{high} хв	{low}–{high} דק׳	{low}–{high}分钟
+Units.TimeRange	{low} – {high}	{low} – {high}	{low} – {high}	{low} – {high}	{low} – {high}	{low} – {high}	{low} – {high}	{low} – {high}	{low} – {high}	{low} – {high}	{low} – {high}
+Lists.ListAndTwo[ownScript]	{a} a{00A0}{b}	{a} und {b}	{a} y {b}	{a} et {b}	{a} i {b}	{a} e {b}	{a} a{00A0}{b}	{a} и {b}	{a} та {b}	{a} ו{b}	{a}和{b}
+Lists.ListAndTwo[other]	{a} a{00A0}{b}	{a} und {b}	{a} y {b}	{a} et {b}	{a} i {b}	{a} e {b}	{a} a{00A0}{b}	{a} и {b}	{a} та {b}	{a} ו-{b}	{a}和{b}
+Lists.ListAndEnd[ownScript]	{a} a{00A0}{b}	{a} und {b}	{a} y {b}	{a} et {b}	{a} i {b}	{a} e {b}	{a} a{00A0}{b}	{a} и {b}	{a} та {b}	{a} ו{b}	{a}和{b}
+Lists.ListAndEnd[other]	{a} a{00A0}{b}	{a} und {b}	{a} y {b}	{a} et {b}	{a} i {b}	{a} e {b}	{a} a{00A0}{b}	{a} и {b}	{a} та {b}	{a} ו-{b}	{a}和{b}
+Lists.ListOrTwo	{a} nebo {b}	{a} oder {b}	{a} o {b}	{a} ou {b}	{a} lub {b}	{a} ou {b}	{a} alebo {b}	{a} или {b}	{a} або {b}	{a} או {b}	{a}或{b}
+Lists.ListOrEnd	{a} nebo {b}	{a} oder {b}	{a} o {b}	{a} ou {b}	{a} lub {b}	{a} ou {b}	{a} alebo {b}	{a} или {b}	{a} або {b}	{a} או {b}	{a}或{b}
+Lists.ListAndStart	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}、{b}
+Lists.ListAndMiddle	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}、{b}
+Lists.ListOrStart	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}、{b}
+Lists.ListOrMiddle	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}、{b}
+Lists.ListPlain	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}, {b}	{a}、{b}
+Lists.CountMore.one								ещё {count}			
+Lists.CountMore.few								ещё {count}			
+Lists.CountMore.many								ещё {count}			
+Lists.Sentences	{a} {b}	{a} {b}	{a} {b}	{a} {b}	{a} {b}	{a} {b}	{a} {b}	{a} {b}	{a} {b}	{a} {b}	{a}{b}
+Lists.Lines	{a}{000A}{b}	{a}{000A}{b}	{a}{000A}{b}	{a}{000A}{b}	{a}{000A}{b}	{a}{000A}{b}	{a}{000A}{b}	{a}{000A}{b}	{a}{000A}{b}	{a}{000A}{b}	{a}{000A}{b}
+Lists.Parts	{a} · {b}	{a} · {b}	{a} · {b}	{a} · {b}	{a} · {b}	{a} · {b}	{a} · {b}	{a} · {b}	{a} · {b}	{a} · {b}	{a} · {b}
+Lists.Clauses	{a}; {b}	{a}; {b}	{a}; {b}	{a}{00A0}; {b}	{a}; {b}	{a}; {b}	{a}; {b}	{a}; {b}	{a}; {b}	{a}; {b}	{a}；{b}
+Lists.Gap	{a}  {b}	{a}  {b}	{a}  {b}	{a}  {b}	{a}  {b}	{a}  {b}	{a}  {b}	{a}  {b}	{a}  {b}	{a}  {b}	{a}  {b}
+Lists.LabelValue	{label}: {value}	{label}: {value}	{label}: {value}	{label}{00A0}: {value}	{label}: {value}	{label}: {value}	{label}: {value}	{label}: {value}	{label}: {value}	{label}: {value}	{label}：{value}
+Lists.Bullet	• {item}	• {item}	• {item}	• {item}	• {item}	• {item}	• {item}	• {item}	• {item}	• {item}	• {item}
+Lists.Route	{from} → {to}	{from} → {to}	{from} → {to}	{from} → {to}	{from} → {to}	{from} → {to}	{from} → {to}	{from} → {to}	{from} → {to}	{from} ← {to}	{from} → {to}
+Lists.Range	{low}–{high}	{low}–{high}	{low}–{high}	{low}–{high}	{low}–{high}	{low}–{high}	{low} – {high}	{low}–{high}	{low}–{high}	{low}–{high}	{low}–{high}

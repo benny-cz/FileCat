@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Permissions;
@@ -19,9 +20,9 @@ public sealed record PermissionSubject(Location OriginalLocation, string RawLoca
     internal DateTimeOffset? LastMountObservation { get; init; }
 }
 
-public sealed record PermissionIdentity(FileIdentity Object, string MountInstance, PermissionObjectKind Kind, PermissionAuthority Authority);
+public sealed record PermissionIdentity(FileIdentity Object, [Technical] string MountInstance, PermissionObjectKind Kind, PermissionAuthority Authority);
 internal enum DarwinBindingRoute { None, ParentRelative, Descriptor }
-public sealed record PermissionBinding(PermissionIdentity Identity, string FileSystem, string MountRoot, uint? LinkCount, bool? ReadOnly)
+public sealed record PermissionBinding(PermissionIdentity Identity, [Technical] string FileSystem, [Technical] string MountRoot, uint? LinkCount, bool? ReadOnly)
 {
     internal DarwinBindingRoute DarwinRoute { get; init; }
     internal bool PosixAclDisabled { get; init; }
@@ -36,7 +37,7 @@ internal sealed record PermissionServerState(PermissionServerPath Target, uint F
 public enum PermissionModel { Unknown, WindowsDescriptor, PosixAcl, DarwinAcl, UnixMode, ServerAttributes, Projected }
 internal enum PermissionMountPresentation { Synthetic, Translated, Unidentified, Native }
 internal sealed record PermissionMountObservation(PermissionMountPresentation Presentation, string? Source, string Root,
-    string? Protocol, string? ClientPolicy, bool IsServerProjection, string ChangeRefusal, string? ConnectionKey = null);
+    LocalizedText? Protocol, LocalizedText? ClientPolicy, bool IsServerProjection, LocalizedText ChangeRefusal, string? ConnectionKey = null);
 
 [Flags]
 public enum PermissionSections
@@ -47,9 +48,9 @@ public enum PermissionSections
 }
 
 public enum PermissionReadStatus { Unloaded, Present, Absent, Denied, Unsupported, Failed, Stale, Gone, Incomplete }
-internal readonly record struct PermissionAccessCheck(string Right, PermissionReadStatus Status, int? NativeError);
-public sealed record PermissionObservation<T>(PermissionReadStatus Status, string Source, DateTimeOffset ObservedAt,
-    T? Value = default, string? Reason = null, int? NativeError = null) where T : struct;
+internal readonly record struct PermissionAccessCheck(LocalizedText Right, PermissionReadStatus Status, int? NativeError);
+public sealed record PermissionObservation<T>(PermissionReadStatus Status, [Technical] string Source, DateTimeOffset ObservedAt,
+    T? Value = default, LocalizedText? Reason = null, int? NativeError = null) where T : struct;
 
 public abstract record PermissionAcl;
 public sealed record OpaquePermissionAcl(ImmutableArray<byte> Bytes) : PermissionAcl;
@@ -89,7 +90,7 @@ public enum PermissionAction { Inspect, Change }
 public enum PermissionScope { Objects, DefaultsForNewChildren, NativePropagation, ReviewedTree, ResetTree, VolumePolicy }
 public enum PermissionAvailability { Available, NotQualified, Unsupported, ReadOnly, Denied, Stale, Unavailable }
 public sealed record PermissionCapability(PermissionSections Section, PermissionAction Action, PermissionScope Scope,
-    PermissionAvailability Availability, string? Reason = null);
+    PermissionAvailability Availability, LocalizedText? Reason = null);
 
 public sealed record PermissionSnapshot(PermissionSubject Subject, PermissionModel Model, PermissionBinding? Binding,
     PermissionObservation<Principal> Owner, PermissionObservation<Principal> Group, PermissionObservation<ushort> Mode,
@@ -97,7 +98,7 @@ public sealed record PermissionSnapshot(PermissionSubject Subject, PermissionMod
     PermissionObservation<WindowsAclControl> Inheritance, PermissionObservation<PermissionAclValue> Audit,
     PermissionObservation<PermissionFlagsValue> Flags, PermissionObservation<PermissionVolumePolicy> VolumePolicy,
     ImmutableArray<PermissionCapability> Capabilities,
-    string? BindingProblem = null)
+    LocalizedText? BindingProblem = null)
 {
     public PermissionObservation<PermissionTimesValue>? Times { get; init; }
     public FtpPermissionObservation? Ftp { get; init; }
@@ -120,8 +121,8 @@ internal sealed record WindowsInheritedReading(PermissionIdentity ParentIdentity
 public sealed record FtpPermissionObservation(string Protocol, string Source, DateTimeOffset ObservedAt,
     string? TransferRights, string? Unique, string? OwnerName, string? GroupName);
 
-public sealed record SftpPermissionObservation(DateTimeOffset ObservedAt, string ObjectType, string? ChangeRefusal,
-    string? UserName = null, string? GroupName = null, string? Connection = null, string? ModeChangeRefusal = null);
+public sealed record SftpPermissionObservation(DateTimeOffset ObservedAt, LocalizedText ObjectType, LocalizedText? ChangeRefusal,
+    string? UserName = null, string? GroupName = null, string? Connection = null, LocalizedText? ModeChangeRefusal = null);
 
 internal readonly record struct PermissionFileCapabilities(ImmutableArray<byte> Bytes);
 public readonly record struct PermissionAclValue(PermissionAcl Acl);
@@ -155,8 +156,8 @@ public sealed record PermissionDraft(PermissionScope Scope, ImmutableArray<Permi
 
 public enum PermissionVerdict { Verified, AlreadyMatching, Partial, FailedBeforeChange, Uncertain, Skipped, Conflict, AppliedWithFolderDrift, Unattempted }
 public enum PermissionVerification { NotAttempted, SameObject, ServerPath, Unavailable }
-public sealed record PermissionComponentResult(PermissionSections Section, PermissionVerdict Verdict, string? NativeCall,
+public sealed record PermissionComponentResult(PermissionSections Section, PermissionVerdict Verdict, LocalizedText? NativeCall,
     PermissionVerification Verification, string BeforeDigest, string ExpectedDigest, string? ObservedDigest,
-    int? NativeError, string? Detail);
+    int? NativeError, LocalizedText? Detail);
 public sealed record PermissionResult(int SourceIndex, PermissionIdentity? Identity, PermissionVerdict Verdict,
-    ImmutableArray<PermissionComponentResult> Components, string? Detail = null);
+    ImmutableArray<PermissionComponentResult> Components, LocalizedText? Detail = null);

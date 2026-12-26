@@ -1,7 +1,9 @@
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -15,7 +17,7 @@ public sealed partial class DiskSpaceWindow
         CancellationToken cancellation = default)
     {
         Dispatcher.UIThread.VerifyAccess(); ObjectDisposedException.ThrowIf(_closed, this);
-        if (!session.Completion.IsCompletedSuccessfully) throw new InvalidOperationException("Wait for the acquisition to finish before transferring its result.");
+        if (!session.Completion.IsCompletedSuccessfully) throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.WaitAcquisitionToFinishBeforeTransferringText);
         cancellation.ThrowIfCancellationRequested();
         var history = memoryServices is null ? null : await memoryServices.AnalysisHistory.CaptureCompletedAsync(session);
         cancellation.ThrowIfCancellationRequested(); ObjectDisposedException.ThrowIf(_closed, this);

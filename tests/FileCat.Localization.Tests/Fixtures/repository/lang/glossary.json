@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "stemCut": {},
+  "doNotTranslate": [
+    { "term": "filecat-tui", "kind": "product", "note": "The terminal program's name" },
+    { "term": "NTFS", "kind": "format" }
+  ],
+  "terms": []
+}

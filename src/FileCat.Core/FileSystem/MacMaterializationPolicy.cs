@@ -1,5 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.FileSystem;
@@ -9,15 +11,16 @@ internal static partial class MacMaterializationPolicy
     internal const int Off = 1; // IOPOL_MATERIALIZE_DATALESS_FILES_OFF
     internal const int Required = 11; // Darwin EDEADLK when a lookup requires materialization under this policy
     internal const uint DatalessFlag = 0x40000000; // SF_DATALESS
-    internal const string RequiredReason = "This metadata would require downloading the item or resolving a dataless parent.";
     private const int MaterializeDatalessFiles = 3, ThreadScope = 1;
 
     internal enum Failure { PolicyUnavailable, WouldMaterialize, RestoreFailed }
 
+    internal static LocalizedText RequiredReason => FileSystemMsg.MetadataWouldNeedDownloadText;
+
     internal static int Get() => GetIoPolicy(MaterializeDatalessFiles, ThreadScope);
     internal static int Set(int policy) => SetIoPolicy(MaterializeDatalessFiles, ThreadScope, policy);
 
-    internal static T Run<T>(CancellationToken ct, Func<T> read, Func<Failure, string, T> unavailable) where T : class
+    internal static T Run<T>(CancellationToken ct, Func<T> read, Func<Failure, LocalizedText, T> unavailable) where T : class
     {
         ct.ThrowIfCancellationRequested();
         if (DeviceIoScheduler.IsDeviceWorker) return ReadOnWorker();
@@ -43,11 +46,11 @@ internal static partial class MacMaterializationPolicy
             {
                 prior = Get();
                 if (prior < 0 || prior != Off && Set(Off) != 0)
-                    return unavailable(Failure.PolicyUnavailable, "FileCat could not disable downloads on this inspection thread.");
+                    return unavailable(Failure.PolicyUnavailable, FileSystemMsg.CouldNotDisableDownloadsText);
             }
             catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
             {
-                return unavailable(Failure.PolicyUnavailable, "This system does not provide the non-downloading metadata policy.");
+                return unavailable(Failure.PolicyUnavailable, FileSystemMsg.NoNonDownloadingPolicyText);
             }
 
             T result;
@@ -72,7 +75,7 @@ internal static partial class MacMaterializationPolicy
                 }
             }
             ct.ThrowIfCancellationRequested();
-            return restored ? result : unavailable(Failure.RestoreFailed, "FileCat could not restore the inspection thread's original policy.");
+            return restored ? result : unavailable(Failure.RestoreFailed, FileSystemMsg.CouldNotRestorePolicyText);
         }
     }
 

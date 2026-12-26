@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -10,7 +11,7 @@ internal sealed record StorageEfsRecoverySelection(string CertificateSha1, nint 
 
 internal sealed record StorageEfsRecoveryDecision(string Invoker, string InvokerSid, ImmutableArray<StorageEfsRecoveryKeyOption> Keys,
     string? PreviousResult, StorageProblem? CleanupProblem, string? RetainedSetupPath, string? SelectedCertificateSha1 = null)
-    : DecisionRequest("Choose EFS recovery", "Choose how you can recover the reviewed EFS key.")
+    : DecisionRequest(JobsMsg.ChooseEfsRecovery, JobsMsg.ChooseHowYouCanRecoverReviewed)
 {
     public override string ClassKey => "efs-recovery";
 }

@@ -7,9 +7,11 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Network;
 using FileCat.Core.Threading;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Recovery;
 using Microsoft.Win32.SafeHandles;
 
@@ -31,14 +33,14 @@ public static class RawReadProtocol
     /// The helper's side: bounded, sector-aligned reads of an open device for one client, until it closes or goes away.
     /// Returns why the session ended.
     /// </summary>
-    public static string Serve(Stream pipe, SafeFileHandle device, long length, int sectorSize, bool wholeDisk = false)
+    public static LocalizedText Serve(Stream pipe, SafeFileHandle device, long length, int sectorSize, bool wholeDisk = false)
     {
         var reader = new AlignedDeviceReader(device, length, sectorSize);
         var request = new byte[RequestSize];
         var header = new byte[16];
         while (true)
         {
-            if (!ReadExactly(pipe, request)) return "FileCat closed the session.";
+            if (!ReadExactly(pipe, request)) return RecoveryMsg.FileCatClosedSessionText;
             byte op = request[0];
             long offset = BinaryPrimitives.ReadInt64LittleEndian(request.AsSpan(1));
             int count = BinaryPrimitives.ReadInt32LittleEndian(request.AsSpan(9));
@@ -88,9 +90,9 @@ public static class RawReadProtocol
                         Reply(pipe, header, 0, identity.ToByteArray());
                     break;
                 case Close:
-                    return "FileCat closed the session.";
+                    return RecoveryMsg.FileCatClosedSessionText;
                 default:
-                    return "FileCat sent a request the helper does not know; it stopped.";
+                    return RecoveryMsg.UnknownRequestText;
             }
             pipe.Flush();
         }
@@ -187,7 +189,7 @@ public sealed class SelectedDiskInterfaceSource : IBlockSource, IDevicePathGuard
         {
             bool volumePath = path.StartsWith(@"\\?\Volume{", StringComparison.OrdinalIgnoreCase);
             if (!volumePath && !DeviceTopology.IsDiskInterfacePath(path))
-                throw new IOException("The selected disk interface is no longer available. Select it again.");
+                throw Fault.New<IOException>(RecoveryMsg.SelectedDiskInterfaceNoLongerAvailableText);
             // Query the already-open source. A PnP link can be reused for another disk with
             // the same storage GUID and size, so the selected number must be retained too.
             var heldDisks = source switch
@@ -197,23 +199,23 @@ public sealed class SelectedDiskInterfaceSource : IBlockSource, IDevicePathGuard
                 _ => null,
             };
             if (heldDisks is not { Count: 1 })
-                throw new IOException("The selected source's backing disk could not be verified. Select it again.");
+                throw Fault.New<IOException>(RecoveryMsg.SelectedSourcesBackingDiskCouldNotText);
             if (volumePath)
             {
                 // A volume GUID can survive disk replacement. Its held disk and current path
                 // must agree before we bind to the selected PnP disk interface.
                 var pathDisks = DeviceTopology.DisksOf(path);
                 if (pathDisks is not { Count: 1 } || heldDisks[0] != pathDisks[0])
-                    throw new IOException("The selected volume's backing disk could not be verified. Select it again.");
+                    throw Fault.New<IOException>(RecoveryMsg.SelectedVolumesBackingDiskCouldNotText);
             }
             var disk = DeviceTopology.Disks().SingleOrDefault(d => d.Number == heldDisks[0]);
             if (disk?.InterfacePath is null || disk.Identity is null || disk.Length <= 0 ||
                 (!volumePath && (!string.Equals(disk.InterfacePath, path, StringComparison.OrdinalIgnoreCase) ||
                                  !string.Equals((source as IDeviceSelectionIdentity)?.SelectionIdentity, disk.Identity, StringComparison.OrdinalIgnoreCase))))
-                throw new IOException("The selected disk interface could not be verified. Select it again.");
+                throw Fault.New<IOException>(RecoveryMsg.SelectedDiskInterfaceCouldNotVerifiedText);
             var bound = new SelectedDiskInterfaceSource(path, source, disk, volumePath);
             if (!bound.IsCurrentDevicePath(path))
-                throw new IOException("The selected disk interface changed or was removed while opening. Select it again.");
+                throw Fault.New<IOException>(RecoveryMsg.SelectedDiskInterfaceChangedRemovedWhileText);
             return bound;
         }
         catch
@@ -235,6 +237,7 @@ public sealed class SelectedDiskInterfaceSource : IBlockSource, IDevicePathGuard
     public static string? WholeDiskSelectionIdentity(PhysicalDisk? disk) =>
         disk is null ? null : WholeDiskSelectionIdentity(disk.InterfacePath, disk.Identity, disk.Length, disk.Number);
 
+    [return: Technical]
     private static string? WholeDiskSelectionIdentity(string? interfacePath, string? identity, long diskLength, int diskNumber) =>
         string.IsNullOrEmpty(interfacePath) || string.IsNullOrEmpty(identity) || diskLength <= 0 || diskNumber < 0
             ? null : $"disk|{interfacePath}|{identity}|{diskLength.ToString(CultureInfo.InvariantCulture)}|{diskNumber.ToString(CultureInfo.InvariantCulture)}";
@@ -242,6 +245,7 @@ public sealed class SelectedDiskInterfaceSource : IBlockSource, IDevicePathGuard
     public static string? VolumeSelectionIdentity(PhysicalDisk? disk) =>
         disk is null ? null : VolumeSelectionIdentity(disk.InterfacePath, disk.Identity, disk.Length, disk.Number);
 
+    [return: Technical]
     private static string? VolumeSelectionIdentity(string? interfacePath, string? identity, long diskLength, int diskNumber) =>
         string.IsNullOrEmpty(interfacePath) || string.IsNullOrEmpty(identity) || diskLength <= 0 || diskNumber < 0
             ? null : $"volume|{interfacePath}|{identity}|{diskLength.ToString(CultureInfo.InvariantCulture)}|{diskNumber.ToString(CultureInfo.InvariantCulture)}";
@@ -293,7 +297,7 @@ public sealed class DirectDeviceSource : IBlockSource, IDeviceDestinationGuard, 
         SelectionIdentity = wholeDisk ? DeviceTopology.DeviceIdentity(handle)?.ToString("D") : null;
         Description = description;
         long length = DeviceTopology.Length(handle);
-        if (length <= 0) throw new IOException($"The size of {description} could not be read.");
+        if (length <= 0) throw Fault.New<IOException>(RecoveryMsg.DriveSizeNotReadText(description));
         int sectorSize = DeviceTopology.SectorSize(handle);
         _reader = new AlignedDeviceReader(handle, DeviceTopology.ServedLength(handle, length, sectorSize), sectorSize);
     }
@@ -317,8 +321,10 @@ public sealed class DirectDeviceSource : IBlockSource, IDeviceDestinationGuard, 
         {
             int error = Marshal.GetLastPInvokeError();
             handle.Dispose();
-            if (error == 5 /* ERROR_ACCESS_DENIED */) throw new UnauthorizedAccessException($"Reading {description} needs administrator rights.");
-            throw new IOException($"{description} could not be opened for reading: {new Win32Exception(error).Message}") { HResult = error };
+            if (error == 5 /* ERROR_ACCESS_DENIED */) throw Fault.New<UnauthorizedAccessException>(RecoveryMsg.ReadingNeedsAdministratorText(description));
+            var notOpened = Fault.New<IOException>(RecoveryMsg.DriveNotOpenedForReadingText(description, ErrorText.ForPeople(new Win32Exception(error))));
+            notOpened.HResult = error;
+            throw notOpened;
         }
         try
         {
@@ -351,12 +357,14 @@ public sealed class DirectDeviceSource : IBlockSource, IDeviceDestinationGuard, 
                 }
                 catch (IOException ex)
                 {
-                    throw new IOException($"The drive could not be read at byte {offset + done:N0}: {ex.Message}", ex) { HResult = ex.HResult };
+                    var notRead = Fault.New<IOException>(RecoveryMsg.DriveNotReadAtText(offset + done, ErrorText.ForPeople(ex)), ex);
+                    notRead.HResult = ex.HResult;
+                    throw notRead;
                 }
                 // The held device was described as reaching farther. Returning zero or a
                 // partial count here would make unreadable bytes look like an ordinary end.
                 if (data.IsEmpty)
-                    throw new IOException($"The drive stopped serving bytes at {offset + done:N0} before its reported end of {Length:N0}.");
+                    throw Fault.New<IOException>(RecoveryMsg.DriveStoppedServingBytesText(offset + done, Length));
                 data.CopyTo(buffer[done..]);
                 done += data.Length;
             }
@@ -401,15 +409,15 @@ public class PipeDeviceSource : IBlockSource, IDeviceDestinationGuard, IDeviceSe
         _pipe.Flush();
         var info = new byte[16];
         if (!RawReadProtocol.ReadExactly(_pipe, info) || BinaryPrimitives.ReadInt32LittleEndian(info) != 0)
-            throw new IOException("The administrator helper did not describe the drive.");
+            throw Fault.New<IOException>(RecoveryMsg.AdministratorHelperDidNotDescribeDriveText);
         long length = BinaryPrimitives.ReadInt64LittleEndian(info.AsSpan(4));
         int sectorSize = BinaryPrimitives.ReadInt32LittleEndian(info.AsSpan(12));
         // Nothing else can check this description, and it becomes a scan's bounds, so an impossible one ends the
         // session here. The limit is far beyond any drive FileCat reads; a sector size is a power of two.
         if (length <= 0 || length > MaxDeviceLength)
-            throw new IOException($"The administrator helper described {description} as {length:N0} bytes, which no drive is.");
+            throw Fault.New<IOException>(RecoveryMsg.ImpossibleDriveSizeText(description, length));
         if (sectorSize is < 512 or > 65536 || (sectorSize & (sectorSize - 1)) != 0)
-            throw new IOException($"The administrator helper described {description} with sectors of {sectorSize:N0} bytes, which no drive has.");
+            throw Fault.New<IOException>(RecoveryMsg.ImpossibleSectorSizeText(description, sectorSize));
         Length = length;
         SectorSize = sectorSize;
     }
@@ -436,7 +444,7 @@ public class PipeDeviceSource : IBlockSource, IDeviceDestinationGuard, IDeviceSe
                     int status = BinaryPrimitives.ReadInt32LittleEndian(header);
                     int count = BinaryPrimitives.ReadInt32LittleEndian(header[4..]);
                     if (status != 0 && count == 0) return null;
-                    if (status != 0 || count != 16) throw new InvalidDataException("The administrator helper did not give a complete device identity.");
+                    if (status != 0 || count != 16) throw Fault.New<InvalidDataException>(RecoveryMsg.DeviceIdentityIncompleteText);
                     Span<byte> bytes = stackalloc byte[16];
                     if (!RawReadProtocol.ReadExactly(_pipe, bytes)) throw new EndOfStreamException();
                     var identity = new Guid(bytes);
@@ -459,7 +467,7 @@ public class PipeDeviceSource : IBlockSource, IDeviceDestinationGuard, IDeviceSe
         Span<byte> header = stackalloc byte[8];
         lock (_lock)
         {
-            if (_closed) throw new IOException("The drive is no longer being read: the administrator helper has stopped.");
+            if (_closed) throw Fault.New<IOException>(RecoveryMsg.DriveNoLongerBeingReadAdministratorText);
             while (done < buffer.Length && offset + done < Length)
             {
                 // The helper describes one finite source. Never ask for, or accept, bytes
@@ -477,7 +485,7 @@ public class PipeDeviceSource : IBlockSource, IDeviceDestinationGuard, IDeviceSe
                 catch (Exception ex) when (ex is IOException or ObjectDisposedException)
                 {
                     _closed = true;
-                    throw new IOException("The drive is no longer being read: the administrator helper has stopped.", ex);
+                    throw Fault.New<IOException>(RecoveryMsg.DriveNoLongerBeingReadAdministratorText, ex);
                 }
                 int status = BinaryPrimitives.ReadInt32LittleEndian(header);
                 int count = BinaryPrimitives.ReadInt32LittleEndian(header[4..]);
@@ -486,13 +494,18 @@ public class PipeDeviceSource : IBlockSource, IDeviceDestinationGuard, IDeviceSe
                     // A malformed frame may have unread bytes still in the pipe. They must never
                     // become the header or content of a later recovery read.
                     _closed = true;
-                    throw new IOException("The administrator helper sent a malformed read answer.");
+                    throw Fault.New<IOException>(RecoveryMsg.AdministratorHelperSentMalformedReadAnswerText);
                 }
-                if (status != 0) throw new IOException($"The drive could not be read at byte {offset + done:N0}: {new Win32Exception(status).Message}") { HResult = status };
+                if (status != 0)
+                {
+                    var notRead = Fault.New<IOException>(RecoveryMsg.DriveNotReadAtText(offset + done, ErrorText.ForPeople(new Win32Exception(status))));
+                    notRead.HResult = status;
+                    throw notRead;
+                }
                 if (count == 0)
                 {
                     _closed = true;
-                    throw new IOException("The administrator helper ended the drive before its reported length.");
+                    throw Fault.New<IOException>(RecoveryMsg.AdministratorHelperEndedDriveBeforeItsText);
                 }
                 try
                 {
@@ -501,7 +514,7 @@ public class PipeDeviceSource : IBlockSource, IDeviceDestinationGuard, IDeviceSe
                 catch (Exception ex) when (ex is IOException or ObjectDisposedException)
                 {
                     _closed = true;
-                    throw new IOException("The administrator helper stopped mid-answer.", ex);
+                    throw Fault.New<IOException>(RecoveryMsg.AdministratorHelperStoppedMidAnswerText, ex);
                 }
                 done += count;
             }
@@ -529,14 +542,14 @@ public class PipeDeviceSource : IBlockSource, IDeviceDestinationGuard, IDeviceSe
                 int count = BinaryPrimitives.ReadInt32LittleEndian(header[4..]);
                 if (status != 0 && count == 0) return null;
                 if (status != 0 || count is < 1 or > RawReadProtocol.MaxSourceDisks)
-                    throw new InvalidDataException("The administrator helper did not give a complete disk identity.");
+                    throw Fault.New<InvalidDataException>(RecoveryMsg.DiskIdentityIncompleteText);
                 Span<byte> data = stackalloc byte[count * 4];
                 if (!RawReadProtocol.ReadExactly(_pipe, data)) throw new EndOfStreamException();
                 var disks = new List<int>();
                 for (int i = 0; i < count; i++)
                 {
                     int disk = BinaryPrimitives.ReadInt32LittleEndian(data[(i * 4)..]);
-                    if (disk < 0) throw new InvalidDataException("The administrator helper gave an invalid disk number.");
+                    if (disk < 0) throw Fault.New<InvalidDataException>(RecoveryMsg.AdministratorHelperGaveInvalidDiskNumberText);
                     if (!disks.Contains(disk)) disks.Add(disk);
                 }
                 return disks;
@@ -593,7 +606,7 @@ public sealed class BrokeredDeviceSource : PipeDeviceSource
     /// </summary>
     public static BrokeredDeviceSource Open(string device, string description, bool portable, string exchangeRoot, CancellationToken ct)
     {
-        string broker = ElevationBroker.Locate(portable, out var reason) ?? throw new NotSupportedException(reason?.Replace("operations as administrator", "drives directly").Replace("administrator retry", "reading drives directly"));
+        string broker = ElevationBroker.Locate(portable, out var reason, BrokerPurpose.DirectDriveReading) ?? throw Fault.New<NotSupportedException>(reason!);
         string nonce = ElevationPlanCodec.NewNonce();
         using var identity = WindowsIdentity.GetCurrent();
         var plan = new ElevationPlan
@@ -603,7 +616,7 @@ public sealed class BrokeredDeviceSource : PipeDeviceSource
             UserSid = identity.User!.Value,
             UserName = identity.Name,
             RequesterProcessId = Environment.ProcessId,
-            Title = "Read " + description + " to find deleted files",
+            Title = RecoveryMsg.ReadDriveTitle(description),
             Steps = [new ElevatedStep(ElevatedVerb.ReadDevice) { Path = device, Name = PipeName(nonce) }],
         };
         var exchange = ElevationExchange.Create(exchangeRoot, plan);
@@ -624,8 +637,8 @@ public sealed class BrokeredDeviceSource : PipeDeviceSource
                     if (process.WaitForExit(0))
                     {
                         var result = exchange.ReadResult();
-                        if (result is { Consented: false, Refused: ElevationMessages.Declined } || result is null) throw new OperationCanceledException("Reading the drive was declined; nothing was read.");
-                        throw new IOException("The administrator helper refused to read the drive: " + (result.Refused ?? "it ended early."));
+                        if (result is null or { Consented: false, Kind: RefusalKind.Declined }) throw Fault.New<OperationCanceledException>(RecoveryMsg.ReadingDriveDeclinedNothingReadText);
+                        throw Fault.New<IOException>(result.Refusal is { } refusal ? RecoveryMsg.HelperRefusedToReadDriveText(refusal) : RecoveryMsg.HelperEndedEarlyText);
                     }
                     try
                     {
@@ -649,6 +662,7 @@ public sealed class BrokeredDeviceSource : PipeDeviceSource
         }
     }
 
+    [return: Technical]
     public static string PipeName(string nonce) => "FileCat-read-" + nonce;
 
     public override void Dispose()
@@ -664,13 +678,13 @@ public sealed class BrokeredDeviceSource : PipeDeviceSource
 public static partial class DeviceReadHost
 {
     /// <summary>Serves one device to the requesting FileCat; returns why it ended (the helper's report says it).</summary>
-    public static string Run(string device, string pipeName, string userSid, int requesterProcessId)
+    public static LocalizedText Run(string device, string pipeName, string userSid, int requesterProcessId)
     {
         using var handle = OpenForReading(device);
-        if (handle.IsInvalid) return "The drive could not be opened: " + new Win32Exception(Marshal.GetLastPInvokeError()).Message;
+        if (handle.IsInvalid) return RecoveryMsg.DriveNotOpenedText(ErrorText.ForPeople(new Win32Exception(Marshal.GetLastPInvokeError())));
         long length = DeviceTopology.Length(handle);
         int sector = DeviceTopology.SectorSize(handle);
-        if (length <= 0) return "The drive's size could not be read.";
+        if (length <= 0) return RecoveryMsg.DriveHasNoSizeText;
         // The helper and a direct read must agree on the source's size, so both ask what it will serve.
         length = DeviceTopology.ServedLength(handle, length, sector);
         var security = new PipeSecurity();
@@ -681,10 +695,10 @@ public static partial class DeviceReadHost
         using (var wait = new CancellationTokenSource(TimeSpan.FromMinutes(2)))
         {
             try { pipe.WaitForConnectionAsync(wait.Token).GetAwaiter().GetResult(); }
-            catch (OperationCanceledException) { return "FileCat did not connect."; }
+            catch (OperationCanceledException) { return RecoveryMsg.FileCatDidNotConnectText; }
         }
         if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out uint client) || client != requesterProcessId)
-            return "A program other than the FileCat that asked connected; nothing was read.";
+            return RecoveryMsg.AnotherProgramConnectedText;
         return RawReadProtocol.Serve(pipe, handle, length, sector, DeviceTopology.IsWholeDiskPath(device));
     }
 
@@ -696,7 +710,7 @@ public static partial class DeviceReadHost
         CreateFile(device, 0x80000000 /* GENERIC_READ */, 3 /* read, write sharing */, 0, 3 /* OPEN_EXISTING */, 0, 0);
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-    private static partial SafeFileHandle CreateFile(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
+    private static partial SafeFileHandle CreateFile([Technical] string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -707,8 +721,11 @@ public static partial class DeviceReadHost
 /// A physical disk as recovery offers it (D-46): its number, size, the name its maker gave it, how it is attached, and
 /// the drives (letters) on it.
 /// </summary>
-public sealed record PhysicalDisk(int Number, long Length, string? Model, string Bus, bool Removable, IReadOnlyList<string> Drives, string? Identity = null, string? InterfacePath = null)
+public sealed record PhysicalDisk(int Number, long Length, string? Model, DiskBus Bus, bool Removable, IReadOnlyList<string> Drives, string? Identity = null, string? InterfacePath = null)
 {
+    /// <summary><see cref="Bus"/> as the disk's row shows it; empty for an unknown one.</summary>
+    [DisplayText] public string BusText => Bus.DisplayName();
+    [Technical]
     public string Device => @"\\.\PhysicalDrive" + Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
@@ -813,7 +830,7 @@ public static unsafe partial class DeviceTopology
     }
 
     /// <summary>What a disk says it is (STORAGE_DEVICE_DESCRIPTOR): its maker's names for it, its bus, and whether its medium is removable.</summary>
-    private static (string? Model, string Bus, bool Removable) Describe(SafeFileHandle disk)
+    private static (string? Model, DiskBus Bus, bool Removable) Describe(SafeFileHandle disk)
     {
         var query = stackalloc byte[12]; // STORAGE_PROPERTY_QUERY: StorageDeviceProperty, PropertyStandardQuery
         new Span<byte>(query, 12).Clear();
@@ -821,7 +838,7 @@ public static unsafe partial class DeviceTopology
         uint returned;
         fixed (byte* o = output)
             if (!DeviceIoControl(disk, 0x002D1400 /* IOCTL_STORAGE_QUERY_PROPERTY */, query, 12, o, (uint)output.Length, &returned, 0) || returned < 36)
-                return (null, "", false);
+                return (null, DiskBus.Unknown, false);
         int size = (int)Math.Min(returned, (uint)output.Length);
         string? Text(int at)
         {
@@ -832,13 +849,7 @@ public static unsafe partial class DeviceTopology
             return text.Length > 0 ? string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries)) : null;
         }
         string? model = string.Join(' ', new[] { Text(12), Text(16) }.Where(s => s is not null));
-        string bus = BinaryPrimitives.ReadInt32LittleEndian(output.AsSpan(28)) switch
-        {
-            1 => "SCSI", 3 => "ATA", 4 => "FireWire", 7 => "USB", 8 => "RAID", 9 => "iSCSI", 0xA => "SAS", 0xB => "SATA",
-            0xC => "SD card", 0xD => "MMC", 0xE or 0xF => "virtual", 0x10 => "Storage Spaces", 0x11 => "NVMe", 0x13 => "UFS",
-            _ => "",
-        };
-        return (model.Length > 0 ? model : null, bus, output[10] != 0);
+        return (model.Length > 0 ? model : null, DiskBuses.OfWindows(BinaryPrimitives.ReadInt32LittleEndian(output.AsSpan(28))), output[10] != 0);
     }
 
     /// <summary>The volume device (\\?\Volume{…}, no trailing backslash) of a drive root such as "E:\"; null when there is none.</summary>
@@ -939,9 +950,9 @@ public static unsafe partial class DeviceTopology
         foreach (int disk in disks)
         {
             all.Add(disk);
-            string? bus = BusOf(disk);
-            if (bus is null or "Storage Spaces") return null;
-            if (bus != "virtual") continue;
+            DiskBus? bus = BusOf(disk);
+            if (bus is null or DiskBus.StorageSpaces) return null;
+            if (bus != DiskBus.Virtual) continue;
             if (depth > 4 || HostVolumesOf(disk) is not { Count: > 0 } hosts) return null;
             foreach (var host in hosts)
             {
@@ -953,7 +964,7 @@ public static unsafe partial class DeviceTopology
     }
 
     /// <summary>The bus a physical disk names (virtual for a VHD, Storage Spaces for a space), or null when it cannot be opened.</summary>
-    private static string? BusOf(int disk)
+    private static DiskBus? BusOf(int disk)
     {
         using var handle = CreateFile(@"\\.\PhysicalDrive" + disk.ToString(System.Globalization.CultureInfo.InvariantCulture), 0, 3, 0, 3, 0, 0);
         return handle.IsInvalid ? null : Describe(handle).Bus;
@@ -1014,6 +1025,7 @@ public static unsafe partial class DeviceTopology
         string? share = PathUtil.GetUncServer(full)?.TrimStart('\\');
         if (existing is not null)
         {
+            // l10n: technical (the notation of a long path)
             string native = existing.Length < 248 || existing.StartsWith(@"\\?\", StringComparison.Ordinal) ? existing
                 : PathUtil.IsUncPath(existing) ? @"\\?\UNC\" + existing[2..] : @"\\?\" + existing;
             using var handle = CreateFile(native, 0x80 /* FILE_READ_ATTRIBUTES */, 7, 0, 3, 0x02000000 /* FILE_FLAG_BACKUP_SEMANTICS */, 0);
@@ -1080,7 +1092,7 @@ public static unsafe partial class DeviceTopology
     private static partial bool GetVolumeNameForVolumeMountPoint(string mountPoint, char* volumeName, int length);
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-    private static partial SafeFileHandle CreateFile(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
+    private static partial SafeFileHandle CreateFile([Technical] string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
 
     [LibraryImport("cfgmgr32.dll")]
     private static partial uint CM_Get_Device_Interface_List_SizeW(out uint chars, ref Guid interfaceClass, nint deviceId, uint flags);

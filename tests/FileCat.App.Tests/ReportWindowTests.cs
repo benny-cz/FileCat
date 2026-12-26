@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -20,7 +21,7 @@ public sealed class ReportWindowTests
         string result = $"Restored \"{target}\" to \"{source}\".";
         string longLine = new string('x', 4095) + "😀tail";
         string text = $"Undo: Move\r\n{result}\r\n{longLine}\nLast outcome\n";
-        var window = new ReportWindow("Undo report", "owned fixture", _ => Task.FromResult(text));
+        var window = new ReportWindow(LocalizedText.Rendered("Undo report"), "owned fixture", _ => Task.FromResult(text));
         window.Show();
         try
         {
@@ -60,7 +61,7 @@ public sealed class ReportWindowTests
     [AvaloniaFact]
     public async Task Report_line_readout_escapes_hidden_name_characters()
     {
-        var window = new ReportWindow("Undo report", "owned fixture",
+        var window = new ReportWindow(LocalizedText.Rendered("Undo report"), "owned fixture",
             _ => Task.FromResult("Heading\nKept C:\\work\\bad\u202e.txt\n"));
         window.Show();
         try
@@ -87,7 +88,7 @@ public sealed class ReportWindowTests
         int reads = 0;
         var first = new TaskCompletionSource();
         string subject = Path.Combine(Path.GetTempPath(), "data", "file.bin");
-        var window = new ReportWindow("File-system record", subject, async token =>
+        var window = new ReportWindow(LocalizedText.Rendered("File-system record"), subject, async token =>
         {
             int read = Interlocked.Increment(ref reads);
             if (read == 1) await first.Task.WaitAsync(token);
@@ -136,7 +137,8 @@ public sealed class ReportWindowTests
     [AvaloniaFact]
     public async Task A_report_that_cannot_be_read_says_why()
     {
-        var window = new ReportWindow("File-system record", @"C:\secret", _ => throw new UnauthorizedAccessException(@"C:\secret cannot be opened: access is denied."));
+        var window = new ReportWindow(LocalizedText.Rendered("File-system record"), @"C:\secret",
+            _ => throw Fault.New<UnauthorizedAccessException>(LocalizedText.Rendered(@"C:\secret cannot be opened: access is denied.")));
         window.Show();
         try
         {

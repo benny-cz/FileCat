@@ -5,6 +5,7 @@ using FileCat.Core.Archives.Linux;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
@@ -74,7 +75,7 @@ public sealed partial class LinuxArchiveProcessTests
             var plan = ArchiveTarTransformPlan.Create(profile, assessment, [state.Input(5)], source is null ? [] :
                 [new(ArchiveChangeKind.Replace, new(assessment!.CatalogRevision, "old", ArchiveMemberType.File, 0), inputId: 5)], [new("added", ArchiveMemberType.File, 5)], ct);
             using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, "owned journaled TAR preparation", "owned", [], []));
+                Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, LocalizedText.Rendered("owned journaled TAR preparation"), "owned", [], []));
             using var prepared = await ArchiveJournaledContainerPreparation.PrepareAsync(journal, Path.Combine(root, update ? "original.tar" : "result.tar"), plan, source,
                 new Dictionary<int, ArchiveRetainedBinding> { [5] = new(input, state) },
                 (nonce, kind, maximum) => directory.ReserveArtifact(nonce, (UnixArchiveArtifactKind)kind, maximum),

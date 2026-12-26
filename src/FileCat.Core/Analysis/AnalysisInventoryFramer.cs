@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public static partial class AnalysisInventoryFormat
@@ -21,15 +24,15 @@ public static partial class AnalysisInventoryFormat
         internal RecordFramer(Stream source, long byteLimit = AnalysisLimits.InventoryBytes, int recordLimit = AnalysisLimits.RecordBytes)
         {
             ArgumentNullException.ThrowIfNull(source);
-            if (!source.CanRead) throw new ArgumentException("A readable inventory stream is required.", nameof(source));
+            if (!source.CanRead) throw Fault.Attach(new ArgumentException(AnalysisMsg.ReadableInventoryStreamRequired, nameof(source)), AnalysisMsg.ReadableInventoryStreamRequiredText);
             if (byteLimit is < 1 or > AnalysisLimits.InventoryBytes) throw new ArgumentOutOfRangeException(nameof(byteLimit));
             if (recordLimit is < 1 or > AnalysisLimits.RecordBytes) throw new ArgumentOutOfRangeException(nameof(recordLimit));
             _source = source; _limit = byteLimit; _line = new byte[recordLimit];
         }
-        internal ReadOnlyMemory<byte> Line => _ready ? _line.AsMemory(0, _length) : throw new InvalidOperationException("No framed record is ready.");
+        internal ReadOnlyMemory<byte> Line => _ready ? _line.AsMemory(0, _length) : throw Fault.New<InvalidOperationException>(AnalysisMsg.NoFramedRecordReadyText);
         internal FrameStep Step(CancellationToken cancellation = default)
         {
-            if (_failed) throw new InvalidOperationException("The inventory framer failed and cannot resume.");
+            if (_failed) throw Fault.New<InvalidOperationException>(AnalysisMsg.InventoryFramerFailedCannotResumeText);
             try
             {
                 cancellation.ThrowIfCancellationRequested();
@@ -41,19 +44,19 @@ public static partial class AnalysisInventoryFormat
                     int request = (int)Math.Min(_input.Length, _limit - _bytes + 1);
                     read = _source.Read(_input.AsSpan(0, request));
                     cancellation.ThrowIfCancellationRequested();
-                    if (read < 0 || read > request) throw Invalid("Invalid inventory source read count.");
+                    if (read < 0 || read > request) throw Invalid(AnalysisMsg.InvalidInventorySourceReadCountText);
                     _bytes += read;
-                    if (_bytes > _limit) throw Invalid("Inventory exceeds its byte limit.");
+                    if (_bytes > _limit) throw Invalid(AnalysisMsg.InventoryExceedsItsByteLimitText);
                     _available = read; _position = 0;
                     if (read == 0)
                     {
-                        if (_length != 0) throw Invalid("Inventory record lacks its LF delimiter.");
+                        if (_length != 0) throw Invalid(AnalysisMsg.InventoryRecordLacksItsLfDelimiterText);
                         _ended = true; return new(FrameStatus.End, 0);
                     }
                 }
                 var remaining = _input.AsSpan(_position, _available - _position);
                 int lf = remaining.IndexOf((byte)'\n'), count = lf < 0 ? remaining.Length : lf;
-                if (count > _line.Length - _length) throw Invalid("Inventory record exceeds its record limit.");
+                if (count > _line.Length - _length) throw Invalid(AnalysisMsg.InventoryRecordExceedsItsRecordLimitText);
                 remaining[..count].CopyTo(_line.AsSpan(_length)); _length += count;
                 _position += count + (lf < 0 ? 0 : 1);
                 if (lf < 0) return new(FrameStatus.Pending, read);

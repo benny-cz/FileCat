@@ -3,7 +3,10 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using FileCat.Remote.Messages;
 using FileCat.Remote.Sftp;
 using FluentFTP;
 using FluentFTP.Exceptions;
@@ -30,7 +33,9 @@ public sealed class FluentFtpConnector : ISftpConnector
     public ISftpChannel Connect(RemoteProfile profile, ConnectContext context, CancellationToken ct)
     {
         bool anonymous = profile.User is "anonymous" or "ftp";
+        // l10n: technical (what a guest gives as a password in FTP)
         string password = anonymous ? "filecat@" : context.GetSecret(false) ?? throw new ConnectCanceledException();
+        // l10n: technical (the name of the guest account in FTP)
         var client = new BoundedFtpClient(profile.Host, profile.User.Length > 0 ? profile.User : "anonymous", password, profile.Port);
         var config = client.Config;
         config.EncryptionMode = profile.Protocol switch
@@ -99,23 +104,23 @@ public sealed class FluentFtpConnector : ISftpConnector
         catch (Exception ex) when (rejected)
         {
             client.Dispose();
-            throw new CertificateRejectedException($"The certificate of {profile.Display} was not accepted, so FileCat did not connect.", ex);
+            throw Fault.New<CertificateRejectedException>(FtpMsg.CertificateNotAcceptedText(profile.Display), ex);
         }
         catch (FtpAuthenticationException ex)
         {
             client.Dispose();
-            throw new RemoteAuthenticationException($"{profile.Display} did not accept the credentials: {ex.Message}", ex);
+            throw Fault.New<RemoteAuthenticationException>(RemoteMsg.CredentialsNotAcceptedText(profile.Display, ErrorText.ForPeople(ex)), ex);
         }
         catch (FtpSecurityNotAvailableException ex)
         {
             client.Dispose();
-            throw new IOException($"{profile.Display} does not offer encryption (TLS), so FileCat did not connect. Choose unencrypted FTP only if you accept that passwords and files travel in the clear.", ex);
+            throw Fault.New<IOException>(FtpMsg.EncryptionNotOfferedText(profile.Display), ex);
         }
         catch (Exception ex) when (ex is FtpException or SocketException or TimeoutException or IOException or System.Security.Authentication.AuthenticationException)
         {
             client.Dispose();
             if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
-            throw new IOException($"Could not connect to {profile.Display}: {RemoteErrorText.Reason(ex)}", ex);
+            throw Fault.New<IOException>(RemoteMsg.CouldNotConnectText(profile.Display, ErrorText.ForPeople(ex)), ex);
         }
         catch
         {
@@ -130,22 +135,25 @@ public sealed class FluentFtpConnector : ISftpConnector
     private static CertificateInfo Describe(RemoteProfile profile, X509Certificate certificate, SslPolicyErrors errors)
     {
         using var cert = new X509Certificate2(certificate);
-        var problems = new List<string>();
-        if ((errors & SslPolicyErrors.RemoteCertificateNameMismatch) != 0) problems.Add($"It is not issued for \"{profile.Host}\".");
-        if ((errors & SslPolicyErrors.RemoteCertificateChainErrors) != 0) problems.Add("No trusted authority vouches for it (it may be self-signed).");
-        if ((errors & SslPolicyErrors.RemoteCertificateNotAvailable) != 0) problems.Add("The server sent no certificate.");
+        var problems = new List<LocalizedText>();
+        if ((errors & SslPolicyErrors.RemoteCertificateNameMismatch) != 0) problems.Add(FtpMsg.CertificateNotIssuedForHostText(profile.Host));
+        if ((errors & SslPolicyErrors.RemoteCertificateChainErrors) != 0) problems.Add(FtpMsg.CertificateWithoutTrustedAuthorityText);
+        if ((errors & SslPolicyErrors.RemoteCertificateNotAvailable) != 0) problems.Add(FtpMsg.ServerSentNoCertificateText);
         var now = DateTime.UtcNow;
-        if (now < cert.NotBefore.ToUniversalTime() || now > cert.NotAfter.ToUniversalTime()) problems.Add("It is outside its validity period.");
+        if (now < cert.NotBefore.ToUniversalTime() || now > cert.NotAfter.ToUniversalTime()) problems.Add(FtpMsg.CertificateOutsideValidityText);
         return new CertificateInfo(cert.Subject, cert.Issuer, cert.NotBefore.ToUniversalTime(), cert.NotAfter.ToUniversalTime(),
             Convert.ToHexString(SHA256.HashData(cert.RawData)), problems);
     }
 }
 
 /// <summary>The certificate an FTPS server presented, and why the OS does not accept it (empty when it does).</summary>
-public sealed record CertificateInfo(string Subject, string Issuer, DateTime NotBeforeUtc, DateTime NotAfterUtc, string Sha256, IReadOnlyList<string> Problems);
+public sealed record CertificateInfo(string Subject, string Issuer, DateTime NotBeforeUtc, DateTime NotAfterUtc, string Sha256, IReadOnlyList<LocalizedText> Problems);
 
 /// <summary>The user or FileCat's trust store did not accept an FTPS server's certificate.</summary>
-public sealed class CertificateRejectedException(string message, Exception? inner = null) : IOException(message, inner);
+public sealed class CertificateRejectedException(string message, Exception? inner) : IOException(message, inner)
+{
+    public CertificateRejectedException(string message) : this(message, null) { }
+}
 
 /// <summary>Expose FluentFTP's protected data stream so listing bytes can be capped before its array parser.</summary>
 internal sealed class BoundedFtpClient(string host, string user, string password, int port) : FtpClient(host, user, password, port)
@@ -157,7 +165,7 @@ internal sealed class BoundedFtpClient(string host, string user, string password
     /// <summary>The SHA-256 of the certificate this session's control connection was accepted with (FTPS only).</summary>
     internal string? SessionCertificate { get; set; }
 
-    internal FtpDataStream OpenListingData(string command)
+    internal FtpDataStream OpenListingData([Technical] string command)
     {
         SetDataType(Config.ListingDataType);
         return CheckData(OpenDataStream(command, 0));
@@ -186,9 +194,7 @@ internal sealed class BoundedFtpClient(string host, string user, string password
         try { data.Dispose(); }
         catch (Exception ex) when (ex is IOException or FtpException or SocketException or TimeoutException) { }
         if (owesReply && !TakeFinalReply()) Dispose();
-        throw new CertificateRejectedException(presented is null
-            ? "The server's FTPS data connection was not encrypted with a certificate FileCat could check, so FileCat closed it before any data crossed it."
-            : "The server presented a different certificate on an FTPS data connection than the one this session was accepted with, so FileCat closed that connection before any data crossed it.");
+        throw Fault.New<CertificateRejectedException>(presented is null ? FtpMsg.DataConnectionNotEncryptedText : FtpMsg.DataConnectionOtherCertificateText);
     }
 
     /// <summary>Reads one pending reply within at most five seconds; false when none could be read.</summary>
@@ -230,10 +236,10 @@ internal sealed partial class FtpChannel : ISftpChannel
     /// different item (release issue I36). SFTP carries all of these.
     /// </summary>
     internal static string Safe(string path) =>
-        path.AsSpan().IndexOfAny('\r', '\n', '\0') >= 0 ? throw new IOException("FTP cannot carry names with line breaks or NUL characters.")
-        : path.Contains('\\') ? throw new IOException("This name contains a backslash, which FileCat's FTP connection would turn into a folder separator, reaching a different item; nothing was done with it. SFTP handles such names.")
+        path.AsSpan().IndexOfAny('\r', '\n', '\0') >= 0 ? throw Fault.New<IOException>(FtpMsg.NameWithLineBreakText)
+        : path.Contains('\\') ? throw Fault.New<IOException>(FtpMsg.NameWithBackslashText)
         : path.Length > 0 && (char.IsWhiteSpace(path[0]) || char.IsWhiteSpace(path[^1]))
-            ? throw new IOException("This name ends with a space (or the path begins with one), which FileCat's FTP connection would drop, reaching a different item; nothing was done with it. SFTP handles such names.")
+            ? throw Fault.New<IOException>(FtpMsg.NameWithOuterSpaceText)
         : path;
 
     /// <summary>FluentFTP's failures as the channel's contract: IOException and its kinds, never library types.</summary>
@@ -245,30 +251,32 @@ internal sealed partial class FtpChannel : ISftpChannel
         catch (RemoteListingLimitException) { throw; }
         catch (FtpCommandException ex) when (ex.CompletionCode is "550" or "450" && ex.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
         {
+            // l10n: technical (the server's own message)
             throw new FileNotFoundException(ex.Message, ex);
         }
         catch (FtpCommandException ex) when (ex.CompletionCode is "530" or "532")
         {
+            // l10n: technical (the server's own message)
             throw new UnauthorizedAccessException(ex.Message, ex);
         }
         catch (FtpCommandException ex)
         {
-            throw new IOException($"The server refused: {ReplyText(ex)} ({ex.CompletionCode})", ex);
+            throw Fault.New<IOException>(FtpMsg.ServerRefusedText(ReplyText(ex), ex.CompletionCode), ex);
         }
         catch (NullReferenceException ex) when (!_client.IsConnected)
         {
             // FluentFTP can dereference its closed control socket while opening a data stream
             // after the server disappears. Report the lost connection through our channel
             // contract so cancellation cleanup can retain and name the unpublished stage.
-            throw new RemoteDisconnectedException("The connection to the server was lost: " + RemoteErrorText.Reason(ex), ex);
+            throw Fault.New<RemoteDisconnectedException>(RemoteMsg.ConnectionLostText(ErrorText.ForPeople(ex)), ex);
         }
         catch (Exception ex) when (ex is SocketException or TimeoutException || ex is IOException && !_client.IsConnected)
         {
-            throw new RemoteDisconnectedException("The connection to the server was lost: " + RemoteErrorText.Reason(ex), ex);
+            throw Fault.New<RemoteDisconnectedException>(RemoteMsg.ConnectionLostText(ErrorText.ForPeople(ex)), ex);
         }
         catch (FtpException ex)
         {
-            throw new IOException(RemoteErrorText.Reason(ex), ex);
+            throw Fault.New<IOException>(ErrorText.ForPeople(ex), ex);
         }
     }
 
@@ -335,7 +343,7 @@ internal sealed partial class FtpChannel : ISftpChannel
     private const int MaxOtherListingLines = 1024;
 
     /// <summary>Read and parse bounded wire lines without FluentFTP's unbounded GetListingInternal array.</summary>
-    private List<FtpListItem> ReadBoundedListing(string command, string path, bool machine, CancellationToken ct, bool job)
+    private List<FtpListItem> ReadBoundedListing([Technical] string command, string path, bool machine, CancellationToken ct, bool job)
     {
         var items = new List<FtpListItem>();
         var budget = new RemoteListingBudget(job);
@@ -402,7 +410,7 @@ internal sealed partial class FtpChannel : ISftpChannel
                 var reply = _client.GetReply();
                 settled = true;
                 if (!reply.Success)
-                    throw new IOException($"The server did not finish the listing: {reply.Message} ({reply.Code})");
+                    throw Fault.New<IOException>(FtpMsg.ListingNotFinishedText(reply.Message, reply.Code));
             }
             settled = true;
             return items;
@@ -504,10 +512,13 @@ internal sealed partial class FtpChannel : ISftpChannel
 
     private bool Exists(string path) => Stat(path) is not null;
 
+    private static FileNotFoundException NotOnServer(string path) =>
+        Fault.Attach(new FileNotFoundException(FtpMsg.FileNotOnServer, path), FtpMsg.FileNotOnServerText);
+
     public Stream OpenRead(string path)
     {
-        var stat = Stat(path) ?? throw new FileNotFoundException("The file is not on the server.", path);
-        if (stat.IsDirectory) throw new IOException("This is a folder.");
+        var stat = Stat(path) ?? throw NotOnServer(path);
+        if (stat.IsDirectory) throw Fault.New<IOException>(FtpMsg.PathIsFolderText);
         return new FtpReadStream(this, _client, Safe(path), stat.Size);
     }
 
@@ -532,7 +543,7 @@ internal sealed partial class FtpChannel : ISftpChannel
     {
         Safe(path);
         // FTP has no exclusive create: FileCat writes only names it checked (and its own random temporary names).
-        if (Exists(path)) throw new IOException("An item with this name already exists on the server.");
+        if (Exists(path)) throw Fault.New<IOException>(FtpMsg.ItemAlreadyOnServerText);
         var stream = Run(() => _client.CheckData(_client.OpenWrite(path, FtpDataType.Binary, false)));
         return new FtpWriteStream(this, _client, stream);
     }
@@ -545,14 +556,14 @@ internal sealed partial class FtpChannel : ISftpChannel
     public Stream OpenWriteAt(string path, long offset)
     {
         Safe(path);
-        var stat = Stat(path) ?? throw new FileNotFoundException("The file is not on the server.", path);
-        if (stat.Size != offset) throw new NotSupportedException("FTP continues a file only at its end.");
+        var stat = Stat(path) ?? throw NotOnServer(path);
+        if (stat.Size != offset) throw Fault.New<NotSupportedException>(FtpMsg.FilesContinueOnlyAtEndText);
         var stream = Run(() =>
         {
             try { return _client.CheckData(_client.OpenAppend(path, FtpDataType.Binary, false)); }
             catch (FtpCommandException ex) when (ex.CompletionCode is not "421")
             {
-                throw new NotSupportedException($"the server does not continue uploads ({ex.CompletionCode} {ReplyText(ex)})", ex);
+                throw Fault.New<NotSupportedException>(FtpMsg.UploadsNotContinuedText(ex.CompletionCode, ReplyText(ex)), ex);
             }
         });
         return new FtpWriteStream(this, _client, stream);
@@ -578,8 +589,8 @@ internal sealed partial class FtpChannel : ISftpChannel
     public void CreateDirectory(string path)
     {
         Safe(path);
-        if (Exists(path)) throw new IOException("An item with this name already exists on the server.");
-        if (!Run(() => _client.CreateDirectory(path, false))) throw new IOException("The server did not create the folder.");
+        if (Exists(path)) throw Fault.New<IOException>(FtpMsg.ItemAlreadyOnServerText);
+        if (!Run(() => _client.CreateDirectory(path, false))) throw Fault.New<IOException>(FtpMsg.FolderNotCreatedText);
     }
 
     public void Rename(string source, string target)
@@ -587,7 +598,7 @@ internal sealed partial class FtpChannel : ISftpChannel
         Safe(source);
         Safe(target);
         // RNTO overwrites on many servers, so an existing target is refused first.
-        if (Exists(target)) throw new IOException("An item with this name already exists on the server.");
+        if (Exists(target)) throw Fault.New<IOException>(FtpMsg.ItemAlreadyOnServerText);
         Run(() => _client.Rename(source, target));
     }
 
@@ -604,7 +615,7 @@ internal sealed partial class FtpChannel : ISftpChannel
         Safe(path);
         string time = utc.ToUniversalTime().ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture);
         // A time is a courtesy: the content already arrived, and the job's stat afterwards says whether the time held.
-        try { Run(() => _client.HasFeature(FtpCapability.MFMT) ? _client.Execute($"MFMT {time} {path}") : _client.Execute($"MDTM {time} {path}")); }
+        try { Run(() => Send(_client.HasFeature(FtpCapability.MFMT) ? $"MFMT {time} {path}" : $"MDTM {time} {path}")); }
         catch (IOException) when (_client.IsConnected) { }
     }
 
@@ -614,13 +625,15 @@ internal sealed partial class FtpChannel : ISftpChannel
         Safe(path);
         if (directory)
         {
-            var reply = _client.Execute("RMD " + path);
-            if (!reply.Success) throw new IOException($"The server did not remove the folder: {reply.Message} ({reply.Code})");
+            var reply = Send("RMD " + path);
+            if (!reply.Success) throw Fault.New<IOException>(FtpMsg.FolderNotRemovedText(reply.Message, reply.Code));
         }
         else _client.DeleteFile(path);
     });
 
     internal void Move(string source, string target) => Rename(source, target);
+
+    private FtpReply Send([Technical] string command) => _client.Execute(command);
 
     public void Dispose() => _client.Dispose();
 
@@ -638,6 +651,7 @@ internal sealed partial class FtpChannel : ISftpChannel
         internal FtpPermissionFacts? PermissionFacts { get; } = facts;
         public void Delete() => channel.Delete(fullPath, isDirectory && !isLink);
         public void MoveTo(string newPath) => channel.Move(fullPath, newPath);
+        [return: Technical]
         public override string ToString() => $"{fullPath} ({(client.IsConnected ? "connected" : "closed")})";
     }
 }
@@ -795,15 +809,15 @@ internal sealed class FtpWriteStream(FtpChannel channel, FtpClient client, Strea
                 // The server's own reason where it gives one; else the session is gone and the connection was ended.
                 var reply = channel.ReplyAfterBreak();
                 if (reply is { Success: false } refused)
-                    throw new IOException($"The server did not accept the file: {refused.Message} ({refused.Code})", failure);
+                    throw Fault.New<IOException>(FtpMsg.FileNotAcceptedText(refused.Message, refused.Code), failure);
                 if (reply is null)
-                    throw new RemoteDisconnectedException("The connection to the server was lost: " + RemoteErrorText.Reason(failure), failure);
+                    throw Fault.New<RemoteDisconnectedException>(RemoteMsg.ConnectionLostText(ErrorText.ForPeople(failure)), failure);
             }
             else
             {
                 data.Dispose();
                 var reply = channel.Run(() => client.GetReply());
-                if (!reply.Success) throw new IOException($"The server did not accept the file: {reply.Message} ({reply.Code})");
+                if (!reply.Success) throw Fault.New<IOException>(FtpMsg.FileNotAcceptedText(reply.Message, reply.Code));
             }
         }
         base.Dispose(disposing);

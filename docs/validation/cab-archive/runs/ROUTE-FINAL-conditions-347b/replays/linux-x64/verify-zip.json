@@ -1,0 +1,18 @@
+{
+  "replay": "replay-347b-linux-x64-zip.tar.gz",
+  "image": "cab-fuzz-candidate-2c65",
+  "targets": 1,
+  "skipped": [],
+  "files": 15724,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "zip-archives",
+      "files": 15724,
+      "accepted": 13140,
+      "refused": 2584,
+      "rid": "linux-x64",
+      "cpu_seconds": 148.8
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "candidate": "b4469c440f13378f8738658e2f747c9bdcf8acb2",
+  "tree": "ef7b27a1e576e77ed228c5f1d12fab9ecbfc8949",
+  "checkout": "a clone of a depth-1 bare clone of the source; HEAD b4469c440, git status clean before and after the build",
+  "build": {
+    "product": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "harness": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "flags": "-c Release -p:NuGetAudit=false --disable-build-servers -m:1 -nodeReuse:false -p:UseSharedCompilation=false (product also -p:CopyLocalLockFileAssemblies=true), after a separate restore",
+    "sdk": "10.0.101 (global.json)"
+  },
+  "productFiles": {
+    "FileCat.Core.dll": "5e089031d982dfb618e186188c4a98449d960f04938a9d6af7908e2812fb6242",
+    "FileCat.Archives.dll": "672c80cfc92b000267b4d9ff95e594d3cbd5a7139d135d93fcd00b298d0656ff",
+    "FileCat.Archives.Rar15.dll": "15e4882e2148360d8f716aa2bda10b96d3aa97e2fbf5fe854a5c8cb2a4a85212",
+    "FileCat.SharpCompress.dll": "05c874cc916017c5bc6d3531b06586360dfb667c1f28515f317f85ef1db453cd",
+    "BouncyCastle.Cryptography.dll": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+  },
+  "harnessFiles": {
+    "FileCat.ArchiveFuzzHarness.dll": "1b99949c240955b64bb021aecf222f6ef5b3cb2d73819b33b2e6325fe38982b6",
+    "FileCat.Core.dll": "5e089031d982dfb618e186188c4a98449d960f04938a9d6af7908e2812fb6242",
+    "FileCat.Archives.dll": "672c80cfc92b000267b4d9ff95e594d3cbd5a7139d135d93fcd00b298d0656ff",
+    "FileCat.SharpCompress.dll": "05c874cc916017c5bc6d3531b06586360dfb667c1f28515f317f85ef1db453cd"
+  },
+  "harnessCompileItems": [
+    "CabEmbeddedTargets.cs",
+    "CabFixtureInputs.cs",
+    "CabFixtures.cs",
+    "CabPlanAssessmentTarget.cs",
+    "CabReadTargets.cs",
+    "CabSignatureTargets.cs",
+    "CabSignedFixture.cs",
+    "CabTestBuilder.cs",
+    "CabTestParser.cs",
+    "CabWriteTargets.cs",
+    "CabWriterTarget.cs",
+    "CompoundFileTestWriter.cs",
+    "ContainerWriterTargets.cs",
+    "DeflateTestBits.cs",
+    "LzxTestStream.cs",
+    "MsiTestTableWriter.cs",
+    "PeTestBuilder.cs",
+    "Program.cs",
+    "PublicationTargets.cs",
+    "StandaloneTargets.cs",
+    "StatefulTargets.cs",
+    "StructuredMutation.cs",
+    "WorkerTargets.cs",
+    "WriterTargets.cs",
+    "ZipTargets.cs"
+  ],
+  "packet": {
+    "file": "cab-fuzz-candidate-b446-harness.tar.gz",
+    "bytes": 773529,
+    "sha256": "bee859fa12e890c47769b0f7d8bd72125ed1c0593022833a8e9ab3f6b6ff8ad9",
+    "files": {
+      "harness/FileCat.ArchiveFuzzHarness.deps.json": {
+        "bytes": 5466,
+        "sha256": "48554832b50c5d85c55ce4e7c85ddf9159443c978265945dbafc14a4e1206176"
+      },
+      "harness/FileCat.ArchiveFuzzHarness.dll": {
+        "bytes": 433664,
+        "sha256": "1b99949c240955b64bb021aecf222f6ef5b3cb2d73819b33b2e6325fe38982b6"
+      },
+      "harness/FileCat.ArchiveFuzzHarness.pdb": {
+        "bytes": 104608,
+        "sha256": "2a23b5e2fc287021de539ba5dacfca71fd1c30f70ff9f32ee2a6b08ef3a680ad"
+      },
+      "harness/FileCat.ArchiveFuzzHarness.runtimeconfig.json": {
+        "bytes": 330,
+        "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f"
+      },
+      "harness/SharpFuzz.Common.dll": {
+        "bytes": 6144,
+        "sha256": "04133004743d476d288ab7c4a70bcc5f1d687ab288b6b34086fab624d06e4557"
+      },
+      "harness/SharpFuzz.dll": {
+        "bytes": 31232,
+        "sha256": "314fb0b537b82793dbfc82c90860950908139a61805d4418f45cb96075acccc4"
+      },
+      "harness/dnlib.dll": {
+        "bytes": 1181696,
+        "sha256": "c87ad7414772597f523bae08d7fc1a943e58abf65d93168c5219922776c26aa6"
+      },
+      "source/ArchiveFuzzHarness.csproj": {
+        "bytes": 2728,
+        "sha256": "f5324c20b32bb823660902fd91bae256af195be9412e6d5c7dc019489e59f8eb"
+      },
+      "source/CabEmbeddedTargets.cs": {
+        "bytes": 14700,
+        "sha256": "26331c3194210e5b8f3f0626208c19c5e02e44b87415e7ae2fc731e1881f6b98"
+      },
+      "source/CabPlanAssessmentTarget.cs": {
+        "bytes": 12938,
+        "sha256": "a296b0add31a4ffdea68610e9d29af6dbeed68061603ceed415ca06509985da0"
+      },
+      "source/CabReadTargets.cs": {
+        "bytes": 55174,
+        "sha256": "e27346ece18ded0188067b6a86bd93e1309a81df216f8906771e93c1b97b6b45"
+      },
+      "source/CabSignatureTargets.cs": {
+        "bytes": 13189,
+        "sha256": "95eea1efd7a95ad89b02dbba35f5ee80d6c62dd8f934143830c17f0de09c8d56"
+      },
+      "source/CabWriteTargets.cs": {
+        "bytes": 20809,
+        "sha256": "bf460b2b6c9b142515b02bf15169655907c05d45975bcd7c5067f29591742bbb"
+      },
+      "source/CabWriterTarget.cs": {
+        "bytes": 24344,
+        "sha256": "9e50c3f84d798570eb7079afcd13e031a0b1c891c92a02e879074998136dd5ae"
+      },
+      "source/ContainerWriterTargets.cs": {
+        "bytes": 18480,
+        "sha256": "78046824038b497bb08ac74091f8d59533170ce2ad7339bb35e007242393d873"
+      },
+      "source/Program.cs": {
+        "bytes": 45707,
+        "sha256": "754183fe7f295c0cc5271ff7662ffa1acd1641572c5ff7a3bf2af7f2ed473506"
+      },
+      "source/PublicationTargets.cs": {
+        "bytes": 23326,
+        "sha256": "dd4a1d662913360d2943f02c052d46bd8997d25f2231c9f1fd1a648c75e6679c"
+      },
+      "source/StandaloneTargets.cs": {
+        "bytes": 12095,
+        "sha256": "185386d94e3a4100e0f42ce4efdb15b2fc7ba2347cafe9c06eec4138a4a08893"
+      },
+      "source/StatefulTargets.cs": {
+        "bytes": 11573,
+        "sha256": "4b509a82fdf9d90d26b7662e09a8485c911e044440968c495c87637b0eb77422"
+      },
+      "source/StructuredMutation.cs": {
+        "bytes": 14963,
+        "sha256": "52ac10a43c8274dcb9d8e1dfb0375305431f645fac9da4346bee877fbdf76d13"
+      },
+      "source/WorkerTargets.cs": {
+        "bytes": 30678,
+        "sha256": "8f1751c9f12e845178282634f64b1bc2aee2359deb80a6ed7e1d8d561509fe33"
+      },
+      "source/WriterTargets.cs": {
+        "bytes": 24490,
+        "sha256": "d0162a5d17a81aaccaece7af39c5a81c1cd05162a304d7802f0f3bf27aa1fa10"
+      },
+      "source/ZipTargets.cs": {
+        "bytes": 17652,
+        "sha256": "6a00d69b09bffb0931d40f80526c12ee9730c4246cab8654491fb3eb9afef2a5"
+      },
+      "source/make_rar5_fuzz_seeds.py": {
+        "bytes": 2082,
+        "sha256": "f9d064655ded08a00b2810c433c336ba917fb08587c63126adba8c6775f28114"
+      },
+      "source/make_session_fuzz_seeds.py": {
+        "bytes": 9215,
+        "sha256": "3468da03af64627ffa77ecffb14c78a0efa5a5a028be29505bddc649c728fb55"
+      },
+      "source/make_sevenzip_fuzz_seeds.py": {
+        "bytes": 2849,
+        "sha256": "d4b1631655e0baf873a7be3473734fefab1367429930e165ef64dea913237f4b"
+      },
+      "source/make_tar_fuzz_seeds.py": {
+        "bytes": 2335,
+        "sha256": "d373225063b818e11a77c2fad7b5a14080ac3c0390664bdcdca94b6bb4b84b09"
+      },
+      "source/make_wrapper_fuzz_seeds.py": {
+        "bytes": 3867,
+        "sha256": "aed5ce1cad24d90dfd09e462e1654be481cf157fadde4aaef2ad99fea01f7a53"
+      },
+      "source/pack_fuzz_harness.py": {
+        "bytes": 2443,
+        "sha256": "79a39d1abf92c57b31e2267517219c31506fce0102c81ea615247fbd7c414a8e"
+      },
+      "source/packages.lock.json": {
+        "bytes": 815,
+        "sha256": "43e51f1052e9516ccffa1a8c53a166ef6ff040864015dcc495dbd046db07b450"
+      },
+      "source/prepare_fuzz_candidate_guest.py": {
+        "bytes": 12998,
+        "sha256": "31e1bb38b38b673df78b5d61129c68da036bc08de6b8d4e6271181f278337762"
+      },
+      "source/prepare_fuzz_guest.py": {
+        "bytes": 8352,
+        "sha256": "c0f66e8a42af7d39fd2e9d57df2158ce00ba53daddc6874910190e7de2762d26"
+      },
+      "source/replay_wrapper_guest.py": {
+        "bytes": 4653,
+        "sha256": "ee1a07e6e24bbdd52226b880ea6fa43eeb86c633f6c60e1e786cfd24cb3d1956"
+      },
+      "source/run_fuzz_guest.py": {
+        "bytes": 19851,
+        "sha256": "93f7dd0fec7e30aa740dba0d8ce54b98cad05068d13875a9ef3dfcf9c0ab1685"
+      },
+      "source/seal_fuzz_campaign_guest.py": {
+        "bytes": 14537,
+        "sha256": "059c2049e125884ab9cc394d4adebc75b60baae1588f1f8264965bcfef27a9d9"
+      },
+      "source/seal_fuzz_candidate_guest.py": {
+        "bytes": 7948,
+        "sha256": "58f55dd9bef7fd07422b74fa2e1c016d7c58f6c63a8de24126ea93babbd3d74c"
+      },
+      "source/toolchain.json": {
+        "bytes": 2311,
+        "sha256": "8ad33884feba382fd4b25337432becb0d622826a55a6961a2122c75c9574ac3b"
+      }
+    },
+    "product_binaries_in_packet": false
+  }
+}

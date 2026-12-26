@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Elevation;
 
@@ -14,7 +15,7 @@ public sealed partial class WindowsStorageTraversalTests
     private static void SetDirectoryCompression(string path, StorageAction action)
     {
         using var writer = NtFile.OpenOrThrow(null, @"\??\" + path, NtFile.ReadData | NtFile.WriteData | NtFile.ReadAttributes | NtFile.Synchronize,
-            NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, "Change the disposable directory default");
+            NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Change the disposable directory default"));
         Assert.True(WindowsCompression.InvokeAdmitted(writer, action).NativeSucceeded);
     }
 

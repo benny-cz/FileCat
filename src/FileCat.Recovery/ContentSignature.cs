@@ -1,3 +1,4 @@
+// l10n-file: technical (extensions and first bytes of file formats)
 namespace FileCat.Recovery;
 
 /// <summary>How well data fits a file's type, judged by the bytes its format always starts with. Ordered: better is higher.</summary>

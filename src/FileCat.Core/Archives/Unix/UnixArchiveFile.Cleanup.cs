@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -24,19 +26,19 @@ internal sealed partial class UnixArchiveFile
         {
             Live(); ct.ThrowIfCancellationRequested();
             if (!(cleanupOwned || artifact && createdWritable) || writable)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Only this transaction's recorded private objects can be cleaned.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OnlyThisTransactionsRecordedPrivateObjectsText);
             parent.VerifyNamespace(); parent.CheckCreationNamespace(); parent.RequireName(KnownName, Identity);
             var metadata = CaptureOuterMetadata(ct);
             if (Identity.ToString() != expected.Identity || metadata.Native.LinkCount != 1 || metadata.Native.Owner != UnixArchiveNative.GetEuid())
-                throw Review("The recorded transaction object has another identity, owner or link; retain it.");
+                throw Review(ArchivesMsg.RecordedTransactionObjectHasAnotherIdentityText);
             int fd = UnixArchiveNative.Fd(held);
             if (metadata.Native.Length != 0 || expected.Length == 0)
             {
-                if (metadata.Native.Length != expected.Length) throw Review("The recorded transaction object changed size; retain it.");
+                if (metadata.Native.Length != expected.Length) throw Review(ArchivesMsg.RecordedTransactionObjectChangedSizeRetainText);
                 if (expectedMetadataDigest is not null ? metadata.Digest != expectedMetadataDigest : CaptureVersion(ct) != expected)
-                    throw Review("The recorded transaction object changed after it was reconciled; retain it.");
+                    throw Review(ArchivesMsg.RecordedTransactionObjectChangedAfterItText);
                 ct.ThrowIfCancellationRequested();
-                if (Ftruncate(fd, 0) != 0) throw Review("The transaction object's content could not be removed (errno " + Marshal.GetLastPInvokeError() + "); retain it.");
+                if (Ftruncate(fd, 0) != 0) throw Review(ArchivesMsg.TransactionContentNotRemovedText(Marshal.GetLastPInvokeError()));
                 UnixArchiveNative.SyncFile(held);
             }
             RemoveEmptiedName();
@@ -55,15 +57,15 @@ internal sealed partial class UnixArchiveFile
         {
             Live(); ct.ThrowIfCancellationRequested();
             if (!cleanupOwned || writable || !parent.IsPrivateStageDirectory)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Only a recorded object in FileCat's private stage folder can be discarded as scratch.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OnlyRecordedObjectFileCatsPrivateStageText);
             parent.VerifyNamespace(); parent.CheckCreationNamespace(); parent.RequireName(KnownName, Identity);
             var metadata = CaptureOuterMetadata(ct);
             if (metadata.Native.LinkCount != 1 || metadata.Native.Owner != UnixArchiveNative.GetEuid())
-                throw Review("The recorded transaction object has another owner or link; retain it.");
+                throw Review(ArchivesMsg.RecordedTransactionObjectHasAnotherOwnerText);
             if (metadata.Native.Length != 0)
             {
                 if (Ftruncate(UnixArchiveNative.Fd(held), 0) != 0)
-                    throw Review("The transaction object's content could not be removed (errno " + Marshal.GetLastPInvokeError() + "); retain it.");
+                    throw Review(ArchivesMsg.TransactionContentNotRemovedText(Marshal.GetLastPInvokeError()));
                 UnixArchiveNative.SyncFile(held);
             }
             RemoveEmptiedName();
@@ -73,19 +75,19 @@ internal sealed partial class UnixArchiveFile
     // Content is gone from the exact object. Finish name removal without cancellation.
     private void RemoveEmptiedName()
     {
-        if (Validate().Size != 0) throw Review("The transaction object was rewritten during cleanup; retain it.");
+        if (Validate().Size != 0) throw Review(ArchivesMsg.TransactionObjectRewrittenDuringCleanupRetainText);
         parent.RequireName(KnownName, Identity);
         if (UnlinkAt(UnixArchiveNative.Fd(parent.Handle), KnownName, 0) != 0)
-            throw Review("The emptied transaction object's name could not be removed (errno " + Marshal.GetLastPInvokeError() + "); retain it.");
+            throw Review(ArchivesMsg.EmptiedTransactionNameNotRemovedText(Marshal.GetLastPInvokeError()));
         removed = true;
         ulong links = ArchiveUnixOuterMetadata.Capture(held).Native.LinkCount;
         UnixArchiveNative.SyncDirectory(parent.Handle);
         if (links != 0)
-            throw Review("Another object replaced FileCat's private transaction name during cleanup and was removed; the emptied object remains linked elsewhere.");
+            throw Review(ArchivesMsg.AnotherObjectReplacedFileCatsPrivateTransactionText);
         disposed = true; held.Dispose(); parent.ReleaseChild();
     }
 
-    private static ArchiveWriteException Review(string message) => new(ArchiveWriteReason.NeedsReview, message);
+    private static ArchiveWriteException Review(LocalizedText text) => new(ArchiveWriteReason.NeedsReview, text);
     [LibraryImport("libc", EntryPoint = "ftruncate", SetLastError = true)]
     private static partial int Ftruncate(int fd, long length);
     [LibraryImport("libc", EntryPoint = "unlinkat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]

@@ -10,6 +10,7 @@ using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
 
@@ -51,9 +52,9 @@ public sealed class ColumnProfileTests
     {
         ColumnSpec[] even =
         [
-            new(ColumnField.Name, "Name", 200, Star: true),
-            new(ColumnField.Extension, "Ext", 200, Star: true),
-            new(ColumnField.Size, "Size", 86, RightAlign: true),
+            new(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true),
+            new(ColumnField.Extension, LocalizedText.Rendered("Ext"), 200, Star: true),
+            new(ColumnField.Size, LocalizedText.Rendered("Size"), 86, RightAlign: true),
         ];
         ColumnSpec[] uneven = [even[0], even[1] with { Width = 300 }, even[2]];
         Assert.True(ColumnProfileSet.SameFields(even, uneven));

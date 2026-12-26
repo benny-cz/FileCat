@@ -1,7 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Media;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -16,26 +18,25 @@ internal static class AnalysisRollingHistoryPolicyDialog
         if (current == proposed) return false;
         var body = new StackPanel { Spacing = 8 };
         void Text(string text) => body.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
-        Text("Rolling history saves complete metadata inventories from successful live analyses. Captured paths, names, queries and observed metadata can be sensitive. File contents are excluded. Imported, stopped and failed sessions are not captured automatically; incomplete coverage remains visibly incomplete.");
-        Text("Folder: " + AnalysisNames.Display(directory, 4096));
-        Text(Describe("Current", current)); Text(Describe("Proposed", proposed));
+        Text(DiskUsageDialogsMsg.HistoryPolicyExplanation);
+        Text(DiskUsageDialogsMsg.FolderLine(PathValue.Local(directory)));
+        Text(Describe(DiskUsageDialogsMsg.CurrentPolicyText, current)); Text(Describe(DiskUsageDialogsMsg.ProposedPolicyText, proposed));
         if (proposed.Enabled)
-            Text("After this change, automatic pruning removes older rolling copies when any enabled retention limit is reached. Complete inventories too large for the byte limit are skipped; they are never replaced with truncated snapshots. Active protected work can defer capture and pruning.");
+            Text(DiskUsageDialogsMsg.PruningExplanation);
         else
-            Text((current.Enabled ? "History will be turned off." : "History stays off.") + " Automatic capture and pruning stop; existing history is kept. Removing history requires a separate review.");
-        Text("Only rolling history in this private store is affected. Named saved analyses, source files and copies pinned as named analyses are unchanged. Removing history is logical deletion, not secure erasure.");
-        string preserve = current.Enabled ? "Keep current policy" : "Leave off";
-        string apply = proposed.Enabled ? (current.Enabled ? "Apply retention and pruning" : "Enable history and pruning")
-            : current.Enabled ? "Turn off history" : "Update limits and leave off";
-        string title = proposed.Enabled ? (current.Enabled ? "Change rolling history" : "Enable rolling history")
-            : current.Enabled ? "Turn off rolling history" : "Update disabled history limits";
+            Text(Fmt.Sentences(current.Enabled ? DiskUsageDialogsMsg.HistoryWillBeOffText : DiskUsageDialogsMsg.HistoryStaysOffText, DiskUsageDialogsMsg.CaptureAndPruningStopText));
+        Text(DiskUsageDialogsMsg.OnlyRollingHistoryAffected);
+        string preserve = current.Enabled ? DiskUsageDialogsMsg.KeepCurrentPolicy : DiskUsageDialogsMsg.LeaveHistoryOff;
+        string apply = proposed.Enabled ? (current.Enabled ? DiskUsageDialogsMsg.ApplyRetention : DiskUsageDialogsMsg.EnableHistoryAndPruning)
+            : current.Enabled ? DiskUsageDialogsMsg.TurnOffHistory : DiskUsageDialogsMsg.UpdateLimitsLeaveOff;
+        string title = proposed.Enabled ? (current.Enabled ? DiskUsageDialogsMsg.ChangeRollingHistory : DiskUsageDialogsMsg.EnableRollingHistory)
+            : current.Enabled ? DiskUsageDialogsMsg.TurnOffRollingHistory : DiskUsageDialogsMsg.UpdateDisabledLimits;
         var result = await dialogs.ShowCustomAsync(title, body,
             [new DialogButton(preserve, false, IsDefault: true, IsCancel: true), new DialogButton(apply, true, IsDanger: proposed.Enabled)]);
         return result is true;
     }
 
-    private static string Describe(string label, AnalysisRollingHistoryPolicy policy) =>
-        label + ": " + (policy.Enabled ? "enabled" : "off") + " · up to " + policy.MaximumEntries.ToString("N0") + " successful analyses · " +
-        policy.MaximumAgeDays.ToString("N0") + " days · " + DiskSpaceViewModel.Bytes((UInt128)policy.MaximumBytes) + " (" +
-        policy.MaximumBytes.ToString("N0") + " bytes), whichever limit is reached first.";
+    private static LocalizedText Describe(LocalizedText label, AnalysisRollingHistoryPolicy policy) => Fmt.LabelValue(label, Fmt.Parts(
+        policy.Enabled ? DiskUsageDialogsMsg.HistoryEnabledText : DiskUsageDialogsMsg.HistoryOffText, DiskUsageDialogsMsg.UpToAnalysesText(policy.MaximumEntries),
+        DiskUsageDialogsMsg.DaysCountText(policy.MaximumAgeDays), DiskUsageDialogsMsg.SizeWhicheverFirstText(policy.MaximumBytes, policy.MaximumBytes)));
 }

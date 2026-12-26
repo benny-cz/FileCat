@@ -1,0 +1,18 @@
+{
+  "replay": "{repo}\\.tmp\\worktrees\\cab-archive\\docs\\validation\\cab-archive\\runs\\WP-S1-trust-replay-20261130\\windows-replay.tar.gz",
+  "image": "cab-trust-replay-image-1c7",
+  "targets": 1,
+  "skipped": [],
+  "files": 125,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-trust-answer",
+      "files": 125,
+      "accepted": 27,
+      "refused": 98,
+      "rid": "win-x64",
+      "cpu_seconds": 0.1
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+// l10n-file: technical (diagnostics of the confined worker's own process on its standard error; the parent words what a person reads)
 using System.Collections;
 using System.Globalization;
 using System.IO.Compression;
@@ -140,7 +141,7 @@ internal static unsafe partial class LinuxArchiveGuestIsolation
         if ((Fcntl(3, 3, 0) & 3) != 0) throw Unavailable("The guest control grant must be read-only.");
     }
 
-    private static ArchiveWriteException Unavailable(string message) => LinuxArchiveNative.Unavailable(message);
+    private static ArchiveWriteException Unavailable(string message) => LinuxArchiveNative.WorkerRefusal(message);
     [LibraryImport("libc", EntryPoint = "getppid")] private static partial int GetParentPid();
     [LibraryImport("libc", EntryPoint = "getrlimit", SetLastError = true)] private static partial int GetRlimit(int resource, Limit* value);
     [LibraryImport("libc", EntryPoint = "fcntl", SetLastError = true)] private static partial int Fcntl(int fd, int command, int argument);

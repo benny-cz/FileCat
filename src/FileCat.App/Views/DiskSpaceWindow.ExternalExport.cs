@@ -2,71 +2,77 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
+/// <summary>What an export of the Disk usage window holds.</summary>
+internal enum AnalysisExportKind { Inventory, Comparison, Report }
 public sealed partial class DiskSpaceWindow
 {
-    internal static async Task<string?> ReviewExternalExportAsync(IDialogService dialogs, string folder, string observed, string initialName, CancellationToken cancellation)
+    internal static async Task<string?> ReviewExternalExportAsync(IDialogService dialogs, string folder, LocalizedText observed, string initialName, CancellationToken cancellation)
         => await ReviewExternalOutputAsync(dialogs, folder, observed, initialName, null, cancellation);
-    internal static async Task<string?> ReviewExternalOutputAsync(IDialogService dialogs, string folder, string observed, string initialName, ReportOptions? report, CancellationToken cancellation)
+    internal static async Task<string?> ReviewExternalOutputAsync(IDialogService dialogs, string folder, LocalizedText observed, string initialName, ReportOptions? report, CancellationToken cancellation)
     {
         var name = new TextBox { Text = initialName, MaxLength = 120 };
-        AutomationProperties.SetName(name, report is null ? "External inventory filename" : "Report filename");
+        AutomationProperties.SetName(name, report is null ? DiskUsageWindowMsg.ExternalInventoryFilename : DiskUsageWindowMsg.ReportFilename);
         var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
         string? NameError()
         {
             try
             {
                 if (report is null) AnalysisPrivateInventoryStore.ValidateName(name.Text ?? "");
-                else { AnalysisExportDestination.ValidateName(name.Text ?? ""); if (!(name.Text ?? "").EndsWith(report.Extension, StringComparison.Ordinal)) return "Use the selected report extension: " + report.Extension; }
+                else { AnalysisExportDestination.ValidateName(name.Text ?? ""); if (!(name.Text ?? "").EndsWith(report.Extension, StringComparison.Ordinal)) return DiskUsageWindowMsg.UseSelectedReportExtension(report.Extension); }
                 return null;
             }
-            catch (ArgumentException) { return "Use a portable filename ending in " + (report?.Extension ?? ".fcdsa") + ", up to 120 characters."; }
+            catch (ArgumentException) { return DiskUsageWindowMsg.UsePortableFilename(report?.Extension ?? ".fcdsa"); }
         }
         name.TextChanged += (_, _) => error.Text = NameError();
         var body = new StackPanel { Spacing = 8, Children =
         {
-            new TextBlock { Text = report?.Description ?? "Export the entire captured inventory, including exact paths, raw names, identities and observed metadata. Display filters, selected rows and the current chart do not limit this export. File contents and operation approvals are excluded.", TextWrapping = TextWrapping.Wrap },
-            new TextBlock { Text = "Destination folder: " + AnalysisNames.Display(folder, 4096) + "\n" + observed, TextWrapping = TextWrapping.Wrap },
-            new TextBlock { Text = "This sensitive file can be copied or shared outside FileCat. Imported claims are not authenticated. Existing files are kept. Replacing an existing export is unavailable here; choose a new filename.", TextWrapping = TextWrapping.Wrap },
+            new TextBlock { Text = report?.Description ?? DiskUsageWindowMsg.ExportInventoryExplanationText, TextWrapping = TextWrapping.Wrap },
+            new TextBlock { Text = Fmt.Lines(DiskUsageWindowMsg.DestinationFolderText(PathValue.Local(folder)), observed), TextWrapping = TextWrapping.Wrap },
+            new TextBlock { Text = DiskUsageWindowMsg.SensitiveFileNotice, TextWrapping = TextWrapping.Wrap },
             name, error
         } };
         var closer = new DialogCloser();
         using var close = cancellation.Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => closer.Close(false)));
-        var choice = await dialogs.ShowCustomAsync(report is null ? "Export entire inventory" : report.ComparisonBundle ? "Export comparison bundle" : "Export captured report", body,
-            [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true), new DialogButton(report is null ? "Export new inventory" : report.ComparisonBundle ? "Export new comparison bundle" : "Export new report", true) { IsAvailable = () => NameError() is null }], name, closer: closer);
+        var choice = await dialogs.ShowCustomAsync(report is null ? DiskUsageWindowMsg.ExportEntireInventory : report.ComparisonBundle ? DiskUsageWindowMsg.ExportComparisonBundleTitle : DiskUsageWindowMsg.ExportCapturedReport, body,
+            [new DialogButton(DialogContractsMsg.Cancel, false, IsDefault: true, IsCancel: true), new DialogButton(report is null ? DiskUsageWindowMsg.ExportNewInventory : report.ComparisonBundle ? DiskUsageWindowMsg.ExportNewComparisonBundle : DiskUsageWindowMsg.ExportNewReport, true) { IsAvailable = () => NameError() is null }], name, closer: closer);
         return choice is true ? name.Text : null;
     }
     internal static async Task<bool> ReviewExistingExternalExportAsync(IDialogService dialogs, string name, CancellationToken cancellation)
     {
         var closer = new DialogCloser();
         using var close = cancellation.Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => closer.Close(false)));
-        return await dialogs.ShowCustomAsync("Keep existing output", new TextBlock
+        return await dialogs.ShowCustomAsync(DiskUsageWindowMsg.KeepExistingOutput, new TextBlock
         {
-            Text = "The destination already contains " + AnalysisNames.Display(name, 240) + ". It was kept. Replacing an existing export is unavailable here. Choose a new name to export another copy.", TextWrapping = TextWrapping.Wrap
-        }, [new DialogButton("Keep existing", false, IsDefault: true, IsCancel: true), new DialogButton("Choose new name", true)], closer: closer) is true;
+            Text = DiskUsageWindowMsg.DestinationAlreadyContains(name), TextWrapping = TextWrapping.Wrap
+        }, [new DialogButton(DiskUsageWindowMsg.KeepExisting, false, IsDefault: true, IsCancel: true), new DialogButton(DiskUsageWindowMsg.ChooseNewName, true)], closer: closer) is true;
     }
-    private async Task<string?> ExportExternalInventoryAsync(AppServices services, string observed, CancellationToken lifetime,
+    private async Task<string?> ExportExternalInventoryAsync(AppServices services, LocalizedText observed, CancellationToken lifetime,
         Func<AnalysisIndexedAcquisition, string, string, CancellationToken, Task<AnalysisExportReceipt>> export, Action<Exception> rememberFailure, ReportOptions? report = null)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime, _indexedLifetime.Token);
         try
         {
-            if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
-            var items = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = report is null ? "Choose inventory export folder" : report.ComparisonBundle ? "Choose comparison export folder" : "Choose report export folder", AllowMultiple = false });
+            if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
+            var items = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = report is null ? DiskUsageWindowMsg.ChooseInventoryExportFolder : report.ComparisonBundle ? DiskUsageWindowMsg.ChooseComparisonExportFolder : DiskUsageWindowMsg.ChooseReportExportFolder, AllowMultiple = false });
             using var picked = new PickedStorageItems(items);
             cancel.Token.ThrowIfCancellationRequested(); if (items.Count == 0) return null;
-            string folder = items[0].TryGetLocalPath() ?? throw new NotSupportedException("Choose a directly accessible local output folder.");
+            string folder = items[0].TryGetLocalPath() ?? throw Fault.New<NotSupportedException>(DiskUsageWindowMsg.ChooseDirectlyAccessibleLocalOutputFolderText);
             AnalysisExportDestination.ValidateFolder(folder);
-            string name = "Analysis " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", System.Globalization.CultureInfo.InvariantCulture) + (report?.Extension ?? ".fcdsa");
+            string offered = DiskUsageWindowMsg.ProposedAnalysisName(DiskSpaceViewModel.FileStamp(DateTime.Now), report?.Extension ?? ".fcdsa");
             while (true)
             {
-                string? reviewed = await ReviewExternalOutputAsync(_dialogs, folder, observed, name, report, cancel.Token);
-                if (reviewed is null) return null; name = reviewed; cancel.Token.ThrowIfCancellationRequested();
+                string? reviewed = await ReviewExternalOutputAsync(_dialogs, folder, observed, offered, report, cancel.Token);
+                // The name as it was typed; a second review, after a name that exists already, offers it again.
+                if (reviewed is null) return null; string name = offered = reviewed; cancel.Token.ThrowIfCancellationRequested();
                 try
                 {
                     var task = WriteAsync(); var closer = new DialogCloser();
@@ -75,13 +81,14 @@ public sealed partial class DiskSpaceWindow
                     {
                         if (!task.IsCompleted)
                         {
-                            var dismissed = _dialogs.ShowCustomAsync(report is null ? "Exporting captured inventory" : report.ComparisonBundle ? "Exporting comparison bundle" : "Exporting captured report", new TextBlock
-                            { Text = "Writing the reviewed captured scope. Cancel requests a stop and waits for outstanding work to release its private staging.", TextWrapping = TextWrapping.Wrap },
-                                [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true)], closer: closer);
+                            var dismissed = _dialogs.ShowCustomAsync(report is null ? DiskUsageWindowMsg.ExportingCapturedInventory : report.ComparisonBundle ? DiskUsageWindowMsg.ExportingComparisonBundle : DiskUsageWindowMsg.ExportingCapturedReport, new TextBlock
+                            { Text = DiskUsageWindowMsg.WritingReviewedCapturedScopeCancelRequests, TextWrapping = TextWrapping.Wrap },
+                                [new DialogButton(DialogContractsMsg.Cancel, false, IsDefault: true, IsCancel: true)], closer: closer);
                             if (await Task.WhenAny(task, dismissed) == dismissed) cancel.Cancel();
                         }
                         var receipt = await task;
-                        return (report is null ? "Exported entire captured inventory as " : report.ComparisonBundle ? "Exported comparison bundle as " : "Exported captured report as ") + AnalysisNames.Display(receipt.Name, 240) + " · " + receipt.Bytes.ToString("N0") + " bytes. The tab's named-save and history state did not change.";
+                        return DiskUsageWindowMsg.ExportedAs(report is null ? AnalysisExportKind.Inventory : report.ComparisonBundle ? AnalysisExportKind.Comparison : AnalysisExportKind.Report,
+                            receipt.Name, receipt.Bytes);
                     }
                     finally { closer.Close(null); }
                     async Task<AnalysisExportReceipt> WriteAsync()
@@ -100,21 +107,21 @@ public sealed partial class DiskSpaceWindow
                 { if (!await ReviewExistingExternalExportAsync(_dialogs, name, cancel.Token)) return null; }
             }
         }
-        catch (OperationCanceledException) { return "Export canceled. No successful full output is claimed."; }
+        catch (OperationCanceledException) { return DiskUsageWindowMsg.ExportCanceledNoSuccessfulFullOutput; }
         catch (AnalysisExportUncertainException error)
-        { rememberFailure(error); return "Output publication or release is uncertain. Keep existing files and inspect the destination before choosing a new name."; }
+        { rememberFailure(error); return DiskUsageWindowMsg.OutputPublicationReleaseUncertainKeepExisting; }
         catch (AggregateException error)
-        { rememberFailure(new AnalysisCloseUnconfirmedException(error)); return "Output or picker cleanup is unconfirmed. Inspect the destination before starting another export."; }
+        { rememberFailure(new AnalysisCloseUnconfirmedException(error)); return DiskUsageWindowMsg.OutputPickerCleanupUnconfirmedInspectDestination; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException or FormatException or OverflowException)
-        { rememberFailure(error); return "Output was not exported: " + AnalysisNames.Display(error.Message, 600); }
+        { rememberFailure(error); return DiskUsageWindowMsg.OutputNotExported(ErrorText.ForPeople(error)); }
     }
-    private static string ExportObservation(SessionIdentity identity, NamespaceCoverage coverage, AnalysisTaint taint) =>
-        "Observed " + identity.StartedUtc.ToString("u") + " – " + identity.ObservedUtc.ToString("u") + ". " +
-        (coverage == NamespaceCoverage.CompleteUnderPolicy ? "Traversal complete under captured policy." : "Partial observations remain partial.") +
-        (taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? " Includes privileged-derived observations." : "");
+    private static LocalizedText ExportObservation(SessionIdentity identity, NamespaceCoverage coverage, AnalysisTaint taint) => Fmt.Sentences(
+        DiskUsageWindowMsg.ObservedIntervalText(DiskSpaceViewModel.LocalInterval(identity.StartedUtc, identity.ObservedUtc)),
+        coverage == NamespaceCoverage.CompleteUnderPolicy ? DiskUsageWindowMsg.TraversalCompleteText : DiskUsageWindowMsg.PartialStayPartialText,
+        taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? DiskUsageChartMsg.IncludesPrivilegedObservationsText : null);
     private sealed partial class SessionView
     {
-        private readonly Button _exportExternal = new() { Content = "Export entire inventory…" };
+        private readonly Button _exportExternal = new() { Content = DiskUsageWindowMsg.ExportEntireInventoryButton };
         private async Task ExportExternalAsync()
         {
             if (_disposed || _persistenceBusy || !Model.CanExport || _actualWork.HasUnconfirmedClose || Model.HistoryServices is not { } services) return;
@@ -128,13 +135,13 @@ public sealed partial class DiskSpaceWindow
             }
             catch (OperationCanceledException) { }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException or AggregateException)
-            { _actualWork.RecordUnconfirmedClose(error); if (!_disposed) Model.SetStatus("Export or source release is unconfirmed: " + AnalysisNames.Display(error.Message, 400)); }
+            { _actualWork.RecordUnconfirmedClose(error); if (!_disposed) Model.SetStatus(DiskUsageWindowMsg.ExportReleaseUnconfirmed(ErrorText.ForPeople(error))); }
             finally { _persistenceBusy = false; Model.Interaction(false); if (!_disposed) Refresh(); }
         }
     }
     private sealed partial class IndexedSessionView
     {
-        private readonly Button _exportExternal = new() { Content = "Export entire inventory…" };
+        private readonly Button _exportExternal = new() { Content = DiskUsageWindowMsg.ExportEntireInventoryButton };
         private async Task ExportExternalAsync()
         {
             if (_disposed || _persistenceBusy || !HasInventoryStore) return;
@@ -148,7 +155,7 @@ public sealed partial class DiskSpaceWindow
             }
             catch (OperationCanceledException) { }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException or AggregateException)
-            { RememberViewCloseFailure(error); if (!_disposed) PersistenceStatus = "Export or source release is unconfirmed: " + AnalysisNames.Display(error.Message, 400); }
+            { RememberViewCloseFailure(error); if (!_disposed) PersistenceStatus = DiskUsageWindowMsg.ExportReleaseUnconfirmed(ErrorText.ForPeople(error)); }
             finally { _persistenceBusy = false; Interaction(false); if (!_disposed) RefreshIndexedPersistence(); }
         }
     }

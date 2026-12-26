@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Localization",
+  "messages": {}
+}

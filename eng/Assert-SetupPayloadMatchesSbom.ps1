@@ -5,14 +5,15 @@ adds to the installed tree) are the only ones the payload folder does not hold.
 #>
 param(
     [Parameter(Mandatory)][string]$Payload,
-    [Parameter(Mandatory)][string]$Sbom
+    [Parameter(Mandatory)][string]$Sbom,
+    [switch]$Installed
 )
 $ErrorActionPreference = 'Stop'
 $document = Get-Content -LiteralPath $Sbom -Raw | ConvertFrom-Json
 $innoFiles = @($document.packages | Where-Object { $_.SPDXID -ceq 'SPDXRef-Inno-Setup' } | ForEach-Object { $_.hasFiles })
 $expected = @{}
 foreach ($file in $document.files) {
-    if ($innoFiles -contains $file.SPDXID) { continue }
+    if (-not $Installed -and $innoFiles -contains $file.SPDXID) { continue }
     if (-not $file.fileName.StartsWith('./')) { throw "The setup SBOM names a file outside its payload: $($file.fileName)" }
     $sha = @($file.checksums | Where-Object { $_.algorithm -ceq 'SHA256' })
     if ($sha.Count -ne 1) { throw "The setup SBOM has no single SHA-256 for $($file.fileName)" }
@@ -22,6 +23,7 @@ $root = [IO.Path]::GetFullPath($Payload)
 $actual = @{}
 foreach ($item in Get-ChildItem -LiteralPath $root -Recurse -File -Force) {
     $relative = [IO.Path]::GetRelativePath($root, $item.FullName).Replace('\', '/')
+    if ($Installed -and $relative -cmatch '^unins[0-9]{3}\.(dat|exe|msg)$') { continue }
     $actual[$relative] = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 $missing = @($expected.Keys | Where-Object { -not $actual.ContainsKey($_) } | Sort-Object)

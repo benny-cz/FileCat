@@ -1,0 +1,167 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "DialogContracts",
+  "messages": {
+    "Paragraphs": {
+      "text": "{a}\n\n{b}",
+      "args": { "a": "msg", "b": "msg" },
+      "role": "dialogBody",
+      "note": "Two paragraphs of a message with an empty line between them. Keep as it is.",
+      "deferred": true
+    },
+    "MoreItems": {
+      "text": { "one": "… and {count} more", "other": "… and {count} more" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The last line of a list that is too long to be shown whole. {count}: how many items, files or paths are not shown.",
+      "deferred": true
+    },
+    "Ok": {
+      "text": "OK",
+      "role": "button",
+      "note": "Button that closes a question or a prompt and goes on. The other button is “Cancel”.",
+      "deferred": true
+    },
+    "Cancel": {
+      "text": "Cancel",
+      "role": "button",
+      "note": "Button that closes a dialog and changes nothing. The other buttons of the dialog do what its title says.",
+      "safety": true,
+      "deferred": true
+    },
+    "Close": {
+      "text": "Close",
+      "role": "button",
+      "note": "Button that closes a dialog that only shows something.",
+      "deferred": true
+    },
+    "Rename": {
+      "text": "Rename",
+      "role": "button",
+      "note": "Button that gives an item its new name. The other button is “Cancel”.",
+      "safety": true
+    },
+    "Create": {
+      "text": "Create",
+      "role": "button",
+      "note": "Button that creates what the dialog describes, such as a folder or a link. The other button is “Cancel”."
+    },
+    "Remove": {
+      "text": "Remove",
+      "role": "button",
+      "note": "Button that takes something out of FileCat's keeping after a question, such as members of an archive or a kept copy. The other button is “Cancel”.",
+      "safety": true
+    },
+    "Delete": {
+      "text": "Delete",
+      "role": "button",
+      "note": "Button that deletes after a question; what it deletes does not go to the Recycle Bin or the Trash. The other button is “Cancel”.",
+      "safety": true
+    },
+    "DeletePermanently": {
+      "text": "Delete permanently",
+      "role": "button",
+      "note": "Button that deletes after a question; what it deletes cannot be taken back. The other button is “Cancel”.",
+      "safety": true
+    },
+    "Discard": {
+      "text": "Discard",
+      "role": "button",
+      "note": "Button that throws away changes that were not saved. The other button keeps them, such as “Keep editing” or “Cancel”.",
+      "safety": true
+    },
+    "Save": {
+      "text": "Save",
+      "role": "button",
+      "note": "Button that saves what was typed or chosen in the dialog. The other button is “Cancel”."
+    },
+    "Apply": {
+      "text": "Apply",
+      "role": "button",
+      "note": "Button that carries out the changes that the dialog shows. The other button is “Cancel”.",
+      "safety": true
+    },
+    "Add": {
+      "text": "Add",
+      "role": "button",
+      "note": "Button that adds files to an archive after a question. The other button is “Cancel”.",
+      "safety": true
+    },
+    "Copy": {
+      "text": "Copy",
+      "role": "button",
+      "note": "Button that starts a copy of what the dialog describes. The other button is “Cancel”."
+    },
+    "Continue": {
+      "text": "Continue",
+      "role": "button",
+      "note": "Button that goes on to the next step. The other button is “Cancel”."
+    },
+    "Connect": {
+      "text": "Connect",
+      "role": "button",
+      "note": "Button that connects to the server that the dialog describes. The other button is “Cancel”."
+    },
+    "Export": {
+      "text": "Export",
+      "role": "button",
+      "note": "Button that writes to a file what the dialog describes. The other button is “Cancel”."
+    },
+    "Files": {
+      "text": { "one": "{count} file", "other": "{count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Stands alone, after a colon, in parentheses or in a list such as “3 files and 2 folders”.",
+      "deferred": true
+    },
+    "Folders": {
+      "text": { "one": "{count} folder", "other": "{count} folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Stands alone, after a colon, in parentheses or in a list such as “3 files and 2 folders”.",
+      "deferred": true
+    },
+    "Items": {
+      "text": { "one": "{count} item", "other": "{count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Stands alone, after a colon, in parentheses or in a list. Items: files, folders and other things that a panel lists.",
+      "deferred": true
+    },
+    "ItemsWithSize": {
+      "text": "{items} ({size})",
+      "args": { "items": "msg", "size": "size" },
+      "role": "label",
+      "note": "What a copy or a deletion is about: {items} is a list such as “3 files and 2 folders”.",
+      "deferred": true
+    },
+    "ItemsWithSizeAndFolderContents": {
+      "text": "{items} ({size} + folder contents)",
+      "args": { "items": "msg", "size": "size" },
+      "role": "label",
+      "note": "What a copy or a deletion is about: {items} is a list such as “3 files and 2 folders”; {size} counts the files only, without what is in the folders.",
+      "deferred": true
+    },
+    "Move": {
+      "text": "Move",
+      "role": "button",
+      "note": "Button of a dialog: the items move to another place. The button “Copy” of the same dialog leaves them where they are too."
+    },
+    "KeepEditing": {
+      "text": "Keep editing",
+      "role": "button",
+      "note": "Button of a dialog that asks whether to drop changes: it goes back to them.",
+      "safety": true
+    },
+    "Unbound": {
+      "text": "Unbound",
+      "role": "label",
+      "note": "Stands in the place of a keyboard shortcut in the list of commands: the command has none."
+    }
+  }
+}

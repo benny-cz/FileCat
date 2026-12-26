@@ -3,8 +3,9 @@
     <OutputType>WinExe</OutputType>
     <!-- Direct source builds are development builds for the 1.0 line. Tagged package producers pass
          Version explicitly, so their informational version stays bound to the immutable release tag. -->
-    <InformationalVersion Condition="'$(VersionPrefix)' == '0.1.0' and '$(VersionSuffix)' == 'preview' and '$(Version)' == ''">1.0.0-dev</InformationalVersion>
+    <InformationalVersion Condition="'$(VersionPrefix)' == '0.1.0' and '$(VersionSuffix)' == 'preview' and '$(Version)' == ''">1.1.0-dev</InformationalVersion>
     <RootNamespace>FileCat.App</RootNamespace>
+    <FileCatComponent>FileCat.App</FileCatComponent>
     <AssemblyName>FileCat</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -22,6 +23,29 @@
   <PropertyGroup Condition="'$(FileCatFastNtfsQualification)' == 'true' and ('$(RuntimeIdentifier)' == 'win-x64' or '$(RuntimeIdentifier)' == 'win-arm64')">
     <DefineConstants>$(DefineConstants);FILECAT_FAST_NTFS_QUALIFICATION</DefineConstants>
   </PropertyGroup>
+  <!-- The next feature build includes the reviewed UX slices. Setting a property to false rolls it back;
+       disabling destination review also disables its dependent linked-path explanation. -->
+  <PropertyGroup Condition="'$(FileCatDestinationPanelReview)' != 'false'">
+    <DefineConstants>$(DefineConstants);FILECAT_DESTINATION_PANEL_REVIEW</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FileCatLinkedArchiveReview)' != 'false' and '$(FileCatDestinationPanelReview)' != 'false'">
+    <DefineConstants>$(DefineConstants);FILECAT_LINKED_ARCHIVE_REVIEW</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FileCatUnixStartupAlert)' != 'false'">
+    <DefineConstants>$(DefineConstants);FILECAT_UNIX_STARTUP_ALERT</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FileCatIndexedPathEntry)' != 'false'">
+    <DefineConstants>$(DefineConstants);FILECAT_INDEXED_PATH_ENTRY</DefineConstants>
+  </PropertyGroup>
+  <!-- Only the Flatpak's recipe (eng/flatpak) passes this, on its command line. MSBuild takes properties from the
+       environment as well, where a stray value would put the Flatpak's route into any other package: an error. -->
+  <PropertyGroup Condition="'$(FileCatFlatpak)' == 'true'">
+    <DefineConstants>$(DefineConstants);FILECAT_FLATPAK</DefineConstants>
+  </PropertyGroup>
+  <Target Name="RefuseFlatpakFromEnvironment" BeforeTargets="PrepareForBuild"
+          Condition="'$([System.Environment]::GetEnvironmentVariable(`FileCatFlatpak`))' != ''">
+    <Error Text="FileCatFlatpak is set in the environment. Only the Flatpak's recipe (eng/flatpak) selects that build, on its command line." />
+  </Target>
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
@@ -33,6 +57,7 @@
     <PackageReference Include="PDFtoImage" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\FileCat.Application\FileCat.Application.csproj" />
     <ProjectReference Include="..\FileCat.Core\FileCat.Core.csproj" />
     <ProjectReference Include="..\FileCat.Platform.Windows\FileCat.Platform.Windows.csproj" />
     <ProjectReference Include="..\FileCat.Remote\FileCat.Remote.csproj" />
@@ -47,6 +72,7 @@
     <InternalsVisibleTo Include="FileCat.Rendering.Tests" />
     <InternalsVisibleTo Include="DiskSpaceHarness" />
     <InternalsVisibleTo Include="FileCat.Screenshots" />
+    <InternalsVisibleTo Include="Screenshots" />
     <InternalsVisibleTo Include="FileCat.ArchiveQualificationHost" />
   </ItemGroup>
   <!-- The macOS archive worker launcher beside the executable (route decision of 12 November 2026). -->

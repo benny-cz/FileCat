@@ -1,3 +1,5 @@
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 /// <summary>A captured source directory contributes provenance to a merge; its existing member metadata stays exact.</summary>
@@ -16,7 +18,7 @@ internal sealed record ArchiveCapturedDirectoryMerge(int CapturedId, ArchiveMemb
             if (merge is null || source is null || owner is null || merge.CapturedId <= 0 ||
                 merge.ExistingDirectory is not { Type: ArchiveMemberType.Directory } key || key.CatalogRevision != source.CatalogRevision ||
                 !sourceKeys.Contains(key) || edits.ContainsKey(key) || !owner.Directories.ContainsKey(merge.CapturedId) || !used.Add(merge.CapturedId))
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A directory merge must bind one captured directory to an unchanged exact source member.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.DirectoryMergeMustBindOneCapturedText);
         }
         return used;
     }

@@ -1,0 +1,84 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-F1",
+  "rid": "win-x64",
+  "testedCommit": "ef2e9afa2e3b2c234e150a387a0935e0900b85c9",
+  "testedTree": "8ef8c5a00b19894b0eba48ffe64da8a245a9e98b",
+  "sourcePacketSha256": null,
+  "inventorySha256": "cd439f9e1cbc38da981446beb9906d1b6f94d6698122441ace046420091a0a5e",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-f1-core",
+      "assemblySha256": "a09b22915563d864b310801c7318e9ea88cefc6c69fa41a1dd9088d6b90be173",
+      "trxSha256": "75c1b9fdb31ad7c7fb299de39307896face394a0b5e54074eb7204cdfc62624c",
+      "exitCode": 0,
+      "total": 15,
+      "passed": 15,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABFIXTUREINPUTS-A-LINE-OF-LINES-IS-55-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTUREINPUTS-INPUTS-HAVE-THEIR-RECORDED-LENGTHS-AND-HASHES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTUREINPUTS-THE-SPARSE-GENERATOR-REPRODUCES-CORPUS-ITEM-C6",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTURES-EVERY-COMMITTED-CABINET-MATCHES-ITS-RECORD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTURES-THE-COMMITTED-CABINETS-HAVE-THE-PROPERTIES-THEIR-TESTS-RELY-ON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTURES-THE-RECORD-S-STRUCTURE-EQUALS-A-FRESH-PARSE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-BUILDSET-SPLITS-BLOCKS-AND-WRITES-CONTINUATION-ENTRIES-BY-FORMAT-A-8",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-HAND-ASSEMBLED-DEFLATE-BLOCKS-INFLATE-WITH-THE-RUNTIME-S-INFLATER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-BUILDER-REPRODUCES-THE-STORED-MAKECAB-CABINET-BYTE-FOR-BYTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-BUILDER-S-CHECKSUM-GIVES-THE-THREE-MAKECAB-VECTORS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-LZX-STREAM-WRITER-REPRODUCES-VECTORS-1-AND-2-BYTE-FOR-BYTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-PARSER-READS-BACK-WHAT-THE-BUILDER-WROTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-SIGNED-FIXTURE-HAS-THE-LAYOUT-OF-FORMAT-A-9",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-TOKEN-MODE-CODES-ARE-COMPLETE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-WINDOWS-EXTRACTS-WHAT-THE-BUILDERS-BUILD",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

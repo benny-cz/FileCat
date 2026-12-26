@@ -1,0 +1,15 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+class C01
+{
+    static void Show(TextBlock status, Button button)
+    {
+        status.Text = "Already this command's shortcut.";
+        button.Content = "Stop";
+        ToolTip.SetTip(button, "Stops after the file that is being copied.");
+        AutomationProperties.SetName(button, "Stop copying");
+    }
+}

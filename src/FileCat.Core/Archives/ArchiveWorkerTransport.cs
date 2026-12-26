@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -50,7 +52,7 @@ internal sealed class ArchiveWorkerTransport : IDisposable
                 try
                 {
                     int count = rawInput.Read(bytes, 0, bytes.Length);
-                    if ((uint)count > bytes.Length) throw new IOException("Archive input returned an invalid byte count.");
+                    if ((uint)count > bytes.Length) throw Fault.New<IOException>(ArchivesMsg.ArchiveInputReturnedInvalidByteCountText);
                     if (count == 0) return;
                     // Never resize a short read: that would abandon an uncleared plaintext copy.
                     incoming.Add(new(bytes, count), token); queued = true;
@@ -106,7 +108,7 @@ internal sealed class ArchiveWorkerTransport : IDisposable
         {
             token.ThrowIfCancellationRequested(); Volatile.Read(ref outputFailure)?.Throw();
             try { outgoing.Add(request, token); queued = true; }
-            catch (InvalidOperationException) { Volatile.Read(ref outputFailure)?.Throw(); throw new IOException("Archive output stopped."); }
+            catch (InvalidOperationException) { Volatile.Read(ref outputFailure)?.Throw(); throw Fault.New<IOException>(ArchivesMsg.ArchiveOutputStoppedText); }
             try { request.Done.Task.Wait(token); }
             catch (AggregateException) { } // Rethrown below as the original IO failure or cancellation.
             request.Done.Task.GetAwaiter().GetResult();
@@ -145,7 +147,7 @@ internal sealed class ArchiveWorkerTransport : IDisposable
         {
             CryptographicOperations.ZeroMemory(request.Bytes);
             if (token.IsCancellationRequested) request.Done.TrySetCanceled(token);
-            else request.Done.TrySetException(new IOException("Archive output stopped."));
+            else request.Done.TrySetException(Fault.New<IOException>(ArchivesMsg.ArchiveOutputStoppedText));
         }
     }
 

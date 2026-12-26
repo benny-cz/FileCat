@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -17,7 +18,7 @@ public sealed record ArchiveOriginEvidenceScope
         ArgumentNullException.ThrowIfNull(profile);
         if (nonce == Guid.Empty || !Enum.IsDefined(operation) || sources < (operation == ArchiveOriginOperation.Update ? 1 : 0) ||
             sources > ArchiveWritePolicy.MaxMembers + (operation == ArchiveOriginOperation.Update ? 1 : 0))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The archive origin-evidence scope is invalid.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ArchiveOriginEvidenceScopeInvalidText);
         Nonce = nonce; Profile = profile; Operation = operation; Sources = sources;
     }
 }
@@ -33,7 +34,7 @@ public sealed record ArchiveOriginEvidenceRecord
     {
         ArgumentNullException.ThrowIfNull(source); ArgumentNullException.ThrowIfNull(origin);
         if (!Enum.IsDefined(kind) || kind == ArchiveOriginSourceKind.Directory && (source.Length != 0 || source.Sha256 != EmptySha256))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The archive origin source kind or directory content version is invalid.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ArchiveOriginSourceKindDirectoryContentText);
         if (kind == ArchiveOriginSourceKind.File && source.Length > ArchiveWritePolicy.MaxPayloadBytes)
             throw ArchiveWriteBudget.Limit();
         Kind = kind; Source = source; Origin = origin;
@@ -48,7 +49,7 @@ public sealed record ArchiveOriginEvidenceInfo
     public ArchiveOriginEvidenceInfo(long length, string sha256)
     {
         if (length < ArchiveOriginEvidenceWriter.HeaderBytes + 4 || length > ArchiveWritePolicy.MaxMetadataBytes)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The archive origin-evidence length is invalid.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ArchiveOriginEvidenceLengthInvalidText);
         ArchiveWritePolicy.ValidateDigest(sha256); Length = length; Sha256 = sha256;
     }
 }
@@ -79,7 +80,7 @@ public sealed class ArchiveOriginEvidenceWriter : IDisposable
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!output.CanWrite || !output.CanSeek || output.Position != 0 || output.Length != 0)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Origin evidence requires an empty seekable owned stream.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OriginEvidenceRequiresEmptySeekableOwnedText);
             Span<byte> header = stackalloc byte[HeaderBytes]; header.Clear(); Magic.CopyTo(header);
             BinaryPrimitives.WriteUInt16LittleEndian(header[8..], 1); header[10] = (byte)scope.Operation;
             scope.Nonce.TryWriteBytes(header.Slice(12, 16), bigEndian: true, out _);
@@ -162,8 +163,8 @@ public sealed class ArchiveOriginEvidenceWriter : IDisposable
         return length;
     }
     internal static void Integer(Span<byte> bytes, int offset, int value) => BinaryPrimitives.WriteInt32LittleEndian(bytes[offset..], value);
-    internal static ArchiveWriteException Invalid() => new(ArchiveWriteReason.NeedsReview,
-        "The archive origin evidence is incomplete, changed or unsupported; retain it for review.");
+    internal static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
+        ArchivesMsg.ArchiveOriginEvidenceIncompleteChangedText);
     public void Dispose() { if (disposed) return; disposed = true; hash.Dispose(); }
 }
 

@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Platform;
 
 /// <summary>The rights FileCat's process has.</summary>
@@ -23,24 +26,24 @@ public sealed record ProcessAccount(string Name, AccountRights Rights, string? S
     /// The main window's title names FileCat, the place and the account. Windows puts FileCat first so it remains
     /// identifiable when the title is cut short; account rights follow the place.
     /// </summary>
-    public string WindowTitle(string? place)
-    {
-        string app = place is null ? "FileCat" : OperatingSystem.IsWindows() ? $"FileCat — {place}" : $"{place} — FileCat";
-        return $"{app} — {Describe()}";
-    }
+    public string WindowTitle(string? place) =>
+        place is null ? PlatformMsg.WindowTitle(Describe())
+        : OperatingSystem.IsWindows() ? PlatformMsg.WindowTitlePlaceLast(place, Describe())
+        : PlatformMsg.WindowTitlePlaceFirst(place, Describe());
 
     /// <summary>
     /// "marek (standard user)", "marek (administrator, not elevated)", "marek (elevated)"; on Linux and macOS the name
     /// alone ("root" says it), with "(sudo from marek)" when sudo started it.
     /// </summary>
-    public string Describe()
+    public LocalizedText Describe()
     {
-        if (!OperatingSystem.IsWindows()) return SudoFrom is { Length: > 0 } from && from != Name ? $"{Name} (sudo from {from})" : Name;
+        if (!OperatingSystem.IsWindows())
+            return SudoFrom is { Length: > 0 } from && from != Name ? PlatformMsg.NameSudoFromText(Name, from) : LocalizedText.Of(MessageArg.Name(Name));
         return Rights switch
         {
-            AccountRights.Elevated => $"{Name} (elevated)",
-            AccountRights.AdministratorNotElevated => $"{Name} (administrator, not elevated)",
-            _ => $"{Name} (standard user)",
+            AccountRights.Elevated => PlatformMsg.NameElevatedText(Name),
+            AccountRights.AdministratorNotElevated => PlatformMsg.NameAdministratorNotElevatedText(Name),
+            _ => PlatformMsg.NameStandardUserText(Name),
         };
     }
 

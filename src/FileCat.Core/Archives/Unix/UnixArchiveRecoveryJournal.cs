@@ -2,6 +2,8 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Unix;
@@ -20,9 +22,9 @@ internal sealed partial class UnixArchiveRecoveryJournal : IDisposable
 
     private UnixArchiveRecoveryJournal(string path, string? expectedSha256, CancellationToken ct)
     {
-        if (!Path.IsPathFullyQualified(path)) throw new ArgumentException("An absolute recovery journal is required.");
+        if (!Path.IsPathFullyQualified(path)) throw Fault.New<ArgumentException>(ArchivesMsg.AbsoluteRecoveryJournalRequiredText);
         // The journal folder may be reached through a link (macOS /var, Fedora Atomic /home); pin the folder it actually is.
-        parentPath = ArchiveLocalPath.ResolveDirectory(Path.GetDirectoryName(path) ?? throw new ArgumentException("A journal folder is required."));
+        parentPath = ArchiveLocalPath.ResolveDirectory(Path.GetDirectoryName(path) ?? throw Fault.New<ArgumentException>(ArchivesMsg.JournalFolderRequiredText));
         leaf = Path.GetFileName(path); path = Path.Combine(parentPath, leaf);
         parent = UnixArchiveNative.PinDirectory(parentPath);
         try
@@ -36,7 +38,7 @@ internal sealed partial class UnixArchiveRecoveryJournal : IDisposable
                 // the same moment shares a just-closed review's descriptor until it executes (close-on-exec), so the lock
                 // is retried briefly before that refusal.
                 if (!LockExclusive(UnixArchiveNative.Fd(file), ct))
-                    throw new IOException("The archive journal is still in use; retain it.");
+                    throw Fault.New<IOException>(ArchivesMsg.ArchiveJournalStillUseRetainItText);
                 Review();
                 var stream = new FileStream(file, FileAccess.ReadWrite, 64 * 1024, isAsync: false);
                 try { Journal = JobJournal.ReopenArchiveRecovery(path, stream, expectedSha256 ?? HashCurrent(stream, ct), Review, ct); }
@@ -54,27 +56,27 @@ internal sealed partial class UnixArchiveRecoveryJournal : IDisposable
     {
         using var fresh = UnixArchiveNative.PinDirectory(parentPath);
         if (UnixFiles.Stat(fresh)?.Identity != parentIdentity || UnixFiles.Stat(parent)?.Identity != parentIdentity)
-            throw new IOException("The archive journal folder changed during recovery.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveJournalFolderChangedDuringRecoveryText);
         using var named = UnixArchiveNative.Child(parent, leaf);
         var held = UnixFiles.Stat(file);
         if (UnixFiles.Stat(named)?.Identity != identity || held is not { IsRegular: true } || held.Value.Identity != identity ||
             held.Value.Size is <= 0 or > ArchiveWritePolicy.MaxMetadataBytes || ArchiveUnixOuterMetadata.Capture(file).Native.LinkCount != 1)
-            throw new IOException("The retained recovery journal is no longer the reviewed single-link regular object.");
+            throw Fault.New<IOException>(ArchivesMsg.RetainedRecoveryJournalNoLongerReviewedText);
     }
 
     private static string HashCurrent(Stream stream, CancellationToken ct)
     {
         long length = stream.Length;
-        if (length is <= 0 or > ArchiveWritePolicy.MaxMetadataBytes) throw new IOException("The archive journal exceeds its review bound.");
+        if (length is <= 0 or > ArchiveWritePolicy.MaxMetadataBytes) throw Fault.New<IOException>(ArchivesMsg.ArchiveJournalExceedsItsReviewBoundText);
         stream.Position = 0;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); byte[] buffer = new byte[64 * 1024]; long consumed = 0;
         for (int read; (read = stream.Read(buffer)) != 0;)
         {
             ct.ThrowIfCancellationRequested(); consumed = checked(consumed + read);
-            if (consumed > length) throw new IOException("The retained archive journal changed during review.");
+            if (consumed > length) throw Fault.New<IOException>(ArchivesMsg.RetainedArchiveJournalChangedDuringReviewText);
             hash.AppendData(buffer, 0, read);
         }
-        if (consumed != length || stream.Length != length) throw new IOException("The retained archive journal changed during review.");
+        if (consumed != length || stream.Length != length) throw Fault.New<IOException>(ArchivesMsg.RetainedArchiveJournalChangedDuringReviewText);
         return Convert.ToHexString(hash.GetHashAndReset());
     }
 

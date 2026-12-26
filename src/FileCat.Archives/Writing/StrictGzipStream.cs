@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using SharpCompress.Compressors.Deflate;
 using CompressionLevel = System.IO.Compression.CompressionLevel;
 
@@ -34,21 +35,21 @@ internal sealed class StrictGzipReadStream : Stream
     public StrictGzipReadStream(Stream source, CancellationToken ct)
     {
         if (!source.CanSeek || !source.CanRead || source.Position != 0 || source.Length < 20 || source.Length > ArchiveWritePolicy.MaxPhysicalBytes)
-            throw Invalid("The gzip source is truncated, too large, or not a pinned seekable stream.");
+            throw Invalid(WritingMsg.GzipSourceTruncatedTooLargeNotText);
         _source = source;
         _ct = ct;
         _physicalLength = source.Length;
         Span<byte> header = stackalloc byte[10];
         source.ReadExactly(header);
         if (!header[..3].SequenceEqual((ReadOnlySpan<byte>)[0x1f, 0x8b, 8]) || (header[3] & 0xe0) != 0)
-            throw Invalid("The gzip header is invalid.");
+            throw Invalid(WritingMsg.GzipHeaderInvalidText);
         if (header[3] != 0 || BinaryPrimitives.ReadUInt32LittleEndian(header[4..]) != 0 || header[8] is not (0 or 2 or 4))
             throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
-                "This gzip stream has stored names, timestamps or other metadata that this writing profile cannot preserve.");
+                WritingMsg.ThisGzipStreamHasStoredNamesText);
         OperatingSystem = header[9];
         ExtraFlags = header[8];
         _remainingEncoded = _physicalLength - 18;
-        if (_codec.InitializeInflate(expectRfc1950Header: false) != 0) throw Invalid("The gzip decoder could not initialize.");
+        if (_codec.InitializeInflate(expectRfc1950Header: false) != 0) throw Invalid(WritingMsg.GzipDecoderCouldNotInitializeText);
         _codec.InputBuffer = _encoded;
         _codec.OutputBuffer = _decoded;
     }
@@ -57,7 +58,7 @@ internal sealed class StrictGzipReadStream : Stream
     public override int Read(Span<byte> buffer)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_failed) throw Invalid("The gzip decoder was stopped after a refusal.");
+        if (_failed) throw Invalid(WritingMsg.GzipDecoderStoppedAfterRefusalText);
         if (buffer.Length == 0) return 0;
         try
         {
@@ -78,7 +79,7 @@ internal sealed class StrictGzipReadStream : Stream
         {
             int requested = (int)Math.Min(_remainingEncoded, _encoded.Length);
             int n = _source.Read(_encoded, 0, requested);
-            if (n == 0) throw Invalid("The gzip stream is truncated.");
+            if (n == 0) throw Invalid(WritingMsg.GzipStreamTruncatedText);
             _remainingEncoded -= n;
             _codec.NextIn = 0;
             _codec.AvailableBytesIn = n;
@@ -88,8 +89,8 @@ internal sealed class StrictGzipReadStream : Stream
         int before = _codec.AvailableBytesIn;
         int status;
         try { status = _codec.Inflate(FlushType.None); }
-        catch (ZlibException) { throw Invalid("The gzip DEFLATE data is invalid."); }
-        if (status is not (0 or 1 or -5)) throw Invalid("The gzip DEFLATE data is invalid.");
+        catch (ZlibException) { throw Invalid(WritingMsg.GzipDeflateDataInvalidText); }
+        if (status is not (0 or 1 or -5)) throw Invalid(WritingMsg.GzipDeflateDataInvalidText);
         int produced = _codec.NextOut;
         if (produced > ArchiveWritePolicy.MaxPhysicalBytes - _produced) throw Limit();
         _produced += produced;
@@ -100,17 +101,17 @@ internal sealed class StrictGzipReadStream : Stream
         if (status == 1)
         {
             if (_remainingEncoded != 0 || _codec.AvailableBytesIn != 0 || _codec.TotalBytesIn != _physicalLength - 18)
-                throw Invalid("Concatenated gzip streams and trailing bytes are not writable.");
+                throw Invalid(WritingMsg.ConcatenatedGzipStreamsTrailingBytesNotText);
             Span<byte> footer = stackalloc byte[8];
             _source.ReadExactly(footer);
             if (BinaryPrimitives.ReadUInt32LittleEndian(footer) != _crc ||
                 BinaryPrimitives.ReadUInt32LittleEndian(footer[4..]) != unchecked((uint)_produced))
-                throw Invalid("The gzip checksum or uncompressed length is invalid.");
-            if (_source.ReadByte() != -1) throw Invalid("The gzip contains trailing data.");
+                throw Invalid(WritingMsg.GzipChecksumUncompressedLengthInvalidText);
+            if (_source.ReadByte() != -1) throw Invalid(WritingMsg.GzipContainsTrailingDataText);
             _ended = true;
         }
         else if (produced == 0 && before == _codec.AvailableBytesIn)
-            throw Invalid("The gzip DEFLATE stream is incomplete or made no bounded progress.");
+            throw Invalid(WritingMsg.GzipDeflateStreamIncompleteMadeNoText);
     }
 
     protected override void Dispose(bool disposing)
@@ -128,8 +129,8 @@ internal sealed class StrictGzipReadStream : Stream
     public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
     public override void SetLength(long value) => throw new NotSupportedException();
     public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidArchive, message);
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The gzip expansion exceeds the archive writing limit.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidArchive, message);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.GzipExpansionExceedsArchiveWritingLimitText);
 }
 
 /// <summary>Runtime DEFLATE encoding plus an explicit neutral gzip header and checked trailer. Leaves the stage open.</summary>
@@ -146,7 +147,7 @@ internal sealed class StrictGzipWriteStream : Stream
 
     public StrictGzipWriteStream(Stream stage, CompressionLevel level, byte operatingSystem = 255)
     {
-        if (!Enum.IsDefined(level) || !stage.CanWrite) throw new ArgumentException("A writable stage and supported compression level are required.");
+        if (!Enum.IsDefined(level) || !stage.CanWrite) throw Fault.New<ArgumentException>(WritingMsg.WritableStageSupportedCompressionLevelRequiredText);
         _stage = stage;
         _gate = new(this);
         _level = level;
@@ -166,7 +167,7 @@ internal sealed class StrictGzipWriteStream : Stream
         {
             Check();
             if (buffer.Length > ArchiveWritePolicy.MaxPhysicalBytes - _length)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The gzip input exceeds the archive writing limit.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.GzipInputExceedsArchiveWritingLimitText);
             if (buffer.Length == 0) return;
             _deflate ??= new System.IO.Compression.DeflateStream(_gate, _level, leaveOpen: true);
             _deflate.Write(buffer); _crc = Crc32.Append(_crc, buffer); _length += buffer.Length;
@@ -174,7 +175,7 @@ internal sealed class StrictGzipWriteStream : Stream
         catch { _failed = true; throw; }
     }
     internal void Abort() => _failed = true;
-    private void Check() { if (_failed) throw new IOException("The gzip encoder was stopped after a refusal."); }
+    private void Check() { if (_failed) throw Fault.New<IOException>(WritingMsg.GzipEncoderStoppedAfterRefusalText); }
 
     protected override void Dispose(bool disposing)
     {

@@ -1,0 +1,39 @@
+{
+  "passes": [
+    "rar5-evidence.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 5.424,
+  "calls": 59152909,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "rar5-evidence.tar.gz",
+      "target": "rar5-password",
+      "calls": 106183,
+      "cpu_seconds": 6378.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "rar5-evidence.tar.gz",
+      "target": "rar5-strict",
+      "calls": 58963611,
+      "cpu_seconds": 6419.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "rar5-evidence.tar.gz",
+      "target": "rar5-writer",
+      "calls": 83115,
+      "cpu_seconds": 6729.1,
+      "oracle_skipped": 0
+    }
+  ]
+}

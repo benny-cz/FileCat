@@ -1,0 +1,84 @@
+# FORMATTING.md §2. counts: language, regional format, number, text. decimals and wholes: language, regional format, style, number, text.
+# western: language, regional format, number, text. A section with systems after it holds what their own data say.
+counts	en	en-US	1234567	1,234,567
+counts	en	en-US	-1234567	-1,234,567
+counts	en	en-US	999	999
+decimals	en	en-US	decimal1	1234.5	1234.5
+counts	en	en-GB	1234567	1,234,567
+counts	en	en-GB	-1234567	-1,234,567
+counts	en	en-GB	999	999
+decimals	en	en-GB	decimal1	1234.5	1234.5
+counts	en	he-IL	1234567	1,234,567
+counts	en	he-IL	-1234567	-1,234,567
+counts	en	he-IL	999	999
+decimals	en	he-IL	decimal1	1234.5	1234.5
+counts	en	zh-CN	1234567	1,234,567
+counts	en	zh-CN	-1234567	-1,234,567
+counts	en	zh-CN	999	999
+decimals	en	zh-CN	decimal1	1234.5	1234.5
+counts	en	de-DE	1234567	1.234.567
+counts	en	de-DE	-1234567	-1.234.567
+counts	en	de-DE	999	999
+decimals	en	de-DE	decimal1	1234.5	1234,5
+counts	en	es-ES	1234567	1.234.567
+counts	en	es-ES	-1234567	-1.234.567
+counts	en	es-ES	999	999
+decimals	en	es-ES	decimal1	1234.5	1234,5
+counts	en	pt-BR	1234567	1.234.567
+counts	en	pt-BR	-1234567	-1.234.567
+counts	en	pt-BR	999	999
+decimals	en	pt-BR	decimal1	1234.5	1234,5
+counts	en	fr-FR	1234567	1{202F}234{202F}567
+counts	en	fr-FR	-1234567	-1{202F}234{202F}567
+counts	en	fr-FR	999	999
+decimals	en	fr-FR	decimal1	1234.5	1234,5
+counts	en	cs-CZ	1234567	1{00A0}234{00A0}567
+counts	en	cs-CZ	-1234567	-1{00A0}234{00A0}567
+counts	en	cs-CZ	999	999
+decimals	en	cs-CZ	decimal1	1234.5	1234,5
+counts	en	sk-SK	1234567	1{00A0}234{00A0}567
+counts	en	sk-SK	-1234567	-1{00A0}234{00A0}567
+counts	en	sk-SK	999	999
+decimals	en	sk-SK	decimal1	1234.5	1234,5
+counts	en	pl-PL	1234567	1{00A0}234{00A0}567
+counts	en	pl-PL	-1234567	-1{00A0}234{00A0}567
+counts	en	pl-PL	999	999
+decimals	en	pl-PL	decimal1	1234.5	1234,5
+counts	en	uk-UA	1234567	1{00A0}234{00A0}567
+counts	en	uk-UA	-1234567	-1{00A0}234{00A0}567
+counts	en	uk-UA	999	999
+decimals	en	uk-UA	decimal1	1234.5	1234,5
+counts	en	ru-RU	1234567	1{00A0}234{00A0}567
+counts	en	ru-RU	-1234567	-1{00A0}234{00A0}567
+counts	en	ru-RU	999	999
+decimals	en	ru-RU	decimal1	1234.5	1234,5
+counts@windows,linux	en	de-CH	1234567	1’234’567
+counts@windows,linux	en	de-CH	-1234567	-1’234’567
+counts@macos	en	de-CH	1234567	1'234'567
+counts@macos	en	de-CH	-1234567	-1'234'567
+counts	en	de-CH	999	999
+decimals	en	de-CH	decimal1	1234.5	1234.5
+counts	en	invariant	1234567	1,234,567
+counts	en	invariant	-1234567	-1,234,567
+counts	en	invariant	999	999
+decimals	en	invariant	decimal1	1234.5	1234.5
+decimals	en	de-DE	decimal1	1234	1234
+decimals	en	de-DE	decimal1	0.04	0
+decimals	en	de-DE	decimal2	1234.567	1234,57
+decimals	en	de-DE	decimal2	1234.5	1234,5
+decimals	en	de-DE	fixed1	1234	1234,0
+decimals	en	de-DE	fixed2	1234.5	1234,50
+decimals	en	de-DE	fixed2	-0.125	-0,13
+wholes	de	de-DE	integer	1234567	1.234.567
+wholes	de	de-DE	plain	1234567	1234567
+wholes	de	de-DE	plain	-5	-5
+wholes	de	de-DE	twoDigits	5	05
+wholes	de	de-DE	twoDigits	0	00
+wholes	de	de-DE	twoDigits	123	123
+wholes	de	de-DE	hex	255	0xFF
+wholes	de	de-DE	hex	0	0x0
+wholes	de	de-DE	hex	2147942405	0x80070005
+wholes	de	de-DE	invariant	1234567	1,234,567
+wholes	de	de-DE	ordinal	1234	1.234
+western	he	he-IL	1234567890	1,234,567,890
+western	zh-Hans	zh-CN	1234567890	1,234,567,890

@@ -1,0 +1,7 @@
+cmd-file.copy	1280x720	0a1b2c06	0	data	alpha.txt
+cmd-file.copy	1280x720	0a1b2c07	0	data	1/2/2026 12:01:00 PM
+cmd-file.copy	1280x720	0a1b2c08	0	data	Documents
+cmd-file.copy	1280x720	0a1b2c09	0	message	Name: 12
+cmd-file.copy	1280x720	0a1b2c0a	0	message	Move files
+cmd-file.copy	1280x720	0a1b2c0b	0	message	Copied 3 of 12
+cmd-file.copy	1280x720	0a1b2c0c	1	message	[Copy files]

@@ -1,0 +1,35 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "native-jobs",
+  "rid": "win-x64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "result": "passed",
+  "operations": [
+    {
+      "operation": "Pack",
+      "result": "passed"
+    },
+    {
+      "operation": "Add",
+      "result": "passed"
+    },
+    {
+      "operation": "Delete",
+      "result": "passed"
+    },
+    {
+      "operation": "Test",
+      "result": "passed"
+    }
+  ],
+  "sources": [
+    {
+      "file": "win-x64-native-cab-jobs-8c59.trx",
+      "sha256": "a4323630bdf6e1364e3c4f228e00b5b8149aa97d009ed948f296af2882d4427d"
+    },
+    {
+      "file": "xunit-full.json",
+      "sha256": "118dee27e38d2d78d8ca76ea0ff161be24ec3d0e4bc87d92d247cc14c967353f"
+    }
+  ]
+}

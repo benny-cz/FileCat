@@ -137,8 +137,8 @@ internal sealed class Rar3Decoder : RarDecoder
 
     public override bool Decode(RarWindow window)
     {
-        if (_runBroken) throw RarData.Corrupt("a solid member whose predecessor's data did not end cleanly");
-        if (_failed) throw RarData.Corrupt("data after an earlier error");
+        if (_runBroken) throw RarData.Corrupt(RarMsg.SolidMemberAfterUncleanEndText);
+        if (_failed) throw RarData.Corrupt(RarMsg.DataAfterEarlierErrorText);
         if (_finished) return true;
         _failed = true; // cleared on every normal return below
         if (_fresh)
@@ -451,7 +451,7 @@ internal sealed class Rar3Decoder : RarDecoder
     /// <summary>The record buffer for a flags byte and <paramref name="length"/> bytes more.</summary>
     private Span<byte> FilterRecord(int length)
     {
-        if (length + 1 > MaxFilterRecord) throw RarData.Corrupt("RAR 3 filter record size");
+        if (length + 1 > MaxFilterRecord) throw RarData.Corrupt(RarMsg.Rar3FilterRecordSizeText);
         if (_filterRecord.Length == 0) _filterRecord = new byte[MaxFilterRecord];
         return _filterRecord.AsSpan(0, length + 1);
     }
@@ -475,7 +475,7 @@ internal sealed class Rar3Decoder : RarDecoder
             else
             {
                 number--;
-                if (number > MaxUniqueFilters || number > (uint)_filterTypes.Count) throw RarData.Corrupt("RAR 3 filter number");
+                if (number > MaxUniqueFilters || number > (uint)_filterTypes.Count) throw RarData.Corrupt(RarMsg.Rar3FilterNumberText);
             }
             _filterNumber = (int)number;
         }
@@ -489,7 +489,7 @@ internal sealed class Rar3Decoder : RarDecoder
         if ((flags & 0x20) != 0)
         {
             uint value = bits.ReadRar3UInt32();
-            if (value > RarLimits.MaxFilterBlockBytes) throw RarData.Corrupt("filter block size");
+            if (value > RarLimits.MaxFilterBlockBytes) throw RarData.Corrupt(WritingMsg.FilterBlockSizeText);
             length = (int)value;
         }
 
@@ -520,7 +520,7 @@ internal sealed class Rar3Decoder : RarDecoder
         {
             // Data for the program's global area: bounded as rardecode bounds it; the standard filters do not use it.
             uint size = bits.ReadRar3UInt32();
-            if (size > MaxGlobalData) throw RarData.Corrupt("RAR 3 filter data size");
+            if (size > MaxGlobalData) throw RarData.Corrupt(RarMsg.Rar3FilterDataSizeText);
             for (uint i = 0; i < size; i++) bits.ReadByte();
         }
 
@@ -539,19 +539,19 @@ internal sealed class Rar3Decoder : RarDecoder
     private RarFilterType ReadFilterProgram(RarBitReader bits)
     {
         uint size = bits.ReadRar3UInt32();
-        if (size == 0 || size > MaxCodeSize) throw RarData.Corrupt("RAR 3 filter program size");
+        if (size == 0 || size > MaxCodeSize) throw RarData.Corrupt(RarMsg.Rar3FilterProgramSizeText);
         if (_filterCode.Length == 0) _filterCode = new byte[MaxCodeSize];
         var code = _filterCode.AsSpan(0, (int)size);
         for (int i = 0; i < code.Length; i++) code[i] = bits.ReadByte();
         byte xor = 0;
         foreach (byte b in code[1..]) xor ^= b;
-        if (xor != code[0]) throw RarData.Corrupt("RAR 3 filter program checksum");
+        if (xor != code[0]) throw RarData.Corrupt(RarMsg.Rar3FilterProgramChecksumText);
         uint crc = Crc32.HashToUInt32(code);
         foreach (var known in s_standardFilters)
         {
             if (known.Crc == crc && known.Length == code.Length) return known.Type;
         }
-        throw RarData.Unsupported("a RAR 3 filter that is not one of RAR's standard filters");
+        throw RarData.Unsupported(RarMsg.Rar3FilterNotStandardText);
     }
 
     /// <summary>A filter parameter as an int; out-of-range values stay out of range for RarWindow's checks to refuse.</summary>

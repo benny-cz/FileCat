@@ -4,6 +4,7 @@ using System.Text.Json;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -234,7 +235,7 @@ public sealed class TransferCopyEvidenceTests(ITestOutputHelper output)
         private sealed class PartialSource(CopyProvider owner, bool verifying) : Source(owner, verifying), IPartialContent
         {
             public IReadOnlyList<(long Offset, long Length)> MissingRanges => Owner._behavior == "partial-range-before" || Owner._behavior == "partial-range-during" && ReadStarted ? [(0, Math.Max(1, Owner._length))] : [];
-            public string? Caveat => Owner._behavior == "partial-caveat-before" || Owner._behavior == "partial-caveat-during" && ReadStarted ? "Owned partial control: recovered bytes are uncertain." : null;
+            public LocalizedText? Caveat => Owner._behavior == "partial-caveat-before" || Owner._behavior == "partial-caveat-during" && ReadStarted ? LocalizedText.Rendered("Owned partial control: recovered bytes are uncertain.") : null;
         }
     }
 

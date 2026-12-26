@@ -1,0 +1,28 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-E1-IEXPRESS",
+  "rid": "win-x64",
+  "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "testedTree": "b602bb93e6afa607fa5142b9f43a0ce7355c5f5c",
+  "sourcePacketSha256": "375ce76ea083ec76a845e944ac32c1c6b9bdb7107c440b65d7f3661b27bdbcf7",
+  "inventorySha256": "fe133dcca722c4a77405b045e2245ed310248d8dd3c61833080e666e21ce5c9a",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-e1-iexpress",
+      "assemblySha256": "da52f26c35dec44b01a4b3824cea9f3d0f66cbe1dae5088645cad9eacb9659db",
+      "trxSha256": "9e9d545d7f5499500551195195fcba9dea27134686594f468b2d81d6ba2d9ebd",
+      "exitCode": 0,
+      "total": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-E1-CABLOCALLANETESTS-AN-IEXPRESS-PACKAGE-LISTS-ITS-CABINET-AND-READS-ITS-FILES",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "filecat-cab-full-app-run/1",
+  "rid": "osx-arm64",
+  "testedProductAndTestCommit": "621a698a9833aeb7d58f49030545513b0407b572",
+  "testedTree": "3751b577dbebe731f4651a68ff6159bdb84e3452",
+  "baseSourcePacketSha256": "e2690fa381c224830a434da3b9e87949a429ceaa593cab6c070e52d906e81009",
+  "sourceOverlayReceipt": "WP-E2-source-overlay-osx-arm64-621.json",
+  "testAssemblySha256": "bdc0488c6bc10d9d329eae3d3ef35e37ec54be92cc90083a058927a2dc8a71df",
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.App.Tests",
+  "selection": "full",
+  "total": 4282,
+  "passed": 3800,
+  "skipped": 482,
+  "failed": 0,
+  "trxSha256": "4f77493518ea6d8fc7dcac794ceae25afd1e0189626f07c7e15ea1612e879d6a",
+  "logSha256": "9580179e59d04a9c4a9c47bf442a829890752ce92aef75018c8c14415310426d",
+  "retainedTrx": "{repo}/.tmp/cab-913-mac-results/app-full-621-macos.trx",
+  "retainedLog": "{repo}/.tmp/cab-913-mac-results/app-full-621-macos.log"
+}

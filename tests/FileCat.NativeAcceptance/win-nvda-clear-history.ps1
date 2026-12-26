@@ -49,11 +49,20 @@ if (!$app.StartsWith($validation + '\', [StringComparison]::OrdinalIgnoreCase) -
     [IO.Path]::GetDirectoryName($report) -ine $validation -or
     (Test-Path -LiteralPath $report) -or
     (Get-Process -Name FileCat,nvda -ErrorAction SilentlyContinue)) {
-    throw 'Use the signed VM NVDA, Git app, fresh report and no other FileCat/NVDA process.'
+    throw 'Use the signed VM NVDA, a Git-built or release app, fresh report and no other FileCat/NVDA process.'
 }
+# The tested commit: a development build inside its checkout (src\FileCat.App\bin\<configuration>\<framework>) gives
+# the checkout's HEAD; a release build, with no checkout around it (and perhaps no Git on the VM), gives the commit
+# FileCat.exe carries after the '+' of its product version.
 $repo = [IO.Path]::GetFullPath((Join-Path (Split-Path $app) '..\..\..\..\..'))
-$head = (& 'C:\Program Files\Git\cmd\git.exe' -c "safe.directory=$repo" -C $repo rev-parse HEAD).Trim()
-if ($LASTEXITCODE -ne 0 -or $head -notmatch '^[0-9a-f]{40}$') { throw 'App is not from a readable Git checkout.' }
+$git = 'C:\Program Files\Git\cmd\git.exe'
+if ((Test-Path -LiteralPath (Join-Path $repo '.git')) -and (Test-Path -LiteralPath $git -PathType Leaf)) {
+    $head = (& $git -c "safe.directory=$repo" -C $repo rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0 -or $head -notmatch '^[0-9a-f]{40}$') { throw 'App is not from a readable Git checkout.' }
+} else {
+    $head = ((Get-Item -LiteralPath $app).VersionInfo.ProductVersion -split '\+')[-1]
+    if ($head -notmatch '^[0-9a-f]{40}$') { throw 'FileCat.exe carries no 40-hex source commit in its product version.' }
+}
 $root = Join-Path $validation ('ClearHistoryNarrow\' + [guid]::NewGuid().ToString('N'))
 $source = Join-Path $root 'source'
 $target = Join-Path $root 'target'

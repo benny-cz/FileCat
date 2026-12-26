@@ -70,6 +70,20 @@ public sealed class ShellHostTests : IDisposable
     }
 
     [Fact]
+    public void A_startup_hook_in_the_environment_does_not_run_in_the_helper()
+    {
+        // .NET loads a startup hook before Main. A name that leads nowhere shows it as well as a real hook would: with hooks
+        // allowed, the runtime reports the missing assembly and ends; without them, Main runs and refuses the empty command
+        // line with 2.
+        var start = new ProcessStartInfo(Helper()) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        start.Environment["DOTNET_STARTUP_HOOKS"] = Path.Combine(_dir, "hook.dll");
+        using var helper = Process.Start(start)!;
+        string errors = helper.StandardError.ReadToEnd();
+        Assert.True(helper.WaitForExit(Patient), "The helper did not end.");
+        Assert.True(helper.ExitCode == 2, $"The helper ended with {helper.ExitCode}. {errors}");
+    }
+
+    [Fact]
     public void A_hanging_or_crashing_handler_is_contained_and_not_asked_again()
     {
         using var client = new ShellHostClient(Helper(), testFaults: true);

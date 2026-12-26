@@ -1,0 +1,18 @@
+{
+  "replay": "docs/validation/cab-archive/runs/WP-S1-trust-replay-5175-20261130/windows-replay.tar.gz",
+  "image": "cab-fuzz-5175",
+  "targets": 1,
+  "skipped": [],
+  "files": 136,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-trust-answer",
+      "files": 136,
+      "accepted": 26,
+      "refused": 110,
+      "rid": "win-x64",
+      "cpu_seconds": 0.1
+    }
+  ]
+}

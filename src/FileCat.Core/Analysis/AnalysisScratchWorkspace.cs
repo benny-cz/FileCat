@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>
@@ -81,7 +84,7 @@ internal sealed class AnalysisSharedPrivateDirectory : AnalysisPrivateDirectory
             ObjectDisposedException.ThrowIf(_disposed, this);
             lock (_shared.Lifetime)
             {
-                if (_shared.References >= AnalysisLimits.Components + 1) throw new IOException("The private scratch directory lease limit was reached.");
+                if (_shared.References >= AnalysisLimits.Components + 1) throw Fault.New<IOException>(AnalysisMsg.PrivateScratchDirectoryLeaseLimitReachedText);
                 var result = new AnalysisSharedPrivateDirectory(_shared); _shared.References++; return result;
             }
         }

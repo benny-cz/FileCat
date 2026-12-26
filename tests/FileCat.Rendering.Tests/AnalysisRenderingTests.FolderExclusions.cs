@@ -161,6 +161,7 @@ public sealed partial class AnalysisRenderingTests
         {
             await model.StartFastNtfsAsync([root], 0, (_, _) => throw new InvalidOperationException("A scoped scan must never request elevation."), [new(0, "Cache")]);
             Assert.Equal(DiskSpaceViewModel.FastNtfsFolderExclusionsReason, model.Status);
+            ShowSetupOptions(window);
             window.GetVisualDescendants().OfType<Expander>().Single(control => control.Header as string == "Exclude folders…").IsExpanded = true;
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             Editor("Excluded folders for location 1").Text = "other";

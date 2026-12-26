@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Permissions;
 
@@ -19,15 +21,15 @@ internal static class DarwinPermissionAcl
     internal static DarwinAcl? Decode(ReadOnlySpan<byte> bytes, string authority)
     {
         if (bytes.Length < FileSecurityHeader || BinaryPrimitives.ReadUInt32LittleEndian(bytes) != Magic)
-            throw new InvalidDataException("The Darwin file security header is invalid.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.DarwinFileSecurityHeaderInvalidText);
 
         uint count = BinaryPrimitives.ReadUInt32LittleEndian(bytes[36..]);
         uint flags = BinaryPrimitives.ReadUInt32LittleEndian(bytes[40..]);
         if (count != NoAcl && count > PermissionSnapshots.MaxAclEntries)
-            throw new OverflowException("The Darwin ACL exceeds the entry limit.");
+            throw Fault.New<OverflowException>(PermissionsMsg.DarwinAclExceedsEntryLimitText);
         int entries = count == NoAcl ? 0 : (int)count;
         if (bytes.Length != FileSecurityHeader + entries * EntrySize)
-            throw new InvalidDataException("The Darwin ACL entry count and payload size do not match.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.DarwinAclEntryCountPayloadSizeText);
         if (count == NoAcl) return null;
 
         var rules = ImmutableArray.CreateBuilder<DarwinAce>(entries);
@@ -46,7 +48,7 @@ internal static class DarwinPermissionAcl
     internal static byte[] Change(DarwinAcl? baseline, DarwinAclDelta change, string authority, bool directory)
     {
         int count = baseline?.Entries.Length ?? 0;
-        if (count > NativeEntryLimit) throw new NotSupportedException("The Darwin ACL exceeds the native write limit.");
+        if (count > NativeEntryLimit) throw Fault.New<NotSupportedException>(PermissionsMsg.DarwinAclExceedsNativeWriteLimitText);
         if (change is RemoveDarwinAcl) return Header(NoAcl);
 
         int index;
@@ -62,11 +64,11 @@ internal static class DarwinPermissionAcl
                 index = edit.Index;
                 replacement = edit.Replacement;
                 if (edit.Expected.Kind is not (DarwinAceKind.Allow or DarwinAceKind.Deny))
-                    throw new NotSupportedException("Only a known allow or deny entry can be edited individually.");
+                    throw Fault.New<NotSupportedException>(PermissionsMsg.OnlyKnownAllowDenyEntryCanText);
                 if (replacement is { } rule) Validate(rule, edit.Expected, authority, directory);
                 break;
             default:
-                throw new NotSupportedException("The reviewed ACL occurrence or insertion position is unavailable.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewedAclOccurrenceInsertionPositionText);
         }
         bool insert = change is AddDarwinAce, remove = replacement is null;
         int newCount = count + (insert ? 1 : remove ? -1 : 0);
@@ -87,7 +89,7 @@ internal static class DarwinPermissionAcl
         uint inherit = directory ? DirectoryInherit : FileInherit;
         int count = (reset ? 0 : direct.Count(rule => (rule.Flags & Inherited) == 0)) +
             source.Count(rule => (rule.Flags & inherit) != 0);
-        if (count > NativeEntryLimit) throw new NotSupportedException("The inherited ACL exceeds the native entry limit.");
+        if (count > NativeEntryLimit) throw Fault.New<NotSupportedException>(PermissionsMsg.InheritedAclExceedsNativeEntryLimitText);
         if (count == 0 && child is null) return Header(NoAcl);
         var bytes = Header((uint)count, child?.Flags ?? 0);
         int offset = FileSecurityHeader;
@@ -121,15 +123,15 @@ internal static class DarwinPermissionAcl
         if (rule.Principal.Kind != PrincipalKind.DarwinUuid || rule.Principal.Authority != authority ||
             !Guid.TryParseExact(rule.Principal.Id, "D", out var uuid) || uuid == Guid.Empty ||
             rule.Kind is not (DarwinAceKind.Allow or DarwinAceKind.Deny) || rule.Rights == 0)
-            throw new NotSupportedException("Choose a valid Darwin UUID, allow or deny, and at least one right.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ChooseValidDarwinUuidAllowDenyText);
         uint previous = before?.Flags ?? 0;
         if ((rule.Rights & ~EditableRights) != ((before?.Rights ?? 0) & ~EditableRights) ||
             ((previous ^ rule.Flags) & ~(InheritanceFlags | 0xfu)) != 0)
-            throw new NotSupportedException("The reviewed edit must preserve inherited markers and unrecognized ACL bits.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewedEditMustPreserveInheritedMarkersText);
         uint inheritance = rule.Flags & InheritanceFlags;
         if (((previous ^ rule.Flags) & InheritanceFlags) != 0 &&
             (!directory || ((inheritance & (LimitInherit | InheritOnly)) != 0 && (inheritance & (FileInherit | DirectoryInherit)) == 0)))
-            throw new NotSupportedException("Inheritance modifiers require a directory and a file or directory inheritance target.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.InheritanceModifiersRequireDirectoryFileText);
     }
 
     internal static byte[] Header(uint count, uint flags = 0)

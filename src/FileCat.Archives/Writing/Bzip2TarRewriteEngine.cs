@@ -19,21 +19,21 @@ internal static class Bzip2TarRewriteEngine
     {
         if (profile.Format != ArchiveWriteFormat.TarBzip2 || !stage.CanWrite || stage.CanSeek && stage.Length != 0 || ReferenceEquals(stage, original) ||
             edits.Count > ArchiveWritePolicy.MaxMembers || additions.Count > ArchiveWritePolicy.MaxMembers || inputs.Count > ArchiveWritePolicy.MaxMembers)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A TAR.BZ2 transform requires its own empty stage and explicit profile.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.Tarbz2TransformRequiresItsOwnEmptyText);
         Bzip2TarCatalog? source = null; var mapped = edits;
         if (original is not null)
         {
             if (!original.CanRead || !original.CanSeek || original.Length > ArchiveWritePolicy.MaxPhysicalBytes || expectedPhysicalRevision is null)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A TAR.BZ2 update requires its bounded retained source and revision.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.Tarbz2UpdateRequiresItsBoundedRetainedText);
             original.Position = 0;
             if (ArchiveAssessmentWorker.PhysicalDigest(original, ct) != expectedPhysicalRevision)
-                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The retained TAR.BZ2 differs from its reviewed physical revision.");
+                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.RetainedTarbz2DiffersFromItsReviewedText);
             source = Read(original, ct);
             mapped = edits.Select(e => e.Key.CatalogRevision == expectedPhysicalRevision ? e with
-            { Key = new(source.Tar.Revision, e.Key.RawPath, e.Key.Type, e.Key.Occurrence) } : throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "A TAR.BZ2 edit refers to another physical revision.")).ToArray();
+            { Key = new(source.Tar.Revision, e.Key.RawPath, e.Key.Type, e.Key.Occurrence) } : throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.Tarbz2EditRefersToAnotherPhysicalText)).ToArray();
         }
         else if (expectedPhysicalRevision is not null || edits.Count != 0)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A new TAR.BZ2 cannot target existing members.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.NewTarbz2CannotTargetExistingMembersText);
         byte block = source?.BlockSize ?? 9;
         using var replay = source is null ? null : new SeekableBzip2TarSource(original!, source.Tar.Length, block, ct);
         using var encoded = new StrictBzip2WriteStream(stage, block, ct);

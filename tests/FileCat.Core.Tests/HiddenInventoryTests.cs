@@ -4,6 +4,7 @@ using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -22,8 +23,8 @@ public sealed class HiddenInventoryTests
         {
             Interlocked.Increment(ref Inventories);
             return new(path, DateTimeOffset.UtcNow, Items,
-                [new(HiddenKind.Stream, HiddenInventoryState.Complete, Items.Count(i => i.Kind == HiddenKind.Stream), "test"),
-                 new(HiddenKind.NtfsAttribute, request.IncludeEaValues ? HiddenInventoryState.Complete : HiddenInventoryState.NotInspected, Items.Count(i => i.Kind == HiddenKind.NtfsAttribute), "test")], "test") { BoundToObject = true };
+                [new(HiddenKind.Stream, HiddenInventoryState.Complete, Items.Count(i => i.Kind == HiddenKind.Stream), LocalizedText.Rendered("test")),
+                 new(HiddenKind.NtfsAttribute, request.IncludeEaValues ? HiddenInventoryState.Complete : HiddenInventoryState.NotInspected, Items.Count(i => i.Kind == HiddenKind.NtfsAttribute), LocalizedText.Rendered("test"))], LocalizedText.Rendered("test")) { BoundToObject = true };
         }
         public byte[] Read(string path, HiddenItem item, int max) { ValueReads++; return []; }
         public Stream Open(string path, HiddenItem item) { Opened = item.Kind; return new MemoryStream(); }
@@ -34,7 +35,7 @@ public sealed class HiddenInventoryTests
         public readonly List<EntryData> Items = [];
         public HiddenInventory? Inventory;
         public void AddBatch(ReadOnlySpan<EntryData> batch) => Items.AddRange(batch.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
         public void ReportSupplementaryInventory(HiddenInventory inventory) => Inventory = inventory;
     }
 
@@ -159,7 +160,7 @@ public sealed class HiddenInventoryTests
         Assert.Equal(retainOne ? new[] { "user.one" } : Array.Empty<string>(), result.Items.Select(item => item.Name));
         Assert.Equal(0, lengthQueries);
         var inventory = new HiddenInventory("fixture", DateTimeOffset.UtcNow, result.Items,
-            [new(HiddenKind.Attribute, result.State, result.Items.Length, "fixture")], "fixture");
+            [new(HiddenKind.Attribute, result.State, result.Items.Length, LocalizedText.Rendered("fixture"))], LocalizedText.Rendered("fixture"));
         Assert.Null(inventory.ExactCount);
     }
 
@@ -182,7 +183,7 @@ public sealed class HiddenInventoryTests
     {
         ImmutableArray<HiddenItem> items = [.. Enumerable.Range(0, streams).Select(i => new HiddenItem("stream" + i, HiddenKind.Stream, 1))];
         var inventory = new HiddenInventory("fixture", DateTimeOffset.UtcNow, items,
-            [new(HiddenKind.Stream, HiddenInventoryState.Complete, streams, "fixture"), new(HiddenKind.NtfsAttribute, eas, eaCount, "fixture")], "fixture");
+            [new(HiddenKind.Stream, HiddenInventoryState.Complete, streams, LocalizedText.Rendered("fixture")), new(HiddenKind.NtfsAttribute, eas, eaCount, LocalizedText.Rendered("fixture"))], LocalizedText.Rendered("fixture"));
         Assert.Equal(text, inventory.CountText);
         Assert.Equal(eas == HiddenInventoryState.Complete ? streams : null, inventory.ExactCount);
     }
@@ -240,7 +241,7 @@ public sealed class HiddenInventoryTests
             Assert.DoesNotContain("Compressed by", summary);
             if (length < 4) continue; // not even a decmpfs magic: ordinary bounded text/binary evidence
             Assert.Equal("Truncated decmpfs header; representation not interpreted", summary);
-            Assert.Equal([Convert.ToHexString(header, 0, length).ToLowerInvariant()], details);
+            Assert.Equal([Convert.ToHexString(header, 0, length).ToLowerInvariant()], details.Select(line => line.ToString()));
         }
         // A short value with a different magic is not interpreted as decmpfs at all.
         Assert.DoesNotContain("decmpfs", HiddenDataDecoder.Describe(new("com.apple.decmpfs", HiddenKind.Attribute, 8), "cmpf\0\0\0\0"u8).Summary);

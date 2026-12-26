@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Errors",
+  "messages": {
+    "Foreign": {
+      "text": {
+        "access": "Access was denied. System message: “{detail}” ({code}).",
+        "notFound": "The item was not found. System message: “{detail}” ({code}).",
+        "sharing": "The item is in use by another program. System message: “{detail}” ({code}).",
+        "diskFull": "There is not enough free space. System message: “{detail}” ({code}).",
+        "quota": "The disk quota is used up. System message: “{detail}” ({code}).",
+        "tooLong": "The name or path is too long. System message: “{detail}” ({code}).",
+        "privilege": "A required privilege is not held. System message: “{detail}” ({code}).",
+        "writeProtect": "The medium is write-protected. System message: “{detail}” ({code}).",
+        "badName": "The name is not valid here. System message: “{detail}” ({code}).",
+        "blocked": "Windows Security blocked the file. System message: “{detail}” ({code}).",
+        "policy": "A system policy blocked the action. System message: “{detail}” ({code}).",
+        "device": "The device is not ready or was disconnected. System message: “{detail}” ({code}).",
+        "offline": "The network location is not reachable. System message: “{detail}” ({code}).",
+        "hardware": "The device reported a hardware error. System message: “{detail}” ({code}).",
+        "cloud": "The cloud storage provider is unavailable. System message: “{detail}” ({code}).",
+        "unsupported": "The operation is not supported here. System message: “{detail}” ({code}).",
+        "exists": "An item with this name already exists. System message: “{detail}” ({code}).",
+        "encryption": "The file's encryption could not be kept. System message: “{detail}” ({code}).",
+        "crossDevice": "The item is on another volume. System message: “{detail}” ({code}).",
+        "io": "The operation failed. System message: “{detail}” ({code})."
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.ErrorClass",
+          "members": [
+            "access", "notFound", "sharing", "diskFull", "quota", "tooLong", "privilege",
+            "writeProtect", "badName", "blocked", "policy", "device", "offline", "hardware",
+            "cloud", "unsupported", "exists", "encryption", "crossDevice", "io"
+          ]
+        },
+        "detail": "text",
+        "code": "msg"
+      },
+      "select": "kind",
+      "role": "error",
+      "note": "A sentence for a kind of failure. The system's own message follows in quotation marks and stays in the system's language."
+    },
+    "ForeignNoDetail": {
+      "text": {
+        "access": "Access was denied ({code}).",
+        "notFound": "The item was not found ({code}).",
+        "sharing": "The item is in use by another program ({code}).",
+        "diskFull": "There is not enough free space ({code}).",
+        "quota": "The disk quota is used up ({code}).",
+        "tooLong": "The name or path is too long ({code}).",
+        "privilege": "A required privilege is not held ({code}).",
+        "writeProtect": "The medium is write-protected ({code}).",
+        "badName": "The name is not valid here ({code}).",
+        "blocked": "Windows Security blocked the file ({code}).",
+        "policy": "A system policy blocked the action ({code}).",
+        "device": "The device is not ready or was disconnected ({code}).",
+        "offline": "The network location is not reachable ({code}).",
+        "hardware": "The device reported a hardware error ({code}).",
+        "cloud": "The cloud storage provider is unavailable ({code}).",
+        "unsupported": "The operation is not supported here ({code}).",
+        "exists": "An item with this name already exists ({code}).",
+        "encryption": "The file's encryption could not be kept ({code}).",
+        "crossDevice": "The item is on another volume ({code}).",
+        "io": "The operation failed ({code})."
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.ErrorClass",
+          "members": [
+            "access", "notFound", "sharing", "diskFull", "quota", "tooLong", "privilege",
+            "writeProtect", "badName", "blocked", "policy", "device", "offline", "hardware",
+            "cloud", "unsupported", "exists", "encryption", "crossDevice", "io"
+          ]
+        },
+        "code": "msg"
+      },
+      "select": "kind",
+      "role": "error",
+      "note": "A sentence for a kind of failure. The system's own message follows in quotation marks and stays in the system's language."
+    },
+    "WindowsError": {
+      "text": "Windows error {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "The operating system's number for the error."
+    },
+    "Errno": {
+      "text": "errno {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "The operating system's number for the error."
+    }
+  }
+}

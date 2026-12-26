@@ -1,9 +1,12 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Controls;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -11,20 +14,21 @@ public sealed partial class DiskSpaceWindow
 {
     private sealed partial class SessionView
     {
-        private string? _rescanReason;
+        private LocalizedText? _rescanReason;
         internal void RefreshRescanAvailability()
         {
             if (_disposed) return;
             RefreshRecordedResultAvailability();
             RefreshBranchAvailability();
-            string? refusal = _branchRefresh is not null ? "A branch refresh is already running." :
+            var refusal = _branchRefresh is not null ? DiskUsageWindowMsg.BranchRefreshAlreadyRunningText :
                 Model.RescanUnavailableReason ?? (!_window._admissionPool.HasCapacity ? _window._admissionPool.Refusal : null);
-            _rescan.IsEnabled = refusal is null;
-            string detail = refusal ?? "Revalidate and scan the same captured locations with the same component policy. Open the new epoch in another tab; keep this result, marks and review basket. Focus is retained only where entry identity can be verified.";
+            var usual = DiskUsageWindowMsg.RescanAllHelpText;
+            Offer(_rescan, refusal, usual);
+            var detail = refusal ?? usual;
             if (_rescanReason == detail) return;
             _rescanReason = detail;
             AutomationProperties.SetHelpText(_rescanHelp, detail);
-            ToolTip.SetTip(_rescanHelp, new RichTip("Rescan all locations", detail: detail));
+            ToolTip.SetTip(_rescanHelp, new RichTip(DiskUsageWindow2Msg.RescanAllLocations, detail: detail));
         }
 
         private async Task RescanAllAsync()
@@ -38,11 +42,11 @@ public sealed partial class DiskSpaceWindow
                 refreshed = await Model.CreateRescannedAsync();
                 if (_disposed || _window._closed || refreshed is null) return;
                 var transferred = admission; admission = null;
-                _window.AddReservedSession(refreshed, [], transferred);
+                _window.AddReservedSession(refreshed, [], transferred, tabRole: AnalysisTabRole.Rescan);
                 refreshed = null;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
-            { if (!_disposed) Model.SetStatus("Rescan unavailable: " + AnalysisNames.Display(error.Message, 400)); }
+            { if (!_disposed) Model.SetStatus(DiskUsageWindowMsg.RescanUnavailable(ErrorText.ForPeople(error))); }
             finally
             {
                 Task close = Task.CompletedTask;

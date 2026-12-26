@@ -2,6 +2,7 @@ using System.Formats.Tar;
 using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 // Test-only operation wrappers. The driver kills this actual parent externally at a flushed checkpoint.
 internal static class ArchiveContentCrash
@@ -31,7 +32,7 @@ internal static class ArchiveContentCrash
         File.WriteAllText(Path.Combine(root, "baseline.json"), JsonSerializer.Serialize(new { baseline.Version, baseline.MetadataDigest,
             Origin = Convert.ToBase64String(baseline.Origin.Bytes), baseline.ParentIdentity }));
         using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(path, null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned native content crash", "owned", [], []));
+            Archive = new(path, null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned native content crash"), "owned", [], []));
         var children = new List<ArchiveCreationCrash.Worker>();
         var assessment = await new ArchiveAssessmentClient((nonce, _) => Start(nonce, "archive-assess"))
             .AssessAsync(new(new(ArchiveWriteFormat.Tar), baseline.Version.Length, baseline.Version.Sha256),

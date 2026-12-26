@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using FileCat.App.Controls;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -95,7 +96,7 @@ public sealed class DialogFocusOwnershipTests
         try
         {
             const string details = "The source can change while mounted.\n\nRecover files to a different disk.";
-            var confirmation = dialogs.ConfirmReviewAsync("Recover deleted files", details,
+            var confirmation = dialogs.ConfirmReviewAsync("Recover deleted files", LocalizedText.Rendered(details),
                 ["Source: sample disk", "Read only scan", "Recover to another disk"], "Scan", danger: true);
             Dispatcher.UIThread.RunJobs();
             var card = Assert.Single(host.GetVisualDescendants().OfType<DialogCard>());

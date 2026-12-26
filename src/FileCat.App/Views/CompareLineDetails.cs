@@ -9,6 +9,9 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Services;
 using FileCat.Core.Compare;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
+using FileCat.App.Controls;
 
 namespace FileCat.App.Views;
 
@@ -22,14 +25,13 @@ internal sealed class CompareLineDetails : Grid, IDisposable
     internal const int PartCharacters = 16_384;
     internal const int DifferenceBoundaryExtension = 256;
     internal const int MaximumPartCharacters = PartCharacters + DifferenceBoundaryExtension + 2;
-    private static readonly FontFamily Mono = new("Cascadia Mono,Consolas,Menlo,monospace");
     private readonly TextBlock _leftLabel = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _rightLabel = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly Button _previous = new() { Content = "Prev part" };
-    private readonly Button _next = new() { Content = "Next part" };
-    private readonly Button _reveal = new() { Content = "Reveal change" };
-    private readonly CheckBox _wrap = new() { Content = "Wrap lines", VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _previous = new() { Content = CompareMsg.PreviousPart };
+    private readonly Button _next = new() { Content = CompareMsg.NextPart };
+    private readonly Button _reveal = new() { Content = CompareMsg.RevealChange };
+    private readonly CheckBox _wrap = new() { Content = CompareMsg.WrapLines, VerticalAlignment = VerticalAlignment.Center };
     private readonly string _leftName, _rightName;
     private CompareRow? _row;
     private CancellationTokenSource? _work;
@@ -55,19 +57,19 @@ internal sealed class CompareLineDetails : Grid, IDisposable
         RowDefinitions = RowDefinitions.Parse("Auto,*,Auto");
         RowSpacing = 4;
         Margin = new Thickness(8, 4);
-        AutomationProperties.SetName(this, "Full-line comparison details");
+        AutomationProperties.SetName(this, CompareMsg.LineDetails);
         AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Polite);
         var tools = new WrapPanel { Orientation = Orientation.Horizontal };
-        tools.Children.Add(new TextBlock { Text = "Full-line detail", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        tools.Children.Add(new TextBlock { Text = CompareMsg.LineDetailsHeading, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         tools.Children.Add(_wrap);
         tools.Children.Add(_reveal);
         tools.Children.Add(_previous);
         tools.Children.Add(_next);
         foreach (var control in tools.Children) control.Margin = new Thickness(0, 0, 8, 2);
-        AutomationProperties.SetName(_wrap, "Wrap full-line details");
-        AutomationProperties.SetName(_previous, "Previous part of both full lines");
-        AutomationProperties.SetName(_next, "Next part of both full lines");
-        AutomationProperties.SetName(_reveal, "Reveal the first differing text in both full lines");
+        AutomationProperties.SetName(_wrap, CompareMsg.WrapLineDetails);
+        AutomationProperties.SetName(_previous, CompareMsg.PreviousPartName);
+        AutomationProperties.SetName(_next, CompareMsg.NextPartName);
+        AutomationProperties.SetName(_reveal, CompareMsg.RevealChangeName);
         var pair = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("*,8,*"), RowDefinitions = RowDefinitions.Parse("Auto,*"), RowSpacing = 3 };
         SetColumn(_rightLabel, 2);
         SetColumn(RightText, 2);
@@ -106,7 +108,7 @@ internal sealed class CompareLineDetails : Grid, IDisposable
             IsReadOnly = true,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
-            FontFamily = Mono,
+            FontFamily = ThemeManager.ContentFontFamily,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left,
@@ -115,6 +117,12 @@ internal sealed class CompareLineDetails : Grid, IDisposable
         ScrollViewer.SetHorizontalScrollBarVisibility(field, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(field, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
         return field;
+    }
+
+    internal void ContentFontChanged()
+    {
+        if (_disposed) return;
+        LeftText.FontFamily = RightText.FontFamily = ThemeManager.ContentFontFamily;
     }
 
     internal void SetComparisonRow(CompareRow? row)
@@ -133,16 +141,16 @@ internal sealed class CompareLineDetails : Grid, IDisposable
         LeftText.PlaceholderText = RightText.PlaceholderText = null;
         LeftText.IsEnabled = row?.LeftLine is not null;
         RightText.IsEnabled = row?.RightLine is not null;
-        _leftLabel.Text = Label(row?.LeftLine, "Left", row?.LeftText.Length ?? 0);
-        _rightLabel.Text = Label(row?.RightLine, "Right", row?.RightText.Length ?? 0);
-        AutomationProperties.SetName(LeftText, "Left full line, " + Formatters.SafeName(_leftName));
-        AutomationProperties.SetName(RightText, "Right full line, " + Formatters.SafeName(_rightName));
+        _leftLabel.Text = Label(row?.LeftLine, ComparedSide.Left, row?.LeftText.Length ?? 0);
+        _rightLabel.Text = Label(row?.RightLine, ComparedSide.Right, row?.RightText.Length ?? 0);
+        AutomationProperties.SetName(LeftText, CompareMsg.FullLineOfSide(ComparedSide.Left, PathValue.Shown(_leftName)));
+        AutomationProperties.SetName(RightText, CompareMsg.FullLineOfSide(ComparedSide.Right, PathValue.Shown(_rightName)));
         if (row is null)
         {
-            _status.Text = "Choose a text row to inspect both complete lines. F8 selects the next difference; Alt+L focuses these details.";
+            _status.Text = CompareMsg.ChooseRowToInspect();
             return;
         }
-        _status.Text = "Preparing full-line details…";
+        _status.Text = CompareMsg.PreparingDetails;
         var work = new CancellationTokenSource();
         _work = work;
         _ = PrepareAsync(row, _generation, work);
@@ -175,23 +183,26 @@ internal sealed class CompareLineDetails : Grid, IDisposable
         int start = _part * PartCharacters;
         (LeftText.Text, _leftStart) = Slice(row.LeftText, start, _difference.Start, _difference.LeftLength);
         (RightText.Text, _rightStart) = Slice(row.RightText, start, _difference.Start, _difference.RightLength);
-        _leftLabel.Text = PartLabel(row.LeftLine, "Left", row.LeftText.Length, _leftStart, LeftText.Text?.Length ?? 0);
-        _rightLabel.Text = PartLabel(row.RightLine, "Right", row.RightText.Length, _rightStart, RightText.Text?.Length ?? 0);
-        LeftText.PlaceholderText = row.LeftLine is null ? "No corresponding line" : row.LeftText.Length == 0 ? "Empty line" : LeftText.Text?.Length == 0 ? "This line ends before this part" : null;
-        RightText.PlaceholderText = row.RightLine is null ? "No corresponding line" : row.RightText.Length == 0 ? "Empty line" : RightText.Text?.Length == 0 ? "This line ends before this part" : null;
+        var leftLabel = PartLabel(row.LeftLine, ComparedSide.Left, row.LeftText.Length, _leftStart, LeftText.Text?.Length ?? 0);
+        var rightLabel = PartLabel(row.RightLine, ComparedSide.Right, row.RightText.Length, _rightStart, RightText.Text?.Length ?? 0);
+        _leftLabel.Text = leftLabel;
+        _rightLabel.Text = rightLabel;
+        LeftText.PlaceholderText = row.LeftLine is null ? CompareMsg.NoCorrespondingLine : row.LeftText.Length == 0 ? CompareMsg.EmptyLine : LeftText.Text?.Length == 0 ? CompareMsg.LineEndsBeforePart : null;
+        RightText.PlaceholderText = row.RightLine is null ? CompareMsg.NoCorrespondingLine : row.RightText.Length == 0 ? CompareMsg.EmptyLine : RightText.Text?.Length == 0 ? CompareMsg.LineEndsBeforePart : null;
         _previous.IsVisible = _next.IsVisible = maximum > 0;
         _previous.IsEnabled = _part > 0;
         _next.IsEnabled = _part < maximum;
         _reveal.IsEnabled = _difference.Start >= 0 || row.EndingDiffers;
         bool partialDifference = PartiallyContainsDifference(_leftStart, LeftText.Text?.Length ?? 0, _difference.LeftLength) ||
             PartiallyContainsDifference(_rightStart, RightText.Text?.Length ?? 0, _difference.RightLength);
-        _status.Text = Description(row) + (maximum > 0 ? $" Part {_part + 1:N0} of {maximum + 1:N0}; Previous/Next part reaches all source text." : "") +
-            (partialDifference ? " This part shows only part of the differing text element; use Previous/Next part to inspect its remaining source text." : "");
+        var status = Fmt.Sentences(Description(row),
+            maximum > 0 ? CompareMsg.PartOfLineText(_part + 1, maximum + 1) : null, partialDifference ? CompareMsg.PartialElementText : null);
+        _status.Text = status;
         // Keep the visible status about this source/part. Repeating the general controls in the
         // footer can consume the entire field viewport at a narrow width, especially after wrapping.
-        const string usage = " Select text and Ctrl+C to copy; Alt+L focuses a line. Reveal changed text returns to the first differing location in both lines.";
-        AutomationProperties.SetHelpText(LeftText, _leftLabel.Text + ". " + _status.Text + usage);
-        AutomationProperties.SetHelpText(RightText, _rightLabel.Text + ". " + _status.Text + usage);
+        var help = Fmt.Sentences(status, CompareMsg.LineUsageText());
+        AutomationProperties.SetHelpText(LeftText, CompareMsg.LineHelp(leftLabel, help));
+        AutomationProperties.SetHelpText(RightText, CompareMsg.LineHelp(rightLabel, help));
         if (reveal) QueueReveal();
         else
         {
@@ -227,21 +238,23 @@ internal sealed class CompareLineDetails : Grid, IDisposable
             (_difference.Start < start || differenceEnd > end);
     }
 
-    private static string Label(int? line, string side, int length) => line is { } number
-        ? $"{side} line {number:N0} · {length:N0} UTF-16 characters" : side + " gap · no corresponding line";
+    private static LocalizedText Label(int? line, ComparedSide side, int length) => line is { } number
+        ? Fmt.Parts(CompareMsg.LineNumberOfSideText(side, number), CompareMsg.CharacterCountText(length)) : CompareMsg.GapOfSideText(side);
 
-    private static string PartLabel(int? line, string side, int length, int start, int shown) =>
-        Label(line, side, length) + (line is not null && length > PartCharacters ? $" · showing {start + (shown > 0 ? 1 : 0):N0}–{start + shown:N0}" : string.Empty);
+    private static LocalizedText PartLabel(int? line, ComparedSide side, int length, int start, int shown) => line is { } number && length > PartCharacters
+        ? Fmt.Parts(CompareMsg.LineNumberOfSideText(side, number), CompareMsg.CharacterCountText(length), CompareMsg.ShowingCharactersText(start + (shown > 0 ? 1 : 0), start + shown))
+        : Label(line, side, length);
 
-    private string Description(CompareRow row)
+    private LocalizedText Description(CompareRow row)
     {
-        if (row.Kind == DiffKind.Unaligned) return "Unaligned source line; no line-by-line match was claimed.";
-        if (row.LeftLine is null || row.RightLine is null) return row.LeftLine is null ? "Only the right file has this line." : "Only the left file has this line.";
-        if (_difference.Start < 0) return row.EndingDiffers ? "The text matches; line endings differ. Binary view exposes the exact ending bytes." : "Both source lines contain the same text.";
-        string prefix = row.Kind == DiffKind.Equal ? "The comparison options treat this row as equal. " : string.Empty;
-        if (_difference.LeftLength == 0) return prefix + $"The left line ends here; additional right text starts at character {_difference.Start + 1:N0} (UTF-16).";
-        if (_difference.RightLength == 0) return prefix + $"The right line ends here; additional left text starts at character {_difference.Start + 1:N0} (UTF-16).";
-        return prefix + $"First differing text starts at character {_difference.Start + 1:N0} (UTF-16).";
+        if (row.Kind == DiffKind.Unaligned) return CompareMsg.UnalignedLineText;
+        if (row.LeftLine is null || row.RightLine is null) return CompareMsg.OnlyFileWithLineText(row.LeftLine is null ? ComparedSide.Right : ComparedSide.Left);
+        if (_difference.Start < 0) return row.EndingDiffers ? CompareMsg.SameTextOtherEndingsText : CompareMsg.SameTextInBothText;
+        int character = _difference.Start + 1;
+        var place = _difference.LeftLength == 0 ? CompareMsg.LineEndsAtText(ComparedSide.Left, character)
+            : _difference.RightLength == 0 ? CompareMsg.LineEndsAtText(ComparedSide.Right, character)
+            : CompareMsg.FirstDifferenceAtText(character);
+        return row.Kind == DiffKind.Equal ? Fmt.Sentences(CompareMsg.TreatedAsEqualText, place) : place;
     }
 
     internal void FocusText()

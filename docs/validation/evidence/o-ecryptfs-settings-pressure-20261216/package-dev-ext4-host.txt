@@ -1,0 +1,4 @@
+start_utc=2026-12-16T00:10:58Z
+/dev/sdd[/tmp/filecat-package-ext4.vFaEvxin] ext4   /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts
+uid=1000(marek) gid=1000(marek) groups=1000(marek),27(sudo)
+end_utc=2026-12-16T00:12:42Z

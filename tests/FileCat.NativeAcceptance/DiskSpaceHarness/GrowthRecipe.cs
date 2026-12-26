@@ -22,9 +22,9 @@ internal sealed partial class HarnessApp
             Click("Start analysis");
             await ReadyAsync(() => Button("Open recorded result")?.IsEnabled == true);
             Click("Open recorded result");
-            await ReadyAsync(() => window.SessionCount == 2 && Button("Save named analysis")?.IsEnabled == true);
+            await ReadyAsync(() => window.SessionCount == 2 && Button("Save…")?.IsEnabled == true);
 
-            Click("Save named analysis");
+            Click("Save…");
             await ReadyAsync(() => Control<TextBox>("Inventory filename") is not null);
             Control<TextBox>("Inventory filename")!.Text = inventory;
             await ReadyAsync(() => Button("Save new inventory")?.IsEnabled == true);

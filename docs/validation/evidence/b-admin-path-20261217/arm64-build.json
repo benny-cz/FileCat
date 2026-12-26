@@ -1,0 +1,11 @@
+﻿{
+    "utc":  "2026-12-17T04:10:21.0089749Z",
+    "build_host":  "FCFQ-W11",
+    "build_host_architecture":  "AMD64",
+    "target":  "win-arm64",
+    "pe_machine":  "0xAA64",
+    "source_cpp_sha256":  "e575383cfd93a8e15991694f04756d70d9773d5437b655d9b9f078cf26269a86",
+    "output_sha256":  "907cbdee9bdfed59b72598fee9fc69d0b927e7112e699367761a923505134d72",
+    "output_bytes":  279552,
+    "builder_receipt_sha256":  "8153e097059cf3f9221aa9bf5f7a748d210bc35339f8e9c27cbc2f79f361cd47"
+}

@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
+using FileCat.App.Controls.DiskSpace;
 using FileCat.App.Views;
 
 namespace DiskSpaceHarness;
@@ -14,6 +15,9 @@ internal sealed partial class HarnessApp
 {
     private async Task CheckSetupTypographyAsync(DiskSpaceWindow window)
     {
+        // M-09: the allocation choice is under the setup form's Options.
+        window.GetVisualDescendants().OfType<Expander>().Single(item => item.Header as string == "Options").IsExpanded = true;
+        window.UpdateLayout();
         var location = Find<TextBox>(window, "Analysis location 1");
         var remove = Find<Button>(window, "Remove analysis location 1");
         var allocation = Find<ComboBox>(window, "Allocation components");
@@ -57,7 +61,7 @@ internal sealed partial class HarnessApp
         var original = new Size(window.Width, window.Height);
         var originalState = window.WindowState;
         double font = window.FontSize;
-        var mode = Find<ComboBox>(window, "Chart view");
+        var mode = Find<AnalysisViewSwitch>(window, "Chart view");
         int initialMode = mode.SelectedIndex;
         try
         {

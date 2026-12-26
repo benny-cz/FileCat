@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -34,7 +35,7 @@ internal sealed partial class LinuxPageEngine
         catch (JsonException) { return null; }
     }
 
-    private async Task<string?> EvaluateScrollScriptAsync(string script, CancellationToken ct)
+    private async Task<string?> EvaluateScrollScriptAsync([Technical] string script, CancellationToken ct)
     {
         if (_disposed != 0 || !Native.HostScriptAvailable) return null;
         ct.ThrowIfCancellationRequested();
@@ -60,7 +61,7 @@ internal sealed partial class LinuxPageEngine
             return 0;
         }
         fixed (byte* code = Utf8(script))
-        fixed (byte* world = Utf8("filecat-scroll"))
+        fixed (byte* world = Utf8Name("filecat-scroll"))
             Native.webkit_web_view_evaluate_javascript(_view, code, -1, world, null, 0,
                 (nint)(delegate* unmanaged[Cdecl]<nint, nint, nint, void>)&OnScrollScript, id);
         return 0;
@@ -80,7 +81,7 @@ internal sealed partial class LinuxPageEngine
                 text = Marshal.PtrToStringUTF8(utf8);
             }
         }
-        catch (Exception ex) { FileCat.Core.Diagnostics.AppLog.Warn("Page scroll position: " + ex.Message); }
+        catch (Exception ex) { FileCat.Core.Diagnostics.AppLog.Warn("Page scroll position: " + Fault.English(ex)); }
         finally
         {
             if (utf8 != 0) Native.g_free(utf8);

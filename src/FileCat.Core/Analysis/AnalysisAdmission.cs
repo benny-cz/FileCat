@@ -3,50 +3,52 @@ using System.Runtime.InteropServices.Marshalling;
 using System.Buffers.Binary;
 using System.Globalization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 /// <summary>Checks actual process authority without ever probing by acquiring higher authority.</summary>
 public static partial class AnalysisAdmission
 {
-    public static string? Refusal()
+    public static LocalizedText? Refusal()
     {
-        if (Environment.IsPrivilegedProcess) return "Start an ordinary, unelevated FileCat to analyze storage.";
+        if (Environment.IsPrivilegedProcess) return AnalysisMsg.StartOrdinaryUnelevatedFileCatToAnalyzeText;
         try
         {
             if (OperatingSystem.IsWindows())
             {
                 using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
                 if (identity.ImpersonationLevel != System.Security.Principal.TokenImpersonationLevel.None)
-                    return "Analysis is unavailable under an impersonated identity.";
+                    return AnalysisMsg.AnalysisUnavailableUnderImpersonatedIdentityText;
                 return State.WindowsTokenAuthority.IsHighIntegrity || RetainsWindowsAuthority(identity.Token)
-                    ? "Analysis requires a normal user token without retained administrative file authority." : null;
+                    ? AnalysisMsg.AnalysisRequiresNormalUserTokenWithoutText : null;
             }
-            if (GetUid() == 0 || GetGid() == 0 || GetUid() != GetEuid() || GetGid() != GetEgid()) return "Analysis requires a consistent ordinary process identity.";
+            if (GetUid() == 0 || GetGid() == 0 || GetUid() != GetEuid() || GetGid() != GetEgid()) return AnalysisMsg.AnalysisRequiresConsistentOrdinaryProcessText;
             if (OperatingSystem.IsLinux())
             {
                 if (GetResUid(out var r, out var e, out var s) != 0 || r == 0 || r != e || e != s ||
-                    GetResGid(out r, out e, out s) != 0 || r == 0 || r != e || e != s) return "Retained process authority could not be excluded.";
+                    GetResGid(out r, out e, out s) != 0 || r == 0 || r != e || e != s) return AnalysisMsg.RetainedProcessAuthorityCouldNotExcludedText;
                 using var file = File.OpenRead("/proc/thread-self/status");
                 var bytes = new byte[65537];
                 int n = 0, read;
                 while (n < bytes.Length && (read = file.Read(bytes, n, bytes.Length - n)) > 0) n += read;
                 if (n == bytes.Length || !OrdinaryLinuxStatus(System.Text.Encoding.ASCII.GetString(bytes, 0, n)))
-                    return "Analysis is unavailable while thread filesystem identity or capabilities are retained or unknown.";
+                    return AnalysisMsg.AnalysisUnavailableWhileThreadFilesystemIdentityText;
             }
             else if (OperatingSystem.IsMacOS())
             {
-                if (IsSetUGid() != 0) return "Analysis is unavailable in a set-ID process context.";
+                if (IsSetUGid() != 0) return AnalysisMsg.AnalysisUnavailableSetIdProcessContextText;
             }
-            else return "No qualified analysis process adapter is available on this platform.";
+            else return AnalysisMsg.NoQualifiedAnalysisProcessAdapterAvailableText;
             int count = GetGroups(0, []);
-            if (count < 0 || count > 65536) return "Process group authority could not be checked.";
+            if (count < 0 || count > 65536) return AnalysisMsg.ProcessGroupAuthorityCouldNotCheckedText;
             var groups = new uint[count];
-            if (GetGroups(count, groups) != count || groups.Contains(0u)) return "Analysis is unavailable with retained root-group authority.";
+            if (GetGroups(count, groups) != count || groups.Contains(0u)) return AnalysisMsg.AnalysisUnavailableWithRetainedRootGroupText;
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EntryPointNotFoundException or DllNotFoundException)
-        { return "Process authority could not be verified. Analysis was not started."; }
+        { return AnalysisMsg.ProcessAuthorityCouldNotVerifiedAnalysisText; }
     }
     internal static bool OrdinaryLinuxStatus(string status)
     {
@@ -67,6 +69,7 @@ public static partial class AnalysisAdmission
     }
     private static readonly Lazy<HashSet<ulong>> DangerousWindowsLuids = new(() =>
     {
+        // l10n: technical (names of Windows privileges)
         string[] names = ["SeBackupPrivilege", "SeRestorePrivilege", "SeTakeOwnershipPrivilege", "SeDebugPrivilege",
             "SeImpersonatePrivilege", "SeAssignPrimaryTokenPrivilege", "SeCreateTokenPrivilege", "SeTcbPrivilege",
             "SeSecurityPrivilege", "SeRelabelPrivilege", "SeLoadDriverPrivilege", "SeManageVolumePrivilege",
@@ -75,7 +78,7 @@ public static partial class AnalysisAdmission
         foreach (string name in names)
         {
             if (LookupPrivilegeValue(null, name, out ulong luid)) luids.Add(luid);
-            else if (Marshal.GetLastPInvokeError() != 1313) throw new IOException("Process privilege policy could not be resolved.");
+            else if (Marshal.GetLastPInvokeError() != 1313) throw Fault.New<IOException>(AnalysisMsg.ProcessPrivilegePolicyCouldNotResolvedText);
         }
         return luids;
     });

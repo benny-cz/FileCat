@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -58,6 +60,7 @@ internal static class AnalysisIndexedPathCodec
         var kind = (AnalysisKind)reader.Byte(); var metadata = (MeasurementState)reader.Byte();
         bool? sparse = NullableFlag(reader.Byte()), compressed = NullableFlag(reader.Byte()), cloud = NullableFlag(reader.Byte());
         bool included = reader.Boolean();
+        // l10n: technical (names of raw name encodings)
         string encoding = reader.Byte() switch { 1 => "utf8", 2 => "utf16le", 3 => "unix-bytes", _ => throw Invalid() };
         bool originallyEmpty = reader.Boolean(); int length = reader.Int32();
         if (length is < 1 or > AnalysisLimits.RawNameBytes) throw Invalid();
@@ -113,7 +116,7 @@ internal static class AnalysisIndexedPathCodec
     { writer.Write(value.Ticks); writer.Write(checked((short)value.Offset.TotalMinutes)); }
     private static void OptionalDate(BinaryWriter writer, DateTimeOffset? value)
     { writer.Write(value.HasValue); if (value.HasValue) Date(writer, value.Value); }
-    private static InvalidDataException Invalid() => new("Invalid private analysis path record.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidPrivateAnalysisPathRecordText);
 
     private ref struct Reader(ReadOnlySpan<byte> remaining)
     {

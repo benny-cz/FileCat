@@ -213,6 +213,7 @@
           "Avalonia.Desktop": "[12.1.4, )",
           "Avalonia.Themes.Fluent": "[12.1.4, )",
           "CommunityToolkit.Mvvm": "[8.4.0, )",
+          "FileCat.Application": "[0.1.0-preview, )",
           "FileCat.Archives": "[0.1.0-preview, )",
           "FileCat.Core": "[0.1.0-preview, )",
           "FileCat.Platform.Windows": "[0.1.0-preview, )",
@@ -220,6 +221,12 @@
           "FileCat.Remote": "[0.1.0-preview, )",
           "FileCat.ShellHost": "[0.1.0-preview, )",
           "PDFtoImage": "[5.2.1, )"
+        }
+      },
+      "filecat.application": {
+        "type": "Project",
+        "dependencies": {
+          "FileCat.Core": "[0.1.0-preview, )"
         }
       },
       "filecat.archives": {

@@ -192,7 +192,7 @@ public sealed class NtfsViewIndexTests
         {
             var index = new NtfsViewIndex(kind);
             read(index);
-            return index.Problems;
+            return [.. index.Problems.Select(problem => problem.ToString())];
         }
         var entry = ReparseEntry(0xA000_0003, 300, 9);
 

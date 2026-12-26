@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows terminal publishes a console filecat-tui.exe and a windowless archive worker apphost, both bound to
+       FileCat.dll. The console entry stays recognizable to the legacy process census. It composes the terminal library
+       with the Windows platform adapters (file operations, listing, process census). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- A second publish produces only the paired windowless apphost. Its FileCat.dll is not copied into the payload. -->
+    <OutputType Condition="'$(FileCatWindowlessArchiveWorker)' == 'true'">WinExe</OutputType>
+    <AssemblyName>FileCat</AssemblyName>
+    <RootNamespace>FileCat.Terminal.WindowsHost</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FileCat.Terminal/FileCat.Terminal.csproj" />
+    <ProjectReference Include="../FileCat.Platform.Windows/FileCat.Platform.Windows.csproj" />
+    <!-- The platform project's HTML viewer uses WebView2; the terminal never loads it, so none of its files ship: the
+         package contributes no assets here, and the copy the platform project's output carries is left out of publish. -->
+    <PackageReference Include="Microsoft.Web.WebView2" ExcludeAssets="all" />
+  </ItemGroup>
+  <!-- The platform assembly's WebView2 dependency resolves as a reference of its own; without it neither the DLL is copied
+       nor FileCat.deps.json names it (an SBOM may then attribute nothing the payload does not carry). -->
+  <Target Name="LeaveOutWebView2Reference" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferenceDependencyPaths Remove="@(ReferenceDependencyPaths)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" />
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="LeaveOutWebView2" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core' or '%(Filename)' == 'WebView2Loader'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="NameCompatibleTerminalAppHost" AfterTargets="Publish">
+    <Delete Files="$(PublishDir)filecat-tui.exe;$(PublishDir)filecat-tui.dll;$(PublishDir)filecat-tui.deps.json;$(PublishDir)filecat-tui.runtimeconfig.json" />
+    <Move SourceFiles="$(PublishDir)FileCat.exe" DestinationFiles="$(PublishDir)filecat-tui.exe"
+          Condition="Exists('$(PublishDir)FileCat.exe')" />
+    <Error Condition="!Exists('$(PublishDir)filecat-tui.exe')" Text="The Windows terminal apphost was not published." />
+    <ItemGroup>
+      <ShippedWebView2 Include="$(PublishDir)**\*WebView2*" />
+    </ItemGroup>
+    <Error Condition="'@(ShippedWebView2)' != ''" Text="WebView2 must not ship with the terminal: @(ShippedWebView2)" />
+  </Target>
+</Project>

@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Jobs;
 
 /// <summary>Byte-pressure pruning over exact inactive evidence. It selects one candidate with bounded memory,
@@ -21,7 +24,7 @@ internal static class StorageEvidenceRetention
                     using var owner = backend.OpenJournal(directory, leaf, ct);
                     var status = JournalRecovery.ReadStorageReviewStatus(owner, ct);
                     if (status.Current.Evidence.Identity != entry.Identity || status.Current.Evidence.ByteLength != entry.ByteLength)
-                        throw new IOException("The storage cursor entry changed during retention selection.");
+                        throw Fault.New<IOException>(JobsMsg.StorageCursorEntryChangedDuringRetentionText);
                     if (status.ReviewPending) continue;
                     eligible++;
                     DateTime rank = status.Current.CreatedUtc ?? status.Acknowledgment?.AcknowledgedUtc ?? DateTime.MaxValue;

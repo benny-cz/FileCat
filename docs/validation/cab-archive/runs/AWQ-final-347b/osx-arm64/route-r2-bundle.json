@@ -1,0 +1,59 @@
+{
+  "schema": "filecat-archive-requal/1",
+  "id": "AWQ-osx-arm64-apfs/r2",
+  "rid": "osx-arm64",
+  "fileSystem": "apfs",
+  "candidateCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+  "receipts": [
+    {
+      "caseId": "xunit-full",
+      "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+      "file": "xunit-full.json",
+      "sha256": "8789e9cda67c454759f136c2565bfa19e0de3d4d72201138497dd02968d34c56",
+      "result": "passed"
+    },
+    {
+      "caseId": "native-ten-formats",
+      "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+      "file": "native-ten-formats.json",
+      "sha256": "b4e0b371556169749099c8a4e6e217c4d7c3c7da739eb95e667a2bdba84cfe44",
+      "result": "passed"
+    },
+    {
+      "caseId": "fuzz-shared",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-shared.json",
+      "sha256": "cc1a8a3664da70f8628b895a3e323037174241f53a8c6c85fffb8a574e09b68e",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-shared-8c59e7765.json",
+        "sha256": "676ba676566fc3876c4e8a0047883814165e538c5cb2bd04546feef2892ac0a8"
+      }
+    },
+    {
+      "caseId": "fuzz-affected",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-affected.json",
+      "sha256": "a7fee939d95adcb3bff3413469bf143faa11c9f425c53be0836d0c274404d53b",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-affected-8c59e7765.json",
+        "sha256": "2ddf441243a9674313e19a7d40a62df33bcf2e94c1068d97e663cc328272459b"
+      }
+    },
+    {
+      "caseId": "package-app",
+      "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+      "file": "package-app.json",
+      "sha256": "52edfcd1834fd9954b65f0c1ecb59b592910d822df6106f11b12e5ac1ea18800",
+      "result": "passed"
+    },
+    {
+      "caseId": "package-launcher",
+      "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+      "file": "package-launcher.json",
+      "sha256": "cf02a179f924fa16fb313240be82893faac39fa26eaacab48c624d1862fef273",
+      "result": "passed"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Jobs;
@@ -36,7 +38,7 @@ public sealed record StorageHistorySnapshot(StorageJournalPrefix Prefix, Immutab
     }
 }
 public sealed record StorageHistoryRow(string FileName, Guid? JobId, StorageAction? Action, StorageScope? Scope,
-    int? RootCount, string Status)
+    int? RootCount, LocalizedText Status)
 {
     public bool RetainedReview { get; init; }
 }
@@ -51,11 +53,12 @@ public sealed record StorageHistoryPage(ImmutableArray<StorageHistoryRow> Rows, 
 public static partial class JournalRecovery
 {
     internal static InterruptedJob StoragePlaceholder(string path) => new(path, nameof(JobKind.StorageTransform),
-        "Storage changes — history verification required", DateTime.MinValue, [], null, [], [], 0, 0);
+        JobsMsg.StorageChangesHistoryVerificationRequiredText.ToEnglish(), DateTime.MinValue, [], null, [], [], 0, 0)
+    { TitleText = JobsMsg.StorageChangesHistoryVerificationRequiredText };
 
     public static StorageHistorySnapshot ReadStorageHistory(string path, StorageJournalPrefix? prefix = null, CancellationToken ct = default)
     {
-        if (ProcessAuthority.IsElevatedOrRoot) throw new IOException("Storage history must be reviewed in the normal user process.");
+        if (ProcessAuthority.IsElevatedOrRoot) throw Fault.New<IOException>(JobsMsg.StorageHistoryMustReviewedNormalUserText);
         using var envelope = StorageEvidenceLanes.EnterEnvelope(ct);
         using var fileCharge = envelope.Claim();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 64 * 1024);
@@ -67,8 +70,8 @@ public static partial class JournalRecovery
 
     internal static StorageHistorySnapshot ReadStorageHistory(string path, StorageJournalPrefix? prefix, StorageEvidenceBackend backend, CancellationToken ct)
     {
-        using var evidence = (backend.OpenHistory ?? throw new IOException("The bound storage history reader is unavailable."))
-            (Path.GetDirectoryName(path) ?? throw new IOException("Missing storage history directory."), Path.GetFileName(path), ct);
+        using var evidence = (backend.OpenHistory ?? throw Fault.New<IOException>(JobsMsg.BoundStorageHistoryReaderUnavailableText))
+            (Path.GetDirectoryName(path) ?? throw Fault.New<IOException>(JobsMsg.MissingStorageHistoryDirectoryText), Path.GetFileName(path), ct);
         Guid expected = StorageJournalPolicy.TryJobId(Path.GetFileName(path), out var named) ? named : Guid.Empty;
         var read = StorageTransformJournalReader.Read(evidence.Stream, prefix?.JobId ?? expected, prefix?.ByteLength, prefix?.Sha256, ct);
         if (expected == Guid.Empty || read.Collector.Header?.JobId != expected) read.Collector.Fault();
@@ -136,7 +139,7 @@ public sealed class StorageHistoryDiscovery : IDisposable
     private StorageHistoryBookmark? _continuation;
     internal StorageHistoryDiscovery(string directory, CancellationToken ct, StorageEvidenceBackend? backend = null, bool retainedReviews = false)
     {
-        if (ProcessAuthority.IsElevatedOrRoot) throw new IOException("Storage history must be reviewed in the normal user process.");
+        if (ProcessAuthority.IsElevatedOrRoot) throw Fault.New<IOException>(JobsMsg.StorageHistoryMustReviewedNormalUserText);
         _backend = backend; _retainedReviews = retainedReviews;
         _directory = backend is null && retainedReviews ? Path.Join(directory, "reviewed") : directory;
         if (backend is not null)
@@ -166,7 +169,7 @@ public sealed class StorageHistoryDiscovery : IDisposable
             if (_retainedReviews)
             {
                 if (StorageReviewNames.TryParse(name, out var association, out var kind, out _, out var temporary) && kind == "ack" && !temporary)
-                    rows.Add(new(name, association, null, null, null, "Retained storage review — verification required") { RetainedReview = true });
+                    rows.Add(new(name, association, null, null, null, JobsMsg.RetainedStorageReviewVerificationRequiredText) { RetainedReview = true });
                 continue;
             }
             if (!StorageJournalPolicy.IsCandidate(name)) continue;
@@ -174,17 +177,17 @@ public sealed class StorageHistoryDiscovery : IDisposable
             try
             {
                 using var fileCharge = envelope?.Claim();
-                using var native = _backend is null ? null : (_backend.OpenHistory ?? throw new IOException("The bound storage header reader is unavailable."))(_directory, name, ct);
+                using var native = _backend is null ? null : (_backend.OpenHistory ?? throw Fault.New<IOException>(JobsMsg.BoundStorageHeaderReaderUnavailableText))(_directory, name, ct);
                 if (native is not null)
                 {
                     if (native.DirectoryIdentity != _nativeCursor!.DirectoryIdentity || native.Identity != entry!.Identity || native.Stream.Length != entry.ByteLength)
-                        throw new IOException("The discovered storage header changed its native identity or length.");
+                        throw Fault.New<IOException>(JobsMsg.DiscoveredStorageHeaderChangedItsNativeText);
                 }
                 else
                 {
                     var info = new FileInfo(path);
                     if ((info.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0 || info.LinkTarget is not null)
-                        throw new IOException("Storage history is not an ordinary file.");
+                        throw Fault.New<IOException>(JobsMsg.StorageHistoryNotOrdinaryFileText);
                 }
                 using var portable = native is null ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 4096) : null;
                 var stream = native?.Stream ?? portable!;
@@ -207,8 +210,8 @@ public sealed class StorageHistoryDiscovery : IDisposable
             catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
             { damaged = true; }
             // Exact roots and history are loaded on demand. This descriptor stays far below 4 KiB.
-            rows.Add(new(name.Length <= 256 ? name : "Invalid storage journal name", header?.JobId, header?.Action, header?.Scope,
-                header?.Roots.Length, damaged ? "Unreadable or damaged storage header — review required" : "History accounting/verification still in progress"));
+            rows.Add(new(name.Length <= 256 ? name : JobsMsg.InvalidStorageJournalName, header?.JobId, header?.Action, header?.Scope,
+                header?.Roots.Length, damaged ? JobsMsg.UnreadableDamagedStorageHeaderReviewRequiredText : JobsMsg.HistoryAccountingVerificationStillProgressText));
         }
         return new(rows.ToImmutable(), !_complete, examined, headerBytes) { Continuation = _continuation };
     }
@@ -217,7 +220,7 @@ public sealed class StorageHistoryDiscovery : IDisposable
         ArgumentNullException.ThrowIfNull(after);
         if (!StoragePaths.IsChildName(after.FileName) || after.FileName.Length > 255 ||
             _nativeCursor is not null && _nativeCursor.DirectoryIdentity != after.DirectoryIdentity)
-            throw new IOException("The storage history namespace changed; refresh history to start a new discovery.");
+            throw Fault.New<IOException>(JobsMsg.StorageHistoryNamespaceChangedRefreshHistoryText);
         // Re-enumerate names only, without opening old headers or retaining a candidate array. New header work is
         // still limited to 64 candidates/1 MiB. Replay is cancellable and has a separate finite observation bound.
         for (int replayed = 1; replayed <= 1_000_000; replayed++)
@@ -226,10 +229,10 @@ public sealed class StorageHistoryDiscovery : IDisposable
             if (_complete || !MoveNext(ct, out var path, out var entry)) break;
             if (Path.GetFileName(path) != after.FileName) continue;
             if (_nativeCursor is not null && entry?.Identity != after.EntryIdentity)
-                throw new IOException("The storage history continuation object changed; refresh history.");
+                throw Fault.New<IOException>(JobsMsg.StorageHistoryContinuationObjectChangedRefreshText);
             return replayed;
         }
-        throw new IOException("The storage history continuation is no longer available or exceeded its replay bound; refresh history.");
+        throw Fault.New<IOException>(JobsMsg.StorageHistoryContinuationNoLongerAvailableText);
     }
     private bool MoveNext(CancellationToken ct, out string path, out StorageReviewArtifactInfo? entry)
     {
@@ -284,7 +287,7 @@ internal sealed class StorageEvidenceEnvelope(SemaphoreSlim lane) : IDisposable
         lock (_lock)
         {
             if (_retiring) throw new ObjectDisposedException(nameof(StorageEvidenceEnvelope));
-            if (_handles == 3) throw new IOException("The independent storage evidence handle allowance was reached.");
+            if (_handles == 3) throw Fault.New<IOException>(JobsMsg.IndependentStorageEvidenceHandleAllowanceReachedText);
             _handles++; _maximumHandles = Math.Max(_maximumHandles, _handles); return new HandleSlot(this);
         }
     }

@@ -1,0 +1,53 @@
+{
+  "passes": [
+    "docs\\validation\\cab-archive\\runs\\WP-X1-legacy-structured-tar-20261201\\mac-reports.tar.gz"
+  ],
+  "targets": 5,
+  "skipped": [],
+  "cpu_hours": 9.37,
+  "calls": 193479623,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "candidateCommit=1f77ea36f9e925b9dc57da8e1e80f4b5b404e76a"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "docs\\validation\\cab-archive\\runs\\WP-X1-legacy-structured-tar-20261201\\mac-reports.tar.gz",
+      "target": "create-inputs",
+      "calls": 1736264,
+      "cpu_seconds": 5503.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs\\validation\\cab-archive\\runs\\WP-X1-legacy-structured-tar-20261201\\mac-reports.tar.gz",
+      "target": "member-keys",
+      "calls": 3116717,
+      "cpu_seconds": 5764.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs\\validation\\cab-archive\\runs\\WP-X1-legacy-structured-tar-20261201\\mac-reports.tar.gz",
+      "target": "tar-strict",
+      "calls": 170292199,
+      "cpu_seconds": 3597.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs\\validation\\cab-archive\\runs\\WP-X1-legacy-structured-tar-20261201\\mac-reports.tar.gz",
+      "target": "update-changes",
+      "calls": 4961270,
+      "cpu_seconds": 5678.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs\\validation\\cab-archive\\runs\\WP-X1-legacy-structured-tar-20261201\\mac-reports.tar.gz",
+      "target": "verify-output",
+      "calls": 13373173,
+      "cpu_seconds": 13186.7,
+      "oracle_skipped": 0
+    }
+  ]
+}

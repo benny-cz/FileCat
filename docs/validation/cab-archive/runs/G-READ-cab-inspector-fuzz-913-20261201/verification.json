@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-913",
+  "run": "cab-inspector-long-913-1",
+  "target": "cab-inspector",
+  "family": "cab-read",
+  "cpu_seconds": 9394.638186,
+  "executions": 38608663,
+  "accepted": 31722621,
+  "refused": 6886042,
+  "oracle_skipped": 0,
+  "methods": 82,
+  "seeds": 18,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "fcf1fcd9eb4204ab6bb2c4ee2d436d37c3c8dad772bcdb836f450a2fd6743ffc"
+}

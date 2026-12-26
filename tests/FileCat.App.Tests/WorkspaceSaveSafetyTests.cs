@@ -9,6 +9,40 @@ namespace FileCat.App.Tests;
 public sealed class WorkspaceSaveSafetyTests
 {
     [AvaloniaFact]
+    public async Task Competing_named_workspace_writer_refuses_publication_and_keeps_the_draft()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        Task? peer = null;
+        try
+        {
+            string path = Path.Combine(services.Paths.WorkspacesDirectory, "Project.json");
+            peer = Task.Run(() => WorkspaceAutosaveSlot.WithShortWriterLock(path, _ =>
+            {
+                entered.Set();
+                if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("The competing writer was not released.");
+            }));
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
+            int prompts = 0;
+            var dialogs = new SaveDialogs(o => ++prompts == 1 ? new PromptResult(o.Text, false) : null);
+            vm.Dialogs = dialogs;
+
+            await vm.SaveNamedWorkspaceAsync();
+
+            Assert.Equal(2, dialogs.Prompts.Count);
+            Assert.Equal("Project", dialogs.Prompts[1].Text);
+            Assert.False(File.Exists(path));
+        }
+        finally
+        {
+            release.Set();
+            if (peer is not null) await peer;
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Save_as_suggests_an_unused_name_and_never_replaces_the_first_saved_workspace()
     {
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
@@ -160,10 +194,83 @@ public sealed class WorkspaceSaveSafetyTests
         finally { AccessibilityTests.Close(services, window, root); }
     }
 
+    [AvaloniaFact]
+    public async Task Chooser_delete_keeps_a_workspace_changed_during_review()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            string path = Path.Combine(services.Paths.WorkspacesDirectory, "Accounting.json");
+            File.WriteAllText(path, "original");
+            vm.Dialogs = new SaveDialogs(_ => null)
+            {
+                Choose = _ =>
+                {
+                    File.WriteAllText(path, "peer update");
+                    return new ChoiceResult(-1, false, [0]);
+                },
+            };
+
+            await vm.OpenNamedWorkspaceAsync();
+
+            Assert.Equal("peer update", File.ReadAllText(path));
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public async Task Chooser_delete_respects_a_competing_workspace_writer_claim()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        Task? peer = null;
+        try
+        {
+            string path = Path.Combine(services.Paths.WorkspacesDirectory, "Accounting.json");
+            File.WriteAllText(path, "original");
+            vm.Dialogs = new SaveDialogs(_ => null) { Choose = _ => new ChoiceResult(-1, false, [0]) };
+            peer = Task.Run(() => WorkspaceAutosaveSlot.WithShortWriterLock(path, _ =>
+            {
+                entered.Set();
+                if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("The competing writer was not released.");
+            }));
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
+
+            await vm.OpenNamedWorkspaceAsync();
+
+            Assert.Equal("original", File.ReadAllText(path));
+        }
+        finally
+        {
+            release.Set();
+            if (peer is not null) await peer;
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Chooser_delete_removes_an_unchanged_reviewed_workspace()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            string path = Path.Combine(services.Paths.WorkspacesDirectory, "Accounting.json");
+            File.WriteAllText(path, "original");
+            vm.Dialogs = new SaveDialogs(_ => null) { Choose = _ => new ChoiceResult(-1, false, [0]) };
+
+            await vm.OpenNamedWorkspaceAsync();
+
+            Assert.False(File.Exists(path));
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
     private sealed class SaveDialogs(Func<PromptOptions, PromptResult?> prompt) : IDialogService
     {
         public List<PromptOptions> Prompts { get; } = [];
         public Func<string, bool> Confirm { get; init; } = _ => throw new Xunit.Sdk.XunitException("Unexpected replace review.");
+        public Func<ChoiceOptions, ChoiceResult>? Choose { get; init; }
         public int Confirmations { get; private set; }
         public string? LastConfirmation { get; private set; }
         public bool IsOpen => false;
@@ -172,7 +279,7 @@ public sealed class WorkspaceSaveSafetyTests
             Prompts.Add(options);
             return Task.FromResult(prompt(options));
         }
-        public Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool danger = false, string cancelText = "Cancel")
+        public Task<bool> ConfirmAsync(string title, string message, string? confirmText = null, bool danger = false, string? cancelText = null)
         {
             Confirmations++;
             LastConfirmation = message;
@@ -181,7 +288,7 @@ public sealed class WorkspaceSaveSafetyTests
             return Task.FromResult(Confirm(message));
         }
         public Task AlertAsync(string title, string message) => throw new NotSupportedException();
-        public Task<ChoiceResult> ChooseAsync(ChoiceOptions options) => throw new NotSupportedException();
+        public Task<ChoiceResult> ChooseAsync(ChoiceOptions options) => Task.FromResult(Choose?.Invoke(options) ?? throw new NotSupportedException());
         public Task<KeyboardReferenceChoice?> KeyboardReferenceAsync(IReadOnlyList<KeyboardHelpEntry> commands, string? selectedId = null, bool remapOnly = false) => throw new NotSupportedException();
         public Task<object?> ShowCustomAsync(string title, Control content, IReadOnlyList<DialogButton> buttons, Control? initialFocus = null,
             Func<bool>? canConfirm = null, DialogCloser? closer = null, bool resizable = false,

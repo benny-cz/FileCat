@@ -19,21 +19,21 @@ internal static class GzipTarRewriteEngine
     {
         if (profile.Format != ArchiveWriteFormat.TarGzip || !stage.CanWrite || stage.CanSeek && stage.Length != 0 || ReferenceEquals(stage, original) ||
             edits.Count > ArchiveWritePolicy.MaxMembers || additions.Count > ArchiveWritePolicy.MaxMembers || inputs.Count > ArchiveWritePolicy.MaxMembers)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A TAR.GZ transform requires its own empty stage and explicit profile.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.TargzTransformRequiresItsOwnEmptyText);
         GzipTarCatalog? source = null; var mapped = edits;
         if (original is not null)
         {
             if (!original.CanRead || !original.CanSeek || original.Length > ArchiveWritePolicy.MaxPhysicalBytes || expectedPhysicalRevision is null)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A TAR.GZ update requires its bounded retained source and revision.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.TargzUpdateRequiresItsBoundedRetainedText);
             original.Position = 0;
             if (ArchiveAssessmentWorker.PhysicalDigest(original, ct) != expectedPhysicalRevision)
-                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The retained TAR.GZ differs from its reviewed physical revision.");
+                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.RetainedTargzDiffersFromItsReviewedText);
             source = Read(original, ct);
             mapped = edits.Select(e => e.Key.CatalogRevision == expectedPhysicalRevision ? e with
-            { Key = new(source.Tar.Revision, e.Key.RawPath, e.Key.Type, e.Key.Occurrence) } : throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "A TAR.GZ edit refers to a different physical revision.")).ToArray();
+            { Key = new(source.Tar.Revision, e.Key.RawPath, e.Key.Type, e.Key.Occurrence) } : throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.TargzEditRefersToDifferentPhysicalText)).ToArray();
         }
         else if (expectedPhysicalRevision is not null || edits.Count != 0)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A new TAR.GZ cannot target existing members.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.NewTargzCannotTargetExistingMembersText);
         byte os = source?.OperatingSystem ?? 255, flags = source?.ExtraFlags ?? ArchiveTarFeatures.Flags(profile.CompressionLevel);
         ArchiveTarFeatures.Create(profile, source?.Tar.Format == System.Formats.Tar.TarEntryFormat.Ustar ? (byte)1 : (byte)2, os, flags);
         using var replay = source is null ? null : new SeekableGzipTarSource(original!, source.Tar.Length, os, flags, ct);

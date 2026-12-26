@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>
@@ -67,7 +70,7 @@ internal sealed class AnalysisScratchComposite : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!ReferenceEquals(publication.Owner, _arena)) throw new InvalidDataException("The publication belongs to another store.");
+            if (!ReferenceEquals(publication.Owner, _arena)) throw Fault.New<InvalidDataException>(AnalysisMsg.PublicationBelongsToAnotherStoreText);
             return AnalysisScratchCompositeRevision.Open(publication, _arena.CapturePublished(publication.End));
         }
     }
@@ -85,7 +88,7 @@ internal sealed class AnalysisScratchComposite : IDisposable
     private void GuardWriter()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_failed) throw new IOException("The related analysis tables could not be published together. Keep the last complete partial revision.");
+        if (_failed) throw Fault.New<IOException>(AnalysisMsg.RelatedAnalysisTablesCouldNotPublishedText);
     }
     private void CheckTable(int table)
     { if ((uint)table >= (uint)_tables.Length) throw new ArgumentOutOfRangeException(nameof(table)); }

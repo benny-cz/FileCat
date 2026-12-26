@@ -39,7 +39,7 @@ internal sealed class RarWindow : IDisposable
 
     public RarWindow(long dictionary, long expectedBytes)
     {
-        if (dictionary <= 0) throw RarData.Corrupt("dictionary size");
+        if (dictionary <= 0) throw RarData.Corrupt(WritingMsg.DictionarySizeText);
         _dictionary = dictionary;
         long wanted = Math.Max(RoundUpToPowerOfTwo(Math.Max(dictionary, RarLimits.MinWindowBytes)), 2L * RarLimits.MaxFilterBlockBytes);
         _maxCapacity = Math.Min(wanted, RarLimits.MaxWindowBytes);
@@ -83,12 +83,12 @@ internal sealed class RarWindow : IDisposable
     public void Copy(int length, long distance)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (length <= 0 || length > RarLimits.MaxSymbolOutput) throw RarData.Corrupt("match length");
-        if (distance <= 0 || distance > _written) throw RarData.Corrupt("match distance before the start of the data");
-        if (distance > _dictionary) throw RarData.Corrupt("match distance beyond the archive's dictionary");
+        if (length <= 0 || length > RarLimits.MaxSymbolOutput) throw RarData.Corrupt(WritingMsg.MatchLengthText);
+        if (distance <= 0 || distance > _written) throw RarData.Corrupt(WritingMsg.MatchDistanceBeforeStartDataText);
+        if (distance > _dictionary) throw RarData.Corrupt(WritingMsg.MatchDistanceBeyondDictionaryText);
         EnsureRoom(length);
         if (distance > _buffer.Length)
-            throw RarData.Unsupported($"it needs a decompression window over {RarLimits.MaxWindowBytes >> 20} MiB");
+            throw RarData.Unsupported(WritingMsg.ItNeedsDecompressionWindowOverText(RarLimits.MaxWindowBytes));
         int destination = (int)(_written & _mask);
         int source = (int)((_written - distance) & _mask);
         _written += length;
@@ -109,18 +109,18 @@ internal sealed class RarWindow : IDisposable
     public void AddFilter(RarFilter filter)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_filters.Count >= RarLimits.MaxPendingFilters) throw RarData.Corrupt("too many filters");
-        if (filter.Length < 0 || filter.Length > RarLimits.MaxFilterBlockBytes) throw RarData.Corrupt("filter block size");
-        if (filter.Start < _written) throw RarData.Corrupt("filter block before the decoder's position");
+        if (_filters.Count >= RarLimits.MaxPendingFilters) throw RarData.Corrupt(WritingMsg.TooManyFiltersText);
+        if (filter.Length < 0 || filter.Length > RarLimits.MaxFilterBlockBytes) throw RarData.Corrupt(WritingMsg.FilterBlockSizeText);
+        if (filter.Start < _written) throw RarData.Corrupt(WritingMsg.FilterBlockBeforeDecodersPositionText);
         if (filter.Type is RarFilterType.Delta or RarFilterType.Audio && filter.Channels is < 1 or > RarLimits.MaxFilterChannels)
-            throw RarData.Corrupt("filter channel count");
+            throw RarData.Corrupt(WritingMsg.FilterChannelCountText);
         if (filter.Type == RarFilterType.Rgb && (filter.Width < 3 || filter.Width > filter.Length || filter.PosR is < 0 or > 2))
-            throw RarData.Corrupt("RGB filter geometry");
+            throw RarData.Corrupt(WritingMsg.RgbFilterGeometryText);
         if (_filters.Count > 0)
         {
             var last = _filters[^1];
             bool chained = filter.Start == last.Start && filter.Length == last.Length;
-            if (!chained && filter.Start < last.Start + last.Length) throw RarData.Corrupt("overlapping filter blocks");
+            if (!chained && filter.Start < last.Start + last.Length) throw RarData.Corrupt(WritingMsg.OverlappingFilterBlocksText);
         }
         if (filter.Length == 0) return;
         _filters.Add(filter);
@@ -157,7 +157,7 @@ internal sealed class RarWindow : IDisposable
             {
                 var first = _filters[0];
                 if (first.Start + first.Length > _written) break; // the block is not all decoded yet
-                if (first.Start + first.Length > end) throw RarData.Corrupt("filter block past the end of the member");
+                if (first.Start + first.Length > end) throw RarData.Corrupt(WritingMsg.FilterBlockPastEndMemberText);
                 ApplyFilters(memberStart, ct);
                 continue;
             }
@@ -189,10 +189,10 @@ internal sealed class RarWindow : IDisposable
         {
             ct.ThrowIfCancellationRequested();
             if (pending.Start != filter.Start) break;
-            if (pending.Length != length) throw RarData.Corrupt("chained filters of different sizes");
+            if (pending.Length != length) throw RarData.Corrupt(WritingMsg.ChainedFiltersDifferentSizesText);
             work = checked(work + pending.Length);
             if (work > RarLimits.MaxFilterWorkBytes - _filterWork)
-                throw RarData.Unsupported("the solid run exceeds the 1 GiB filter-work limit");
+                throw RarData.Unsupported(WritingMsg.SolidRunExceedsFilterWorkLimitText(RarLimits.MaxFilterWorkBytes));
         }
         _filterWork += work;
         EnsureScratch(ref _scratchA, length);
@@ -208,7 +208,7 @@ internal sealed class RarWindow : IDisposable
                 : RarFilters.Apply(filter, current, length, fileOffset, ref _scratchA);
             if (_filters.Count == 0 || _filters[0].Start != filter.Start) break;
             filter = _filters[0];
-            if (filter.Length != length) throw RarData.Corrupt("chained filters of different sizes");
+            if (filter.Length != length) throw RarData.Corrupt(WritingMsg.ChainedFiltersDifferentSizesText);
         }
         _read = filter.Start + length;
         _filtered = current;
@@ -239,7 +239,7 @@ internal sealed class RarWindow : IDisposable
         long unread = _written + count - _read;
         long wanted = Math.Max(unread, Math.Min(_written + count, _maxCapacity));
         if (wanted <= _buffer.Length) return;
-        if (unread > _maxCapacity) throw RarData.Corrupt("decoded data the window cannot hold");
+        if (unread > _maxCapacity) throw RarData.Corrupt(WritingMsg.DecodedDataWindowCannotHoldText);
         long capacity = _buffer.Length;
         while (capacity < wanted) capacity *= 2;
         capacity = Math.Min(capacity, _maxCapacity);

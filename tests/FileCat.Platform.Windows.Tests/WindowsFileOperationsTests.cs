@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -355,7 +356,7 @@ public sealed class WindowsFileOperationsTests : IDisposable
     private sealed class ListSink(List<EntryData> list) : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries) => list.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]
@@ -391,7 +392,20 @@ public sealed class WindowsFileOperationsTests : IDisposable
         if (!Directory.Exists(bin)) return;
         foreach (var record in Directory.GetFiles(bin, "$I*"))
         {
-            var parsed = Core.FileSystem.RecycleBinRecords.Parse(File.ReadAllBytes(record), out _);
+            // Another test's item can leave the bin between the listing and this read (test classes run in parallel,
+            // and one restore removed its record under this loop in the whole-solution run of 17 December 2026), or still
+            // be open while the shell writes it (sharing violations in parallel runs of 18 December 2026): such a record is
+            // read again for up to two seconds, then left to its own test.
+            byte[]? bytes = null;
+            for (int attempt = 1; bytes is null; attempt++)
+            {
+                try { bytes = File.ReadAllBytes(record); }
+                catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { break; }
+                catch (IOException error) when ((error.HResult & 0xFFFF) == 32 && attempt < 20) { Thread.Sleep(100); }
+                catch (IOException error) when ((error.HResult & 0xFFFF) == 32) { break; }
+            }
+            if (bytes is null) continue;
+            var parsed = Core.FileSystem.RecycleBinRecords.Parse(bytes, out _);
             if (parsed is null || !string.Equals(parsed.OriginalPath, original, StringComparison.OrdinalIgnoreCase)) continue;
             string data = Path.Combine(bin, Core.FileSystem.RecycleBinRecords.DataName(Path.GetFileName(record))!);
             if (Directory.Exists(data)) Directory.Delete(data, recursive: true);

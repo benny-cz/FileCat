@@ -1,0 +1,23 @@
+{
+  "schema": "filecat-cab-read-input-equivalence/1",
+  "scope": "Eight unchanged CAB read fuzz targets; excludes cab-reader",
+  "reviewStatus": "pending independent review",
+  "testedCommit": "5a12d00f419722797c2a8501df8cd71b93110d29",
+  "candidateCommit": "1e2ee6931d7314a8bdc4a80a62b36a68013a2b4c",
+  "changedPaths": [
+    "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+    "eng/validation/archive-writing/verify_authenticode_seed_semantics.py"
+  ],
+  "changedBuildInputs": [
+    "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs"
+  ],
+  "declaredBuildInputs": [
+    {
+      "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+      "testedBlob": "8eb60dadb4187a098739962c452369ba41d9964f",
+      "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+      "reason": "The only harness change adds a CAB reader regression seed and skips the capacity assertion for zero-length members; the other eight target bodies and production sources are unchanged."
+    }
+  ],
+  "independentReviewRequired": true
+}

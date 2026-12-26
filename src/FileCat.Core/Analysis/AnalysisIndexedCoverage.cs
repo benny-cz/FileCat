@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -64,11 +66,11 @@ internal sealed class AnalysisIndexedCoverage(AnalysisIndexedGraphHeader header)
         var enumeration = header.Enumeration; enumeration?.Validate();
         if (enumeration is not null && (enumeration.Requested > EligibleDirectories || header.Coverage == NamespaceCoverage.CompleteUnderPolicy && header.Phase == AnalysisPhase.Finished &&
             (enumeration.Requested != EligibleDirectories || enumeration.Completed != enumeration.Requested || enumeration.Failed != 0)))
-            throw new InvalidDataException("Enumeration coverage contradicts the captured directory graph.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.EnumerationCoverageContradictsCapturedDirectoryText);
         ulong totalIssues = issues.Values.Aggregate(0UL, (sum, value) => checked(sum + value));
         if (header.StaleEvidence is { } stale)
         {
-            if (stale.Events < _sampledStale) throw new InvalidDataException("Stale-event coverage understates its samples.");
+            if (stale.Events < _sampledStale) throw Fault.New<InvalidDataException>(AnalysisMsg.StaleEventCoverageUnderstatesItsSamplesText);
             if (stale.Events > _sampledStale) _complete = false;
         }
         else if (totalIssues > sampledIssues) { _complete = false; _unlocated = true; }

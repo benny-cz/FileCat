@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Search;
@@ -16,7 +18,11 @@ public interface IArchiveMembers
     IEnumerable<ItemRef> List(string archivePath, CancellationToken ct);
 
     /// <summary>Lists members and reports non-fatal provider warnings, including damage after a usable prefix.</summary>
-    IEnumerable<ItemRef> List(string archivePath, Action<string> reportIssue, CancellationToken ct) => List(archivePath, ct);
+    IEnumerable<ItemRef> List(string archivePath, Action<LocalizedText> reportIssue, CancellationToken ct) => List(archivePath, ct);
+
+    /// <summary>Search one already opened archive folder, optionally entering its child folders.</summary>
+    IEnumerable<ItemRef> List(Location folder, bool recursive, Action<LocalizedText> reportIssue, CancellationToken ct) =>
+        throw Fault.New<NotSupportedException>(SearchMsg.SearchingFromOpenedArchiveFolderUnavailableText);
 }
 
 /// <summary>Rechecks earlier archive results without entering folders, opening contents or discovering new members.</summary>
@@ -27,7 +33,7 @@ public interface IArchiveResultLookup
     /// enumeration warnings; a missing identity is gone only if the parent was read without such warnings.
     /// </summary>
     IReadOnlyDictionary<ItemRef, ItemRef> Revalidate(Location parent, IReadOnlySet<ItemRef> requested,
-        Action<string> reportIssue, CancellationToken ct);
+        Action<LocalizedText> reportIssue, CancellationToken ct);
 }
 
 /// <summary>
@@ -42,14 +48,14 @@ public sealed class ProviderArchiveMembers(ProviderRegistry providers) : IArchiv
     public bool IsArchive(string fileName) => Detector?.IsContainer(fileName) == true;
 
     public IReadOnlyDictionary<ItemRef, ItemRef> Revalidate(Location parent, IReadOnlySet<ItemRef> requested,
-        Action<string> reportIssue, CancellationToken ct)
+        Action<LocalizedText> reportIssue, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         // Find discovers members of local archives, but never opens another archive inside one to recheck a result.
         if (parent.Scheme is not (Schemes.Zip or Schemes.Archive) || parent.Container?.IsFileSystem != true)
-            throw new NotSupportedException("This result is not a member of a local archive; it cannot be rechecked.");
+            throw Fault.New<NotSupportedException>(SearchMsg.ThisResultNotMemberLocalArchiveText);
         if (!providers.TryGet(parent.Scheme, out var provider) || provider is null)
-            throw new NotSupportedException("The archive provider is unavailable; its members cannot be rechecked.");
+            throw Fault.New<NotSupportedException>(SearchMsg.ArchiveProviderUnavailableItsMembersCannotText);
         var sink = new LookupCollector(provider, parent, requested, reportIssue, ct);
         provider.EnumerateAsync(parent, sink, ct).GetAwaiter().GetResult();
         return sink.Members;
@@ -57,11 +63,18 @@ public sealed class ProviderArchiveMembers(ProviderRegistry providers) : IArchiv
 
     public IEnumerable<ItemRef> List(string archivePath, CancellationToken ct) => List(archivePath, _ => { }, ct);
 
-    public IEnumerable<ItemRef> List(string archivePath, Action<string> reportIssue, CancellationToken ct)
+    public IEnumerable<ItemRef> List(string archivePath, Action<LocalizedText> reportIssue, CancellationToken ct)
     {
         if (Detector?.GetContainerLocation(archivePath) is not { } archive) yield break;
+        foreach (var member in List(archive, true, reportIssue, ct)) yield return member;
+    }
+
+    public IEnumerable<ItemRef> List(Location root, bool recursive, Action<LocalizedText> reportIssue, CancellationToken ct)
+    {
+        if (root.Scheme is not (Schemes.Zip or Schemes.Archive))
+            throw Fault.New<NotSupportedException>(SearchMsg.OnlyOpenedArchiveFolderCanSearchedText);
         var folders = new Stack<Location>();
-        folders.Push(archive);
+        folders.Push(root);
         while (folders.Count > 0)
         {
             ct.ThrowIfCancellationRequested();
@@ -73,14 +86,14 @@ public sealed class ProviderArchiveMembers(ProviderRegistry providers) : IArchiv
             {
                 if (entry.Kind == EntryKind.Parent) continue;
                 yield return provider.GetItemRef(folder, entry);
-                if (entry.Kind == EntryKind.Directory && !entry.Has(EntryFlags.Link) &&
+                if (recursive && entry.Kind == EntryKind.Directory && !entry.Has(EntryFlags.Link) &&
                     provider.GetChildLocation(folder, entry) is { } child && child.Scheme == folder.Scheme)
                     folders.Push(child);
             }
         }
     }
 
-    private sealed class Collector(Action<string> reportIssue) : IEnumerationSink
+    private sealed class Collector(Action<LocalizedText> reportIssue) : IEnumerationSink
     {
         public List<EntryData> Entries { get; } = [];
 
@@ -89,11 +102,11 @@ public sealed class ProviderArchiveMembers(ProviderRegistry providers) : IArchiv
             foreach (var entry in entries) Entries.Add(entry);
         }
 
-        public void ReportIssue(string message) => reportIssue(message);
+        public void ReportIssue(LocalizedText message) => reportIssue(message);
     }
 
     private sealed class LookupCollector(ResourceProvider provider, Location parent, IReadOnlySet<ItemRef> requested,
-        Action<string> reportIssue, CancellationToken ct) : IEnumerationSink
+        Action<LocalizedText> reportIssue, CancellationToken ct) : IEnumerationSink
     {
         public Dictionary<ItemRef, ItemRef> Members { get; } = [];
 
@@ -108,6 +121,6 @@ public sealed class ProviderArchiveMembers(ProviderRegistry providers) : IArchiv
             }
         }
 
-        public void ReportIssue(string message) => reportIssue(message);
+        public void ReportIssue(LocalizedText message) => reportIssue(message);
     }
 }

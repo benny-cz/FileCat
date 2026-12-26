@@ -3,7 +3,10 @@ using System.ComponentModel;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
+using FileCat.Platform.Windows.Messages;
+using FileCat.Tests;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -24,7 +27,7 @@ public sealed partial class WindowsFileRecordsTests
         new WindowsFileRecords { AssumeNotPrivileged = !privileged }.Read(path, TestContext.Current.CancellationToken);
 
     private static InspectionSection Section(InspectionReport report, string title) =>
-        report.Sections.Single(s => s.Title.StartsWith(title, StringComparison.Ordinal));
+        report.Sections.Single(s => s.Title.ToString().StartsWith(title, StringComparison.Ordinal));
 
     private static string Field(InspectionSection section, string name) => section.Fields.Single(f => f.Name == name).Value;
 
@@ -66,15 +69,15 @@ public sealed partial class WindowsFileRecordsTests
     [Fact]
     public void Live_log_gate_requires_its_own_time_change_not_other_timestamp_signs()
     {
-        var unrelated = new InspectionReport("test",
-            [new InspectionSection("Timestamp checks", []) { Lines = ["⚠ Its creation time was changed."] }],
-            ["Timestamp checks: 2 signs that its times were set rather than kept (see below)."]);
+        var unrelated = new InspectionReport(LocalizedText.Rendered("test"),
+            [new InspectionSection(LocalizedText.Rendered("Timestamp checks"), []) { Lines = [LocalizedText.Rendered("⚠ Its creation time was changed.")] }],
+            [LocalizedText.Rendered("Timestamp checks: 2 signs that its times were set rather than kept (see below).")]);
         Assert.False(LogShowsBackdatedCreation(unrelated));
         var logged = unrelated with
         {
-            Sections = [new InspectionSection("Timestamp checks", [])
+            Sections = [new InspectionSection(LocalizedText.Rendered("Timestamp checks"), [])
             {
-                Lines = ["⚠ $LogFile (LSN 123) shows its created time set back from 2026-10-24 09:00:00 to 2019-05-01 12:00:00: a program set it."]
+                Lines = [LocalizedText.Rendered("⚠ $LogFile (LSN 123) shows its created time set back from 2026-10-24 09:00:00 to 2019-05-01 12:00:00: a program set it.")]
             }]
         };
         Assert.True(LogShowsBackdatedCreation(logged));
@@ -83,7 +86,7 @@ public sealed partial class WindowsFileRecordsTests
     /// <summary>The report's warnings and the named sections as it prints them: what a failure needs to be understood.</summary>
     private static string Excerpt(InspectionReport report, params string[] titles) =>
         string.Join("\n", report.Warnings) + "\n" +
-        new InspectionReport(report.Format, report.Sections.Where(s => titles.Any(t => s.Title.StartsWith(t, StringComparison.Ordinal))).ToList(), []).ToText();
+        new InspectionReport(report.Format, report.Sections.Where(s => titles.Any(t => s.Title.ToString().StartsWith(t, StringComparison.Ordinal))).ToList(), []).ToText();
 
     [Fact]
     public unsafe void A_file_reads_with_its_exact_times_IDs_links_layout_and_permissions()
@@ -100,7 +103,7 @@ public sealed partial class WindowsFileRecordsTests
             Assert.Equal("file", Field(item, "Kind"));
             if (OnNtfs(file)) Assert.Contains("sequence", Field(item, "MFT record"), StringComparison.Ordinal);
             Assert.StartsWith("2 names", Field(item, "Hard links"), StringComparison.Ordinal);
-            Assert.Contains(item.Lines, l => l.EndsWith(@"\link.bin", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(item.Lines, l => l.ToString().EndsWith(@"\link.bin", StringComparison.OrdinalIgnoreCase));
             // Every time as NTFS keeps it, to 100 ns.
             Assert.Equal(RecordText.Time(File.GetCreationTimeUtc(file).ToFileTimeUtc()), Field(Section(report, "Times ("), "Created"));
             Assert.Equal(RecordText.Time(File.GetLastWriteTimeUtc(file).ToFileTimeUtc()), Field(Section(report, "Times ("), "Modified"));
@@ -122,19 +125,19 @@ public sealed partial class WindowsFileRecordsTests
                     {
                         Assert.Null(layout.Table);
                         Assert.DoesNotContain(layout.Fields, f => f.Name == "Fragments");
-                        Assert.Contains(layout.Lines, l => l.Contains($"Windows error {error}", StringComparison.Ordinal));
+                        Assert.Contains(layout.Lines, l => l.ToString().Contains($"Windows error {error}", StringComparison.Ordinal));
                     }
                     else
                     {
                         Assert.True(supported, $"Native cluster query: {error} ({new Win32Exception(error).Message})");
                         Assert.Contains(layout.Fields, f => f.Name == "Fragments");
-                        Assert.Equal(["VCN", "LCN", "Clusters", "Where"], layout.Table!.Columns);
+                        Assert.Equal(["VCN", "LCN", "Clusters", "Where"], layout.Table!.Columns.Shown());
                         Assert.NotEmpty(layout.Table.Rows);
                     }
                 }
             }
             var access = Section(report, "Security").Children.Single(c => c.Title == "Access");
-            Assert.Equal(["Type", "Rights", "Inherited", "Who"], access.Table!.Columns);
+            Assert.Equal(["Type", "Rights", "Inherited", "Who"], access.Table!.Columns.Shown());
             Assert.NotEmpty(access.Table.Rows);
         }
         finally { Directory.Delete(dir, recursive: true); }
@@ -180,12 +183,12 @@ public sealed partial class WindowsFileRecordsTests
             // Only a folder has an index of names whose slack it adds.
             Assert.DoesNotContain("$I30", notice, StringComparison.Ordinal);
             Assert.Contains("the names left behind in its index ($I30 slack)", string.Join(" ", Read(dir, privileged: false).Sections[1].Lines), StringComparison.Ordinal);
-            Assert.DoesNotContain(report.Sections, s => s.Title.StartsWith("Object ID index", StringComparison.Ordinal) || s.Title.StartsWith("Reparse index", StringComparison.Ordinal));
-            Assert.DoesNotContain(report.Sections, s => s.Title == "MFT record" || s.Title.StartsWith("Names", StringComparison.Ordinal));
-            Assert.Contains(Section(report, "Timestamp checks").Lines, l => l.Contains("strongest checks did not run", StringComparison.Ordinal));
+            Assert.DoesNotContain(report.Sections, s => s.Title.ToString().StartsWith("Object ID index", StringComparison.Ordinal) || s.Title.ToString().StartsWith("Reparse index", StringComparison.Ordinal));
+            Assert.DoesNotContain(report.Sections, s => s.Title == "MFT record" || s.Title.ToString().StartsWith("Names", StringComparison.Ordinal));
+            Assert.Contains(Section(report, "Timestamp checks").Lines, l => l.ToString().Contains("strongest checks did not run", StringComparison.Ordinal));
             // A file can legitimately have USN zero when no change is journaled.
             // This case checks which sections remain available without privileged MFT access.
-            Assert.Contains(report.Sections, s => s.Title.StartsWith("Change journal", StringComparison.Ordinal));
+            Assert.Contains(report.Sections, s => s.Title.ToString().StartsWith("Change journal", StringComparison.Ordinal));
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -209,18 +212,18 @@ public sealed partial class WindowsFileRecordsTests
             // (With "; Windows reports N of its entries as inherited" where the folder's DACL is not auto-inherited.)
             Assert.True(compared.StartsWith("the same owner, group, and DACL", StringComparison.Ordinal), compared + "\n" + string.Join("\n", secure.Lines));
             var names = Section(report, "Names ($FILE_NAME)");
-            Assert.Contains(names.Children, c => c.Title.StartsWith("“stomped.bin”", StringComparison.Ordinal));
+            Assert.Contains(names.Children, c => c.Title.ToString().StartsWith("“stomped.bin”", StringComparison.Ordinal));
             var record = Section(report, "MFT record");
             Assert.Contains(record.Table!.Rows, r => r[1] == "$STANDARD_INFORMATION");
-            Assert.Contains(record.Children, c => c.Title.StartsWith("Resident content", StringComparison.Ordinal));
+            Assert.Contains(record.Children, c => c.Title.ToString().StartsWith("Resident content", StringComparison.Ordinal));
             Assert.StartsWith("yes", Field(Section(report, "Layout on disk"), "Resident"), StringComparison.Ordinal);
-            Assert.DoesNotContain(report.Warnings, w => w.StartsWith("MFT record:", StringComparison.Ordinal));
+            Assert.DoesNotContain(report.Warnings, w => w.ToString().StartsWith("MFT record:", StringComparison.Ordinal));
             // The journal, when it is on for this volume, saw it made and its times set.
             var journal = Section(report, "Change journal");
-            if (journal.Children.FirstOrDefault(c => c.Title.StartsWith("History", StringComparison.Ordinal)) is { } history)
+            if (journal.Children.FirstOrDefault(c => c.Title.ToString().StartsWith("History", StringComparison.Ordinal)) is { } history)
             {
-                Assert.Contains(history.Table!.Rows, r => r[2].StartsWith("created", StringComparison.Ordinal));
-                Assert.Contains(history.Table.Rows, r => r[2].Contains("times or attributes set", StringComparison.Ordinal));
+                Assert.Contains(history.Table!.Rows, r => r[2].ToString().StartsWith("created", StringComparison.Ordinal));
+                Assert.Contains(history.Table.Rows, r => r[2].ToString().Contains("times or attributes set", StringComparison.Ordinal));
             }
         }
         finally { Directory.Delete(dir, recursive: true); }
@@ -242,21 +245,21 @@ public sealed partial class WindowsFileRecordsTests
             var log = Section(report, "NTFS log ($LogFile)");
             string excerpt = Excerpt(report, "Timestamp checks", "NTFS log ($LogFile)");
             if (log.Table is null && !LogShowsBackdatedCreation(report) && log.Fields.Any(f => f.Name == "This item"
-                && f.Value.StartsWith("none of them: its last change (LSN ", StringComparison.Ordinal)
-                && f.Value.EndsWith("is older than anything the log still holds", StringComparison.Ordinal)))
+                && f.Value.ToString().StartsWith("none of them: its last change (LSN ", StringComparison.Ordinal)
+                && f.Value.ToString().EndsWith("is older than anything the log still holds", StringComparison.Ordinal)))
                 Assert.Skip("The live circular NTFS log no longer holds this fixture; its history was not validated:\n" + excerpt);
             // Other missing-table reasons still fail with the actual report, rather than a null dereference.
             Assert.True(log.Table is not null, excerpt);
-            Assert.Contains(log.Table!.Rows, r => r[1] == "InitializeFileRecordSegment" && r[2].Contains("as “stomped.bin”", StringComparison.Ordinal));
-            Assert.Contains(log.Table.Rows, r => r[2].StartsWith("its name “stomped.bin” added to the index of", StringComparison.Ordinal));
+            Assert.Contains(log.Table!.Rows, r => r[1] == "InitializeFileRecordSegment" && r[2].ToString().Contains("as “stomped.bin”", StringComparison.Ordinal));
+            Assert.Contains(log.Table.Rows, r => r[2].ToString().StartsWith("its name “stomped.bin” added to the index of", StringComparison.Ordinal));
             if (!LogShowsBackdatedCreation(report))
             {
-                Assert.DoesNotContain(log.Table.Rows, r => r[2].Contains("Created 2019-05-01 12:00:00 (was", StringComparison.Ordinal));
+                Assert.DoesNotContain(log.Table.Rows, r => r[2].ToString().Contains("Created 2019-05-01 12:00:00 (was", StringComparison.Ordinal));
                 Assert.Skip("The live log contains this fixture's creation/name, but its before/after time change did not arrive within the retry; that change was not validated:\n" + excerpt);
             }
             var checks = TimestampChecksText(report);
             Assert.Matches(BackdatedCreationPattern, checks);
-            Assert.Contains(log.Table.Rows, r => r[2].Contains("Created 2019-05-01 12:00:00 (was", StringComparison.Ordinal));
+            Assert.Contains(log.Table.Rows, r => r[2].ToString().Contains("Created 2019-05-01 12:00:00 (was", StringComparison.Ordinal));
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -285,8 +288,8 @@ public sealed partial class WindowsFileRecordsTests
             for (int i = 250; i < 300; i++) File.Delete(Path.Combine(folder, $"entry-{i:000}-with-a-longer-name.txt"));
             var index = Section(Read(folder), "Folder index ($I30)");
             Assert.StartsWith("250 names in use", Field(index, "Entries"), StringComparison.Ordinal);
-            var left = index.Children.Single(c => c.Title.StartsWith("Left behind in its index (", StringComparison.Ordinal));
-            Assert.Contains(left.Table!.Rows, r => r[0].StartsWith("entry-2", StringComparison.Ordinal) && int.Parse(r[0][6..9]) >= 250 && r[5] == "gone");
+            var left = index.Children.Single(c => c.Title.ToString().StartsWith("Left behind in its index (", StringComparison.Ordinal));
+            Assert.Contains(left.Table!.Rows, r => r[0].ToString().StartsWith("entry-2", StringComparison.Ordinal) && int.Parse(r[0].ToString()[6..9]) >= 250 && r[5] == "gone");
             Assert.DoesNotContain(left.Table.Rows, r => r[0] == "entry-100-with-a-longer-name.txt" && r[5] == "gone");
         }
         finally { Directory.Delete(dir, recursive: true); }
@@ -331,7 +334,7 @@ public sealed partial class WindowsFileRecordsTests
                 stream.SetLength(10 << 20);
             }
             var unallocatedLayout = Section(Read(unallocated, privileged: false), "Layout on disk");
-            Assert.DoesNotContain(unallocatedLayout.Fields, field => field.Name == "Resident" && field.Value.StartsWith("probably", StringComparison.Ordinal));
+            Assert.DoesNotContain(unallocatedLayout.Fields, field => field.Name == "Resident" && field.Value.ToString().StartsWith("probably", StringComparison.Ordinal));
         }
         finally
         {
@@ -355,7 +358,7 @@ public sealed partial class WindowsFileRecordsTests
             var section = Section(Read(file, privileged: false), "Object ID ($OBJECT_ID)");
             Assert.Matches(@"^\{[0-9a-f-]{36}\}", Field(section, "Object ID"));
             // Birth IDs are said when the volume gave them (a volume without an object ID of its own leaves them empty).
-            Assert.All(section.Fields.Where(f => f.Name.StartsWith("Birth", StringComparison.Ordinal)), f => Assert.Matches(@"^\{[0-9a-f-]{36}\}", f.Value));
+            Assert.All(section.Fields.Where(f => f.Name.ToString().StartsWith("Birth", StringComparison.Ordinal)), f => Assert.Matches(@"^\{[0-9a-f-]{36}\}", f.Value));
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -379,7 +382,7 @@ public sealed partial class WindowsFileRecordsTests
             var report = Read(dir, privileged: false);
             Assert.Equal("folder", Field(Section(report, "Item"), "Kind"));
             var access = Section(report, "Security").Children.Single(c => c.Title == "Access");
-            Assert.Equal(["Type", "Rights", "Applies to", "Inherited", "Who"], access.Table!.Columns);
+            Assert.Equal(["Type", "Rights", "Applies to", "Inherited", "Who"], access.Table!.Columns.Shown());
             Assert.Contains(access.Table.Rows, r => r[2] == "This folder, subfolders and files");
             Assert.Contains(Section(report, "Security").Children, c => c.Title == "SDDL");
         }
@@ -398,23 +401,25 @@ public sealed partial class WindowsFileRecordsTests
             return bytes;
         }
         static WindowsFileRecords.SecurityComparison Compare(string stored, string live) => WindowsFileRecords.CompareSecurity(Binary(stored), Binary(live));
+        static IEnumerable<string> Names(WindowsFileRecords.SecurityComparison compared) =>
+            compared.Differences.Select(difference => WindowsMsg.SecurityDifferenceName(difference));
         const string Stored = "O:BAG:SYD:AI(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;0x1200a9;;;BU)";
         Assert.Empty(Compare(Stored, Stored).Differences);
         // A SACL, which the comparison leaves out, does not count.
         Assert.Empty(Compare(Stored, Stored + "S:(ML;;NW;;;LW)").Differences);
-        Assert.Equal(["owner"], Compare(Stored, Stored.Replace("O:BA", "O:SY", StringComparison.Ordinal)).Differences);
-        Assert.Equal(["DACL flags"], Compare(Stored, Stored.Replace("D:AI", "D:PAI", StringComparison.Ordinal)).Differences);
-        Assert.Equal(["DACL order"], Compare(Stored, "O:BAG:SYD:AI(A;ID;FA;;;BA)(A;ID;FA;;;SY)(A;ID;0x1200a9;;;BU)").Differences);
-        Assert.Equal(["group", "DACL entries"], Compare(Stored, "O:BAG:BAD:AI(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;FA;;;BU)").Differences);
+        Assert.Equal(["owner"], Names(Compare(Stored, Stored.Replace("O:BA", "O:SY", StringComparison.Ordinal))));
+        Assert.Equal(["DACL flags"], Names(Compare(Stored, Stored.Replace("D:AI", "D:PAI", StringComparison.Ordinal))));
+        Assert.Equal(["DACL order"], Names(Compare(Stored, "O:BAG:SYD:AI(A;ID;FA;;;BA)(A;ID;FA;;;SY)(A;ID;0x1200a9;;;BU)")));
+        Assert.Equal(["group", "DACL entries"], Names(Compare(Stored, "O:BAG:BAD:AI(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;FA;;;BU)")));
         // A DACL stored without inheritance marks (not auto-inherited): Windows marks the entries it finds in the folder
         // inherited and lists the item's own first. The same DACL, read by Windows.
         var unmarked = Compare("O:BAG:SYD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;FR;;;WD)", "O:BAG:SYD:(A;;FR;;;WD)(A;ID;FA;;;SY)(A;ID;FA;;;BA)");
         Assert.Empty(unmarked.Differences);
         Assert.Equal(2, unmarked.MarkedInherited);
         // An entry that differs in more than its mark still differs.
-        Assert.Equal(["DACL entries"], Compare("O:BAG:SYD:(A;;FA;;;SY)", "O:BAG:SYD:(A;ID;FR;;;SY)").Differences);
+        Assert.Equal(["DACL entries"], Names(Compare("O:BAG:SYD:(A;;FA;;;SY)", "O:BAG:SYD:(A;ID;FR;;;SY)")));
         // An auto-inherited DACL's marks are its own: a mark Windows reports that the stored copy lacks is a difference.
-        Assert.Equal(["DACL entries"], Compare("O:BAG:SYD:AI(A;;FA;;;SY)", "O:BAG:SYD:AI(A;ID;FA;;;SY)").Differences);
+        Assert.Equal(["DACL entries"], Names(Compare("O:BAG:SYD:AI(A;;FA;;;SY)", "O:BAG:SYD:AI(A;ID;FA;;;SY)")));
     }
 
     [Fact]
@@ -436,8 +441,8 @@ public sealed partial class WindowsFileRecordsTests
             File.WriteAllText(file, "x");
             var secure = Section(Read(file), "Security descriptor in $Secure");
             Assert.Equal("the same owner, group, and DACL; Windows reports 3 of its entries as inherited (see below)", Field(secure, "As Windows reports"));
-            Assert.Contains(secure.Lines, l => l.StartsWith("• Its DACL is stored without inheritance marks", StringComparison.Ordinal));
-            Assert.Contains(secure.Lines, l => l.Trim() == "(A;;FA;;;SY)");
+            Assert.Contains(secure.Lines, l => l.ToString().StartsWith("• Its DACL is stored without inheritance marks", StringComparison.Ordinal));
+            Assert.Contains(secure.Lines, l => l.ToString().Trim() == "(A;;FA;;;SY)");
         }
         finally { Directory.Delete(dir, recursive: true); }
     }

@@ -1,0 +1,8 @@
+Test run for {repo}\.tmp\cab-source-105-win\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: {repo}\.tmp\cab-final-f7755c9-results\windows-lzx-determinism-105\lzx-determinism-windows-105.trx
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 17 m 33 s - FileCat.Core.Tests.dll (net10.0)

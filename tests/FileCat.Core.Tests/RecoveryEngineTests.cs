@@ -6,16 +6,31 @@ using FileCat.Recovery;
 
 namespace FileCat.Core.Tests;
 
-/// <summary>The disk images from eng/make-recovery-fixtures.sh, unpacked once per test run.</summary>
+/// <summary>
+/// The disk images from eng/make-recovery-fixtures.sh, unpacked once per test process into a folder named after its
+/// process ID. They take about 200 MB, so the folder goes when the process exits, and the first unpacking deletes the
+/// folders of earlier test processes that no longer run (a killed test host cannot delete its own).
+/// </summary>
 internal static class RecoveryFixtures
 {
-    private static readonly string Folder = Path.Combine(Path.GetTempPath(), "filecat-recovery-fixtures", Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    // Directly in the temporary folder: on Linux that is /tmp, which every user shares, and a parent folder that one
+    // user made would refuse the others. Earlier runs used one parent, "filecat-recovery-fixtures/<process ID>".
+    private const string Prefix = "filecat-recovery-fixtures-";
+    private static readonly string LegacyParent = Path.Combine(Path.GetTempPath(), "filecat-recovery-fixtures");
+    private static readonly string Folder = Path.Combine(Path.GetTempPath(), Prefix + Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
     private static readonly object Lock = new();
+    private static bool prepared;
 
     public static string Image(string name)
     {
         lock (Lock)
         {
+            if (!prepared)
+            {
+                prepared = true;
+                DeleteAbandonedFolders();
+                AppDomain.CurrentDomain.ProcessExit += static (_, _) => TryDeleteTree(Folder);
+            }
             var path = Path.Combine(Folder, name + ".img");
             if (File.Exists(path)) return path;
             Directory.CreateDirectory(Folder);
@@ -25,6 +40,44 @@ internal static class RecoveryFixtures
             File.Move(path + ".part", path);
             return path;
         }
+    }
+
+    // Before this process unpacks anything, a folder with its own ID is also an earlier process's (IDs are reused).
+    private static void DeleteAbandonedFolders()
+    {
+        foreach (string folder in Folders(Path.GetTempPath(), Prefix + "*").Concat(Folders(LegacyParent, "*")))
+        {
+            string name = Path.GetFileName(folder);
+            string id = name.StartsWith(Prefix, StringComparison.Ordinal) ? name[Prefix.Length..] : name;
+            if (int.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int pid)
+                && (pid == Environment.ProcessId || !IsRunning(pid)))
+                TryDeleteTree(folder);
+        }
+        try { Directory.Delete(LegacyParent); } // only once it is empty
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    private static string[] Folders(string parent, string pattern)
+    {
+        try { return Directory.GetDirectories(parent, pattern); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    private static bool IsRunning(int pid)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(pid);
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { return false; }
+    }
+
+    // Another user's folder, or one whose files are still open on Windows, stays; a later run tries again.
+    private static void TryDeleteTree(string folder)
+    {
+        try { Directory.Delete(folder, recursive: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>
@@ -252,7 +305,7 @@ public sealed class RecoveryEngineTests
         {
             var frag = RecoveryFixtures.Find(volumes[0].Root, "frag-a.bin")!;
             Assert.Equal(RecoveryState.Partial, frag.State);
-            Assert.Contains(frag.Evidence, e => e.Contains("one continuous run", StringComparison.Ordinal));
+            Assert.Contains(frag.Evidence, e => e.ToString().Contains("one continuous run", StringComparison.Ordinal));
             using var content = new RecoveryContent(new WindowSource(source, volumes[0].Offset, volumes[0].Length, "volume"), frag);
             Assert.Equal([(16384L, 24576L)], content.MissingRanges); // the second piece is not where FAT would guess
             Assert.Equal(RecoveryFixtures.Content("frag-a.bin", 16384), Recover(source, volumes[0], frag)[..16384]);
@@ -317,9 +370,10 @@ public sealed class RecoveryEngineTests
         var report = RecoveryFixtures.Find(volume.Root, "docs/report.txt");
         Assert.NotNull(report);
         Assert.Equal(RecoveryState.Uncertain, report.State);
-        Assert.Contains(report.Evidence, reason => reason.Contains("valid data", StringComparison.Ordinal));
+        Assert.Contains(report.Evidence, reason => reason.ToString().Contains("valid data", StringComparison.Ordinal));
         Assert.DoesNotContain(report.Extents, extent => extent.State == ExtentState.Zero);
         using var content = new RecoveryContent(new WindowSource(source, volume.Offset, volume.Length, "volume"), report);
+        Assert.True(report.IsValidDataUnknown);
         Assert.Equal(report.Evidence[0], content.Caveat);
         Assert.Equal(RecoveryFixtures.Content("report.txt", 10_000), Recover(source, volume, report));
     }
@@ -340,7 +394,7 @@ public sealed class RecoveryEngineTests
         var report = docs.Children.Single(c => c.Name.EndsWith("EPORT.TXT", StringComparison.OrdinalIgnoreCase));
         Assert.StartsWith("_", report.Name);
         Assert.True(report.NameUncertain);
-        Assert.Contains(report.Evidence, e => e.Contains("first letter", StringComparison.Ordinal));
+        Assert.Contains(report.Evidence, e => e.ToString().Contains("first letter", StringComparison.Ordinal));
         Assert.Equal(RecoveryState.Recoverable, report.State);
     }
 

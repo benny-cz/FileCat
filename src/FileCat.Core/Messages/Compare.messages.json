@@ -1,0 +1,604 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Compare",
+  "messages": {
+    "ContentEndedBeforeItsLength": {
+      "text": "The content ended before its length.",
+      "role": "error"
+    },
+    "ComparisonContentEndedBeforeItsReported": {
+      "text": "Comparison content ended before its reported length.",
+      "role": "error"
+    },
+    "ComparisonContentChangedLengthWhileIt": {
+      "text": "Comparison content changed length while it was being read.",
+      "role": "error"
+    },
+    "ComparisonContentChangedLengthSinceIt": {
+      "text": "Comparison content changed length since it was compared.",
+      "role": "error"
+    },
+    "ComparisonAdmissionStopped": {
+      "text": "Comparison admission stopped.",
+      "role": "error",
+      "note": "A comparison was stopped before it began to read. Normally nobody sees this."
+    },
+    "ContentReturnedInvalidByteCount": {
+      "text": "Content returned an invalid byte count.",
+      "role": "error"
+    },
+    "CheckingNames": {
+      "text": "Checking names in the target: {done} of {total}",
+      "args": { "done": "count", "total": "count" },
+      "role": "status",
+      "note": "Progress while two folders are compared. FileCat asks the target folder about each name."
+    },
+    "MayBeOneFileWithSource": {
+      "text": "Not synchronized: it may be one file with {name} from the source, which the target already resolves",
+      "args": { "name": { "type": "text", "max": 400 } },
+      "role": "status",
+      "note": "{name}: a name between ‹ and ›. “resolves”: opening this name in the target folder finds something.",
+      "deferred": true
+    },
+    "MayNameOneFile": {
+      "text": "Not synchronized: {first} and {second} may name one file in the target, which did not confirm it",
+      "args": { "first": { "type": "text", "max": 400 }, "second": { "type": "text", "max": 400 } },
+      "role": "status",
+      "note": "{first} and {second}: names between ‹ and ›.",
+      "deferred": true
+    },
+    "SourceNameResolvesHere": {
+      "text": "Not synchronized: {name} from the source resolves to it in the target",
+      "args": { "name": { "type": "text", "max": 400 } },
+      "role": "status",
+      "note": "Said of an item in the target. {name}: a name between ‹ and ›. “resolves to it”: opening the name in the target folder finds this item.",
+      "deferred": true
+    },
+    "LookupsPairedDifferently": {
+      "text": "Not synchronized: the two folders' lookups paired these names differently",
+      "role": "status",
+      "note": "A lookup asks a folder whether it has an item of a name.",
+      "deferred": true
+    },
+    "FolderAboveNotSynchronized": {
+      "text": "Not synchronized: the folder {folder} above it is not synchronized in this direction",
+      "args": { "folder": { "type": "text", "max": 32000 } },
+      "role": "status",
+      "note": "{folder}: the path of a folder between ‹ and ›.",
+      "deferred": true
+    },
+    "SynchronizeCopyNewItems": {
+      "text": "Synchronize: copy new items",
+      "role": "title",
+      "safety": true,
+      "deferred": true
+    },
+    "SynchronizeReplaceOlderFiles": {
+      "text": "Synchronize: replace older files",
+      "role": "title",
+      "safety": true,
+      "deferred": true
+    },
+    "SynchronizeReplaceFiles": {
+      "text": "Synchronize: replace files",
+      "role": "title",
+      "note": "The title of an operation in the list of operations: it copies newer files over older ones.",
+      "safety": true,
+      "deferred": true
+    },
+    "SynchronizeRemoveItemsOnlyTarget": {
+      "text": "Synchronize: remove items only in the target",
+      "role": "title",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyCount": {
+      "text": "copy {count}",
+      "args": { "count": "count" },
+      "role": "label",
+      "note": "A part of a plan, for example “copy 3, replace 2, remove 1”: how many items are copied.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplaceCount": {
+      "text": "replace {count}",
+      "args": { "count": "count" },
+      "role": "label",
+      "note": "A part of a plan, for example “copy 3, replace 2, remove 1”: how many files are replaced.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoveCount": {
+      "text": "remove {count}",
+      "args": { "count": "count" },
+      "role": "label",
+      "note": "A part of a plan, for example “copy 3, replace 2, remove 1”: how many items are removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingToDo": {
+      "text": "nothing to do",
+      "role": "label",
+      "note": "A plan without a step, in place of “copy 3, replace 2, remove 1”.",
+      "deferred": true
+    },
+    "TextComparisonContentEndedBeforeIts": {
+      "text": "Text comparison content ended before its reported length.",
+      "role": "error"
+    },
+    "TextComparisonContentChangedLengthWhile": {
+      "text": "Text comparison content changed length while it was being read.",
+      "role": "error"
+    },
+    "SameSizeDifferentContent": {
+      "text": "Same size, different content",
+      "role": "status",
+      "deferred": true
+    },
+    "TextComparisonReadsFilesUpTo": {
+      "text": "Text comparison reads files up to {limit}; compare larger files as binary.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "ComparisonResult": {
+      "text": "Comparison ({criteria}): {counts}",
+      "args": { "criteria": "msg", "counts": "msg" },
+      "role": "status",
+      "note": "The result of comparing two panels. {criteria}: what was compared, for example “name, size, time ±2 s”. {counts}: the counted results, for example “3 differ · 2 only left”.",
+      "deferred": true
+    },
+    "CriterionName": {
+      "text": "name",
+      "role": "label",
+      "note": "In “Comparison (name, size): …”: the names were compared.",
+      "deferred": true
+    },
+    "CriterionSize": {
+      "text": "size",
+      "role": "label",
+      "note": "In “Comparison (name, size): …”: the sizes were compared.",
+      "deferred": true
+    },
+    "CriterionTime": {
+      "text": "time",
+      "role": "label",
+      "note": "In “Comparison (name, time): …”: the times of the last change were compared.",
+      "deferred": true
+    },
+    "CriterionTimeWithin": {
+      "text": "time ±{tolerance}",
+      "args": { "tolerance": "duration" },
+      "role": "label",
+      "note": "In “Comparison (name, time ±2 s): …”: the times of the last change were compared; times that differ by no more than {tolerance} count as the same.",
+      "deferred": true
+    },
+    "CriterionContent": {
+      "text": "content",
+      "role": "label",
+      "note": "In “Comparison (name, content): …”: both files were read and compared byte by byte.",
+      "deferred": true
+    },
+    "CountDiffer": {
+      "text": { "one": "{count} differs", "other": "{count} differ" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A count in the result of a comparison: items that are on both sides and are not the same.",
+      "deferred": true
+    },
+    "CountOnlyLeft": {
+      "text": { "one": "{count} only left", "other": "{count} only left" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A count in the result of a comparison: items that are only in the left panel.",
+      "deferred": true
+    },
+    "CountOnlyRight": {
+      "text": { "one": "{count} only right", "other": "{count} only right" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A count in the result of a comparison: items that are only in the right panel.",
+      "deferred": true
+    },
+    "CountSame": {
+      "text": { "one": "{count} same", "other": "{count} same" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A count in the result of a comparison: items that are the same on both sides.",
+      "deferred": true
+    },
+    "CountNotCompared": {
+      "text": { "one": "{count} could not be compared (marked)", "other": "{count} could not be compared (marked)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A count in the result of a comparison. The items are marked in the panels.",
+      "deferred": true
+    },
+    "CountNameIssues": {
+      "text": {
+        "one": "{count} with a name that may match another on the other side (marked)",
+        "other": "{count} with a name that may match another on the other side (marked)"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A count in the result of a comparison: items whose name the other folder may take for another item's name. They are marked in the panels.",
+      "deferred": true
+    },
+    "SyncStep": {
+      "text": {
+        "none": "leave {path}",
+        "copy": "copy {path}",
+        "replaceOlder": "replace older {path}",
+        "replace": "replace {path}",
+        "remove": "remove {path}"
+      },
+      "args": {
+        "action": { "type": "enum", "of": "FileCat.Core.Compare.SyncAction", "members": ["none", "copy", "replaceOlder", "replace", "remove"] },
+        "path": { "type": "path", "max": 32000 }
+      },
+      "select": "action",
+      "role": "accessibleName",
+      "note": "What a screen reader says for a row of the Synchronize window: what happens to the item {path} in the target. “replace older”: only if the target's file is older.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepIncluded": {
+      "text": "included",
+      "role": "accessibleName",
+      "note": "What a screen reader says for a row of the Synchronize window: this step (copy, replace, remove) will be done. The opposite is “excluded”.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepExcluded": {
+      "text": "excluded",
+      "role": "accessibleName",
+      "note": "What a screen reader says for a row of the Synchronize window: this step will not be done. The opposite is “included”.",
+      "safety": true,
+      "deferred": true
+    },
+    "FoldersOverlapInside": {
+      "text": "The two folders overlap: one is inside the other.",
+      "role": "error"
+    },
+    "FoldersOverlapThroughLink": {
+      "text": "The two folders overlap: one leads inside the other through a link or a junction.",
+      "role": "error"
+    },
+    "FoldersOverlapElsewhere": {
+      "text": "The two folders overlap: one lies inside the other under another path, such as a bind mount.",
+      "role": "error"
+    },
+    "NotSynchronizedBecause": {
+      "text": "Not synchronized: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: why the item is left out, for example that its name is not allowed.",
+      "deferred": true
+    },
+    "SegmentRefused": {
+      "text": "“{name}”: {reason}",
+      "args": { "name": "name", "reason": "msg" },
+      "role": "status",
+      "note": "{name}: a part of a path. {reason}: why it is no valid name, for example “the name contains a path separator.”",
+      "deferred": true
+    },
+    "OnlyInSource": {
+      "text": "Only in the source",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyInSourceFolder": {
+      "text": "Only in the source: the folder is copied with its contents",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyInSourceFolderHolding": {
+      "text": "Only in the source: the folder is copied with its contents ({contents})",
+      "args": { "contents": "msg" },
+      "role": "status",
+      "note": "{contents}: what the folder holds, for example “12 files and 3 folders, 4.5 MiB”.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewerInSource": {
+      "text": "Newer in the source",
+      "role": "status",
+      "note": "Said of a file that is on both sides.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewerInTarget": {
+      "text": "Newer in the target",
+      "role": "status",
+      "note": "Said of a file that is on both sides.",
+      "safety": true,
+      "deferred": true
+    },
+    "IsDifferent": {
+      "text": "Different",
+      "role": "status",
+      "note": "Said of a file that is on both sides: neither file is newer, but they are not the same.",
+      "deferred": true
+    },
+    "MirrorLeavesUnread": {
+      "text": "Only in the target, but the comparison did not read all it holds: Mirror leaves it",
+      "role": "status",
+      "note": "“Mirror” is the way of synchronizing that also removes what is only in the target.",
+      "safety": true,
+      "deferred": true
+    },
+    "MirrorLeavesUnreviewed": {
+      "text": "Only in the target, but its complete content and identity could not be reviewed: Mirror leaves it",
+      "role": "status",
+      "note": "“Mirror” is the way of synchronizing that also removes what is only in the target.",
+      "safety": true,
+      "deferred": true
+    },
+    "MirrorRemoves": {
+      "text": "Only in the target: Mirror removes it",
+      "role": "status",
+      "note": "“Mirror” is the way of synchronizing that also removes what is only in the target. Said of a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "MirrorRemovesFolder": {
+      "text": "Only in the target: Mirror removes it with all it holds",
+      "role": "status",
+      "note": "“Mirror” is the way of synchronizing that also removes what is only in the target. Said of a folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "MirrorRemovesFolderHolding": {
+      "text": "Only in the target: Mirror removes it with all it holds ({contents})",
+      "args": { "contents": "msg" },
+      "role": "status",
+      "note": "Said of a folder. {contents}: what the folder holds, for example “12 files and 3 folders, 4.5 MiB”.",
+      "safety": true,
+      "deferred": true
+    },
+    "UpdateKeeps": {
+      "text": "Only in the target: Update keeps it",
+      "role": "status",
+      "note": "“Update” is the way of synchronizing that copies and replaces, and removes nothing.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewerInTargetKept": {
+      "text": "Newer in the target: kept unless you choose to overwrite it",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "MirrorReplaces": {
+      "text": "Different; Mirror replaces the target's copy",
+      "role": "status",
+      "note": "“Mirror” is the way of synchronizing that makes the target the same as the source.",
+      "safety": true,
+      "deferred": true
+    },
+    "MirrorReplacesDetail": {
+      "text": "Different; Mirror replaces the target's copy ({detail})",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "“Mirror” is the way of synchronizing that makes the target the same as the source. {detail}: what differs, for example “Same size, different content”.",
+      "safety": true,
+      "deferred": true
+    },
+    "DifferentKept": {
+      "text": "Different, but the source is not newer: kept unless you choose to overwrite it",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "FileAndFolder": {
+      "text": "A file on one side, a folder on the other",
+      "role": "status",
+      "deferred": true
+    },
+    "ResolveByHand": {
+      "text": "resolve it by hand",
+      "role": "label",
+      "note": "Follows a colon: “A file on the left, a folder on the right: resolve it by hand”.",
+      "deferred": true
+    },
+    "CouldNotBeCompared": {
+      "text": "Could not be compared",
+      "role": "status",
+      "deferred": true
+    },
+    "OnTheRight": {
+      "text": "on the right {name}",
+      "args": { "name": { "type": "text", "max": 400 } },
+      "role": "label",
+      "note": "One of several remarks on a pair of files, joined by “; ”. {name}: the name of the right file between ‹ and ›, where it is spelled in another way.",
+      "deferred": true
+    },
+    "IntoTheRight": {
+      "text": "into the right: {reason}",
+      "args": { "reason": "msg" },
+      "role": "label",
+      "note": "One of several remarks on a pair of items, joined by “; ”: why the item is not synchronized from left to right. {reason}: a sentence such as “Not synchronized: …”.",
+      "deferred": true
+    },
+    "IntoTheLeft": {
+      "text": "into the left: {reason}",
+      "args": { "reason": "msg" },
+      "role": "label",
+      "note": "One of several remarks on a pair of items, joined by “; ”: why the item is not synchronized from right to left. {reason}: a sentence such as “Not synchronized: …”.",
+      "deferred": true
+    },
+    "FolderNotRead": {
+      "text": "The folder could not be read: {error}",
+      "args": { "error": "msg" },
+      "role": "status",
+      "note": "{error}: the system's message.",
+      "deferred": true
+    },
+    "NamesNotAddressable": {
+      "text": "(names FileCat cannot address)",
+      "role": "label",
+      "note": "Stands in a list of names, for all items of a folder whose names FileCat cannot open."
+    },
+    "NamesNotAddressableIn": {
+      "text": "{folder}/(names FileCat cannot address)",
+      "args": { "folder": { "type": "text", "max": 32000 } },
+      "role": "label",
+      "note": "Stands in a list of paths, for all items of the folder {folder} whose names FileCat cannot open."
+    },
+    "NotCompared": {
+      "text": "Not compared: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: which names the list of the folder left out, and why.",
+      "deferred": true
+    },
+    "HoldsNotRead": {
+      "text": "What it holds could not be read in full",
+      "role": "status",
+      "note": "Said of a folder that is on one side only.",
+      "deferred": true
+    },
+    "Holds": {
+      "text": "Holds: {contents}",
+      "args": { "contents": "msg" },
+      "role": "status",
+      "note": "Said of a folder that is on one side only. {contents}: for example “12 files and 3 folders, 4.5 MiB”.",
+      "deferred": true
+    },
+    "ContentNotRead": {
+      "text": "The content could not be read: {error}",
+      "args": { "error": "msg" },
+      "role": "status",
+      "note": "{error}: the system's message.",
+      "deferred": true
+    },
+    "RefusedNameHeld": {
+      "text": "Not synchronized: the source's {refused}, which this folder cannot hold, is written and opened here as {name}",
+      "args": { "refused": { "type": "text", "max": 400 }, "name": { "type": "text", "max": 400 } },
+      "role": "status",
+      "note": "{refused} and {name}: names between ‹ and ›.",
+      "deferred": true
+    },
+    "TargetNotAsked": {
+      "text": "Not synchronized: the target could not be asked about {name} ({error}), so it may already resolve it",
+      "args": { "name": { "type": "text", "max": 400 }, "error": "msg" },
+      "role": "status",
+      "note": "{name}: a name between ‹ and ›. {error}: the system's message.",
+      "deferred": true
+    },
+    "TargetResolves": {
+      "text": "Not synchronized: the target already resolves {name}",
+      "args": { "name": { "type": "text", "max": 400 } },
+      "role": "status",
+      "note": "{name}: a name between ‹ and ›. “resolves”: opening this name in the target folder finds something.",
+      "deferred": true
+    },
+    "TargetResolvesTo": {
+      "text": "Not synchronized: the target already resolves {name}, to {found}",
+      "args": { "name": { "type": "text", "max": 400 }, "found": "msg" },
+      "role": "status",
+      "note": "{name}: a name between ‹ and ›. {found}: the names of the items that the target finds instead, for example “‹a.txt› and ‹A.TXT›”.",
+      "deferred": true
+    },
+    "MayCollide": {
+      "text": "May collide in the target with {names}; not synchronized",
+      "args": { "names": "msg" },
+      "role": "status",
+      "note": "{names}: names between ‹ and ›, for example “‹a.txt› and ‹A.TXT›”.",
+      "deferred": true
+    },
+    "OneFileOnlyOnOtherSide": {
+      "text": "Not synchronized in this direction: {source} and {target} are one file only on the other side, and this target keeps them apart",
+      "args": { "source": { "type": "text", "max": 400 }, "target": { "type": "text", "max": 400 } },
+      "role": "status",
+      "note": "{source} and {target}: names between ‹ and ›.",
+      "deferred": true
+    },
+    "LookupsNotOpened": {
+      "text": "the folder's lookups could not be opened: {error}",
+      "args": { "error": "msg" },
+      "role": "label",
+      "note": "Stands in parentheses in another sentence. {error}: the system's message. A lookup asks a folder whether it has an item of a name.",
+      "deferred": true
+    },
+    "SynchronizingCouldCopyIntoItself": {
+      "text": "Synchronizing them could copy a folder into itself, or remove the source as an item only in the target.",
+      "role": "error",
+      "note": "Follows a sentence such as “The two folders overlap: one is inside the other.”",
+      "safety": true
+    },
+    "KeptNotReplaced": {
+      "text": "kept: not replaced because Synchronize only replaces files on a local Windows drive",
+      "role": "label",
+      "note": "Follows a colon: “Newer in the source: kept: not replaced because …”. Said of a file in the target. “Synchronize” is the command.",
+      "safety": true,
+      "deferred": true
+    },
+    "FolderOnLeftFileOnRight": {
+      "text": "A folder on the left, a file on the right",
+      "role": "status",
+      "deferred": true
+    },
+    "FileOnLeftFolderOnRight": {
+      "text": "A file on the left, a folder on the right",
+      "role": "status",
+      "deferred": true
+    },
+    "LinkNotFollowed": {
+      "text": "A link to a folder: not followed",
+      "role": "status",
+      "deferred": true
+    },
+    "FolderCannotBeOpened": {
+      "text": "The folder cannot be opened",
+      "role": "status",
+      "deferred": true
+    },
+    "ContentNotReadCompletely": {
+      "text": "The content could not be read completely or its revision changed",
+      "role": "status",
+      "note": "“its revision changed”: the file was changed while it was read.",
+      "deferred": true
+    },
+    "SizeAndTimeNotKnown": {
+      "text": "Neither the size nor the time is known on both sides",
+      "role": "status",
+      "deferred": true
+    },
+    "SizeNotKnown": {
+      "text": "The size is not known on both sides",
+      "role": "status",
+      "deferred": true
+    },
+    "TimeNotKnown": {
+      "text": "The time is not known on both sides",
+      "role": "status",
+      "deferred": true
+    },
+    "SizesDiffer": {
+      "text": { "one": "Sizes {left} and {right} byte", "other": "Sizes {left} and {right} bytes" },
+      "args": { "left": "count", "right": "count" },
+      "plural": "right",
+      "role": "status",
+      "note": "{left} and {right}: the sizes of the left and the right file, in bytes.",
+      "deferred": true
+    },
+    "TextComparisonTooManyLines": {
+      "text": {
+        "one": "Text comparison has more than {limit} line; compare as binary.",
+        "other": "Text comparison has more than {limit} lines; compare as binary."
+      },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "error"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -47,7 +48,7 @@ public sealed class MetadataDemandTests
         int calls = 0, active = 0, invalidations = 0;
         var producedStates = new ConcurrentQueue<VerificationState>();
         Task<MetadataValue>? analysis = null;
-        metadata.Register(new MetadataField("verified", "Verified", MetadataCost.Cheap, _ => true, (p, ct) =>
+        metadata.Register(new MetadataField("verified", LocalizedText.Rendered("Verified"), MetadataCost.Cheap, _ => true, (p, ct) =>
         {
             Interlocked.Increment(ref active);
             try
@@ -117,7 +118,7 @@ public sealed class MetadataDemandTests
         var metadata = new MetadataService(io);
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int calls = 0, active = 0;
-        metadata.Register(new MetadataField("unrelated", "Unrelated", MetadataCost.Cheap, _ => true, (_, ct) =>
+        metadata.Register(new MetadataField("unrelated", LocalizedText.Rendered("Unrelated"), MetadataCost.Cheap, _ => true, (_, ct) =>
         {
             Interlocked.Increment(ref calls);
             Interlocked.Increment(ref active);
@@ -154,7 +155,7 @@ public sealed class MetadataDemandTests
         using var io = new DeviceIoScheduler();
         var metadata = new MetadataService(io);
         int calls = 0;
-        metadata.Register(new MetadataField("verified", "Verified", MetadataCost.Cheap, _ => true, (path, _) =>
+        metadata.Register(new MetadataField("verified", LocalizedText.Rendered("Verified"), MetadataCost.Cheap, _ => true, (path, _) =>
         {
             Interlocked.Increment(ref calls);
             return path;
@@ -186,7 +187,7 @@ public sealed class MetadataDemandTests
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int entered = 0, active = 0;
         var wanted = new HashSet<string>(StringComparer.Ordinal) { "held-a", "held-b" };
-        metadata.Register(new MetadataField("observed", "Observed", MetadataCost.Cheap, _ => true, (path, ct) =>
+        metadata.Register(new MetadataField("observed", LocalizedText.Rendered("Observed"), MetadataCost.Cheap, _ => true, (path, ct) =>
         {
             produced.Enqueue(path);
             if (path.StartsWith("held-", StringComparison.Ordinal))

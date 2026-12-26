@@ -6,6 +6,7 @@ using System.Text.Json;
 using FileCat.Archives;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -125,6 +126,6 @@ public sealed class MemoryContentRetirementTests(ITestOutputHelper output)
     {
         public List<EntryData> Entries { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
-        public void ReportIssue(string message) => throw new InvalidDataException(message);
+        public void ReportIssue(LocalizedText message) => throw new InvalidDataException(message);
     }
 }

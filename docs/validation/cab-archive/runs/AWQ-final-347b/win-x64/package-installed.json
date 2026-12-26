@@ -1,0 +1,61 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-installed",
+  "rid": "win-x64",
+  "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+  "result": "passed",
+  "routeOutcome": "passed",
+  "packageKind": "installed",
+  "packageSha256": "e68019168dcbd918049b1a9596ad1f9cb6d04ff46d6d81005c2e304e65a21704",
+  "workerSha256": "04bbc80fc795397995e608befb9ef94c18ac62440f67f3ce4afc9c840f1cd1df",
+  "appAssemblySha256": "42fc62a89e28ac31f92032a0251f55daf13b845c22834309fc53f676d13360f5",
+  "extractionInventory": {
+    "packageSha256": "e68019168dcbd918049b1a9596ad1f9cb6d04ff46d6d81005c2e304e65a21704",
+    "workerFile": "FileCat.exe",
+    "workerSha256": "04bbc80fc795397995e608befb9ef94c18ac62440f67f3ce4afc9c840f1cd1df",
+    "verification": "passed",
+    "workerPath": "C:/Program Files/FileCat/FileCat.exe",
+    "method": "installed by the installed route lane and hashed at the install path",
+    "appAssemblySha256": "42fc62a89e28ac31f92032a0251f55daf13b845c22834309fc53f676d13360f5",
+    "appAssemblyPath": "C:/Program Files/FileCat/FileCat.dll",
+    "appAssemblyFile": "FileCat.dll"
+  },
+  "sources": [
+    {
+      "file": "FileCat-1.0.0-win-x64-setup.exe",
+      "sha256": "e68019168dcbd918049b1a9596ad1f9cb6d04ff46d6d81005c2e304e65a21704"
+    },
+    {
+      "file": "FileCat.exe",
+      "sha256": "04bbc80fc795397995e608befb9ef94c18ac62440f67f3ce4afc9c840f1cd1df"
+    },
+    {
+      "file": "FileCat.dll",
+      "sha256": "42fc62a89e28ac31f92032a0251f55daf13b845c22834309fc53f676d13360f5"
+    },
+    {
+      "file": "windows-installer-package-route-347b.json",
+      "sha256": "88b3985b1eed38cbff579c8c13d1e1a7a78771440557c7e8b45d6f8dc4349fc6"
+    },
+    {
+      "file": "windows-installer-package-route-347b.trx",
+      "sha256": "bc944740ad8a6dd317de67c4cae9fbe89032d1bf4a542b4929fca964acbdc917"
+    },
+    {
+      "file": "windows-installer-environment-347b.json",
+      "sha256": "5ff76ff019a185ac199314ae037631c46244ce0c557326939660e4a1c99f2453"
+    },
+    {
+      "file": "compiler-347b.json",
+      "sha256": "343c7e3d34d28778776a2e0aac6ec8ffd367f6a44a3658154503e8c9b755a392"
+    },
+    {
+      "file": "installer-win-x64-347b.json",
+      "sha256": "9bf9497e901100fe7bc0ed6681491cd6060ab2e7dca967cf0ab66229639be78f"
+    },
+    {
+      "file": "sbom-1.0.0-dev-win-x64-setup-payload.spdx.json",
+      "sha256": "6bb53c48d84601b9eb681068319762df51a55f8b2da1a8df1ca7c6b12eed9b83"
+    }
+  ]
+}

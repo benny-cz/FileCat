@@ -6,6 +6,10 @@
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.4" />
     <PackageVersion Include="Avalonia.Headless" Version="12.1.4" />
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.1.4" />
+    <PackageVersion Include="Terminal.Gui" Version="[2.6.0]" />
+    <PackageVersion Include="System.Text.Json" Version="[11.0.1]" />
+    <PackageVersion Include="Consolonia" Version="[12.1.4.18]" />
+    <PackageVersion Include="Wcwidth" Version="[5.0.2]" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <!-- MIT PDF page renderer used only inside the isolated viewer worker; 5.2.1 shares Avalonia's SkiaSharp 3 major. -->
     <PackageVersion Include="PDFtoImage" Version="5.2.1" />

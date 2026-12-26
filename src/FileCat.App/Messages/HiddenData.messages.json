@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "HiddenData",
+  "messages": {
+    "OnDiskOnly": {
+      "text": "Streams and attributes belong to files and folders on disk.",
+      "role": "notification",
+      "note": "Streams (Windows) and extended attributes are data that a file system keeps beside a file’s content."
+    },
+    "NoneHere": {
+      "text": "This system keeps no streams or attributes beside files.",
+      "role": "notification",
+      "note": "Streams (Windows) and extended attributes are data that a file system keeps beside a file’s content."
+    },
+    "InventoryNeeded": {
+      "text": "Deleting supplementary data requires a current inventory of the file. Refresh the inventory and try again.",
+      "role": "notification",
+      "note": "Supplementary data are the streams and extended attributes of a file. The inventory is the list of them that the panel shows.",
+      "safety": true
+    },
+    "DeleteOne": {
+      "text": "Delete “{name}” of {file}? This cannot be undone.",
+      "args": { "name": { "type": "name", "max": 400, "example": "Zone.Identifier" }, "file": { "type": "name", "example": "setup.exe" } },
+      "role": "question",
+      "note": "{name}: a stream or an extended attribute, which is data kept beside the content of the file {file}.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteMany": {
+      "text": {
+        "one": "Delete {count} stream or attribute of {file}? This cannot be undone.",
+        "other": "Delete {count} streams and attributes of {file}? This cannot be undone."
+      },
+      "args": { "count": "count", "file": { "type": "name", "example": "setup.exe" } },
+      "plural": "count",
+      "role": "question",
+      "note": "Streams (Windows) and extended attributes are data that a file system keeps beside a file’s content.",
+      "safety": true,
+      "deferred": true
+    },
+    "WithoutDownloadMark": {
+      "text": "Without its download mark the file opens without the warning the system gives downloaded files.",
+      "role": "dialogBody",
+      "note": "Follows the question whether data beside a file are deleted. The download mark says that a file came from the internet.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteTitle": {
+      "text": "Delete",
+      "role": "title",
+      "note": "Title of the question whether data beside a file (streams, extended attributes) are deleted.",
+      "safety": true
+    },
+    "NeedsReview": {
+      "text": "Deletion needs review: {details}",
+      "args": { "details": { "type": "msg", "example": "Zone.Identifier: The result is not known." } },
+      "role": "notification",
+      "note": "{details}: a name, a colon, and whole sentences that say what went wrong. It is not known whether the data were deleted.",
+      "safety": true
+    },
+    "NotDeleted": {
+      "text": "Not deleted: {details}",
+      "args": { "details": { "type": "msg", "example": "Zone.Identifier: Access is denied." } },
+      "role": "notification",
+      "note": "{details}: a list, separated by semicolons, of names, each with a colon and whole sentences that say what went wrong.",
+      "safety": true
+    },
+    "DeletedOne": {
+      "text": "Deleted “{name}”.",
+      "args": { "name": { "type": "name", "example": "Zone.Identifier" } },
+      "role": "notification",
+      "note": "{name}: a stream or an extended attribute, which is data kept beside the content of a file.",
+      "safety": true
+    },
+    "DeletedMany": {
+      "text": { "one": "Deleted {count} stream or attribute.", "other": "Deleted {count} streams and attributes." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Streams (Windows) and extended attributes are data that a file system keeps beside a file’s content.",
+      "safety": true
+    }
+  }
+}

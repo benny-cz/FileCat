@@ -1,0 +1,1612 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Registry",
+  "messages": {
+    "NewRegistryKeysAvailableUnderHkcu": {
+      "text": "New Registry keys are available under HKCU only; choose an ordinary HKCU key.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterOneNewRegistryKeyName": {
+      "text": "Enter one new Registry key name.",
+      "role": "status",
+      "note": "\"Enter\": type. Said when the name of the new Registry key is missing.",
+      "deferred": true
+    },
+    "ThisTerminalReviewAcceptsAtMost": {
+      "text": "This terminal review accepts at most 255 characters in a key name.",
+      "role": "error",
+      "deferred": true
+    },
+    "EnterOneKeyNameWithoutPath": {
+      "text": "Enter one key name without a path separator or dot-only component.",
+      "role": "status",
+      "note": "\"Enter\": type. A dot-only component is a name that consists of dots only, such as \"..\".",
+      "deferred": true
+    },
+    "ThisKeyAlreadyExistsChooseAnother": {
+      "text": "This key already exists. Choose another name.",
+      "role": "error",
+      "deferred": true
+    },
+    "RegistryListingChangedEscReadIt": {
+      "text": "The Registry listing changed. {esc}, read it again and start a fresh review.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "RegistryListingChangedEscTwiceRead": {
+      "text": "The Registry listing changed. {esc} twice, read it again and start a fresh review.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "IdNewRegistryKeyAcceptedF12": {
+      "text": "{id} new Registry key accepted; {f12} shows its journaled outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "ReadingThisRegistryKeyAgainNo": {
+      "text": "Reading this Registry key again; no values are changed.",
+      "role": "status",
+      "deferred": true
+    },
+    "OneEmptySubkeyWillCreatedExisting": {
+      "fit": [
+        "One empty subkey will be created. Existing keys and values stay as they are.",
+        "Creates one empty subkey; existing keys and values stay."
+      ],
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ListingChangedCancelReadParentAgain": {
+      "text": "The listing changed; cancel and read the parent again.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterChecksTargetBeforeSeparateApproval": {
+      "text": "{enter} checks the target before the separate approval screen.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "JobRechecksThatNewKeyAbsent": {
+      "text": "The job rechecks that the new key is absent before writing.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterReviewEscCancel": {
+      "text": "{enter} Review   {esc} Cancel",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of a page that asks for a name: {enter} goes on to the page where the change is reviewed, {esc} leaves without a change.",
+      "cells": 59,
+      "deferred": true
+    },
+    "ListingChangedCancelReviewAgain": {
+      "text": "Listing changed; cancel and review again.",
+      "role": "status",
+      "deferred": true
+    },
+    "YSubmitsExactlyThisKeyJob": {
+      "text": "{y} submits exactly this key; the job checks absence again.",
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "status",
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollApproval": {
+      "text": "{up}/{down} {pgUp}/{pgDn} scroll; approval is a separate keypress.",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "hint",
+      "deferred": true
+    },
+    "YCreateKeyEscEditName": {
+      "text": "{y} Create key   {esc} Edit name",
+      "args": { "y": { "type": "key", "chord": "Y" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "ReadingRegistryKeyAgainEarlierPreview": {
+      "text": "Reading the Registry key again; the earlier preview was a snapshot.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoRegistryValueKeyChangedBy": {
+      "text": "No Registry value or key is changed by this view.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollR": {
+      "text": "{up}/{down} {pgUp}/{pgDn} Scroll   {r} Read again   {enter}/{esc} Back",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "r": { "type": "key", "chord": "R" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "F5RegistryCopyNeedsRegistrySource": {
+      "text": "{f5} Registry copy needs a Registry source and an ordinary HKCU TARGET key.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "MergedRegistryAliasSourcesNeedExplicit": {
+      "text": "Merged Registry alias sources need an explicit underlying key before subtree copy.",
+      "role": "status",
+      "note": "\"Merged alias\": a branch of the Windows Registry, such as HKCR, that shows two other branches as one.",
+      "deferred": true
+    },
+    "WaitCompleteSourceTargetRegistryListings": {
+      "text": "Wait for complete SOURCE and TARGET Registry listings, then review {f5} again.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ClearMarksFocusExactlyOneOrdinary": {
+      "text": "Clear marks and focus exactly one ordinary Registry key before pressing {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "TargetInsideSourceSubtreeChooseSeparate": {
+      "text": "TARGET is inside the SOURCE subtree. Choose a separate Registry key before copying.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisSubtreeContainsRegistryLinksF5": {
+      "text": "This subtree contains Registry links; {f5} never follows or copies them.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "deferred": true
+    },
+    "SourceSubtreeCouldNotCaptured": {
+      "text": "The source subtree could not be captured.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "TargetInsideSourceSubtreeChooseAnother": {
+      "text": "TARGET is inside the SOURCE subtree; choose another target key.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "AKeyWithThisNameExists": {
+      "text": "A key with this name exists in TARGET. {f5} never overwrites it.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "TARGET is the other panel of the terminal program. {f5}: the key that copies.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceTargetListingChangedEscRead": {
+      "text": "SOURCE or TARGET listing changed. {esc}, read both again and review anew.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "IdRegistrySubtreeCopyAcceptedF12": {
+      "text": "{id} Registry subtree copy accepted; {f12} shows its journaled outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "ScanningBoundedSourceTreeExactValues": {
+      "text": "Scanning the bounded source tree and exact values…",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "NoCompleteSourceSubtreeFingerprintAvailable": {
+      "text": "No complete source subtree fingerprint is available.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceTargetChangedCancelReviewAgain": {
+      "text": "SOURCE or TARGET changed; cancel and review again.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "YSubmitsThisCopyJobRechecks": {
+      "text": "{y} submits this copy; the job rechecks source and TARGET.",
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "YCopyKeyToTargetEsc": {
+      "text": "{y} Copy key to TARGET   {esc} Cancel",
+      "args": { "y": { "type": "key", "chord": "Y" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "ClearMarksFocusExactlyOneRegistry": {
+      "text": "Clear marks and focus exactly one Registry value before pressing {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SourceValueCouldNotCaptured": {
+      "text": "The source value could not be captured.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "ValueWithThisNameExistsTarget": {
+      "text": "A value with this name exists in TARGET. {f5} never overwrites it.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "IdRegistryValueCopyAcceptedF12": {
+      "text": "{id} Registry value copy accepted; {f12} shows its journaled outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "CapturingNativeTypeExactSourceBytes": {
+      "text": "Capturing the native type and exact source bytes…",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "NoCompleteSourceValueSnapshotAvailable": {
+      "text": "No complete source value snapshot is available.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "YSubmitsThisCopyJobRechecksBytes": {
+      "fit": ["{y} submits this copy; the job rechecks bytes and TARGET absence.", "{y} submits; the job rechecks bytes and TARGET absence."],
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "YCopyValueToTargetEsc": {
+      "text": "{y} Copy value to TARGET   {esc} Cancel",
+      "args": { "y": { "type": "key", "chord": "Y" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryKeyDeletionAvailableUnderHkcu": {
+      "text": "Registry key deletion is available under HKCU only.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClearMarksFocusExactlyOneOrdinaryHkcu": {
+      "text": "Clear marks and focus exactly one ordinary HKCU key before pressing {f8}.",
+      "args": { "f8": { "type": "key", "chord": "F8" } },
+      "role": "status",
+      "deferred": true
+    },
+    "RegistryLinksCannotDeletedAsOrdinary": {
+      "text": "Registry links cannot be deleted as ordinary keys here.",
+      "role": "error",
+      "deferred": true
+    },
+    "SubtreeCouldNotCaptured": {
+      "text": "The subtree could not be captured.",
+      "role": "error",
+      "deferred": true
+    },
+    "RegistryListingFocusChangedEscRead": {
+      "text": "The Registry listing or focus changed. {esc}, read it again and review anew.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "IdRegistrySubtreeDeletionAcceptedF12": {
+      "text": "{id} Registry subtree deletion accepted; {f12} shows its journaled outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "ScanningBoundedSubtreeItsExactValues": {
+      "text": "Scanning the bounded subtree and its exact values…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "NoCompleteSubtreeFingerprintAvailable": {
+      "text": "No complete subtree fingerprint is available.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ReviewUnavailableUntilWholeScopeCaptured": {
+      "text": "Review unavailable until the whole scope is captured.",
+      "role": "status",
+      "deferred": true
+    },
+    "ListingFocusChangedCancelReviewAgain": {
+      "text": "Listing or focus changed; cancel and review again.",
+      "role": "status",
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollExact": {
+      "text": "{up}/{down} {pgUp}/{pgDn} scroll the exact scope; it has no Undo.",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "hint",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryValueDeletionAvailableUnderHkcu": {
+      "text": "Registry value deletion is available under HKCU only.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClearMarksFocusExactlyOneHkcu": {
+      "text": "Clear marks and focus exactly one HKCU value before pressing {f8}.",
+      "args": { "f8": { "type": "key", "chord": "F8" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ValueCouldNotCaptured": {
+      "text": "The value could not be captured.",
+      "role": "error",
+      "deferred": true
+    },
+    "IdRegistryValueDeletionAcceptedF12": {
+      "text": "{id} Registry value deletion accepted; {f12} shows its journaled outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "CapturingCurrentTypeExactBytes": {
+      "text": "Capturing the current type and exact bytes…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "NoCompleteValueSnapshotAvailable": {
+      "text": "No complete value snapshot is available.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ReviewUnavailableUntilExactBytesCaptured": {
+      "text": "Review unavailable until the exact bytes are captured.",
+      "role": "status",
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollJournal": {
+      "text": "{up}/{down} {pgUp}/{pgDn} scroll; the journal keeps the outcome.",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "hint",
+      "deferred": true
+    },
+    "RegistryValueEditingAvailableUnderHkcu": {
+      "text": "Registry value editing is available under HKCU only.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClearMarksFocusExactlyOneHkcuValue": {
+      "text": "Clear marks and focus exactly one HKCU value before pressing {f4}.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ThisValueNeedsMoreThanLimit": {
+      "text": "This value needs more than {limit} editable characters; it stays unchanged.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "error",
+      "deferred": true
+    },
+    "TextContainsInvalidUnicodeCharacterCannot": {
+      "text": "Text contains an invalid Unicode character and cannot be stored exactly.",
+      "role": "error",
+      "deferred": true
+    },
+    "TypeBytesUnchangedEditDataPress": {
+      "text": "The type and bytes are unchanged. Edit the data or press {esc}.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "IdRegistryValueEditAcceptedF12": {
+      "text": "{id} Registry value edit accepted; {f12} shows its journaled outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "HexBytePairsSpacesAllowedNative": {
+      "text": "Hex byte pairs; spaces allowed. Native type stays the same.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "OneLineTextUnsignedNumberNative": {
+      "fit": ["One line of text or an unsigned number. Native type stays the same.", "One line of text or an unsigned number; same native type."],
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "CapturingNativeTypeExactCurrentBytes": {
+      "text": "Capturing the native type and exact current bytes…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "EnterPreparesSeparateOldNewByte": {
+      "text": "{enter} prepares a separate old/new byte review.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ListingFocusChangedCancelReadValue": {
+      "fit": ["The listing or focus changed; cancel and read the value again.", "Listing or focus changed; cancel and read the value again."],
+      "role": "status",
+      "deferred": true
+    },
+    "EnterReviewExactChangeEscKeep": {
+      "text": "{enter} Review exact change   {esc} Keep value",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "YSubmitsThisEditJobRechecks": {
+      "text": "{y} submits this edit; the job rechecks the exact old bytes.",
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "YApplyValueEditEscEdit": {
+      "text": "{y} Apply value edit   {esc} Edit data",
+      "args": { "y": { "type": "key", "chord": "Y" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "NewRegistryValuesAvailableUnderHkcu": {
+      "text": "New Registry values are available under HKCU only.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisTerminalReviewAcceptsAtMost255": {
+      "text": "This terminal review accepts at most 255 characters in a value name.",
+      "role": "error",
+      "deferred": true
+    },
+    "RegistryValueNameCannotContainNul": {
+      "text": "A Registry value name cannot contain NUL.",
+      "role": "error",
+      "deferred": true
+    },
+    "ValueWithThisNameAlreadyExists": {
+      "text": "A value with this name already exists. Select it to edit rather than replacing it.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryListingChangedEscTwiceReadIt": {
+      "text": "The Registry listing changed. {esc} twice, read it again and review anew.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "RegistryListingChangedEscBackReview": {
+      "text": "The Registry listing changed. {esc} back and review it again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "IdNewRegistryValueAcceptedF12": {
+      "text": "{id} new Registry value accepted; {f12} shows its journaled outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "OneAbsentHkcuValueEmptyName": {
+      "fit": ["One absent HKCU value. Empty name selects the (Default) value.", "One absent HKCU value; an empty name means (Default)."],
+      "role": "dialogBody",
+      "note": "\"One absent HKCU value\": a value of the user's part of the Windows Registry (HKCU) that does not exist yet. (Default) is the name that Windows shows for the value without a name.",
+      "deferred": true
+    },
+    "EnterChecksThatThisValueAbsent": {
+      "text": "{enter} checks that this value is absent.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "EnterNextDataTypeEscCancel": {
+      "text": "{enter} Next: data and type   {esc} Cancel",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "OneLineAtMostLimitCharacters": {
+      "fit": [
+        "One line, at most {limit} characters; the review shows encoded bytes.",
+        "One line, at most {limit} characters; review shows the bytes."
+      ],
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "EnterEncodesExactBytesSeparateApproval": {
+      "text": "{enter} encodes exact bytes for the separate approval screen.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "TabTypeEnterReviewBytesEsc": {
+      "text": "{tab} Type   {enter} Review bytes   {esc} Name",
+      "args": { "tab": { "type": "key", "chord": "Tab" }, "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "YSubmitsExactlyTheseBytesJob": {
+      "text": "{y} submits exactly these bytes; the job rechecks absence.",
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "status",
+      "deferred": true
+    },
+    "YCreateValueEscEditData": {
+      "text": "{y} Create value   {esc} Edit data",
+      "args": { "y": { "type": "key", "chord": "Y" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "RegistryKeyRenameAvailableUnderHkcu": {
+      "text": "Registry key rename is available under HKCU only.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClearMarksFocusExactlyOneOrdinaryHkcuKey": {
+      "text": "Clear marks and focus exactly one ordinary HKCU key before pressing {f2}.",
+      "args": { "f2": { "type": "key", "chord": "F2" } },
+      "role": "status",
+      "deferred": true
+    },
+    "RegistryLinksCannotRenamedAsOrdinary": {
+      "text": "Registry links cannot be renamed as ordinary keys.",
+      "role": "error",
+      "deferred": true
+    },
+    "DestinationNameSameKeyChooseDifferent": {
+      "text": "The destination name is the same key. Choose a different name.",
+      "role": "error",
+      "deferred": true
+    },
+    "IdRegistryKeyRenameAcceptedF12": {
+      "text": "{id} Registry key rename accepted; {f12} shows its journaled outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "EnterChecksThatNewKeyName": {
+      "text": "{enter} checks that the new key name is absent.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ListingFocusChangedCancelReadKey": {
+      "text": "The listing or focus changed; cancel and read the key again.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterReviewWholeKeySubtreeEsc": {
+      "text": "{enter} Review whole key subtree   {esc} Keep key",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "YSubmitsThisKeyRenameJob": {
+      "fit": ["{y} submits this key rename; the job rechecks the whole subtree.", "{y} submits this rename; the job rechecks the whole subtree."],
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "YRenameKeyEscEditName": {
+      "text": "{y} Rename key   {esc} Edit name",
+      "args": { "y": { "type": "key", "chord": "Y" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "RegistryValueRenameAvailableUnderHkcu": {
+      "text": "Registry value rename is available under HKCU only.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClearMarksFocusExactlyOneHkcuValueBefore": {
+      "text": "Clear marks and focus exactly one HKCU value before pressing {f2}.",
+      "args": { "f2": { "type": "key", "chord": "F2" } },
+      "role": "status",
+      "deferred": true
+    },
+    "DestinationNameSameValueChooseDifferent": {
+      "text": "The destination name is the same value. Choose a different name.",
+      "role": "error",
+      "deferred": true
+    },
+    "ValueWithThisDestinationNameAlready": {
+      "text": "A value with this destination name already exists. It will not be overwritten.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "TypeNewNameEmptyNameWould": {
+      "text": "Type the new name. An empty name would be the key's (Default) value, which rename does not create.",
+      "role": "error",
+      "deferred": true
+    },
+    "IdRegistryValueRenameAcceptedF12": {
+      "text": "{id} Registry value rename accepted; {f12} shows its journaled outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "CapturingNativeTypeExactBytes": {
+      "text": "Capturing the native type and exact bytes…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "EnterChecksThatDestinationNameAbsent": {
+      "text": "{enter} checks that the destination name is absent.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "EnterReviewSourceDestinationEscKeep": {
+      "text": "{enter} Review source and destination   {esc} Keep name",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "YSubmitsThisRenameJobRechecks": {
+      "fit": ["{y} submits this rename; the job rechecks bytes and target absence.", "{y} submits; the job rechecks bytes and target absence."],
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "YRenameValueEscEditName": {
+      "text": "{y} Rename value   {esc} Edit name",
+      "args": { "y": { "type": "key", "chord": "Y" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "NewKeyTitle": {
+      "text": "REGISTRY / NEW HKCU KEY",
+      "role": "title",
+      "note": "Title of the page that asks for the name of a new key in the Windows Registry. HKCU is the short name of the part that belongs to the user.",
+      "deferred": true
+    },
+    "ReviewNewKeyTitle": {
+      "text": "REGISTRY / REVIEW NEW KEY",
+      "role": "title",
+      "note": "Title of the page that shows a new key of the Windows Registry before it is created.",
+      "deferred": true
+    },
+    "EvidenceTitle": {
+      "text": "REGISTRY / READ-ONLY EVIDENCE",
+      "role": "title",
+      "note": "Title of the page that shows what FileCat has read about one key or value of the Windows Registry. Nothing can be changed there.",
+      "deferred": true
+    },
+    "CopyKeyTitle": {
+      "text": "REGISTRY / REVIEW KEY COPY",
+      "role": "title",
+      "note": "Title of the page that shows a key of the Windows Registry, with everything in it, before it is copied.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyValueTitle": {
+      "text": "REGISTRY / REVIEW VALUE COPY",
+      "role": "title",
+      "note": "Title of the page that shows a value of the Windows Registry before it is copied to another key.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteKeyTitle": {
+      "text": "REGISTRY / DELETE KEY SUBTREE",
+      "role": "title",
+      "note": "Title of the page that asks before a key of the Windows Registry is deleted with all keys and values in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteValueTitle": {
+      "text": "REGISTRY / DELETE VALUE",
+      "role": "title",
+      "note": "Title of the page that asks before a value of the Windows Registry is deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "EditValueTitle": {
+      "text": "REGISTRY / EDIT VALUE DATA",
+      "role": "title",
+      "note": "Title of the page where the data of a value of the Windows Registry are typed.",
+      "deferred": true
+    },
+    "ReviewEditTitle": {
+      "text": "REGISTRY / REVIEW VALUE EDIT",
+      "role": "title",
+      "note": "Title of the page that shows the old and the new data of a value of the Windows Registry before the value is changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewValueNameTitle": {
+      "text": "REGISTRY / NEW VALUE NAME",
+      "role": "title",
+      "note": "Title of the page that asks for the name of a new value of the Windows Registry.",
+      "deferred": true
+    },
+    "NewValueDataTitle": {
+      "text": "REGISTRY / NEW VALUE DATA",
+      "role": "title",
+      "note": "Title of the page that asks for the type and the data of a new value of the Windows Registry.",
+      "deferred": true
+    },
+    "ReviewNewValueTitle": {
+      "text": "REGISTRY / REVIEW NEW VALUE",
+      "role": "title",
+      "note": "Title of the page that shows a new value of the Windows Registry before it is created.",
+      "deferred": true
+    },
+    "RenameKeyTitle": {
+      "text": "REGISTRY / RENAME KEY",
+      "role": "title",
+      "note": "Title of the page that asks for the new name of a key of the Windows Registry.",
+      "deferred": true
+    },
+    "ReviewKeyRenameTitle": {
+      "text": "REGISTRY / REVIEW KEY RENAME",
+      "role": "title",
+      "note": "Title of the page that shows the old and the new name of a key of the Windows Registry before it is renamed.",
+      "deferred": true
+    },
+    "RenameValueTitle": {
+      "text": "REGISTRY / RENAME VALUE",
+      "role": "title",
+      "note": "Title of the page that asks for the new name of a value of the Windows Registry.",
+      "deferred": true
+    },
+    "ReviewValueRenameTitle": {
+      "text": "REGISTRY / REVIEW VALUE RENAME",
+      "role": "title",
+      "note": "Title of the page that shows the old and the new name of a value of the Windows Registry before it is renamed.",
+      "deferred": true
+    },
+    "ViewLabel": {
+      "text": "VIEW",
+      "role": "label",
+      "note": "Label before one of the two views that 64-bit Windows has of its Registry, such as \"64-bit view\".",
+      "deferred": true
+    },
+    "SourceViewLabel": {
+      "text": "SOURCE VIEW",
+      "role": "label",
+      "note": "Label before the view of the Windows Registry from which something is copied.",
+      "safety": true,
+      "deferred": true
+    },
+    "TargetViewLabel": {
+      "text": "TARGET VIEW",
+      "role": "label",
+      "note": "Label before the view of the Windows Registry to which something is copied.",
+      "safety": true,
+      "deferred": true
+    },
+    "ParentLabel": {
+      "text": "PARENT",
+      "role": "label",
+      "note": "Label before the path of the Registry key that holds, or will hold, the key or value of the page.",
+      "deferred": true
+    },
+    "TargetLabel": {
+      "text": "TARGET",
+      "role": "label",
+      "note": "Label before the whole path of the Registry key that will be created.",
+      "safety": true,
+      "deferred": true
+    },
+    "NameLabel": {
+      "text": "NAME",
+      "role": "label",
+      "note": "Label before the name of a value of the Windows Registry.",
+      "deferred": true
+    },
+    "ValueLabel": {
+      "text": "VALUE",
+      "role": "label",
+      "note": "Label before the name of the value of the Windows Registry whose data are edited.",
+      "deferred": true
+    },
+    "TypeLabel": {
+      "text": "TYPE",
+      "role": "label",
+      "note": "Label before the type of a value of the Windows Registry, such as REG_SZ.",
+      "deferred": true
+    },
+    "FromLabel": {
+      "text": "FROM",
+      "role": "label",
+      "note": "Label before the present name of a key or value that gets another name.",
+      "safety": true,
+      "deferred": true
+    },
+    "ToLabel": {
+      "text": "TO",
+      "role": "label",
+      "note": "Label before the new name of a key or value.",
+      "safety": true,
+      "deferred": true
+    },
+    "TreeLabel": {
+      "text": "TREE",
+      "role": "label",
+      "note": "Label before how many keys, values and bytes a Registry key holds.",
+      "deferred": true
+    },
+    "CurrentLabel": {
+      "text": "CURRENT",
+      "role": "label",
+      "note": "Label before the size and the checksum of the data that a value of the Windows Registry has now.",
+      "deferred": true
+    },
+    "ParentKeyLabel": {
+      "text": "PARENT key",
+      "role": "label",
+      "note": "Label before the path of the Registry key that holds, or will hold, the key or value of the page.",
+      "deferred": true
+    },
+    "NewKeyNameLabel": {
+      "text": "NEW KEY name",
+      "role": "label",
+      "note": "Label before the name of the Registry key that will be created.",
+      "deferred": true
+    },
+    "TargetKeyLabel": {
+      "text": "TARGET key",
+      "role": "label",
+      "note": "Label before the path of the Registry key that will be created, renamed or deleted, or to which another is copied.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceKeyLabel": {
+      "text": "SOURCE key",
+      "role": "label",
+      "note": "Label before the path of the Registry key that is copied or renamed.",
+      "safety": true,
+      "deferred": true
+    },
+    "ValueNameLabel": {
+      "text": "VALUE name",
+      "role": "label",
+      "note": "Label before the name of the value of the Windows Registry that the page is about.",
+      "deferred": true
+    },
+    "TargetValueLabel": {
+      "text": "TARGET value",
+      "role": "label",
+      "note": "Label before the path and name of the value of the Windows Registry that will be written or deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceValueLabel": {
+      "text": "SOURCE value",
+      "role": "label",
+      "note": "Label before the path and name of the value of the Windows Registry that is copied or renamed.",
+      "safety": true,
+      "deferred": true
+    },
+    "NativeTypeLabel": {
+      "text": "NATIVE type",
+      "role": "label",
+      "note": "Label before the type that a value has in the Windows Registry, such as REG_SZ.",
+      "deferred": true
+    },
+    "ValueTypeLabel": {
+      "text": "VALUE type",
+      "role": "label",
+      "note": "Label before the type that a value has in the Windows Registry, such as REG_SZ.",
+      "deferred": true
+    },
+    "ExactBytesLabel": {
+      "text": "EXACT bytes",
+      "role": "label",
+      "note": "Label before how many bytes the data of a Registry value have, and their checksum.",
+      "deferred": true
+    },
+    "TreeScopeLabel": {
+      "text": "TREE scope",
+      "role": "label",
+      "note": "Label before how many keys, values and bytes belong to the Registry key that is copied, renamed or deleted.",
+      "deferred": true
+    },
+    "LinksLabel": {
+      "text": "LINKS",
+      "role": "label",
+      "note": "Label before what happens with links in the Windows Registry.",
+      "deferred": true
+    },
+    "SubtreeDigestLabel": {
+      "text": "SHA-256 subtree",
+      "role": "label",
+      "note": "Label before the SHA-256 checksum over a Registry key and everything in it.",
+      "deferred": true
+    },
+    "OldBytesLabel": {
+      "text": "OLD bytes",
+      "role": "label",
+      "note": "Label before the present data of a Registry value in hexadecimal digits.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewBytesLabel": {
+      "text": "NEW bytes",
+      "role": "label",
+      "note": "Label before the new data of a Registry value in hexadecimal digits.",
+      "safety": true,
+      "deferred": true
+    },
+    "OldDataLabel": {
+      "text": "OLD data",
+      "role": "label",
+      "note": "Label before the present data of a Registry value.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewDataLabel": {
+      "text": "NEW data",
+      "role": "label",
+      "note": "Label before the new data of a Registry value.",
+      "safety": true,
+      "deferred": true
+    },
+    "BeforeLabel": {
+      "text": "BEFORE",
+      "role": "label",
+      "note": "Label before the size and the checksum that the data of a Registry value have now.",
+      "safety": true,
+      "deferred": true
+    },
+    "AfterLabel": {
+      "text": "AFTER",
+      "role": "label",
+      "note": "Label before the size and the checksum that the data of a Registry value will have after the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "DataLabel": {
+      "text": "DATA",
+      "role": "label",
+      "note": "Label before the data of a new Registry value, as they were typed.",
+      "deferred": true
+    },
+    "ScopeLabel": {
+      "text": "SCOPE",
+      "role": "label",
+      "note": "Label before a sentence that says what a change in the Windows Registry covers.",
+      "deferred": true
+    },
+    "AuthorityLabel": {
+      "text": "AUTHORITY",
+      "role": "label",
+      "note": "Label before a sentence that says with which rights a change in the Windows Registry is made.",
+      "deferred": true
+    },
+    "ConflictLabel": {
+      "text": "CONFLICT",
+      "role": "label",
+      "note": "Label before a sentence that says when a change in the Windows Registry is refused.",
+      "deferred": true
+    },
+    "OutcomeLabel": {
+      "text": "OUTCOME",
+      "role": "label",
+      "note": "Label before a sentence that says what is recorded about a change in the Windows Registry and whether it can be undone.",
+      "deferred": true
+    },
+    "PartialLabel": {
+      "text": "PARTIAL",
+      "role": "label",
+      "note": "Label before a sentence that says what may stay behind when a change in the Windows Registry stops in the middle.",
+      "deferred": true
+    },
+    "NameScalarsLabel": {
+      "text": "Name scalars",
+      "role": "label",
+      "note": "Label before the code numbers of the characters of a name, for a name whose characters cannot all be seen.",
+      "deferred": true
+    },
+    "SourceScalarsLabel": {
+      "text": "Source scalars",
+      "role": "label",
+      "note": "Label before the code numbers of the characters of the present name, for a name whose characters cannot all be seen.",
+      "deferred": true
+    },
+    "TargetScalarsLabel": {
+      "text": "Target scalars",
+      "role": "label",
+      "note": "Label before the code numbers of the characters of the new name, for a name whose characters cannot all be seen.",
+      "deferred": true
+    },
+    "EvidenceParentKeyLabel": {
+      "text": "Parent key",
+      "role": "label",
+      "note": "Label before the path of the Registry key that holds the key or value of the page.",
+      "deferred": true
+    },
+    "EntryLabel": {
+      "text": "Entry",
+      "role": "label",
+      "note": "Label before the name of the Registry key or value that the page is about.",
+      "deferred": true
+    },
+    "KindLabel": {
+      "text": "Kind",
+      "role": "label",
+      "note": "Label before what the row of the Windows Registry is: a key, or a value of a type such as REG_SZ.",
+      "deferred": true
+    },
+    "SnapshotLabel": {
+      "text": "Snapshot",
+      "role": "label",
+      "note": "Label before a sentence that says when the preview on the page was read.",
+      "deferred": true
+    },
+    "SnapshotOfLastListing": {
+      "text": "Bounded preview from this key's last listing; {r} reads again.",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "dialogBody",
+      "note": "On the page about a Registry key or value: the page shows the beginning of the data as they were when FileCat last listed the key.",
+      "deferred": true
+    },
+    "ValueDetailsHeading": {
+      "text": "VALUE / DETAILS",
+      "role": "title",
+      "note": "Heading above the data of a Registry value, or above what is known about a Registry key.",
+      "deferred": true
+    },
+    "LinkTargetLabel": {
+      "text": "Link target",
+      "role": "label",
+      "note": "Label before the path to which a link in the Windows Registry leads.",
+      "deferred": true
+    },
+    "DefaultValueName": {
+      "text": "(Default)",
+      "role": "label",
+      "note": "The name that Windows shows for the value without a name that every Registry key can have. Use the word of the Registry Editor in your language's Windows, in brackets.",
+      "deferred": true
+    },
+    "Keys": {
+      "text": { "one": "{count} key", "other": "{count} keys" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many keys are in a part of the Windows Registry; stands in a row with the numbers of values and bytes.",
+      "deferred": true
+    },
+    "Values": {
+      "text": { "one": "{count} value", "other": "{count} values" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many values are in a part of the Windows Registry; stands in a row with the numbers of keys and bytes.",
+      "deferred": true
+    },
+    "ExactBytes": {
+      "text": { "one": "{count} exact byte", "other": "{count} exact bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many bytes the data of a Registry value have; stands in a row after the type of the value.",
+      "deferred": true
+    },
+    "Sha256": {
+      "text": "SHA-256 {digest}",
+      "args": { "digest": { "type": "code", "example": "9F86D081884C7D65" } },
+      "role": "label",
+      "note": "The checksum of the data of a Registry value; stands in a row after the number of bytes.",
+      "deferred": true
+    },
+    "TypePreserved": {
+      "text": "{type} (preserved)",
+      "args": { "type": { "type": "code", "example": "REG_SZ" } },
+      "role": "inspectorValue",
+      "note": "The type of a Registry value that stays the same when the value is copied, renamed or edited.",
+      "deferred": true
+    },
+    "RawHexBytes": {
+      "text": "raw hex bytes",
+      "role": "label",
+      "note": "How the data of a Registry value are typed: as pairs of hexadecimal digits. Stands in a row after the type.",
+      "deferred": true
+    },
+    "TypedData": {
+      "text": "typed data",
+      "role": "label",
+      "note": "How the data of a Registry value are typed: as text or as a number, as its type needs them. Stands in a row after the type.",
+      "deferred": true
+    },
+    "TypeCycles": {
+      "text": "{tab} cycles text / DWORD / hex",
+      "args": { "tab": { "type": "key", "chord": "Tab" } },
+      "role": "hint",
+      "note": "Stands after the type of a new Registry value. DWORD is the name of a number of 32 bits.",
+      "deferred": true
+    },
+    "NestedLinks": {
+      "text": {
+        "one": "{count} nested Registry link; its target is never followed.",
+        "other": "{count} nested Registry links; targets are never followed."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "How many links are below the Registry key that is renamed or deleted. What the links lead to stays as it is.",
+      "deferred": true
+    },
+    "TextInput": {
+      "text": "Stored UTF-16 text; no variable expansion.",
+      "role": "label",
+      "note": "Under the type of a new Registry value: the data are stored as text, and names such as %TEMP% in it stay as they are typed.",
+      "deferred": true
+    },
+    "NumberInput": {
+      "text": "Unsigned decimal or 0x hexadecimal (32 bits).",
+      "role": "label",
+      "note": "Under the type of a new Registry value: how its number can be typed. 0x is typed before a hexadecimal number.",
+      "deferred": true
+    },
+    "HexInput": {
+      "text": "Hex byte pairs; spaces allowed.",
+      "role": "label",
+      "note": "Under the type of a new Registry value: its data are typed as pairs of hexadecimal digits.",
+      "deferred": true
+    },
+    "NewKeyNameField": {
+      "text": "New key name",
+      "role": "label",
+      "note": "Label of the field for the name of a Registry key; \" > \" follows it.",
+      "deferred": true
+    },
+    "ValueNameField": {
+      "text": "Value name",
+      "role": "label",
+      "note": "Label of the field for the name of a new Registry value; \" > \" follows it.",
+      "deferred": true
+    },
+    "NewNameField": {
+      "text": "New name",
+      "role": "label",
+      "note": "Label of the field for the new name of a Registry value; \" > \" follows it.",
+      "deferred": true
+    },
+    "HexBytesField": {
+      "text": "Hex bytes",
+      "role": "label",
+      "note": "Label of the field where the data of a Registry value are typed as pairs of hexadecimal digits; \" > \" follows it.",
+      "deferred": true
+    },
+    "NewDataField": {
+      "text": "New data",
+      "role": "label",
+      "note": "Label of the field for the new data of a Registry value; \" > \" follows it.",
+      "deferred": true
+    },
+    "NumberField": {
+      "text": "Number",
+      "role": "label",
+      "note": "Label of the field for the number that a new Registry value holds; \" > \" follows it.",
+      "deferred": true
+    },
+    "TextField": {
+      "text": "Text",
+      "role": "label",
+      "note": "Label of the field for the text that a new Registry value holds; \" > \" follows it.",
+      "deferred": true
+    },
+    "NewKeyScope": {
+      "text": "One new empty HKCU key; no values or child keys.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is created, after the label SCOPE.",
+      "deferred": true
+    },
+    "CopyKeyScope": {
+      "text": "A new key and its children in TARGET; SOURCE stays unchanged.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is copied, after the label SCOPE. TARGET and SOURCE are the two panels.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyValueScope": {
+      "text": "One new value in TARGET; SOURCE stays unchanged.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is copied, after the label SCOPE. TARGET and SOURCE are the two panels.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteKeyScope": {
+      "text": "This key, all child keys and values are permanently removed.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is deleted, after the label SCOPE.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteValueScope": {
+      "text": "One HKCU value only; no key or other value is removed.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is deleted, after the label SCOPE.",
+      "safety": true,
+      "deferred": true
+    },
+    "EditScope": {
+      "text": "One HKCU value; the key and other values stay.",
+      "role": "dialogBody",
+      "note": "On the page before the data of a Registry value are changed, after the label SCOPE.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewValueScope": {
+      "text": "One new HKCU value; the key and other values stay.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is created, after the label SCOPE.",
+      "deferred": true
+    },
+    "RenameKeyScope": {
+      "text": "Rename this whole key and its children; values move with it.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is renamed, after the label SCOPE.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameValueScope": {
+      "text": "Copy this value under the new name, then remove the old one.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is renamed, after the label SCOPE.",
+      "safety": true,
+      "deferred": true
+    },
+    "CurrentAccountOnly": {
+      "text": "Current Windows account; no elevation or broker.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is created, after the label AUTHORITY: FileCat asks for no administrator rights and uses no other program for it.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewKeyConflict": {
+      "text": "Existing key refuses; it is never replaced.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is created, after the label CONFLICT: when the key exists already, FileCat refuses to create it.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyConflict": {
+      "text": "Changed source or occupied TARGET refuses before copying.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key or value is copied, after the label CONFLICT: FileCat refuses when the source has changed or the name exists in the TARGET panel's key.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteKeyConflict": {
+      "text": "A changed subtree refuses before deletion starts.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is deleted, after the label CONFLICT: FileCat refuses when anything in the key has changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteValueConflict": {
+      "text": "A changed or missing value refuses at execution.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is deleted, after the label CONFLICT: the job refuses when the value has changed or is gone.",
+      "safety": true,
+      "deferred": true
+    },
+    "EditConflict": {
+      "text": "Changed or missing original refuses at execution.",
+      "role": "dialogBody",
+      "note": "On the page before the data of a Registry value are changed, after the label CONFLICT: the job refuses when the value has changed or is gone.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewValueConflict": {
+      "text": "Existing value refuses; it is never overwritten.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is created, after the label CONFLICT: when the value exists already, FileCat refuses to create it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameKeyConflict": {
+      "text": "Changed subtree or occupied target refuses before rename.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is renamed, after the label CONFLICT: FileCat refuses when anything in the key has changed or the new name exists.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameValueConflict": {
+      "text": "Changed source or occupied target refuses before copying.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is renamed, after the label CONFLICT: FileCat refuses when the value has changed or the new name exists.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyKeyPartial": {
+      "text": "A later failure may leave some copied keys in TARGET.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is copied, after the label PARTIAL. TARGET is the other panel.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteKeyPartial": {
+      "text": "A later refusal may leave part of the tree; inspect Operations.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is deleted, after the label PARTIAL. Operations is the page with the list of jobs.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameValuePartial": {
+      "text": "If source removal fails, both names remain; inspect Operations.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is renamed, after the label PARTIAL. Operations is the page with the list of jobs.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyKeyLinks": {
+      "text": "Subtrees with Registry links refuse before any copy.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is copied, after the label LINKS: FileCat refuses to copy a key that has links in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewKeyOutcome": {
+      "text": "Job journal and guarded Undo if creation commits.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is created, after the label OUTCOME: the job keeps a journal, and Undo can remove the key again while it is unchanged.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyKeyOutcome": {
+      "text": "Job journal and guarded Undo for a complete copy.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is copied, after the label OUTCOME: the job keeps a journal, and Undo is possible when everything was copied.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyValueOutcome": {
+      "text": "Job journal and guarded Undo while TARGET bytes remain.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is copied, after the label OUTCOME: Undo is possible while the copy in the TARGET panel's key is unchanged.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteKeyOutcome": {
+      "text": "Job journal records each step. No Undo for a deleted subtree.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is deleted, after the label OUTCOME.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteValueOutcome": {
+      "text": "Permanent deletion, job journal, guarded Undo while absent.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is deleted, after the label OUTCOME: Undo is possible while no value with this name exists.",
+      "safety": true,
+      "deferred": true
+    },
+    "EditOutcome": {
+      "text": "Job journal and guarded Undo while these bytes remain.",
+      "role": "dialogBody",
+      "note": "On the page before the data of a Registry value are changed, after the label OUTCOME: Undo is possible while the value has the new data.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewValueOutcome": {
+      "text": "Job journal and guarded Undo while this value is unchanged.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is created, after the label OUTCOME.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameKeyOutcome": {
+      "text": "Job journal and guarded Undo while this subtree is unchanged.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry key is renamed, after the label OUTCOME.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameValueOutcome": {
+      "text": "Job journal and guarded Undo after a complete rename.",
+      "role": "dialogBody",
+      "note": "On the page before a Registry value is renamed, after the label OUTCOME.",
+      "safety": true,
+      "deferred": true
+    },
+    "ParentOrTargetNotChecked": {
+      "text": "The parent key or target could not be checked: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "Before a Registry key is created or renamed. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "TargetKeyNotChecked": {
+      "text": "The TARGET key could not be checked: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "Before a Registry key is copied. TARGET is the other panel. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "TargetValueNotChecked": {
+      "text": "The TARGET key or value could not be checked: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "Before a Registry value is copied. TARGET is the other panel. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "ParentOrValueNotChecked": {
+      "text": "The parent key or value could not be checked: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "Before a Registry value is created. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "ParentOrDestinationNotChecked": {
+      "text": "The parent key or destination could not be checked: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "Before a Registry value is renamed. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "ChangeNotAdmitted": {
+      "text": "Registry change was not admitted: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "A new Registry key was approved, but the job did not start. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "CopyNotAdmitted": {
+      "text": "Registry copy was not admitted: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "The copy of a Registry key or value was approved, but the job did not start. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "DeletionNotAdmitted": {
+      "text": "Registry deletion was not admitted: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "The deletion of a Registry key or value was approved, but the job did not start. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "EditNotAdmitted": {
+      "text": "Registry edit was not admitted: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "The change of a Registry value was approved, but the job did not start. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "ValueNotAdmitted": {
+      "text": "Registry value was not admitted: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "A new Registry value was approved, but the job did not start. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "RenameNotAdmitted": {
+      "text": "Registry rename was not admitted: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "The new name of a Registry key or value was approved, but the job did not start. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "ValueTooLarge": {
+      "text": {
+        "copy": "This value is {size}; the terminal copy limit is {limit}.",
+        "review": "This value is {size}; the terminal review limit is {limit}.",
+        "edit": "This value is {size}; the terminal edit limit is {limit}.",
+        "rename": "This value is {size}; the terminal rename limit is {limit}."
+      },
+      "args": {
+        "step": { "type": "enum", "of": "FileCat.Terminal.RegistryValueWork", "members": ["copy", "review", "edit", "rename"] },
+        "size": { "type": "size", "style": "exact" },
+        "limit": { "type": "size", "style": "exact" }
+      },
+      "select": "step",
+      "role": "error",
+      "note": "Why FileCat in the terminal does not copy, delete (review), edit or rename a Registry value.",
+      "deferred": true
+    },
+    "WaitToCreateKey": {
+      "text": "Wait for a complete Registry listing before creating a key; {readAgain} reads it again.",
+      "args": { "readAgain": "key" },
+      "role": "status",
+      "note": "{readAgain}: the key that reads the panel again.",
+      "deferred": true
+    },
+    "WaitToDelete": {
+      "text": "Wait for a complete Registry listing before reviewing deletion; {readAgain} reads it again.",
+      "args": { "readAgain": "key" },
+      "role": "status",
+      "note": "{readAgain}: the key that reads the panel again.",
+      "deferred": true
+    },
+    "WaitToEdit": {
+      "text": "Wait for a complete Registry listing before editing; {readAgain} reads it again.",
+      "args": { "readAgain": "key" },
+      "role": "status",
+      "note": "{readAgain}: the key that reads the panel again.",
+      "deferred": true
+    },
+    "WaitToCreateValue": {
+      "text": "Wait for a complete Registry listing before creating a value; {readAgain} reads it again.",
+      "args": { "readAgain": "key" },
+      "role": "status",
+      "note": "{readAgain}: the key that reads the panel again.",
+      "deferred": true
+    },
+    "WaitToRename": {
+      "text": "Wait for a complete Registry listing before renaming; {readAgain} reads it again.",
+      "args": { "readAgain": "key" },
+      "role": "status",
+      "note": "{readAgain}: the key that reads the panel again.",
+      "deferred": true
+    },
+    "FileActionsUnavailable": {
+      "text": "Registry file actions are unavailable. {f5} copies one value to an HKCU TARGET key.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "note": "For a key that works on files and not in a panel that shows the Windows Registry. TARGET is the other panel.",
+      "deferred": true
+    },
+    "BrowsingReadOnly": {
+      "text": "Registry browsing is read-only here. {enter} opens a key or value preview; {ctrlL} opens a Registry path.",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "ctrlL": { "type": "key", "chord": "Ctrl+L" } },
+      "role": "status",
+      "note": "For a key that changes something, in a part of the Windows Registry that FileCat only reads.",
+      "deferred": true
+    }
+  }
+}

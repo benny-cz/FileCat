@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -133,7 +134,7 @@ public sealed class ArchiveZipMetadata
         if ((mode & ~0x1ff) != 0 || !ArchiveLocalClock.Valid(localOffsetMinutes)) throw ArchiveManifestMember.Invalid();
         if (modified.Seconds is < int.MinValue or > int.MaxValue)
             throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
-                "ZIP cannot record this modification time exactly: its extended timestamp covers December 1901 to January 2038.");
+                ArchivesMsg.ZipCannotRecordThisModificationTimeText);
         var (time, date) = DosDateTime(modified.Seconds + localOffsetMinutes * 60L);
         bool directory = type == ArchiveMemberType.Directory;
         uint external = (uint)(mode | (directory ? 0x4000 : 0x8000)) << 16 | (directory ? 0x10u : 0u);
@@ -149,7 +150,7 @@ public sealed class ArchiveZipMetadata
     }
 
     internal static ArchiveWriteException Unsupported() =>
-        new(ArchiveWriteReason.UnsupportedFeature, "The ZIP member's metadata is outside what this profile can preserve.");
+        new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ZipMembersMetadataOutsideWhatThisText);
 }
 
 /// <summary>Archive-level ZIP features (version 1): the archive comment's exact bytes.</summary>

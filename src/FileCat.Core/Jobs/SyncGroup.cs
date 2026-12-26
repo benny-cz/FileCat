@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Jobs;
 
 /// <summary>
@@ -14,7 +17,7 @@ public sealed class SyncGroup
     private bool _pendingRemovalReview;
     private bool _removalsSkipped;
 
-    internal SyncGroup(JobManager manager, string source, string target, string reviewedPlan, Job[] jobs)
+    internal SyncGroup(JobManager manager, string source, string target, LocalizedText reviewedPlan, Job[] jobs)
     {
         _manager = manager;
         Source = source;
@@ -35,7 +38,7 @@ public sealed class SyncGroup
     public DateTime ReviewedUtc { get; } = DateTime.UtcNow;
     public string Source { get; }
     public string Target { get; }
-    public string ReviewedPlan { get; }
+    public LocalizedText ReviewedPlan { get; }
     public IReadOnlyList<Job> Steps { get; }
     public IReadOnlyList<Guid> ChildIds { get; }
     public IReadOnlyList<string> PendingRemovalPaths { get; }
@@ -112,18 +115,20 @@ public sealed class SyncGroup
         return true;
     }
 
-    public string Outcome
+    /// <summary>What the synchronization came to so far, in whole sentences.</summary>
+    public LocalizedText Outcome
     {
         get
         {
             long done = Steps.Sum(j => j.ItemsDone), skipped = Steps.Sum(j => j.ItemsSkipped), failed = Steps.Sum(j => j.ItemsFailed);
-            string counts = $"{Steps.Count(j => j.State.IsFinished()):N0}/{Steps.Count:N0} steps finished; {done:N0} done, {skipped:N0} skipped, {failed:N0} failed.";
-            if (PendingRemovalReview) return "Transfers stopped or failed. Pending removals are held for review. " + counts;
-            if (StopRequested) return (IsFinished ? "Synchronization stopped. " : "Stopping synchronization. ") +
-                "Completed changes remain. " + counts;
-            if (RemovalsSkipped) return "Pending removals were skipped. " + counts;
-            if (IsFinished) return "Synchronization finished. " + counts;
-            return "Synchronization running. " + counts;
+            // The items are counted apart from the steps: "1/1 steps finished; 1 done, 1 skipped" read as two steps of one
+            // (RC rehearsal, 18 December 2026).
+            var counts = JobsMsg.SyncCountsText(Steps.Count(j => j.State.IsFinished()), Steps.Count,
+                Fmt.List([JobsMsg.ItemsDoneText(done), JobsMsg.ItemsSkippedText(skipped), JobsMsg.ItemsFailedText(failed)], ListKind.Plain));
+            if (PendingRemovalReview) return Fmt.Sentences(JobsMsg.SyncRemovalsHeldText, counts);
+            if (StopRequested) return Fmt.Sentences(IsFinished ? JobsMsg.SyncStoppedText : JobsMsg.SyncStoppingText, counts);
+            if (RemovalsSkipped) return Fmt.Sentences(JobsMsg.SyncRemovalsSkippedText, counts);
+            return Fmt.Sentences(IsFinished ? JobsMsg.SyncFinishedText : JobsMsg.SyncRunningText, counts);
         }
     }
 }

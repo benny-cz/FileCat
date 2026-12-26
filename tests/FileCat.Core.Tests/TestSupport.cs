@@ -57,8 +57,8 @@ public sealed class TestDispatcher : IUiDispatcher, IDisposable
 
     public async Task WaitUntilAsync(Func<bool> condition, int timeoutMs = 10000)
     {
-        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
-        while (DateTime.UtcNow < deadline)
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        while (elapsed.ElapsedMilliseconds < timeoutMs)
         {
             if (await InvokeAsync(condition)) return;
             await Task.Delay(10);

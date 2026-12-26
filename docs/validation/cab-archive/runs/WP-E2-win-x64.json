@@ -1,0 +1,105 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-E2",
+  "rid": "win-x64",
+  "testedCommit": "dcabd1f1c78f418db3018d9220fab1a2b96a46f1",
+  "testedTree": "47d83ce9d3fda76ea758ed80b26421e46a337e2e",
+  "sourcePacketSha256": "5328ad42e5e5c25ef47f2efc5f8f43dc41650a2a96ea53ad494ce0bc97d3bccc",
+  "inventorySha256": "479628d8b301afbcb2a1906d58009afc755f509fe48ac3ee453421ce6e62cf6b",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-e2-app",
+      "assemblySha256": "2a632cf9adc07e13d6e8308152ce4623fd935f1aa714132aa2d390fd23cd7f9f",
+      "trxSha256": "9522ed54880f12fe93cf21d96f287ed6a5a781e58b8db9e3297ca31b7b0ce888",
+      "exitCode": 0,
+      "total": 4,
+      "passed": 4,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-E2-CABCOMMANDTEXTTESTS-ENTER-DESCRIBES-EMBEDDED-CABINETS-AND-HAS-ITS-SEARCH-WORDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CTRL-PGDN-ON-A-FILE-WITHOUT-A-CABINET-SHOWS-THE-REASON-AND-STAYS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CTRL-PGDN-ON-A-PROGRAM-FILE-WITH-A-CABINET-OPENS-THE-HOST-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-TESTING-INSIDE-AN-EMBEDDED-CABINET-SHOWS-CAB-T-14",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-e2-core",
+      "assemblySha256": "0e5d3a0baa851ddf5d899602ad1ce5b4dcd4abe43fec721cc1db2356086e0b1a",
+      "trxSha256": "3adafaf6bbc774f1e726e2f9bdefe0393f7da9cdfa2d2ad1e181bef764f5fa8c",
+      "exitCode": 0,
+      "total": 13,
+      "passed": 13,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-FILE-WITHOUT-CABINETS-FAILS-WITH-CAB-H-01-AND-A-COMPOUND-FILE-THAT-IS-NO-PACKAGE-WITH-CAB-H-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-MEMBER-OPENS-THROUGH-THE-EXISTING-NESTED-ARCHIVE-SPOOL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-MINI-STREAM-CABINET-READS-THROUGH-ITS-SECTOR-CHAIN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-PROGRAM-FILE-LISTS-ITS-CABINETS-AND-EACH-OPENS-AS-A-NESTED-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-AN-INSTALLER-PACKAGE-LISTS-ITS-STREAMS-AND-THE-CABINETS-BESIDE-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-EXTERNAL-CABINETS-FOLLOW-NEIGHBOUR-RULES-AND-REDISCOVERY-DETECTS-CHANGES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-SIXTY-FOUR-CABINETS-ARE-COMPLETE-AND-A-SIXTY-FIFTH-CUTS-THE-LIST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-SIXTY-FOUR-EXTERNAL-NAMES-ARE-TRIED-WHETHER-OR-NOT-THEY-OPEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-UNREADABLE-TABLES-KEEP-THE-PACKAGE-STREAMS-WITH-NOTE-CAB-H-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-UNSAFE-MISSING-AND-INVALID-EXTERNAL-NAMES-ADD-NOTES-WITHOUT-FOLLOWING-THEM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETWRITEREFUSALTESTS-NO-LOCATION-OF-EITHER-KIND-OFFERS-A-WRITE-CAPABILITY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETWRITEREFUSALTESTS-THE-HOST-KIND-HAS-NO-WRITE-PROFILE-AND-NO-FORMAT-MAPS-TO-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETWRITEREFUSALTESTS-THE-REASONS-ARE-CAB-H-08-FOR-THE-HOST-AND-THE-EXISTING-ONE-INSIDE",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

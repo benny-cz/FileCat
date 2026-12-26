@@ -1,6 +1,8 @@
 using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
 using FileCat.Core.Resources;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -10,6 +12,7 @@ namespace FileCat.App.Views;
 /// </summary>
 internal sealed class PictureBrowseContext(TabViewModel tab, ItemRef opened)
 {
+    [Technical]
     private static readonly HashSet<string> PictureExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         "png", "jpg", "jpeg", "jpe", "jfif", "gif", "webp", "bmp", "dib", "ico", "cur",
@@ -22,12 +25,12 @@ internal sealed class PictureBrowseContext(TabViewModel tab, ItemRef opened)
     public static bool IsPictureName(string name) => PictureExtensions.Contains(NameParts.GetExtension(name));
 
     /// <summary>Advance past an attempted item, including a damaged one, so another press can continue.</summary>
-    public ItemRef? Step(int direction, out string reason)
+    public ItemRef? Step(int direction, out LocalizedText? reason)
     {
         if (direction is not (-1 or 1)) throw new ArgumentOutOfRangeException(nameof(direction));
         if (!_tab.TryGetTarget(out var tab) || !Equals(tab.Location, _folder) || tab.Listing.IsDisposed)
         {
-            reason = "The source panel left this folder. Open a picture from the folder again to browse it.";
+            reason = ViewerMsg.SourcePanelLeftFolderText;
             return null;
         }
         var listing = tab.Listing;
@@ -48,13 +51,13 @@ internal sealed class PictureBrowseContext(TabViewModel tab, ItemRef opened)
         }
         if (currentStore < 0)
         {
-            reason = "The current picture is no longer in the folder view. Open it from the panel again to browse.";
+            reason = ViewerMsg.PictureGoneFromFolderText;
             return null;
         }
         int start = listing.GetVisibleIndex(currentStore);
         if (start < 0)
         {
-            reason = "The current picture is hidden by the panel filter. Clear the filter or open a visible picture.";
+            reason = ViewerMsg.PictureHiddenByFilterText;
             return null;
         }
         int count = listing.VisibleCount;
@@ -65,10 +68,10 @@ internal sealed class PictureBrowseContext(TabViewModel tab, ItemRef opened)
             var next = listing.GetItemRef(listing.GetStoreIndex(index));
             if (next.Equals(_cursor)) continue;
             _cursor = next;
-            reason = string.Empty;
+            reason = null;
             return next;
         }
-        reason = direction > 0 ? "Last supported picture in this folder." : "First supported picture in this folder.";
+        reason = direction > 0 ? ViewerMsg.LastPictureInFolderText : ViewerMsg.FirstPictureInFolderText;
         return null;
     }
 }

@@ -1,10 +1,22 @@
+using FileCat.Core.Localization;
+using FileCat.Remote.Messages;
+
 namespace FileCat.Remote.Sftp;
 
 internal static class SftpServerQualification
 {
-    private const string OpenSsh = "SSH-2.0-OpenSSH_";
-    private const string LSetStat = "lsetstat@openssh.com";
-    internal const string EditorRefusal = "This SFTP server build is awaiting qualification for permission changes.";
+    [Technical] private const string OpenSsh = "SSH-2.0-OpenSSH_";
+    [Technical] internal const string LSetStat = "lsetstat@openssh.com";
+    internal static LocalizedText EditorRefusal => SftpMsg.ServerAwaitsQualificationText;
+
+    /// <summary>
+    /// OpenSSH's own SFTP server answers LSTAT with the lstat that also describes each name of a listing (sftp-server.c,
+    /// process_do_stat and process_readdir; the same in Microsoft's port). Others may differ: a server built on Go's pkg/sftp
+    /// can answer LSTAT as STAT, through links. The banner names only sshd, and another program may serve SFTP behind it, so
+    /// fsync@openssh.com, which OpenSSH's has offered since 6.5, has to speak for that one.
+    /// </summary>
+    internal static bool LooksUpAsListed(string? banner, IReadOnlyDictionary<string, string> extensions) =>
+        banner?.StartsWith(OpenSsh, StringComparison.Ordinal) == true && extensions.GetValueOrDefault("fsync@openssh.com") == "1";
 
     internal static bool SupportsUnchangedUid(string? banner) => banner == "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20";
 
@@ -26,14 +38,14 @@ internal static class SftpServerQualification
             ["users-groups-by-id@openssh.com"] = "1"
         });
 
-    internal static string? Refusal(string? banner, IReadOnlyDictionary<string, string> extensions)
+    internal static LocalizedText? Refusal(string? banner, IReadOnlyDictionary<string, string> extensions)
     {
         if (banner?.Contains("_for_Windows", StringComparison.OrdinalIgnoreCase) == true)
-            return "Windows OpenSSH exposes an inspection-only permission view.";
+            return SftpMsg.WindowsServerInspectionOnlyText;
         if (extensions.GetValueOrDefault(LSetStat) != "1")
-            return "This server lacks the version 1 no-follow security extension.";
+            return SftpMsg.NoFollowExtensionMissingText;
         if (banner is null || !banner.StartsWith(OpenSsh, StringComparison.Ordinal))
-            return "This SFTP server has no identified OpenSSH release for permission changes.";
+            return SftpMsg.NoIdentifiedOpenSshReleaseText;
         int comment = banner.IndexOf(' ');
         string release = comment < 0 ? banner[OpenSsh.Length..] : banner[OpenSsh.Length..comment];
         var expected = release switch
@@ -42,8 +54,8 @@ internal static class SftpServerQualification
             _ => null
         };
         if (expected is null)
-            return "This OpenSSH release is awaiting permission-write qualification.";
+            return SftpMsg.ReleaseAwaitsQualificationText;
         return extensions.Count == expected.Count && expected.All(pair => extensions.GetValueOrDefault(pair.Key) == pair.Value)
-            ? null : "The advertised SFTP subsystem differs from the qualified OpenSSH release.";
+            ? null : SftpMsg.SubsystemDiffersFromReleaseText;
     }
 }

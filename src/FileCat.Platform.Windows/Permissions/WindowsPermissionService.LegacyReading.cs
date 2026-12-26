@@ -3,8 +3,10 @@ using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
@@ -31,14 +33,14 @@ internal sealed unsafe partial class WindowsPermissionService
         ct.ThrowIfCancellationRequested();
         var original = inspection.Snapshot;
         if (!CanReviewInheritanceConversion(original) || original.Subject.RawLocator != source.FileSystemPath)
-            throw new NotSupportedException("Converting to automatic inheritance requires a reviewed legacy DACL on the original file or folder.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ConvertingToAutomaticInheritanceRequiresReviewedText);
         var reviewed = original.WindowsReading!;
         // The parent must still produce the reading the review shows.
         var (root, names) = SplitLocalPath(original.Subject.RawLocator);
         var parent = ReadVerifiedParent(original, root, names, ct);
         if (parent.Identity != reviewed.ParentIdentity || parent.Revision != reviewed.ParentRevision ||
             !ReadingBytes(ConvertToAutomatic(original, parent)).SequenceEqual(ReadingBytes(reviewed)))
-            throw new PermissionBindingConflictException("The parent folder's rules changed. Inspect the item again.");
+            throw new PermissionBindingConflictException(PermissionsMsg.ParentFoldersRulesChangedInspectItemText);
 
         string authority = original.Subject.Authority.Id;
         var control = original.Inheritance.Value!.Value;
@@ -56,9 +58,9 @@ internal sealed unsafe partial class WindowsPermissionService
         };
         var before = RequireRevision(original);
         var after = RequireRevision(expected);
-        if (before == after) throw new NotSupportedException("The stored DACL already reads this way.");
+        if (before == after) throw Fault.New<NotSupportedException>(PermissionsMsg.StoredDaclAlreadyReadsThisWayText);
         var change = new ConvertWindowsInheritance();
-        var component = new ReviewedPermissionComponent(change, before, after, "Windows NtSetSecurityObject inheritance conversion");
+        var component = new ReviewedPermissionComponent(change, before, after, PermissionsMsg.CallInheritanceConversionText);
         var mutation = BindDiscretionaryReview(inspection, before, WindowsPermissionToken.CurrentStamp(), ct, WriteDac, change, DaclInformation,
             ObjectDaclDescriptor(expectedControl, aclBytes, authority), descriptorWrite: true);
         try { return (new(PermissionScope.Objects, [new(source, original.Subject, original.Binding!, [component], after, mutation)]), expected); }
@@ -87,24 +89,24 @@ internal sealed unsafe partial class WindowsPermissionService
     private static InheritanceParent ReadVerifiedParent(PermissionSnapshot snapshot, string root, string[] names, CancellationToken ct)
     {
         var subject = snapshot.Subject;
-        var binding = snapshot.Binding ?? throw new NotSupportedException("The inspected object has no binding.");
+        var binding = snapshot.Binding ?? throw Fault.New<NotSupportedException>(PermissionsMsg.InspectedObjectHasNoBindingText);
         string? locator = Path.GetDirectoryName(subject.RawLocator.TrimEnd('\\'));
-        if (names.Length == 0 || string.IsNullOrEmpty(locator)) throw new NotSupportedException("The original parent directory path is unavailable.");
+        if (names.Length == 0 || string.IsNullOrEmpty(locator)) throw Fault.New<NotSupportedException>(PermissionsMsg.OriginalParentDirectoryPathUnavailableText);
         using var parent = Walk(root, names[..^1], subject.Authority, ct, out var grandparent, out var chain, out var parentBinding,
             leafReadAccess: ReadControl, allowRefs: binding.FileSystem == "ReFS", allowRemovable: binding.RemovableMedia);
         grandparent?.Dispose();
         if (parentBinding.Identity.MountInstance != binding.Identity.MountInstance)
-            throw new PermissionBindingConflictException("The parent folder is on another volume.");
+            throw new PermissionBindingConflictException(PermissionsMsg.ParentFolderAnotherVolumeText);
         var snapshotParent = PermissionSnapshots.Create(new(Location.FileSystem(locator), locator, locator, subject.Authority,
             parentBinding.Identity.Kind, PermissionLinkPolicy.NoFollow), PermissionModel.WindowsDescriptor, parentBinding, DiscretionarySections,
             DateTimeOffset.UtcNow, Source);
         snapshotParent = ReadHeldDescriptor(snapshotParent, DiscretionarySections, parent, ct);
         if (Screen(parent, parentBinding.Identity.MountInstance, parentBinding.Identity.Kind == PermissionObjectKind.VolumeRoot,
                 subject.Authority, ct) != chain[^1])
-            throw new PermissionBindingConflictException("The parent folder changed during its ACL read.");
+            throw new PermissionBindingConflictException(PermissionsMsg.ParentFolderChangedDuringItsAclText);
         if (snapshotParent.Access.Value?.Acl is not WindowsDacl { Form: WindowsDaclForm.Entries } acl ||
             PermissionRevision.Read(snapshotParent, DiscretionarySections) is not { } revision)
-            throw new NotSupportedException("A complete parent DACL is required to read the legacy DACL as Windows tools do.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.CompleteParentDaclRequiredToReadText);
         return new(parentBinding.Identity, revision, acl, locator);
     }
 
@@ -121,15 +123,15 @@ internal sealed unsafe partial class WindowsPermissionService
             fixed (byte* parentDescriptor = parent.Acl.SecurityDescriptor.AsSpan())
             fixed (byte* currentDescriptor = current.SecurityDescriptor.AsSpan())
                 if (!ConvertToAutoInheritPrivateObjectSecurity(parentDescriptor, currentDescriptor, out converted, null, directory, &mapping))
-                    throw new IOException("Windows could not read the legacy DACL against its parent.", new Win32Exception(Marshal.GetLastPInvokeError()));
+                    throw Fault.New<IOException>(PermissionsMsg.WindowsCouldNotReadLegacyDaclText, new Win32Exception(Marshal.GetLastPInvokeError()));
             if (converted == 0 || !IsValidSecurityDescriptor(converted))
-                throw new IOException("Windows returned an invalid reading of the legacy DACL.");
+                throw Fault.New<IOException>(PermissionsMsg.WindowsReturnedInvalidReadingLegacyDaclText);
             uint length = GetSecurityDescriptorLength(converted);
             if (length is < 20 or > PermissionSnapshots.MaxSectionBytes)
-                throw new IOException("The reading exceeds the descriptor limit.");
+                throw Fault.New<IOException>(PermissionsMsg.ReadingExceedsDescriptorLimitText);
             var raw = new ReadOnlySpan<byte>((void*)converted, (int)length);
             var acl = WindowsPermissionDescriptor.Dacl(raw, authority);
-            if (acl.Form != WindowsDaclForm.Entries) throw new NotSupportedException("Windows read the legacy DACL without entries.");
+            if (acl.Form != WindowsDaclForm.Entries) throw Fault.New<NotSupportedException>(PermissionsMsg.WindowsReadLegacyDaclWithoutEntriesText);
             return new(parent.Identity, parent.Revision, WindowsPermissionDescriptor.Control(raw), acl);
         }
         finally { if (converted != 0) _ = DestroyPrivateObjectSecurity(ref converted); }
@@ -139,7 +141,7 @@ internal sealed unsafe partial class WindowsPermissionService
     {
         var descriptor = acl.SecurityDescriptor.AsSpan();
         int offset = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(descriptor[16..]));
-        if (offset == 0) throw new InvalidDataException("The reading has no DACL.");
+        if (offset == 0) throw Fault.New<InvalidDataException>(PermissionsMsg.ReadingHasNoDaclText);
         return ImmutableArray.Create(descriptor.Slice(offset, BinaryPrimitives.ReadUInt16LittleEndian(descriptor[(offset + 2)..])).ToArray());
     }
 

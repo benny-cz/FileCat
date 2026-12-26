@@ -151,9 +151,9 @@ public sealed class ArchiveMemberNativeUiTests
     private static async Task Wait(Func<bool> ready)
     {
         var clock = Stopwatch.StartNew();
-        while (!ready()) { Dispatcher.UIThread.RunJobs(); if (clock.Elapsed > TimeSpan.FromSeconds(60)) throw new TimeoutException("Native member UI did not settle."); await Task.Delay(10); }
+        while (!ready()) { Dispatcher.UIThread.RunJobs(); if (clock.Elapsed > ArchiveCreationWorkflowTests.WorkerJobWait) throw new TimeoutException("Native member UI did not settle."); await Task.Delay(10); }
     }
-    private sealed record Revision(string? ArchiveRevision) : IArchiveMemberRevision { public string? ArchiveMutationProblem => null; }
+    private sealed record Revision(string? ArchiveRevision) : IArchiveMemberRevision { public Core.Localization.LocalizedText? ArchiveMutationProblem => null; }
     private sealed class AssessedListing(ArchiveProvider provider, Func<ArchiveAssessment> source) : ResourceProvider
     {
         public override string Scheme => Schemes.Archive;

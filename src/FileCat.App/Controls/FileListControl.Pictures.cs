@@ -3,12 +3,14 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -79,10 +81,11 @@ public sealed partial class FileListControl
                 var tile = PictureTileBounds(row).Deflate(new Thickness(4));
                 bool marked = listing.IsMarked(storeIndex);
                 bool focused = row == listing.FocusedIndex;
+                bool cursor = focused && active;
                 dc.DrawRectangle(null, new Pen(_grid, 0.75), tile.Deflate(new Thickness(0.5)));
                 if (marked) dc.FillRectangle(_markedBg, tile);
-                if (focused && active) dc.FillRectangle(_focusBg, tile);
-                if (marked) dc.FillRectangle(_markedText, new Rect(tile.X, tile.Y + 2, 4, tile.Height - 4));
+                if (cursor) dc.FillRectangle(_focusBg, tile);
+                if (marked) dc.FillRectangle(cursor ? _focusMarkedText : _markedText, new Rect(tile.X, tile.Y + 2, 4, tile.Height - 4));
                 if (focused)
                     dc.DrawRectangle(null, active ? new Pen(_focusBorder, 1.5)
                         : new Pen(_focusInactive, 1, new DashStyle([2, 2], 0)), tile.Deflate(new Thickness(0.5)));
@@ -131,11 +134,12 @@ public sealed partial class FileListControl
                 if (thumbnail is null)
                 {
                     string extension = NameParts.GetExtension(entry.Name).ToUpperInvariant();
-                    string badge = entry.Kind == EntryKind.Parent ? "UP" : entry.IsContainer ? "FOLDER"
-                        : entry.Has(EntryFlags.Offline) ? "OFFLINE"
-                        : extension.Length is > 0 and <= 6 ? extension : "FILE";
+                    bool showsExtension = entry.Kind != EntryKind.Parent && !entry.IsContainer && !entry.Has(EntryFlags.Offline) && extension.Length is > 0 and <= 6;
+                    string badge = showsExtension ? extension : entry.Kind == EntryKind.Parent ? ControlsMsg.TileParent
+                        : entry.IsContainer ? ControlsMsg.TileFolder : entry.Has(EntryFlags.Offline) ? ControlsMsg.TileOffline : ControlsMsg.TileFile;
                     using var label = MakeText(badge, _muted, _typeface, Math.Max(1, imageBox.Width - 8));
                     label.Draw(dc, new Point(imageBox.Center.X - label.Width / 2, imageBox.Bottom - label.Height - 4));
+                    Report(badge, label, imageBox.Center.X - label.Width / 2, imageBox.Bottom - label.Height - 4, isData: showsExtension);
                 }
                 if (Tab?.Services.Icons is { } overlays)
                 {
@@ -147,16 +151,18 @@ public sealed partial class FileListControl
                 }
 
                 // NTFS-encrypted and compressed names keep their colors here as in the list (green and blue).
-                var nameBrush = marked ? _markedText : focused && active ? _focusText
+                var nameBrush = marked ? (cursor ? _focusMarkedText : _markedText) : cursor ? _focusText
                     : entry.Has(EntryFlags.Encrypted) ? _encrypted
                     : entry.Has(EntryFlags.Compressed) ? _compressed
                     : entry.IsContainer ? _dir : _text;
                 using var name = MakeText(Formatters.SafeName(entry.Name), nameBrush,
                     marked ? _boldTypeface : _typeface, Math.Max(1, tile.Width - 16));
                 name.Draw(dc, new Point(tile.X + 8, tile.Bottom - 43));
-                string detail = PictureDetail(entry, Tab?.Location);
-                using var secondary = MakeText(detail, _muted, _typeface, Math.Max(1, tile.Width - 16));
+                Report(name.Source, name, tile.X + 8, tile.Bottom - 43, isData: true);
+                string detail = PictureDetail(entry, Tab?.Location, out bool isSize);
+                using var secondary = MakeText(detail, cursor ? _focusSecondary : _muted, _typeface, Math.Max(1, tile.Width - 16));
                 secondary.Draw(dc, new Point(tile.X + 8, tile.Bottom - 23));
+                Report(detail, secondary, tile.X + 8, tile.Bottom - 23, isData: isSize);
             }
             RenderEmptyState(dc, listing, count, width, bounds.Height);
         }
@@ -166,17 +172,23 @@ public sealed partial class FileListControl
         Dispatcher.UIThread.Post(() => SyncPictureDemand(demand, generation), DispatcherPriority.Background);
     }
 
-    internal static string PictureDetail(in EntryData entry, Location? location)
+    [DisplayText]
+    internal static string PictureDetail(in EntryData entry, Location? location) => PictureDetail(entry, location, out _);
+
+    [DisplayText]
+    private static string PictureDetail(in EntryData entry, Location? location, out bool isSize)
     {
-        if (entry.Kind == EntryKind.Parent) return "Parent folder";
-        if (!entry.IsContainer && entry.Has(EntryFlags.Offline)) return "Opening may require a download";
+        isSize = false;
+        if (entry.Kind == EntryKind.Parent) return ControlsMsg.ParentFolder;
+        if (!entry.IsContainer && entry.Has(EntryFlags.Offline)) return ControlsMsg.OpeningMayRequireDownload;
         if (entry.Tag is IDisplayDetails && EntryPresentation.Kind(entry, location) is { Length: > 0 } providerKind)
-            return Formatters.SafeName(providerKind);
+            return providerKind;
         if ((entry.Attributes & (uint)FileAttributes.ReparsePoint) != 0 && EntryPresentation.IsWindowsFileSystem(entry, location) &&
             EntryPresentation.Kind(entry, location) is { Length: > 0 } kind)
             return kind;
-        if (entry.IsContainer) return "Folder";
-        return entry.Size >= 0 ? Formatters.SizeWithUnit(entry.Size) : "File";
+        if (entry.IsContainer) return ControlsMsg.PictureTileFolder;
+        isSize = entry.Size >= 0;
+        return isSize ? Fmt.Size(entry.Size) : ControlsMsg.PictureTileFile;
     }
 
     private void SyncPictureDemand(HashSet<ThumbnailKey> demand, long generation)

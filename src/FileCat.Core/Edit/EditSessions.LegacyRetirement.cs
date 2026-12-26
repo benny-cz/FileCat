@@ -1,7 +1,11 @@
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Edit;
 
 /// <summary>The outcome of retiring an adopted edit's old folder; Current is the adopted edit's record afterwards.</summary>
-public sealed record EditRetirementResult(bool Complete,EditSessionRecord Current,string? Issue=null);
+public sealed record EditRetirementResult(bool Complete,EditSessionRecord Current,LocalizedText? Issue=null);
 
 public sealed partial class EditSessionStore
 {
@@ -15,18 +19,18 @@ public sealed partial class EditSessionStore
     /// </summary>
     internal EditRetirementResult RetireLegacyFolder(EditSessionRecord native,
         Func<string,EditSessionRecord,CancellationToken,ILegacyEditSource> openLegacy,
-        Func<EditLegacyRemoval,bool,CancellationToken,string?> removeOld,CancellationToken ct=default,Action? check=null)
+        Func<EditLegacyRemoval,bool,CancellationToken,LocalizedText?> removeOld,CancellationToken ct=default,Action? check=null)
     {
         ArgumentNullException.ThrowIfNull(openLegacy);ArgumentNullException.ThrowIfNull(removeOld);
         RefuseElevatedSession();ct.ThrowIfCancellationRequested();check?.Invoke();
-        if(nativeOpen is null||nativeRoot==Root)throw new NotSupportedException("Retiring an old edit folder needs separate private native storage.");
+        if(nativeOpen is null||nativeRoot==Root)throw Fault.New<NotSupportedException>(EditMsg.RetiringOldEditFolderNeedsSeparateText);
         if(!native.IsSupported||native.Version!=EditSessionRecord.NativeStorageVersion||native.LegacyAdoption is not { IsValid:true } link||
             !native.LegacyAdoptionReady)
-            throw new IOException("Only a ready adopted copy can retire its old folder. Both are kept.");
-        if(HasLiveCapture(native.Id))throw new IOException("This edit is being committed. Retire its old folder after that operation finishes.");
+            throw Fault.New<IOException>(EditMsg.OnlyReadyAdoptedCopyCanRetireText);
+        if(HasLiveCapture(native.Id))throw Fault.New<IOException>(EditMsg.ThisEditBeingCommittedRetireItsText);
         var current=LoadAll().SingleOrDefault(row=>row.Id==native.Id&&row.Version==EditSessionRecord.NativeStorageVersion);
         if(current is null||current.StoredRecordSha256!=native.StoredRecordSha256||current!=native)
-            throw new IOException("The adopted edit changed. Reload it before retiring its old folder. Both are kept.");
+            throw Fault.New<IOException>(EditMsg.AdoptedEditChangedReloadItBeforeText);
         var old=LoadAll().Where(row=>row.Id==link.SourceId&&row.StorageRootIdentity.Length==0).Take(2).ToArray();
         string? leaf=old is [{ IsSupported:true } single]?Path.GetFileName(single.WorkingPath):null;
         if(!native.LegacyRetiring)
@@ -34,29 +38,28 @@ public sealed partial class EditSessionStore
             var entry=ReviewLegacyAdoptions(openLegacy,ct).SingleOrDefault(row=>row.Native.Id==native.Id);
             if(entry is not { State:EditLegacyAdoptionCatalogState.LinkedRetainedCopy,ActiveLegacy:{ } active }||leaf is null||
                 Path.GetFileName(active.WorkingPath)!=leaf)
-                throw new IOException(entry?.Reason??"The old edit cannot be matched to its native copy. Both are kept.");
+                throw Fault.New<IOException>(entry?.Reason??EditMsg.OldEditCannotMatchedToItsNativeText);
             check?.Invoke();
-            string? refused;
+            LocalizedText? refused;
             try{refused=removeOld(new(Root,link.SourceId,leaf,link),true,ct);}
             catch(Exception error)when(error is UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-            {throw new IOException("The old edit folder cannot be checked for removal: "+error.Message+" Both are kept.",error);}
-            if(refused is not null)throw new IOException(refused);
+            {throw Fault.New<IOException>(Fmt.Sentences(EditMsg.OldEditFolderNotCheckedText(ErrorText.ForPeople(error)),EditMsg.BothAreKeptText),error);}
+            if(refused is not null)throw Fault.New<IOException>(refused);
             check?.Invoke();
             // From this revision the copy is the edit; the old folder only waits for its exact removal.
             current=SaveNativeRevision(native with{LegacyRetiring=true});
         }
-        string? kept;
+        LocalizedText? kept;
         try{kept=removeOld(new(Root,link.SourceId,leaf,link),false,ct);}
-        catch(OperationCanceledException){return new(false,current,"Retiring the old edit folder stopped. The copy is the edit; finish retiring the old folder later.");}
+        catch(OperationCanceledException){return new(false,current,EditMsg.RetiringOldEditFolderStoppedCopyText);}
         catch(Exception error)when(error is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        {return new(false,current,"The old edit folder was kept: "+error.Message);}
+        {return new(false,current,EditMsg.OldEditFolderKeptText(ErrorText.ForPeople(error)));}
         if(kept is not null)return new(false,current,kept);
         try{current=SaveNativeRevision(current with{LegacyAdoption=null,LegacyAdoptionReady=false,LegacyRetiring=false});}
         catch(Exception error)when(error is IOException or UnauthorizedAccessException)
         {
             // The removal is complete; only its record is missing. Finishing again finds nothing left and records it.
-            return new(false,current,"The old edit folder was removed, but FileCat could not record that yet ("+error.Message+
-                "). Choose “Finish retiring original” again.");
+            return new(false,current,Fmt.Sentences(EditMsg.OldEditFolderRemovedNotRecordedText(ErrorText.ForPeople(error)),EditMsg.ChooseFinishRetiringAgainText));
         }
         return new(true,current);
     }
@@ -70,14 +73,14 @@ public sealed partial class EditSessionStore
     internal EditSessionRecord CancelLegacyRetirement(EditSessionRecord native,CancellationToken ct=default)
     {
         RefuseElevatedSession();ct.ThrowIfCancellationRequested();
-        if(nativeOpen is null||nativeRoot==Root)throw new NotSupportedException("Retiring an old edit folder needs separate private native storage.");
+        if(nativeOpen is null||nativeRoot==Root)throw Fault.New<NotSupportedException>(EditMsg.RetiringOldEditFolderNeedsSeparateText);
         if(!native.IsSupported||!native.LegacyRetiring||native.LegacyAdoption is not { IsValid:true } link)
-            throw new IOException("Only a retiring adopted copy can return to its old edit.");
+            throw Fault.New<IOException>(EditMsg.OnlyRetiringAdoptedCopyCanReturnText);
         var current=LoadAll().SingleOrDefault(row=>row.Id==native.Id&&row.Version==EditSessionRecord.NativeStorageVersion);
-        if(current is null||current!=native)throw new IOException("The adopted edit changed. Reload it first.");
+        if(current is null||current!=native)throw Fault.New<IOException>(EditMsg.AdoptedEditChangedReloadItFirstText);
         var old=LoadAll().Where(row=>row.Id==link.SourceId&&row.StorageRootIdentity.Length==0).Take(2).ToArray();
         if(old is not [{ IsSupported:true } single]||!File.Exists(single.WorkingPath))
-            throw new IOException("The old edit or its working copy is already gone, so the retirement can only be finished.");
+            throw Fault.New<IOException>(EditMsg.OldEditItsWorkingCopyAlreadyText);
         ct.ThrowIfCancellationRequested();
         return SaveNativeRevision(native with{LegacyRetiring=false});
     }

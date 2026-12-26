@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 using Microsoft.VisualBasic.FileIO;
 
@@ -60,11 +61,11 @@ public sealed class AnalysisGroupedReportTests
     {
         var empty = ImmutableDictionary<MeasurementState, ulong>.Empty;
         var totals = new AnalysisTotals(4, 0, 0, empty, true); var logical = new AnalysisLogicalTotals(0, 0, empty);
-        var directory = new AnalysisDatasetGroup(new("directory", "directory", "=DIRECTORY<svg>", "folder"), AnalysisGroupKind.DirectoryAllocation, totals, logical, 1, 1);
+        var directory = new AnalysisDatasetGroup(new("directory", "directory", LocalizedText.Rendered("=DIRECTORY<svg>"), "folder"), AnalysisGroupKind.DirectoryAllocation, totals, logical, 1, 1);
         var path = new AnalysisPathMetadata(1, "r", 0, "reference.bin", AnalysisKind.File, "o", null, null, null, MeasurementState.Known, true, "utf8", [], null, null);
         var reference = new AnalysisDatasetGroupRow(new(path, AnalysisMeasurement.Known(5), true, null, 0), totals with { Known = 0, MatchingPaths = 1 }, true);
         var header = new AnalysisReportHeader(AnalysisMetric.OnDisk, AnalysisReportScope.FilteredView, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch,
-            NamespaceCoverage.CompleteUnderPolicy, AnalysisFreshness.Observed, AnalysisTaint.OrdinarySensitive, totals, logical, "Accounting groups", 2)
+            NamespaceCoverage.CompleteUnderPolicy, AnalysisFreshness.Observed, AnalysisTaint.OrdinarySensitive, totals, logical, LocalizedText.Rendered("Accounting groups"), 2)
         { ViewKind = AnalysisReportViewKind.GroupOverview, IncludesAccountingReferences = true };
         async IAsyncEnumerable<AnalysisReportRow> Rows() { await Task.CompletedTask; yield return AnalysisReportGroupRows.Group(directory); yield return AnalysisReportGroupRows.Member(reference, null, true); }
         using var output = new MemoryStream(); await AnalysisHumanReport.WriteAsync(output, header, Rows(), format, false, TestContext.Current.CancellationToken);

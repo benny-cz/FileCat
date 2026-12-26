@@ -3,7 +3,9 @@ using FileCat.Core.Archives;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Remote.Messages;
 
 namespace FileCat.Remote.Sftp;
 
@@ -46,6 +48,21 @@ public static class SftpJobs
 internal abstract class SftpExecutorBase(Job job, IFileSystemOperations fs, JobJournal journal, SftpProvider sftp) : ExecutorBase(job, fs, journal)
 {
     protected readonly SftpProvider Sftp = sftp;
+
+    /// <summary>A fresh server entry must still describe the root the person selected. Servers may offer no stable ID,
+    /// so this is a conservative kind/size/time check in addition to the channel's entry-bound mutation.</summary>
+    protected static bool MatchesSelectedRoot(ItemRef selected, IRemoteEntry fresh)
+    {
+        if (selected.Size < 0 && selected.Modified == 0 && selected.Flags == EntryFlags.None)
+            return true; // Older callers supplied a name only; the channel still binds mutations to a fresh entry.
+        bool selectedLink = (selected.Flags & EntryFlags.Link) != 0;
+        if (selectedLink != fresh.IsLink) return false;
+        if (selectedLink) return true; // Panel metadata for a link may describe its target, not the link itself.
+        if (selected.IsContainer != fresh.IsDirectory) return false;
+        if (!fresh.IsDirectory && selected.Size >= 0 && selected.Size != fresh.Size) return false;
+        if (selected.Modified > 0 && selected.Modified != fresh.ModifiedUtc.Ticks) return false;
+        return true;
+    }
     private SftpLease? _lease;
     private readonly Dictionary<string, Dictionary<string, IRemoteEntry>> _listings = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _added = new(StringComparer.Ordinal);
@@ -138,11 +155,14 @@ internal abstract class SftpExecutorBase(Job job, IFileSystemOperations fs, JobJ
         names.Add(name);
     }
 
+    /// <summary>A path on the server, as a text shows it.</summary>
+    protected static PathValue OnServer(string path) => new(path, PathSyntax.Slash);
+
     /// <summary>
     /// Runs a remote step; failures ask Retry/Skip/Cancel like local ones, and a retry after a lost connection
-    /// connects again first. Returns false when the user skipped.
+    /// connects again first. Returns false when the user skipped. <paramref name="failure"/> says what could not be done.
     /// </summary>
-    protected bool Remote(string path, string what, Action action)
+    protected bool Remote(string path, LocalizedText failure, Action action)
     {
         while (true)
         {
@@ -159,14 +179,15 @@ internal abstract class SftpExecutorBase(Job job, IFileSystemOperations fs, JobJ
             catch (RefusedOperationException ex)
             {
                 // Trying again would be refused again: the item fails with the reason, without a question.
-                Issue(IssueSeverity.Error, path, $"Could not {what}: {ex.Message}", StepOutcome.Failed, "refused");
+                Issue(IssueSeverity.Error, path, Fmt.LabelValue(failure, ErrorText.ForPeople(ex)), StepOutcome.Failed, "refused");
                 return false;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 bool lost = ex is RemoteDisconnectedException;
-                var d = Job.Ask(new ErrorRequest($"Could not {what}", ErrorText.Describe(ex) + (lost ? " Retry connects again." : ""), path, CanRetry: true,
-                    lost ? "disconnected" : ErrorText.Classify(ex)));
+                var d = Job.Ask(new ErrorRequest(failure.ToString(),
+                    Fmt.Sentences(ErrorText.Describe(ex), lost ? SftpMsg.RetryConnectsAgainText : null).ToString(), path, CanRetry: true,
+                    lost ? "disconnected" : ErrorText.Classify(ex).Token()));
                 switch (d.Action)
                 {
                     case DecisionAction.Retry:
@@ -174,7 +195,7 @@ internal abstract class SftpExecutorBase(Job job, IFileSystemOperations fs, JobJ
                         ForgetListings();
                         continue;
                     case DecisionAction.Skip:
-                        Issue(IssueSeverity.Error, path, $"Could not {what}: {ErrorText.Describe(ex)}", StepOutcome.Skipped, lost ? "disconnected" : ErrorText.Classify(ex));
+                        Issue(IssueSeverity.Error, path, Fmt.LabelValue(failure, ErrorText.Describe(ex)), StepOutcome.Skipped, lost ? "disconnected" : ErrorText.Classify(ex).Token());
                         return false;
                     default:
                         throw new OperationCanceledException();
@@ -190,7 +211,7 @@ internal abstract class SftpExecutorBase(Job job, IFileSystemOperations fs, JobJ
     protected void MoveEntry(IRemoteEntry entry, string newPath)
     {
         if (entry.IsLink && !Channel.RenamesLinksThemselves)
-            throw new RefusedOperationException("it is a link, and FileCat renames and moves links over SFTP only on OpenSSH servers: others may rename the link's target instead (ProFTPD's SFTP does).");
+            throw Fault.New<RefusedOperationException>(SftpMsg.LinksRenamedOnlyOnOpenSshText);
         entry.MoveTo(newPath);
     }
 
@@ -204,7 +225,7 @@ internal abstract class SftpExecutorBase(Job job, IFileSystemOperations fs, JobJ
         if (entry.IsDirectory && !entry.IsLink)
         {
             IReadOnlyList<IRemoteEntry> children = [];
-            if (!Remote(entry.FullPath, "read the folder", () => children = Channel.ListAll(entry.FullPath, Job.Token)))
+            if (!Remote(entry.FullPath, SftpMsg.CouldNotReadFolderText, () => children = Channel.ListAll(entry.FullPath, Job.Token)))
             {
                 if (count) Job.ItemFailed();
                 return false;
@@ -219,11 +240,11 @@ internal abstract class SftpExecutorBase(Job job, IFileSystemOperations fs, JobJ
             if (!all)
             {
                 if (count) Job.ItemFailed();
-                Issue(IssueSeverity.Warning, entry.FullPath, "The folder was kept because some items in it were not deleted.", StepOutcome.PartiallyApplied);
+                Issue(IssueSeverity.Warning, entry.FullPath, SftpMsg.FolderKeptItemsNotDeletedText, StepOutcome.PartiallyApplied);
                 return false;
             }
         }
-        bool ok = Remote(entry.FullPath, "delete the item", entry.Delete);
+        bool ok = Remote(entry.FullPath, SftpMsg.CouldNotDeleteItemText, entry.Delete);
         if (count)
         {
             if (ok) Job.ItemDone();
@@ -241,7 +262,24 @@ internal abstract class SftpExecutorBase(Job job, IFileSystemOperations fs, JobJ
         var names = Entries(folder);
         return PathUtil.MakeUniqueName(name, n => names.ContainsKey(n), isDirectory);
     }
+
+    /// <summary>A reviewed server target must still be a directory without a linked path component.</summary>
+    protected bool ReviewedDestinationCurrent(string path, bool cleanup = false)
+    {
+        CancellationToken token = cleanup ? CancellationToken.None : Job.Token;
+        try
+        {
+            return RemoteDirectoryReview.IsOrdinary(Channel, path, token, cleanup ? null : Job.Checkpoint);
+        }
+        catch (OperationCanceledException) when (cleanup) { return false; }
+        catch (RemoteDisconnectedException) { Reconnect(); return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+        { return false; }
+    }
 }
+
+/// <summary>What an upload writes: a copy of an item, or a person's edit of the file that is on the server.</summary>
+internal enum UploadKind { Copy, Edit }
 
 /// <summary>
 /// Copies into an SFTP folder (plan §14.1): each file is written under a private temporary name, checked for its size,
@@ -257,6 +295,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
     private sealed class PublicationState { public bool RetainStageForReview; }
 
     private bool Moving => Job.Request.Kind == JobKind.Move;
+    private UploadKind Upload => Job.Request.ExpectedTarget is null ? UploadKind.Copy : UploadKind.Edit;
     private TransferOptions Options => Job.Request.Options;
 
     protected override Location ConnectionLocation => Job.Request.Destination!;
@@ -268,6 +307,14 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
     {
         var sources = Job.Request.Sources;
         string destFolder = Sftp.Resolve(Job.Request.Destination!, Channel);
+        if (Job.Request.RequireRemoteDestinationDirectory && !ReviewedDestinationCurrent(destFolder))
+        {
+            for (int i = 0; i < sources.Count; i++) { Job.ItemFailed(); Job.RootFailed(i); }
+            Issue(IssueSeverity.Error, destFolder,
+                SftpMsg.NotUploadedDestinationNotOrdinaryText(),
+                StepOutcome.Failed, "review-stale");
+            return;
+        }
         if(Job.Request.EditUpload is { } retained)
         {
             retained.RequireRequest(Job.Request);
@@ -283,18 +330,55 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             if(copied)Job.RootCompleted(0);else Job.RootFailed(0);
             CompleteUpload();return;
         }
+        if (Job.Request.RequireSourceListingRevision)
+        {
+            bool current = true;
+            foreach (var group in sources.GroupBy(root => root.Parent.Scheme))
+            {
+                Job.Checkpoint();
+                try
+                {
+                    current &= providers.Get(group.Key) is ISelectedSourceReview review &&
+                        review.MatchesSelectedSources(group.ToArray(), Job.Token);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+                { current = false; }
+            }
+            if (!current)
+            {
+                for (int i = 0; i < sources.Count; i++) { Job.ItemFailed(); Job.RootFailed(i); }
+                Issue(IssueSeverity.Error, destFolder,
+                    SftpMsg.NotUploadedServerSourceChangedText,
+                    StepOutcome.Failed, "review-stale");
+                return;
+            }
+        }
         CountLocalTotals(sources);
         var movedRoots = Moving ? new List<MovedSource>() : null;
         for (int i = 0; i < sources.Count; i++)
         {
             Job.Checkpoint();
             var source = sources[i];
+            SourcePathReview? sourceReview = null;
+            if (Job.Request.ExpectedSources is { } reviewed)
+            {
+                if (source.FileSystemPath is not { } reviewedPath ||
+                    !reviewed.TryGetValue(source, out sourceReview) || sourceReview is null ||
+                    !ReviewedLocalSourceCurrent(reviewedPath, sourceReview))
+                {
+                    Job.ItemFailed();
+                    Job.RootFailed(i);
+                    Issue(IssueSeverity.Error, source.Name,
+                        SftpMsg.NotUploadedLocalSourceChangedText, StepOutcome.Failed, "review-stale");
+                    continue;
+                }
+            }
             string name = sources.Count == 1 && !string.IsNullOrEmpty(Job.Request.NewName) ? Job.Request.NewName! : source.Name;
             if (RemotePath.ProblemWithName(name) is not null)
             {
                 Job.ItemFailed();
                 Job.RootFailed(i);
-                Issue(IssueSeverity.Error, source.Name, $"\"{name}\" cannot be a name on the server.", StepOutcome.Failed);
+                Issue(IssueSeverity.Error, source.Name, SftpMsg.NameNotPossibleOnServerText(name), StepOutcome.Failed);
                 continue;
             }
             // A local path bypasses provider admission; retain the same explicit link scope there too.
@@ -306,7 +390,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                 continue;
             }
             bool ok = source.FileSystemPath is { } local
-                ? Directory.Exists(local) && !IsLink(local) ? UploadLocalFolder(local, destFolder, name) : UploadLocalFile(local, destFolder, name, movedRoots)
+                ? Directory.Exists(local) && !IsLink(local) ? UploadLocalFolder(local, destFolder, name, sourceReview) : UploadLocalFile(local, destFolder, name, movedRoots, sourceReview)
                 : UploadProviderItem(source, destFolder, name);
             if (ok) Job.RootCompleted(i);
             else Job.RootFailed(i);
@@ -318,9 +402,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
     private void CompleteUpload()
     {
         if (_timesNotKept > 0)
-            Issue(IssueSeverity.Info, _firstTimeNotKept!, _timesNotKept == 1
-                ? "The server did not keep this file's modified time: on the server it shows when the file arrived."
-                : $"The server did not keep the modified times of {_timesNotKept:N0} uploaded files, this one among them: on the server they show when the files arrived.", StepOutcome.Committed);
+            Issue(IssueSeverity.Info, _firstTimeNotKept!, _timesNotKept == 1 ? SftpMsg.TimeNotKeptText : SftpMsg.TimesNotKeptText(_timesNotKept), StepOutcome.Committed);
         Job.TotalsFinal = true;
         Job.SetCurrent(null);
     }
@@ -330,6 +412,13 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
     private string? _firstTimeNotKept;
 
     private static bool IsLink(string path) => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+
+    private bool ReviewedLocalSourceCurrent(string path, SourcePathReview reviewed)
+    {
+        try { return reviewed.Matches(path, Fs, Job.Checkpoint); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        { return false; }
+    }
 
     private void CountLocalTotals(IReadOnlyList<ItemRef> sources)
     {
@@ -368,8 +457,14 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         Job.AddTotals(files, bytes);
     }
 
-    private bool UploadLocalFolder(string local, string destFolder, string name)
+    private bool UploadLocalFolder(string local, string destFolder, string name, SourcePathReview? sourceReview = null)
     {
+        if (sourceReview is not null && !ReviewedLocalSourceCurrent(local, sourceReview))
+        {
+            Job.ItemFailed();
+            Issue(IssueSeverity.Error, local, SftpMsg.NotUploadedLocalFolderChangedText, StepOutcome.Failed, "review-stale");
+            return false;
+        }
         if (!AdmitName(name, local)) return false;
         string dst = RemotePath.Combine(destFolder, name);
         Job.SetCurrent(local);
@@ -380,7 +475,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Job.ItemFailed();
-            Issue(IssueSeverity.Error, local, "The folder could not be read: " + ErrorText.Describe(ex), StepOutcome.Failed);
+            Issue(IssueSeverity.Error, local, SftpMsg.FolderNotReadText(ErrorText.Describe(ex)), StepOutcome.Failed);
             return false;
         }
         var moved = Moving ? new List<MovedSource>() : null;
@@ -390,7 +485,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
             {
                 Job.ItemSkipped();
-                Issue(IssueSeverity.Info, child.FullName, "Links are not followed while copying to a server; it was skipped.", StepOutcome.Skipped);
+                Issue(IssueSeverity.Info, child.FullName, SftpMsg.LinkSkippedText, StepOutcome.Skipped);
                 all &= !Moving; // a move keeps the folder that still holds it
                 continue;
             }
@@ -408,7 +503,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             try { Fs.DeleteDirectory(local); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Issue(IssueSeverity.Warning, local, "Everything was moved, but the emptied folder could not be removed: " + ErrorText.Describe(ex), StepOutcome.PartiallyApplied);
+                Issue(IssueSeverity.Warning, local, SftpMsg.EmptiedFolderNotRemovedText(ErrorText.Describe(ex)), StepOutcome.PartiallyApplied);
             }
         }
         return all;
@@ -418,16 +513,23 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
     private bool EnsureFolder(string destFolder, string name, string sourceDisplay)
     {
         string dst = RemotePath.Combine(destFolder, name);
+        if (Job.Request.RequireRemoteDestinationDirectory && !ReviewedDestinationCurrent(destFolder))
+        {
+            Job.ItemFailed();
+            Issue(IssueSeverity.Error, dst, SftpMsg.NotCopiedDestinationChangedText,
+                StepOutcome.Failed, "review-stale");
+            return false;
+        }
         IRemoteEntry? existing = null;
-        if (!Remote(dst, "read the destination folder", () => existing = Entry(destFolder, name))) return false;
+        if (!Remote(dst, SftpMsg.CouldNotReadDestinationFolderText, () => existing = Entry(destFolder, name))) return false;
         if (existing is { IsDirectory: true, IsLink: false }) return true;
         if (existing is not null)
         {
             Job.ItemFailed();
-            Issue(IssueSeverity.Error, sourceDisplay, $"\"{name}\" exists on the server and is not a folder. Rename one of them, then copy again.", StepOutcome.Failed);
+            Issue(IssueSeverity.Error, sourceDisplay, SftpMsg.FileTakesFolderNameText(name), StepOutcome.Failed);
             return false;
         }
-        bool made = Remote(dst, "create a folder", () => Channel.CreateDirectory(dst));
+        bool made = Remote(dst, SftpMsg.CouldNotCreateFolderText, () => Channel.CreateDirectory(dst));
         if (made) Added(destFolder, name);
         else Changed(destFolder);
         return made;
@@ -437,14 +539,15 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
     private sealed record MovedSource(string Local, string DestFolder, string Name, FileSystemItemInfo Uploaded, string? ApprovedEfsIdentity);
 
     /// <param name="moved">Where a moved file waits to be checked with the others of its folder; without it, at once.</param>
-    private bool UploadLocalFile(string local, string destFolder, string name, List<MovedSource>? moved = null)
+    private bool UploadLocalFile(string local, string destFolder, string name, List<MovedSource>? moved = null,
+        SourcePathReview? sourceReview = null)
     {
         if (!AdmitName(name, local)) return false;
         FileSystemItemInfo? info = Fs.TryGetInfo(local);
         if (info is null)
         {
             Job.ItemFailed();
-            Issue(IssueSeverity.Error, local, "The file no longer exists.", StepOutcome.Failed);
+            Issue(IssueSeverity.Error, local, SftpMsg.FileNoLongerExistsText, StepOutcome.Failed);
             return false;
         }
         if (info.IsLink)
@@ -452,11 +555,22 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             SkipLink(local);
             return false;
         }
-        bool ok = UploadFile(() => new FileStream(local, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1, FileOptions.SequentialScan),
+        bool ok = UploadFile(() =>
+        {
+            if (sourceReview is not null && !ReviewedLocalSourceCurrent(local, sourceReview))
+                throw Fault.New<RefusedOperationException>(SftpMsg.LocalSourceChangedAfterReviewText);
+            return new FileStream(local, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1, FileOptions.SequentialScan);
+        },
             info, local, destFolder, name, out string published, out string? approvedEfsIdentity,
-            unchanged: () => Fs.TryGetInfo(local) is { } now && now.Size == info.Size && now.ModifiedUtc == info.ModifiedUtc,
-            refreshSource: () => info = Fs.TryGetInfo(local) ?? throw new FileNotFoundException("The upload source no longer exists.", local),
-            localSourcePath: local);
+            unchanged: () => sourceReview is not null ? ReviewedLocalSourceCurrent(local, sourceReview) :
+                Fs.TryGetInfo(local) is { } now && now.Size == info.Size && now.ModifiedUtc == info.ModifiedUtc,
+            refreshSource: () =>
+            {
+                if (sourceReview is not null && !ReviewedLocalSourceCurrent(local, sourceReview))
+                    throw Fault.New<RefusedOperationException>(SftpMsg.LocalSourceChangedAfterReviewText);
+                return info = Fs.TryGetInfo(local) ?? throw Fault.Attach(new FileNotFoundException(SftpMsg.UploadSourceGone, local), SftpMsg.UploadSourceGoneText);
+            },
+            localSourcePath: local, immutableSourceReview: sourceReview is not null);
         if (ok && Moving)
         {
             // Checked against the copy under the name it was published as: "a (2).txt" after Keep both (review finding R-M1).
@@ -507,10 +621,10 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             var current = Fs.TryGetInfo(local);
             if (current is null || current.IsDirectory || current.IsLink ||
                 current.Size != uploaded.Size || current.ModifiedUtc != uploaded.ModifiedUtc)
-                throw new IOException("The local source changed before it could be removed.");
+                throw Fault.New<IOException>(SftpMsg.LocalSourceChangedBeforeRemovalText);
             string? before = Fs.GetFileIdentity(local);
             if (approvedEfsIdentity is null ? IsEfsProtected(current) : before != approvedEfsIdentity)
-                throw new IOException("The current local file has no matching approval to move without Windows EFS protection.");
+                throw Fault.New<IOException>(SftpMsg.NoApprovalToMoveWithoutEfsText);
             Fs.Move(local, held, replaceExisting: false, writeThrough: true);
             moved = true;
             // On FAT and exFAT the longer hold name can move the file's directory entry, and with it its identity (review
@@ -520,24 +634,24 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             if (heldInfo is null || heldInfo.IsDirectory || heldInfo.IsLink || heldInfo.Size != uploaded.Size ||
                 heldInfo.ModifiedUtc != uploaded.ModifiedUtc ||
                 before is not null && identity != before && Fs.GetVolumeInfo(held).IdentitySurvivesRename)
-                throw new IOException("The held local source is not the selected file.");
+                throw Fault.New<IOException>(SftpMsg.HeldSourceNotSelectedFileText);
             if (approvedEfsIdentity is null && IsEfsProtected(heldInfo))
-                throw new IOException("The local source became EFS-protected and was kept.");
+                throw Fault.New<IOException>(SftpMsg.LocalSourceBecameEfsProtectedText);
 
             string remote = RemotePath.Combine(destFolder, name);
             var published = Entry(destFolder, name);
             if (published is null || published.IsDirectory || published.IsLink || published.Size != uploaded.Size)
-                throw new IOException("The published server file is no longer the complete expected file.");
+                throw Fault.New<IOException>(SftpMsg.PublishedFileNotExpectedText);
             if (!HeldSourceMatchesRemote(held, remote, uploaded.Size))
-                throw new IOException("The held local bytes differ from the published server bytes.");
+                throw Fault.New<IOException>(SftpMsg.HeldBytesDifferText);
             // The held name is private to this job. A replacement of the original pathname is left untouched. Its time is
             // compared too: a program that still had the file open can rewrite it in place, at the same size (a Low of the
             // review of 67b3d66a).
             if (Fs.TryGetInfo(held) is not { IsDirectory: false, IsLink: false } after || after.Size != uploaded.Size ||
                 after.ModifiedUtc != uploaded.ModifiedUtc || identity is not null && Fs.GetFileIdentity(held) != identity)
-                throw new IOException("The held local source changed during verification.");
+                throw Fault.New<IOException>(SftpMsg.HeldSourceChangedDuringVerificationText);
             if (approvedEfsIdentity is null && IsEfsProtected(after))
-                throw new IOException("The local source became EFS-protected during verification and was kept.");
+                throw Fault.New<IOException>(SftpMsg.LocalSourceBecameEfsDuringVerificationText);
             Fs.DeleteFile(held);
             Journal.Done(step, StepOutcome.Committed);
         }
@@ -555,13 +669,12 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                 {
                     // The step stays open, so that interrupted-job review finds the held original and restores it.
                     Journal.RequireRecovery();
-                    Journal.Note($"The published remote copy needs review; local source retained at {held}: {ErrorText.Describe(restore)}");
+                    Journal.Note($"The published remote copy needs review; local source retained at {held}: {ErrorText.Describe(restore).ToEnglish()}");
                 }
             }
             if (restored) Journal.Done(step, StepOutcome.PartiallyApplied);
-            Issue(IssueSeverity.Warning, local, restored
-                ? "Copied to the server, but the local source could not be proven identical to the published copy or safely removed. It was kept here; both versions may exist. " + ErrorText.Describe(ex)
-                : $"Copied to the server, but the local source could not be restored to its original name. It is retained at {held}; review both locations before retrying. " + ErrorText.Describe(ex),
+            Issue(IssueSeverity.Warning, local,
+                Fmt.Sentences(restored ? SftpMsg.CopiedSourceKeptText : SftpMsg.CopiedSourceRetainedElsewhereText(PathValue.Local(held)), ErrorText.Describe(ex)),
                 restored ? StepOutcome.PartiallyApplied : StepOutcome.Uncertain);
             if (ex is OperationCanceledException) throw;
         }
@@ -573,7 +686,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
     /// </summary>
     private bool HeldSourceMatchesRemote(string held, string remote, long length)
     {
-        Job.SetCurrent(held + " (verifying moved source)");
+        Job.SetCurrent(held, JobItemPhase.VerifyingMovedSource);
         Job.AddVerifyTotal(2 * length);
         long verified = 0, streamDone = 0;
         void Progress(long done)
@@ -621,7 +734,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
             {
                 Job.ItemFailed();
-                Issue(IssueSeverity.Error, item.Name, "Could not read the item for upload: " + ErrorText.Describe(ex), StepOutcome.Failed);
+                Issue(IssueSeverity.Error, item.Name, SftpMsg.ItemNotReadForUploadText(ErrorText.Describe(ex)), StepOutcome.Failed);
                 return false;
             }
         }
@@ -631,7 +744,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             if (location is null)
             {
                 Job.ItemFailed();
-                Issue(IssueSeverity.Error, item.Name, "This folder cannot be opened for copying.", StepOutcome.Failed);
+                Issue(IssueSeverity.Error, item.Name, SftpMsg.FolderNotOpenedForCopyingText, StepOutcome.Failed);
                 return false;
             }
             if (!EnsureFolder(destFolder, name, item.Name)) return false;
@@ -641,12 +754,12 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 Job.ItemFailed();
-                Issue(IssueSeverity.Error, item.Name, "The folder could not be read: " + ErrorText.Describe(ex), StepOutcome.Failed);
+                Issue(IssueSeverity.Error, item.Name, SftpMsg.FolderNotReadText(ErrorText.Describe(ex)), StepOutcome.Failed);
                 return false;
             }
             // Readable members may still arrive, but an incomplete listing cannot certify the whole root.
-            foreach (string warning in sink.Issues)
-                Issue(IssueSeverity.Warning, item.Name, "Folder listing warning: " + warning, StepOutcome.PartiallyApplied);
+            foreach (var warning in sink.Issues)
+                Issue(IssueSeverity.Warning, item.Name, SftpMsg.FolderListingWarningText(warning), StepOutcome.PartiallyApplied);
             bool all = sink.Issues.Count == 0;
             foreach (var c in children)
             {
@@ -681,7 +794,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         return UploadFile(() =>
         {
             var opened = derived is null ? provider.OpenContent(item) : derived.OpenUnprotectedOutput(item, ContentOutputKind.RemoteUpload);
-            return new ContentStream(Core.Content.ProgressiveContent.Sequential(opened) ?? throw new IOException("This item has no content to copy."));
+            return new ContentStream(Core.Content.ProgressiveContent.Sequential(opened) ?? throw Fault.New<IOException>(SftpMsg.ItemWithoutContentText));
         }, incoming,
             provider.GetDisplayPath(item.Parent).TrimEnd('/', '\\') + "/" + item.Name, destFolder, name, out _, out _);
     }
@@ -690,28 +803,35 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
     {
         if (RemotePath.ProblemWithName(name) is not { } problem) return true;
         Job.ItemFailed();
-        Issue(IssueSeverity.Error, sourceDisplay, $"\"{name}\" cannot be a name on the server: {problem}", StepOutcome.Failed);
+        Issue(IssueSeverity.Error, sourceDisplay, SftpMsg.NameNotPossibleOnServerBecauseText(name, problem), StepOutcome.Failed);
         return false;
     }
 
     private void SkipLink(string name)
     {
         Job.ItemSkipped();
-        Issue(IssueSeverity.Info, name, "Links are not followed while copying to a server; it was skipped. Open the target explicitly to copy its contents.", StepOutcome.Skipped);
+        Issue(IssueSeverity.Info, name, SftpMsg.LinkSkippedOpenTargetText, StepOutcome.Skipped);
     }
 
     /// <param name="unchanged">Whether the source is still the file the upload started with; without it, uploads restart after a break.</param>
     /// <param name="published">The name the copy has on the server: another one after Keep both.</param>
     private bool UploadFile(Func<Stream> openSource, FileSystemItemInfo incoming, string sourceDisplay, string destFolder, string name,
         out string published, out string? approvedEfsIdentity, Func<bool>? unchanged = null, Func<FileSystemItemInfo>? refreshSource = null,
-        ArchiveRetainedBinding? retained = null, string? localSourcePath = null)
+        ArchiveRetainedBinding? retained = null, string? localSourcePath = null, bool immutableSourceReview = false)
     {
         published = name;
         approvedEfsIdentity = null;
         Job.SetCurrent(sourceDisplay);
         string dst = RemotePath.Combine(destFolder, name);
+        if (Job.Request.RequireRemoteDestinationDirectory && !ReviewedDestinationCurrent(destFolder))
+        {
+            Job.ItemFailed();
+            Issue(IssueSeverity.Error, dst, SftpMsg.NotCopiedDestinationChangedText,
+                StepOutcome.Failed, "review-stale");
+            return false;
+        }
         IRemoteEntry? existing = null;
-        if (!Remote(dst, "read the destination folder", () => existing = Entry(destFolder, name)))
+        if (!Remote(dst, SftpMsg.CouldNotReadDestinationFolderText, () => existing = Entry(destFolder, name)))
         {
             Job.ItemFailed();
             return false;
@@ -725,15 +845,15 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             if (existing is null || existing.IsLink || existing.IsDirectory || existing.Size != expected.Length || existing.ModifiedUtc.Ticks != expected.ModifiedTicks)
             {
                 Job.ItemFailed();
-                Issue(IssueSeverity.Error, dst, existing is null ? "Not written: the file is gone from the server."
-                    : existing.IsLink ? "Not written: on the server this name is a link, and FileCat does not write through links; your edit is kept."
-                    : "Not written: the file changed on the server after the edit started; your edit is kept.", StepOutcome.Failed, "conflict");
+                Issue(IssueSeverity.Error, dst, existing is null ? SftpMsg.NotWrittenFileGoneText
+                    : existing.IsLink ? SftpMsg.NotWrittenNameIsLinkText
+                    : SftpMsg.NotWrittenChangedAfterEditStartedText, StepOutcome.Failed, "conflict");
                 return false;
             }
             if (Job.Request.ExpectedTargetSha256 is { } expectedSha256)
             {
                 string? actualSha256 = null;
-                if (!Remote(dst, "check the edited destination content", () =>
+                if (!Remote(dst, SftpMsg.CouldNotCheckEditedContentText, () =>
                     actualSha256 = HashRemoteTarget(dst, existing.Size)))
                 {
                     Job.ItemFailed();
@@ -743,7 +863,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                 {
                     Job.ItemFailed();
                     Issue(IssueSeverity.Error, dst,
-                        "Not written: the file content changed on the server after the edit was reviewed; your edit is kept.",
+                        SftpMsg.NotWrittenContentChangedAfterReviewText,
                         StepOutcome.Failed, "conflict");
                     return false;
                 }
@@ -759,7 +879,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                     approvedTarget = TargetSnapshot.Of(existing);
                     if (!existing.IsDirectory && !existing.IsLink)
                     {
-                        if (!Remote(dst, "check the destination content before replacing", () =>
+                        if (!Remote(dst, SftpMsg.CouldNotCheckContentBeforeReplacingText, () =>
                             approvedSha256 = HashRemoteTarget(dst, existing.Size)))
                         {
                             Job.ItemFailed();
@@ -773,17 +893,17 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                     break;
                 case DecisionAction.KeepBothRenameExisting:
                     string aside = RemotePath.Combine(destFolder, UniqueName(destFolder, name, existing.IsDirectory));
-                    if (!Remote(dst, "rename the existing item", () => MoveEntry(FreshEntry(destFolder, name) ?? throw new FileNotFoundException("The existing item is gone."), aside)))
+                    if (!Remote(dst, SftpMsg.CouldNotRenameExistingItemText, () => MoveEntry(FreshEntry(destFolder, name) ?? throw Fault.New<FileNotFoundException>(SftpMsg.ExistingItemGoneText), aside)))
                     {
                         Job.ItemFailed();
                         return false;
                     }
                     Changed(destFolder);
-                    Issue(IssueSeverity.Info, dst, $"The existing item was renamed to \"{RemotePath.Name(aside)}\".", StepOutcome.Committed);
+                    Issue(IssueSeverity.Info, dst, SftpMsg.ExistingItemRenamedText(RemotePath.Name(aside)), StepOutcome.Committed);
                     break;
                 case DecisionAction.Skip:
                     Job.ItemSkipped();
-                    Issue(IssueSeverity.Info, dst, "Skipped: an item with this name exists on the server.", StepOutcome.Skipped);
+                    Issue(IssueSeverity.Info, dst, SftpMsg.SkippedNameExistsText, StepOutcome.Skipped);
                     return false;
                 default:
                     throw new OperationCanceledException();
@@ -798,7 +918,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         ContentRevision? uploadedRevision = null;
         bool partial = false;
         IReadOnlyList<(long Offset, long Length)>? lost = null;
-        string? caveat = null;
+        LocalizedText? caveat = null;
         long freshBytes = 0;
         var freshTime = TimeSpan.Zero;
         var freshClock = new Stopwatch();
@@ -810,14 +930,14 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         var publication = new PublicationState();
         try
         {
-            ok = Remote(dst, "copy the file to the server", () =>
+            ok = Remote(dst, SftpMsg.CouldNotCopyFileToServerText, () =>
             {
                 // After a break, the upload continues where the server's copy ends, once that copy is checked; else anew.
                 long start = temp is not null && written > 0 && unchanged is not null && unchanged() ? ResumePoint(temp, openSource, incoming.Size) : 0;
                 if (start > 0 && QuickerAnew(start, incoming.Size, freshBytes, freshTime, _roundTrip, Channel.AppendsOneRequestAtATime))
                 {
                     start = 0;
-                    Issue(IssueSeverity.Info, dst, "The upload was interrupted and went again from the start: over this connection that is quicker than continuing where the server's copy ends.", StepOutcome.Committed);
+                    Issue(IssueSeverity.Info, dst, SftpMsg.UploadRestartedQuickerText, StepOutcome.Committed);
                 }
                 // A user-approved retry may intentionally copy the new local version. Check resume against the old
                 // version first, then retain this attempt's version for bounds, timestamps, verification and deletion.
@@ -842,20 +962,18 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                     if (localInput is not null && attributes.HasFlag(FileAttributes.Encrypted))
                     {
                         var sourceIdentity = attemptLocalIdentity ?? Fs.GetOpenedFileIdentity(localInput.SafeFileHandle)
-                            ?? throw new RefusedOperationException("FileCat could not identify the EFS-protected file opened for upload.");
+                            ?? throw Fault.New<RefusedOperationException>(SftpMsg.EfsFileNotIdentifiedText);
                         attemptLocalIdentity = sourceIdentity;
-                        string destinationDisplay = Sftp.GetDisplayPath(ConnectionLocation.WithPath(dst));
                         freshStage = TempName(destFolder);
-                        string freshDisplay = Sftp.GetDisplayPath(ConnectionLocation.WithPath(freshStage));
-                        string stageScope = start == 0 ? $"\nTemporary server file: {freshDisplay}"
-                            : $"\nTemporary server file to resume: {Sftp.GetDisplayPath(ConnectionLocation.WithPath(temp!))}\nTemporary server file if restarted: {freshDisplay}";
-                        string allocation = sparseInput && incoming.Size > 0
-                            ? "\nThe upload sends the full logical contents of the sparse file. The server copy may use more disk space." : "";
-                        var answer = Job.Ask(new ConfirmRequest("Upload without Windows EFS?",
-                            $"The server copy and its temporary file will lose Windows EFS protection.\n\nSource: {sourceDisplay}\nDestination: {destinationDisplay}{stageScope}{allocation}",
+                        PathValue Address(string path) => OnServer(Sftp.GetDisplayPath(ConnectionLocation.WithPath(path)));
+                        var question = start == 0
+                            ? SftpMsg.UploadWithoutEfsText(PathValue.Local(sourceDisplay), Address(dst), Address(freshStage))
+                            : SftpMsg.UploadWithoutEfsResumingText(PathValue.Local(sourceDisplay), Address(dst), Address(temp!), Address(freshStage));
+                        var answer = Job.Ask(new ConfirmRequest(SftpMsg.UploadWithoutEfsTitle,
+                            Fmt.Lines(question, sparseInput && incoming.Size > 0 ? SftpMsg.SparseUploadUsesMoreSpaceText : null).ToString(),
                             sourceDisplay, "efs-remote-upload", [DecisionAction.Proceed, DecisionAction.Skip, DecisionAction.CancelJob])
                         {
-                            ProceedLabel = "Upload without EFS",
+                            ProceedLabel = SftpMsg.UploadWithoutEfsButton,
                             OffersApplyToAll = false,
                         });
                         if (answer.Action == DecisionAction.Skip)
@@ -880,7 +998,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                         catch (NotSupportedException ex)
                         {
                             start = 0;
-                            Issue(IssueSeverity.Info, dst, $"The upload was interrupted and went again from the start: {ErrorText.WithoutFinalPeriod(ex.Message)}.", StepOutcome.Committed);
+                            Issue(IssueSeverity.Info, dst, SftpMsg.UploadRestartedText(ErrorText.ForPeople(ex)), StepOutcome.Committed);
                         }
                     }
                     if (start == 0)
@@ -890,7 +1008,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                     }
                     else
                     {
-                        Issue(IssueSeverity.Info, dst, $"The upload was interrupted and continued at {start:N0} bytes, after the part already on the server was checked.", StepOutcome.Committed);
+                        Issue(IssueSeverity.Info, dst, SftpMsg.UploadContinuedAtText(start), StepOutcome.Committed);
                     }
                     Job.AddBytes(start - written);
                     written = start;
@@ -925,9 +1043,18 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                         if (start == 0)
                         {
                             // The time to keep, once the source is read whole: as computed below for the continued copy.
-                            stated = Channel.UploadNewStated(paced, temp!, () =>
-                                KeptTime((input as ContentStream)?.Revision, incoming) is var keep && Options.PreserveTimestamps && keep > DateTime.MinValue
-                                    ? keep : null);
+                            try
+                            {
+                                stated = Channel.UploadNewStated(paced, temp!, () =>
+                                    KeptTime((input as ContentStream)?.Revision, incoming) is var keep && Options.PreserveTimestamps && keep > DateTime.MinValue
+                                        ? keep : null);
+                            }
+                            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                            {
+                                if (Job.Request.RequireRemoteDestinationDirectory && !ReviewedDestinationCurrent(destFolder))
+                                    throw Fault.New<RefusedOperationException>(SftpMsg.DestinationChangedDuringUploadText);
+                                throw;
+                            }
                             statedWithUpload = true;
                         }
                         else paced.CopyTo(appendTo!, BufferSize);
@@ -943,8 +1070,12 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                     }
                 }
                 Job.Checkpoint();
+                if (Job.Request.RequireRemoteDestinationDirectory && !ReviewedDestinationCurrent(destFolder))
+                    throw Fault.New<RefusedOperationException>(SftpMsg.DestinationChangedDuringUploadText);
                 if (unchanged is not null && !unchanged())
-                    throw new IOException("The source changed during uploading, so the copy was not published.");
+                    throw immutableSourceReview
+                        ? Fault.New<RefusedOperationException>(SftpMsg.LocalSourceChangedDuringUploadText)
+                        : Fault.New<IOException>(SftpMsg.SourceChangedDuringUploadText);
                 retained?.File.Review(retained.Reviewed,Job.Token);
                 DateTime modified = KeptTime(uploadedRevision, incoming);
                 bool keepTime = Options.PreserveTimestamps && modified > DateTime.MinValue;
@@ -955,7 +1086,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                     stat = Channel.Stat(temp!);
                 }
                 if (stat is not { } s || s.Size != written)
-                    throw new IOException($"The server holds {(stat is { } x ? x.Size : 0):N0} bytes of the {written:N0} sent, so the copy was not published.");
+                    throw Fault.New<IOException>(SftpMsg.ServerHoldsOtherSizeText(stat is { } x ? x.Size : 0, written));
                 // Whether the time held, as the server reports it (whole seconds; two for servers on FAT). A server that
                 // reports no time cannot be checked and is not blamed.
                 timeKept = !keepTime || s.ModifiedUtc == DateTime.MinValue || Math.Abs((s.ModifiedUtc - modified).TotalSeconds) < 2;
@@ -968,7 +1099,9 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                     return;
                 }
                 if (unchanged is not null && !unchanged())
-                    throw new IOException("The source changed during verification, so the copy was not published.");
+                    throw immutableSourceReview
+                        ? Fault.New<RefusedOperationException>(SftpMsg.LocalSourceChangedDuringVerificationText)
+                        : Fault.New<IOException>(SftpMsg.SourceChangedDuringVerificationText);
                 retained?.File.Review(retained.Reviewed,Job.Token);
                 // Reopen and check the actual local file immediately before publication. Keep
                 // its read handle until the remote name is published. Sharing writes and deletion
@@ -1011,28 +1144,25 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             {
                 Journal.Done(step, StepOutcome.Skipped);
                 Job.ItemSkipped();
-                string message = written > 0
-                    ? "Skipped the new upload attempt. An earlier attempt may have reached the temporary server file. No final copy was published."
-                    : "Skipped the upload because it would lose Windows EFS protection.";
-                Issue(IssueSeverity.Info, sourceDisplay, message, StepOutcome.Skipped);
+                Issue(IssueSeverity.Info, sourceDisplay, written > 0 ? SftpMsg.SkippedUploadAttemptText : SftpMsg.SkippedUploadLosesEfsText, StepOutcome.Skipped);
                 return false;
             }
             Journal.Done(step, StepOutcome.Failed);
             Job.ItemFailed();
-            if (differs) Issue(IssueSeverity.Error, dst, "Read-back verification found different content on the server; the copy was discarded, and nothing was published under this name.", StepOutcome.Failed);
+            if (differs) Issue(IssueSeverity.Error, dst, SftpMsg.ReadBackDiffersText, StepOutcome.Failed);
             return false;
         }
         approvedEfsIdentity = attemptEfsIdentity;
         Journal.Done(step, StepOutcome.Committed);
         Job.ItemDone();
         if (sparseInput && written > 0)
-            Issue(IssueSeverity.Warning, dst, "The upload sent the full logical contents of a sparse file. The server copy may use more disk space.", StepOutcome.Committed);
+            Issue(IssueSeverity.Warning, dst, SftpMsg.SparseFileSentWholeText, StepOutcome.Committed);
         if (approvedEfsIdentity is not null)
-            Issue(IssueSeverity.Warning, sourceDisplay, "Uploaded without Windows EFS protection, as approved.", StepOutcome.Committed);
+            Issue(IssueSeverity.Warning, sourceDisplay, SftpMsg.UploadedWithoutEfsText, StepOutcome.Committed);
         if (caveat is not null)
-            Issue(IssueSeverity.Warning, sourceDisplay, caveat + (lost is { Count: > 0 } ? " " + PartialContent.Describe(lost, written) : ""), StepOutcome.Committed);
+            Issue(IssueSeverity.Warning, sourceDisplay, Fmt.Sentences(caveat, lost is { Count: > 0 } ? PartialContent.Describe(lost, written) : null), StepOutcome.Committed);
         else if (lost is { Count: > 0 })
-            Issue(IssueSeverity.Warning, sourceDisplay, PartialContent.Describe(lost, written) + " Check the file before relying on it.", StepOutcome.Committed);
+            Issue(IssueSeverity.Warning, sourceDisplay, Fmt.Sentences(PartialContent.Describe(lost, written), SftpMsg.CheckFileBeforeRelyingText), StepOutcome.Committed);
         if (!timeKept && _timesNotKept++ == 0) _firstTimeNotKept = dst;
         return true;
     }
@@ -1050,7 +1180,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         try { return Fs.GetOpenedFileAttributes(source.SafeFileHandle); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            throw new RefusedOperationException("FileCat could not verify Windows EFS protection on the actual opened upload source.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.EfsNotVerifiedOnSourceText);
         }
     }
 
@@ -1061,11 +1191,11 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         string? currentIdentity, string? approvedEfsIdentity)
     {
         if (expectedIdentity is not null && currentIdentity != expectedIdentity)
-            throw new RefusedOperationException("The opened upload source changed identity. The earlier remote stage was not published.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.UploadSourceChangedIdentityText);
         if (attributes.HasFlag(FileAttributes.Encrypted) && (approvedEfsIdentity is null || currentIdentity != approvedEfsIdentity))
-            throw new RefusedOperationException("The opened upload source became EFS-protected without a matching approval. The earlier remote stage was not published.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.UploadSourceBecameEfsText);
         if (approvedEfsIdentity is not null && !attributes.HasFlag(FileAttributes.Encrypted))
-            throw new RefusedOperationException("The approved EFS source changed protection before publication. The earlier remote stage was not published.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.ApprovedEfsSourceChangedText);
     }
 
     /// <summary>
@@ -1076,7 +1206,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
     private bool ServerCopyMatches(Func<Stream> openSource, string temp, long length, string sourceDisplay, ContentRevision? uploadedRevision,
         string? expectedLocalIdentity, string? approvedEfsIdentity)
     {
-        Job.SetCurrent(sourceDisplay + " (verifying)");
+        Job.SetCurrent(sourceDisplay, JobItemPhase.Verifying);
         Job.AddVerifyTotal(2 * length);
         long verified = 0, streamDone = 0;
         void Progress(long done)
@@ -1117,21 +1247,23 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
 
     private string HashRemoteTarget(string path, long length)
     {
-        string? previousItem = Job.CurrentItem;
-        Job.SetCurrent(path + " (checking destination)");
+        var previous = Job.Current;
+        Job.SetCurrent(path, JobItemPhase.CheckingDestination);
         try
         {
             using var content = Channel.OpenRead(path, length);
             return Convert.ToHexString(PortableFileOperations.HashStream(content,
                 System.Security.Cryptography.HashAlgorithmName.SHA256, Job.Token, expectedLength: length));
         }
-        finally { Job.SetCurrent(previousItem); }
+        finally { Job.RestoreCurrent(previous); }
     }
 
     private void Publish(string folder, string name, string temp, bool replace, TargetSnapshot? approvedTarget,
         string? approvedSha256, PublicationState publication,ArchiveRetainedBinding? retained=null)
     {
         string dst = RemotePath.Combine(folder, name);
+        if (Job.Request.RequireRemoteDestinationDirectory && !ReviewedDestinationCurrent(folder))
+            throw Fault.New<RefusedOperationException>(SftpMsg.DestinationChangedOrLinkText);
         if (!replace)
         {
             Channel.Rename(temp, dst);
@@ -1143,19 +1275,18 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         // This fresh metadata check does not provide a server-side atomic compare-and-replace.
         if (Job.Request.ExpectedTarget is { } expected &&
             (current is null || current.IsLink || current.IsDirectory || current.Size != expected.Length || current.ModifiedUtc.Ticks != expected.ModifiedTicks))
-            throw new RefusedOperationException(current is null ? "Not written: the file is gone from the server; your edit is kept."
-                : "Not written: the file changed on the server while the edit was uploading; your edit is kept.");
+            throw Fault.New<RefusedOperationException>(current is null ? SftpMsg.NotWrittenFileGoneEditKeptText
+                : SftpMsg.NotWrittenChangedDuringUploadText);
         // A normal Replace decision also belongs to the version that was shown before a potentially long upload.
         // Remote metadata is not an atomic compare-and-swap, but rechecking it prevents overwriting an observed
         // change, disappearance or type swap. Never delete the new item merely because the old one was approved.
         if (approvedTarget is { } approved &&
             (current is null || TargetSnapshot.Of(current) != approved))
-            throw new RefusedOperationException("Not written: the destination changed on the server during the upload. Review its current version before replacing it.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.NotWrittenDestinationChangedDuringUploadText);
         string? expectedSha256 = Job.Request.ExpectedTargetSha256 ?? approvedSha256;
         if (expectedSha256 is not null && current is { IsDirectory: false, IsLink: false } &&
             !string.Equals(HashRemoteTarget(dst, current.Size), expectedSha256, StringComparison.OrdinalIgnoreCase))
-            throw new RefusedOperationException("Not written: the destination content changed on the server during the upload. Review its current version before replacing it; " +
-                (Job.Request.ExpectedTarget is null ? "the incoming copy was not published." : "your edit is kept."));
+            throw Fault.New<RefusedOperationException>(SftpMsg.NotWrittenContentChangedDuringUploadText(Upload));
         Changed(folder);
         if (current is { IsLink: true })
         {
@@ -1163,10 +1294,10 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             // servers rename the target of a link instead; only a channel
             // known to rename the link may keep it as a recovery backup.
             if (!Channel.RenamesLinksThemselves)
-                throw new RefusedOperationException("Not written: this server may rename a link's target. The link and incoming copy were kept; remove or rename the link explicitly after reviewing it.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.NotWrittenLinkTargetAtRiskText);
             var refreshed = FreshEntry(folder, name);
             if (refreshed is null || TargetSnapshot.Of(refreshed) != TargetSnapshot.Of(current))
-                throw new RefusedOperationException("Not written: the destination link changed before replacement. Review the server before trying again.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.NotWrittenDestinationLinkChangedText);
             PublishWithRecoveryBackup(folder, dst, temp, refreshed, null, publication);
             return;
         }
@@ -1184,16 +1315,15 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         if (Job.Request.ExpectedTarget is { } fallbackExpected &&
             (current is null || current.IsLink || current.IsDirectory || current.Size != fallbackExpected.Length ||
              current.ModifiedUtc.Ticks != fallbackExpected.ModifiedTicks))
-            throw new RefusedOperationException("Not written: the file changed on the server before non-atomic replacement; your edit is kept.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.NotWrittenFileChangedBeforeReplacementText);
         if (approvedTarget is { } fallbackApproved &&
             (current is null || TargetSnapshot.Of(current) != fallbackApproved))
-            throw new RefusedOperationException("Not written: the destination changed on the server before non-atomic replacement. Review its current version before replacing it.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.NotWrittenDestinationChangedBeforeReplacementText);
         if (expectedSha256 is not null && current is { IsDirectory: false, IsLink: false } &&
             !string.Equals(HashRemoteTarget(dst, current.Size), expectedSha256, StringComparison.OrdinalIgnoreCase))
-            throw new RefusedOperationException("Not written: the destination content changed on the server before non-atomic replacement. Review its current version before replacing it; " +
-                (Job.Request.ExpectedTarget is null ? "the incoming copy was not published." : "your edit is kept."));
+            throw Fault.New<RefusedOperationException>(SftpMsg.NotWrittenContentChangedBeforeReplacementText(Upload));
         if (current is null)
-            throw new RefusedOperationException("Not written: the destination disappeared before non-atomic replacement. Review the server before trying again.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.NotWrittenDestinationDisappearedText);
         PublishWithRecoveryBackup(folder, dst, temp, current, expectedSha256, publication,retained);
     }
 
@@ -1208,31 +1338,33 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         // another client can change the entry while the rename is in flight.
         TargetSnapshot approvedVersion = TargetSnapshot.Of(current);
         if (FreshEntry(folder, RemotePath.Name(backup)) is not null)
-            throw new RefusedOperationException("Not written: the recovery backup name already exists on the server. Review its temporary files before replacing this destination.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.NotWrittenBackupNameTakenText);
         int backupStep = Journal.Intent("remote-replace-backup", dst, backup, temp);
-        void RequireReview(string phase)
+        void RequireReview([Technical] string phase)
         {
             publication.RetainStageForReview = true;
             Journal.RequireRecovery();
             Journal.Note($"Remote replacement {phase}: inspect {dst}, backup {backup}, and incoming stage {temp} before resolving this journal.");
         }
+        // Three files stay on the server, and the person is told where.
+        RefusedOperationException Kept(LocalizedText reason) => Fault.New<RefusedOperationException>(
+            Fmt.Sentences(reason, SftpMsg.InspectKeptFilesText(OnServer(dst), OnServer(backup), OnServer(temp))));
         retained?.File.Review(retained.Reviewed,Job.Token);
         try { current.MoveTo(backup); }
         catch (Exception ex)
         {
             RequireReview("could not move the old version aside");
             if (ex is OperationCanceledException) throw;
-            throw new RefusedOperationException($"Not written: the server could not move the old destination aside ({ErrorText.Describe(ex)}). " +
-                $"Inspect {dst}, backup {backup}, and incoming stage {temp}; FileCat kept recovery tracking open.");
+            throw Kept(SftpMsg.NotWrittenOldNotMovedAsideText(ErrorText.Describe(ex)));
         }
         IRemoteEntry VerifySavedVersion()
         {
             var saved = FreshEntry(folder, RemotePath.Name(backup));
             if (saved is null)
-                throw new RefusedOperationException("The saved destination version disappeared.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.SavedVersionDisappearedText);
             if (TargetSnapshot.Of(saved) != approvedVersion ||
                 expectedSha256 is not null && !string.Equals(HashRemoteTarget(backup, saved.Size), expectedSha256, StringComparison.OrdinalIgnoreCase))
-                throw new RefusedOperationException("The saved destination version differs from the approved version.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.SavedVersionDiffersText);
             return saved;
         }
         try
@@ -1242,22 +1374,20 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
             // upload, and refuse to overwrite a new public entry.
             VerifySavedVersion();
             if (FreshEntry(folder, RemotePath.Name(dst)) is not null)
-                throw new RefusedOperationException("Another item appeared at the destination while the old version was moved aside.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.AnotherItemAppearedText);
         }
         catch (Exception ex)
         {
             RequireReview("could not verify the saved old version before publication");
             if (ex is OperationCanceledException) throw;
-            throw new RefusedOperationException($"Not written: the saved destination could not be verified ({ErrorText.Describe(ex)}). " +
-                $"Inspect {dst}, backup {backup}, and incoming stage {temp}; FileCat kept recovery tracking open.");
+            throw Kept(SftpMsg.NotWrittenSavedNotVerifiedText(ErrorText.Describe(ex)));
         }
         try { retained?.File.Review(retained.Reviewed,Job.Token);Channel.Rename(temp, dst); }
         catch (Exception ex)
         {
             RequireReview("could not publish the new version");
             if (ex is OperationCanceledException) throw;
-            throw new RefusedOperationException($"Not written: the server could not publish the incoming copy ({ErrorText.Describe(ex)}). " +
-                $"Inspect {dst}, backup {backup}, and incoming stage {temp}; FileCat kept recovery tracking open.");
+            throw Kept(SftpMsg.NotWrittenNotPublishedText(ErrorText.Describe(ex)));
         }
         try
         {
@@ -1268,15 +1398,15 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         catch (Exception ex)
         {
             Journal.RequireRecovery();
-            Journal.Note($"Published {dst}, but backup {backup} requires review: {ErrorText.Describe(ex)}");
+            Journal.Note($"Published {dst}, but backup {backup} requires review: {ErrorText.Describe(ex).ToEnglish()}");
             Issue(IssueSeverity.Warning, backup,
-                $"The new copy was published, but the old destination backup could not be safely removed. Review {backup} before closing recovery tracking: {ErrorText.Describe(ex)}",
+                SftpMsg.OldBackupNotRemovedText(OnServer(backup), ErrorText.Describe(ex)),
                 StepOutcome.PartiallyApplied);
         }
         if (!_notedNonAtomic)
         {
             _notedNonAtomic = true;
-            Issue(IssueSeverity.Info, dst, "This server cannot replace a file in one step. FileCat kept the old version under a hidden recovery name until the new copy took its name.", StepOutcome.Committed);
+            Issue(IssueSeverity.Info, dst, SftpMsg.ReplacedInStepsText, StepOutcome.Committed);
         }
     }
 
@@ -1342,6 +1472,14 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         if (temp is null) return;
         try
         {
+            if (Job.Request.RequireRemoteDestinationDirectory && !ReviewedDestinationCurrent(folder, cleanup: true))
+            {
+                Journal.RequireRecovery();
+                Issue(IssueSeverity.Warning, temp,
+                    SftpMsg.PartialCopyMayRemainText,
+                    StepOutcome.PartiallyApplied, "review-stale");
+                return;
+            }
             // Listed without the job's cancellation: a cancelled job still removes what it wrote (release issue I33).
             string name = RemotePath.Name(temp);
             Channel.ListAll(folder, CancellationToken.None).FirstOrDefault(e => e.Name == name && !e.IsDirectory)?.Delete();
@@ -1349,7 +1487,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Issue(IssueSeverity.Warning, temp, "A partial copy is left on the server under this temporary name; delete it when the server is reachable.", StepOutcome.Failed);
+            Issue(IssueSeverity.Warning, temp, SftpMsg.PartialCopyLeftText, StepOutcome.Failed);
         }
     }
 
@@ -1370,7 +1508,7 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
                 case ConflictPolicy.KeepBothRenameExisting: return DecisionAction.KeepBothRenameExisting;
             }
         }
-        var d = Job.Ask(new ConflictRequest(typeMismatch ? "A folder on the server has this name" : "An item with this name exists on the server",
+        var d = Job.Ask(new ConflictRequest(typeMismatch ? SftpMsg.FolderHasThisName : SftpMsg.ItemHasThisName,
             RemotePath.Name(dst), incoming, existingInfo, src, dst, CanReplace: !typeMismatch, SameItem: false, TypeMismatch: typeMismatch, IncomingIsNewer: newer,
             SuggestedIncomingName: UniqueName(folder, RemotePath.Name(dst), false), SuggestedExistingName: UniqueName(folder, RemotePath.Name(dst), existing.IsDirectory)));
         return d.Action == DecisionAction.ReplaceIfNewer ? newer ? DecisionAction.Replace : DecisionAction.Skip : d.Action;
@@ -1378,9 +1516,9 @@ internal sealed class SftpUploadExecutor(Job job, IFileSystemOperations fs, JobJ
 
     private sealed class ListSink(List<EntryData> into) : IEnumerationSink
     {
-        public List<string> Issues { get; } = [];
+        public List<LocalizedText> Issues { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => into.AddRange(entries.ToArray());
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 }
 
@@ -1408,14 +1546,14 @@ internal sealed class PacedRead(Stream inner, Action<int> read, long? expectedLe
         checkpoint?.Invoke();
         _ = buffer.AsSpan(offset, count);
         if (count == 0 || _ended) return 0;
-        if (expectedLength < 0) throw new IOException("The upload source has an invalid length.");
+        if (expectedLength < 0) throw Fault.New<IOException>(SftpMsg.UploadSourceInvalidLengthText);
         int want = expectedLength is { } limit && limit - _done < count ? (int)(limit - _done) + 1 : count;
         int n = inner.Read(buffer, offset, want);
         if (n < 0 || n > want || n > long.MaxValue - _done || expectedLength is { } maximum && n > maximum - _done)
-            throw new IOException("The upload source exceeded its length or returned an invalid read count.");
+            throw Fault.New<IOException>(SftpMsg.UploadSourceExceededLengthText);
         if (n == 0)
         {
-            if (expectedLength is { } exact && _done != exact) throw new IOException("The upload source ended before its length.");
+            if (expectedLength is { } exact && _done != exact) throw Fault.New<IOException>(SftpMsg.UploadSourceEndedEarlyText);
             _ended = true;
         }
         _done += n;
@@ -1426,7 +1564,7 @@ internal sealed class PacedRead(Stream inner, Action<int> read, long? expectedLe
     public void EnsureComplete()
     {
         if (!_ended && Read(new byte[1], 0, 1) != 0)
-            throw new IOException("The server did not consume the complete upload source.");
+            throw Fault.New<IOException>(SftpMsg.UploadSourceNotConsumedText);
     }
 
     public override void Flush() { }
@@ -1448,7 +1586,7 @@ internal sealed class ContentStream(IContentSource source) : Stream
     public ContentRevision? Revision => _revision;
     public bool IsPartial => source is IPartialContent;
     public IReadOnlyList<(long Offset, long Length)>? MissingRanges => (source as IPartialContent)?.MissingRanges.ToArray();
-    public string? Caveat => (source as IPartialContent)?.Caveat;
+    public LocalizedText? Caveat => (source as IPartialContent)?.Caveat;
     public void RequireRevision(ContentRevision? revision) => _requiredRevision = revision;
 
     public override bool CanRead => true;
@@ -1472,9 +1610,9 @@ internal sealed class ContentStream(IContentSource source) : Stream
             _revision = source.GetRevision();
             _initialLength = source.Length;
             if (_revision is { Length: < -1 } || _initialLength < -1)
-                throw new IOException("The upload provider has an invalid length.");
+                throw Fault.New<IOException>(SftpMsg.UploadProviderInvalidLengthText);
             if (_requiredRevision is { } required && _revision != required)
-                throw new IOException("The upload provider changed before verification.");
+                throw Fault.New<IOException>(SftpMsg.UploadProviderChangedText);
             // Actual progressive archive members enforce their own deliberate declaration slack and damage limits.
             _expectedLength = _progressive ? null : _revision is { Length: >= 0 } stated ? stated.Length : _initialLength >= 0 ? _initialLength : null;
             _started = true;
@@ -1484,14 +1622,14 @@ internal sealed class ContentStream(IContentSource source) : Stream
         int n = source.Read(_position, into[..want]);
         CheckLength();
         if (n < 0 || n > want || n > long.MaxValue - _position || _expectedLength is { } maximum && n > maximum - _position)
-            throw new IOException("The upload provider exceeded its length or returned an invalid read count.");
+            throw Fault.New<IOException>(SftpMsg.UploadProviderExceededLengthText);
         _position += n;
         if (n == 0)
         {
             if (_expectedLength is { } exact && _position != exact || !_progressive && source.Length is >= 0 and var final && final != _position)
-                throw new IOException("The upload provider ended at a different length than it states.");
+                throw Fault.New<IOException>(SftpMsg.UploadProviderEndedElsewhereText);
             // Some providers query a server here: two queries per accepted complete read, rather than per buffer.
-            if (source.GetRevision() != _revision) throw new IOException("The upload provider revision changed while reading.");
+            if (source.GetRevision() != _revision) throw Fault.New<IOException>(SftpMsg.UploadProviderRevisionChangedText);
             _ended = true;
         }
         return n;
@@ -1502,7 +1640,7 @@ internal sealed class ContentStream(IContentSource source) : Stream
         if (_progressive) return;
         long current = source.Length;
         if (current < -1 || _initialLength >= 0 && current != _initialLength || current >= 0 && _expectedLength is { } expected && current != expected)
-            throw new IOException("The upload provider length changed or contradicts its revision.");
+            throw Fault.New<IOException>(SftpMsg.UploadProviderLengthChangedText);
     }
 
     public override void Flush() { }
@@ -1530,11 +1668,27 @@ internal sealed class SftpMoveExecutor(Job job, IFileSystemOperations fs, JobJou
     {
         var sources = Job.Request.Sources;
         string destFolder = Sftp.Resolve(Job.Request.Destination!, Channel);
+        if (Job.Request.RequireRemoteDestinationDirectory && !ReviewedDestinationCurrent(destFolder))
+        {
+            for (int i = 0; i < sources.Count; i++) { Job.ItemFailed(); Job.RootFailed(i); }
+            Issue(IssueSeverity.Error, destFolder,
+                SftpMsg.NotMovedDestinationNotOrdinaryText(),
+                StepOutcome.Failed, "review-stale");
+            return;
+        }
         Job.AddTotals(sources.Count, 0);
         for (int i = 0; i < sources.Count; i++)
         {
             Job.Checkpoint();
             var item = sources[i];
+            if (Job.Request.RequireRemoteDestinationDirectory && !ReviewedDestinationCurrent(destFolder))
+            {
+                Job.ItemFailed();
+                Job.RootFailed(i);
+                Issue(IssueSeverity.Error, destFolder,
+                    SftpMsg.NotMovedDestinationChangedText, StepOutcome.Failed, "review-stale");
+                continue;
+            }
             string folder = Sftp.Resolve(item.Parent, Channel);
             string name = sources.Count == 1 && !string.IsNullOrEmpty(Job.Request.NewName) ? Job.Request.NewName! : item.Name;
             string dst = RemotePath.Combine(destFolder, name);
@@ -1542,23 +1696,27 @@ internal sealed class SftpMoveExecutor(Job job, IFileSystemOperations fs, JobJou
             if (folder == destFolder && name == item.Name)
             {
                 Job.ItemSkipped();
-                Issue(IssueSeverity.Info, dst, "The item is already here.", StepOutcome.Skipped);
+                Issue(IssueSeverity.Info, dst, SftpMsg.ItemAlreadyHereText, StepOutcome.Skipped);
                 Job.RootFailed(i);
                 continue;
             }
             if (item.IsContainer && RemotePath.IsSameOrUnder(dst, RemotePath.Combine(folder, item.Name)))
             {
                 Job.ItemFailed();
-                Issue(IssueSeverity.Error, item.Name, "A folder cannot be moved into itself.", StepOutcome.Failed);
+                Issue(IssueSeverity.Error, item.Name, SftpMsg.FolderIntoItselfText, StepOutcome.Failed);
                 Job.RootFailed(i);
                 continue;
             }
             int step = Journal.Intent("remote-move", RemotePath.Combine(folder, item.Name), dst);
-            bool ok = Remote(dst, "move the item", () =>
+            bool ok = Remote(dst, SftpMsg.CouldNotMoveItemText, () =>
             {
                 if (FreshEntry(destFolder, name) is not null)
-                    throw new IOException($"\"{name}\" exists in the destination folder; nothing was moved. Rename one of them first.");
-                var entry = FreshEntry(folder, item.Name) ?? throw new FileNotFoundException($"\"{item.Name}\" no longer exists on the server.");
+                    throw Job.Request.RequireRemoteDestinationDirectory
+                        ? Fault.New<RefusedOperationException>(SftpMsg.NameExistsInReviewedFolderText(name))
+                        : Fault.New<IOException>(SftpMsg.NameExistsInDestinationText(name));
+                var entry = FreshEntry(folder, item.Name) ?? throw Fault.New<FileNotFoundException>(SftpMsg.ItemNoLongerOnServerText(item.Name));
+                if (!MatchesSelectedRoot(item, entry))
+                    throw Fault.New<RefusedOperationException>(SftpMsg.ServerItemChangedSinceReviewText());
                 MoveEntry(entry, dst);
                 Changed(folder);
                 Changed(destFolder);
@@ -1598,7 +1756,7 @@ internal sealed class SftpDeleteExecutor(Job job, IFileSystemOperations fs, JobJ
             string path = RemotePath.Combine(folder, item.Name);
             int step = Journal.Intent("remote-delete", path);
             IRemoteEntry? entry = null;
-            if (!Remote(path, "read the folder", () => entry = FreshEntry(folder, item.Name)))
+            if (!Remote(path, SftpMsg.CouldNotReadFolderText, () => entry = FreshEntry(folder, item.Name)))
             {
                 Journal.Done(step, StepOutcome.Failed);
                 Job.ItemFailed();
@@ -1608,9 +1766,19 @@ internal sealed class SftpDeleteExecutor(Job job, IFileSystemOperations fs, JobJ
             if (entry is null)
             {
                 Journal.Done(step, StepOutcome.Committed);
-                Issue(IssueSeverity.Info, path, "It was already gone.", StepOutcome.Committed);
+                Issue(IssueSeverity.Info, path, SftpMsg.ItemAlreadyGoneText, StepOutcome.Committed);
                 Job.ItemDone();
                 Job.RootCompleted(i);
+                continue;
+            }
+            if (!MatchesSelectedRoot(item, entry))
+            {
+                Journal.Done(step, StepOutcome.Failed);
+                Issue(IssueSeverity.Error, path,
+                    SftpMsg.ServerItemChangedBeforeDeletingText,
+                    StepOutcome.Failed);
+                Job.ItemFailed();
+                Job.RootFailed(i);
                 continue;
             }
             bool ok = DeleteTree(entry, count: true);
@@ -1641,7 +1809,7 @@ internal sealed class SftpDownloadMoveExecutor(Job job, IFileSystemOperations fs
             string folder = Sftp.Resolve(item.Parent, Channel);
             string path = RemotePath.Combine(folder, item.Name);
             Issue(IssueSeverity.Warning, path,
-                "Copied to disk; the server original was kept because this server cannot bind deletion to the exact downloaded object. It exists in both places.",
+                SftpMsg.ServerOriginalKeptText,
                 StepOutcome.PartiallyApplied);
         }
     }
@@ -1662,14 +1830,17 @@ internal sealed class SftpRenameExecutor(Job job, IFileSystemOperations fs, JobJ
         if (RemotePath.ProblemWithName(newName) is { } problem)
         {
             Job.ItemFailed();
-            Issue(IssueSeverity.Error, path, $"\"{newName}\" cannot be a name on the server: {problem}", StepOutcome.Failed);
+            Issue(IssueSeverity.Error, path, SftpMsg.NameNotPossibleOnServerBecauseText(newName, problem), StepOutcome.Failed);
             return;
         }
         int step = Journal.Intent("remote-rename", path, target);
-        bool ok = Remote(path, "rename the item", () =>
+        bool ok = Remote(path, SftpMsg.CouldNotRenameItemText, () =>
         {
-            if (FreshEntry(folder, newName) is not null) throw new IOException($"An item named \"{newName}\" exists; nothing was renamed.");
-            MoveEntry(FreshEntry(folder, item.Name) ?? throw new FileNotFoundException($"\"{item.Name}\" no longer exists on the server."), target);
+            if (FreshEntry(folder, newName) is not null) throw Fault.New<IOException>(SftpMsg.NameExistsNothingRenamedText(newName));
+            var fresh = FreshEntry(folder, item.Name) ?? throw Fault.New<FileNotFoundException>(SftpMsg.ItemNoLongerOnServerText(item.Name));
+            if (!MatchesSelectedRoot(item, fresh))
+                throw Fault.New<IOException>(SftpMsg.ServerItemChangedBeforeRenamingText);
+            MoveEntry(fresh, target);
         });
         Journal.Done(step, ok ? StepOutcome.Committed : StepOutcome.Failed);
         if (ok)
@@ -1699,11 +1870,16 @@ internal sealed class SftpCreateDirectoryExecutor(Job job, IFileSystemOperations
         if (RemotePath.ProblemWithName(name) is { } problem)
         {
             Job.ItemFailed();
-            Issue(IssueSeverity.Error, path, $"\"{name}\" cannot be a name on the server: {problem}", StepOutcome.Failed);
+            Issue(IssueSeverity.Error, path, SftpMsg.NameNotPossibleOnServerBecauseText(name, problem), StepOutcome.Failed);
             return;
         }
         int step = Journal.Intent("remote-mkdir", path);
-        bool ok = Remote(path, "create the folder", () => Channel.CreateDirectory(path));
+        bool ok = Remote(path, SftpMsg.CouldNotCreateTheFolderText, () =>
+        {
+            if (FreshEntry(folder, name) is not null)
+                throw Fault.New<IOException>(SftpMsg.NameExistsNoFolderCreatedText(name));
+            Channel.CreateDirectory(path);
+        });
         Journal.Done(step, ok ? StepOutcome.Committed : StepOutcome.Failed);
         if (ok) Job.ItemDone();
         else Job.ItemFailed();

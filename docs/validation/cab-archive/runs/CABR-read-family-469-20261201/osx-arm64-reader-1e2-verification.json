@@ -1,0 +1,18 @@
+{
+  "replay": "docs/validation/cab-archive/runs/CABR-read-family-469-20261201/osx-arm64-reader-1e2-replay.tar.gz",
+  "image": "cab-fuzz-reader-1e2",
+  "targets": 1,
+  "skipped": [],
+  "files": 1323,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-reader",
+      "files": 1323,
+      "accepted": 1287,
+      "refused": 36,
+      "rid": "osx-arm64",
+      "cpu_seconds": 4.7
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+first press, long	Both	Press Ctrl+Q again within 3 seconds to quit (F10 quits at once).
+first press, long	BothTaken	Press the C menu again within 3 seconds to quit.
+first press, long	CtrlQTaken	Press F10 again within 3 seconds to quit (F10 quits at once).
+first press, long	F10Taken	Press Ctrl+Q again within 3 seconds to quit.
+first press, short	Both	Ctrl+Q again within 3 seconds quits; F10 quits at once.
+first press, short	BothTaken	the C menu again within 3 seconds quits.
+first press, short	CtrlQTaken	F10 again within 3 seconds quits; F10 quits at once.
+first press, short	F10Taken	Ctrl+Q again within 3 seconds quits.
+no terminal identified	Both	No terminal was identified (as over SSH): if a key named here does not arrive, its plain route works everywhere: ? Help, Ctrl+Q twice Quit, Ctrl+J Operations, C the Actions menu, . and , tabs, [ and ] Back/Forward, O sort, F Find, Backspace Parent.
+no terminal identified	BothTaken	No terminal was identified (as over SSH): if a key named here does not arrive, its plain route works everywhere: ? Help, the C menu Quit, Ctrl+J Operations, C the Actions menu, . and , tabs, [ and ] Back/Forward, O sort, F Find, Backspace Parent.
+no terminal identified	CtrlQTaken	No terminal was identified (as over SSH): if a key named here does not arrive, its plain route works everywhere: ? Help, F10 Quit, Ctrl+J Operations, C the Actions menu, . and , tabs, [ and ] Back/Forward, O sort, F Find, Backspace Parent.
+no terminal identified	F10Taken	No terminal was identified (as over SSH): if a key named here does not arrive, its plain route works everywhere: ? Help, Ctrl+Q twice Quit, Ctrl+J Operations, C the Actions menu, . and , tabs, [ and ] Back/Forward, O sort, F Find, Backspace Parent.
+the atlas and Quit	Both	F1 opens or closes this key atlas. F10 opens Quit (Ctrl+Q too, pressed twice); active jobs can drain or be canceled there. After W (exit when idle) every page says [quits when idle: F10], nothing new starts, and F10 then Enter keeps FileCat open.
+the atlas and Quit	BothTaken	? opens or closes this key atlas. the C menu opens Quit; active jobs can drain or be canceled there. After W (exit when idle) every page says [quits when idle: the C menu], nothing new starts, and the C menu then Enter keeps FileCat open.
+the atlas and Quit	CtrlQTaken	F1 opens or closes this key atlas. F10 opens Quit; active jobs can drain or be canceled there. After W (exit when idle) every page says [quits when idle: F10], nothing new starts, and F10 then Enter keeps FileCat open.
+the atlas and Quit	F10Taken	? opens or closes this key atlas. Ctrl+Q twice opens Quit; active jobs can drain or be canceled there. After W (exit when idle) every page says [quits when idle: Ctrl+Q twice], nothing new starts, and Ctrl+Q twice then Enter keeps FileCat open.
+the key that quits	Both	Ctrl+Q twice
+the key that quits	BothTaken	the C menu
+the key that quits	CtrlQTaken	F10
+the key that quits	F10Taken	Ctrl+Q twice
+without F-keys	Both	Without F-keys: ? opens this Help on the panels and on lists; C opens the Actions menu, which also holds Help, Key capture, Operations and Quit; Ctrl+J opens Operations; Ctrl+Q twice quits.
+without F-keys	BothTaken	Without F-keys: ? opens this Help on the panels and on lists; C opens the Actions menu, which also holds Help, Key capture, Operations and Quit; Ctrl+J opens Operations; the C menu quits.
+without F-keys	CtrlQTaken	Without F-keys: ? opens this Help on the panels and on lists; C opens the Actions menu, which also holds Help, Key capture, Operations and Quit; Ctrl+J opens Operations; F10 quits.
+without F-keys	F10Taken	Without F-keys: ? opens this Help on the panels and on lists; C opens the Actions menu, which also holds Help, Key capture, Operations and Quit; Ctrl+J opens Operations; Ctrl+Q twice quits.

@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "authenticode-signature-long-e5e4-1",
+  "target": "authenticode-signature",
+  "family": "cab-read",
+  "cpu_seconds": 10637.842742,
+  "executions": 66935532,
+  "accepted": 5761564,
+  "refused": 61173968,
+  "oracle_skipped": 0,
+  "methods": 39,
+  "seeds": 5,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "dc79a4359b2aa98b3b168598c76874a70c2df79081f4ced767e02ab677639253"
+}

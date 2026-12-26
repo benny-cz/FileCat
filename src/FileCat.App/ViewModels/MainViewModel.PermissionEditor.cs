@@ -1,12 +1,16 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Inspect;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -27,14 +31,14 @@ public sealed partial class MainViewModel
         PermissionSelection? origin = null)
     {
         // An administrator window (or root) inspects read-only: every subject carries that note and no change is offered.
-        string? readOnly = PermissionChangeRefusal();
+        LocalizedText? readOnly = PermissionChangeRefusal();
         var refusals = inspected.Select(item => readOnly ?? (item.Source?.FileSystemPath == item.Snapshot.Subject.RawLocator ? Services.Permissions switch
         {
             LinuxPermissionService => LinuxPermissionService.ModeReviewRefusal(item.Snapshot),
             DarwinPermissionService => DarwinPermissionService.ModeRefusal(item.Snapshot),
             WindowsPermissionService windows => WindowsPermissionService.EditRefusal(item.Snapshot, windows.QualifiedWrites),
-            _ => "Editing is unavailable for this object."
-        } : "Editing is unavailable for this object.")).ToArray();
+            _ => PermissionEditorMsg.NoEditingText
+        } : PermissionEditorMsg.NoEditingText)).ToArray();
         bool AclAvailable(int index) => refusals[index] is null && (Services.Permissions is LinuxPermissionService linux && linux.CanEditAccessAcl(inspected[index].Snapshot) ||
             Services.Permissions is DarwinPermissionService && DarwinPermissionService.CanEditAcl(inspected[index].Snapshot) ||
             Services.Permissions is WindowsPermissionService &&
@@ -93,41 +97,41 @@ public sealed partial class MainViewModel
         // Each action sits in the section it changes, offered while any subject could use it and enabled for the one shown.
         var actions = new List<PermissionInspectorAction>();
         bool anyEditable = refusals.Any(refusal => refusal is null);
-        void Offer(string text, string result, PermissionInspectorArea area, Func<int, bool> available)
+        void Offer([DisplayText] string text, [Technical] string result, PermissionInspectorArea area, Func<int, bool> available)
         {
             if (readOnly is null && Enumerable.Range(0, inspected.Length).Any(available)) actions.Add(new(text, result, area, available));
         }
         if (anyEditable && Services.Permissions is WindowsPermissionService)
-            Offer("Change owner…", "owner", PermissionInspectorArea.Ownership, index => refusals[index] is null);
-        if (anyEditable) Offer("Change group…", "group", PermissionInspectorArea.Ownership, GroupAvailable);
+            Offer(PermissionEditorMsg.ChangeOwner, "owner", PermissionInspectorArea.Ownership, index => refusals[index] is null);
+        if (anyEditable) Offer(PermissionEditorMsg.ChangeGroup, "group", PermissionInspectorArea.Ownership, GroupAvailable);
         if (anyEditable && Services.Permissions is LinuxPermissionService or DarwinPermissionService)
-            Offer("Edit mode…", "mode", PermissionInspectorArea.Mode, index => refusals[index] is null);
-        if (anyEditable) Offer("Review folder tree mode…", "mode-tree", PermissionInspectorArea.Mode, ModeTreeAvailable);
-        if (anyEditable) Offer("Edit file protection…", "protection", PermissionInspectorArea.Flags, ProtectionAvailable);
-        if (anyEditable) Offer("Edit access ACL…", "acl", PermissionInspectorArea.Access, AclAvailable);
-        Offer("Edit selected folder access rules…", "windows-folder-only", PermissionInspectorArea.Access,
+            Offer(PermissionEditorMsg.EditMode, "mode", PermissionInspectorArea.Mode, index => refusals[index] is null);
+        if (anyEditable) Offer(PermissionEditorMsg.ReviewTreeMode, "mode-tree", PermissionInspectorArea.Mode, ModeTreeAvailable);
+        if (anyEditable) Offer(PermissionEditorMsg.EditProtection, "protection", PermissionInspectorArea.Flags, ProtectionAvailable);
+        if (anyEditable) Offer(PermissionEditorMsg.EditAccessAcl, "acl", PermissionInspectorArea.Access, AclAvailable);
+        Offer(PermissionEditorMsg.EditFolderRules, "windows-folder-only", PermissionInspectorArea.Access,
             index => WindowsFolderOnlyAvailable(index, volumeRoot: false));
-        Offer("Edit volume root access rules…", "windows-volume-root", PermissionInspectorArea.Access,
+        Offer(PermissionEditorMsg.EditVolumeRootRules, "windows-volume-root", PermissionInspectorArea.Access,
             index => WindowsFolderOnlyAvailable(index, volumeRoot: true));
-        Offer("Estimate Windows ACL access…", "windows-estimate", PermissionInspectorArea.Access, WindowsEstimateAvailable);
-        Offer("Estimate POSIX ACL access…", "estimate-access", PermissionInspectorArea.Access, index => estimates[index] is not null);
-        Offer("Check current process access…", "current-access", PermissionInspectorArea.Access, AccessCheckAvailable);
-        if (anyEditable) Offer("Reset descendant access ACLs…", "reset-tree", PermissionInspectorArea.Access, ResetTreeAvailable);
-        if (anyEditable) Offer("Refresh inherited access rules…", "inherit-tree", PermissionInspectorArea.Access, DarwinAclTreeAvailable);
-        if (anyEditable) Offer("Edit default ACL…", "defaults", PermissionInspectorArea.Defaults, DefaultsAvailable);
-        Offer("Review Windows inheritance…", "windows-propagation", PermissionInspectorArea.Inheritance, WindowsPropagationAvailable);
-        Offer("Convert to automatic inheritance…", "windows-convert", PermissionInspectorArea.Inheritance, WindowsConversionAvailable);
-        Offer("Add access rule to descendant files…", "windows-file-tree", PermissionInspectorArea.Inheritance,
+        Offer(PermissionEditorMsg.EstimateWindowsAccess, "windows-estimate", PermissionInspectorArea.Access, WindowsEstimateAvailable);
+        Offer(PermissionEditorMsg.EstimatePosixAccess, "estimate-access", PermissionInspectorArea.Access, index => estimates[index] is not null);
+        Offer(PermissionEditorMsg.CheckCurrentAccess, "current-access", PermissionInspectorArea.Access, AccessCheckAvailable);
+        if (anyEditable) Offer(PermissionEditorMsg.ResetDescendants, "reset-tree", PermissionInspectorArea.Access, ResetTreeAvailable);
+        if (anyEditable) Offer(PermissionEditorMsg.RefreshInherited, "inherit-tree", PermissionInspectorArea.Access, DarwinAclTreeAvailable);
+        if (anyEditable) Offer(PermissionEditorMsg.EditDefaultAcl, "defaults", PermissionInspectorArea.Defaults, DefaultsAvailable);
+        Offer(PermissionEditorMsg.ReviewInheritance, "windows-propagation", PermissionInspectorArea.Inheritance, WindowsPropagationAvailable);
+        Offer(PermissionEditorMsg.ConvertInheritance, "windows-convert", PermissionInspectorArea.Inheritance, WindowsConversionAvailable);
+        Offer(PermissionEditorMsg.AddRuleToFiles, "windows-file-tree", PermissionInspectorArea.Inheritance,
             index => WindowsAccessTreeAvailable(index, PermissionObjectKind.File));
-        Offer("Add access rule to descendant folders…", "windows-folder-tree", PermissionInspectorArea.Inheritance,
+        Offer(PermissionEditorMsg.AddRuleToFolders, "windows-folder-tree", PermissionInspectorArea.Inheritance,
             index => WindowsAccessTreeAvailable(index, PermissionObjectKind.Directory));
-        Offer("Reset Windows descendant ACLs…", "windows-reset-tree", PermissionInspectorArea.Inheritance, WindowsResetAvailable);
-        Offer("Review SFTP permissions…", "sftp", PermissionInspectorArea.Server, SftpReviewAvailable);
-        Offer("Inspect with authorization…", "authorized-linux", PermissionInspectorArea.Summary,
+        Offer(PermissionEditorMsg.ResetWindowsDescendants, "windows-reset-tree", PermissionInspectorArea.Inheritance, WindowsResetAvailable);
+        Offer(PermissionEditorMsg.ReviewSftp, "sftp", PermissionInspectorArea.Server, SftpReviewAvailable);
+        Offer(PermissionEditorMsg.InspectWithAuthorization, "authorized-linux", PermissionInspectorArea.Summary,
             index => CanInspectWithLinuxAuthorization(inspected[index]));
-        Offer("Inspect with authorization…", "authorized-windows", PermissionInspectorArea.Summary,
+        Offer(PermissionEditorMsg.InspectWithAuthorization, "authorized-windows", PermissionInspectorArea.Summary,
             index => CanInspectWithWindowsAuthorization(inspected[index]));
-        Offer("Open folder as administrator…", "administrator-window", PermissionInspectorArea.Summary,
+        Offer(PermissionEditorMsg.OpenFolderAsAdministrator, "administrator-window", PermissionInspectorArea.Summary,
             index => administratorFolders[index] is not null);
 
         var closer = new DialogCloser();
@@ -136,7 +140,7 @@ public sealed partial class MainViewModel
             readOnly is not null ? null : refusals.Select((refusal, index) => WindowsFolderOnlyAvailable(index, volumeRoot: false) ||
                 WindowsFolderOnlyAvailable(index, volumeRoot: true) || WindowsResetAvailable(index) ? null : refusal).ToArray(),
             Services.PermissionPrincipalNames, actions, closer, notice: readOnly);
-        var answer = await dialogs.ShowCustomAsync("Permissions and ownership", view, [new("Close", "close", IsDefault: true, IsCancel: true)],
+        var answer = await dialogs.ShowCustomAsync(PermissionEditorMsg.PermissionsTitle, view, [view.CloseButton()],
             closer: closer, resizable: true,
             behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.inspector" });
         if (answer is "authorized-linux")
@@ -186,8 +190,8 @@ public sealed partial class MainViewModel
             else await ShowReviewedModeTreeAsync(dialogs, selected, origin);
         }
         else if (answer is "estimate-access" && estimates[view.SelectedSubject] is { } estimate)
-            await dialogs.ShowCustomAsync("Estimate POSIX ACL access", new PosixAccessEstimateView(inspected[view.SelectedSubject].Snapshot, estimate),
-                [new("Close", "close", IsDefault: true, IsCancel: true)], resizable: true,
+            await dialogs.ShowCustomAsync(PermissionEditorMsg.EstimatePosixTitle, new PosixAccessEstimateView(inspected[view.SelectedSubject].Snapshot, estimate),
+                [new(DialogContractsMsg.Close, "close", IsDefault: true, IsCancel: true)], resizable: true,
                 behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(700, 590), SizeKey = "permissions.posix-estimate" });
         else if (answer is string command && command is "mode" or "acl" or "owner" or "defaults" or "group" or "protection" &&
             refusals[view.SelectedSubject] is null && (command != "defaults" || DefaultsAvailable(view.SelectedSubject)) &&
@@ -219,7 +223,7 @@ public sealed partial class MainViewModel
                     }
                     catch (Exception error) when (error is IOException or NotSupportedException or UnauthorizedAccessException)
                     {
-                        options = new(null, Formatters.SafeName(error.Message));
+                        options = new(null, ErrorText.ForPeople(error));
                     }
                 }
             }
@@ -230,11 +234,11 @@ public sealed partial class MainViewModel
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             if (!Services.Io.IsStopped)
-                await dialogs.AlertAsync("Windows inheritance unavailable", Formatters.SafeName(error.Message));
+                await dialogs.AlertAsync(PermissionEditorMsg.InheritanceUnavailableTitle, ErrorText.ForPeople(error));
         }
     }
 
-    private sealed record WindowsInheritanceOptions(WindowsPermissionService.InheritanceParent? Parent, string? Reason);
+    private sealed record WindowsInheritanceOptions(WindowsPermissionService.InheritanceParent? Parent, LocalizedText? Reason);
 
     private async Task ShowWindowsAclEstimateAsync(IDialogService dialogs, InspectedPermission item, WindowsPermissionService windows)
     {
@@ -248,48 +252,50 @@ public sealed partial class MainViewModel
             var device = Services.Providers.For(source.Parent).GetDeviceKey(source.Parent);
             var report = await Services.Io.RunOwned(device, IoPriority.Interactive, ct => windows.EstimateAccess(subject, ct));
             if (Services.Io.IsStopped) return;
-            content.Children.Add(Wrapped($"Estimated {report.CheckedAt.ToLocalTime():G} for {report.UserSid}"));
-            string restrictions = report.Restricted ? "restricted SIDs present" : "no restricted SIDs";
-            content.Children.Add(Wrapped($"Windows process token · {report.EnabledGroups} enabled groups · {restrictions}"));
+            content.Children.Add(Wrapped(PermissionEditorMsg.Estimated(report.CheckedAt.ToLocalTime().DateTime, report.UserSid)));
+            content.Children.Add(Wrapped(Fmt.Parts(PermissionEditorMsg.ProcessTokenText, PermissionEditorMsg.EnabledGroupsText(report.EnabledGroups),
+                report.Restricted ? PermissionEditorMsg.RestrictedSidsText : PermissionEditorMsg.NoRestrictedSidsText)));
             if (report.GrantedMask is { } mask)
-                content.Children.Add(Wrapped($"Discretionary grant mask after the mandatory label · 0x{mask:X8}"));
-            content.Children.Add(Wrapped($"Mandatory integrity · object {IntegrityName(report.ObjectIntegrity)}{LabelPolicy(report.ObjectPolicy)} · " +
-                $"this process {IntegrityName(report.ProcessIntegrity)}"));
+                content.Children.Add(Wrapped(Fmt.Parts(PermissionEditorMsg.GrantMaskText, ReportValues.Code($"0x{mask:X8}"))));
+            content.Children.Add(Wrapped(Fmt.Parts(PermissionEditorMsg.MandatoryIntegrityText,
+                LabelPolicy(report.ObjectPolicy) is { } policy ? PermissionEditorMsg.ObjectIntegrityWithPolicyText(IntegrityName(report.ObjectIntegrity), policy)
+                    : PermissionEditorMsg.ObjectIntegrityText(IntegrityName(report.ObjectIntegrity)),
+                PermissionEditorMsg.ProcessIntegrityText(IntegrityName(report.ProcessIntegrity)))));
             if (report.Reason is { } reason) content.Children.Add(Wrapped(reason));
-            if (report.NativeError is { } code) content.Children.Add(Wrapped($"Windows Authz status · {code}"));
+            if (report.NativeError is { } code) content.Children.Add(Wrapped(Fmt.Parts(PermissionEditorMsg.AuthzStatusText, ReportValues.Plain(code))));
             foreach (var check in report.Checks)
             {
-                string status = check.Status switch
+                var status = check.Status switch
                 {
-                    PermissionReadStatus.Present => "Granted by the discretionary ACL calculation",
-                    PermissionReadStatus.Denied when report.MandatoryRefusals.Contains(check.Right) => "Refused by the object's mandatory label",
-                    PermissionReadStatus.Denied => "No discretionary grant",
-                    _ => "Unknown"
+                    PermissionReadStatus.Present => PermissionEditorMsg.GrantedByAclText,
+                    PermissionReadStatus.Denied when report.MandatoryRefusals.Contains(check.Right) => PermissionEditorMsg.RefusedByLabelText,
+                    PermissionReadStatus.Denied => PermissionEditorMsg.NoGrantText,
+                    _ => PermissionEditorMsg.UnknownText
                 };
-                content.Children.Add(Wrapped($"{check.Right} · {status}"));
+                content.Children.Add(Wrapped(Fmt.Parts(check.Right, status)));
             }
-            content.Children.Add(Wrapped("Actual access can also depend on privileges, central access policy, file sharing and the parent directory."));
+            content.Children.Add(Wrapped(PermissionEditorMsg.AccessAlsoDependsOn));
 
-            static string IntegrityName(uint level) => level switch
+            static LocalizedText IntegrityName(uint level) => level switch
             {
-                0 => "Untrusted", 0x1000 => "Low", 0x2000 => "Medium", 0x2100 => "Medium Plus", 0x3000 => "High",
-                0x4000 => "System", 0x5000 => "Protected process", _ => $"0x{level:X}"
+                0 => PermissionEditorMsg.IntegrityUntrustedText, 0x1000 => PermissionEditorMsg.IntegrityLowText, 0x2000 => PermissionEditorMsg.IntegrityMediumText, 0x2100 => PermissionEditorMsg.IntegrityMediumPlusText, 0x3000 => PermissionEditorMsg.IntegrityHighText,
+                0x4000 => PermissionEditorMsg.IntegritySystemText, 0x5000 => PermissionEditorMsg.IntegrityProtectedText, _ => ReportValues.Hex(level)
             };
-            static string LabelPolicy(uint policy)
+            static LocalizedText? LabelPolicy(uint policy)
             {
-                var parts = new List<string>(3);
-                if ((policy & 1) != 0) parts.Add("no write-up");
-                if ((policy & 2) != 0) parts.Add("no read-up");
-                if ((policy & 4) != 0) parts.Add("no execute-up");
-                return parts.Count == 0 ? "" : " (" + string.Join(", ", parts) + ")";
+                var parts = new List<LocalizedText>(3);
+                if ((policy & 1) != 0) parts.Add(PermissionEditorMsg.NoWriteUpText);
+                if ((policy & 2) != 0) parts.Add(PermissionEditorMsg.NoReadUpText);
+                if ((policy & 4) != 0) parts.Add(PermissionEditorMsg.NoExecuteUpText);
+                return parts.Count == 0 ? null : Fmt.List(parts, ListKind.Plain);
             }
         }
         catch (OperationCanceledException) { return; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            content.Children.Add(Wrapped(Formatters.SafeName(error.Message)));
+            content.Children.Add(Wrapped(ErrorText.ForPeople(error)));
         }
-        await dialogs.ShowCustomAsync("Windows ACL access estimate", content, [new("Close", "close", IsDefault: true, IsCancel: true)],
+        await dialogs.ShowCustomAsync(PermissionEditorMsg.EstimateWindowsTitle, content, [new(DialogContractsMsg.Close, "close", IsDefault: true, IsCancel: true)],
             resizable: true, behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(700, 535), SizeKey = "permissions.windows-estimate" });
     }
 
@@ -308,73 +314,71 @@ public sealed partial class MainViewModel
             {
                 var report = await Services.Io.RunOwned(device, IoPriority.Interactive, ct => darwin.CheckEffectiveAccess(subject, ct));
                 if (Services.Io.IsStopped) return;
-                content.Children.Add(Wrapped($"Checked {report.CheckedAt.ToLocalTime():G} on mount {report.Identity.MountInstance}"));
-                content.Children.Add(Wrapped($"Real UID {report.RealUid} · GID {report.RealGid} · effective UID {report.EffectiveUid} · GID {report.EffectiveGid}"));
-                AddGroups("macOS credential groups", report.Groups.Select(group => group.ToString(System.Globalization.CultureInfo.InvariantCulture)), report.Groups.Length);
+                content.Children.Add(Wrapped(PermissionEditorMsg.CheckedOnMount(report.CheckedAt.ToLocalTime().DateTime, report.Identity.MountInstance.ToString(CultureInfo.InvariantCulture))));
+                content.Children.Add(Wrapped(PermissionEditorMsg.MacCredentials(Id(report.RealUid), Id(report.RealGid), Id(report.EffectiveUid), Id(report.EffectiveGid))));
+                AddGroups(PermissionEditorMsg.MacGroupsText, report.Groups.Select(Id), report.Groups.Length);
                 AddMountRestrictions(report.ReadOnly, report.NoExecute, report.NoSetId);
-                if (!report.HonorsOwnership) content.Children.Add(Wrapped("This mount ignores stored ownership."));
-                if ((report.FileFlags & DarwinPermissionService.UserLocked) != 0) content.Children.Add(Wrapped("Finder Locked is set."));
-                if ((report.FileFlags & DarwinPermissionService.UserAppendOnly) != 0) content.Children.Add(Wrapped("User append-only is set."));
-                if ((report.FileFlags & DarwinPermissionService.SystemImmutable) != 0) content.Children.Add(Wrapped("System immutable is set."));
-                if ((report.FileFlags & DarwinPermissionService.SystemAppendOnly) != 0) content.Children.Add(Wrapped("System append-only is set."));
+                if (!report.HonorsOwnership) content.Children.Add(Wrapped(PermissionEditorMsg.OwnershipIgnored));
+                if ((report.FileFlags & DarwinPermissionService.UserLocked) != 0) content.Children.Add(Wrapped(PermissionEditorMsg.FinderLockedSet));
+                if ((report.FileFlags & DarwinPermissionService.UserAppendOnly) != 0) content.Children.Add(Wrapped(PermissionEditorMsg.UserAppendOnlySet));
+                if ((report.FileFlags & DarwinPermissionService.SystemImmutable) != 0) content.Children.Add(Wrapped(PermissionEditorMsg.SystemImmutableSet));
+                if ((report.FileFlags & DarwinPermissionService.SystemAppendOnly) != 0) content.Children.Add(Wrapped(PermissionEditorMsg.SystemAppendOnlySet));
                 checks = report.Checks;
             }
             else if (Services.Permissions is LinuxPermissionService linux)
             {
                 var report = await Services.Io.RunOwned(device, IoPriority.Interactive, ct => linux.CheckEffectiveAccess(subject, ct));
                 if (Services.Io.IsStopped) return;
-                content.Children.Add(Wrapped($"Checked {report.CheckedAt.ToLocalTime():G} on mount {report.Identity.MountInstance}"));
-                content.Children.Add(Wrapped($"Effective UID {report.EffectiveUid} · GID {report.EffectiveGid} · capabilities 0x{report.EffectiveCapabilities}"));
+                content.Children.Add(Wrapped(PermissionEditorMsg.CheckedOnMount(report.CheckedAt.ToLocalTime().DateTime, report.Identity.MountInstance.ToString(CultureInfo.InvariantCulture))));
+                content.Children.Add(Wrapped(PermissionEditorMsg.LinuxCredentials(report.EffectiveUid, report.EffectiveGid, "0x" + report.EffectiveCapabilities)));
                 if (report.FileSystemUid != report.EffectiveUid || report.FileSystemGid != report.EffectiveGid)
-                    content.Children.Add(Wrapped($"Filesystem UID {report.FileSystemUid} · GID {report.FileSystemGid}"));
-                AddGroups("Supplementary groups", report.SupplementaryGroups, report.SupplementaryGroups.Length);
+                    content.Children.Add(Wrapped(PermissionEditorMsg.FileSystemCredentials(report.FileSystemUid, report.FileSystemGid)));
+                AddGroups(PermissionEditorMsg.SupplementaryGroupsText, report.SupplementaryGroups, report.SupplementaryGroups.Length);
                 AddMountRestrictions(report.ReadOnly, report.NoExecute, report.NoSetId);
                 checks = report.Checks;
             }
             else return;
             foreach (var check in checks)
             {
-                string status = check.Status switch
+                var status = check.Status switch
                 {
-                    PermissionReadStatus.Present => "Allowed by the current access check",
-                    PermissionReadStatus.Denied => "Denied by the current access check",
-                    _ => "Unknown"
+                    PermissionReadStatus.Present => PermissionEditorMsg.AllowedNowText,
+                    PermissionReadStatus.Denied => PermissionEditorMsg.DeniedNowText,
+                    _ => PermissionEditorMsg.UnknownText
                 };
-                string error = check.NativeError is { } code ? $" (errno {code})" : "";
-                content.Children.Add(Wrapped($"{check.Right} · {status}{error}"));
+                if (check.NativeError is { } code) status = PermissionEditorMsg.StatusWithErrnoText(status, code);
+                content.Children.Add(Wrapped(Fmt.Parts(check.Right, status)));
             }
-            content.Children.Add(Wrapped("Results apply to this object at the time shown. Creating, replacing, renaming or removing an entry also depends on its parent, sticky bits and other policy. Executing a file can depend on its interpreter and other policy."));
-            await dialogs.ShowCustomAsync("Current process access", content, [new("Close", "close", IsDefault: true, IsCancel: true)], resizable: true,
+            content.Children.Add(Wrapped(PermissionEditorMsg.AccessResultsScope));
+            await dialogs.ShowCustomAsync(PermissionEditorMsg.CurrentAccessTitle, content, [new(DialogContractsMsg.Close, "close", IsDefault: true, IsCancel: true)], resizable: true,
                 behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(700, 535), SizeKey = "permissions.current-access" });
 
-            void AddGroups(string label, IEnumerable<string> ids, int count)
-            {
-                string groups = count == 0 ? "none" : string.Join(", ", ids.Take(64));
-                if (count > 64) groups += $" and {count - 64} more";
-                content.Children.Add(Wrapped(label + " · " + groups));
-            }
+            static string Id(uint id) => id.ToString(CultureInfo.InvariantCulture);
+
+            void AddGroups(LocalizedText label, IEnumerable<string> ids, int count) => content.Children.Add(Wrapped(Fmt.Parts(label,
+                count == 0 ? PermissionEditorMsg.NoGroupsText : Fmt.List(ids.Select(ReportValues.Code), ListKind.Plain, 64, count - 64))));
 
             void AddMountRestrictions(bool readOnly, bool noExecute, bool noSetId)
             {
-                if (readOnly) content.Children.Add(Wrapped("The mount is read-only."));
-                if (noExecute) content.Children.Add(Wrapped("The mount disallows executing regular files."));
-                if (noSetId) content.Children.Add(Wrapped("The mount does not honor set-ID bits at execution."));
+                if (readOnly) content.Children.Add(Wrapped(PermissionEditorMsg.MountReadOnly));
+                if (noExecute) content.Children.Add(Wrapped(PermissionEditorMsg.MountNoExecute));
+                if (noSetId) content.Children.Add(Wrapped(PermissionEditorMsg.MountNoSetId));
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            if (!Services.Io.IsStopped) await dialogs.AlertAsync("Access check unavailable", Formatters.SafeName(error.Message));
+            if (!Services.Io.IsStopped) await dialogs.AlertAsync(PermissionEditorMsg.AccessCheckUnavailableTitle, ErrorText.ForPeople(error));
         }
     }
 
     private async Task ShowBoundPermissionEditorAsync(IDialogService dialogs, InspectedPermission item, Func<string, Task>? copy,
-        string command, PermissionSelection? origin, SftpPermissionEdit? sftpEdit = null, LinuxAuthorizedPermissionEdit? authorizedLinux = null,
+        [Technical] string command, PermissionSelection? origin, SftpPermissionEdit? sftpEdit = null, LinuxAuthorizedPermissionEdit? authorizedLinux = null,
         nint windowsAuthorizationOwner = 0, WindowsPermissionService.PropagationBoundary? windowsPropagation = null,
         WindowsInheritanceOptions? windowsInheritance = null, bool windowsFolderOnly = false)
     {
         var snapshot = authorizedLinux?.Snapshot ?? item.Snapshot;
-        var source = item.Source ?? throw new InvalidOperationException("The reviewed object lacks its original source.");
+        var source = item.Source ?? throw Fault.New<InvalidOperationException>(PermissionEditorMsg.NoOriginalSourceText);
         bool windows = snapshot.Model == PermissionModel.WindowsDescriptor;
         bool authorizedWindows = windowsAuthorizationOwner != 0;
         bool windowsVolumeRoot = (windowsFolderOnly || authorizedWindows) && snapshot.Binding?.Identity.Kind == PermissionObjectKind.VolumeRoot;
@@ -402,13 +406,13 @@ public sealed partial class MainViewModel
             ? new WindowsAccessEditor(dacl, snapshot.Subject.Authority.Id, copy, directory: windowsFolderOnly || windowsVolumeRoot || windowsPropagation is not null) : null;
         (string Label, WindowsInheritanceAction? Action)[] inheritanceChoices = windowsInheritance is null ? [] :
             snapshot.Inheritance.Value?.IsProtected == true
-            ? [("Edit access rules", null), ("Enable inheritance from parent", WindowsInheritanceAction.Enable)]
-            : [("Edit access rules", null), ("Protect and copy inherited rules", WindowsInheritanceAction.ProtectCopy),
-                ("Protect and remove inherited rules", WindowsInheritanceAction.ProtectRemove)];
+            ? [(PermissionEditorMsg.EditAccessRules, null), (PermissionEditorMsg.EnableInheritance, WindowsInheritanceAction.Enable)]
+            : [(PermissionEditorMsg.EditAccessRules, null), (PermissionEditorMsg.ProtectAndCopy, WindowsInheritanceAction.ProtectCopy),
+                (PermissionEditorMsg.ProtectAndRemove, WindowsInheritanceAction.ProtectRemove)];
         var inheritanceChoice = windowsInheritance is not null && windowsAcl is not null
             ? new ComboBox { ItemsSource = inheritanceChoices.Select(choice => choice.Label).ToArray(), SelectedIndex = 0 }
             : null;
-        if (inheritanceChoice is not null) AutomationProperties.SetName(inheritanceChoice, "Windows DACL inheritance action");
+        if (inheritanceChoice is not null) AutomationProperties.SetName(inheritanceChoice, PermissionEditorMsg.InheritanceAction);
         var windowsAudit = authorizedWindows && command == "audit" && snapshot.Audit.Value?.Acl is WindowsSacl sacl
             ? new WindowsAuditEditor(sacl, snapshot.Subject.Authority.Id) : null;
         ComboBox? owner = null;
@@ -432,15 +436,15 @@ public sealed partial class MainViewModel
             catch (OperationCanceledException) { return; }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException)
             {
-                await dialogs.AlertAsync("Owner choices unavailable", Formatters.SafeName(error.Message));
+                await dialogs.AlertAsync(PermissionEditorMsg.OwnerChoicesTitle, ErrorText.ForPeople(error));
                 return;
             }
             owner = new ComboBox { ItemsSource = ownerChoices.Select(choice => Formatters.SafeName(choice.Id)).ToArray(),
                 SelectedIndex = ownerChoices.ToList().FindIndex(choice => choice == snapshot.Owner.Value) };
-            AutomationProperties.SetName(owner, "Assignable owner SID");
+            AutomationProperties.SetName(owner, PermissionEditorMsg.OwnerSid);
         }
         StackPanel? groupFields = null;
-        string? optionalGroupProblem = null;
+        LocalizedText? optionalGroupProblem = null;
         if (authorizedLinux is null && (changeGroup || editDarwinAcl && DarwinPermissionService.CanEditGroup(snapshot)))
         {
             try
@@ -463,25 +467,25 @@ public sealed partial class MainViewModel
             {
                 if (changeGroup)
                 {
-                    await dialogs.AlertAsync("Group choices unavailable", Formatters.SafeName(error.Message));
+                    await dialogs.AlertAsync(PermissionEditorMsg.GroupChoicesTitle, ErrorText.ForPeople(error));
                     return;
                 }
-                optionalGroupProblem = Formatters.SafeName(error.Message);
+                optionalGroupProblem = ErrorText.ForPeople(error);
             }
 
             if (changeGroup && groupChoices.Length == 0)
             {
-                await dialogs.AlertAsync("Group choices unavailable", "FileCat's ordinary credential has no other assignable group.");
+                await dialogs.AlertAsync(PermissionEditorMsg.GroupChoicesTitle, PermissionEditorMsg.NoOtherGroup);
                 return;
             }
             if (groupChoices.Length > 0)
             {
                 var ids = groupChoices.Select(choice => choice.Id);
-                group = new ComboBox { ItemsSource = (editDarwinAcl ? ids.Prepend("Keep current group") : ids).ToArray(),
+                group = new ComboBox { ItemsSource = (editDarwinAcl ? ids.Prepend(PermissionEditorMsg.KeepGroup) : ids).ToArray(),
                     SelectedIndex = editDarwinAcl ? 0 : -1 };
-                AutomationProperties.SetName(group, "Assignable group ID");
+                AutomationProperties.SetName(group, PermissionEditorMsg.AssignableGroup);
                 groupFields = new StackPanel { Spacing = 8, Children =
-                    { Wrapped($"Current group ID {snapshot.Group.Value?.Id}"), new Label { Content = "New group ID", Target = group }, group } };
+                    { Wrapped(PermissionEditorMsg.CurrentGroup(snapshot.Group.Value?.Id ?? string.Empty)), new Label { Content = PermissionEditorMsg.NewGroup, Target = group }, group } };
                 if (!editDarwinAcl) groupFields.Children.Add(mode!);
             }
         }
@@ -489,27 +493,27 @@ public sealed partial class MainViewModel
         if (authorizedLinux is not null && command is "owner" or "group")
         {
             bool changingOwner = command == "owner";
-            string newId = changingOwner ? "New owner UID" : "New group GID";
+            string newId = changingOwner ? PermissionEditorMsg.NewOwnerUid : PermissionEditorMsg.NewGroupGid;
             var currentId = changingOwner ? snapshot.Owner.Value?.Id : snapshot.Group.Value?.Id;
             authorizedPrincipal = new TextBox { MaxLength = 10, Text = currentId };
             AutomationProperties.SetName(authorizedPrincipal, newId);
             groupFields = new StackPanel { Spacing = 8, Children =
-                { Wrapped($"Current {(changingOwner ? "owner UID" : "group GID")} {currentId}"),
+                { Wrapped(changingOwner ? PermissionEditorMsg.CurrentOwnerUid(currentId ?? string.Empty) : PermissionEditorMsg.CurrentGroupGid(currentId ?? string.Empty)),
                     new Label { Content = newId, Target = authorizedPrincipal }, authorizedPrincipal } };
         }
         TextBox? serverGroup = null;
         if (sftpEdit is not null)
         {
-            serverGroup = new TextBox { MaxLength = 32, PlaceholderText = "Keep current group" };
-            AutomationProperties.SetName(serverGroup, "New server group ID");
+            serverGroup = new TextBox { MaxLength = 32, PlaceholderText = PermissionEditorMsg.KeepGroup };
+            AutomationProperties.SetName(serverGroup, PermissionEditorMsg.NewServerGroup);
             mode!.IsEnabled = !sftpEdit.ModeWritesRefused;
             var remoteFields = new StackPanel { Spacing = 8, Children =
             {
-                Wrapped($"Server owner ID {snapshot.Owner.Value?.Id} · Current group ID {snapshot.Group.Value?.Id}"),
-                new Label { Content = "New server group ID", Target = serverGroup }, serverGroup,
-                Wrapped("Enter a numeric group ID. The server checks whether this account may assign it."), mode
+                Wrapped(PermissionEditorMsg.ServerOwnerAndGroup(snapshot.Owner.Value?.Id ?? string.Empty, snapshot.Group.Value?.Id ?? string.Empty)),
+                new Label { Content = PermissionEditorMsg.NewServerGroup, Target = serverGroup }, serverGroup,
+                Wrapped(PermissionEditorMsg.EnterGroupId), mode
             } };
-            if (!mode.IsEnabled) remoteFields.Children.Add(Wrapped("The server has refused mode changes in this session."));
+            if (!mode.IsEnabled) remoteFields.Children.Add(Wrapped(PermissionEditorMsg.ServerRefusedMode));
             groupFields = remoteFields;
         }
         uint lockBit = darwin ? DarwinPermissionService.UserLocked : LinuxPermissionService.ImmutableInode;
@@ -519,8 +523,8 @@ public sealed partial class MainViewModel
             linux && (changeGroup || acl is not null) && LinuxPermissionService.CanEditProtection(snapshot)))
         {
             ulong originalFlags = snapshot.Flags.Value!.Value.Bits;
-            lockedFlag = new CheckBox { Content = darwin ? "Finder Locked" : "Immutable", IsChecked = (originalFlags & lockBit) != 0 };
-            appendOnly = new CheckBox { Content = "Append only", IsChecked = (originalFlags & appendBit) != 0 };
+            lockedFlag = new CheckBox { Content = darwin ? PermissionEditorMsg.FinderLocked : PermissionEditorMsg.Immutable, IsChecked = (originalFlags & lockBit) != 0 };
+            appendOnly = new CheckBox { Content = PermissionEditorMsg.AppendOnly, IsChecked = (originalFlags & appendBit) != 0 };
             if (!editDarwinAcl)
             {
                 if (groupFields is null)
@@ -544,67 +548,66 @@ public sealed partial class MainViewModel
             if (appendOnly is not null) optional.Children.Add(appendOnly);
             bool locked = (snapshot.Flags.Value.GetValueOrDefault().Bits & DarwinPermissionService.UserProtection) != 0;
             groupFields = new StackPanel { Spacing = 8, Children = { darwinAcl,
-                new Expander { Header = "BSD mode, group and file protection", Content = optional, IsExpanded = locked } } };
+                new Expander { Header = PermissionEditorMsg.BsdExpander, Content = optional, IsExpanded = locked } } };
         }
         Control fields = groupFields ?? (Control?)acl ?? (Control?)mode ?? (Control?)windowsAcl ?? (Control?)windowsAudit ?? owner
-            ?? throw new NotSupportedException("This file has no supported permissions editor.");
+            ?? throw Fault.New<NotSupportedException>(PermissionEditorMsg.NoEditorText);
         if (inheritanceChoice is not null)
             fields = new StackPanel { Spacing = 8, Children =
-                { new Label { Content = "Access rule or inheritance change", Target = inheritanceChoice }, inheritanceChoice, fields } };
+                { new Label { Content = PermissionEditorMsg.RuleOrInheritance, Target = inheritanceChoice }, inheritanceChoice, fields } };
         var problem = PermissionNotice();
         var result = PermissionNotice();
         var preview = new Controls.CountedListBox { MaxHeight = 180, IsVisible = false, ItemsPanel = PermissionInspectorView.AllRows(), ItemTemplate =
             new FuncDataTemplate<string>((text, _) => new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }) };
-        AutomationProperties.SetName(preview, "Reviewed changes");
+        AutomationProperties.SetName(preview, PermissionEditorMsg.ReviewedChanges);
         var accept = new CheckBox
         {
-            Content = windowsPropagation is not null ? "Allow Windows to update inheriting descendants" :
-                windowsVolumeRoot ? "Approve this volume root access change" :
-                changeGroup || editDarwinAcl || sftpEdit is not null ? "Accept the reviewed set-ID effects" :
-                "Accept clearing the reviewed set-ID bits",
+            Content = windowsPropagation is not null ? PermissionEditorMsg.AllowDescendants :
+                windowsVolumeRoot ? PermissionEditorMsg.ApproveVolumeRoot :
+                changeGroup || editDarwinAcl || sftpEdit is not null ? PermissionEditorMsg.AcceptSetIdEffects :
+                PermissionsMsg.AcceptSetIdClear,
             IsVisible = false
         };
-        var stop = new Button { Content = "Stop operation", IsVisible = false };
-        var current = new Button { Content = "Review current state…", IsVisible = false };
-        var footer = new DialogButtonPresentation(new("Cancel"));
-        var close = new DialogButtonPresentation(new("Close permissions editor"));
+        var stop = new Button { Content = PermissionsMsg.StopOperation, IsVisible = false };
+        var current = new Button { Content = PermissionsMsg.ReviewCurrentState, IsVisible = false };
+        var footer = new DialogButtonPresentation(new(DialogContractsMsg.Cancel));
+        var close = new DialogButtonPresentation(new(PermissionEditorMsg.CloseEditor));
         var closer = new DialogCloser();
         var layout = new StackPanel { Spacing = 8, Children =
         {
             Wrapped(Formatters.SafeName(snapshot.Subject.DisplayPath)),
-            Wrapped(windowsPropagation is not null ? "Scope · Selected folder and Windows inheritance" :
-                windowsVolumeRoot ? "Scope · Selected NTFS volume root" :
-                windowsFolderOnly ? "Scope · Selected folder" :
-                defaults ? "Scope · Defaults for new children of the selected directory" : "Scope · Selected object"),
-            new TextBlock { Text = "Owner choices come from FileCat's ordinary Windows token.", IsVisible = owner is not null },
+            Wrapped(windowsPropagation is not null ? PermissionEditorMsg.ScopeInheritance :
+                windowsVolumeRoot ? PermissionEditorMsg.ScopeVolumeRoot :
+                windowsFolderOnly ? PermissionEditorMsg.ScopeFolder :
+                defaults ? PermissionEditorMsg.ScopeDefaults : PermissionEditorMsg.ScopeObject),
+            new TextBlock { Text = PermissionEditorMsg.OwnerChoicesOrigin, IsVisible = owner is not null },
             fields, preview, accept, problem, result, stop, current
         } };
         if (darwin) layout.Children.Insert(2, Wrapped(snapshot.Binding?.DarwinRoute == DarwinBindingRoute.Descriptor
             ? DarwinPermissionService.HeldDescriptorReviewNotice : DarwinPermissionService.ParentRelativeReviewNotice));
         if (authorizedLinux is not null || authorizedWindows)
-            layout.Children.Insert(2, Wrapped("Applying this reviewed change requires a separate administrator approval."));
+            layout.Children.Insert(2, Wrapped(PermissionEditorMsg.NeedsApproval));
         if (windowsAudit is not null)
-            layout.Children.Insert(3, Wrapped("Windows audit policy determines whether successful or failed access creates an event."));
+            layout.Children.Insert(3, Wrapped(PermissionEditorMsg.AuditPolicyDecides));
         if (windowsFolderOnly || windowsVolumeRoot)
         {
-            layout.Children.Insert(2, Wrapped($"Volume · {Formatters.SafeName(snapshot.Binding!.MountRoot)}"));
+            layout.Children.Insert(2, Wrapped(PermissionEditorMsg.Volume(PathValue.Shown(snapshot.Binding!.MountRoot))));
             layout.Children.Insert(3, Wrapped(windowsVolumeRoot
-                ? "The write targets the volume root. It can change who can list the root and create entries, and which rules immediate new files and folders inherit."
-                : "The write targets the selected folder's DACL. Windows can inherit these rules when it creates new children."));
+                ? PermissionEditorMsg.VolumeRootEffect
+                : PermissionEditorMsg.FolderEffect));
         }
         if (windowsPropagation is { } boundary)
         {
-            layout.Children.Insert(2, Wrapped($"Volume · {Formatters.SafeName(boundary.Root.MountRoot)}"));
-            layout.Children.Insert(3, Wrapped($"Inspected {Formatters.Plural(boundary.Members.Length, "path", "paths")} including the selected folder."));
-            layout.Children.Insert(4, Wrapped("Windows may update eligible existing descendants and inheritance for future children. " +
-                "FileCat verifies the selected folder. Descendant effects remain unverified."));
+            layout.Children.Insert(2, Wrapped(PermissionEditorMsg.Volume(PathValue.Shown(boundary.Root.MountRoot))));
+            layout.Children.Insert(3, Wrapped(PermissionEditorMsg.InspectedPaths(boundary.Members.Length)));
+            layout.Children.Insert(4, Wrapped(PermissionEditorMsg.PropagationEffect));
             if (windowsInheritance?.Parent is { } parent)
-                layout.Children.Insert(5, Wrapped("Reviewed inheritance parent · " + Formatters.SafeName(parent.Locator)));
+                layout.Children.Insert(5, Wrapped(PermissionEditorMsg.InheritanceParent(PathValue.Shown(parent.Locator))));
         }
         if (sftpEdit is not null)
         {
-            layout.Children.Insert(2, Wrapped("Connection · " + Formatters.SafeName(snapshot.Sftp!.Connection ?? source.Parent.Session ?? "")));
-            layout.Children.Insert(3, Wrapped("SFTP identifies this item by its server path. Server administrators, processes using this account, and accounts with ancestor write rights through server ACLs can still redirect a request."));
+            layout.Children.Insert(2, Wrapped(PermissionEditorMsg.Connection(snapshot.Sftp!.Connection ?? source.Parent.Session ?? string.Empty)));
+            layout.Children.Insert(3, Wrapped(PermissionEditorMsg.ServerPathRisk));
         }
 
         bool active = false, consumed = false, confirmingDiscard = false, dirty = false, canApply = false;
@@ -625,7 +628,7 @@ public sealed partial class MainViewModel
                     if (sftpEdit is null) return Services.Permissions.Inspect(subject, PermissionReadSections, ct);
                     var observed = Services.SftpProvider.InspectSftpPermissions(source.Parent, [subject], ct)[0];
                     if (observed.ServerState?.Target != snapshot.ServerState!.Target)
-                        throw new PermissionBindingConflictException("The original SFTP server path and connection could not be corroborated. Inspect the item again from its panel.");
+                        throw new PermissionBindingConflictException(PermissionEditorMsg.ServerPathNotCorroboratedText);
                     return new PermissionInspection(observed);
                 }, cancellation);
                 cancellation.ThrowIfCancellationRequested();
@@ -639,15 +642,15 @@ public sealed partial class MainViewModel
                     await ShowAuthorizedWindowsPermissionsAsync(dialogs, new(item.Name, source, observation), copy, origin: null);
                     return;
                 }
-                await dialogs.ShowCustomAsync("Current permissions and ownership", new PermissionInspectorView([(item.Name, observation.Snapshot)], copy,
-                    principalNames: Services.PermissionPrincipalNames),
-                    [new("Close", "close", IsDefault: true, IsCancel: true)], resizable: true,
+                var inspector = new PermissionInspectorView([(item.Name, observation.Snapshot)], copy,
+                    principalNames: Services.PermissionPrincipalNames);
+                await dialogs.ShowCustomAsync(PermissionEditorMsg.CurrentPermissionsTitle, inspector, [inspector.CloseButton()], resizable: true,
                     behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.current" });
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
             {
-                if (!cancellation.IsCancellationRequested) ShowResult(Formatters.SafeName(error.Message));
+                if (!cancellation.IsCancellationRequested) ShowResult(ErrorText.ForPeople(error));
             }
             finally { if (!cancellation.IsCancellationRequested) current.IsEnabled = true; }
         };
@@ -673,11 +676,11 @@ public sealed partial class MainViewModel
 
         try
         {
-            await dialogs.ShowCustomAsync(windowsPropagation is not null ? "Review Windows inheritance" : command switch
-                { "acl" => "Edit access ACL", "audit" => "Edit audit rules", "defaults" => "Edit default ACL", "owner" => "Change owner", "group" => "Change group and mode",
-                    "sftp" => "Review SFTP permissions", "protection" => "Edit file protection", _ => "Edit mode" }, layout,
-                [new("Cancel", "close", IsCancel: true) { Presentation = footer, Validate = CanClose },
-                 new(authorizedLinux is not null || authorizedWindows ? "Apply with authorization" : "Apply", "apply", IsDefault: true)
+            await dialogs.ShowCustomAsync(windowsPropagation is not null ? PermissionEditorMsg.ReviewInheritanceTitle : command switch
+                { "acl" => PermissionEditorMsg.EditAccessAclTitle, "audit" => PermissionEditorMsg.EditAuditRulesTitle, "defaults" => PermissionEditorMsg.EditDefaultAclTitle, "owner" => PermissionEditorMsg.ChangeOwnerTitle, "group" => PermissionEditorMsg.ChangeGroupTitle,
+                    "sftp" => PermissionEditorMsg.ReviewSftpTitle, "protection" => PermissionEditorMsg.EditProtectionTitle, _ => PermissionEditorMsg.EditModeTitle }, layout,
+                [new(DialogContractsMsg.Cancel, "close", IsCancel: true) { Presentation = footer, Validate = CanClose },
+                 new(authorizedLinux is not null || authorizedWindows ? PermissionEditorMsg.ApplyWithAuthorization : DialogContractsMsg.Apply, "apply", IsDefault: true)
                      { IsAvailable = () => canApply, InvokeAsync = () => applying = ApplyAsync() }],
                 initialFocus: FirstField(fields), resizable: true, closer: closer, behavior: new DialogBehavior
                 {
@@ -707,7 +710,7 @@ public sealed partial class MainViewModel
             confirmingDiscard = true;
             try
             {
-                if (await dialogs.ConfirmAsync("Discard changes?", "Discard the unsent permission changes?", "Discard", cancelText: "Keep editing"))
+                if (await dialogs.ConfirmAsync(PermissionsMsg.DiscardTitle, PermissionEditorMsg.DiscardQuestion, DialogContractsMsg.Discard, cancelText: DialogContractsMsg.KeepEditing))
                     closer.Close("close");
             }
             finally { confirmingDiscard = false; }
@@ -717,25 +720,25 @@ public sealed partial class MainViewModel
         {
             canApply = false;
             if (active || consumed) return;
-            var draft = ReadDraft(out var projected, out var changePlan, out var sftpPlan, out string? error);
-            var rows = sftpPlan is not null ? DescribeSftpPlan(sftpEdit!, sftpPlan) :
-                projected is null ? Array.Empty<string>() : changePlan is not null ? DescribePermissionPlan(snapshot, changePlan) :
+            var draft = ReadDraft(out var projected, out var changePlan, out var sftpPlan, out LocalizedText? error);
+            List<LocalizedText> rows = sftpPlan is not null ? DescribeSftpPlan(sftpEdit!, sftpPlan) :
+                projected is null ? [] : changePlan is not null ? DescribePermissionPlan(snapshot, changePlan) :
                 authorizedLinux is not null ? DescribeAuthorizedLinuxChange(snapshot, projected, draft!.Changes[0]) :
                 windows ? DescribeWindowsPermissionDiff(snapshot, projected, draft!.Changes[0]) :
                 changeProtection && darwin ? DescribeProtectionDiff(snapshot, projected) :
                 // A Darwin mode edit changes only the BSD mode; the POSIX ACL rows cannot describe a Darwin ACL.
                 darwin ? DescribePermissionDiff(snapshot.Mode.Value!.Value, projected.Mode.Value!.Value, [], []) :
                 DescribePermissionDiff(snapshot, projected, defaults);
-            preview.ItemsSource = rows;
-            preview.IsVisible = rows.Length > 0;
+            preview.ItemsSource = rows.Select(row => row.ToString()).ToArray();
+            preview.IsVisible = rows.Count > 0;
             accept.IsVisible = windowsPropagation is not null || windowsVolumeRoot ? draft is not null :
                 sftpPlan?.NeedsSetIdConsent ?? changePlan?.NeedsSetIdConsent ??
                 (projected?.Mode.Value is { } newMode && (originalMode & 0xc00 & ~newMode) != 0);
             if (accept.IsVisible && accept.IsChecked != true)
-                error ??= windowsPropagation is not null ? "Approve Windows inheritance before applying." :
-                    windowsVolumeRoot ? "Approve the reviewed volume root change before applying." :
-                    changeGroup || editDarwinAcl || sftpEdit is not null ? "Accept the reviewed set-ID effects before applying." :
-                    "Accept the reviewed set-ID clearance before applying.";
+                error ??= windowsPropagation is not null ? PermissionEditorMsg.ApproveInheritanceFirstText :
+                    windowsVolumeRoot ? PermissionEditorMsg.ApproveVolumeRootFirstText :
+                    changeGroup || editDarwinAcl || sftpEdit is not null ? PermissionEditorMsg.AcceptSetIdEffectsFirstText :
+                    PermissionEditorMsg.AcceptSetIdClearanceFirstText;
             problem.Text = error;
             problem.IsVisible = error is not null;
             dirty = draft is not null || error is not null || changeGroup && mode?.HasChanges == true;
@@ -752,7 +755,7 @@ public sealed partial class MainViewModel
             return touched == 0 ? null : new(requestedFlags & touched, touched);
         }
 
-        PermissionDraft? ReadDraft(out PermissionSnapshot? projected, out PermissionChangePlan? changePlan, out SftpPermissionPlan? sftpPlan, out string? error)
+        PermissionDraft? ReadDraft(out PermissionSnapshot? projected, out PermissionChangePlan? changePlan, out SftpPermissionPlan? sftpPlan, out LocalizedText? error)
         {
             projected = null;
             changePlan = null;
@@ -763,7 +766,7 @@ public sealed partial class MainViewModel
             {
                 if (!mode!.TryGetChange(out var modeChange))
                 {
-                    error = "Correct the octal value before applying.";
+                    error = PermissionEditorMsg.CorrectOctalText;
                     return null;
                 }
                 var changes = ImmutableArray.CreateBuilder<PermissionDelta>(2);
@@ -787,7 +790,7 @@ public sealed partial class MainViewModel
                 }
                 catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException)
                 {
-                    error = Formatters.SafeName(failure.Message);
+                    error = ErrorText.ForPeople(failure);
                     return null;
                 }
                 return draft;
@@ -796,7 +799,7 @@ public sealed partial class MainViewModel
             {
                 if (!mode!.TryGetChange(out var modeChange))
                 {
-                    error = "Correct the octal value before applying.";
+                    error = PermissionEditorMsg.CorrectOctalText;
                     return null;
                 }
                 var changes = ImmutableArray.CreateBuilder<PermissionDelta>(2);
@@ -821,7 +824,7 @@ public sealed partial class MainViewModel
                 }
                 catch (RefusedOperationException refusal)
                 {
-                    error = refusal.Message;
+                    error = ErrorText.ForPeople(refusal);
                     return null;
                 }
             }
@@ -829,7 +832,7 @@ public sealed partial class MainViewModel
             {
                 if (!mode!.TryGetChange(out var modeChange))
                 {
-                    error = "Correct the octal value before applying.";
+                    error = PermissionEditorMsg.CorrectOctalText;
                     return null;
                 }
                 var changes = ImmutableArray.CreateBuilder<PermissionDelta>();
@@ -858,13 +861,13 @@ public sealed partial class MainViewModel
                 }
                 catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException)
                 {
-                    error = Formatters.SafeName(failure.Message);
+                    error = ErrorText.ForPeople(failure);
                     return null;
                 }
             }
             if (acl?.PendingEntry == true)
             {
-                error = "Add the named entry or clear its account ID before applying.";
+                error = PermissionEditorMsg.AddNamedEntryFirstText;
                 return null;
             }
             PermissionDelta? change;
@@ -880,7 +883,7 @@ public sealed partial class MainViewModel
                 {
                     if (action == WindowsInheritanceAction.Enable && windowsInheritance?.Parent is null)
                     {
-                        error = windowsInheritance?.Reason ?? "A verified parent DACL is required.";
+                        error = windowsInheritance?.Reason ?? PermissionEditorMsg.ParentAclRequiredText;
                         return null;
                     }
                     change = new ChangeWindowsInheritance(action);
@@ -898,7 +901,7 @@ public sealed partial class MainViewModel
             {
                 if (!mode!.TryGetChange(out var modeChange))
                 {
-                    error = "Correct the octal value before applying.";
+                    error = PermissionEditorMsg.CorrectOctalText;
                     return null;
                 }
                 change = modeChange;
@@ -933,12 +936,12 @@ public sealed partial class MainViewModel
             }
             catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException or OverflowException or ArgumentException)
             {
-                error = Formatters.SafeName(failure.Message);
+                error = ErrorText.ForPeople(failure);
                 return null;
             }
         }
 
-        PermissionDraft? ReadAuthorizedDraft(out PermissionSnapshot? projected, out string? error)
+        PermissionDraft? ReadAuthorizedDraft(out PermissionSnapshot? projected, out LocalizedText? error)
         {
             projected = null;
             error = null;
@@ -948,7 +951,7 @@ public sealed partial class MainViewModel
                 if (!uint.TryParse(authorizedPrincipal.Text, System.Globalization.NumberStyles.None,
                     System.Globalization.CultureInfo.InvariantCulture, out uint id) || id == uint.MaxValue)
                 {
-                    error = "Enter a local numerical account ID from 0 to 4294967294.";
+                    error = PermissionEditorMsg.EnterAccountIdText(uint.MaxValue - 1);
                     return null;
                 }
                 bool isOwner = command == "owner";
@@ -960,7 +963,7 @@ public sealed partial class MainViewModel
             {
                 if (acl.PendingEntry)
                 {
-                    error = "Add the named entry or clear its account ID before applying.";
+                    error = PermissionEditorMsg.AddNamedEntryFirstText;
                     return null;
                 }
                 change = acl.Change;
@@ -969,7 +972,7 @@ public sealed partial class MainViewModel
             {
                 if (!mode!.TryGetChange(out var modeChange))
                 {
-                    error = "Correct the octal value before applying.";
+                    error = PermissionEditorMsg.CorrectOctalText;
                     return null;
                 }
                 change = modeChange;
@@ -984,7 +987,7 @@ public sealed partial class MainViewModel
                 var after = PermissionRevision.Read(expected, sections);
                 if (before is null || after is null)
                 {
-                    error = "The requested change still depends on unread security metadata.";
+                    error = PermissionEditorMsg.UnreadMetadataText;
                     return null;
                 }
                 if (after == before) return null;
@@ -993,7 +996,7 @@ public sealed partial class MainViewModel
             }
             catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException or ArgumentException)
             {
-                error = Formatters.SafeName(failure.Message);
+                error = ErrorText.ForPeople(failure);
                 return null;
             }
         }
@@ -1001,7 +1004,7 @@ public sealed partial class MainViewModel
         void CheckWindowsAuthorizationOrigin()
         {
             if (authorizedWindows && (windowsAuthorizationOwner != WindowsPermissionOwner() || origin is { IsCurrent: false }))
-                throw new PermissionBindingConflictException("The original selection or workspace changed. Inspect the item again with authorization.");
+                throw new PermissionBindingConflictException(PermissionEditorMsg.WorkspaceChangedText);
         }
 
         async Task ApplyAsync()
@@ -1022,11 +1025,11 @@ public sealed partial class MainViewModel
             void Finished(Job job) { if (ReferenceEquals(Volatile.Read(ref submitted), job)) completion.TrySetResult(job); }
             try
             {
-                ShowResult("Checking the reviewed object…");
+                ShowResult(PermissionEditorMsg.CheckingObject);
                 if (sftpEdit is not null && origin is { IsCurrent: false })
-                    throw new PermissionBindingConflictException("The original selection changed. Open its SFTP permissions again.");
+                    throw new PermissionBindingConflictException(PermissionEditorMsg.SelectionChangedSftpText);
                 if (authorizedLinux is not null && origin is { IsCurrent: false })
-                    throw new PermissionBindingConflictException("The original selection changed. Inspect it again with authorization.");
+                    throw new PermissionBindingConflictException(PermissionEditorMsg.SelectionChangedAuthorizationText);
                 CheckWindowsAuthorizationOrigin();
                 using var review = await Services.Io.RunOwned(device, IoPriority.Interactive, ct =>
                 {
@@ -1054,13 +1057,13 @@ public sealed partial class MainViewModel
                             pair.First.Expected == PermissionRevision.Read(pair.Second.Expected, acceptedSections));
                     if (sequenceMatches && PermissionRevision.Read(prepared.Expected, acceptedSections) == acceptedRevision) return prepared.Review;
                     prepared.Review.Dispose();
-                    throw new PermissionBindingConflictException("The expected permissions changed after the review.");
+                    throw new PermissionBindingConflictException(PermissionEditorMsg.ExpectedPermissionsChangedText);
                 }, cancellation);
                 cancellation.ThrowIfCancellationRequested();
                 if (sftpEdit is not null && origin is { IsCurrent: false })
-                    throw new PermissionBindingConflictException("The original selection changed. Open its SFTP permissions again.");
+                    throw new PermissionBindingConflictException(PermissionEditorMsg.SelectionChangedSftpText);
                 if (authorizedLinux is not null && origin is { IsCurrent: false })
-                    throw new PermissionBindingConflictException("The original selection changed. Inspect it again with authorization.");
+                    throw new PermissionBindingConflictException(PermissionEditorMsg.SelectionChangedAuthorizationText);
                 CheckWindowsAuthorizationOrigin();
                 Services.Jobs.JobFinished += Finished;
                 try
@@ -1077,7 +1080,7 @@ public sealed partial class MainViewModel
                     throw;
                 }
                 ShowResult(authorizedLinux is not null || authorizedWindows
-                    ? "Waiting for administrator approval. Follow progress in Operations." : "Applying changes. Follow progress in Operations.");
+                    ? PermissionEditorMsg.WaitingForApproval : PermissionsMsg.ApplyingChanges);
                 stop.IsVisible = true;
                 var finished = await completion.Task.WaitAsync(cancellation);
                 ShowResult(DescribePermissionJobResult(finished));
@@ -1087,7 +1090,7 @@ public sealed partial class MainViewModel
             catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or InvalidDataException)
             {
                 consumed = true;
-                if (!cancellation.IsCancellationRequested) ShowResult(Formatters.SafeName(failure.Message));
+                if (!cancellation.IsCancellationRequested) ShowResult(ErrorText.ForPeople(failure));
             }
             finally
             {
@@ -1097,7 +1100,7 @@ public sealed partial class MainViewModel
                 {
                     stop.IsVisible = false;
                     current.IsVisible = consumed;
-                    footer.Update(new("Close"));
+                    footer.Update(new(DialogContractsMsg.Close));
                 }
             }
         }
@@ -1105,82 +1108,89 @@ public sealed partial class MainViewModel
         void ShowResult(string text) { result.Text = text; result.IsVisible = true; }
     }
 
-    private static string[] DescribeWindowsPermissionDiff(PermissionSnapshot original, PermissionSnapshot expected, PermissionDelta change) => change switch
+    // The rules in the words of the editors' lists.
+    private static LocalizedText Rule(WindowsAce entry) => WindowsAccessEditor.Describe(entry);
+    private static LocalizedText Rule(WindowsAuditAce? entry) => WindowsAuditEditor.Describe(entry);
+    private static LocalizedText InspectedRule(WindowsAce entry) => PermissionInspectorView.WindowsRule(entry);
+    private static LocalizedText InspectedRule(DarwinAce entry, bool directory) => PermissionInspectorView.DarwinRule(entry, directory);
+    private static LocalizedText EntryLabel(PosixAclEntry row) => PosixAccessEditor.PrincipalLabel(row);
+    private static LocalizedText EntryRights(PosixAclEntry row, byte mask) => PosixAccessEditor.DescribeRights(row, mask);
+
+    private static List<LocalizedText> DescribeWindowsPermissionDiff(PermissionSnapshot original, PermissionSnapshot expected, PermissionDelta change) => change switch
     {
         ChangeWindowsInheritance inheritance => DescribeWindowsInheritance(original, expected, inheritance.Action),
-        ConvertWindowsInheritance => DescribeWindowsConversion(original, expected).Prepend("Store the DACL in automatic-inheritance form").ToArray(),
-        AssignPermissionPrincipal owner => [$"Owner · {Formatters.SafeName(original.Owner.Value?.Id ?? "unavailable")} → {Formatters.SafeName(owner.Principal.Id)}"],
+        ConvertWindowsInheritance => [PermissionEditorMsg.StoreAutomaticText, .. DescribeWindowsConversion(original, expected)],
+        AssignPermissionPrincipal owner => [Fmt.Parts(PermissionEditorMsg.OwnerText, Fmt.Route(
+            original.Owner.Value is { } before ? ReportValues.Code(before.Id) : PermissionEditorMsg.UnavailableText, ReportValues.Code(owner.Principal.Id)))],
         ChangeWindowsAce { Replacement: null } removed when expected.Access.Value?.Acl is WindowsDacl { Entries.IsEmpty: true } =>
-            [$"Remove entry {removed.Occurrence + 1} · {WindowsAccessEditor.Describe(removed.Expected)}", "The resulting empty DACL grants no discretionary access."],
-        ChangeWindowsAce { Replacement: null } removed => [$"Remove entry {removed.Occurrence + 1} · {WindowsAccessEditor.Describe(removed.Expected)}"],
-        ChangeWindowsAce edited => [$"Entry {edited.Occurrence + 1} · {WindowsAccessEditor.Describe(edited.Expected)} → {WindowsAccessEditor.Describe(edited.Replacement!)}"],
-        AddWindowsAce added => [$"Add explicit {WindowsAccessEditor.Describe(added.Entry)}", "The new entry is placed at the end of its explicit allow or deny block."],
+            [Fmt.Parts(PermissionEditorMsg.RemoveEntryText(removed.Occurrence + 1), Rule(removed.Expected)), PermissionEditorMsg.EmptyAclText],
+        ChangeWindowsAce { Replacement: null } removed => [Fmt.Parts(PermissionEditorMsg.RemoveEntryText(removed.Occurrence + 1), Rule(removed.Expected))],
+        ChangeWindowsAce edited => [Fmt.Parts(PermissionEditorMsg.EntryText(edited.Occurrence + 1), Fmt.Route(Rule(edited.Expected), Rule(edited.Replacement!)))],
+        AddWindowsAce added => [PermissionEditorMsg.AddExplicitText(Rule(added.Entry)), PermissionEditorMsg.PlacedLastText],
         ChangeWindowsAuditAce { Occurrence: int index, Replacement: null } removed =>
-            [$"Remove audit entry {index + 1} · {WindowsAuditEditor.Describe(removed.Expected)}"],
+            [Fmt.Parts(PermissionEditorMsg.RemoveAuditEntryText(index + 1), Rule(removed.Expected))],
         ChangeWindowsAuditAce { Occurrence: int index } edited =>
-            [$"Audit entry {index + 1} · {WindowsAuditEditor.Describe(edited.Expected)} → {WindowsAuditEditor.Describe(edited.Replacement)}"],
-        ChangeWindowsAuditAce added => [$"Add audit entry · {WindowsAuditEditor.Describe(added.Replacement)}",
-            "The new entry is placed after the explicit audit entries, before inherited, label and policy entries."],
+            [Fmt.Parts(PermissionEditorMsg.AuditEntryText(index + 1), Fmt.Route(Rule(edited.Expected), Rule(edited.Replacement)))],
+        ChangeWindowsAuditAce added => [Fmt.Parts(PermissionEditorMsg.AddAuditEntryText, Rule(added.Replacement)), PermissionEditorMsg.AuditPlacedAfterText],
         _ => []
     };
 
-    private static string[] DescribeWindowsInheritance(PermissionSnapshot original, PermissionSnapshot expected, WindowsInheritanceAction action)
+    private static List<LocalizedText> DescribeWindowsInheritance(PermissionSnapshot original, PermissionSnapshot expected, WindowsInheritanceAction action)
     {
         var before = (WindowsDacl)original.Access.Value!.Value.Acl;
         var after = (WindowsDacl)expected.Access.Value!.Value.Acl;
-        var rows = new List<string> { action == WindowsInheritanceAction.Enable ? "Enable DACL inheritance from the reviewed parent" : "Protect the DACL" };
+        var rows = new List<LocalizedText> { action == WindowsInheritanceAction.Enable ? PermissionEditorMsg.EnableFromParentText : PermissionEditorMsg.ProtectAclText };
         for (int index = 0; index < before.Entries.Length; index++)
         {
             var entry = before.Entries[index];
             if ((entry.Flags & 0x10) == 0) continue;
             rows.Add(action == WindowsInheritanceAction.ProtectCopy
-                ? $"Rule {index + 1} becomes explicit · {PermissionInspectorView.WindowsRule(after.Entries[index])}"
-                : $"Remove inherited rule {index + 1} · {PermissionInspectorView.WindowsRule(entry)}");
+                ? Fmt.Parts(PermissionEditorMsg.RuleBecomesExplicitText(index + 1), InspectedRule(after.Entries[index]))
+                : Fmt.Parts(PermissionEditorMsg.RemoveInheritedRuleText(index + 1), InspectedRule(entry)));
         }
         if (action == WindowsInheritanceAction.Enable)
             for (int index = 0; index < after.Entries.Length; index++)
                 if ((after.Entries[index].Flags & 0x10) != 0)
-                    rows.Add($"Inherited from reviewed parent · {PermissionInspectorView.WindowsRule(after.Entries[index])}");
-        if (after.Entries.IsEmpty) rows.Add("The resulting empty DACL grants no discretionary access.");
-        return rows.ToArray();
+                    rows.Add(Fmt.Parts(PermissionEditorMsg.InheritedFromParentText, InspectedRule(after.Entries[index])));
+        if (after.Entries.IsEmpty) rows.Add(PermissionEditorMsg.EmptyAclText);
+        return rows;
     }
 
-    private static string[] DescribeProtectionDiff(PermissionSnapshot original, PermissionSnapshot expected)
+    private static List<LocalizedText> DescribeProtectionDiff(PermissionSnapshot original, PermissionSnapshot expected)
     {
         ulong before = original.Flags.Value!.Value.Bits, after = expected.Flags.Value!.Value.Bits;
         bool darwin = original.Model == PermissionModel.DarwinAcl;
         uint locked = darwin ? DarwinPermissionService.UserLocked : LinuxPermissionService.ImmutableInode;
         uint append = darwin ? DarwinPermissionService.UserAppendOnly : LinuxPermissionService.AppendOnlyInode;
-        string name = darwin ? "Finder Locked" : "immutable protection";
-        var rows = new List<string>();
-        if (((before & ~after) & locked) != 0) rows.Add($"Clear {name}");
-        if (((before & ~after) & append) != 0) rows.Add("Clear append-only protection");
+        var rows = new List<LocalizedText>();
+        if (((before & ~after) & locked) != 0) rows.Add(darwin ? PermissionEditorMsg.ClearFinderLockedText : PermissionEditorMsg.ClearImmutableText);
+        if (((before & ~after) & append) != 0) rows.Add(PermissionEditorMsg.ClearAppendOnlyText);
         if (darwin) rows.AddRange(DescribePermissionDiff(original.Mode.Value!.Value, expected.Mode.Value!.Value, [], []));
-        if (((after & ~before) & locked) != 0) rows.Add($"Set {name}");
-        if (((after & ~before) & append) != 0) rows.Add("Set append-only protection");
-        return rows.ToArray();
+        if (((after & ~before) & locked) != 0) rows.Add(darwin ? PermissionEditorMsg.SetFinderLockedText : PermissionEditorMsg.SetImmutableText);
+        if (((after & ~before) & append) != 0) rows.Add(PermissionEditorMsg.SetAppendOnlyText);
+        return rows;
     }
 
-    private static string[] DescribeDarwinAclEdit(PermissionSnapshot original, PermissionSnapshot expected, DarwinAclDelta change)
+    private static List<LocalizedText> DescribeDarwinAclEdit(PermissionSnapshot original, PermissionSnapshot expected, DarwinAclDelta change)
     {
         bool directory = original.Binding!.Identity.Kind is PermissionObjectKind.Directory or PermissionObjectKind.VolumeRoot;
-        string Describe(DarwinAce entry) => PermissionInspectorView.DarwinRule(entry, directory);
+        LocalizedText Describe(DarwinAce entry) => InspectedRule(entry, directory);
         var after = expected.Access.Value?.Acl as DarwinAcl;
         return change switch
         {
-            AddDarwinAce insert => [$"Insert entry {insert.Index + 1} · {Describe(after!.Entries[insert.Index])}"],
+            AddDarwinAce insert => [Fmt.Parts(PermissionEditorMsg.InsertEntryText(insert.Index + 1), Describe(after!.Entries[insert.Index]))],
             ChangeDarwinAce { Replacement: null } last when after is { Entries.IsEmpty: true } =>
-                [$"Remove entry {last.Index + 1} · {Describe(last.Expected)}", "The extended ACL will have zero entries and retain its ACL flags."],
-            ChangeDarwinAce { Replacement: null } remove => [$"Remove entry {remove.Index + 1} · {Describe(remove.Expected)}"],
-            ChangeDarwinAce edit => [$"Entry {edit.Index + 1} · {Describe(edit.Expected)} → {Describe(after!.Entries[edit.Index])}"],
-            RemoveDarwinAcl => ["Remove the entire extended ACL. BSD mode continues to apply."],
+                [Fmt.Parts(PermissionEditorMsg.RemoveEntryText(last.Index + 1), Describe(last.Expected)), PermissionEditorMsg.ZeroEntriesText],
+            ChangeDarwinAce { Replacement: null } remove => [Fmt.Parts(PermissionEditorMsg.RemoveEntryText(remove.Index + 1), Describe(remove.Expected))],
+            ChangeDarwinAce edit => [Fmt.Parts(PermissionEditorMsg.EntryText(edit.Index + 1), Fmt.Route(Describe(edit.Expected), Describe(after!.Entries[edit.Index])))],
+            RemoveDarwinAcl => [PermissionEditorMsg.RemoveExtendedAclText],
             _ => []
         };
     }
 
-    private static string[] DescribePermissionPlan(PermissionSnapshot original, PermissionChangePlan plan)
+    private static List<LocalizedText> DescribePermissionPlan(PermissionSnapshot original, PermissionChangePlan plan)
     {
-        var rows = new List<string>();
+        var rows = new List<LocalizedText>();
         var before = original;
         bool assignedGroup = false;
         bool changesGroup = plan.Stages.Any(stage => stage.Change is AssignPermissionPrincipal);
@@ -1191,7 +1201,7 @@ public sealed partial class MainViewModel
             {
                 rows.AddRange(DescribeProtectionDiff(before, after));
                 if (plan.Stages.Length > 1 && flags.Bits == 0)
-                    rows.Add("Clearing protection first can temporarily allow writes or removal under the current permissions.");
+                    rows.Add(PermissionEditorMsg.ClearingFirstText);
                 before = after;
                 continue;
             }
@@ -1209,59 +1219,59 @@ public sealed partial class MainViewModel
             }
             if (step.Change is AssignPermissionPrincipal)
             {
-                rows.Add($"Change group ID {before.Group.Value?.Id} → {after.Group.Value?.Id}");
+                rows.Add(PermissionEditorMsg.ChangeGroupIdText(before.Group.Value?.Id ?? string.Empty, after.Group.Value?.Id ?? string.Empty));
                 if (before.FileCapabilities?.Status == PermissionReadStatus.Present && after.FileCapabilities?.Status == PermissionReadStatus.Absent)
-                    rows.Add("The group assignment clears the file's execution capabilities.");
+                    rows.Add(PermissionEditorMsg.CapabilitiesClearedText);
                 rows.AddRange(DescribeMode(before, after));
                 assignedGroup = true;
             }
             else
             {
-                string phase = changesGroup ? assignedGroup ? "After changing group" : "Before changing group" :
-                    original.Model == PermissionModel.DarwinAcl ? "BSD mode" : "Mode";
-                rows.AddRange(DescribeMode(before, after).Select(row => $"{phase} · {row}"));
+                var phase = changesGroup ? assignedGroup ? PermissionEditorMsg.AfterGroupText : PermissionEditorMsg.BeforeGroupText :
+                    original.Model == PermissionModel.DarwinAcl ? PermissionEditorMsg.BsdModeText : PermissionEditorMsg.ModeText;
+                rows.AddRange(DescribeMode(before, after).Select(row => Fmt.Parts(phase, row)));
             }
             if (original.Model == PermissionModel.DarwinAcl)
             {
                 int cleared = before.Mode.Value!.Value & ~after.Mode.Value!.Value;
-                if ((cleared & 0x800) != 0) rows.Add("Clear set-user-ID");
-                if ((cleared & 0x400) != 0) rows.Add("Clear set-group-ID");
+                if ((cleared & 0x800) != 0) rows.Add(PermissionEditorMsg.ClearSetUserIdText);
+                if ((cleared & 0x400) != 0) rows.Add(PermissionEditorMsg.ClearSetGroupIdText);
             }
             before = after;
         }
         if (plan.NeedsSetIdConsent && (plan.Expected.Mode.Value.GetValueOrDefault() & 0xc00) != 0)
-            rows.Add("Review the set-ID bits under the resulting owner and group.");
-        return rows.ToArray();
+            rows.Add(PermissionEditorMsg.ReviewSetIdText);
+        return rows;
 
-        string[] DescribeMode(PermissionSnapshot beforeState, PermissionSnapshot afterState) =>
+        List<LocalizedText> DescribeMode(PermissionSnapshot beforeState, PermissionSnapshot afterState) =>
             original.Model == PermissionModel.DarwinAcl
                 ? DescribePermissionDiff(beforeState.Mode.Value!.Value, afterState.Mode.Value!.Value, [], [])
                 : DescribePermissionDiff(beforeState, afterState, defaults: false);
     }
 
-    private static string[] DescribePermissionDiff(PermissionSnapshot before, PermissionSnapshot after, bool defaults)
+    private static List<LocalizedText> DescribePermissionDiff(PermissionSnapshot before, PermissionSnapshot after, bool defaults)
         => DescribePermissionDiff(before.Mode.Value!.Value, after.Mode.Value!.Value,
             defaults ? PosixAccessDraft.DefaultRows(before) : LinuxPermissionAcl.AccessRows(before),
             defaults ? PosixAccessDraft.DefaultRows(after) : LinuxPermissionAcl.AccessRows(after));
 
-    private static string[] DescribePermissionDiff(ushort oldMode, ushort newMode,
+    private static List<LocalizedText> DescribePermissionDiff(ushort oldMode, ushort newMode,
         ImmutableArray<PosixAclEntry> oldRows, ImmutableArray<PosixAclEntry> newRows)
     {
-        var lines = new List<string>();
+        var lines = new List<LocalizedText>();
         if (oldMode != newMode)
-            lines.Add($"Mode {UnixPermissions.Octal((UnixFileMode)oldMode)} → {UnixPermissions.Octal((UnixFileMode)newMode)}");
+            lines.Add(PermissionEditorMsg.ModeChangeText(UnixPermissions.Octal((UnixFileMode)oldMode), UnixPermissions.Octal((UnixFileMode)newMode)));
         byte oldMask = PosixAccessDraft.Mask(oldRows), newMask = PosixAccessDraft.Mask(newRows);
         var previous = oldRows.ToDictionary(row => (row.Tag, row.Principal));
         foreach (var row in newRows)
         {
-            string label = PosixAccessEditor.PrincipalLabel(row);
-            string updated = PosixAccessEditor.DescribeRights(row, newMask);
-            if (!previous.Remove((row.Tag, row.Principal), out var prior)) lines.Add($"Add {label} · {updated}");
+            var label = EntryLabel(row);
+            var updated = EntryRights(row, newMask);
+            if (!previous.Remove((row.Tag, row.Principal), out var prior)) lines.Add(Fmt.Parts(PermissionEditorMsg.AddEntryForText(label), updated));
             else if (row.Rights != prior.Rights || PosixAccessDraft.EffectiveRights(row, newMask) != PosixAccessDraft.EffectiveRights(prior, oldMask))
-                lines.Add($"{label} · {PosixAccessEditor.DescribeRights(prior, oldMask)} → {updated}");
+                lines.Add(Fmt.Parts(label, Fmt.Route(EntryRights(prior, oldMask), updated)));
         }
         foreach (var row in previous.Values)
-            lines.Add($"Remove {PosixAccessEditor.PrincipalLabel(row)} · {PosixAccessEditor.DescribeRights(row, oldMask)}");
-        return lines.ToArray();
+            lines.Add(Fmt.Parts(PermissionEditorMsg.RemoveEntryOfText(EntryLabel(row)), EntryRights(row, oldMask)));
+        return lines;
     }
 }

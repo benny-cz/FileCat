@@ -19,4 +19,16 @@
     <Reference Include="FileCat.SharpCompress"><HintPath>$(FileCatFuzzArchiveDirectory)/FileCat.SharpCompress.dll</HintPath></Reference>
     <PackageReference Include="SharpFuzz" Version="[2.3.0]" PrivateAssets="All" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../../tests/FileCat.Core.Tests/CabTestBuilder.cs" Link="CabTestBuilder.cs" />
+    <Compile Include="../../../../tests/FileCat.Core.Tests/CabFixtureInputs.cs" Link="CabFixtureInputs.cs" />
+    <Compile Include="../../../../tests/FileCat.Core.Tests/CabFixtures.cs" Link="CabFixtures.cs" />
+    <Compile Include="../../../../tests/FileCat.Core.Tests/CabTestParser.cs" Link="CabTestParser.cs" />
+    <Compile Include="../../../../tests/FileCat.Core.Tests/LzxTestStream.cs" Link="LzxTestStream.cs" />
+    <Compile Include="../../../../tests/FileCat.Core.Tests/DeflateTestBits.cs" Link="DeflateTestBits.cs" />
+    <Compile Include="../../../../tests/FileCat.Core.Tests/CabSignedFixture.cs" Link="CabSignedFixture.cs" />
+    <Compile Include="../../../../tests/FileCat.Core.Tests/PeTestBuilder.cs" Link="PeTestBuilder.cs" />
+    <Compile Include="../../../../tests/FileCat.Core.Tests/CompoundFileTestWriter.cs" Link="CompoundFileTestWriter.cs" />
+    <Compile Include="../../../../tests/FileCat.Core.Tests/MsiTestTableWriter.cs" Link="MsiTestTableWriter.cs" />
+  </ItemGroup>
 </Project>

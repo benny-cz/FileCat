@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Core.Tools;
 
@@ -43,7 +44,7 @@ public sealed class ToolBatchArgumentTests(ITestOutputHelper output)
             foreach (string path in files) File.WriteAllBytes(path, bytes);
             var tool = new ToolDefinition { Name = "Owned plan-only tool", Executable = exe, Arguments = tokens };
             IReadOnlyList<(string Executable, IReadOnlyList<string> Arguments)> plans = [];
-            string? warning = null; Exception? error = null;
+            LocalizedText? warning = null; Exception? error = null;
             try { plans = ToolLauncher.Plan(tool, new ToolContext(files, root), root, out warning); }
             catch (Exception failure) { error = failure; }
             bool bounded = plans.All(p => ToolLauncher.CommandLineLength(p.Executable, p.Arguments) <= ToolLauncher.WindowsCommandLineLimit);
@@ -63,7 +64,7 @@ public sealed class ToolBatchArgumentTests(ITestOutputHelper output)
             {
                 Case = mode, ExpectedRefusal = expectRefusal, SelectedFiles = files.Length,
                 ActualPlanCount = plans.Count, ActualCommandLineLengths = plans.Select(p => ToolLauncher.CommandLineLength(p.Executable, p.Arguments)).ToArray(),
-                ActualErrorType = error?.GetType().Name, ActualErrorMessage = error?.Message, Warning = warning,
+                ActualErrorType = error?.GetType().Name, ActualErrorMessage = error?.Message, Warning = warning?.ToString(),
                 ActualOrderedFileArguments = ordered, ActualRepeatedBatchRegionsEqual = repeated,
                 ActualFocusedArgumentResolved = focusResolved, ActualListArgumentResolved = listResolved, ActualSingleResolvedListFile = oneResolvedList,
                 ActualListFileSHA256 = createdLists.Select(p => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p)))).ToArray(),

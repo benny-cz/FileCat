@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.FileSystem;
@@ -6,7 +8,9 @@ namespace FileCat.Core.FileSystem;
 /// <summary>Copies Linux POSIX ACLs through held file descriptors before a new copy is published.</summary>
 internal static partial class LinuxPosixAcl
 {
+    [Technical]
     private const string AccessAcl = "system.posix_acl_access";
+    [Technical]
     private const string DefaultAcl = "system.posix_acl_default";
     private const int NoData = 61, NotSupported = 95;
     private static int OpenDirectoryFlags => LinuxOpenFlags.Current.Directory | LinuxOpenFlags.Current.NoFollow | LinuxOpenFlags.CloseOnExec;
@@ -21,7 +25,7 @@ internal static partial class LinuxPosixAcl
     {
         using var handle = OpenDirectory(path);
         var stat = UnixFiles.Stat(handle) is { IsDirectory: true } found ? found
-            : throw new IOException("The source folder's identity could not be read.");
+            : throw Fault.New<IOException>(FileSystemMsg.SourceFoldersIdentityCouldNotReadText);
         int fd = Descriptor(handle);
         return new DirectoryMetadata(stat.Identity, stat.Mode, Read(fd, AccessAcl), Read(fd, DefaultAcl));
     }
@@ -32,23 +36,23 @@ internal static partial class LinuxPosixAcl
     {
         ct.ThrowIfCancellationRequested();
         var before = UnixFiles.Stat(source.SafeFileHandle) is { IsRegular: true } stat ? stat
-            : throw new IOException("The source file's identity could not be read.");
+            : throw Fault.New<IOException>(FileSystemMsg.SourceFilesIdentityCouldNotReadText);
         var target = UnixFiles.Stat(destination.SafeFileHandle) is { IsRegular: true } dest ? dest
-            : throw new IOException("The copied file's identity could not be read.");
+            : throw Fault.New<IOException>(FileSystemMsg.CopiedFilesIdentityCouldNotReadText);
         int from = Descriptor(source.SafeFileHandle), to = Descriptor(destination.SafeFileHandle);
         byte[]? acl = Read(from, AccessAcl);
         ct.ThrowIfCancellationRequested();
         if (UnixFiles.Stat(source.SafeFileHandle) is not { } sourceAfterRead ||
             sourceAfterRead.Identity != before.Identity || sourceAfterRead.Mode != before.Mode ||
             !Same(Read(from, AccessAcl), acl))
-            throw new IOException("The source file's ACL changed while it was copied; the incomplete copy was discarded.");
+            throw Fault.New<IOException>(FileSystemMsg.SourceFilesAclChangedWhileItText);
         bool inherited = Read(to, AccessAcl) is not null;
         if (inherited) Remove(to, AccessAcl);
         if (acl is not null) Set(to, AccessAcl, acl);
         uint finalMode = (uint)UnixPermissions.ForCopy((UnixFileMode)before.Mode, isDirectory: false);
         if (FChmod(to, finalMode) != 0)
         {
-            if (acl is not null || inherited) throw Failure("set the copied file's permissions");
+            if (acl is not null || inherited) throw Failure(AclStep.SetFilePermissions);
             return false;
         }
         if (!Same(Read(to, AccessAcl), acl) || UnixFiles.Stat(destination.SafeFileHandle) is not { } targetAfter ||
@@ -56,7 +60,7 @@ internal static partial class LinuxPosixAcl
             UnixFiles.Stat(source.SafeFileHandle) is not { } sourceAfterCopy ||
             sourceAfterCopy.Identity != before.Identity || sourceAfterCopy.Mode != before.Mode ||
             !Same(Read(from, AccessAcl), acl))
-            throw new IOException("The copied file's POSIX ACL did not match the source; the incomplete copy was discarded.");
+            throw Fault.New<IOException>(FileSystemMsg.CopiedFilesPosixAclDidNotText);
         ct.ThrowIfCancellationRequested();
         return true;
     }
@@ -70,7 +74,7 @@ internal static partial class LinuxPosixAcl
         if (UnixFiles.Stat(from) is not { IsDirectory: true } sourceStat || sourceStat.Identity != expected.Identity ||
             sourceStat.Mode != expected.Mode || UnixFiles.Stat(to)?.Identity != destinationIdentity ||
             !Same(Read(sourceFd, AccessAcl), expected.Access) || !Same(Read(sourceFd, DefaultAcl), expected.Default))
-            throw new IOException("The folder or its ACL changed before its metadata could be copied.");
+            throw Fault.New<IOException>(FileSystemMsg.FolderItsAclChangedBeforeItsText);
         ct.ThrowIfCancellationRequested();
         bool inherited = Read(targetFd, AccessAcl) is not null || Read(targetFd, DefaultAcl) is not null;
         Remove(targetFd, AccessAcl);
@@ -80,7 +84,7 @@ internal static partial class LinuxPosixAcl
         uint finalMode = (uint)UnixPermissions.ForCopy((UnixFileMode)expected.Mode, isDirectory: true);
         if (FChmod(targetFd, finalMode) != 0)
         {
-            if (expected.HasMetadata || inherited) throw Failure("set the copied folder's permissions");
+            if (expected.HasMetadata || inherited) throw Failure(AclStep.SetFolderPermissions);
             return false;
         }
         if (!Same(Read(targetFd, AccessAcl), expected.Access) || !Same(Read(targetFd, DefaultAcl), expected.Default) ||
@@ -88,7 +92,7 @@ internal static partial class LinuxPosixAcl
             targetAfter.Mode != finalMode || UnixFiles.Stat(from) is not { } sourceAfter ||
             sourceAfter.Identity != expected.Identity || sourceAfter.Mode != expected.Mode ||
             !Same(Read(sourceFd, AccessAcl), expected.Access) || !Same(Read(sourceFd, DefaultAcl), expected.Default))
-            throw new IOException("The copied folder's POSIX ACL did not match the source.");
+            throw Fault.New<IOException>(FileSystemMsg.CopiedFoldersPosixAclDidNotText);
         ct.ThrowIfCancellationRequested();
         return true;
     }
@@ -99,11 +103,11 @@ internal static partial class LinuxPosixAcl
     internal static SafeFileHandle OpenDirectory(string path)
     {
         int fd = Open(path, OpenDirectoryFlags);
-        if (fd < 0) throw Failure("open the folder without following a link");
+        if (fd < 0) throw Failure(AclStep.OpenFolder);
         var handle = new SafeFileHandle((nint)fd, ownsHandle: true);
         if (UnixFiles.Stat(handle) is { IsDirectory: true }) return handle;
         handle.Dispose();
-        throw new IOException("The path no longer names a folder.");
+        throw Fault.New<IOException>(FileSystemMsg.PathNoLongerNamesFolderText);
     }
 
     private static int Descriptor(SafeFileHandle handle) => checked((int)handle.DangerousGetHandle());
@@ -114,27 +118,27 @@ internal static partial class LinuxPosixAcl
         if (size < 0)
         {
             if (Marshal.GetLastPInvokeError() is NoData or NotSupported) return null;
-            throw Failure("read the POSIX ACL");
+            throw Failure(AclStep.ReadAcl);
         }
-        if (size is <= 0 or > MaxAclBytes) throw new IOException("The POSIX ACL is outside the supported size.");
+        if (size is <= 0 or > MaxAclBytes) throw Fault.New<IOException>(FileSystemMsg.PosixAclOutsideSupportedSizeText);
         var bytes = new byte[(int)size];
-        if (FGetXattr(fd, name, bytes, size) != size) throw Failure("read the complete POSIX ACL");
+        if (FGetXattr(fd, name, bytes, size) != size) throw Failure(AclStep.ReadWholeAcl);
         return bytes;
     }
 
     private static void Set(int fd, string name, byte[] bytes)
     {
-        if (FSetXattr(fd, name, bytes, bytes.Length, 0) != 0) throw Failure("copy the POSIX ACL");
+        if (FSetXattr(fd, name, bytes, bytes.Length, 0) != 0) throw Failure(AclStep.CopyAcl);
     }
 
     private static void Remove(int fd, string name)
     {
         if (FRemoveXattr(fd, name) != 0 && Marshal.GetLastPInvokeError() is not (NoData or NotSupported))
-            throw Failure("clear an inherited POSIX ACL");
+            throw Failure(AclStep.ClearAcl);
     }
 
-    private static IOException Failure(string action) =>
-        new($"Linux could not {action} (errno {Marshal.GetLastPInvokeError()}).");
+    private static IOException Failure(AclStep step) =>
+        Fault.New<IOException>(FileSystemMsg.AclStepFailedText(step, Marshal.GetLastPInvokeError()));
 
     [LibraryImport("libc", EntryPoint = "open", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     private static partial int Open(string path, int flags);

@@ -56,7 +56,7 @@ public sealed class ArchiveUdfRevisionTests : IDisposable
         var warnings = new List<string>();
         try
         {
-            var all = members.List(path, warnings.Add, TestContext.Current.CancellationToken).ToList();
+            var all = members.List(path, text => warnings.Add(text.ToString()), TestContext.Current.CancellationToken).ToList();
             Assert.Empty(warnings);
             Assert.Equal(directories, all.Where(i => i.IsContainer).Select(MemberPath).Order());
             var files = all.Where(i => !i.IsContainer).ToList();

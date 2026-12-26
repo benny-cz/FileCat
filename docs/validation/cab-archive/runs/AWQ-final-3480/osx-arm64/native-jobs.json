@@ -1,0 +1,35 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "native-jobs",
+  "rid": "osx-arm64",
+  "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "result": "passed",
+  "operations": [
+    {
+      "operation": "Pack",
+      "result": "passed"
+    },
+    {
+      "operation": "Add",
+      "result": "passed"
+    },
+    {
+      "operation": "Delete",
+      "result": "passed"
+    },
+    {
+      "operation": "Test",
+      "result": "passed"
+    }
+  ],
+  "sources": [
+    {
+      "file": "osx-arm64-native-cab-jobs-3480.trx",
+      "sha256": "c6119110567c35bce8a8f408999962bd43ea8c4a7e310c9d53ff0be73825e4d9"
+    },
+    {
+      "file": "xunit-full.json",
+      "sha256": "38fc97fb2c9601cd41dd052afe88a4e91b0d6a19c912c55902b2413253ab5e55"
+    }
+  ]
+}

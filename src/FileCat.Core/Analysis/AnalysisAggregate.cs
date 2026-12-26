@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -42,6 +44,7 @@ public static class AnalysisAggregate
             // Always index aliases before applying filters, including nonmatching aliases.
             if (obj is not null)
             {
+                // l10n: technical (keys of alias groups)
                 string key = obj.VerifiedIdentity is { } identity ? "verified:" + identity : "node:" + node.Id;
                 if (!aliases.TryGetValue(key, out var paths)) aliases.Add(key, paths = []);
                 paths.Add(node);
@@ -49,11 +52,11 @@ public static class AnalysisAggregate
             if (filter is not null && !filter(node, obj)) continue;
             matching.Add(node.Id);
             count = checked(count + 1);
-            if (metric == AnalysisMetric.Files) Add(node.ParentId, node.Name, 1, [node.Id], false, false);
+            if (metric == AnalysisMetric.Files) Add(node.ParentId, 1, [node.Id], false, false);
             else if (metric == AnalysisMetric.FileSize)
             {
                 var length = obj?.LogicalLength ?? AnalysisMeasurement.Missing(MeasurementState.Unsupported);
-                if (length.IsKnown) Add(node.ParentId, node.Name, length.Value!.Value, [node.Id], false, false);
+                if (length.IsKnown) Add(node.ParentId, length.Value!.Value, [node.Id], false, false);
                 else Missing(length, [node.Id]);
             }
             else if (obj is null) Missing(AnalysisMeasurement.Missing(MeasurementState.Unsupported), [node.Id]);
@@ -81,7 +84,7 @@ public static class AnalysisAggregate
                 var ids = paths.Select(p => p.Id).ToImmutableArray();
                 if (metric == AnalysisMetric.UniqueFileSize)
                 {
-                    if (obj.LogicalLength.IsKnown) Add(parent, paths.Count > 1 ? "Shared hard-linked files" : paths[0].Name,
+                    if (obj.LogicalLength.IsKnown) Add(parent,
                         obj.LogicalLength.Value!.Value, ids, paths.Count > 1, unknownIdentity);
                     else Missing(obj.LogicalLength, ids);
                     continue;
@@ -97,7 +100,7 @@ public static class AnalysisAggregate
                         if (!basesByRoot.TryGetValue(root, out var b)) basesByRoot[root] = b = new(StringComparer.Ordinal);
                         b.Add(fact.BasisId);
                     }
-                    if (fact.Measurement.IsKnown) Add(parent, paths.Count > 1 ? "Shared hard-linked files" : paths[0].Name,
+                    if (fact.Measurement.IsKnown) Add(parent,
                         fact.Measurement.Value!.Value, ids, paths.Count > 1, unknownIdentity);
                     else Missing(fact.Measurement, ids);
                 }
@@ -113,7 +116,7 @@ public static class AnalysisAggregate
                     string root = nodes[fact.DirectoryId.Value].RootId;
                     if (!basesByRoot.TryGetValue(root, out var directoryBases)) basesByRoot[root] = directoryBases = new(StringComparer.Ordinal);
                     directoryBases.Add(fact.BasisId);
-                    if (fact.Measurement.IsKnown) Add(fact.DirectoryId.Value, "Directory allocation", fact.Measurement.Value!.Value,
+                    if (fact.Measurement.IsKnown) Add(fact.DirectoryId.Value, fact.Measurement.Value!.Value,
                         [], false, directory.ObservedIdentity is null, true);
                     else Missing(fact.Measurement, [fact.DirectoryId.Value], fact.DirectoryId.Value);
                 }
@@ -137,13 +140,13 @@ public static class AnalysisAggregate
                 if (!unmeasured.TryGetValue(id, out var old) || Rank(state) > Rank(old)) unmeasured[id] = state;
         }
         static int Rank(MeasurementState state) => state switch { MeasurementState.Changed => 5, MeasurementState.Failed => 4, MeasurementState.Pending => 3, MeasurementState.Excluded => 2, _ => 1 };
-        void Add(ulong parent, string label, UInt128 value, ImmutableArray<ulong> ids, bool shared, bool uncertain, bool directory = false)
+        void Add(ulong parent, UInt128 value, ImmutableArray<ulong> ids, bool shared, bool uncertain, bool directory = false)
         {
             if (uncertain) unverified = checked(unverified + value); else known = checked(known + value);
             if (metric == AnalysisMetric.OnDisk) _ = checked(known + unverified);
             if (metric == AnalysisMetric.UniqueFileSize && uncertain)
-            { unverifiedCharges.Add(new(parent, label, value, ids, shared, true, directory)); return; }
-            charges.Add(new(parent, label, value, ids, shared, uncertain, directory));
+            { unverifiedCharges.Add(new(parent, value, ids, shared, true, directory)); return; }
+            charges.Add(new(parent, value, ids, shared, uncertain, directory));
         }
     }
 
@@ -157,13 +160,13 @@ public static class AnalysisAggregate
             for (int depth = 0; current != 0; depth++)
             {
                 if (depth > AnalysisLimits.Depth || !ancestors.Add(current) || !nodes.TryGetValue(current, out var n))
-                    throw new InvalidDataException("Invalid analysis ancestry.");
+                    throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidAnalysisAncestryText);
                 current = n.ParentId;
             }
             int steps = 0;
             while (!ancestors.Contains(parent))
             {
-                if (++steps > AnalysisLimits.Depth || !nodes.TryGetValue(parent, out var n)) throw new InvalidDataException("Invalid analysis ancestry.");
+                if (++steps > AnalysisLimits.Depth || !nodes.TryGetValue(parent, out var n)) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidAnalysisAncestryText);
                 parent = n.ParentId;
             }
         }
@@ -180,7 +183,7 @@ public static class AnalysisAggregate
             {
                 if (old.BasisId != f.BasisId || old.Measurement != f.Measurement || old.Method != f.Method ||
                     !old.Includes.Order(StringComparer.Ordinal).SequenceEqual(f.Includes.Order(StringComparer.Ordinal)))
-                    throw new InvalidDataException("Conflicting component observations.");
+                    throw Fault.New<InvalidDataException>(AnalysisMsg.ConflictingComponentObservationsText);
             }
             else byComponent.Add(f.ComponentId, f);
         }
@@ -189,7 +192,7 @@ public static class AnalysisAggregate
         var covered = new HashSet<string>(StringComparer.Ordinal);
         void Visit(string component, int depth)
         {
-            if (depth > AnalysisLimits.Components || !visiting.Add(component)) throw new InvalidDataException("Cyclic component coverage.");
+            if (depth > AnalysisLimits.Components || !visiting.Add(component)) throw Fault.New<InvalidDataException>(AnalysisMsg.CyclicComponentCoverageText);
             if (!visited.Contains(component) && byComponent.TryGetValue(component, out var f))
                 foreach (var child in f.Includes) { covered.Add(child); Visit(child, depth + 1); }
             visiting.Remove(component); visited.Add(component);

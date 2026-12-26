@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.State;
@@ -277,12 +278,18 @@ public sealed class SettingsDialogTests
     [AvaloniaFact]
     public async Task Settings_remains_anchored_and_requires_an_explicit_decision_to_discard_a_draft()
     {
+        string previous = ThemeManager.RequestedName;
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 1100, height: 760);
         try
         {
+            string savedTheme = services.Settings.Theme;
             var showing = SettingsDialog.ShowAsync(vm);
             Layout();
             var card = Assert.Single(window.GetVisualDescendants().OfType<DialogCard>());
+            card.GetVisualDescendants().OfType<ComboBox>().Single(box => AutomationProperties.GetName(box) == "Desktop theme")
+                .SelectedIndex = ThemeManager.Names.ToList().IndexOf("Terminal");
+            Assert.Equal("Terminal", ThemeManager.RequestedName);
+            Layout();
             Point origin = card.TranslatePoint(default, window)!.Value;
             var tabs = Assert.Single(card.GetVisualDescendants().OfType<TabControl>());
             foreach (var index in new[] { 2, 0, 4, 2 })
@@ -337,13 +344,16 @@ public sealed class SettingsDialogTests
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Layout();
             Assert.False(showing.IsCompleted);
+            Assert.Equal("Terminal", ThemeManager.RequestedName);
             Assert.Equal(2, window.GetVisualDescendants().OfType<DialogCard>().Count());
             window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Discard draft"))
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await showing.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Empty(services.Settings.UserCommands);
+            Assert.Equal(savedTheme, services.Settings.Theme);
+            Assert.Equal(savedTheme, ThemeManager.RequestedName);
         }
-        finally { AccessibilityTests.Close(services, window, root); }
+        finally { AccessibilityTests.Close(services, window, root); ThemeManager.Apply(previous); }
 
         void Layout()
         {
@@ -379,6 +389,11 @@ public sealed class SettingsDialogTests
             Assert.Contains("unless its last check finished less than a day ago", note.Text);
             Assert.Contains("A check cut short by closing FileCat runs again at the next start.", note.Text);
             Assert.DoesNotContain("At most once a day", note.Text, StringComparison.OrdinalIgnoreCase);
+            // Whom the check asks, what it sends, and what that website keeps (docs/PRIVACY.md, docs/UPDATE_CHANNEL.md).
+            Assert.Contains("FileCat checks www.filecat.eu for a newer release", note.Text);
+            Assert.Contains("no identifier other than FileCat's version in its User-Agent", note.Text);
+            Assert.Contains("the website logs it, with your IP address, as any web server does", note.Text);
+            Assert.DoesNotContain("GitHub", note.Text, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("does not download or install update packages", note.Text);
             Assert.Contains("Help → Check for updates", note.Text);
             Assert.Contains("network locations still connect", note.Text);

@@ -2,16 +2,26 @@ using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
+using FileCat.Core.Compare;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 using FileCat.Core.State;
 using FileCat.Platform.Windows;
 
 namespace FileCat.App.ViewModels;
+
+/// <summary>The kinds of things a place lists, as its counts name them.</summary>
+internal enum ListedKind { Folders, Files, Keys, Values, Items, Computers, Shares, Changes, StreamsAndAttributes, Attributes, WorkingSets }
+
+/// <summary>Whether a size is whole, or a lower bound because a folder could not be read completely.</summary>
+internal enum SizeCertainty { Whole, AtLeast }
 
 /// <summary>
 /// One tab: location, navigation history, view settings, quick search, and its listing (plan §4.1).
@@ -23,11 +33,12 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private long _freeBytes = -1;
     private Location? _freeBytesLocation;
     private string? _freeBytesVolume;
-    private DateTime _freeBytesCheckedUtc;
+    // Monotonic stamps (Stopwatch): a wall-clock step back kept a free-space value fresh for as long as the step.
+    private long _freeBytesCheckedAt;
     private bool _freeSpaceUnavailable;
     private Location? _freeSpaceTrackedLocation;
     private Location? _freeSpacePendingLocation;
-    private DateTime _freeSpacePendingSince;
+    private long _freeSpacePendingSince;
     private long _freeSpaceRequestId;
     private bool _freeSpaceRefreshAfterPending;
     private bool _forceFreeSpaceOnListingComplete;
@@ -37,7 +48,11 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private bool _disposed;
     private CancellationTokenSource? _pendingNavigation;
     private string? _bannerBeforePendingNavigation;
+    private string? _listingNoteBanner;
     private PreparedLocation? _preparedLocation;
+    private Location? _highlightNameLocation;
+    private long _highlightNameRequest;
+    private NameKey? _highlightNameKey;
 
     public TabViewModel(AppServices services, PanelViewModel panel)
     {
@@ -72,6 +87,8 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     internal TimeSpan CapacityTtl { get; set; } = TimeSpan.FromSeconds(20);
     internal string? FreeSpaceVolumeIdentity => _freeBytesVolume;
     public Location? Location => Listing.Location;
+    /// <summary>The current folder's observed name rule for presentation-only filename patterns.</summary>
+    public NameKey? HighlightNameKey => _highlightNameKey;
     /// <summary>Changes at navigation intent, before any provider/connection await; delayed path Paste checks it.</summary>
     internal long NavigationGeneration { get; private set; }
 
@@ -94,6 +111,9 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isLocked;
     [ObservableProperty] private bool _returnToRoot;
     [ObservableProperty] private string? _quickSearch;
+
+    /// <summary>What an input method is composing for the quick search. It is no part of the search before it is finished.</summary>
+    [ObservableProperty] private string? _quickSearchPreedit;
     [ObservableProperty] private bool _quickSearchNoMatch;
     [ObservableProperty] private string? _comparisonLabel;
     [ObservableProperty] private string? _banner;
@@ -130,6 +150,9 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
 
     public bool IsQuickSearchActive => QuickSearch is not null;
 
+    /// <summary>The status row shows the quick search: something was typed, or an input method is composing the first of it.</summary>
+    public bool IsQuickSearchShown => IsQuickSearchActive || QuickSearchPreedit is not null;
+
     /// <summary>
     /// Raised when the columns this tab shows may have changed: another location, another profile, an edited one.
     /// <see cref="ColumnsChangedEventArgs.WidthsOnly"/> when they are the same columns at other widths.
@@ -147,11 +170,11 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         var sort = Listing.Sort;
         var column = Columns.FirstOrDefault(c => c.SortField == sort.Field &&
             (sort.Field != SortField.Metadata || c.MetadataId == sort.MetadataId));
-        string field = sort.Field == SortField.None ? "Unsorted" :
-            column is not null ? Formatters.SafeName(column.DisplayHeader) : sort.Field == SortField.Metadata && sort.MetadataId is { } id
-                ? Formatters.SafeName(Services.Metadata.Field(id)?.Title ?? id) : sort.Field.ToString();
-        string next = sort.Field == SortField.None ? "Sort files: Unsorted" :
-            $"Sort files: {field}, {(sort.Descending ? "descending" : "ascending")}";
+        var field = column is not null ? column.DisplayHeader : sort.Field == SortField.Metadata && sort.MetadataId is { } id
+            ? FieldTitle(id) : sort.Field.DisplayName();
+        string next = sort.Field == SortField.None ? TabMsg.SortUnsorted :
+            sort.Descending ? TabMsg.SortDescending(field) : TabMsg.SortAscending(field);
+        // l10n: same-process (only a change of the shown text is announced)
         if (_sortDescription == next) return;
         _sortDescription = next;
         OnPropertyChanged(nameof(SortDescription));
@@ -225,6 +248,21 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         ColumnsChanged?.Invoke(this, widthsOnly ? ColumnsChangedEventArgs.Widths : ColumnsChangedEventArgs.Other);
     }
 
+    internal const int MaxCustomNameLength = 200;
+    private string? _customName;
+
+    public string? CustomName
+    {
+        get => _customName;
+        set
+        {
+            string? name = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            if (SetProperty(ref _customName, name)) NotifyTabNameChanged();
+        }
+    }
+
+    public string TabName => CustomName ?? Title;
+
     private string _tabQualifier = string.Empty;
     /// <summary>The shortest location cue needed to distinguish equal titles in this panel.</summary>
     internal string TabQualifier
@@ -240,15 +278,21 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The compact, safely escaped tab-strip label.</summary>
-    public string TabHeader => (IsLocked ? ReturnToRoot ? "⌂ " : "🔒 " : string.Empty) + Formatters.SafeName(Title) +
+    [DisplayText]
+    public string TabHeader => (IsLocked ? ReturnToRoot ? "⌂ " : "🔒 " : string.Empty) + Formatters.SafeName(TabName) +
         (TabQualifier.Length == 0 ? string.Empty : " · " + Formatters.SafeName(TabQualifier));
 
-    public string TabLockDescription => !IsLocked ? "Unlocked tab" : ReturnToRoot
-        ? "Root lock: revisiting returns to " + Formatters.SafeName(LockedRoot?.Path ?? "the saved root")
-        : "Navigation lock: opening another location creates a new tab";
+    private LocalizedText TabLockText => !IsLocked ? TabMsg.UnlockedText : !ReturnToRoot ? TabMsg.NavigationLockText
+        : LockedRoot?.Path is { } root ? TabMsg.RootLockText(PathValue.Shown(root)) : TabMsg.RootLockSavedText;
 
-    public string TabTooltip => Formatters.SafeName(DisplayPath) + "\n" + TabLockDescription;
-    public string TabAccessibleName => TabHeader + ", " + TabLockDescription + ", " + Formatters.SafeName(DisplayPath);
+    public string TabLockDescription => TabLockText;
+
+    public string TabTooltip => Fmt.Lines(CustomName is { } name ? DialogText.WholeName(name) : null, DialogText.ShownPath(DisplayPath), TabLockText);
+
+    /// <summary>What a screen reader says for the tab: its label, whether it is locked, and its path.</summary>
+    internal LocalizedText TabAccessibleText => Fmt.List([LocalizedText.Rendered(TabHeader), TabLockText, DialogText.ShownPath(DisplayPath)], ListKind.Plain);
+
+    public string TabAccessibleName => TabAccessibleText;
 
     /// <summary>The path as shown beside the command line, escaped like <see cref="TabHeader"/>; <see cref="DisplayPath"/> stays the real one.</summary>
     public string ShownPath => Formatters.SafeName(DisplayPath);
@@ -262,7 +306,14 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
 
     partial void OnTitleChanged(string value)
     {
+        if (CustomName is null) NotifyTabNameChanged();
+    }
+
+    private void NotifyTabNameChanged()
+    {
+        OnPropertyChanged(nameof(TabName));
         OnPropertyChanged(nameof(TabHeader));
+        OnPropertyChanged(nameof(TabTooltip));
         OnPropertyChanged(nameof(TabAccessibleName));
     }
 
@@ -280,12 +331,60 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     partial void OnQuickSearchChanged(string? value)
     {
         OnPropertyChanged(nameof(IsQuickSearchActive));
+        OnPropertyChanged(nameof(IsQuickSearchShown));
         OnPropertyChanged(nameof(ShownQuickSearch));
     }
+
+    partial void OnQuickSearchPreeditChanged(string? value) => OnPropertyChanged(nameof(IsQuickSearchShown));
 
     // ---- Change watching (plan §8.2): only the visible tab of each panel watches its folder ------------------
 
     private ChangeMonitor? _monitor;
+    private PendingChangeMonitor? _pendingMonitor;
+
+    // A slow FileSystemWatcher may finish after the tab (and its UI dispatcher) has closed. Its
+    // native handle must be owned before posting a callback, so closing the tab can retire it
+    // without waiting for that callback to run.
+    private sealed class PendingChangeMonitor : IDisposable
+    {
+        private readonly object _gate = new();
+        private ChangeMonitor? _ready;
+        private bool _closed;
+
+        internal void Arrive(ChangeMonitor monitor, Action post)
+        {
+            lock (_gate)
+            {
+                if (_closed) { _ = Task.Run(monitor.Dispose); return; }
+                _ready = monitor;
+            }
+            try { post(); }
+            catch { Dispose(); throw; }
+        }
+
+        internal ChangeMonitor? Take()
+        {
+            lock (_gate)
+            {
+                if (_closed) return null;
+                var monitor = _ready;
+                _ready = null;
+                return monitor;
+            }
+        }
+
+        public void Dispose()
+        {
+            ChangeMonitor? monitor;
+            lock (_gate)
+            {
+                _closed = true;
+                monitor = _ready;
+                _ready = null;
+            }
+            if (monitor is not null) _ = Task.Run(monitor.Dispose); // closing a remote watch may wait for its server
+        }
+    }
 
     /// <summary>How often the shown folder's change notifications overflowed (tests, diagnostics).</summary>
     internal int WatcherOverflows => _monitor?.Overflows ?? 0;
@@ -297,15 +396,21 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private bool _registryDirty;
     /// <summary>The folder changed while it was being read: it is read again once that read completes.</summary>
     private bool _folderDirty;
-    private DateTime _folderStampAtLoad;
+
+    /// <summary>Only the immediate selection of a newly opened tab can use its initial read as-is.</summary>
+    internal bool RefreshOnNextActivation { private get; set; } = true;
 
     partial void OnIsActiveTabChanged(bool value)
     {
         if (value)
         {
+            bool refreshFolder = RefreshOnNextActivation;
+            RefreshOnNextActivation = true;
             Services.Metadata.ExpireRefreshable();
             StartWatching();
-            RefreshIfFolderChanged();
+            // Changes while the tab was unwatched may leave the folder's timestamp unchanged.
+            if (refreshFolder && Location is { IsFileSystem: true } folder) OnFolderChanged(folder);
+            else if (Location is { Scheme: Schemes.Registry } && Listing.State == ListingState.Complete) Listing.Refresh();
             _freeSpaceTimer.Start();
             if (Listing.State == ListingState.Complete && !Listing.IsRefreshing) RequestFreeSpace();
         }
@@ -329,7 +434,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 else _registryDirty = true;
             }), _ => Services.Ui.Post(() =>
             {
-                if (!_disposed && Location == loc) { _registryDirty = true; Banner = "Registry notifications stopped. Reread this key to check for changes."; }
+                if (!_disposed && Location == loc) { _registryDirty = true; Banner = TabMsg.RegistryWatchStopped; }
             }));
             return;
         }
@@ -347,16 +452,20 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             Watch(making.GetAwaiter().GetResult(), loc);
             return;
         }
-        _ = making.ContinueWith(t => Services.Ui.Post(() =>
+        var pending = _pendingMonitor = new PendingChangeMonitor();
+        _ = making.ContinueWith(t => pending.Arrive(t.Result, () => Services.Ui.Post(() =>
         {
+            var monitor = pending.Take();
+            if (monitor is null) return;
+            if (ReferenceEquals(_pendingMonitor, pending)) _pendingMonitor = null;
             if (_disposed || watch != _watchGeneration || !IsActiveTab || Location != loc)
             {
-                _ = Task.Run(t.Result.Dispose); // closing it may reach the server too
+                _ = Task.Run(monitor.Dispose); // closing it may reach the server too
                 return;
             }
-            Watch(t.Result, loc);
-            RefreshIfFolderChanged(); // a change between the read and the watcher
-        }), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+            Watch(monitor, loc);
+            OnFolderChanged(loc); // catch up on changes made before the watcher started
+        })), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
     }
 
     /// <summary>
@@ -385,19 +494,21 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         }), TaskScheduler.Default);
     }
 
-    /// <summary>The folder shown changed (a notification, or its time stamp): it is read again.</summary>
+    /// <summary>Rereads the shown folder after a change notification or a gap in watching.</summary>
     private void OnFolderChanged(Location loc)
     {
-        // The report may arrive after the tab closed or moved on (the post outlives the watcher).
-        if (_disposed || Location != loc) return;
+        // A watcher can still have a report queued when the tab is hidden, moved or closed.
+        if (_disposed || !IsActiveTab || Location != loc) return;
         if (Listing.State == ListingState.Complete && !Listing.IsRefreshing) Listing.Refresh();
         // A read already under way may have passed what changed: another follows it.
-        else _folderDirty = true;
+        else if (Listing.State == ListingState.Loading || Listing.IsRefreshing) _folderDirty = true;
     }
 
     private void StopWatching()
     {
         _watchGeneration++;
+        _pendingMonitor?.Dispose();
+        _pendingMonitor = null;
         _monitor?.Dispose();
         _monitor = null;
         _poller?.Dispose();
@@ -408,30 +519,9 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         _folderDirty = false;
     }
 
-    /// <summary>An inactive tab was not watched: a cheap folder timestamp check decides whether to refresh.</summary>
-    private void RefreshIfFolderChanged()
-    {
-        if (Location is { Scheme: Schemes.Registry } && Listing.State == ListingState.Complete)
-        {
-            Listing.Refresh();
-            return;
-        }
-        if (Location is not { IsFileSystem: true } loc || Listing.State != ListingState.Complete) return;
-        var device = Services.Providers.For(loc).GetDeviceKey(loc);
-        var stamp = _folderStampAtLoad;
-        _ = Services.Io.Run(device, Core.Threading.IoPriority.Normal, _ => Directory.GetLastWriteTimeUtc(loc.Path)).ContinueWith(t =>
-        {
-            if (t.IsCompletedSuccessfully && t.Result != stamp)
-                Services.Ui.Post(() =>
-                {
-                    if (Location == loc && !Listing.IsRefreshing) Listing.Refresh();
-                });
-        }, TaskScheduler.Default);
-    }
-
     private void OnLoadCompleted()
     {
-        if (Location is { Scheme: Schemes.AnalysisFolder } analysisFolder && Banner is null)
+        if (Location is { Scheme: Schemes.AnalysisFolder } analysisFolder)
             Banner = LocationBanner(analysisFolder);
         if (_registryDirty && Location?.Scheme == Schemes.Registry)
         {
@@ -441,18 +531,15 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         if (_monitor is not null) _monitor.MinInterval = TimeSpan.FromMilliseconds(Math.Clamp(Listing.LastLoadDuration.TotalMilliseconds * 3, 300, 10_000));
         // Read again what changed during the read, through the monitor's throttle: a folder in constant churn is not
         // reread back to back.
-        if (_folderDirty && !Listing.IsRefreshing)
+        if (_folderDirty && !Listing.IsRefreshing && Location is { IsFileSystem: true } folder)
         {
             _folderDirty = false;
             if (_monitor is { } monitor) monitor.Again();
-            // Only the time stamp is read here, and it already told of this change: read the folder again now.
-            else Services.Ui.Post(() => { if (!_disposed && !Listing.IsRefreshing) Listing.Refresh(); });
-        }
-        if (Location is { IsFileSystem: true } loc)
-        {
-            var device = Services.Providers.For(loc).GetDeviceKey(loc);
-            _ = Services.Io.Run(device, Core.Threading.IoPriority.Background, _ => Directory.GetLastWriteTimeUtc(loc.Path))
-                .ContinueWith(t => { if (t.IsCompletedSuccessfully) _folderStampAtLoad = t.Result; }, TaskScheduler.Default);
+            else
+            {
+                long watch = _watchGeneration;
+                Services.Ui.Post(() => { if (watch == _watchGeneration) OnFolderChanged(folder); });
+            }
         }
     }
 
@@ -480,7 +567,23 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             if (!OwnsNavigation(intent) || Location != gone || !t.IsCompletedSuccessfully || t.Result is not { } parent) return;
             string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(gone.Path));
             Navigate(Location.FileSystem(LocalFileSystemProvider.NormalizeUserPath(parent)));
-            Banner = $"“{name}” is no longer there: another program deleted or moved it. This is the nearest folder that still exists.";
+            Banner = TabMsg.FolderGone(name);
+        }), TaskScheduler.Default);
+    }
+
+    private void LeaveVanishedArchiveFolder(Location gone)
+    {
+        if (_leaving || Services.Providers.For(gone) is not IArchiveFolderRecovery recovery) return;
+        _leaving = true;
+        long intent = NavigationGeneration;
+        _ = Services.Io.Run(Services.Providers.For(gone).GetDeviceKey(gone), Core.Threading.IoPriority.Background,
+            ct => recovery.TryNearestExistingFolder(gone, ct)).ContinueWith(t => Services.Ui.Post(() =>
+        {
+            _leaving = false;
+            if (!OwnsNavigation(intent) || Location != gone || !t.IsCompletedSuccessfully || t.Result is not { } parent) return;
+            string name = gone.Path[(gone.Path.LastIndexOf('/') + 1)..];
+            Navigate(parent);
+            Banner = TabMsg.ArchiveFolderGone(name);
         }), TaskScheduler.Default);
     }
 
@@ -519,7 +622,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             {
                 if (!OwnsNavigation(intent)) return;
                 var connection = new CancellationTokenSource();
-                BeginPendingNavigation(connection, $"Connecting to {Formatters.SafeName(Services.Providers.Display(location))}…");
+                BeginPendingNavigation(connection, TabMsg.ConnectingTo(PathValue.Shown(Services.Providers.Display(location))));
                 _ = ConnectThenNavigateAsync(location, focusName, record, intent, connection, jump);
                 return;
             }
@@ -541,7 +644,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 reads?.Dispose();
                 preparation.Dispose();
                 if (OwnsNavigation(intent))
-                    Banner = $"{Formatters.SafeName(Services.Providers.Display(location))} could not be opened: {Formatters.SafeName(ex.Message)}";
+                    Banner = TabMsg.CannotOpen(PathValue.Shown(Services.Providers.Display(location)), ErrorText.ForPeople(ex));
                 return;
             }
             if (preparing is not null)
@@ -552,7 +655,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                     _ = PrepareThenNavigateAsync(location, preparing, focusName, record, intent, preparation, refresh, jump);
                     return;
                 }
-                BeginPendingNavigation(preparation, $"Opening {Formatters.SafeName(Services.Providers.Display(location))}…");
+                BeginPendingNavigation(preparation, TabMsg.Opening(PathValue.Shown(Services.Providers.Display(location))));
                 _ = PrepareThenNavigateAsync(location, preparing, focusName, record, intent, preparation, refresh, jump);
                 return;
             }
@@ -660,7 +763,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         if (!OwnsNavigation(intent) || jump.Revision != HistoryRevision) return false;
         var pending = new CancellationTokenSource();
         if (_pendingNavigation is null)
-            BeginPendingNavigation(pending, $"Opening {Formatters.SafeName(Services.Providers.Display(location))}…");
+            BeginPendingNavigation(pending, TabMsg.Opening(PathValue.Shown(Services.Providers.Display(location))));
         else
             _pendingNavigation = pending; // hand off from provider preparation, keeping the original banner
         _loadingHistory = jump;
@@ -754,7 +857,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             UpdateTitle();
             AnnounceColumns();
             string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(refused.Link));
-            Banner = $"“{name}” is a link that refuses to be listed itself, as Windows' compatibility junctions do. This is the folder it leads to.";
+            Banner = TabMsg.LinkRefusesListing(name);
         });
     }
 
@@ -762,7 +865,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private async Task PrepareThenNavigateAsync(Location requested, Task<PreparedLocation> preparing, string? focusName, bool record,
         long intent, CancellationTokenSource pending, bool refresh, HistoryJump? jump)
     {
-        string what = Formatters.SafeName(Services.Providers.Display(requested));
+        string what = Services.Providers.Display(requested);
         try
         {
             var ready = await preparing;
@@ -777,7 +880,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             if (OwnsNavigation(intent, pending))
-                Banner = ex is OperationCanceledException ? _bannerBeforePendingNavigation : $"{what} could not be opened: {Formatters.SafeName(ex.Message)}";
+                Banner = ex is OperationCanceledException ? _bannerBeforePendingNavigation : TabMsg.CannotOpen(PathValue.Shown(what), ErrorText.ForPeople(ex));
         }
         finally { FinishPendingNavigation(pending); }
     }
@@ -801,7 +904,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             if (OwnsNavigation(intent, pending))
                 Services.Ui.Post(() =>
                 {
-                    if (OwnsNavigation(intent)) Banner = $"Not connected: {(ex is OperationCanceledException ? "canceled." : Formatters.SafeName(ex.Message))}";
+                    if (OwnsNavigation(intent)) Banner = ex is OperationCanceledException ? TabMsg.NotConnectedCanceled : TabMsg.NotConnected(ErrorText.ForPeople(ex));
                 });
         }
         finally { FinishPendingNavigation(pending); }
@@ -810,13 +913,8 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     /// <summary>What a location is and how its keys differ, for places whose rules are not a folder's.</summary>
     private string? LocationBanner(Location location)
     {
-        string Key(string id, string fallback) => Services.Keymap.GetGestureText(id) is { Length: > 0 } g ? g.Split(',')[0].Trim() : fallback;
-        if (Core.Search.ResultSetProvider.IsWorkingSetList(location))
-            return $"Working sets · Enter opens a set · {Key(CommandIds.MakeDirectory, "F7")} creates · {Key(CommandIds.Rename, "F2")} renames · " +
-                   $"{Key(CommandIds.Delete, "F8")} deletes a set, never the items it refers to";
-        if (Core.Search.ResultSetProvider.IsWorkingSet(location))
-            return $"Working set: references to items in other places · F5 from another panel adds · {Key(CommandIds.RemoveFromSet, "Remove from set")} removes " +
-                   $"from the set (never deletes) · {Key(CommandIds.Delete, "F8")} deletes the originals";
+        if (Core.Search.ResultSetProvider.IsWorkingSetList(location)) return TabMsg.WorkingSetsBanner();
+        if (Core.Search.ResultSetProvider.IsWorkingSet(location)) return TabMsg.WorkingSetBanner();
         if (location.Scheme == Schemes.AnalysisFolder)
             return Services.AnalysisPanelFolders.GetBanner(location);
         return null;
@@ -850,12 +948,24 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         _ = provider;
     }
 
+    internal void CancelListingRead()
+    {
+        _folderDirty = false;
+        Listing.CancelLoading();
+    }
+
     public void Refresh()
     {
         if (_disposed) return;
         if (Location is { Scheme: Schemes.Archive } archive && Services.Archives.HasPasswordPreparation(archive))
         {
             Navigate(archive, record: false, refresh: true);
+            return;
+        }
+        // A ZIP lists its names without a password; Reread on one with protected members asks for it.
+        if (Location is { Scheme: Schemes.Zip } zip && Services.Zip.NeedsPassword(zip))
+        {
+            using (Services.Zip.RequestUnlock(zip)) Navigate(zip, record: false, refresh: true);
             return;
         }
         ComparisonLabel = null;
@@ -874,8 +984,8 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private Timer? _slowRefreshCheck;
 
     /// <summary>
-    /// Whether the tab shows it is busy: while it loads, or rereads because the user asked (Refresh); a reread the
-    /// folder's own changes started (a watcher's notice, a newer time stamp) only after <see cref="QuietRefreshGrace"/>.
+    /// Whether the tab shows it is busy: immediately for navigation and manual refresh, or after
+    /// <see cref="QuietRefreshGrace"/> for an automatic reread from a watcher notice or tab switch.
     /// The old rows stay meanwhile, so a folder that keeps changing (C:\Windows) no longer flashes the tab's ⟳ and
     /// "refreshing…" every second; a slow reread (a network share) still says so.
     /// </summary>
@@ -991,6 +1101,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         RefreshSortDescription();
         if ((change & ListingChange.State) != 0 || (change & ListingChange.Reset) != 0)
         {
+            if (Location != _highlightNameLocation) RequestHighlightNameKey(Location);
             if (Location != _freeSpaceTrackedLocation)
             {
                 _freeSpaceTrackedLocation = Location;
@@ -1013,7 +1124,22 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 key.Path.Split('\\')[0] is "HKCU" or "HKLM" or "HKU" or "HKCC" &&
                 (Listing.LoadError ?? Listing.LastRefreshError) is { } registryError &&
                 MainViewModel.AdministratorAccessDenied(registryError);
-            if (Listing.Issues.Count > 0) Banner = Listing.Issues[^1];
+            if (Listing.Issues.Count > 0)
+            {
+                _listingNoteBanner = null;
+                Banner = Listing.Issues[^1];
+            }
+            else if (Listing.Notes.Count > 0)
+            {
+                // The full text (plan §5.2.4). The values in a note are escaped where the note is made.
+                _listingNoteBanner = Fmt.Sentences([.. Listing.Notes]);
+                Banner = _listingNoteBanner;
+            }
+            else if (_listingNoteBanner is { } previousNote)
+            {
+                _listingNoteBanner = null;
+                if (Banner == previousNote) Banner = null;
+            }
             if (Listing.State == ListingState.Complete)
             {
                 bool forceCapacity = _forceFreeSpaceOnListingComplete;
@@ -1021,13 +1147,18 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 RequestFreeSpace(forceCapacity);
                 OnLoadCompleted();
                 NoteSidecars();
-                if (Listing.LastRefreshError is DirectoryNotFoundException && Location is { IsFileSystem: true } gone) LeaveVanishedFolder(gone);
+                if (Listing.LastRefreshError is DirectoryNotFoundException && Location is { } gone)
+                {
+                    if (gone.IsFileSystem) LeaveVanishedFolder(gone);
+                    else if (gone.Scheme is Schemes.Archive or Schemes.Zip) LeaveVanishedArchiveFolder(gone);
+                }
             }
             else if (Listing.State == ListingState.Failed && Listing.LoadError is LinkListingRefusedException refused)
             {
                 ShowLinkTarget(refused);
             }
         }
+        OnQuickSearchListingChanged(change);
         // The focused item is described with items marked too (the marked ones are summed on the left).
         if ((change & (ListingChange.Rows | ListingChange.Marks | ListingChange.State | ListingChange.Reset | ListingChange.Focus)) != 0) UpdateStatus();
         if ((change & (ListingChange.Rows | ListingChange.State | ListingChange.Reset)) != 0) NotifySupplementaryInventory();
@@ -1042,6 +1173,36 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         Title = provider.GetDisplayName(Location);
     }
 
+    private void RequestHighlightNameKey(Location? location)
+    {
+        _highlightNameLocation = location;
+        long request = ++_highlightNameRequest;
+        SetHighlightNameKey(null);
+        if (location is null) return;
+        var provider = Services.Providers.For(location);
+        if (provider.NameFacts is not { } facts)
+        {
+            // Providers without folder facts use exact names, as their listing and Compare routes do.
+            SetHighlightNameKey(NameKey.Exact);
+            return;
+        }
+        string device = provider.GetDeviceKey(location);
+        _ = Services.Io.Run(device, Core.Threading.IoPriority.Background,
+            ct => facts.Describe(location, ct)).ContinueWith(task => Services.Ui.Post(() =>
+        {
+            if (_disposed || Location != location || _highlightNameRequest != request) return;
+            if (task.IsCompletedSuccessfully)
+                SetHighlightNameKey(NameEquivalence.KnownKey(task.Result) ?? NameKey.Wide);
+        }));
+    }
+
+    private void SetHighlightNameKey(NameKey? key)
+    {
+        if (_highlightNameKey == key) return;
+        _highlightNameKey = key;
+        OnPropertyChanged(nameof(HighlightNameKey));
+    }
+
     private void RequestFreeSpace(bool force = false)
     {
         if (_disposed || Location is not { IsFileSystem: true } loc) return;
@@ -1053,7 +1214,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             UpdateStatus();
             return;
         }
-        if (!force && _freeBytes >= 0 && DateTime.UtcNow - _freeBytesCheckedUtc < CapacityTtl)
+        if (!force && _freeBytes >= 0 && System.Diagnostics.Stopwatch.GetElapsedTime(_freeBytesCheckedAt) < CapacityTtl)
         {
             UpdateStatus();
             return;
@@ -1062,7 +1223,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         _freeBytesVolume = null;
         _freeSpaceUnavailable = false;
         _freeSpacePendingLocation = loc;
-        _freeSpacePendingSince = DateTime.UtcNow;
+        _freeSpacePendingSince = System.Diagnostics.Stopwatch.GetTimestamp();
         long request = ++_freeSpaceRequestId;
         UpdateStatus();
         _ = Services.Io.Run(device, Core.Threading.IoPriority.Background, _ =>
@@ -1081,7 +1242,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 var capacity = t.IsCompletedSuccessfully ? t.Result : null;
                 _freeBytes = capacity?.AvailableBytes ?? -1;
                 _freeBytesVolume = capacity?.VolumeIdentity;
-                _freeBytesCheckedUtc = DateTime.UtcNow;
+                _freeBytesCheckedAt = System.Diagnostics.Stopwatch.GetTimestamp();
                 _freeSpaceUnavailable = _freeBytes < 0;
                 UpdateStatus();
             });
@@ -1089,21 +1250,19 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// How this location names what it lists: folders and files, keys and values, or things of one kind (drives,
-    /// shares, changes), counted together.
+    /// What this location lists: folders and files, keys and values, or things of one kind (drives, shares, changes),
+    /// counted together.
     /// </summary>
-    private (string DirOne, string DirMany, string FileOne, string FileMany, bool Together) Nouns() => Location?.Scheme switch
+    private (ListedKind First, ListedKind? Second) Listed() => Location?.Scheme switch
     {
-        Schemes.Registry => ("key", "keys", "value", "values", false),
-        Schemes.Computer => ("item", "items", "", "", true),
-        Schemes.Network when Location.Path.Length == 0 => ("computer or server", "computers and servers", "", "", true),
-        Schemes.Network => ("share", "shares", "", "", true),
-        Schemes.Journal => ("change", "changes", "", "", true),
-        Schemes.HiddenData => OperatingSystem.IsWindows()
-            ? ("stream or attribute", "streams and attributes", "", "", true)
-            : ("attribute", "attributes", "", "", true),
-        Schemes.ResultSet when Core.Search.ResultSetProvider.IsWorkingSetList(Location) => ("working set", "working sets", "", "", true),
-        _ => ("folder", "folders", "file", "files", false),
+        Schemes.Registry => (ListedKind.Keys, ListedKind.Values),
+        Schemes.Computer => (ListedKind.Items, null),
+        Schemes.Network when Location.Path.Length == 0 => (ListedKind.Computers, null),
+        Schemes.Network => (ListedKind.Shares, null),
+        Schemes.Journal => (ListedKind.Changes, null),
+        Schemes.HiddenData => (OperatingSystem.IsWindows() ? ListedKind.StreamsAndAttributes : ListedKind.Attributes, null),
+        Schemes.ResultSet when Core.Search.ResultSetProvider.IsWorkingSetList(Location) => (ListedKind.WorkingSets, null),
+        _ => (ListedKind.Folders, ListedKind.Files),
     };
 
     public void UpdateStatus()
@@ -1112,21 +1271,22 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         var totals = l.Store.Totals;
         bool fileSystem = Location is { IsFileSystem: true };
         // Counted in the location's own words: keys and values in the Registry, drives in This PC.
-        var (dirOne, dirMany, fileOne, fileMany, together) = Nouns();
+        var (first, second) = Listed();
 
         // What follows the counts, in both states.
-        var rest = new List<string>();
-        if (l.State == ListingState.Loading) rest.Add(l.LoadingProgress ?? "loading…");
-        else if (l.IsRefreshing && ShowsBusy) rest.Add(l.LoadingProgress ?? "refreshing…");
+        var rest = new List<LocalizedText>();
+        LocalizedText? progress = l.LoadingProgress is { } step ? LocalizedText.Rendered(step) : null;
+        if (l.State == ListingState.Loading) rest.Add(progress ?? TabMsg.LoadingText);
+        else if (l.IsRefreshing && ShowsBusy) rest.Add(progress ?? TabMsg.RefreshingText);
         // Why its changes now appear every few seconds: the folder keeps changing (a busy log in C:\Windows, say).
-        if (_monitor is { IsChurning: true } busy) rest.Add($"changing often, shown every {busy.ChurnInterval.TotalSeconds:0} s");
-        if (l.Filter is not null) rest.Add($"filter \"{l.Filter.Text}\" shows {Math.Max(0, l.VisibleCount - (l.HasParentRow ? 1 : 0))}");
+        if (_monitor is { IsChurning: true } busy) rest.Add(TabMsg.ChangingOftenText(busy.ChurnInterval));
+        if (l.Filter is not null) rest.Add(TabMsg.FilterShowsText(l.Filter.Text, Math.Max(0, l.VisibleCount - (l.HasParentRow ? 1 : 0))));
         else if (!l.ShowHidden && l.State == ListingState.Complete)
         {
             // The leading totals count the whole folder. Explain why fewer rows are visible
             // after hiding dotfiles, Finder-hidden files or Windows hidden/system items.
             int hidden = l.TotalCount - Math.Max(0, l.VisibleCount - (l.HasParentRow ? 1 : 0));
-            if (hidden > 0) rest.Add($"{Formatters.Plural(hidden, "hidden or system item", "hidden or system items")} not shown");
+            if (hidden > 0) rest.Add(TabMsg.HiddenNotShownText(hidden));
         }
         // Checksums remain in the status; free space has a stable place beside the mask above.
         if (_verificationSummary is { } verified && fileSystem) rest.Add(verified);
@@ -1135,78 +1295,73 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         // consulting mapped-drive identity on every focus, mark or listing-status refresh.
         bool currentFreeSpace = fileSystem && Location == _freeBytesLocation;
         FreeSpaceText = !currentFreeSpace ? string.Empty
-            : _freeSpacePendingLocation == Location ? DateTime.UtcNow - _freeSpacePendingSince > TimeSpan.FromSeconds(10)
-                ? "Free space still being checked…" : "Checking free space…"
-            : _freeBytes >= 0 && DateTime.UtcNow - _freeBytesCheckedUtc < CapacityTtl
-                ? $"{Formatters.SizeWithUnit(_freeBytes)} free"
-            : _freeSpaceUnavailable ? "Free space unavailable"
-            : "Free space needs refresh";
+            : _freeSpacePendingLocation == Location ? System.Diagnostics.Stopwatch.GetElapsedTime(_freeSpacePendingSince) > TimeSpan.FromSeconds(10)
+                ? TabMsg.FreeSpaceStillChecked : TabMsg.FreeSpaceChecked
+            : _freeBytes >= 0 && System.Diagnostics.Stopwatch.GetElapsedTime(_freeBytesCheckedAt) < CapacityTtl
+                ? ListsMsg.Free(_freeBytes)
+            : _freeSpaceUnavailable ? TabMsg.FreeSpaceUnavailable
+            : TabMsg.FreeSpaceOld;
 
         var stats = l.GetMarkStats();
         if (stats.Count == 0)
         {
-            var left = together
-                ? Formatters.Plural(totals.Directories + totals.Files, dirOne, dirMany)
-                : $"{Formatters.Plural(totals.Directories, dirOne, dirMany)}, {Formatters.Plural(totals.Files, fileOne, fileMany)}";
-            if (totals.KnownFileBytes > 0) left += $" · {Formatters.SizeWithUnit(totals.KnownFileBytes)}";
+            var left = second is { } other
+                ? Fmt.List([TabMsg.ListedText(first, totals.Directories), TabMsg.ListedText(other, totals.Files)], ListKind.Plain)
+                : TabMsg.ListedText(first, totals.Directories + totals.Files);
+            if (totals.KnownFileBytes > 0) left = Fmt.Parts(left, LocalizedText.Of(MessageArg.Size(totals.KnownFileBytes)));
             // A location that could not be read has nothing to count ("0 folders, 0 files" would say it is empty).
-            if (l.State == ListingState.Failed) left = totals.Directories + totals.Files == 0 ? "Not available" : left + " · listing incomplete";
+            if (l.State == ListingState.Failed)
+                left = totals.Directories + totals.Files == 0 ? TabMsg.NotAvailableText : Fmt.Parts(left, TabMsg.ListingIncompleteText);
             StatusMarked = string.Empty;
-            StatusLeft = string.Join(" · ", rest.Prepend(left));
+            StatusLeft = Fmt.Parts([left, .. rest]);
             CanCountMarked = false;
         }
         else
         {
             // "Marked 1 of 2 folders, 2 of 3 files": what is marked, out of what is here.
-            var what = new List<string>();
-            if (together) what.Add($"{stats.Count:N0} of {Formatters.Plural(totals.Directories + totals.Files, dirOne, dirMany)}");
-            else
-            {
-                if (stats.Directories > 0) what.Add($"{stats.Directories:N0} of {Formatters.Plural(totals.Directories, dirOne, dirMany)}");
-                if (stats.Files > 0) what.Add($"{stats.Files:N0} of {Formatters.Plural(totals.Files, fileOne, fileMany)}");
-            }
-            var marked = "Marked " + string.Join(", ", what);
+            var marked = second is not { } other ? TabMsg.MarkedOfText(first, stats.Count, totals.Directories + totals.Files)
+                : stats.Directories == 0 ? TabMsg.MarkedOfText(other, stats.Files, totals.Files)
+                : stats.Files == 0 ? TabMsg.MarkedOfText(first, stats.Directories, totals.Directories)
+                : Fmt.List([TabMsg.MarkedOfText(first, stats.Directories, totals.Directories),
+                    TabMsg.AlsoMarkedOfText(other, stats.Files, totals.Files)], ListKind.Plain);
             // A marked folder's size counts once counted (Space counts as it marks); until then it is said, not guessed.
-            int unsized = !together && dirOne == "folder" ? stats.UnsizedDirectories : 0;
+            int unsized = first == ListedKind.Folders ? stats.UnsizedDirectories : 0;
             bool lowerBound = stats.LowerBoundDirectories > 0;
-            string size = Formatters.SizeWithUnit(stats.Bytes);
-            if (lowerBound) size = "at least " + size;
+            var certainty = lowerBound ? SizeCertainty.AtLeast : SizeCertainty.Whole;
+            LocalizedText? size;
             if (unsized == 0)
-            {
-                if (stats.Bytes > 0 || stats.Files > 0 || lowerBound) marked += " · " + size;
-            }
+                size = lowerBound ? TabMsg.AtLeastText(stats.Bytes)
+                    : stats.Bytes > 0 || stats.Files > 0 ? LocalizedText.Of(MessageArg.Size(stats.Bytes)) : null;
             else if (SizingFolders > 0)
-                marked += " · " + (stats.Bytes > 0 || lowerBound ? $"{size} so far, " : "") + $"counting {Formatters.Plural(unsized, "folder", "folders")}…";
+                size = stats.Bytes > 0 || lowerBound ? TabMsg.SizeSoFarText(certainty, stats.Bytes, unsized) : TabMsg.CountingFoldersText(unsized);
             else if (stats.Bytes > 0 || stats.Files > 0 || lowerBound)
-                marked += $" · {size}, not counting {Formatters.Plural(unsized, "folder", "folders")}";
+                size = TabMsg.SizeWithoutFoldersText(certainty, stats.Bytes, unsized);
             else
-                marked += unsized == 1 ? " · size not counted" : " · sizes not counted";
-            if (lowerBound) marked += $" · lower bound ({Formatters.Plural(stats.LowerBoundDirectories, "folder", "folders")} partially counted)";
-            if (stats.HiddenByFilter > 0) marked += $" · {stats.HiddenByFilter:N0} of them hidden by the filter";
-            StatusMarked = marked;
-            StatusLeft = rest.Count > 0 ? " · " + string.Join(" · ", rest) : string.Empty;
+                size = TabMsg.SizesNotCountedText(Count.OneOrMany(unsized));
+            StatusMarked = Fmt.Parts(marked, size, lowerBound ? TabMsg.LowerBoundText(stats.LowerBoundDirectories) : null,
+                stats.HiddenByFilter > 0 ? TabMsg.HiddenByFilterText(stats.HiddenByFilter) : null);
+            StatusLeft = rest.Count > 0 ? " · " + Fmt.Parts([.. rest]) : string.Empty;
             CanCountMarked = (unsized > 0 || lowerBound) && SizingFolders == 0 && fileSystem;
         }
-        if (IsSupplementaryData) StatusLeft = l.SupplementaryInventory?.Description ?? "Inventory pending / not inspected";
-        StatusRight = l.TryGetFocused(out var f) && f.Kind != EntryKind.Parent ? DescribeFocused(f) + FocusedVerification(f, l.FocusedStoreIndex) : string.Empty;
+        if (IsSupplementaryData) StatusLeft = l.SupplementaryInventory?.Description.ToString() ?? TabMsg.InventoryNotInspected;
+        StatusRight = l.TryGetFocused(out var f) && f.Kind != EntryKind.Parent ? Fmt.Parts(DescribeFocused(f), FocusedVerification(f, l.FocusedStoreIndex)) : string.Empty;
     }
 
-    internal static string DescribeFocused(in EntryData e)
+    internal static LocalizedText DescribeFocused(in EntryData e)
     {
         // A drive: what it is and how full ("C: SYSTEM · NTFS · 189 GB free of 952 GB, 80% used").
         if (e.Tag is Core.FileSystem.DriveTag drive)
         {
-            var parts = new List<string> { Formatters.SafeName(string.IsNullOrEmpty(drive.Label) ? e.Name : $"{e.Name} {drive.Label}") };
-            if (!drive.Ready) parts.Add("not ready");
-            if (!string.IsNullOrEmpty(drive.Format)) parts.Add(Formatters.SafeName(drive.Format));
-            if (drive.Ready && drive.TotalBytes > 0)
-                parts.Add($"{Formatters.SizeWithUnit(drive.FreeBytes)} free of {Formatters.SizeWithUnit(drive.TotalBytes)}, {100.0 * (drive.TotalBytes - drive.FreeBytes) / drive.TotalBytes:0}% used");
-            if (!string.IsNullOrEmpty(drive.RemoteName)) parts.Add(Formatters.SafeName(drive.RemoteName));
-            return string.Join(" · ", parts);
+            return Fmt.Parts(DialogText.WholeName(string.IsNullOrEmpty(drive.Label) ? e.Name : $"{e.Name} {drive.Label}"),
+                drive.Ready ? null : TabMsg.DriveNotReadyText,
+                string.IsNullOrEmpty(drive.Format) ? null : DialogText.WholeName(drive.Format),
+                drive.Ready && drive.TotalBytes > 0
+                    ? TabMsg.DriveSpaceText(drive.FreeBytes, drive.TotalBytes, (double)(drive.TotalBytes - drive.FreeBytes) / drive.TotalBytes) : null,
+                string.IsNullOrEmpty(drive.RemoteName) ? null : DialogText.ShownPath(drive.RemoteName));
         }
         // Escaped as the file list shows names (§18.3): a direction override must not turn the name around here either.
-        if (e.IsContainer) return Formatters.SafeName(e.Name);
-        return $"{Formatters.SafeName(e.Name)} · {Formatters.ExactSize(e.Size)}";
+        if (e.IsContainer) return DialogText.WholeName(e.Name);
+        return Fmt.Parts(DialogText.WholeName(e.Name), LocalizedText.Of(MessageArg.Size(e.Size, SizeStyle.Exact)));
     }
 
     // ---- Cell helpers for special providers -------------------------------------------------------------
@@ -1247,8 +1402,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         bool same = s.Field == SortField.Metadata && s.MetadataId == fieldId;
         ApplyExplicitSort(s with { Field = SortField.Metadata, MetadataId = fieldId, Descending = same && !s.Descending });
         if (fieldId == ColumnSpec.FolderSortKey || analyzing) return; // every item's folder is known at once
-        var field = Services.Metadata.Field(fieldId);
-        Banner = PartialMetadataOrder(field?.Title ?? fieldId);
+        Banner = PartialMetadataOrder(fieldId);
     }
 
     public string GetDetailsText(in EntryData e) => e.Tag is IDisplayDetails d ? d.DetailsText : string.Empty;
@@ -1265,6 +1419,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             Location = Location is { Scheme: Schemes.AnalysisFolder } ||
                        Location is { Scheme: Schemes.ResultSet } && !Core.Search.ResultSetProvider.IsPersistent(Location) ||
                        Location is { Scheme: Schemes.Recovery } && FileCat.Recovery.RecoveryProvider.IsDevice(Location) ? null : Location,
+            CustomName = CustomName,
             Locked = IsLocked,
             ReturnToRoot = ReturnToRoot,
             LockedRoot = LockedRoot is { Scheme: Schemes.AnalysisFolder } ? null : LockedRoot,
@@ -1282,6 +1437,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
 
     public void ApplyState(TabState s)
     {
+        CustomName = s.CustomName;
         IsLocked = s.Locked;
         ReturnToRoot = s.ReturnToRoot;
         LockedRoot = s.LockedRoot;

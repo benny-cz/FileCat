@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using Avalonia.Headless.XUnit;
+using FileCat.App.Services;
 using FileCat.Core.Archives;
 using FileCat.Core.Commands;
 
@@ -17,14 +18,17 @@ public sealed class ArchiveZipExistingTargetTests
         byte[] before = File.ReadAllBytes(existing);
         var operation = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready(); f.SelectFormat(ArchiveWriteFormat.Zip);
         f.Input("Archive path").Text = existing;
-        await Until(() => f.Button("Pack")?.IsEffectivelyEnabled == true); f.Click("Pack");
+        f.Combo("Compression method").SelectedIndex = 1;
+        string submit = DesktopReleaseFeatures.DestinationPanelReview ? "Continue" : "Pack";
+        await Until(() => f.Button(submit)?.IsEffectivelyEnabled == true); f.Click(submit);
         await Until(() => f.Button("Add") is not null);
         Assert.Contains("already exists", f.Text());
+        Assert.Contains("New files use Deflate at the normal compression level.", f.Text());
         f.Click("Cancel");
-        await Until(() => f.Button("Pack") is not null); // Back to the creation dialog to choose another filename.
+        await Until(() => f.Button(submit) is not null); // Back to the creation dialog to choose another filename.
         Assert.Empty(f.Services.Jobs.Jobs); Assert.Equal(before, File.ReadAllBytes(existing));
-        f.Click("Pack"); await Until(() => f.Button("Add") is not null); f.Click("Add"); await f.Complete(operation);
-        Assert.Single(f.Services.Jobs.Jobs);
+        f.Click(submit); await Until(() => f.Button("Add") is not null); f.Click("Add"); await f.Complete(operation);
+        Assert.Equal(CompressionLevel.Optimal, Assert.Single(f.Services.Jobs.Jobs).Request.Archive!.Level);
     }
 
     private static async Task Until(Func<bool> condition)

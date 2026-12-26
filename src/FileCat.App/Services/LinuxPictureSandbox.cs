@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -11,6 +13,7 @@ namespace FileCat.App.Services;
 /// </summary>
 internal static unsafe partial class LinuxPictureSandbox
 {
+    [Technical]
     internal const string Argument = "--picture-sandbox";
 
     private const ulong Execute = 1UL << 0;
@@ -49,7 +52,7 @@ internal static unsafe partial class LinuxPictureSandbox
         int worker = -1;
         for (int i = 0; i < helperArguments.Count; i++)
             if (helperArguments[i] == PictureWorker.Argument) { worker = i; break; }
-        if (worker < 0) throw new InvalidOperationException("The picture-worker launch has no worker argument.");
+        if (worker < 0) throw Fault.New<InvalidOperationException>(ServicesMsg.PictureWorkerLaunchWithoutArgumentText);
 
         var start = new ProcessStartInfo(helperExecutable)
         {
@@ -74,14 +77,14 @@ internal static unsafe partial class LinuxPictureSandbox
         try
         {
             if (!OperatingSystem.IsLinux() || args.Length < 2 || string.IsNullOrEmpty(args[1]))
-                throw new IOException("The Linux picture sandbox received an invalid worker command.");
+                Refuse("The Linux picture sandbox received an invalid worker command.");
             Apply();
             Exec(args[1], args.AsSpan(2));
-            throw new IOException($"The Linux picture sandbox could not start its worker ({Marshal.GetLastPInvokeError()}).");
+            return Refuse($"The Linux picture sandbox could not start its worker ({Marshal.GetLastPInvokeError()}).");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
-            return PictureWorker.Fail(output, ex.Message);
+            return PictureWorker.Fail(output, PictureRefusal.Line(ex));
         }
     }
 
@@ -90,9 +93,11 @@ internal static unsafe partial class LinuxPictureSandbox
     {
         var abi = LinuxPictureProcessPolicy.ForArchitecture(RuntimeInformation.ProcessArchitecture);
         CloseInheritedOnExec(abi);
+        // l10n: technical (a part of a refusal of the worker's own process)
         LinuxPictureProcessPolicy.SetNoNewPrivileges("filesystem and network access");
         ApplyFileSystemPolicy();
         // execv keeps the process ID, so the worker is the process this one is.
+        // l10n: technical (a refusal of the worker's own process)
         LinuxPictureProcessPolicy.ApplyFilter(abi, BuildPreExecFilter(abi, (uint)Environment.ProcessId), synchronizeThreads: false,
             "The picture decoder could not restrict network access and file metadata changes.");
     }
@@ -152,6 +157,7 @@ internal static unsafe partial class LinuxPictureSandbox
 
     private static IEnumerable<string> ReadRoots()
     {
+        // l10n: technical (folders and files of Linux)
         var paths = new HashSet<string>(StringComparer.Ordinal)
         {
             Path.GetDirectoryName(typeof(PictureWorker).Assembly.Location)!,
@@ -177,7 +183,7 @@ internal static unsafe partial class LinuxPictureSandbox
             File.Exists(Path.Combine(root.FullName, "dotnet"))) return root.FullName;
         // An extracted single-file worker can keep CoreCLR in its private runtime directory.
         if (File.Exists(Path.Combine(runtimeDirectory.FullName, "libcoreclr.so"))) return runtimeDirectory.FullName;
-        throw new IOException("The .NET runtime root for the picture sandbox could not be verified.");
+        throw Fault.New<IOException>(ServicesMsg.PictureSandboxRuntimeUnverifiedText);
     }
 
     private static void AddReadRule(int ruleset, ulong handled, string path)
@@ -270,7 +276,9 @@ internal static unsafe partial class LinuxPictureSandbox
         }
     }
 
-    private static void Refuse(string reason) => throw new IOException(reason);
+    /// <summary>A refusal of the worker's own process, in English: the window that asked shows it as a detail.</summary>
+    // l10n: technical (a refusal inside the worker process, for its parent)
+    private static int Refuse([Technical] string reason) => throw new IOException(reason);
 
     [LibraryImport("libc", EntryPoint = "syscall", SetLastError = true)]
     private static partial long Syscall(long number, nint a, nint b, nint c, nint d, nint e, nint f);

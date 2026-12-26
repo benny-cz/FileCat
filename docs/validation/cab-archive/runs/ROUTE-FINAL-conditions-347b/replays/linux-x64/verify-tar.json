@@ -1,0 +1,50 @@
+{
+  "replay": "replay-347b-linux-x64-tar.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 5,
+  "skipped": [],
+  "files": 29616,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "create-inputs",
+      "files": 10474,
+      "accepted": 10296,
+      "refused": 178,
+      "rid": "linux-x64",
+      "cpu_seconds": 153.8
+    },
+    {
+      "target": "member-keys",
+      "files": 7789,
+      "accepted": 7499,
+      "refused": 290,
+      "rid": "linux-x64",
+      "cpu_seconds": 87.8
+    },
+    {
+      "target": "tar-strict",
+      "files": 729,
+      "accepted": 64,
+      "refused": 665,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "update-changes",
+      "files": 6564,
+      "accepted": 6186,
+      "refused": 378,
+      "rid": "linux-x64",
+      "cpu_seconds": 73.4
+    },
+    {
+      "target": "verify-output",
+      "files": 4060,
+      "accepted": 3,
+      "refused": 4057,
+      "rid": "linux-x64",
+      "cpu_seconds": 14.2
+    }
+  ]
+}

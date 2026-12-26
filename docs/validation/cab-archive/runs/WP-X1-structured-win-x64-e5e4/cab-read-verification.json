@@ -1,0 +1,81 @@
+{
+  "passes": [
+    "cab-read-evidence.tar.gz"
+  ],
+  "targets": 9,
+  "skipped": [],
+  "cpu_hours": 4.797,
+  "calls": 121870783,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "authenticode-signature",
+      "calls": 31587704,
+      "cpu_seconds": 1781.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-header",
+      "calls": 68901298,
+      "cpu_seconds": 1787.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-inspector",
+      "calls": 11532113,
+      "cpu_seconds": 2336.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-lzx-decoder",
+      "calls": 191874,
+      "cpu_seconds": 1872.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-lzx-tokens",
+      "calls": 7857265,
+      "cpu_seconds": 1841.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-mszip-decoder",
+      "calls": 709122,
+      "cpu_seconds": 1791.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-reader",
+      "calls": 162957,
+      "cpu_seconds": 1911.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-set",
+      "calls": 710793,
+      "cpu_seconds": 2094.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-test",
+      "calls": 217657,
+      "cpu_seconds": 1853.8,
+      "oracle_skipped": 0
+    }
+  ]
+}

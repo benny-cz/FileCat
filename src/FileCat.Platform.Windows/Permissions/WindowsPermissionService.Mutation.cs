@@ -2,8 +2,11 @@ using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
@@ -13,20 +16,20 @@ internal sealed unsafe partial class WindowsPermissionService
     private const uint WriteDac = 0x40000, WriteOwner = 0x80000;
     private const uint OwnerInformation = 1, DaclInformation = 4;
 
-    internal static string? EditRefusal(PermissionSnapshot snapshot, WindowsQualifiedWrites writes = WindowsQualifiedWrites.None)
+    internal static LocalizedText? EditRefusal(PermissionSnapshot snapshot, WindowsQualifiedWrites writes = WindowsQualifiedWrites.None)
     {
         if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) return refusal;
         if (snapshot.BindingProblem is { } problem) return problem;
         if (snapshot.Mount is { IsServerProjection: true } mount) return mount.ChangeRefusal;
         if (snapshot.Binding is { FileSystem: "ReFS" } && (writes & WindowsQualifiedWrites.RefsFiles) == 0)
-            return "ReFS permissions are inspection-only in FileCat.";
+            return PermissionsMsg.ReFSPermissionsInspectionOnlyFileCatText;
         if (snapshot.Binding is { RemovableMedia: true } && (writes & WindowsQualifiedWrites.RemovableFiles) == 0)
-            return "Permissions on removable NTFS volumes are inspection-only in FileCat.";
+            return PermissionsMsg.PermissionsRemovableNtfsVolumesInspectionOnlyText;
         if (snapshot.Binding is not { FileSystem: "NTFS" or "ReFS", ReadOnly: false, LinkCount: > 0, Identity.Kind: PermissionObjectKind.File } ||
             snapshot.Model != PermissionModel.WindowsDescriptor || snapshot.Subject.LinkPolicy != PermissionLinkPolicy.NoFollow)
-            return "This permissions writer requires an ordinary file on a writable local NTFS volume.";
+            return PermissionsMsg.ThisPermissionsWriterRequiresOrdinaryFileText;
         if (PermissionRevision.Read(snapshot, DiscretionarySections) is null)
-            return "The owner's SID, primary group, DACL and control could not all be verified.";
+            return PermissionsMsg.OwnersSidPrimaryGroupDaclControlText;
         return null;
     }
 
@@ -65,14 +68,14 @@ internal sealed unsafe partial class WindowsPermissionService
         if (!CanReviewNativePropagation(inspection.Snapshot) || draft.Scope != PermissionScope.NativePropagation ||
             draft.Changes is not [AddWindowsAce or ChangeWindowsAce or ChangeWindowsInheritance] || source.Kind != EntryKind.Directory ||
             source.FileSystemPath != inspection.Snapshot.Subject.RawLocator)
-            throw new NotSupportedException("Native inheritance requires one reviewed access-rule change on the original local NTFS folder.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.NativeInheritanceRequiresOneReviewedAccessText);
         var snapshot = inspection.Snapshot;
         if (draft.Changes[0] is ChangeWindowsInheritance && !CanReviewInheritanceChange(snapshot))
-            throw new NotSupportedException("Inheritance protection changes are unavailable on this route.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.InheritanceProtectionChangesUnavailableThisRouteText);
         RequireUnchangedPropagationBoundary(snapshot, boundary, ct);
         if (draft.Changes[0] is ChangeWindowsInheritance { Action: WindowsInheritanceAction.Enable })
             RequireUnchangedInheritanceParent(snapshot, boundary, parent ??
-                throw new NotSupportedException("A verified parent DACL is required to enable inheritance."), ct);
+                throw Fault.New<NotSupportedException>(PermissionsMsg.VerifiedParentDaclRequiredToEnableText), ct);
         else parent = null;
         return PrepareChange(inspection, source, draft, boundary, ct, parent);
     }
@@ -84,10 +87,10 @@ internal sealed unsafe partial class WindowsPermissionService
     {
         ct.ThrowIfCancellationRequested();
         var original = inspection.Snapshot;
-        if (EditRefusal(original, writes) is { } refusal) throw new NotSupportedException(refusal);
+        if (EditRefusal(original, writes) is { } refusal) throw Fault.New<NotSupportedException>(refusal);
         if (original.Subject.RawLocator != source.FileSystemPath || draft.Scope != PermissionScope.Objects ||
             draft.Changes is not [AddWindowsAce or ChangeWindowsAce or AssignPermissionPrincipal { IsOwner: true }])
-            throw new NotSupportedException("Review one owner or DACL change for the original Windows file.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewOneOwnerDaclChangeOriginalText);
         return PrepareChange(inspection, source, draft, null, ct);
     }
 
@@ -114,13 +117,13 @@ internal sealed unsafe partial class WindowsPermissionService
             Project(original, change, directory: propagates, inheritanceParent, ensureRule: !treeAncestry.IsDefault);
         var expected = RequireRevision(projection.Expected);
         if (propagates && before == expected)
-            throw new NotSupportedException("This native inheritance route needs a change to the selected folder's access rules.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisNativeInheritanceRouteNeedsChangeText);
         WindowsPermissionToken.Stamp token;
         if (change is AssignPermissionPrincipal owner)
         {
             var assignable = WindowsPermissionToken.OwnerChoices(original.Subject.Authority.Id);
             if (!assignable.Choices.Contains(owner.Principal))
-                throw new UnauthorizedAccessException("Select an owner SID assignable by FileCat's ordinary token.");
+                throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.SelectOwnerSidAssignableByFileCatsText);
             token = assignable.Stamp;
         }
         else token = WindowsPermissionToken.CurrentStamp();
@@ -131,10 +134,10 @@ internal sealed unsafe partial class WindowsPermissionService
         var payload = objectOnly ? ObjectDaclDescriptor(original.Inheritance.Value!.Value, projection.Bytes, original.Subject.Authority.Id)
             : projection.Bytes;
         var component = new ReviewedPermissionComponent(change, before, expected,
-            propagates ? "Windows SetSecurityInfo native propagation" : reset ? "Windows NtSetSecurityObject reset DACL" :
-            folderOnly && binding.Identity.Kind == PermissionObjectKind.VolumeRoot ? "Windows NtSetSecurityObject volume-root DACL" :
-            folderOnly ? "Windows NtSetSecurityObject folder DACL" : legacy ? "Windows NtSetSecurityObject legacy DACL" :
-            objectOnly ? "Windows NtSetSecurityObject DACL" : "Windows SetSecurityInfo owner");
+            propagates ? PermissionsMsg.CallPropagationText : reset ? PermissionsMsg.CallResetDaclText :
+            folderOnly && binding.Identity.Kind == PermissionObjectKind.VolumeRoot ? PermissionsMsg.CallVolumeRootDaclText :
+            folderOnly ? PermissionsMsg.CallFolderDaclText : legacy ? PermissionsMsg.CallLegacyDaclText :
+            objectOnly ? PermissionsMsg.CallDaclText : PermissionsMsg.CallOwnerText);
         var mutation = BindDiscretionaryReview(inspection, before, token, ct, access, change, projection.Section, payload,
             boundary, inheritanceParent, treeAncestry, descriptorWrite: folderOnly || reset || objectOnly);
         return (new(source, original.Subject, binding, [component], expected, mutation), projection.Expected);
@@ -151,7 +154,7 @@ internal sealed unsafe partial class WindowsPermissionService
         bool volumeRoot = kind == PermissionObjectKind.VolumeRoot;
         bool captured = !treeAncestry.IsDefault;
         using var pin = inspection.TransferLease<WindowsInspectionPin>() ??
-            throw new InvalidOperationException("This Windows permission binding has already been released.");
+            throw Fault.New<InvalidOperationException>(PermissionsMsg.ThisWindowsPermissionBindingHasAlreadyText);
         WindowsDiscretionaryMutation? mutation = null;
         try
         {
@@ -163,24 +166,24 @@ internal sealed unsafe partial class WindowsPermissionService
                 if ((!volumeRoot && parent is null) || now != binding || !SameChain(pin.Chain, chain) ||
                     captured && (kind == PermissionObjectKind.File && binding.LinkCount != 1 ||
                         !chain.Select(stamp => stamp.Identity).SequenceEqual(treeAncestry)))
-                    throw new PermissionBindingConflictException("The original object, mount or folder changed.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.OriginalObjectMountFolderChangedText);
                 var retained = Screen(pin.File, binding.Identity.MountInstance, volumeRoot, original.Subject.Authority, ct);
                 if (retained != chain[^1])
-                    throw new PermissionBindingConflictException("The original path no longer identifies the held object.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.OriginalPathNoLongerIdentifiesHeldText);
                 string leaf = volumeRoot ? @"\??\" + pin.Root : pin.Names[^1];
                 var admitted = Open(parent, leaf, security: true, ct, writeAccess, allowDirectoryWrite: kind != PermissionObjectKind.File);
                 mutation = new WindowsDiscretionaryMutation(original, pin.Root, pin.Names, pin.Chain, admitted, token, change,
                     section, bytes, boundary, inheritanceParent, captured, descriptorWrite);
                 var actual = mutation.CheckCurrent(DiscretionarySections, ct);
                 if (actual.Binding != binding || RequireRevision(actual) != before)
-                    throw new PermissionBindingConflictException("Windows security changed after inspection.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.WindowsSecurityChangedAfterInspectionText);
             }
             var bound = mutation;
             mutation = null;
             return bound;
         }
         catch (ReadFailure error) { throw ReadError(error); }
-        catch (Win32Exception error) { throw new IOException("The reviewed Windows object could not be verified.", error); }
+        catch (Win32Exception error) { throw Fault.New<IOException>(PermissionsMsg.ReviewedWindowsObjectCouldNotVerifiedText, error); }
         finally { mutation?.Dispose(); }
     }
 
@@ -195,30 +198,30 @@ internal sealed unsafe partial class WindowsPermissionService
                 OwnerInformation, ImmutableArray.Create(sid));
         }
         if (original.Access.Value?.Acl is not WindowsDacl baseline || original.Inheritance.Value is not { } control)
-            throw new NotSupportedException("A readable Windows DACL and control are required.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReadableWindowsDaclControlRequiredText);
         if (directory && change is ChangeWindowsInheritance inheritance)
             return ProjectInheritance(original, baseline, control, inheritance, parent);
         var bytes = change switch
         {
             ChangeWindowsAce replacement => WindowsPermissionAclPatch.Replace(baseline, replacement, authority),
             AddWindowsAce addition => WindowsPermissionAclPatch.InsertCanonical(baseline, addition.Entry, authority, directory, ensureRule),
-            _ => throw new NotSupportedException("This Windows route edits one explicit access entry or assigns an owner.")
+            _ => throw Fault.New<NotSupportedException>(PermissionsMsg.ThisWindowsRouteEditsOneExplicitText)
         };
         var projected = WindowsPermissionDescriptor.ProjectDacl(control, bytes, authority);
         return (original with { Access = original.Access with { Value = new PermissionAclValue(projected) } }, DaclInformation, bytes);
     }
 
     private static PermissionRevision RequireRevision(PermissionSnapshot snapshot) => PermissionRevision.Read(snapshot, DiscretionarySections) ??
-        throw new IOException("The security sections needed to verify the Windows change are unavailable.");
+        throw Fault.New<IOException>(PermissionsMsg.SecuritySectionsNeededToVerifyWindowsText);
 
     private static bool SameChain(FileStamp[] first, FileStamp[] second) =>
         first.Select(stamp => stamp.Identity).SequenceEqual(second.Select(stamp => stamp.Identity));
 
     private static Exception ReadError(ReadFailure failure) => failure.Status switch
     {
-        PermissionReadStatus.Stale or PermissionReadStatus.Gone => new PermissionBindingConflictException(failure.Message),
-        PermissionReadStatus.Denied => new UnauthorizedAccessException(failure.Message),
-        _ => new IOException(failure.Message)
+        PermissionReadStatus.Stale or PermissionReadStatus.Gone => new PermissionBindingConflictException(ErrorText.ForPeople(failure)),
+        PermissionReadStatus.Denied => Fault.New<UnauthorizedAccessException>(ErrorText.ForPeople(failure)),
+        _ => Fault.New<IOException>(ErrorText.ForPeople(failure))
     };
 
     private sealed class WindowsDiscretionaryMutation(PermissionSnapshot original, string root, string[] names, FileStamp[] inspectedChain,
@@ -231,10 +234,10 @@ internal sealed unsafe partial class WindowsPermissionService
         {
             _checked = null;
             if (WindowsPermissionToken.CurrentStamp() != token)
-                throw new PermissionBindingConflictException("The ordinary Windows token changed before the write.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OrdinaryWindowsTokenChangedBeforeWriteText);
             var snapshot = ObserveHeld(sections, cancellation, out var held);
             if (CheckNamespace(held, cancellation) != true)
-                throw new PermissionBindingConflictException("The reviewed object or its original namespace could not be verified.");
+                throw new PermissionBindingConflictException(PermissionsMsg.ReviewedObjectItsOriginalNamespaceCouldText);
             _checked = held;
             return snapshot;
         }
@@ -247,7 +250,7 @@ internal sealed unsafe partial class WindowsPermissionService
             var checkedStamp = _checked;
             _checked = null;
             if (reviewedChange is null || !ReferenceEquals(reviewedChange, change) || checkedStamp is null)
-                throw new InvalidOperationException("Windows permission writes require the rechecked reviewed component.");
+                throw Fault.New<InvalidOperationException>(PermissionsMsg.WindowsPermissionWritesRequireRecheckedReviewedText);
             try
             {
                 if (boundary is not null)
@@ -262,11 +265,11 @@ internal sealed unsafe partial class WindowsPermissionService
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return new(CanceledBeforeChange: true); }
             catch (PermissionBindingConflictException error) when (boundary is not null || recheckName)
             {
-                return new(RejectedBeforeChange: true, BindingConflict: true, Detail: error.Message);
+                return new(RejectedBeforeChange: true, BindingConflict: true, Detail: ErrorText.ForPeople(error));
             }
             catch (Exception error) when (error is ReadFailure or Win32Exception or IOException or UnauthorizedAccessException)
             {
-                return new(RejectedBeforeChange: true, Detail: error.Message, FailedWithoutDispatch: boundary is not null || recheckName);
+                return new(RejectedBeforeChange: true, Detail: ErrorText.ForPeople(error), FailedWithoutDispatch: boundary is not null || recheckName);
             }
             uint errorCode;
             fixed (byte* payload = bytes.AsSpan())
@@ -285,14 +288,14 @@ internal sealed unsafe partial class WindowsPermissionService
 
         public PermissionReadBack Observe(PermissionSections sections)
         {
-            string? unflushed = FlushRefusal(root, names, original.Subject.Authority, CancellationToken.None, original.Binding!);
+            var unflushed = FlushRefusal(root, names, original.Subject.Authority, CancellationToken.None, original.Binding!);
             var snapshot = ObserveHeld(sections, CancellationToken.None, out var held);
             var name = CheckNamespace(held, CancellationToken.None);
             if (unflushed is not null) return new(snapshot, PermissionVerification.Unavailable, name == false, unflushed);
             return new(snapshot, PermissionVerification.SameObject, name == false, name switch
             {
-                false => "Security was read back on the original object. Its name or folder changed during the call.",
-                null => "Security was read back on the held object. Its original name could not be rechecked.",
+                false => PermissionsMsg.SecurityReadBackOriginalObjectItsText,
+                null => PermissionsMsg.SecurityReadBackHeldObjectItsText,
                 _ => null
             });
         }
@@ -305,11 +308,11 @@ internal sealed unsafe partial class WindowsPermissionService
                 var binding = original.Binding! with { LinkCount = held.Links };
                 var candidate = PermissionSnapshots.Create(original.Subject, original.Model, binding, sections, DateTimeOffset.UtcNow, Source);
                 var snapshot = ReadHeldDescriptor(candidate, sections, admitted, ct);
-                if (ReadStamp(ct) != held) throw new PermissionBindingConflictException("The held Windows object changed while reading security.");
+                if (ReadStamp(ct) != held) throw new PermissionBindingConflictException(PermissionsMsg.HeldWindowsObjectChangedWhileReadingText);
                 return snapshot;
             }
             catch (ReadFailure error) { throw ReadError(error); }
-            catch (Win32Exception error) { throw new IOException("The held Windows object could not be verified.", error); }
+            catch (Win32Exception error) { throw Fault.New<IOException>(PermissionsMsg.HeldWindowsObjectCouldNotVerifiedText, error); }
         }
 
         private FileStamp ReadStamp(CancellationToken ct)
@@ -317,7 +320,7 @@ internal sealed unsafe partial class WindowsPermissionService
             var expected = original.Binding!.Identity;
             var held = Screen(admitted, expected.MountInstance, expected.Kind == PermissionObjectKind.VolumeRoot, original.Subject.Authority, ct);
             if (held.Identity != expected)
-                throw new PermissionBindingConflictException("The security handle did not identify the reviewed object.");
+                throw new PermissionBindingConflictException(PermissionsMsg.SecurityHandleDidNotIdentifyReviewedText);
             return held;
         }
 
@@ -346,7 +349,7 @@ internal sealed unsafe partial class WindowsPermissionService
     // A test may fail the flush for objects in chosen folders with a Win32 error.
     internal static Func<string, int>? FlushFaultForTests;
 
-    private static string? FlushRefusal(string root, string[] names, PermissionAuthority authority, CancellationToken ct, PermissionBinding binding)
+    private static LocalizedText? FlushRefusal(string root, string[] names, PermissionAuthority authority, CancellationToken ct, PermissionBinding binding)
     {
         string folderPath = names.Length <= 1 ? root : root + string.Join(Path.DirectorySeparatorChar, names[..^1]);
         SafeFileHandle folder;
@@ -362,8 +365,7 @@ internal sealed unsafe partial class WindowsPermissionService
             int error = FlushFaultForTests?.Invoke(folderPath) ?? 0;
             if (error == 0 && FlushFileBuffers(folder)) return null;
             if (error == 0) error = Marshal.GetLastPInvokeError();
-            return $"The file system could not write its pending changes to the device (error {error}). " +
-                "The change may not persist; inspect the object again once its device is available.";
+            return PermissionsMsg.FileSystemCouldNotWriteItsText(error);
         }
     }
 

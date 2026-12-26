@@ -1,0 +1,16 @@
+using Avalonia.Controls;
+using FileCat.App.Messages;
+
+namespace FileCat.App.Rules;
+
+static class C05
+{
+    static string Plural(int count, string one, string many) => $"{count:N0} {(count == 1 ? one : many)}";
+
+    static void Show(TextBlock block, int count)
+    {
+        block.Text = C05Msg.CountedCountItemsInsideSoFar(count);
+        block.Text = C05Msg.CountFilesWillDeleted(count);
+        block.Text = C05Msg.CountFilesSkipped(count);
+    }
+}

@@ -1,0 +1,181 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-E2",
+  "rid": "win-x64",
+  "testedCommit": "10f42a77a5ed1e06f399aa9d550c2e87882ae028",
+  "testedTree": "29c036c033cc2e1e5ae0d3997ef8a1dc3c57c372",
+  "sourcePacketSha256": null,
+  "inventorySha256": "ca5fe39d1d460211a0b418fd3da5682d065bc771d57f86a2bb98f320852da5e1",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-e2-app",
+      "assemblySha256": "4b8de893642c65f6a60247540f692cd61175a9aeb6c15f48d0823258544651e9",
+      "trxSha256": "b420f2bf8b5ea65e39997b36b47d0473b45214493803b416bccb02aaa9c45175",
+      "exitCode": 0,
+      "total": 9,
+      "passed": 9,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-E2-CABCOMMANDTEXTTESTS-ENTER-DESCRIBES-EMBEDDED-CABINETS-AND-HAS-ITS-SEARCH-WORDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CHANGE-COMMANDS-ARE-UNAVAILABLE-WITH-THE-HOST-AND-NESTED-READ-ONLY-REASONS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CTRL-PGDN-ON-A-FILE-WITHOUT-A-CABINET-SHOWS-THE-REASON-AND-STAYS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CTRL-PGDN-ON-A-PROGRAM-FILE-WITH-A-CABINET-OPENS-THE-HOST-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-ENTER-ON-EXE-AND-MSI-KEEPS-ITS-MEANING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-TESTING-INSIDE-AN-EMBEDDED-CABINET-SHOWS-CAB-T-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-UNPACK-AND-FIND-DO-NOT-LOOK-INSIDE-PROGRAM-FILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-UI-INFO-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-UI-RESTORE-01",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-e2-core",
+      "assemblySha256": "282264fe76641946ecc218b113d98c48bc8f616562d0f04b759987d72b8bf5cf",
+      "trxSha256": "ad0b36210a14cb9628cb70a38e0784097e2302793ba349338a6ea20fdace8297",
+      "exitCode": 0,
+      "total": 27,
+      "passed": 27,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-FILE-WITHOUT-CABINETS-FAILS-WITH-CAB-H-01-AND-A-COMPOUND-FILE-THAT-IS-NO-PACKAGE-WITH-CAB-H-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-MEMBER-OPENS-THROUGH-THE-EXISTING-NESTED-ARCHIVE-SPOOL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-MINI-STREAM-CABINET-READS-THROUGH-ITS-SECTOR-CHAIN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-PROGRAM-FILE-LISTS-ITS-CABINETS-AND-EACH-OPENS-AS-A-NESTED-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-AN-INSTALLER-PACKAGE-LISTS-ITS-STREAMS-AND-THE-CABINETS-BESIDE-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-BYSIGNATURE-GIVES-EMBEDDEDCABINETS-FOR-MZ-AND-COMPOUND-FILES-AFTER-EVERY-EXISTING-TEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-EXTERNAL-CABINETS-FOLLOW-NEIGHBOUR-RULES-AND-REDISCOVERY-DETECTS-CHANGES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-FORTY-PACKAGE-STREAMS-AND-THIRTY-NEIGHBOURS-SHARE-THE-SIXTY-FOUR-CABINET-LIMIT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-SIXTY-FOUR-CABINETS-ARE-COMPLETE-AND-A-SIXTY-FIFTH-CUTS-THE-LIST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-SIXTY-FOUR-EXTERNAL-NAMES-ARE-TRIED-WHETHER-OR-NOT-THEY-OPEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-UNREADABLE-TABLES-KEEP-THE-PACKAGE-STREAMS-WITH-NOTE-CAB-H-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-UNSAFE-MISSING-AND-INVALID-EXTERNAL-NAMES-ADD-NOTES-WITHOUT-FOLLOWING-THEM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETWRITEREFUSALTESTS-NO-LOCATION-OF-EITHER-KIND-OFFERS-A-WRITE-CAPABILITY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETWRITEREFUSALTESTS-THE-HOST-KIND-HAS-NO-WRITE-PROFILE-AND-NO-FORMAT-MAPS-TO-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETWRITEREFUSALTESTS-THE-REASONS-ARE-CAB-H-08-FOR-THE-HOST-AND-THE-EXISTING-ONE-INSIDE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EXTERNAL-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EXTERNAL-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EXTERNAL-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-09",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

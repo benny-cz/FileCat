@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "create-inputs-long-e5e4-1",
+  "target": "create-inputs",
+  "family": "tar",
+  "cpu_seconds": 11950.888024,
+  "executions": 1087561,
+  "accepted": 681729,
+  "refused": 405832,
+  "oracle_skipped": 0,
+  "methods": 591,
+  "seeds": 4,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "4d9ab334c90679fa46d629a0132af7376333a4da1a27ea325b9f5c6f035fc63f"
+}

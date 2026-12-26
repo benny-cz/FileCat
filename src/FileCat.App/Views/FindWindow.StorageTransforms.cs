@@ -2,6 +2,8 @@ using Avalonia.Threading;
 using FileCat.App.ViewModels;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
+using FileCat.App.Messages;
 
 namespace FileCat.App.Views;
 
@@ -9,13 +11,13 @@ public sealed partial class FindWindow
 {
     private bool _storagePublishing, _storageRefreshQueued;
     internal bool StorageResultsSettled { get; private set; }
-    private const string StorageUpdatingReason = "Stop the search or wait for results to finish updating before changing compression.";
+    private static LocalizedText StorageUpdatingReason => FindMsg.WaitBeforeCompressionText;
 
     private CommandAvailability StorageAvailability()
     {
         // A newly requested sort/filter may precede its first Changed callback. These are cached scalar reads.
         UpdateStorageAvailability();
-        if (_dialogs.IsOpen) return CommandAvailability.No("Close the current dialog before changing compression.");
+        if (_dialogs.IsOpen) return CommandAvailability.No(FindMsg.CloseDialogBeforeCompressionText);
         return StorageResultsSettled ? CommandAvailability.Yes : CommandAvailability.No(StorageUpdatingReason);
     }
 

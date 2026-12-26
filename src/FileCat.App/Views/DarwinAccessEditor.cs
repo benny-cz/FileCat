@@ -6,6 +6,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Permissions;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -18,11 +20,11 @@ internal sealed class DarwinAccessEditor : StackPanel
     private readonly ComboBox _operation = new();
     private readonly ComboBox _position = new();
     private readonly TextBox _uuid = new() { MaxLength = 64 };
-    private readonly ComboBox _kind = new() { ItemsSource = new[] { "Allow", "Deny" } };
+    private readonly ComboBox _kind = new() { ItemsSource = new[] { PermissionsUiMsg.RuleAllow, PermissionsUiMsg.RuleDeny } };
     private readonly StackPanel _fields = new() { Spacing = 6 };
     private readonly TextBlock _notice = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly CheckBox _acceptRemoval = new() { Content = "Review removal of all extended access entries" };
-    private readonly Button _reset = new() { Content = "Discard entry changes", IsVisible = false };
+    private readonly CheckBox _acceptRemoval = new() { Content = PermissionsUiMsg.AcceptAclRemoval };
+    private readonly Button _reset = new() { Content = PermissionsUiMsg.DiscardEntryChanges, IsVisible = false };
     private readonly List<(uint Bit, CheckBox Box)> _rights = [], _inheritance = [];
     private readonly bool _directory;
     private bool _setting;
@@ -35,27 +37,29 @@ internal sealed class DarwinAccessEditor : StackPanel
         _directory = snapshot.Binding?.Identity.Kind is PermissionObjectKind.Directory or PermissionObjectKind.VolumeRoot;
         _authority = snapshot.Subject.Authority.Id;
         Spacing = 7;
-        AutomationProperties.SetName(_entries, "Ordered Darwin access entries");
-        AutomationProperties.SetName(_operation, "Darwin ACL operation");
-        AutomationProperties.SetName(_position, "Darwin ACL insertion position");
-        AutomationProperties.SetName(_uuid, "Darwin entry UUID");
-        AutomationProperties.SetName(_kind, "Darwin entry type");
+        AutomationProperties.SetName(_entries, PermissionsUiMsg.DarwinEntries);
+        AutomationProperties.SetName(_operation, PermissionsUiMsg.DarwinOperation);
+        AutomationProperties.SetName(_position, PermissionsUiMsg.DarwinPosition);
+        AutomationProperties.SetName(_uuid, PermissionsUiMsg.DarwinUuid);
+        AutomationProperties.SetName(_kind, PermissionsUiMsg.DarwinEntryType);
         AutomationProperties.SetLiveSetting(_notice, AutomationLiveSetting.Polite);
-        _entries.ItemsSource = _original.Select((entry, index) => $"Entry {index + 1} · {PermissionInspectorView.DarwinRule(entry, _directory)}").ToArray();
-        _operation.ItemsSource = new[] { "Edit selected entry", "Insert entry", "Remove selected entry", "Remove extended ACL" };
-        _position.ItemsSource = Enumerable.Range(1, _original.Length).Select(index => $"Before entry {index}").Append("At end").ToArray();
+        _entries.ItemsSource = _original.Select((entry, index) => Fmt.Parts(PermissionsUiMsg.NumberedEntryText(index + 1),
+            PermissionInspectorView.DarwinRule(entry, _directory)).ToString()).ToArray();
+        _operation.ItemsSource = new[] { PermissionsUiMsg.EditSelectedEntry, PermissionsUiMsg.InsertEntry, PermissionsUiMsg.RemoveSelectedEntry,
+            PermissionsUiMsg.RemoveExtendedAcl };
+        _position.ItemsSource = Enumerable.Range(1, _original.Length).Select(index => PermissionsUiMsg.BeforeEntry(index)).Append(PermissionsUiMsg.AtEnd).ToArray();
         _operation.SelectedIndex = baseline is null ? (int)Operation.Insert : (int)Operation.Edit;
         _entries.SelectedIndex = _original.IsEmpty ? -1 : 0;
         Children.Add(_entries);
         if (copy is not null && !_original.IsEmpty)
         {
-            var button = new Button { Content = "Copy selected UUID" };
+            var button = new Button { Content = PermissionsUiMsg.CopySelectedUuid };
             button.Click += async (_, _) => { if (Selected is { } entry) await copy(entry.Principal.Id); };
             Children.Add(button);
         }
         Children.Add(_operation);
         Children.Add(_position);
-        _fields.Children.Add(new Label { Content = "UUID", Target = _uuid });
+        _fields.Children.Add(new Label { Content = PermissionsUiMsg.Uuid, Target = _uuid });
         _fields.Children.Add(_uuid);
         _fields.Children.Add(_kind);
         var rights = new WrapPanel { Orientation = Orientation.Horizontal };
@@ -64,10 +68,10 @@ internal sealed class DarwinAccessEditor : StackPanel
         if (_directory)
         {
             var inheritance = new WrapPanel { Orientation = Orientation.Horizontal };
-            AddCheck(inheritance, _inheritance, DarwinPermissionAcl.FileInherit, "Inherit to files");
-            AddCheck(inheritance, _inheritance, DarwinPermissionAcl.DirectoryInherit, "Inherit to folders");
-            AddCheck(inheritance, _inheritance, DarwinPermissionAcl.LimitInherit, "Limit inheritance");
-            AddCheck(inheritance, _inheritance, DarwinPermissionAcl.InheritOnly, "Inherit only");
+            AddCheck(inheritance, _inheritance, DarwinPermissionAcl.FileInherit, PermissionsUiMsg.InheritToFiles);
+            AddCheck(inheritance, _inheritance, DarwinPermissionAcl.DirectoryInherit, PermissionsUiMsg.InheritToFolders);
+            AddCheck(inheritance, _inheritance, DarwinPermissionAcl.LimitInherit, PermissionsUiMsg.LimitInheritance);
+            AddCheck(inheritance, _inheritance, DarwinPermissionAcl.InheritOnly, PermissionsUiMsg.InheritOnly);
             _fields.Children.Add(inheritance);
         }
         Children.Add(_fields);
@@ -96,10 +100,10 @@ internal sealed class DarwinAccessEditor : StackPanel
     private Operation CurrentOperation => (Operation)_operation.SelectedIndex;
     private DarwinAce? Selected => (uint)_entries.SelectedIndex < (uint)_original.Length ? _original[_entries.SelectedIndex] : null;
 
-    internal (DarwinAclDelta? Change, string? Error) ReadChange()
+    internal (DarwinAclDelta? Change, LocalizedText? Error) ReadChange()
     {
         if (CurrentOperation == Operation.RemoveAcl)
-            return _acceptRemoval.IsChecked == true ? (new RemoveDarwinAcl(), null) : (null, "Confirm removal of the extended ACL before applying.");
+            return _acceptRemoval.IsChecked == true ? (new RemoveDarwinAcl(), null) : (null, PermissionsUiMsg.ConfirmAclRemovalText);
         var selected = Selected;
         if (CurrentOperation == Operation.RemoveEntry)
             return selected is { Kind: DarwinAceKind.Allow or DarwinAceKind.Deny } original
@@ -107,9 +111,9 @@ internal sealed class DarwinAccessEditor : StackPanel
         bool insert = CurrentOperation == Operation.Insert;
         if (insert && !_reset.IsVisible) return (null, null);
         if (!insert && selected is not { Kind: DarwinAceKind.Allow or DarwinAceKind.Deny }) return (null, null);
-        if (insert && _position.SelectedIndex < 0) return (null, "Choose an insertion position in the ordered ACL.");
+        if (insert && _position.SelectedIndex < 0) return (null, PermissionsUiMsg.ChoosePositionText);
         if (!Guid.TryParseExact(_uuid.Text, "D", out var uuid) || uuid == Guid.Empty)
-            return (null, "Enter a Darwin UUID in its full hyphenated form.");
+            return (null, PermissionsUiMsg.EnterUuidText);
         uint priorFlags = insert ? 0 : selected!.Value.Flags;
         uint rights = ReadBits(_rights) | (insert ? 0 : selected!.Value.Rights & ~DarwinPermissionAcl.EditableRights);
         uint flags = _directory ? (priorFlags & ~DarwinPermissionAcl.InheritanceFlags) | ReadBits(_inheritance) : priorFlags;
@@ -137,9 +141,9 @@ internal sealed class DarwinAccessEditor : StackPanel
         foreach (var (bit, box) in _inheritance) box.IsChecked = (selected.GetValueOrDefault().Flags & bit) != 0;
         _acceptRemoval.IsVisible = CurrentOperation == Operation.RemoveAcl;
         _acceptRemoval.IsChecked = false;
-        _notice.Text = CurrentOperation == Operation.RemoveAcl ? "Removal may change access that the extended ACL currently grants or denies."
-            : !insert && selected is { Kind: DarwinAceKind.Opaque } ? "This entry has an unrecognized native type. Individual edits require a known allow or deny entry."
-            : _directory ? "Rules are evaluated in order. Inheritance applies when new children are created." : "Rules are evaluated in order.";
+        _notice.Text = CurrentOperation == Operation.RemoveAcl ? PermissionsUiMsg.RemovalMayChangeAccess
+            : !insert && selected is { Kind: DarwinAceKind.Opaque } ? PermissionsUiMsg.UnrecognizedEntry
+            : _directory ? PermissionsUiMsg.RulesInOrderAndInheritance : PermissionsUiMsg.RulesInOrder;
         _entries.IsEnabled = true;
         _operation.IsEnabled = true;
         _reset.IsVisible = false;

@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -22,22 +24,22 @@ internal sealed partial class AnalysisIndexedComparison
         if (a == 0 && b == 0 || bytes[18] == 0 && (bytes[19] != 0 || amount != 0)) throw AnalysisIndexedGraph.Invalid();
         return new(a, b, (AnalysisChange)bytes[16], (AnalysisComparisonEvidence)bytes[17], bytes[18] == 1 ? new(bytes[19] == 1, amount) : null, bytes[20]);
     }
-    private static string Explanation(RowData row) => row.Reason switch
+    private static LocalizedText Explanation(RowData row) => row.Reason switch
     {
-        1 => "The measurements, scope, coverage freshness or policy do not support this difference.",
-        2 => "Alias groups split, merge or match ambiguously. No zero baseline or identity continuity was inferred.",
-        3 => "The earlier alias group has an ambiguous current relationship.",
-        4 => "The other inventory did not establish complete comparable coverage here. Missing is unknown, not zero.",
-        5 => "Absent from the earlier complete captured policy scope. New observation, not a creation-date assertion.",
-        6 => "Absent from the current complete captured policy scope. This historical row has no live target.",
+        1 => AnalysisMsg.DifferenceNotSupportedText,
+        2 => AnalysisMsg.AliasGroupsAmbiguousText,
+        3 => AnalysisMsg.EarlierAliasGroupAmbiguousText,
+        4 => AnalysisMsg.OtherCoverageNotComparableText,
+        5 => AnalysisMsg.AbsentFromEarlierScopeText,
+        6 => AnalysisMsg.AbsentFromCurrentScopeText,
         _ => row.Change switch
         {
-            AnalysisChange.Replaced => "A different observed object occupies this path. This is a path-value difference, not continuity of the old file.",
-            AnalysisChange.Growing or AnalysisChange.Shrinking => "Observed metric difference; reported allocation is not a promise of consumed or reclaimable physical space.",
-            AnalysisChange.Attribution => "Aliases or their common-parent accounting changed with the same observed amount. No storage growth or unchanged-content proof is inferred.",
-            AnalysisChange.Moved => "Observed path movement with compatible source identity and version evidence; still no content or current action authority.",
-            AnalysisChange.MetadataChanged => "Observed paths or metadata changed. Identity continuity is not established by matching size and timestamps.",
-            _ => "No observed metadata change. File contents were not compared."
+            AnalysisChange.Replaced => AnalysisMsg.DifferentObjectAtPathText,
+            AnalysisChange.Growing or AnalysisChange.Shrinking => AnalysisMsg.ObservedMetricDifferenceText,
+            AnalysisChange.Attribution => AnalysisMsg.AliasAccountingChangedText,
+            AnalysisChange.Moved => AnalysisMsg.ObservedPathMovementText,
+            AnalysisChange.MetadataChanged => AnalysisMsg.ObservedMetadataChangedText,
+            _ => AnalysisMsg.NoObservedMetadataChangeText
         }
     };
     internal sealed partial class State
@@ -50,7 +52,7 @@ internal sealed partial class AnalysisIndexedComparison
             {
                 token.ThrowIfCancellationRequested(); ulong id = Order!.Read(offset + (ulong)rows.Count + 1, token).Value;
                 var row = ReadRow(id, token, out long cost);
-                if (cost > AnalysisLimits.BatchBytes) throw new IOException("A comparison scalar row exceeds the bounded page payload.");
+                if (cost > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.ComparisonScalarRowExceedsBoundedPageText);
                 if (cost > AnalysisLimits.BatchBytes - bytes) break;
                 rows.Add(row); bytes += cost;
             }

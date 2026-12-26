@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Tests;
@@ -93,7 +94,7 @@ public sealed class UnixOwnershipTests
     [InlineData(0, true, NameStatus.Resolved)]
     public void Only_success_with_a_null_native_result_means_no_name(int error, bool found, NameStatus status)
     {
-        var result = UnixOwnershipNative.ResolveName(_ => (error, found, found ? "fixture" : null), "User");
+        var result = UnixOwnershipNative.ResolveName(_ => (error, found, found ? "fixture" : null), LocalizedText.Rendered("User"));
         Assert.Equal(status, result.Status);
     }
 
@@ -106,11 +107,11 @@ public sealed class UnixOwnershipTests
         {
             sizes.Add(size);
             return ++calls switch { 1 => (4, false, null), 2 => (34, false, null), _ => (0, true, "fixture") };
-        }, "Group");
+        }, LocalizedText.Rendered("Group"));
         Assert.Equal(NameStatus.Resolved, result.Status);
         Assert.Equal(new[] { 4096, 4096, 16384 }, sizes);
         sizes.Clear();
-        Assert.Equal(NameStatus.Unavailable, UnixOwnershipNative.ResolveName(size => { sizes.Add(size); return (34, false, null); }, "User").Status);
+        Assert.Equal(NameStatus.Unavailable, UnixOwnershipNative.ResolveName(size => { sizes.Add(size); return (34, false, null); }, LocalizedText.Rendered("User")).Status);
         Assert.Equal(1 << 20, sizes.Max());
         Assert.Equal(5, sizes.Count);
     }

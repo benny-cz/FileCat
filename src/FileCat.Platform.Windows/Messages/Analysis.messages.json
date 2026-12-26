@@ -1,0 +1,378 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Platform.Windows",
+  "area": "Analysis",
+  "messages": {
+    "InvalidNtfsMetadataSessionIdentifier": {
+      "text": "Invalid NTFS metadata session identifier.",
+      "role": "error"
+    },
+    "MetadataReadAlreadyProgress": {
+      "text": "A metadata read is already in progress.",
+      "role": "error"
+    },
+    "MetadataWriteAlreadyProgress": {
+      "text": "A metadata write is already in progress.",
+      "role": "error"
+    },
+    "NtfsMetadataSessionExpired": {
+      "text": "The NTFS metadata session expired.",
+      "role": "error"
+    },
+    "HelperCouldNotConfirmApprovedNtfs": {
+      "text": "The helper could not confirm the approved NTFS volume.",
+      "role": "error"
+    },
+    "NtfsMetadataHelperRefusedToComplete": {
+      "text": "The NTFS metadata helper refused to complete the approved scan.",
+      "role": "error"
+    },
+    "NtfsMetadataProcessIdentityCouldNot": {
+      "text": "The NTFS metadata process identity could not be verified.",
+      "role": "error"
+    },
+    "InvalidLocalBrokerSessionIdentifier": {
+      "text": "Invalid local broker session identifier.",
+      "role": "error"
+    },
+    "RequesterMustHaveLocalLogonIdentity": {
+      "text": "The requester must have a local logon identity.",
+      "role": "error"
+    },
+    "LocalBrokerPipeDidNotGrant": {
+      "text": "The local broker pipe did not grant precisely the requested client rights.",
+      "role": "error"
+    },
+    "LocalBrokerPipeCouldNotOpened": {
+      "text": "The local broker pipe could not be opened.",
+      "role": "error"
+    },
+    "LocalHelperDidNotConnectBefore": {
+      "text": "The local helper did not connect before its deadline.",
+      "role": "error"
+    },
+    "LocalBrokerPipeGrantedRightsCould": {
+      "text": "The local broker pipe granted rights could not be checked.",
+      "role": "error"
+    },
+    "LocalBrokerPipePeerCouldNot": {
+      "text": "The local broker pipe peer could not be identified.",
+      "role": "error"
+    },
+    "NtfsMetadataSessionContainedInvalidFrame": {
+      "text": "The NTFS metadata session contained an invalid frame.",
+      "role": "error"
+    },
+    "ApprovedNtfsMetadataVolumeCouldNot": {
+      "text": "The approved NTFS metadata volume could not be read.",
+      "role": "error"
+    },
+    "NtfsMetadataQueryDidNotComplete": {
+      "text": "The NTFS metadata query did not complete.",
+      "role": "error"
+    },
+    "WindowsReturnedInvalidUnsupportedNtfsMetadata": {
+      "text": "Windows returned an invalid or unsupported NTFS metadata page.",
+      "role": "error"
+    },
+    "ChooseWholeLocalNtfsVolumeUse": {
+      "text": "Choose a whole local NTFS volume. Use standard analysis for folders.",
+      "role": "error"
+    },
+    "SelectedDriveNotCanonicalLocalVolume": {
+      "text": "The selected drive is not a canonical local volume mount.",
+      "role": "error"
+    },
+    "SelectedWholeVolumeUnavailable": {
+      "text": "The selected whole volume is unavailable.",
+      "role": "error"
+    },
+    "SelectedNtfsRootCouldNotOpened": {
+      "text": "The selected NTFS root could not be opened.",
+      "role": "error"
+    },
+    "SelectedVolumeDoesNotExposeLocal": {
+      "text": "The selected volume does not expose local NTFS metadata.",
+      "role": "error"
+    },
+    "SelectedNtfsRootHasNoVerifiable": {
+      "text": "The selected NTFS root has no verifiable identity.",
+      "role": "error"
+    },
+    "WindowsVolumeEnumerationUnavailable": {
+      "text": "Windows volume enumeration is unavailable.",
+      "role": "error"
+    },
+    "WindowsVolumeEnumerationCouldNotFinish": {
+      "text": "Windows volume enumeration could not finish.",
+      "role": "error"
+    },
+    "WindowsVolumeEnumerationExceededSupportedLimit": {
+      "text": "Windows volume enumeration exceeded the supported limit.",
+      "role": "error"
+    },
+    "ThisSourceCannotVerifyBranchRefresh": {
+      "text": "This source cannot verify a branch refresh.",
+      "role": "error"
+    },
+    "LocalNtfsSourceWithVerifiedIdentity": {
+      "text": "A local NTFS source with verified identity is required for a stable primary-content read.",
+      "role": "error"
+    },
+    "RequestedFileHasNoQualifiedNative": {
+      "text": "The requested file has no qualified native content binding.",
+      "role": "error"
+    },
+    "OpenHeldPrimaryContent": {
+      "text": "Open held primary content",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "OpenRecordedPrimaryContent": {
+      "text": "Open recorded primary content",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "FileAttributesUnavailablePrimaryContentRead": {
+      "text": "File attributes are unavailable for the primary-content read.",
+      "role": "error"
+    },
+    "WaitWholeReviewedPrimaryStream": {
+      "text": "Wait for the whole reviewed primary stream.",
+      "role": "error"
+    },
+    "ThisContentReadHasEnded": {
+      "text": "This content read has ended.",
+      "role": "error"
+    },
+    "FastNtfsScanNeedsWindowsWindow": {
+      "text": "Fast NTFS scan needs a Windows window to own the authorization prompt.",
+      "role": "error"
+    },
+    "OrdinaryNtfsIdentityUnavailable": {
+      "text": "Ordinary NTFS identity is unavailable.",
+      "role": "error"
+    },
+    "ExactNativeNtfsNameCouldNot": {
+      "text": "The exact native NTFS name could not be verified.",
+      "role": "error"
+    },
+    "ReviewedCopyRequiresDirectlyAccessibleLocal": {
+      "text": "Reviewed copy requires a directly accessible local drive.",
+      "role": "error"
+    },
+    "SourceAncestryExceedsSupportedReviewedCopy": {
+      "text": "The source ancestry exceeds the supported reviewed copy depth or spelling.",
+      "role": "error"
+    },
+    "SourceAncestorUnavailableLinkCloudDirectory": {
+      "text": "A source ancestor is unavailable or is a link, cloud directory, or mounted volume.",
+      "role": "error"
+    },
+    "ReviewFewerFilesToLeaveEnough": {
+      "text": "Review fewer files to leave enough native handles to verify each copy.",
+      "role": "error"
+    },
+    "ReviewedSourceWithinProtectedFileCatArtifacts": {
+      "text": "The reviewed source is within protected FileCat artifacts.",
+      "role": "error"
+    },
+    "ReviewedCopyRequiresDestinationWithoutInherited": {
+      "text": "Reviewed copy requires a destination without inherited encryption or compression.",
+      "role": "error"
+    },
+    "PrivateCopyHasDifferentStreamInventory": {
+      "text": "The private copy has a different stream inventory.",
+      "role": "error"
+    },
+    "PrivateCopyCouldNotPreserveReviewed": {
+      "text": "The private copy could not preserve the reviewed file attributes and times.",
+      "role": "error"
+    },
+    "ReviewedCopyRequiresOneVerifiedFile": {
+      "text": "Reviewed copy requires one verified file name. Other names may refer to a protected entry.",
+      "role": "error"
+    },
+    "ReviewedCopyCannotPreserveThisFiles": {
+      "text": "Reviewed copy cannot preserve this file's extended attributes.",
+      "role": "error"
+    },
+    "ReviewedCopyStreamLimit": {
+      "text": "Reviewed copy supports up to 16 primary and named data streams per file.",
+      "role": "error"
+    },
+    "ReviewedCopySizeLimit": {
+      "text": "Reviewed copy supports up to {size} of combined file and stream data per file.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "OpenStreamHeldFile": {
+      "text": "Open a stream on the held file",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ReviewedCopyCannotPreserveThisFilesEncryption": {
+      "text": "Reviewed copy cannot preserve this file's encryption, sparse data, compression, or special attributes.",
+      "role": "error"
+    },
+    "FileHasUnsupportedUnverifiedBackingCompression": {
+      "text": "The file has unsupported or unverified backing or compression.",
+      "role": "error"
+    },
+    "HeldFilesExtendedAttributeInventoryCannot": {
+      "text": "The held file's extended-attribute inventory cannot be verified.",
+      "role": "error"
+    },
+    "ReviewedDestinationHasInsufficientFreeSpace": {
+      "text": "The reviewed destination has insufficient free space above the analysis reserve.",
+      "role": "error"
+    },
+    "StagedStreamHasDifferentLength": {
+      "text": "The staged stream has a different length.",
+      "role": "error"
+    },
+    "StagedStreamFailedReadBackVerification": {
+      "text": "The staged stream failed read-back verification.",
+      "role": "error"
+    },
+    "ReviewedStreamEndedBeforeItsCaptured": {
+      "text": "The reviewed stream ended before its captured length.",
+      "role": "error"
+    },
+    "ChooseWholeLocalNtfsVolume": {
+      "text": "Choose a whole local NTFS volume.",
+      "role": "error"
+    },
+    "SelectLocalFileFolderThisAdapter": {
+      "text": "Select a local file or folder. This adapter does not qualify network or device paths.",
+      "role": "error"
+    },
+    "MountedNetworkSourcesRequireSeparatelyQualified": {
+      "text": "Mounted network sources require a separately qualified analysis adapter.",
+      "role": "error"
+    },
+    "SelectedDirectoryCouldNotOpened": {
+      "text": "The selected directory could not be opened.",
+      "role": "error"
+    },
+    "CapturedSourcePathUnavailable": {
+      "text": "The captured source path is unavailable.",
+      "role": "error"
+    },
+    "CapturedSourceNetworkLocation": {
+      "text": "The captured source is a network location.",
+      "role": "error"
+    },
+    "SourceVolumeNamespaceUnavailable": {
+      "text": "The source volume namespace is unavailable.",
+      "role": "error"
+    },
+    "ThisSourceNamespaceUnqualified": {
+      "text": "This source namespace is unqualified.",
+      "role": "error"
+    },
+    "SelectFileFolderExplicitlySelectResolved": {
+      "text": "Select a file or folder, or explicitly select the resolved target of a link.",
+      "role": "error"
+    },
+    "SourceDoesNotExposeQualifiedRoot": {
+      "text": "The source does not expose a qualified root identity.",
+      "role": "error"
+    },
+    "InvalidNativeDirectoryName": {
+      "text": "Invalid native directory name.",
+      "role": "error"
+    },
+    "QueuedDirectoryHasNoQualifiedIdentity": {
+      "text": "The queued directory has no qualified identity binding.",
+      "role": "error"
+    },
+    "NativeHandleBudgetLimitsTraversalDepth": {
+      "text": "The native handle budget limits traversal depth here.",
+      "role": "error"
+    },
+    "PrivateDirectoryNamespaceUnavailable": {
+      "text": "The private directory namespace is unavailable.",
+      "role": "error"
+    },
+    "PrivateDirectoryNamespaceUnqualified": {
+      "text": "The private directory namespace is unqualified.",
+      "role": "error"
+    },
+    "RequiredFileMetadataUnavailable": {
+      "text": "Required file metadata is unavailable.",
+      "role": "error"
+    },
+    "InvalidNativeSize": {
+      "text": "Invalid native size.",
+      "role": "error",
+      "note": "A size that Windows gave for a file cannot be right."
+    },
+    "EntrysReparseClassificationUnavailable": {
+      "text": "The entry's reparse classification is unavailable.",
+      "role": "error"
+    },
+    "SourceIdentityUnavailable": {
+      "text": "Source identity is unavailable.",
+      "role": "error"
+    },
+    "InvalidNativeDirectoryRecord": {
+      "text": "Invalid native directory record.",
+      "role": "error"
+    },
+    "PipeSecurityNotCreated": {
+      "text": "Create local broker pipe security failed.",
+      "role": "error",
+      "note": "Pipe: a connection between two programs on this computer. Broker: FileCat's administrator helper. FileCat could not make the access rules of the pipe."
+    },
+    "FirstPipeNotCreated": {
+      "text": "Create the first local broker pipe failed.",
+      "role": "error",
+      "note": "Pipe: a connection between two programs on this computer. Broker: FileCat's administrator helper."
+    },
+    "FolderNotReopened": {
+      "text": "The captured directory could not be reopened for enumeration (error {number}).",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "Captured directory: the folder as FileCat saw it first. Enumeration: reading the list of its files. {number}: the number of the error in Windows."
+    },
+    "EnumerationUnfinished": {
+      "text": "Directory enumeration did not finish (status {status}).",
+      "args": { "status": { "type": "code", "example": "C0000022" } },
+      "role": "error",
+      "note": "Directory enumeration: reading the list of files of a folder. {status}: the number of the error in Windows."
+    },
+    "HelperUnavailable": {
+      "text": "The installed read-only NTFS helper is unavailable.",
+      "role": "error",
+      "note": "Helper: a small program of FileCat that reads the data of a drive as administrator."
+    },
+    "MetadataSessionEndedEarly": {
+      "text": "The NTFS metadata session ended before enumeration finished.",
+      "role": "status",
+      "note": "The administrator helper's report: it read only a part of the names and sizes of a drive.",
+      "deferred": true
+    },
+    "MetadataSessionStopped": {
+      "text": "The NTFS metadata session was stopped.",
+      "role": "status",
+      "note": "The administrator helper's report: FileCat asked it to stop reading the names and sizes of a drive.",
+      "deferred": true
+    },
+    "MetadataFinished": {
+      "text": "NTFS metadata enumeration finished.",
+      "role": "status",
+      "note": "The administrator helper's report: it read the names and sizes of a whole drive.",
+      "deferred": true
+    },
+    "MetadataSessionPartial": {
+      "text": "The NTFS metadata session ended with partial observations.",
+      "role": "status",
+      "note": "The administrator helper's report: it read only a part of the names and sizes of a drive.",
+      "deferred": true
+    }
+  }
+}

@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Diagnostics;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 
@@ -25,7 +26,7 @@ public sealed class BulkRenameReviewTests
             return new RenamePreview(
                 ItemRef.ForFileSystemPath(Path.Combine(root, oldName), EntryKind.File),
                 oldName, $"reviewed{index:00000}.txt",
-                index == count - 1 ? "Destination already exists." : null);
+                index == count - 1 ? LocalizedText.Rendered("Destination already exists.") : null);
         }).ToArray();
         var review = new BulkRenameReview();
         var window = new Window { Width = 800, Height = 500, Content = review };
@@ -61,7 +62,9 @@ public sealed class BulkRenameReviewTests
     [AvaloniaFact]
     public void Ordinary_long_full_paths_grow_the_detail_instead_of_hiding_the_destination()
     {
-        string root = Path.Combine(Path.GetTempPath(), new string('a', 35), new string('b', 25));
+        // This is a layout-only fixture: keep its path length stable even when a test runner uses a deeply nested
+        // temporary directory. No file is created at this synthetic path.
+        string root = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "rename-review", new string('a', 35), new string('b', 25));
         var item = ItemRef.ForFileSystemPath(Path.Combine(root, "a.txt"), EntryKind.File);
         var planned = BulkRenamePlanner.Preview([item], new RenameRules("reviewed_[C]"), _ => false);
         var review = new BulkRenameReview();
@@ -202,8 +205,11 @@ public sealed class BulkRenameReviewTests
             Assert.Equal(2500, review.ShownRows[0].Index);
 
             var withSecondProblem = planned.ToArray();
-            withSecondProblem[2800] = withSecondProblem[2800] with { Problem = "Another destination is occupied." };
+            withSecondProblem[2800] = withSecondProblem[2800] with { Problem = LocalizedText.Rendered("Another destination is occupied.") };
             review.SetRows(withSecondProblem);
+            search.Text = "OCCUPIED"; // The search finds a row by what its problem says, too.
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2800, Assert.Single(review.ShownRows).Index);
             search.Text = string.Empty;
             filter.SelectedIndex = 1;
             var first = review.ShownRows.Single(r => r.Index == 2500);

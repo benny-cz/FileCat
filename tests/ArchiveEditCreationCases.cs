@@ -83,7 +83,7 @@ internal static class ArchiveEditCreationCases
                 using var failing = new HookedSource(source, _ => throw new IOException("Owned interrupted edit copy"));
                 var error = Assert.Throws<IOException>(() => store.CreateRemote("owned", "owned", "/owned.txt", failing, revision, null, ct));
                 Assert.Equal("Owned interrupted edit copy", error.Message);
-                Assert.False(error.Data.Contains(EditSessionStore.RetainedCreationKey));
+                Assert.Null(RetainedEditCreation.Of(error));
                 Assert.Empty(store.LoadAll()); AssertOnlyGate(store);
                 break;
             }
@@ -93,7 +93,7 @@ internal static class ArchiveEditCreationCases
                 using var cancelling = new HookedSource(source, _ => stop.Cancel());
                 var error = Assert.ThrowsAny<OperationCanceledException>(() =>
                     store.CreateRemote("owned", "owned", "/owned.txt", cancelling, revision, null, stop.Token));
-                Assert.False(error.Data.Contains(EditSessionStore.RetainedCreationKey));
+                Assert.Null(RetainedEditCreation.Of(error));
                 Assert.Empty(store.LoadAll()); AssertOnlyGate(store);
                 break;
             }
@@ -110,10 +110,17 @@ internal static class ArchiveEditCreationCases
                     throw new IOException("Owned interrupted edit copy");
                 });
                 var error = Assert.Throws<IOException>(() => store.CreateRemote("owned", "owned", "/owned.txt", hooked, revision, null, ct));
-                var kept = Assert.IsType<string>(error.Data[EditSessionStore.RetainedCreationKey]);
-                Assert.Contains(folder!, kept, StringComparison.Ordinal);
+                var kept = RetainedEditCreation.Of(error);
+                Assert.NotNull(kept);
+                Assert.Contains(folder!, kept.DesktopText, StringComparison.Ordinal);
+                // The note names the folder without the desktop's route; the terminal adds its own (M-74).
+                Assert.Equal(folder, kept.Folder);
+                Assert.Contains(folder!, kept.Note, StringComparison.Ordinal);
+                Assert.StartsWith(kept.Note.ToString(), kept.DesktopText, StringComparison.Ordinal);
+                Assert.DoesNotContain("Edit sessions", kept.Note, StringComparison.Ordinal);
+                Assert.Contains("Edit sessions", kept.DesktopText, StringComparison.Ordinal);
                 var row = Assert.Single(store.LoadAll());
-                Assert.False(row.IsSupported); Assert.Equal(EditSessionStore.InterruptedCreationReason, row.UnsupportedReason);
+                Assert.False(row.IsSupported); Assert.Equal((EditUnsupportedKind.InterruptedCreation, EditSessionStore.InterruptedCreationReason), (row.UnsupportedKind, row.UnsupportedReason));
                 Assert.Equal(folder, store.SessionDirectory(row));
                 Assert.True(File.Exists(Path.Combine(folder!, "creation.json")));
                 Assert.Equal(["unexpected.txt"], Directory.GetFileSystemEntries(Path.Combine(folder!, "files")).Select(Path.GetFileName));
@@ -204,7 +211,7 @@ internal static class ArchiveEditCreationCases
                 var hooked = new EditSessionStore(store.Root, new PortableFileOperations(), Hook(open, hooks));
                 var error = Assert.Throws<IOException>(() => hooked.CreateRemote("owned", "owned", "/owned.txt", source, revision, null, ct));
                 Assert.Equal("Owned record review failed", error.Message);
-                Assert.False(error.Data.Contains(EditSessionStore.RetainedCreationKey));
+                Assert.Null(RetainedEditCreation.Of(error));
                 Assert.Empty(store.LoadAll()); AssertOnlyGate(store);
                 break;
             }
@@ -230,7 +237,7 @@ internal static class ArchiveEditCreationCases
                 using (session.CreateDirectory("files", ct)) { }
                 string folder = Assert.Single(Directory.GetDirectories(store.NativeRoot));
                 var row = Assert.Single(store.LoadAll());
-                Assert.False(row.IsSupported); Assert.Equal(EditSessionStore.InterruptedCreationReason, row.UnsupportedReason);
+                Assert.False(row.IsSupported); Assert.Equal((EditUnsupportedKind.InterruptedCreation, EditSessionStore.InterruptedCreationReason), (row.UnsupportedKind, row.UnsupportedReason));
                 Assert.Equal(folder, store.SessionDirectory(row));
                 var removed = store.RemoveInterruptedCopy(row, ct);
                 Assert.True(removed.Complete, removed.Issue);
@@ -259,7 +266,7 @@ internal static class ArchiveEditCreationCases
                     break;
                 }
                 Assert.Null(replacement);
-                Assert.Contains(folder!, Assert.IsType<string>(error.Data[EditSessionStore.RetainedCreationKey]), StringComparison.Ordinal);
+                Assert.Contains(folder!, RetainedEditCreation.Of(error)!.DesktopText, StringComparison.Ordinal);
                 Assert.Equal("another program's file", File.ReadAllText(Path.Combine(folder!, "files", "owned.txt")));
                 Assert.True(File.Exists(Path.Combine(folder!, "files", "renamed.txt")));
                 Assert.Equal(EditSessionStore.InterruptedCreationReason, Assert.Single(store.LoadAll()).UnsupportedReason);
@@ -285,7 +292,7 @@ internal static class ArchiveEditCreationCases
                 Assert.Equal("Owned interrupted edit copy", error.Message);
                 Assert.Equal(1, held);
                 Assert.True(released.Wait(TimeSpan.FromSeconds(10), ct));
-                Assert.False(error.Data.Contains(EditSessionStore.RetainedCreationKey), error.Data[EditSessionStore.RetainedCreationKey] as string);
+                Assert.Null(RetainedEditCreation.Of(error));
                 Assert.Empty(store.LoadAll()); AssertOnlyGate(store);
                 break;
             }
@@ -299,9 +306,9 @@ internal static class ArchiveEditCreationCases
                 var error = Assert.Throws<IOException>(() => hooked.CreateRemote("owned", "owned", "/owned.txt", source, revision, null, ct));
                 Assert.Equal("Owned folder review failed", error.Message);
                 string folder = Assert.Single(Directory.GetDirectories(store.NativeRoot));
-                Assert.Contains(folder, Assert.IsType<string>(error.Data[EditSessionStore.RetainedCreationKey]), StringComparison.Ordinal);
+                Assert.Contains(folder, RetainedEditCreation.Of(error)!.DesktopText, StringComparison.Ordinal);
                 var row = Assert.Single(store.LoadAll());
-                Assert.False(row.IsSupported); Assert.Equal(EditSessionStore.InterruptedCreationReason, row.UnsupportedReason);
+                Assert.False(row.IsSupported); Assert.Equal((EditUnsupportedKind.InterruptedCreation, EditSessionStore.InterruptedCreationReason), (row.UnsupportedKind, row.UnsupportedReason));
                 var removed = store.RemoveInterruptedCopy(row, ct);
                 Assert.True(removed.Complete, removed.Issue);
                 Assert.Empty(store.LoadAll()); AssertOnlyGate(store);
@@ -331,9 +338,9 @@ internal static class ArchiveEditCreationCases
                 using var failing = new HookedSource(source, _ => throw new IOException("Owned interrupted edit copy"));
                 var error = Assert.Throws<IOException>(() => hooked.CreateRemote("owned", "owned", "/owned.txt", failing, revision, null, ct));
                 Assert.Equal("Owned interrupted edit copy", error.Message);
-                Assert.Contains("Owned storage gate unavailable", Assert.IsType<string>(error.Data[EditSessionStore.RetainedCreationKey]), StringComparison.Ordinal);
+                Assert.Contains("Owned storage gate unavailable", RetainedEditCreation.Of(error)!.DesktopText, StringComparison.Ordinal);
                 var row = Assert.Single(store.LoadAll());
-                Assert.Equal(EditSessionStore.InterruptedCreationReason, row.UnsupportedReason);
+                Assert.Equal((EditUnsupportedKind.InterruptedCreation, EditSessionStore.InterruptedCreationReason), (row.UnsupportedKind, row.UnsupportedReason));
                 var removed = store.RemoveInterruptedCopy(row, ct);
                 Assert.True(removed.Complete, removed.Issue);
                 Assert.Empty(store.LoadAll()); AssertOnlyGate(store);
@@ -348,7 +355,7 @@ internal static class ArchiveEditCreationCases
                 string folder = store.SessionDirectory(made);
                 File.Delete(Path.Combine(folder, "session.json"));
                 var row = Assert.Single(store.LoadAll());
-                Assert.False(row.IsSupported); Assert.Equal(EditSessionStore.IncompleteEditReason, row.UnsupportedReason);
+                Assert.False(row.IsSupported); Assert.Equal((EditUnsupportedKind.IncompleteEdit, EditSessionStore.IncompleteEditReason), (row.UnsupportedKind, row.UnsupportedReason));
                 Assert.False(store.SupportsInterruptedCopyRemoval && row.UnsupportedReason == EditSessionStore.InterruptedCreationReason);
                 Assert.Throws<NotSupportedException>(() => store.RemoveInterruptedCopy(row, ct));
                 Assert.Equal("original complete working copy", File.ReadAllText(made.WorkingPath));
@@ -390,11 +397,11 @@ internal static class ArchiveEditCreationCases
                 if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(stage, UnixFileMode.UserRead | UnixFileMode.UserWrite);
                 File.Delete(Path.Combine(folder, "session.json"));
                 var row = Assert.Single(store.LoadAll());
-                Assert.Equal(EditSessionStore.IncompleteEditReason, row.UnsupportedReason);
+                Assert.Equal((EditUnsupportedKind.IncompleteEdit, EditSessionStore.IncompleteEditReason), (row.UnsupportedKind, row.UnsupportedReason));
                 Assert.Throws<NotSupportedException>(() => store.RemoveInterruptedCopy(row, ct));
                 // Even a row that claims it was interrupted removes nothing. (The stage this test writes is a file of its
                 // own, not one FileCat made, so on Windows its review refuses before the copy's length is weighed.)
-                var refused = store.RemoveInterruptedCopy(row with { UnsupportedReason = EditSessionStore.InterruptedCreationReason }, ct);
+                var refused = store.RemoveInterruptedCopy(row with { UnsupportedKind = EditUnsupportedKind.InterruptedCreation }, ct);
                 Assert.False(refused.Complete); Assert.False(refused.MayHaveRemovedFiles);
                 if (!OperatingSystem.IsWindows()) Assert.Contains("as long as", refused.Issue, StringComparison.Ordinal);
                 Assert.Equal("original complete working copy", File.ReadAllText(made.WorkingPath));
@@ -412,7 +419,7 @@ internal static class ArchiveEditCreationCases
                 Directory.Delete(Path.GetDirectoryName(made.WorkingPath)!);
                 Assert.Equal(["creation.json"], Directory.GetFileSystemEntries(folder).Select(Path.GetFileName));
                 var row = Assert.Single(store.LoadAll());
-                Assert.Equal(EditSessionStore.InterruptedCreationReason, row.UnsupportedReason);
+                Assert.Equal((EditUnsupportedKind.InterruptedCreation, EditSessionStore.InterruptedCreationReason), (row.UnsupportedKind, row.UnsupportedReason));
                 var removed = store.RemoveInterruptedCopy(row, ct);
                 Assert.True(removed.Complete, removed.Issue);
                 Assert.Empty(store.LoadAll()); AssertOnlyGate(store);
@@ -429,7 +436,7 @@ internal static class ArchiveEditCreationCases
                 Assert.Equal(0, new FileInfo(made.WorkingPath).Length);
                 File.Delete(Path.Combine(folder, "session.json"));
                 var row = Assert.Single(store.LoadAll());
-                Assert.Equal(EditSessionStore.InterruptedCreationReason, row.UnsupportedReason);
+                Assert.Equal((EditUnsupportedKind.InterruptedCreation, EditSessionStore.InterruptedCreationReason), (row.UnsupportedKind, row.UnsupportedReason));
                 var removed = store.RemoveInterruptedCopy(row, ct);
                 Assert.True(removed.Complete, removed.Issue);
                 Assert.Empty(store.LoadAll()); AssertOnlyGate(store);
@@ -444,7 +451,7 @@ internal static class ArchiveEditCreationCases
                 File.Delete(Path.Combine(folder, "session.json"));
                 File.Move(made.WorkingPath, Path.Combine(folder, "files", ".filecat-removing-" + Guid.NewGuid().ToString("N")));
                 var row = Assert.Single(store.LoadAll());
-                Assert.Equal(EditSessionStore.InterruptedCreationReason, row.UnsupportedReason);
+                Assert.Equal((EditUnsupportedKind.InterruptedCreation, EditSessionStore.InterruptedCreationReason), (row.UnsupportedKind, row.UnsupportedReason));
                 var removed = store.RemoveInterruptedCopy(row, ct);
                 Assert.True(removed.Complete, removed.Issue);
                 Assert.Empty(store.LoadAll()); AssertOnlyGate(store);
@@ -459,9 +466,9 @@ internal static class ArchiveEditCreationCases
                 File.Delete(Path.Combine(folder, "session.json"));
                 File.AppendAllText(made.WorkingPath, " and a later line");
                 var row = Assert.Single(store.LoadAll());
-                Assert.Equal(EditSessionStore.IncompleteEditReason, row.UnsupportedReason);
+                Assert.Equal((EditUnsupportedKind.IncompleteEdit, EditSessionStore.IncompleteEditReason), (row.UnsupportedKind, row.UnsupportedReason));
                 Assert.Throws<NotSupportedException>(() => store.RemoveInterruptedCopy(row, ct));
-                var refused = store.RemoveInterruptedCopy(row with { UnsupportedReason = EditSessionStore.InterruptedCreationReason }, ct);
+                var refused = store.RemoveInterruptedCopy(row with { UnsupportedKind = EditUnsupportedKind.InterruptedCreation }, ct);
                 Assert.False(refused.Complete); Assert.False(refused.MayHaveRemovedFiles);
                 Assert.Contains("as long as", refused.Issue, StringComparison.Ordinal);
                 Assert.Equal("original complete working copy and a later line", File.ReadAllText(made.WorkingPath));
@@ -586,7 +593,7 @@ internal static class ArchiveEditCreationCases
                 File.WriteAllText(made.WorkingPath, "part"); // Shorter than its copy was admitted to make it: unfinished.
                 File.WriteAllText(finder, "finder settings");
                 var row = Assert.Single(store.LoadAll());
-                Assert.Equal(EditSessionStore.InterruptedCreationReason, row.UnsupportedReason);
+                Assert.Equal((EditUnsupportedKind.InterruptedCreation, EditSessionStore.InterruptedCreationReason), (row.UnsupportedKind, row.UnsupportedReason));
                 var refused = store.RemoveInterruptedCopy(row, ct);
                 Assert.False(refused.Complete); Assert.False(refused.MayHaveRemovedFiles);
                 Assert.Contains(".DS_Store", refused.Issue, StringComparison.Ordinal);

@@ -1,0 +1,16 @@
+{
+  "schema": "filecat-cab-full-core-run/1",
+  "rid": "osx-arm64",
+  "testedCommit": "535a8957e7d89854d4fe4667b03e0ec75a425e46",
+  "testedTree": "3613f268b3191d32276a09dd89f6595e03f36cf0",
+  "sourcePacketSha256": "e2690fa381c224830a434da3b9e87949a429ceaa593cab6c070e52d906e81009",
+  "testAssemblySha256": "bd30cc3235fb139a7944762ba90669cdb4edf101dff0498db667f33f5f987d1e",
+  "project": "FileCat.Core.Tests",
+  "selection": "full",
+  "total": 13313,
+  "passed": 12696,
+  "skipped": 617,
+  "failed": 0,
+  "trxSha256": "774a9cb462053c20e5391613b9eed876a01d4cc1433c0f7989fb30c35302b541",
+  "retainedTrx": "{repo}/.tmp/cab-535a-mac-results/core-full-macos.trx"
+}

@@ -5,6 +5,7 @@ using System.Security.Principal;
 using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Elevation;
 using Microsoft.Win32.SafeHandles;
@@ -292,7 +293,7 @@ public sealed partial class WindowsStorageExecutorTests
         {
             string folder = Directory.CreateDirectory(Path.Join(temp, "case")).FullName;
             using (var directory = NtFile.OpenOrThrow(null, @"\??\" + folder, NtFile.WriteAttributes | NtFile.ReadAttributes | NtFile.Synchronize,
-                NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, "Set the disposable directory case flag"))
+                NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Set the disposable directory case flag")))
             {
                 uint mode = 1;
                 Assert.True(QSetInfo(directory, 23 /* FileCaseSensitiveInfo */, &mode, 4), "Set case flag: " + Marshal.GetLastPInvokeError());
@@ -302,7 +303,7 @@ public sealed partial class WindowsStorageExecutorTests
                         NtFile.ShareAll, NtFile.Create, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, out var created, caseSensitive: true);
                     using (created)
                     {
-                        Assert.True(status >= 0, NtFile.Error(status, "Create case sibling").Message);
+                        Assert.True(status >= 0, NtFile.Error(status, LocalizedText.Rendered("Create case sibling")).Message);
                         byte[] bytes = Encoding.ASCII.GetBytes("sibling " + name);
                         RandomAccess.Write(created, bytes, 0);
                     }
@@ -318,12 +319,12 @@ public sealed partial class WindowsStorageExecutorTests
         static bool CaseCompressed(string folder, string name)
         {
             using var directory = NtFile.OpenOrThrow(null, @"\??\" + folder, NtFile.ReadAttributes | NtFile.Synchronize, NtFile.ShareAll, NtFile.Open,
-                NtFile.DirectoryFile | NtFile.OpenReparsePoint, "Open the case fixture");
+                NtFile.DirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Open the case fixture"));
             int status = NtFile.TryOpen(directory, name, NtFile.ReadAttributes | NtFile.Synchronize, NtFile.ShareAll, NtFile.Open,
                 NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, out var file, caseSensitive: true);
             using (file)
             {
-                Assert.True(status >= 0, NtFile.Error(status, "Open case sibling").Message);
+                Assert.True(status >= 0, NtFile.Error(status, LocalizedText.Rendered("Open case sibling")).Message);
                 return (NtFile.GetBasic(file).FileAttributes & (uint)FileAttributes.Compressed) != 0;
             }
         }
@@ -625,7 +626,7 @@ public sealed partial class WindowsStorageExecutorTests
     private static unsafe void SetJunction(string path, string target)
     {
         using var directory = NtFile.OpenOrThrow(null, @"\??\" + path, NtFile.WriteAttributes | NtFile.Synchronize,
-            NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, "Disposable junction fixture");
+            NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Disposable junction fixture"));
         byte[] substitute = Encoding.Unicode.GetBytes(@"\??\" + target), print = Encoding.Unicode.GetBytes(target);
         byte[] data = new byte[16 + substitute.Length + 2 + print.Length + 2];
         BinaryPrimitives.WriteUInt32LittleEndian(data, 0xA0000003);

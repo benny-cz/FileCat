@@ -1,0 +1,13 @@
+using System.Collections.Generic;
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C07
+{
+    static void Show(TextBlock block, IReadOnlyList<string> names, string folder, bool isFull)
+    {
+        block.Text = $"These files were not copied: {string.Join(", ", names)}.";
+        block.Text = $"The destination is {folder}.\n{(isFull ? "Its drive is full." : "Its drive has room left.")}";
+    }
+}

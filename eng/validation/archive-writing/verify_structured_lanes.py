@@ -39,6 +39,7 @@ def main():
         assert set(reports) == expected, (lanes, sorted(set(reports) ^ expected))
         for target, report in sorted(reports.items()):
             assert report["target"] == target and report["complete"] and not report["failure"], target
+            assert report["oracle_skipped"] == 0, (target, "oracle skipped")
             inventory = {row["name"]: (row["bytes"], row["sha256"].upper()) for row in report["seed_inventory"]}
             assert inventory == folders[target], target
             assert report["calls"] == report["accepted"] + report["refused"] and report["calls"] > 0, target

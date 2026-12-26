@@ -1,3 +1,4 @@
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 
 namespace FileCat.Core.Tests;
@@ -14,8 +15,8 @@ public sealed class FileDetailsVolumeTargetTests
     private static FileDetailsSnapshot Link(string stored, uint tag) => new(@"C:\folder\link", DateTimeOffset.UtcNow, System.Guid.NewGuid())
     {
         Kind = tag == FileSystem.ReparseLinks.MountPointTag ? FileObjectKind.Directory : FileObjectKind.SymbolicLink,
-        ReparseTag = ObservedFact<uint>.Known(tag, FactScope.Entry, "fixture"),
-        Target = ObservedFact<FileSystem.StoredLinkTarget>.Known(new(stored, @"C:\display-is-not-used", false), FactScope.Entry, "fixture"),
+        ReparseTag = ObservedFact<uint>.Known(tag, FactScope.Entry, LocalizedText.Rendered("fixture")),
+        Target = ObservedFact<FileSystem.StoredLinkTarget>.Known(new(stored, @"C:\display-is-not-used", false), FactScope.Entry, LocalizedText.Rendered("fixture")),
     };
 
     [Theory]

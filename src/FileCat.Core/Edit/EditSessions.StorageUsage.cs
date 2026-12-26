@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Edit;
 
 public sealed partial class EditSessionStore
@@ -6,11 +9,11 @@ public sealed partial class EditSessionStore
     internal EditStorageUsage ReviewNativeStorageUsage(CancellationToken ct=default,EditStorageReviewLimits? limits=null)
     {
         RefuseElevatedSession();ct.ThrowIfCancellationRequested();limits??=storageLimits;limits.Validate();
-        if(nativeOpen is null)throw new NotSupportedException("Native edit storage accounting is unavailable.");
+        if(nativeOpen is null)throw Fault.New<NotSupportedException>(EditMsg.NativeEditStorageAccountingUnavailableText);
         // The native store's own root, not the legacy folder beside it: in a dual-root store they are different.
         string path=Path.TrimEndingDirectorySeparator(Path.GetFullPath(nativeRoot));
         using var root=nativeOpen(path,true,ct);
-        if(root.Path!=path)throw new IOException("The storage reader returned another native edit store.");
+        if(root.Path!=path)throw Fault.New<IOException>(EditMsg.StorageReaderReturnedAnotherNativeEditText);
         return MeasureNativeStorageUsage(root,limits,ct);
     }
     private static EditStorageUsage MeasureNativeStorageUsage(EditDirectoryLease root,EditStorageReviewLimits limits,CancellationToken ct)
@@ -24,7 +27,7 @@ public sealed partial class EditSessionStore
 
         void Charge(long length,long auxiliary)
         {
-            if(length<0||auxiliary<0)throw new IOException("Invalid stored edit size.");
+            if(length<0||auxiliary<0)throw Fault.New<IOException>(EditMsg.InvalidStoredEditSizeText);
             if(length>limits.Bytes-payload||auxiliary>limits.MetadataBytes-metadata)throw Limit();
             payload+=length;metadata+=auxiliary;
             if(metadata>limits.Bytes-payload||reserved>limits.Bytes-payload-metadata)throw Limit();
@@ -58,7 +61,7 @@ public sealed partial class EditSessionStore
             {
                 ct.ThrowIfCancellationRequested();bool childDirectory=false;int childLevel=0;
                 try{EditDirectoryLease.ValidateLeaf(name);}
-                catch(ArgumentException error){throw new IOException("A stored edit name cannot be reviewed safely. All files are kept.",error);}
+                catch(ArgumentException error){throw Fault.New<IOException>(EditMsg.StoredEditNameCannotReviewedSafelyText,error);}
                 // The Finder's own folder settings are nobody's edit: not measured (FileCat did not make them, so they are
                 // not its private files), not counted, and never a reason to refuse every copy.
                 if(IsDesktopArtifact(name))continue;
@@ -122,7 +125,7 @@ public sealed partial class EditSessionStore
                 }
             }
             if(directory.MeasureStoredDirectory(ct)!=before||!directory.Names(ct,names.Length).Order(StringComparer.Ordinal).SequenceEqual(names))
-                throw new IOException("The edit namespace changed during storage review. All files are kept.");
+                throw Fault.New<IOException>(EditMsg.EditNamespaceChangedDuringStorageReviewText);
         }
     }
     // Whether another FileCat process still makes this edit; a folder FileCat cannot ask about is taken to be one it does
@@ -206,6 +209,6 @@ public sealed partial class EditSessionStore
             InvalidOperationException or NotSupportedException)
         {return null;}
     }
-    private static IOException Limit()=>new("Retained edit storage exceeds this review budget. Review retained files before creating another copy.");
-    private static IOException Unknown()=>new("The edit store contains an unrecognized namespace. Its files are kept for review.");
+    private static IOException Limit()=>Fault.New<IOException>(EditMsg.RetainedEditStorageExceedsThisReviewText);
+    private static IOException Unknown()=>Fault.New<IOException>(EditMsg.EditStoreContainsUnrecognizedNamespaceItsText);
 }

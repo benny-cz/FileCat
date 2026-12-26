@@ -1,0 +1,2676 @@
+{
+ "ci": {
+  "env": {
+   "AVALONIA_TELEMETRY_OPTOUT": 1,
+   "DOTNET_CLI_TELEMETRY_OPTOUT": true,
+   "DOTNET_NOLOGO": true,
+   "FILECAT_UI_LANGUAGE": "en",
+   "FileCatTestLanguages": true
+  },
+  "expansions": {
+   "draft-preview": [
+    {
+     "kind": "linux-x64",
+     "matrix": {},
+     "slug": "ci_draft-preview"
+    }
+   ],
+   "localization": [
+    {
+     "kind": "linux-x64",
+     "matrix": {},
+     "slug": "ci_localization"
+    }
+   ],
+   "macos-app": [
+    {
+     "kind": "macos-arm64",
+     "matrix": {
+      "shard": "focus"
+     },
+     "slug": "ci_macos-app_shard-focus"
+    },
+    {
+     "kind": "macos-arm64",
+     "matrix": {
+      "shard": "remainder"
+     },
+     "slug": "ci_macos-app_shard-remainder"
+    }
+   ],
+   "macos-archive-core": [
+    {
+     "kind": "macos-arm64",
+     "matrix": {},
+     "slug": "ci_macos-archive-core"
+    }
+   ],
+   "package": [
+    {
+     "kind": "windows-x64",
+     "matrix": {},
+     "slug": "ci_package"
+    }
+   ],
+   "package-linux": [
+    {
+     "kind": "linux-x64",
+     "matrix": {},
+     "slug": "ci_package-linux"
+    }
+   ],
+   "package-linux-arm64": [
+    {
+     "kind": "linux-arm64",
+     "matrix": {},
+     "slug": "ci_package-linux-arm64"
+    }
+   ],
+   "package-macos": [
+    {
+     "kind": "macos-arm64",
+     "matrix": {},
+     "slug": "ci_package-macos"
+    }
+   ],
+   "package-terminal-windows": [
+    {
+     "kind": "windows-x64",
+     "matrix": {},
+     "slug": "ci_package-terminal-windows"
+    }
+   ],
+   "portable": [
+    {
+     "kind": "linux-x64",
+     "matrix": {
+      "os": "ubuntu-24.04"
+     },
+     "slug": "ci_portable_os-ubuntu-24.04"
+    },
+    {
+     "kind": "linux-arm64",
+     "matrix": {
+      "os": "ubuntu-24.04-arm"
+     },
+     "slug": "ci_portable_os-ubuntu-24.04-arm"
+    },
+    {
+     "kind": "macos-arm64",
+     "matrix": {
+      "os": "macos-26"
+     },
+     "slug": "ci_portable_os-macos-26"
+    }
+   ],
+   "portable-core": [
+    {
+     "kind": "linux-x64",
+     "matrix": {
+      "os": "ubuntu-24.04"
+     },
+     "slug": "ci_portable-core_os-ubuntu-24.04"
+    },
+    {
+     "kind": "linux-arm64",
+     "matrix": {
+      "os": "ubuntu-24.04-arm"
+     },
+     "slug": "ci_portable-core_os-ubuntu-24.04-arm"
+    },
+    {
+     "kind": "macos-arm64",
+     "matrix": {
+      "os": "macos-26"
+     },
+     "slug": "ci_portable-core_os-macos-26"
+    }
+   ],
+   "producer-policy": [
+    {
+     "kind": "linux-x64",
+     "matrix": {},
+     "slug": "ci_producer-policy"
+    }
+   ],
+   "remote-rendering": [
+    {
+     "kind": "windows-arm64",
+     "matrix": {
+      "os": "windows-11-arm"
+     },
+     "slug": "ci_remote-rendering_os-windows-11-arm"
+    },
+    {
+     "kind": "macos-arm64",
+     "matrix": {
+      "os": "macos-26"
+     },
+     "slug": "ci_remote-rendering_os-macos-26"
+    }
+   ],
+   "sign-candidate": [
+    {
+     "kind": "windows-x64",
+     "matrix": {},
+     "slug": "ci_sign-candidate"
+    }
+   ],
+   "ubuntu-app": [
+    {
+     "kind": "linux-x64",
+     "matrix": {
+      "os": "ubuntu-24.04"
+     },
+     "slug": "ci_ubuntu-app_os-ubuntu-24.04"
+    },
+    {
+     "kind": "linux-arm64",
+     "matrix": {
+      "os": "ubuntu-24.04-arm"
+     },
+     "slug": "ci_ubuntu-app_os-ubuntu-24.04-arm"
+    }
+   ],
+   "windows": [
+    {
+     "kind": "windows-x64",
+     "matrix": {},
+     "slug": "ci_windows"
+    }
+   ],
+   "windows-app": [
+    {
+     "kind": "windows-x64",
+     "matrix": {
+      "shard": "focus"
+     },
+     "slug": "ci_windows-app_shard-focus"
+    },
+    {
+     "kind": "windows-x64",
+     "matrix": {
+      "shard": "remainder"
+     },
+     "slug": "ci_windows-app_shard-remainder"
+    }
+   ],
+   "windows-arm64": [
+    {
+     "kind": "windows-arm64",
+     "matrix": {},
+     "slug": "ci_windows-arm64"
+    }
+   ],
+   "windows-arm64-app": [
+    {
+     "kind": "windows-arm64",
+     "matrix": {
+      "shard": "focus"
+     },
+     "slug": "ci_windows-arm64-app_shard-focus"
+    },
+    {
+     "kind": "windows-arm64",
+     "matrix": {
+      "shard": "remainder"
+     },
+     "slug": "ci_windows-arm64-app_shard-remainder"
+    }
+   ],
+   "windows-arm64-core": [
+    {
+     "kind": "windows-arm64",
+     "matrix": {},
+     "slug": "ci_windows-arm64-core"
+    }
+   ],
+   "windows-core": [
+    {
+     "kind": "windows-x64",
+     "matrix": {},
+     "slug": "ci_windows-core"
+    }
+   ]
+  },
+  "file": ".github/workflows/ci.yml",
+  "jobs": {
+   "draft-preview": {
+    "environment": "release",
+    "if": "startsWith(github.ref, 'refs/tags/v1.1.0-preview.')",
+    "name": "Draft preview (consume this run's artifacts only)",
+    "needs": [
+     "producer-policy",
+     "windows",
+     "windows-app",
+     "windows-core",
+     "windows-arm64",
+     "windows-arm64-app",
+     "windows-arm64-core",
+     "portable",
+     "portable-core",
+     "ubuntu-app",
+     "package",
+     "package-linux",
+     "package-macos"
+    ],
+    "permissions": {
+     "contents": "write"
+    },
+    "runs-on": "ubuntu-24.04",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "with": {
+       "digest-mismatch": "error",
+       "name": "filecat-release",
+       "path": "${{ runner.temp }}/filecat-draft-inputs/windows"
+      }
+     },
+     {
+      "uses": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "with": {
+       "digest-mismatch": "error",
+       "name": "filecat-linux",
+       "path": "${{ runner.temp }}/filecat-draft-inputs/linux"
+      }
+     },
+     {
+      "uses": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "with": {
+       "digest-mismatch": "error",
+       "name": "filecat-macos",
+       "path": "${{ runner.temp }}/filecat-draft-inputs/macos"
+      }
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
+       "LINUX_MANIFEST_SHA256": "${{ needs.package-linux.outputs.manifest_sha256 }}",
+       "MACOS_MANIFEST_SHA256": "${{ needs.package-macos.outputs.manifest_sha256 }}",
+       "WINDOWS_MANIFEST_SHA256": "${{ needs.package.outputs.manifest_sha256 }}"
+      },
+      "id": "draft-assets",
+      "name": "Check all three producer manifests and draft inventories",
+      "run": "./eng/Invoke-DraftPackageChecks.ps1 -ArtifactDirectory \"${{ runner.temp }}/filecat-draft-inputs\" -SourceCommit $env:GITHUB_SHA -Reference $env:GITHUB_REF -Repository $env:GITHUB_REPOSITORY -WindowsManifestSHA256 $env:WINDOWS_MANIFEST_SHA256 -LinuxManifestSHA256 $env:LINUX_MANIFEST_SHA256 -MacOSManifestSHA256 $env:MACOS_MANIFEST_SHA256 -ReceiptDirectory \"${{ runner.temp }}/filecat-draft-receipts\" -GitHubOutputPath $env:GITHUB_OUTPUT",
+      "shell": "pwsh"
+     },
+     {
+      "id": "draft-release",
+      "name": "Upload the complete unsigned preview draft",
+      "uses": "softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64",
+      "with": {
+       "draft": true,
+       "fail_on_unmatched_files": true,
+       "files": "${{ steps.draft-assets.outputs.files }}",
+       "name": "FileCat ${{ github.ref_name }} (unsigned preview)",
+       "overwrite_files": false,
+       "prerelease": true
+      }
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
+       "LINUX_MANIFEST_SHA256": "${{ needs.package-linux.outputs.manifest_sha256 }}",
+       "MACOS_MANIFEST_SHA256": "${{ needs.package-macos.outputs.manifest_sha256 }}",
+       "UPLOADED_ASSETS": "${{ steps.draft-release.outputs.assets }}",
+       "UPLOADED_RELEASE_ID": "${{ steps.draft-release.outputs.id }}",
+       "WINDOWS_MANIFEST_SHA256": "${{ needs.package.outputs.manifest_sha256 }}"
+      },
+      "name": "Verify every uploaded ID and server digest",
+      "run": "./eng/Invoke-DraftPackageChecks.ps1 -ArtifactDirectory \"${{ runner.temp }}/filecat-draft-inputs\" -SourceCommit $env:GITHUB_SHA -Reference $env:GITHUB_REF -Repository $env:GITHUB_REPOSITORY -WindowsManifestSHA256 $env:WINDOWS_MANIFEST_SHA256 -LinuxManifestSHA256 $env:LINUX_MANIFEST_SHA256 -MacOSManifestSHA256 $env:MACOS_MANIFEST_SHA256 -ReceiptDirectory \"${{ runner.temp }}/filecat-draft-receipts\" -VerifyUpload -UploadedAssetsJson $env:UPLOADED_ASSETS -ExpectedReleaseID $env:UPLOADED_RELEASE_ID",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "warn",
+       "name": "draft-preview-receipts",
+       "path": "${{ runner.temp }}/filecat-draft-receipts/*.json"
+      }
+     }
+    ],
+    "timeout-minutes": 15
+   },
+   "localization": {
+    "name": "Localization (catalogs, tool, tests)",
+    "runs-on": "ubuntu-24.04",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build FileCat.slnx -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "name": "Check the message catalogs and the generated accessors",
+      "run": "tool=eng/localization/tool/bin/Release/net10.0/filecat-l10n.dll\ndotnet \"$tool\" generate --check\ndotnet \"$tool\" sync --check\ndotnet \"$tool\" validate\ndotnet \"$tool\" docs --check\n"
+     },
+     {
+      "name": "Check the texts in the code",
+      "run": "tool=eng/localization/tool/bin/Release/net10.0/filecat-l10n.dll\ndotnet \"$tool\" check --counts artifacts/l10n/counts.json\ndotnet \"$tool\" ratchet --counts artifacts/l10n/counts.json\n"
+     },
+     {
+      "run": "dotnet build src/FileCat.Core -c Release -p:RestoreLockedMode=true -p:FileCatTestLanguages=false -o artifacts/l10n/release-form"
+     },
+     {
+      "env": {
+       "FILECAT_RELEASE_FORM": "${{ github.workspace }}/artifacts/l10n/release-form"
+      },
+      "run": "test -s \"$FILECAT_RELEASE_FORM/FileCat.Core.dll\"\ndotnet test tests/FileCat.Localization.Tests -c Release --no-build --filter \"Gate!=release\" --logger \"trx;LogFileName=localization-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini\n"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "localization-test-results",
+       "path": "artifacts/l10n/*.json\ntests/FileCat.Localization.Tests/TestResults/*.trx\ntests/FileCat.Localization.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.Localization.Tests/TestResults/**/*.dmp\n"
+      }
+     }
+    ],
+    "timeout-minutes": 30
+   },
+   "macos-app": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "macos-26 (App tests, ${{ matrix.shard }})",
+    "needs": "producer-policy",
+    "runs-on": "macos-26",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ matrix.shard }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build tests/FileCat.App.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "run": "$filter = ./eng/validation/Get-AppCiShardFilter.ps1 -Shard '${{ matrix.shard }}'\ndotnet test tests/FileCat.App.Tests -c Release --no-build --filter $filter --logger 'trx;LogFileName=app-results.trx' --blame-hang-timeout 4m --blame-hang-dump-type mini\nexit $LASTEXITCODE\n",
+      "shell": "pwsh"
+     },
+     {
+      "run": "./eng/validation/Assert-AppCiShardResult.ps1 -TrxPath tests/FileCat.App.Tests/TestResults/app-results.trx",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "app-test-results-macos-26-${{ matrix.shard }}",
+       "path": "tests/FileCat.App.Tests/TestResults/*.trx\ntests/FileCat.App.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.App.Tests/TestResults/**/*.dmp\n"
+      }
+     }
+    ],
+    "strategy": {
+     "fail-fast": false,
+     "matrix": {
+      "shard": [
+       "focus",
+       "remainder"
+      ]
+     }
+    },
+    "timeout-minutes": 60
+   },
+   "macos-archive-core": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "macos-26 (archive Core tests)",
+    "needs": "producer-policy",
+    "runs-on": "macos-26",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build tests/FileCat.Core.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "run": "dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter \"FullyQualifiedName~SevenZip|FullyQualifiedName~Rar|FullyQualifiedName~ArchivePassword|FullyQualifiedName~Cab\" --logger \"trx;LogFileName=core-archive-results.trx\""
+     },
+     {
+      "name": "Require the macOS archive Core partition",
+      "run": "python3 eng/validation/cab-archive/check-ci-partition.py --inventory eng/validation/cab-archive/test-cases.json --trx tests/FileCat.Core.Tests/TestResults/core-archive-results.trx --partition archive"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "portable-archive-test-results-macos-26",
+       "path": "tests/FileCat.Core.Tests/TestResults/*.trx"
+      }
+     }
+    ],
+    "timeout-minutes": 60
+   },
+   "package": {
+    "if": "startsWith(github.ref, 'refs/tags/v')",
+    "name": "Package (tags only)",
+    "needs": [
+     "producer-policy",
+     "localization",
+     "windows",
+     "windows-app",
+     "windows-core",
+     "windows-arm64",
+     "windows-arm64-app",
+     "windows-arm64-core",
+     "portable",
+     "remote-rendering",
+     "portable-core",
+     "ubuntu-app",
+     "macos-app",
+     "macos-archive-core"
+    ],
+    "outputs": {
+     "manifest_sha256": "${{ steps.assets.outputs.manifest_sha256 }}",
+     "payload_manifest_sha256": "${{ steps.payload.outputs.payload_manifest_sha256 }}"
+    },
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "name": "Verify every tracked dependency lock and restored graph",
+      "run": "./eng/Validate-DependencyRestore.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-dependency-restore\"",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "dependency-restore-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-dependency-restore/**"
+      }
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ github.token }}"
+      },
+      "if": "(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))",
+      "name": "Check the signing environment before a candidate requests it (RC tags)",
+      "run": "./eng/signing/Assert-SigningEnvironment.ps1 -Repository $env:GITHUB_REPOSITORY -Environment signing -Preflight",
+      "shell": "pwsh"
+     },
+     {
+      "id": "payload",
+      "if": "(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))",
+      "name": "Publish the unsigned candidate payload (win-x64 and win-arm64, RC tags)",
+      "run": "$v = \"${{ github.ref_name }}\".TrimStart('v')\n# A candidate is built as its release version, the numeric part of the RC version (I634).\n./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Build -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -Version $v -Runtimes win-x64,win-arm64 -ProductVersion ($v.Split('-')[0]) -CandidateRef $env:GITHUB_REF\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "unsigned-candidate-payload",
+       "path": "${{ runner.temp }}/signing-run/payload-manifest.json\n${{ runner.temp }}/signing-run/artifacts/publish/\n",
+       "retention-days": 7
+      }
+     },
+     {
+      "if": "(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))",
+      "name": "The candidate calls itself its release version (RC tags, I634)",
+      "run": "$product = \"${{ github.ref_name }}\".TrimStart('v').Split('-')[0]\n$exe = Join-Path $env:RUNNER_TEMP 'signing-run/artifacts/publish/win-x64/FileCat.exe'\n$out = Join-Path $env:RUNNER_TEMP 'candidate-version.txt'\n$p = Start-Process $exe -ArgumentList '--version' -Wait -PassThru -RedirectStandardOutput $out\n$text = (Get-Content -LiteralPath $out -Raw).Trim()\n$informational = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion\nif ($p.ExitCode -ne 0 -or $text -cne \"FileCat $product\" -or $informational -cne \"$product+$env:GITHUB_SHA\") {\n  throw \"The candidate payload reports '$text' and product version '$informational', not FileCat $product at $env:GITHUB_SHA.\"\n}\n# The terminal frontend's payload too, for each runtime this x64 runner can start.\n$tui = Join-Path $env:RUNNER_TEMP 'signing-run/artifacts/publish/win-x64-terminal/filecat-tui.exe'\n$tuiText = (& $tui --version | Out-String).Trim()\nif ($LASTEXITCODE -ne 0 -or -not $tuiText.Contains(\"$product+$env:GITHUB_SHA\", [StringComparison]::Ordinal)) {\n  throw \"The candidate's terminal payload reports '$tuiText', not $product at $env:GITHUB_SHA.\"\n}\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "${{ !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}",
+      "name": "Publish portable, framework-dependent, and installer payloads (x64 and ARM64, D-48)",
+      "run": "$v = \"${{ github.ref_name }}\".TrimStart('v')\n./eng/publish.ps1 -Version $v\n./eng/publish.ps1 -Version $v -Runtime win-arm64\n# The terminal frontend's console ZIPs, beside the desktop's (unsigned, as these prerelease packages are).\n./eng/package-terminal-windows.ps1 $v win-x64 -ArtifactDirectory artifacts\n./eng/package-terminal-windows.ps1 $v win-arm64 -ArtifactDirectory artifacts\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "${{ !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}",
+      "name": "Build installers",
+      "run": "$compiler = ./eng/Acquire-InnoSetup.ps1 -ToolRoot (Join-Path $env:RUNNER_TEMP ('FileCat-Inno-' + [guid]::NewGuid().ToString('N'))) -ReceiptDirectory (Join-Path $PWD 'artifacts/toolchains/inno-setup')\n$v = \"${{ github.ref_name }}\".TrimStart('v').Split('-')[0]\n./eng/Compile-WindowsInstaller.ps1 -Version $v -CompilerRoot $compiler.ToolRoot -ReceiptDirectory $compiler.ReceiptDirectory\n./eng/Compile-WindowsInstaller.ps1 -Version $v -Architecture arm64 -CompilerRoot $compiler.ToolRoot -ReceiptDirectory $compiler.ReceiptDirectory\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "${{ always() && !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "inno-setup-provenance-windows-package",
+       "path": "artifacts/toolchains/inno-setup/**"
+      }
+     },
+     {
+      "env": {
+       "PACKAGE_VERSION": "${{ github.ref_name }}"
+      },
+      "id": "assets",
+      "if": "${{ !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}",
+      "name": "Select exact Windows release assets",
+      "run": "./eng/Select-ReleaseAssets.ps1 -Platform windows -Version $env:PACKAGE_VERSION.Substring(1) -SourceCommit $env:GITHUB_SHA -GitHubOutputPath $env:GITHUB_OUTPUT",
+      "shell": "pwsh"
+     },
+     {
+      "if": "${{ !(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.')) }}",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "filecat-release",
+       "path": "${{ steps.assets.outputs.files }}"
+      }
+     }
+    ]
+   },
+   "package-linux": {
+    "if": "startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'",
+    "name": "Package Linux (tags and manual runs)",
+    "needs": [
+     "producer-policy",
+     "localization",
+     "windows",
+     "windows-app",
+     "windows-core",
+     "windows-arm64",
+     "windows-arm64-app",
+     "windows-arm64-core",
+     "portable",
+     "remote-rendering",
+     "portable-core",
+     "ubuntu-app",
+     "macos-app",
+     "macos-archive-core",
+     "package-linux-arm64"
+    ],
+    "outputs": {
+     "manifest_sha256": "${{ steps.assets.outputs.manifest_sha256 }}"
+    },
+    "runs-on": "ubuntu-24.04",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "name": "Take the Linux arm64 packages built and checked on arm64",
+      "uses": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "with": {
+       "name": "filecat-linux-arm64",
+       "path": "${{ runner.temp }}/filecat-linux-arm64"
+      }
+     },
+     {
+      "name": "Verify every tracked dependency lock and restored graph",
+      "run": "./eng/Validate-DependencyRestore.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-dependency-restore\"",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "dependency-restore-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-dependency-restore/**"
+      }
+     },
+     {
+      "name": "Install the AppStream metadata validator",
+      "run": "sudo apt-get update -qq\nsudo apt-get install -y -qq --no-install-recommends appstream\n"
+     },
+     {
+      "name": "Build the tarball, .deb, and AppImage",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\n[[ \"$GITHUB_REF\" == refs/tags/v* ]] || v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"\nproduct=\"$v\"\ncandidate_ref=\"\"\n# A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634); package-linux.sh checks the pair.\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then\n  product=\"${BASH_REMATCH[1]}\"\n  candidate_ref=\"$GITHUB_REF\"\nfi\n./eng/package-linux.sh \"$v\" linux-x64 \"$product\" \"$candidate_ref\"\n"
+     },
+     {
+      "name": "Install and start each package",
+      "run": "# Each package calls itself what it is: a candidate its release version (I634), anything else its own version.\nv=\"${GITHUB_REF_NAME#v}\"\nif [[ \"$GITHUB_REF\" != refs/tags/v* ]]; then v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"; fi\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then v=\"${BASH_REMATCH[1]}\"; fi\nsudo apt-get update -qq\nsudo apt-get install -y -qq ./artifacts/filecat_*.deb\ntest \"$(filecat --version)\" = \"FileCat $v\"\ntest \"$(dpkg-query -W -f='${Version}' filecat)\" = \"${v/-/\\~}\"\n# The icon at every size it is drawn for, so a desktop need not shrink the large artwork.\nfor s in 16 24 32 48 64 128 256; do test -s \"/usr/share/icons/hicolor/${s}x${s}/apps/filecat.png\"; done\ntest \"$(APPIMAGE_EXTRACT_AND_RUN=1 \"./artifacts/FileCat-$v-x86_64.AppImage\" --version)\" = \"FileCat $v\"\nmkdir unpacked && tar -xzf \"artifacts/FileCat-$v-linux-x64.tar.gz\" -C unpacked\ntest \"$(unpacked/FileCat-$v/FileCat --version)\" = \"FileCat $v\"\n# A real start, which --version is answered before: FileCat opens the machine launch guard first, which only the\n# .deb provisions by itself. The tarball ships the guard's rule and script for the documented one-time step.\ntest -x \"unpacked/FileCat-$v/install-launch-guard.sh\" && test -s \"unpacked/FileCat-$v/filecat-launch-guard.conf\"\nsudo \"unpacked/FileCat-$v/install-launch-guard.sh\"\ntest \"$(stat -c '%U:%G %a' /run/lock/filecat-launch-v1.admission /run/lock/filecat-launch-v1.active | sort -u)\" = \"root:root 644\"\n# Past the guard, a start without a display must stop at the window, not at the guard.\nstart_check() {\n  local out code data\n  data=\"$(mktemp -d \"$RUNNER_TEMP/fc-start-XXXXXX\")\"\n  set +e; out=\"$(env -u DISPLAY -u WAYLAND_DISPLAY \"$@\" --data \"$data\" 2>&1)\"; code=$?; set -e\n  if [ \"$code\" != 1 ] || [[ \"$out\" != *\"FileCat could not open a window: no X display is set\"* ]]; then\n    echo \"Unexpected start of $* (exit $code): $out\" >&2; return 1\n  fi\n}\nstart_check \"unpacked/FileCat-$v/FileCat\"\nstart_check env APPIMAGE_EXTRACT_AND_RUN=1 \"./artifacts/FileCat-$v-x86_64.AppImage\"\nsudo \"unpacked/FileCat-$v/install-launch-guard.sh\" --remove\n# The AppImage runtime's corresponding source (EXT-04) unpacks and matches its own checksums.\nmkdir runtime-source && tar -xzf artifacts/FileCat-*-linux-x64-appimage-runtime-source.tar.gz -C runtime-source\n(cd runtime-source/appimage-runtime-source && sha256sum -c --strict SHA256SUMS && bash -n rebuild.sh)\n"
+     },
+     {
+      "name": "Build the terminal tarball and .deb",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\n[[ \"$GITHUB_REF\" == refs/tags/v* ]] || v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"\nproduct=\"$v\"\ncandidate_ref=\"\"\n# A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634), as the desktop packages are.\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then\n  product=\"${BASH_REMATCH[1]}\"\n  candidate_ref=\"$GITHUB_REF\"\nfi\n./eng/package-terminal-linux.sh \"$v\" linux-x64 \"$product\" \"$candidate_ref\"\n"
+     },
+     {
+      "name": "Install, use, remove and unpack the terminal packages (disposable runner)",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\nif [[ \"$GITHUB_REF\" != refs/tags/v* ]]; then v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"; fi\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then v=\"${BASH_REMATCH[1]}\"; fi\n# The system Python is externally managed: the pinned screen parser goes into a private folder (pip skips\n# that check for --target), which the tests put first on their path.\npython3 -m pip install -q --target \"$RUNNER_TEMP/pty-lib\" --require-hashes -r eng/TerminalHostComparison/requirements-pty.txt\nexport FILECAT_PYTE_PATH=\"$RUNNER_TEMP/pty-lib\"\nsudo apt-get update -qq\n# The lifecycle test starts from a machine without FileCat packages: the desktop package, checked above, goes.\nsudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -q filecat\nFILECAT_DISPOSABLE_MACHINE=1 bash eng/TerminalHostComparison/test-terminal-deb.sh \\\n  \"artifacts/terminal/filecat-tui_${v}_amd64.deb\" \"artifacts/terminal/filecat-tui-${v}-linux-x64.tar.gz\" \"$v\"\n# The release selection takes the terminal's files from beside the desktop's.\ncp artifacts/terminal/filecat-tui-\"$v\"-linux-x64.tar.gz artifacts/terminal/filecat-tui_\"$v\"_amd64.deb \\\n  artifacts/terminal/sbom-\"$v\"-linux-x64-terminal-tar.spdx.json artifacts/terminal/sbom-\"$v\"-linux-x64-terminal-deb.spdx.json artifacts/\n"
+     },
+     {
+      "name": "Build the launch service of the Flatpak, then install, update and remove it (disposable runner)",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\nif [[ \"$GITHUB_REF\" != refs/tags/v* ]]; then v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"; fi\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then v=\"${BASH_REMATCH[1]}\"; fi\n./eng/flatpak-bridge/package-host.sh \"$v\" artifacts\n# The test updates from another version, and runs FileCat's own client against the installed service.\nmkdir \"$RUNNER_TEMP/older-service\"\n./eng/flatpak-bridge/package-host.sh 0.0.1 \"$RUNNER_TEMP/older-service\"\ndotnet publish eng/validation/FlatpakClientProbe -c Release -r linux-x64 --self-contained -o \"$RUNNER_TEMP/flatpak-client\"\nsudo FILECAT_DISPOSABLE_MACHINE=1 python3 -B eng/validation/flatpak-bridge-package-lifecycle.py --account \"$(id -un)\" \\\n  --client \"$RUNNER_TEMP/flatpak-client/FileCat.FlatpakBridgeProbe\" \\\n  \"$RUNNER_TEMP/older-service/filecat-flatpak-bridge_0.0.1_all.deb\" \"artifacts/filecat-flatpak-bridge_${v}_all.deb\"\n"
+     },
+     {
+      "name": "Build the Flatpak",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\nif [[ \"$GITHUB_REF\" != refs/tags/v* ]]; then v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"; fi\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then v=\"${BASH_REMATCH[1]}\"; fi\nsudo apt-get update -qq\nsudo apt-get install -y -qq --no-install-recommends appstream appstream-compose desktop-file-utils flatpak imagemagick ostree\n./eng/flatpak/build.sh \"$v\" artifacts\n"
+     },
+     {
+      "name": "Build and check the Fedora RPMs from the x64 tarballs",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\nif [[ \"$GITHUB_REF\" != refs/tags/v* ]]; then v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"; fi\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then v=\"${BASH_REMATCH[1]}\"; fi\nsudo apt-get update -qq\nsudo apt-get install -y -qq --no-install-recommends podman\n# rpmbuild in a pinned Fedora 45 image, then a fresh minimal one installs the RPMs and starts both clients.\n# Rootful: FileCat's GitLab runner user has no subordinate IDs for rootless containers.\nCONTAINER_ENGINE=\"sudo podman\" ./eng/fedora/build-rpms.sh \"$v\" artifacts\ncp artifacts/rpm/*.rpm artifacts/rpm/*.spdx.json artifacts/\n"
+     },
+     {
+      "name": "Add the Linux arm64 packages to the release selection",
+      "run": "cp \"$RUNNER_TEMP/filecat-linux-arm64/\"* artifacts/"
+     },
+     {
+      "env": {
+       "PACKAGE_REF": "${{ github.ref }}",
+       "PACKAGE_REF_NAME": "${{ github.ref_name }}"
+      },
+      "id": "assets",
+      "name": "Select exact Linux release assets",
+      "run": "$v = if ($env:PACKAGE_REF.StartsWith('refs/tags/v')) { $env:PACKAGE_REF_NAME.Substring(1) } else { \"1.2.0-dev.$env:GITHUB_RUN_NUMBER\" }\n# A candidate's packages are its release version, selected with the tag that built them (I634).\n$candidate = @{}\nif ($env:PACKAGE_REF -cmatch '^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$') { $v = $Matches[1]; $candidate.CandidateRef = $env:PACKAGE_REF }\n./eng/Select-ReleaseAssets.ps1 -Platform linux -Version $v -SourceCommit $env:GITHUB_SHA -GitHubOutputPath $env:GITHUB_OUTPUT @candidate\n",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "filecat-linux",
+       "path": "${{ steps.assets.outputs.files }}"
+      }
+     }
+    ]
+   },
+   "package-linux-arm64": {
+    "if": "startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'",
+    "name": "Package Linux arm64 (tags and manual runs)",
+    "needs": [
+     "producer-policy",
+     "localization",
+     "windows",
+     "windows-app",
+     "windows-core",
+     "windows-arm64",
+     "windows-arm64-app",
+     "windows-arm64-core",
+     "portable",
+     "remote-rendering",
+     "portable-core",
+     "ubuntu-app",
+     "macos-app",
+     "macos-archive-core"
+    ],
+    "runs-on": "ubuntu-24.04-arm",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "name": "Verify every tracked dependency lock and restored graph",
+      "run": "./eng/Validate-DependencyRestore.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-dependency-restore\"",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "dependency-restore-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-dependency-restore/**"
+      }
+     },
+     {
+      "name": "Install the AppStream metadata validator",
+      "run": "sudo apt-get update -qq\nsudo apt-get install -y -qq --no-install-recommends appstream\n"
+     },
+     {
+      "name": "Build the arm64 tarball, .deb, and AppImage",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\n[[ \"$GITHUB_REF\" == refs/tags/v* ]] || v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"\nproduct=\"$v\"\ncandidate_ref=\"\"\n# A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634), as the x64 packages are.\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then\n  product=\"${BASH_REMATCH[1]}\"\n  candidate_ref=\"$GITHUB_REF\"\nfi\n./eng/package-linux.sh \"$v\" linux-arm64 \"$product\" \"$candidate_ref\"\n"
+     },
+     {
+      "name": "Install and start each arm64 package",
+      "run": "# Each package calls itself what it is: a candidate its release version (I634), anything else its own version.\nv=\"${GITHUB_REF_NAME#v}\"\nif [[ \"$GITHUB_REF\" != refs/tags/v* ]]; then v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"; fi\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then v=\"${BASH_REMATCH[1]}\"; fi\nsudo apt-get update -qq\nsudo apt-get install -y -qq ./artifacts/filecat_*_arm64.deb\ntest \"$(dpkg-query -W -f='${Architecture}' filecat)\" = arm64\ntest \"$(filecat --version)\" = \"FileCat $v\"\ntest \"$(dpkg-query -W -f='${Version}' filecat)\" = \"${v/-/\\~}\"\nfor s in 16 24 32 48 64 128 256; do test -s \"/usr/share/icons/hicolor/${s}x${s}/apps/filecat.png\"; done\ntest \"$(APPIMAGE_EXTRACT_AND_RUN=1 \"./artifacts/FileCat-$v-aarch64.AppImage\" --version)\" = \"FileCat $v\"\nmkdir unpacked && tar -xzf \"artifacts/FileCat-$v-linux-arm64.tar.gz\" -C unpacked\ntest \"$(unpacked/FileCat-$v/FileCat --version)\" = \"FileCat $v\"\ntest -x \"unpacked/FileCat-$v/install-launch-guard.sh\" && test -s \"unpacked/FileCat-$v/filecat-launch-guard.conf\"\nsudo \"unpacked/FileCat-$v/install-launch-guard.sh\"\ntest \"$(stat -c '%U:%G %a' /run/lock/filecat-launch-v1.admission /run/lock/filecat-launch-v1.active | sort -u)\" = \"root:root 644\"\n# Past the guard, a start without a display must stop at the window, not at the guard.\nstart_check() {\n  local out code data\n  data=\"$(mktemp -d \"$RUNNER_TEMP/fc-start-XXXXXX\")\"\n  set +e; out=\"$(env -u DISPLAY -u WAYLAND_DISPLAY \"$@\" --data \"$data\" 2>&1)\"; code=$?; set -e\n  if [ \"$code\" != 1 ] || [[ \"$out\" != *\"FileCat could not open a window: no X display is set\"* ]]; then\n    echo \"Unexpected start of $* (exit $code): $out\" >&2; return 1\n  fi\n}\nstart_check \"unpacked/FileCat-$v/FileCat\"\nstart_check env APPIMAGE_EXTRACT_AND_RUN=1 \"./artifacts/FileCat-$v-aarch64.AppImage\"\nsudo \"unpacked/FileCat-$v/install-launch-guard.sh\" --remove\n# The AppImage runtime's corresponding source (EXT-04) unpacks and matches its own checksums.\nmkdir runtime-source && tar -xzf artifacts/FileCat-*-linux-arm64-appimage-runtime-source.tar.gz -C runtime-source\n(cd runtime-source/appimage-runtime-source && sha256sum -c --strict SHA256SUMS && bash -n rebuild.sh)\n"
+     },
+     {
+      "name": "Build the arm64 terminal tarball and .deb",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\n[[ \"$GITHUB_REF\" == refs/tags/v* ]] || v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"\nproduct=\"$v\"\ncandidate_ref=\"\"\n# A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634), as the x64 packages are.\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then\n  product=\"${BASH_REMATCH[1]}\"\n  candidate_ref=\"$GITHUB_REF\"\nfi\n./eng/package-terminal-linux.sh \"$v\" linux-arm64 \"$product\" \"$candidate_ref\"\n"
+     },
+     {
+      "name": "Install, use, remove and unpack the arm64 terminal packages (disposable runner)",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\nif [[ \"$GITHUB_REF\" != refs/tags/v* ]]; then v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"; fi\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then v=\"${BASH_REMATCH[1]}\"; fi\npython3 -m pip install -q --target \"$RUNNER_TEMP/pty-lib\" --require-hashes -r eng/TerminalHostComparison/requirements-pty.txt\nexport FILECAT_PYTE_PATH=\"$RUNNER_TEMP/pty-lib\"\nsudo apt-get update -qq\nsudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -q filecat\nFILECAT_DISPOSABLE_MACHINE=1 bash eng/TerminalHostComparison/test-terminal-deb.sh \\\n  \"artifacts/terminal/filecat-tui_${v}_arm64.deb\" \"artifacts/terminal/filecat-tui-${v}-linux-arm64.tar.gz\" \"$v\"\ncp artifacts/terminal/filecat-tui-\"$v\"-linux-arm64.tar.gz artifacts/terminal/filecat-tui_\"$v\"_arm64.deb \\\n  artifacts/terminal/sbom-\"$v\"-linux-arm64-terminal-tar.spdx.json artifacts/terminal/sbom-\"$v\"-linux-arm64-terminal-deb.spdx.json artifacts/\n"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "filecat-linux-arm64",
+       "path": "artifacts/FileCat-*-linux-arm64.tar.gz\nartifacts/filecat_*_arm64.deb\nartifacts/FileCat-*-aarch64.AppImage\nartifacts/FileCat-*-linux-arm64-appimage-runtime-source.tar.gz\nartifacts/sbom-*-linux-arm64-*.spdx.json\nartifacts/filecat-tui-*-linux-arm64.tar.gz\nartifacts/filecat-tui_*_arm64.deb\n"
+      }
+     }
+    ]
+   },
+   "package-macos": {
+    "if": "startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'",
+    "name": "Package macOS (tags and manual runs)",
+    "needs": [
+     "producer-policy",
+     "localization",
+     "windows",
+     "windows-app",
+     "windows-core",
+     "windows-arm64",
+     "windows-arm64-app",
+     "windows-arm64-core",
+     "portable",
+     "remote-rendering",
+     "portable-core",
+     "ubuntu-app",
+     "macos-app",
+     "macos-archive-core"
+    ],
+    "outputs": {
+     "manifest_sha256": "${{ steps.assets.outputs.manifest_sha256 }}"
+    },
+    "runs-on": "macos-26",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "name": "Verify every tracked dependency lock and restored graph",
+      "run": "./eng/Validate-DependencyRestore.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-dependency-restore\"",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "dependency-restore-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-dependency-restore/**"
+      }
+     },
+     {
+      "name": "Build the app (ad-hoc signed, not notarized)",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\n[[ \"$GITHUB_REF\" == refs/tags/v* ]] || v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"\nproduct=\"$v\"\ncandidate_ref=\"\"\n# A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634); package-macos.sh checks the pair.\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then\n  product=\"${BASH_REMATCH[1]}\"\n  candidate_ref=\"$GITHUB_REF\"\nfi\n./eng/package-macos.sh \"$v\" \"$product\" \"$candidate_ref\"\n"
+     },
+     {
+      "name": "Start the packaged app",
+      "run": "# The app calls itself what it is: a candidate its release version (I634), anything else its own version.\nv=\"${GITHUB_REF_NAME#v}\"\nif [[ \"$GITHUB_REF\" != refs/tags/v* ]]; then v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"; fi\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then v=\"${BASH_REMATCH[1]}\"; fi\nmkdir unpacked && ditto -x -k \"artifacts/FileCat-$v-osx-arm64.zip\" unpacked\ncodesign --verify --deep --strict unpacked/FileCat.app\ntest \"$(unpacked/FileCat.app/Contents/MacOS/FileCat --version)\" = \"FileCat $v\"\ntest -x unpacked/FileCat.app/Contents/Resources/install-launch-guard.sh\ncmp eng/macos/filecat-tui-install-launch-guard.sh unpacked/FileCat.app/Contents/Resources/install-launch-guard.sh\ntest -s unpacked/FileCat.app/Contents/Resources/LAUNCH-GUARD.txt\n# The icon at every size macOS asks for, the small ones from the frames drawn for them.\niconutil -c iconset unpacked/FileCat.app/Contents/Resources/FileCat.icns -o icon-check.iconset\ntest \"$(ls icon-check.iconset | wc -l)\" -eq 7\n"
+     },
+     {
+      "name": "Build and check the terminal console archive",
+      "run": "v=\"${GITHUB_REF_NAME#v}\"\n[[ \"$GITHUB_REF\" == refs/tags/v* ]] || v=\"1.2.0-dev.${GITHUB_RUN_NUMBER}\"\nproduct=\"$v\"\ncandidate_ref=\"\"\n# A candidate vX.Y.Z-rc.N is built as FileCat X.Y.Z (I634), as the app is.\nif [[ \"$GITHUB_REF\" =~ ^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$ ]]; then\n  product=\"${BASH_REMATCH[1]}\"\n  candidate_ref=\"$GITHUB_REF\"\nfi\n./eng/package-terminal-macos.sh \"$v\" \"$product\" \"$candidate_ref\"\n(cd artifacts/terminal && shasum -a 256 -c \"SHA256SUMS-terminal-$product-osx-arm64\")\nmkdir tui-unpacked && tar -xzf \"artifacts/terminal/filecat-tui-$product-osx-arm64.tar.gz\" -C tui-unpacked\nversion_line=\"$(tui-unpacked/filecat-tui-$product/filecat-tui --version)\"\n[[ \"$version_line\" == *\"$product+$GITHUB_SHA\"* ]] || { echo \"filecat-tui reports '$version_line', not $product at $GITHUB_SHA\" >&2; exit 1; }\ntest -x \"tui-unpacked/filecat-tui-$product/install-launch-guard.sh\"\ntest -s \"tui-unpacked/filecat-tui-$product/filecat-tui.1\"\n# The release selection takes the terminal's files from beside the app's.\ncp \"artifacts/terminal/filecat-tui-$product-osx-arm64.tar.gz\" \"artifacts/terminal/sbom-$product-osx-arm64-terminal-tar.spdx.json\" artifacts/\n"
+     },
+     {
+      "env": {
+       "PACKAGE_REF": "${{ github.ref }}",
+       "PACKAGE_REF_NAME": "${{ github.ref_name }}"
+      },
+      "id": "assets",
+      "name": "Select exact macOS release assets",
+      "run": "$v = if ($env:PACKAGE_REF.StartsWith('refs/tags/v')) { $env:PACKAGE_REF_NAME.Substring(1) } else { \"1.2.0-dev.$env:GITHUB_RUN_NUMBER\" }\n# A candidate's package is its release version, selected with the tag that built it (I634).\n$candidate = @{}\nif ($env:PACKAGE_REF -cmatch '^refs/tags/v([0-9]+\\.[0-9]+\\.[0-9]+)-rc\\.[1-9][0-9]*$') { $v = $Matches[1]; $candidate.CandidateRef = $env:PACKAGE_REF }\n./eng/Select-ReleaseAssets.ps1 -Platform macos -Version $v -SourceCommit $env:GITHUB_SHA -GitHubOutputPath $env:GITHUB_OUTPUT @candidate\n",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "filecat-macos",
+       "path": "${{ steps.assets.outputs.files }}"
+      }
+     }
+    ]
+   },
+   "package-terminal-windows": {
+    "if": "github.event_name == 'workflow_dispatch'",
+    "name": "Terminal console ZIP for Windows (manual runs)",
+    "needs": [
+     "producer-policy",
+     "localization"
+    ],
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "name": "Build the console ZIP",
+      "run": "./eng/package-terminal-windows.ps1 \"1.2.0-dev.$env:GITHUB_RUN_NUMBER\" win-x64",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Unpack and check the console ZIP",
+      "run": "$v = \"1.2.0-dev.$env:GITHUB_RUN_NUMBER\"\nforeach ($line in Get-Content \"artifacts/terminal/SHA256SUMS-terminal-$v-win-x64\") {\n  $hash, $name = $line -split '  '\n  if ((Get-FileHash -Algorithm SHA256 \"artifacts/terminal/$name\").Hash.ToLowerInvariant() -ne $hash) { throw \"$name differs from SHA256SUMS.\" }\n}\n$unpacked = Join-Path $env:RUNNER_TEMP 'filecat-tui-zip'\nExpand-Archive \"artifacts/terminal/filecat-tui-$v-win-x64.zip\" -DestinationPath $unpacked\n$exe = Join-Path $unpacked \"filecat-tui-$v/filecat-tui.exe\"\n$version = & $exe --version\nif ($LASTEXITCODE -ne 0 -or $version -notmatch [regex]::Escape($v)) { throw \"--version did not name $v.\" }\n& $exe --help | Out-Null\nif ($LASTEXITCODE -ne 0) { throw '--help failed.' }\nif (Get-ChildItem $unpacked -Recurse -File -Filter '*WebView2*.dll') { throw 'WebView2 shipped with the terminal.' }\n",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "filecat-terminal-windows",
+       "path": "artifacts/terminal/filecat-tui-*-win-x64.zip\nartifacts/terminal/sbom-*-terminal-zip.spdx.json\nartifacts/terminal/SHA256SUMS-terminal-*-win-x64\n"
+      }
+     }
+    ]
+   },
+   "portable": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "${{ matrix.os }} (build, portable tests)",
+    "needs": "producer-policy",
+    "runs-on": "${{ matrix.os }}",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "name": "Verify every tracked dependency lock and restored graph",
+      "run": "./eng/Validate-DependencyRestore.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-dependency-restore\"",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "dependency-restore-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-dependency-restore/**"
+      }
+     },
+     {
+      "run": "dotnet build FileCat.slnx -c Release"
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "name": "Release asset allowlist controls",
+      "run": "./eng/validation/validate-release-assets.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-release-assets-controls\"\n./eng/validation/validate-draft-release-assets.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-release-assets-controls\"\n./eng/validation/validate-draft-package-set.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-release-assets-controls\"\npython eng/validation/validate-dependency-notice-manifest.py --evidence-dir \"${{ runner.temp }}/filecat-release-assets-controls/dependency-notice-manifest\"\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\npython eng/validation/validate-artifact-sbom.py --evidence-dir \"${{ runner.temp }}/filecat-release-assets-controls/artifact-sbom\"\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "release-assets-controls-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-release-assets-controls/release-assets-controls.json\n${{ runner.temp }}/filecat-release-assets-controls/draft-release-controls.json\n${{ runner.temp }}/filecat-release-assets-controls/draft-package-set-controls.json\n${{ runner.temp }}/filecat-release-assets-controls/dependency-notice-manifest/**\n${{ runner.temp }}/filecat-release-assets-controls/artifact-sbom/**\n"
+      }
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "gunzip -c tests/FileCat.Core.Tests/TestData/Recovery/fat16.img.gz > \"$RUNNER_TEMP/fat16.img\"\nDEV=$(sudo losetup -f --show \"$RUNNER_TEMP/fat16.img\")\nsudo chown \"$USER\" \"$DEV\"\nFILECAT_TEST_BLOCK_DEVICE=\"$DEV\" dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter \"FullyQualifiedName~UnixDeviceTests\"\nsudo losetup -d \"$DEV\"\n"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "run": "gunzip -c tests/FileCat.Core.Tests/TestData/Recovery/fat16.img.gz > \"$RUNNER_TEMP/fat16.img\"\nDISK=$(hdiutil attach -nomount -imagekey diskimage-class=CRawDiskImage \"$RUNNER_TEMP/fat16.img\" | awk 'NR==1 {print $1}')\nRAW=\"${DISK/disk/rdisk}\"\nsudo chown \"$USER\" \"$RAW\"\nFILECAT_TEST_BLOCK_DEVICE=\"$RAW\" dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter \"FullyQualifiedName~UnixDeviceTests\"\nhdiutil detach \"$DISK\"\n"
+     },
+     {
+      "id": "linux_dependency_controls",
+      "if": "runner.os == 'Linux'",
+      "name": "Prepare Linux native test dependencies",
+      "run": "/usr/bin/python3 eng/validation/validate-linux-ci-mirror.py --evidence-dir \"$RUNNER_TEMP/linux-dependency-controls-mirror\"\nsudo -n env GITHUB_ACTIONS=\"$GITHUB_ACTIONS\" /usr/bin/python3 eng/validation/configure-linux-ci-mirror.py --evidence-file \"$RUNNER_TEMP/linux-dependency-controls-mirror/native-source-rewrite.json\"\n/usr/bin/python3 eng/validation/validate-linux-ci-dependencies.py --evidence-dir \"$RUNNER_TEMP/linux-dependency-controls\"\nbash eng/validation/prepare-linux-ci-dependencies.sh\n",
+      "timeout-minutes": 10
+     },
+     {
+      "if": "always() && runner.os == 'Linux' && steps.linux_dependency_controls.outcome != 'skipped'",
+      "name": "Retain Linux dependency launcher controls",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "linux-dependency-launcher-controls${{ runner.arch == 'ARM64' && '-arm64' || '' }}",
+       "path": "${{ runner.temp }}/linux-dependency-controls\n${{ runner.temp }}/linux-dependency-controls-mirror\n"
+      }
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "name": "Linux Secret Service controls",
+      "run": "echo \"Starting the private Secret Service (at most 20 seconds).\"\ndbus-run-session -- bash -e -c 'timeout --kill-after=5s 20s gnome-keyring-daemon --components=secrets --daemonize --unlock <<< \"ci-keyring\" &&\n  FILECAT_REQUIRE_SECRET_STORE=1 dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter \"FullyQualifiedName~SecretStoreTests\"'\n",
+      "timeout-minutes": 3
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "sudo mkdir -p /srv/filecat-public && echo hello | sudo tee /srv/filecat-public/hello.txt > /dev/null && sudo chmod -R a+rX /srv/filecat-public\n# Once per machine: a kept runner (GitLab) already has the share from an earlier job.\ngrep -qxF '[filecat-public]' /etc/samba/smb.conf ||\n  printf '[filecat-public]\\n  path = /srv/filecat-public\\n  guest ok = yes\\n  read only = yes\\n' | sudo tee -a /etc/samba/smb.conf > /dev/null\nsudo systemctl restart smbd\nexport XDG_RUNTIME_DIR=\"$(mktemp -d)\" && chmod 700 \"$XDG_RUNTIME_DIR\"\nFILECAT_TEST_SAMBA=1 FILECAT_TEST_GVFS=1 dbus-run-session -- dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter \"FullyQualifiedName~UnixNetworkTests\"\n"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "truncate -s 64M \"$RUNNER_TEMP/fc-vfat.img\" && mkfs.vfat -F 32 -n FCFAT \"$RUNNER_TEMP/fc-vfat.img\" > /dev/null\ntruncate -s 64M \"$RUNNER_TEMP/fc-exfat.img\" && mkfs.exfat -n FCEXFAT \"$RUNNER_TEMP/fc-exfat.img\" > /dev/null\nsudo mkdir -p /mnt/fc-vfat /mnt/fc-exfat\nsudo mount -o loop \"$RUNNER_TEMP/fc-vfat.img\" /mnt/fc-vfat\n# The runner's kernel may lack exFAT: then exfat-fuse mounts it (type \"fuseblk\", which the reader recognizes by its boot sector).\nif ! sudo mount -o loop \"$RUNNER_TEMP/fc-exfat.img\" /mnt/fc-exfat 2>/dev/null; then\n  sudo mount.exfat-fuse \"$(sudo losetup -f --show \"$RUNNER_TEMP/fc-exfat.img\")\" /mnt/fc-exfat\nfi\ngrep -E ' /mnt/fc-(v|ex)fat ' /proc/self/mountinfo\nsudo env \"PATH=$PATH\" \"DOTNET_ROOT=$DOTNET_ROOT\" HOME=/root DOTNET_CLI_HOME=/root FILECAT_TEST_FAT_MOUNTS=/mnt/fc-vfat,/mnt/fc-exfat \\\n  dotnet test tests/FileCat.Core.Tests -c Release --no-build --results-directory \"$RUNNER_TEMP/root-results\" --filter \"FullyQualifiedName~UnixFatRecordTests\"\nsudo umount /mnt/fc-vfat /mnt/fc-exfat\n"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "truncate -s 512M \"$RUNNER_TEMP/fc-ext4.img\" && mkfs.ext4 -q -F -O metadata_csum,64bit -I 256 \"$RUNNER_TEMP/fc-ext4.img\"\nsudo mkdir -p /mnt/fc-ext4\nsudo mount -o loop \"$RUNNER_TEMP/fc-ext4.img\" /mnt/fc-ext4\ngrep -E ' /mnt/fc-ext4 ' /proc/self/mountinfo\nsudo env \"PATH=$PATH\" \"DOTNET_ROOT=$DOTNET_ROOT\" HOME=/root DOTNET_CLI_HOME=/root FILECAT_TEST_EXT4_MOUNT=/mnt/fc-ext4 \\\n  dotnet test tests/FileCat.Core.Tests -c Release --no-build --results-directory \"$RUNNER_TEMP/root-results\" --filter \"FullyQualifiedName~UnixExt4RecordTests\"\nsudo umount /mnt/fc-ext4\n"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "python -m pip install --quiet pyftpdlib pyopenssl"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "python tests/FileCat.NativeAcceptance/test_win_ftp_owned_stage.py"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "dotnet test tests/FileCat.Remote.Tests -c Release --no-build --logger \"trx;LogFileName=remote-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "dotnet test tests/FileCat.Rendering.Tests -c Release --no-build --logger \"trx;LogFileName=rendering-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "dotnet test tests/FileCat.Terminal.Tests -c Release --no-build --filter \"Gate!=release\" --logger \"trx;LogFileName=terminal-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "dotnet test tests/FileCat.Application.Tests -c Release --no-build --filter \"Gate!=release\" --logger \"trx;LogFileName=application-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "dotnet test tests/FileCat.Localization.Tests -c Release --no-build --filter \"Gate!=release\" --logger \"trx;LogFileName=localization-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "bash eng/validation/run-linux-webkit-tests.sh\n"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "run": "dotnet run --project tests/FileCat.PageEngineSmoke -c Release"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "name": "Linux tar desktop launcher paths",
+      "run": "evidence=\"filecat-desktop-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nresult=0\n/usr/bin/python3 eng/validation/validate-linux-desktop-entry.py \\\n  --helper \"$PWD/eng/install-linux-desktop-entry.sh\" --evidence-dir \"$RUNNER_TEMP/$evidence\" || result=$?\ntar -czf \"$RUNNER_TEMP/filecat-desktop-results.tar.gz\" -C \"$RUNNER_TEMP\" \"$evidence\"\nexit \"$result\"\n"
+     },
+     {
+      "name": "Unix instance IPC with unusual temporary paths",
+      "run": "evidence=\"filecat-instance-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nresult=0\npython3 eng/validation/validate-unix-instance.py \\\n  --test-dll \"$PWD/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll\" \\\n  --evidence-dir \"$RUNNER_TEMP/$evidence\" || result=$?\ntar -czf \"$RUNNER_TEMP/filecat-instance-results.tar.gz\" -C \"$RUNNER_TEMP\" \"$evidence\"\nexit \"$result\"\n"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "unix-instance-results-${{ matrix.os }}",
+       "path": "${{ runner.temp }}/filecat-instance-results.tar.gz"
+      }
+     },
+     {
+      "name": "Unix instances across sessions and temporary folders",
+      "run": "dotnet build tools/FileCat.InstanceSmoke -c Release\nevidence=\"filecat-instance-processes-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nresult=0\npython3 eng/validation/validate-unix-instance-processes.py \\\n  --smoke-dll \"$PWD/tools/FileCat.InstanceSmoke/bin/Release/net10.0/FileCat.InstanceSmoke.dll\" \\\n  --evidence-dir \"$RUNNER_TEMP/$evidence\" || result=$?\ntar -czf \"$RUNNER_TEMP/filecat-instance-process-results.tar.gz\" -C \"$RUNNER_TEMP\" \"$evidence\"\nexit \"$result\"\n"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "unix-instance-process-results-${{ matrix.os }}",
+       "path": "${{ runner.temp }}/filecat-instance-process-results.tar.gz"
+      }
+     },
+     {
+      "if": "always() && runner.os == 'Linux'",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "linux-desktop-launcher-results${{ runner.arch == 'ARM64' && '-arm64' || '' }}",
+       "path": "${{ runner.temp }}/filecat-desktop-results.tar.gz"
+      }
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "portable-test-results-${{ matrix.os }}",
+       "path": "**/TestResults/*.trx\n**/TestResults/**/Sequence_*.xml\n"
+      }
+     }
+    ],
+    "strategy": {
+     "fail-fast": false,
+     "matrix": {
+      "os": [
+       "ubuntu-24.04",
+       "ubuntu-24.04-arm",
+       "macos-26"
+      ]
+     }
+    },
+    "timeout-minutes": 90
+   },
+   "portable-core": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "${{ matrix.os }} (Core tests)",
+    "needs": "producer-policy",
+    "runs-on": "${{ matrix.os }}",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build tests/FileCat.Core.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "run": "dotnet test tests/FileCat.Core.Tests -c Release --no-build --filter \"FullyQualifiedName!~SevenZip&FullyQualifiedName!~Rar&FullyQualifiedName!~ArchivePassword&FullyQualifiedName!~Cab\" --logger \"trx;LogFileName=core-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Linux'",
+      "run": "dotnet test tests/FileCat.Core.Tests -c Release --no-build --logger \"trx;LogFileName=core-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "name": "Require the macOS nonarchive Core partition",
+      "run": "python3 eng/validation/cab-archive/check-ci-partition.py --inventory eng/validation/cab-archive/test-cases.json --trx tests/FileCat.Core.Tests/TestResults/core-results.trx --partition ordinary"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "name": "Check CAB CI case pin failures",
+      "run": "python3 eng/validation/cab-archive/test_check_ci_partition.py"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "portable-core-test-results-${{ matrix.os }}",
+       "path": "tests/FileCat.Core.Tests/TestResults/*.trx\ntests/FileCat.Core.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.Core.Tests/TestResults/**/*.dmp\n"
+      }
+     }
+    ],
+    "strategy": {
+     "fail-fast": false,
+     "matrix": {
+      "os": [
+       "ubuntu-24.04",
+       "ubuntu-24.04-arm",
+       "macos-26"
+      ]
+     }
+    },
+    "timeout-minutes": 60
+   },
+   "producer-policy": {
+    "name": "Producer reference policy (stable blocked)",
+    "outputs": {
+     "full": "${{ steps.scope.outputs.full }}"
+    },
+    "runs-on": "ubuntu-24.04",
+    "steps": [
+     {
+      "env": {
+       "ACTION": "${{ github.event.action }}",
+       "BASE": "${{ github.base_ref }}",
+       "EVENT": "${{ github.event_name }}",
+       "HEAD": "${{ github.head_ref }}",
+       "LABEL": "${{ github.event.label.name }}",
+       "LABELS": "${{ join(github.event.pull_request.labels.*.name, ',') }}"
+      },
+      "id": "scope",
+      "name": "Decide the run's scope",
+      "run": "full=true\nif [ \"$EVENT\" = pull_request ]; then\n  full=false\n  case \"$BASE\" in release/*) full=true ;; esac\n  case \"$HEAD\" in *integration*) full=true ;; esac\n  case \",$LABELS,\" in *,full-ci,*) full=true ;; esac\n  if [ \"$ACTION\" = labeled ] && [ \"$LABEL\" != full-ci ]; then full=false; fi\nfi\necho \"full=$full\" >> \"$GITHUB_OUTPUT\"\necho \"Build and test matrix: $full ($EVENT $ACTION)\"\n"
+     },
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "name": "Producer reference controls",
+      "run": "./eng/validation/validate-producer-reference.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-producer-reference-controls\"",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Validate release tracking tables",
+      "run": "python3 eng/validation/validate-release-issue-register.py\npython3 eng/validation/validate-release-issue-register.py --release 1.1.0 --selection read,write\n"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "producer-reference-controls",
+       "path": "${{ runner.temp }}/filecat-producer-reference-controls/producer-reference-controls.json"
+      }
+     },
+     {
+      "name": "Refuse stable tag production",
+      "run": "./eng/Assert-ProducerReference.ps1 -Reference $env:GITHUB_REF -EventName $env:GITHUB_EVENT_NAME",
+      "shell": "pwsh"
+     }
+    ],
+    "timeout-minutes": 5
+   },
+   "remote-rendering": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "${{ matrix.os }} (Remote and Rendering tests)",
+    "needs": "producer-policy",
+    "runs-on": "${{ matrix.os }}",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build tests/FileCat.Remote.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "run": "dotnet build tests/FileCat.Rendering.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "run": "dotnet build tests/FileCat.Terminal.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "run": "dotnet build tests/FileCat.Application.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "run": "dotnet build tests/FileCat.Localization.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "if": "runner.os == 'Windows'",
+      "name": "Install the owned FTP/TLS fixture on ARM64",
+      "run": "python -m pip --version\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\npython -m pip install --only-binary=cryptography,cffi --report \"$env:RUNNER_TEMP/filecat-ftp-python-install.json\" pyftpdlib pyopenssl\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\npython -m pip check\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\npython -c \"import platform, sys, importlib.metadata as m; from pyftpdlib.handlers import TLS_FTPHandler; import OpenSSL, cryptography; print(sys.version); print(platform.machine()); print({p: m.version(p) for p in ('pyftpdlib', 'pyOpenSSL', 'cryptography', 'cffi')})\"\nexit $LASTEXITCODE\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "run": "python -m pip install --quiet pyftpdlib pyopenssl"
+     },
+     {
+      "run": "python tests/FileCat.NativeAcceptance/test_win_ftp_owned_stage.py"
+     },
+     {
+      "if": "always() && runner.os == 'Windows'",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "warn",
+       "name": "ftp-python-fixture-windows-arm64",
+       "path": "${{ runner.temp }}/filecat-ftp-python-install.json"
+      }
+     },
+     {
+      "if": "runner.os == 'Windows'",
+      "run": "./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Remote.Tests -LogFileName remote-results.trx -BlameHang",
+      "shell": "pwsh"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "run": "dotnet test tests/FileCat.Remote.Tests -c Release --no-build --logger \"trx;LogFileName=remote-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Windows'",
+      "run": "./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Rendering.Tests -LogFileName rendering-results.trx -BlameHang",
+      "shell": "pwsh"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "run": "dotnet test tests/FileCat.Rendering.Tests -c Release --no-build --logger \"trx;LogFileName=rendering-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Windows'",
+      "run": "./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Terminal.Tests -LogFileName terminal-results.trx -Filter 'Gate!=release' -BlameHang",
+      "shell": "pwsh"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "run": "dotnet test tests/FileCat.Terminal.Tests -c Release --no-build --filter \"Gate!=release\" --logger \"trx;LogFileName=terminal-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Windows'",
+      "run": "./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Application.Tests -LogFileName application-results.trx -Filter 'Gate!=release' -BlameHang",
+      "shell": "pwsh"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "run": "dotnet test tests/FileCat.Application.Tests -c Release --no-build --filter \"Gate!=release\" --logger \"trx;LogFileName=application-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "runner.os == 'Windows'",
+      "run": "./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Localization.Tests -LogFileName localization-results.trx -Filter 'Gate!=release' -BlameHang",
+      "shell": "pwsh"
+     },
+     {
+      "if": "runner.os == 'macOS'",
+      "run": "dotnet test tests/FileCat.Localization.Tests -c Release --no-build --filter \"Gate!=release\" --logger \"trx;LogFileName=localization-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "warn",
+       "name": "remote-rendering-test-results-${{ runner.os }}-${{ runner.arch }}",
+       "path": "tests/FileCat.Remote.Tests/TestResults/*.trx\ntests/FileCat.Remote.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.Remote.Tests/TestResults/**/*.dmp\ntests/FileCat.Rendering.Tests/TestResults/*.trx\ntests/FileCat.Rendering.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.Rendering.Tests/TestResults/**/*.dmp\ntests/FileCat.Terminal.Tests/TestResults/*.trx\ntests/FileCat.Terminal.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.Terminal.Tests/TestResults/**/*.dmp\ntests/FileCat.Application.Tests/TestResults/*.trx\ntests/FileCat.Application.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.Application.Tests/TestResults/**/*.dmp\ntests/FileCat.Localization.Tests/TestResults/*.trx\ntests/FileCat.Localization.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.Localization.Tests/TestResults/**/*.dmp\n"
+      }
+     }
+    ],
+    "strategy": {
+     "fail-fast": false,
+     "matrix": {
+      "os": [
+       "windows-11-arm",
+       "macos-26"
+      ]
+     }
+    },
+    "timeout-minutes": 35
+   },
+   "sign-candidate": {
+    "environment": "signing",
+    "if": "(startsWith(github.ref, 'refs/tags/v1.1.0-rc.') || startsWith(github.ref, 'refs/tags/v1.1.1-rc.') || startsWith(github.ref, 'refs/tags/v1.2.0-rc.'))",
+    "name": "Sign and draft the release candidate (RC tags only)",
+    "needs": [
+     "package",
+     "package-linux",
+     "package-macos"
+    ],
+    "permissions": {
+     "contents": "write"
+    },
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ github.token }}"
+      },
+      "name": "Check the signing environment's protections",
+      "run": "./eng/signing/Assert-SigningEnvironment.ps1 -Repository $env:GITHUB_REPOSITORY -Environment signing",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "uses": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "with": {
+       "digest-mismatch": "error",
+       "name": "unsigned-candidate-payload",
+       "path": "${{ runner.temp }}/signing-run"
+      }
+     },
+     {
+      "env": {
+       "PAYLOAD_MANIFEST_SHA256": "${{ needs.package.outputs.payload_manifest_sha256 }}"
+      },
+      "name": "Check the payload against the package job's manifest and prepare the tools",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Prepare -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -Mode ESigner -PayloadManifestSha256 $env:PAYLOAD_MANIFEST_SHA256",
+      "shell": "pwsh"
+     },
+     {
+      "env": {
+       "FILECAT_ESIGNER_CREDENTIAL_ID": "${{ secrets.ESIGNER_CREDENTIAL_ID }}",
+       "FILECAT_ESIGNER_PASSWORD": "${{ secrets.ESIGNER_PASSWORD }}",
+       "FILECAT_ESIGNER_TOTP_SECRET": "${{ secrets.ESIGNER_TOTP_SECRET }}",
+       "FILECAT_ESIGNER_USERNAME": "${{ secrets.ESIGNER_USERNAME }}",
+       "FILECAT_EXPECTED_SIGNER_SHA256": "${{ secrets.ESIGNER_CERT_SHA256 }}"
+      },
+      "id": "sign-payload",
+      "name": "Sign the win-x64 and win-arm64 payloads",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase SignPayload -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Write SBOMs and archives of the signed payloads",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Package -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "env": {
+       "FILECAT_ESIGNER_CREDENTIAL_ID": "${{ secrets.ESIGNER_CREDENTIAL_ID }}",
+       "FILECAT_ESIGNER_PASSWORD": "${{ secrets.ESIGNER_PASSWORD }}",
+       "FILECAT_ESIGNER_TOTP_SECRET": "${{ secrets.ESIGNER_TOTP_SECRET }}",
+       "FILECAT_ESIGNER_USERNAME": "${{ secrets.ESIGNER_USERNAME }}",
+       "FILECAT_EXPECTED_SIGNER_SHA256": "${{ secrets.ESIGNER_CERT_SHA256 }}"
+      },
+      "name": "Sign each product's Setups and their uninstallers",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase SignInstaller -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "id": "verify",
+      "name": "Verify against Windows' roots with revocation, a silent install and the negative controls",
+      "run": "./eng/signing/Test-WindowsSigningRun.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -CheckRevocation -PrivateIdentity",
+      "shell": "pwsh"
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ github.token }}",
+       "VERIFICATION_OUTCOME": "${{ steps.verify.outcome }}"
+      },
+      "if": "always() && steps.sign-payload.outcome == 'success'",
+      "name": "Keep the signing records in a private draft",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Draft -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -VerificationOutcome $env:VERIFICATION_OUTCOME",
+      "shell": "pwsh"
+     },
+     {
+      "id": "windows-assets",
+      "name": "Select the signed Windows release assets",
+      "run": "./eng/Select-ReleaseAssets.ps1 -Platform windows -Version ($env:GITHUB_REF_NAME.TrimStart('v').Split('-')[0]) -CandidateRef $env:GITHUB_REF -SourceCommit $env:GITHUB_SHA -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'signing-run/artifacts') -GitHubOutputPath $env:GITHUB_OUTPUT",
+      "shell": "pwsh"
+     },
+     {
+      "env": {
+       "WINDOWS_ASSETS": "${{ steps.windows-assets.outputs.files }}"
+      },
+      "name": "Stage the signed Windows assets beside the other platforms",
+      "run": "$windows = Join-Path $env:RUNNER_TEMP 'filecat-draft-inputs/windows'\n[void][IO.Directory]::CreateDirectory($windows)\nforeach ($path in @($env:WINDOWS_ASSETS -split \"`n\" | Where-Object { $_ })) { Copy-Item -LiteralPath $path -Destination $windows }\n$stagedManifest = @(Get-ChildItem -LiteralPath $windows -File -Filter '*-windows-assets.json')\nif ($stagedManifest.Count -ne 1) { throw 'The Windows package selection needs exactly one manifest.' }\n$expected = @( (Get-Content -LiteralPath $stagedManifest[0].FullName -Raw | ConvertFrom-Json).Files ).Count + 1\nif (@(Get-ChildItem -LiteralPath $windows -File).Count -ne $expected) { throw 'The staged files differ from the Windows selection.' }\n",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "with": {
+       "digest-mismatch": "error",
+       "name": "filecat-linux",
+       "path": "${{ runner.temp }}/filecat-draft-inputs/linux"
+      }
+     },
+     {
+      "uses": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "with": {
+       "digest-mismatch": "error",
+       "name": "filecat-macos",
+       "path": "${{ runner.temp }}/filecat-draft-inputs/macos"
+      }
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
+       "LINUX_MANIFEST_SHA256": "${{ needs.package-linux.outputs.manifest_sha256 }}",
+       "MACOS_MANIFEST_SHA256": "${{ needs.package-macos.outputs.manifest_sha256 }}",
+       "WINDOWS_MANIFEST_SHA256": "${{ steps.windows-assets.outputs.manifest_sha256 }}"
+      },
+      "id": "draft-assets",
+      "name": "Check all three producer manifests and the candidate draft inventory",
+      "run": "./eng/Invoke-DraftPackageChecks.ps1 -SignedCandidate -ArtifactDirectory \"${{ runner.temp }}/filecat-draft-inputs\" -SourceCommit $env:GITHUB_SHA -Reference $env:GITHUB_REF -Repository $env:GITHUB_REPOSITORY -WindowsManifestSHA256 $env:WINDOWS_MANIFEST_SHA256 -LinuxManifestSHA256 $env:LINUX_MANIFEST_SHA256 -MacOSManifestSHA256 $env:MACOS_MANIFEST_SHA256 -ReceiptDirectory \"${{ runner.temp }}/filecat-draft-receipts\" -GitHubOutputPath $env:GITHUB_OUTPUT",
+      "shell": "pwsh"
+     },
+     {
+      "id": "draft-release",
+      "name": "Upload the signed candidate's private draft",
+      "uses": "softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64",
+      "with": {
+       "draft": true,
+       "fail_on_unmatched_files": true,
+       "files": "${{ steps.draft-assets.outputs.files }}",
+       "name": "FileCat ${{ github.ref_name }} (signed release candidate)",
+       "overwrite_files": false,
+       "prerelease": true
+      }
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
+       "LINUX_MANIFEST_SHA256": "${{ needs.package-linux.outputs.manifest_sha256 }}",
+       "MACOS_MANIFEST_SHA256": "${{ needs.package-macos.outputs.manifest_sha256 }}",
+       "UPLOADED_ASSETS": "${{ steps.draft-release.outputs.assets }}",
+       "UPLOADED_RELEASE_ID": "${{ steps.draft-release.outputs.id }}",
+       "WINDOWS_MANIFEST_SHA256": "${{ steps.windows-assets.outputs.manifest_sha256 }}"
+      },
+      "name": "Verify every uploaded ID and server digest",
+      "run": "./eng/Invoke-DraftPackageChecks.ps1 -SignedCandidate -ArtifactDirectory \"${{ runner.temp }}/filecat-draft-inputs\" -SourceCommit $env:GITHUB_SHA -Reference $env:GITHUB_REF -Repository $env:GITHUB_REPOSITORY -WindowsManifestSHA256 $env:WINDOWS_MANIFEST_SHA256 -LinuxManifestSHA256 $env:LINUX_MANIFEST_SHA256 -MacOSManifestSHA256 $env:MACOS_MANIFEST_SHA256 -ReceiptDirectory \"${{ runner.temp }}/filecat-draft-receipts\" -VerifyUpload -UploadedAssetsJson $env:UPLOADED_ASSETS -ExpectedReleaseID $env:UPLOADED_RELEASE_ID",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "warn",
+       "name": "candidate-draft-receipts",
+       "path": "${{ runner.temp }}/filecat-draft-receipts/*.json"
+      }
+     }
+    ],
+    "timeout-minutes": 150
+   },
+   "ubuntu-app": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "${{ matrix.os }} (App tests)",
+    "needs": "producer-policy",
+    "runs-on": "${{ matrix.os }}",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build tests/FileCat.App.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "name": "Prepare Linux native test dependencies",
+      "run": "/usr/bin/python3 eng/validation/validate-linux-ci-mirror.py --evidence-dir \"$RUNNER_TEMP/linux-dependency-controls-mirror\"\nsudo -n env GITHUB_ACTIONS=\"$GITHUB_ACTIONS\" /usr/bin/python3 eng/validation/configure-linux-ci-mirror.py --evidence-file \"$RUNNER_TEMP/linux-dependency-controls-mirror/native-source-rewrite.json\"\n/usr/bin/python3 eng/validation/validate-linux-ci-dependencies.py --evidence-dir \"$RUNNER_TEMP/linux-dependency-controls\"\nbash eng/validation/prepare-linux-ci-dependencies.sh\n",
+      "timeout-minutes": 10
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "linux-dependency-launcher-controls-app${{ runner.arch == 'ARM64' && '-arm64' || '' }}",
+       "path": "${{ runner.temp }}/linux-dependency-controls\n${{ runner.temp }}/linux-dependency-controls-mirror\n"
+      }
+     },
+     {
+      "run": "dotnet test tests/FileCat.App.Tests -c Release --no-build --logger \"trx;LogFileName=app-results.trx\" --blame-hang-timeout 4m --blame-hang-dump-type mini"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "app-test-results-${{ matrix.os }}",
+       "path": "tests/FileCat.App.Tests/TestResults/*.trx\ntests/FileCat.App.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.App.Tests/TestResults/**/*.dmp\n"
+      }
+     }
+    ],
+    "strategy": {
+     "fail-fast": false,
+     "matrix": {
+      "os": [
+       "ubuntu-24.04",
+       "ubuntu-24.04-arm"
+      ]
+     }
+    },
+    "timeout-minutes": 60
+   },
+   "windows": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "Windows (build, all tests)",
+    "needs": "producer-policy",
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "name": "Verify every tracked dependency lock and restored graph",
+      "run": "./eng/Validate-DependencyRestore.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-dependency-restore\"",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "dependency-restore-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-dependency-restore/**"
+      }
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "name": "Release asset allowlist controls",
+      "run": "./eng/validation/validate-release-assets.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-release-assets-controls\"\n./eng/validation/validate-draft-release-assets.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-release-assets-controls\"\n./eng/validation/validate-draft-package-set.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-release-assets-controls\"\npython eng/validation/validate-dependency-notice-manifest.py --evidence-dir \"${{ runner.temp }}/filecat-release-assets-controls/dependency-notice-manifest\"\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\npython eng/validation/validate-artifact-sbom.py --evidence-dir \"${{ runner.temp }}/filecat-release-assets-controls/artifact-sbom\"\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "release-assets-controls-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-release-assets-controls/release-assets-controls.json\n${{ runner.temp }}/filecat-release-assets-controls/draft-release-controls.json\n${{ runner.temp }}/filecat-release-assets-controls/draft-package-set-controls.json\n${{ runner.temp }}/filecat-release-assets-controls/dependency-notice-manifest/**\n${{ runner.temp }}/filecat-release-assets-controls/artifact-sbom/**\n"
+      }
+     },
+     {
+      "name": "Native bootstrap cleanup lock regression",
+      "run": "./eng/validation/test-bootstrap-cleanup.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "run": "dotnet build FileCat.slnx -c Release"
+     },
+     {
+      "run": "python -m pip install --quiet pyftpdlib pyopenssl"
+     },
+     {
+      "run": "python tests/FileCat.NativeAcceptance/test_win_ftp_owned_stage.py"
+     },
+     {
+      "continue-on-error": true,
+      "name": "Windows test projects, sequential with complete receipts",
+      "run": "./eng/validation/run-windows-ci-tests.ps1 -EvidenceDirectory \"$env:RUNNER_TEMP/filecat-windows-test-projects\"",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Windows instance profile aliases and state roots",
+      "run": "dotnet build tools/FileCat.InstanceSmoke -c Release\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\npython eng/validation/validate-windows-instance-processes.py --smoke-dll tools/FileCat.InstanceSmoke/bin/Release/net10.0/FileCat.InstanceSmoke.dll --evidence-dir \"$env:RUNNER_TEMP/filecat-windows-instances\"\nexit $LASTEXITCODE\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "windows-instance-results",
+       "path": "${{ runner.temp }}/filecat-windows-instances/results.json\n${{ runner.temp }}/filecat-windows-instances/**/server.log\n${{ runner.temp }}/filecat-windows-instances/**/forward-*.log\n${{ runner.temp }}/filecat-windows-instances/**/probe.log\n${{ runner.temp }}/filecat-windows-instances/**/ready.json\n${{ runner.temp }}/filecat-windows-instances/**/received.json\n"
+      }
+     },
+     {
+      "run": "$letter = [char[]](75..90) | Where-Object { -not (Test-Path \"$($_):\\\") } | Select-Object -Last 1\n$vhd = Join-Path $env:RUNNER_TEMP \"fc-fat.vhdx\"\n$script = Join-Path $env:RUNNER_TEMP \"fc-fat.txt\"\n\"create vdisk file=`\"$vhd`\" maximum=64 type=expandable\", \"select vdisk file=`\"$vhd`\"\", \"attach vdisk\", \"convert mbr\",\n  \"create partition primary\", \"format fs=fat32 quick label=FCFAT\", \"assign letter=$letter\" | Set-Content $script\ndiskpart /s $script\n$env:FILECAT_TEST_FAT_DRIVE = \"$($letter):\\\"\ndotnet test tests/FileCat.Platform.Windows.Tests -c Release --no-build --filter \"FullyQualifiedName~FatDriveRecordTests\"\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\ndotnet test tests/FileCat.Core.Tests -c Release --no-build --filter \"FullyQualifiedName~CabFatVolumeTests\"\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "test-results-windows",
+       "path": "**/TestResults/*.trx\n**/TestResults/**/Sequence_*.xml\n**/TestResults/**/*.dmp\n${{ runner.temp }}/filecat-windows-test-projects/results.json\nsrc/FileCat.PrivilegedHost/obj/**/bootstrap-build.json\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/compiler-*.log\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/source-dependencies.json\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/filecat_text.h\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.map\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.rc\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.res\nsrc/FileCat.PrivilegedHost/bin/Release/net10.0/FileCat.PrivilegedHost.exe\nsrc/FileCat.App/obj/**/administrator-launcher/launcher-build.json\nsrc/FileCat.App/obj/**/administrator-launcher/compiler-*.log\nsrc/FileCat.App/obj/**/administrator-launcher/source-dependencies.json\nsrc/FileCat.App/obj/**/administrator-launcher/filecat_text.h\nsrc/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.map\nsrc/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.rc\nsrc/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.res\nsrc/FileCat.App/bin/Release/net10.0/FileCat.AdminLauncher.exe\n"
+      }
+     },
+     {
+      "name": "The x64 installers compile",
+      "run": "./eng/publish.ps1 -Version 0.0.0-x64check\n./eng/package-terminal-windows.ps1 0.0.0-x64check win-x64 -ArtifactDirectory artifacts -SetupPayloadSbom\n$compiler = ./eng/Acquire-InnoSetup.ps1 -ToolRoot (Join-Path $env:RUNNER_TEMP ('FileCat-Inno-' + [guid]::NewGuid().ToString('N'))) -ReceiptDirectory (Join-Path $PWD 'artifacts/toolchains/inno-setup')\n./eng/Compile-WindowsInstaller.ps1 -Version 0.0.0 -CompilerRoot $compiler.ToolRoot -ReceiptDirectory $compiler.ReceiptDirectory\n./eng/Compile-WindowsInstaller.ps1 -Version 0.0.0 -Product Terminal -CompilerRoot $compiler.ToolRoot -ReceiptDirectory $compiler.ReceiptDirectory\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "inno-setup-provenance-windows-x64",
+       "path": "artifacts/toolchains/inno-setup/**"
+      }
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "windows-x64-test-setup",
+       "path": "artifacts/FileCat-0.0.0-win-x64-setup.exe",
+       "retention-days": 7
+      }
+     },
+     {
+      "if": "always()",
+      "name": "Require all Windows test projects passed",
+      "run": "./eng/validation/assert-windows-ci-tests.ps1 -EvidenceDirectory \"$env:RUNNER_TEMP/filecat-windows-test-projects\"",
+      "shell": "pwsh"
+     }
+    ],
+    "timeout-minutes": 90
+   },
+   "windows-app": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "Windows x64 (App tests, ${{ matrix.shard }})",
+    "needs": "producer-policy",
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ matrix.shard }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build tests/FileCat.App.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "run": "python -m pip install --quiet pyftpdlib pyopenssl"
+     },
+     {
+      "run": "./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.App.Tests -LogFileName app-results.trx -Filter (./eng/validation/Get-AppCiShardFilter.ps1 -Shard '${{ matrix.shard }}') -BlameHang",
+      "shell": "pwsh"
+     },
+     {
+      "run": "./eng/validation/Assert-AppCiShardResult.ps1 -TrxPath tests/FileCat.App.Tests/TestResults/app-results.trx",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "app-test-results-windows-x64-${{ matrix.shard }}",
+       "path": "tests/FileCat.App.Tests/TestResults/*.trx\ntests/FileCat.App.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.App.Tests/TestResults/**/*.dmp\n"
+      }
+     }
+    ],
+    "strategy": {
+     "fail-fast": false,
+     "matrix": {
+      "shard": [
+       "focus",
+       "remainder"
+      ]
+     }
+    },
+    "timeout-minutes": 60
+   },
+   "windows-arm64": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "Windows ARM64 (build, tests, package start)",
+    "needs": "producer-policy",
+    "runs-on": "windows-11-arm",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "name": "Verify every tracked dependency lock and restored graph",
+      "run": "./eng/Validate-DependencyRestore.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-dependency-restore\"",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "dependency-restore-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-dependency-restore/**"
+      }
+     },
+     {
+      "run": "dotnet build FileCat.slnx -c Release"
+     },
+     {
+      "name": "High-integrity state refusal control",
+      "run": "if (-not ((whoami /groups /fo csv) -match 'S-1-16-12288')) { throw 'ARM64 high-integrity refusal control requires a high token.' }\ndotnet test tests/FileCat.Core.Tests -c Release --no-build --filter \"FullyQualifiedName~Elevated_windows_process_refuses_even_an_owned_state_write\" --results-directory \"$env:RUNNER_TEMP/filecat-high-token-results\" --logger \"trx;LogFileName=high-state-results.trx\"\nexit $LASTEXITCODE\n",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "name": "Release asset allowlist controls",
+      "run": "./eng/validation/validate-release-assets.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-release-assets-controls\"\n./eng/validation/validate-draft-release-assets.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-release-assets-controls\"\n./eng/validation/validate-draft-package-set.ps1 -EvidenceDirectory \"${{ runner.temp }}/filecat-release-assets-controls\"\npython eng/validation/validate-dependency-notice-manifest.py --evidence-dir \"${{ runner.temp }}/filecat-release-assets-controls/dependency-notice-manifest\"\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\npython eng/validation/validate-artifact-sbom.py --evidence-dir \"${{ runner.temp }}/filecat-release-assets-controls/artifact-sbom\"\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "release-assets-controls-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-release-assets-controls/release-assets-controls.json\n${{ runner.temp }}/filecat-release-assets-controls/draft-release-controls.json\n${{ runner.temp }}/filecat-release-assets-controls/draft-package-set-controls.json\n${{ runner.temp }}/filecat-release-assets-controls/dependency-notice-manifest/**\n${{ runner.temp }}/filecat-release-assets-controls/artifact-sbom/**\n"
+      }
+     },
+     {
+      "run": "./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Platform.Windows.Tests -LogFileName platform-results.trx",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "test-results-windows-arm64",
+       "path": "**/TestResults/*.trx\n${{ runner.temp }}/filecat-high-token-results/high-state-results.trx\nsrc/FileCat.PrivilegedHost/obj/**/bootstrap-build.json\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/compiler-*.log\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/source-dependencies.json\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/filecat_text.h\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.map\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.rc\nsrc/FileCat.PrivilegedHost/obj/**/native-bootstrap*/NativeBootstrap.res\nsrc/FileCat.PrivilegedHost/bin/Release/net10.0/FileCat.PrivilegedHost.exe\nsrc/FileCat.App/obj/**/administrator-launcher/launcher-build.json\nsrc/FileCat.App/obj/**/administrator-launcher/compiler-*.log\nsrc/FileCat.App/obj/**/administrator-launcher/source-dependencies.json\nsrc/FileCat.App/obj/**/administrator-launcher/filecat_text.h\nsrc/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.map\nsrc/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.rc\nsrc/FileCat.App/obj/**/administrator-launcher/AdministratorLauncher.res\nsrc/FileCat.App/bin/Release/net10.0/FileCat.AdminLauncher.exe\n"
+      }
+     },
+     {
+      "name": "The ARM64 package starts and draws its window",
+      "run": "./eng/publish.ps1 -Version 0.0.0-arm64check -Runtime win-arm64\n$p = Start-Process artifacts/publish/win-arm64/FileCat.exe -ArgumentList '--version' -Wait -PassThru -RedirectStandardOutput version.txt\nGet-Content version.txt\nif ($p.ExitCode -ne 0 -or -not (Select-String -Path version.txt -Pattern '^FileCat 0\\.0\\.0-arm64check')) { throw 'The ARM64 package did not start.' }\ndotnet run --project eng/Screenshots -c Release -- artifacts/screenshots . --themes Classic --size 1280x720 --wait 3\nif (-not (Test-Path artifacts/screenshots/Classic.png)) { throw 'The ARM64 build drew nothing.' }\n",
+      "shell": "pwsh"
+     },
+     {
+      "name": "The ARM64 installer compiles",
+      "run": "$compiler = ./eng/Acquire-InnoSetup.ps1 -ToolRoot (Join-Path $env:RUNNER_TEMP ('FileCat-Inno-' + [guid]::NewGuid().ToString('N'))) -ReceiptDirectory (Join-Path $PWD 'artifacts/toolchains/inno-setup')\n./eng/Compile-WindowsInstaller.ps1 -Version 0.0.0 -Architecture arm64 -CompilerRoot $compiler.ToolRoot -ReceiptDirectory $compiler.ReceiptDirectory\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "inno-setup-provenance-windows-arm64",
+       "path": "artifacts/toolchains/inno-setup/**"
+      }
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "windows-arm64-screenshot",
+       "path": "artifacts/screenshots/*.png"
+      }
+     }
+    ],
+    "timeout-minutes": 90
+   },
+   "windows-arm64-app": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "Windows ARM64 (App tests, ${{ matrix.shard }})",
+    "needs": "producer-policy",
+    "runs-on": "windows-11-arm",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ matrix.shard }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build tests/FileCat.App.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "run": "./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.App.Tests -LogFileName app-results.trx -Filter (./eng/validation/Get-AppCiShardFilter.ps1 -Shard '${{ matrix.shard }}') -BlameHang",
+      "shell": "pwsh"
+     },
+     {
+      "run": "./eng/validation/Assert-AppCiShardResult.ps1 -TrxPath tests/FileCat.App.Tests/TestResults/app-results.trx",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "app-test-results-windows-arm64-${{ matrix.shard }}",
+       "path": "tests/FileCat.App.Tests/TestResults/*.trx\ntests/FileCat.App.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.App.Tests/TestResults/**/*.dmp\n"
+      }
+     }
+    ],
+    "strategy": {
+     "fail-fast": false,
+     "matrix": {
+      "shard": [
+       "focus",
+       "remainder"
+      ]
+     }
+    },
+    "timeout-minutes": 60
+   },
+   "windows-arm64-core": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "Windows ARM64 (Core tests)",
+    "needs": "producer-policy",
+    "runs-on": "windows-11-arm",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build tests/FileCat.Core.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "run": "./eng/validation/run-medium-integrity-test.ps1 -Project tests/FileCat.Core.Tests -LogFileName core-results.trx",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "core-test-results-windows-arm64",
+       "path": "tests/FileCat.Core.Tests/TestResults/*.trx\ntests/FileCat.Core.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.Core.Tests/TestResults/**/*.dmp\n"
+      }
+     }
+    ],
+    "timeout-minutes": 60
+   },
+   "windows-core": {
+    "if": "needs.producer-policy.outputs.full == 'true'",
+    "name": "Windows x64 (Core tests)",
+    "needs": "producer-policy",
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "name": "Install the .NET runtime that the packages ship",
+      "run": "./eng/Install-ShippedRuntime.ps1",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Record exact build toolchain",
+      "run": "./eng/Write-BuildProvenance.ps1 -OutputPath \"${{ runner.temp }}/filecat-build-provenance/build.json\" -RequireCleanCheckout",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}",
+       "path": "${{ runner.temp }}/filecat-build-provenance/build.json"
+      }
+     },
+     {
+      "run": "dotnet build tests/FileCat.Core.Tests -c Release -p:RestoreLockedMode=true"
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "run": "python -m pip install --quiet pyftpdlib pyopenssl"
+     },
+     {
+      "name": "Run medium-integrity Core test collections",
+      "run": ". ./eng/validation/Enter-MediumIntegrityTestProcess.ps1\n$threads = [Math]::Min(16, [Environment]::ProcessorCount)\ndotnet test tests/FileCat.Core.Tests -c Release --no-build --logger 'trx;LogFileName=core-results.trx' --blame-hang-timeout 4m --blame-hang-dump-type mini -- \"xUnit.MaxParallelThreads=$threads\"\nexit $LASTEXITCODE\n",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "name": "core-test-results-windows-x64",
+       "path": "tests/FileCat.Core.Tests/TestResults/*.trx\ntests/FileCat.Core.Tests/TestResults/**/Sequence_*.xml\ntests/FileCat.Core.Tests/TestResults/**/*.dmp\n"
+      }
+     }
+    ],
+    "timeout-minutes": 60
+   }
+  },
+  "name": "CI",
+  "on": {
+   "pull_request": {
+    "types": [
+     "opened",
+     "synchronize",
+     "reopened",
+     "labeled"
+    ]
+   },
+   "push": {
+    "branches": [
+     "main"
+    ],
+    "paths-ignore": [
+     "docs/release/**"
+    ],
+    "tags": [
+     "v*-*"
+    ]
+   },
+   "workflow_dispatch": null
+  },
+  "sha256": "73ae14d371d5350e50d3d919b26de9232691f259d75b7225714161eb45379870"
+ },
+ "windows-signing-dry-run": {
+  "env": {
+   "FILECAT_UI_LANGUAGE": "en"
+  },
+  "expansions": {
+   "build": [
+    {
+     "kind": "windows-x64",
+     "matrix": {},
+     "slug": "windows-signing-dry-run_build"
+    }
+   ],
+   "sign": [
+    {
+     "kind": "windows-x64",
+     "matrix": {},
+     "slug": "windows-signing-dry-run_sign"
+    }
+   ]
+  },
+  "file": ".github/workflows/windows-signing-dry-run.yml",
+  "jobs": {
+   "build": {
+    "name": "Build the unsigned payload (${{ inputs.runtimes }})",
+    "outputs": {
+     "payload_manifest_sha256": "${{ steps.build.outputs.payload_manifest_sha256 }}"
+    },
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "env": {
+       "RUNTIMES": "${{ inputs.runtimes }}"
+      },
+      "id": "build",
+      "name": "Publish the unsigned payload and its manifest",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Build -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -Version 0.0.0-signing-dry-run -Runtimes ($env:RUNTIMES -split ',')",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "unsigned-payload",
+       "path": "${{ runner.temp }}/signing-run/payload-manifest.json\n${{ runner.temp }}/signing-run/artifacts/publish/\n",
+       "retention-days": 1
+      }
+     }
+    ],
+    "timeout-minutes": 60
+   },
+   "sign": {
+    "name": "Sign and verify ${{ inputs.runtimes }} (${{ inputs.mode }})",
+    "needs": "build",
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "uses": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "with": {
+       "name": "unsigned-payload",
+       "path": "${{ runner.temp }}/signing-run"
+      }
+     },
+     {
+      "env": {
+       "PAYLOAD_MANIFEST_SHA256": "${{ needs.build.outputs.payload_manifest_sha256 }}",
+       "SIGNING_MODE": "${{ inputs.mode }}"
+      },
+      "name": "Check the payload against the build job's manifest and prepare the tools",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Prepare -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -Mode $env:SIGNING_MODE -PayloadManifestSha256 $env:PAYLOAD_MANIFEST_SHA256",
+      "shell": "pwsh"
+     },
+     {
+      "env": {
+       "FILECAT_ESIGNER_CREDENTIAL_ID": "${{ inputs.mode == 'ESignerSandbox' && secrets.ESIGNER_SANDBOX_CREDENTIAL_ID || '' }}",
+       "FILECAT_ESIGNER_PASSWORD": "${{ inputs.mode == 'ESignerSandbox' && secrets.ESIGNER_SANDBOX_PASSWORD || '' }}",
+       "FILECAT_ESIGNER_TOTP_SECRET": "${{ inputs.mode == 'ESignerSandbox' && secrets.ESIGNER_SANDBOX_TOTP_SECRET || '' }}",
+       "FILECAT_ESIGNER_USERNAME": "${{ inputs.mode == 'ESignerSandbox' && secrets.ESIGNER_SANDBOX_USERNAME || '' }}"
+      },
+      "name": "Sign the payload",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase SignPayload -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Write SBOMs and archives of the signed payload",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Package -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "env": {
+       "FILECAT_ESIGNER_CREDENTIAL_ID": "${{ inputs.mode == 'ESignerSandbox' && secrets.ESIGNER_SANDBOX_CREDENTIAL_ID || '' }}",
+       "FILECAT_ESIGNER_PASSWORD": "${{ inputs.mode == 'ESignerSandbox' && secrets.ESIGNER_SANDBOX_PASSWORD || '' }}",
+       "FILECAT_ESIGNER_TOTP_SECRET": "${{ inputs.mode == 'ESignerSandbox' && secrets.ESIGNER_SANDBOX_TOTP_SECRET || '' }}",
+       "FILECAT_ESIGNER_USERNAME": "${{ inputs.mode == 'ESignerSandbox' && secrets.ESIGNER_SANDBOX_USERNAME || '' }}"
+      },
+      "name": "Sign Setup and its uninstaller",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase SignInstaller -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Verify every signature, a silent install round trip and the negative controls",
+      "run": "./eng/signing/Test-WindowsSigningRun.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "if": "always()",
+      "name": "Keep manifests, receipts and the report (never signed bytes)",
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "warn",
+       "name": "windows-signing-dry-run-${{ inputs.mode }}",
+       "path": "${{ runner.temp }}/signing-run/run.json\n${{ runner.temp }}/signing-run/payload-manifest.json\n${{ runner.temp }}/signing-run/verification*.json\n${{ runner.temp }}/signing-run/artifacts/signing/*/*.json\n${{ runner.temp }}/signing-run/artifacts/toolchains/inno-setup/*.json\n${{ runner.temp }}/signing-run/artifacts/toolchains/inno-setup/*.log\n${{ runner.temp }}/signing-run/artifacts/sbom-*.spdx.json\n"
+      }
+     }
+    ],
+    "timeout-minutes": 90
+   }
+  },
+  "name": "Windows signing dry run",
+  "on": {
+   "workflow_dispatch": {
+    "inputs": {
+     "mode": {
+      "default": "TestCertificate",
+      "description": "TestCertificate (throwaway certificate made in the job; no secrets) or ESignerSandbox (SSL.com sandbox; needs the ESIGNER_SANDBOX_* secrets)",
+      "options": [
+       "TestCertificate",
+       "ESignerSandbox"
+      ],
+      "type": "choice"
+     },
+     "runtimes": {
+      "default": "win-x64",
+      "description": "Runtimes to publish and sign (a release candidate signs both)",
+      "options": [
+       "win-x64",
+       "win-x64,win-arm64"
+      ],
+      "type": "choice"
+     }
+    }
+   }
+  },
+  "sha256": "7cadb5a4bb7a028f74af3c4b13eee3c9cd0309b51e2e45e90d338c1d1c157a23"
+ },
+ "windows-signing-pilot": {
+  "env": {
+   "FILECAT_UI_LANGUAGE": "en"
+  },
+  "expansions": {
+   "build": [
+    {
+     "kind": "windows-x64",
+     "matrix": {},
+     "slug": "windows-signing-pilot_build"
+    }
+   ],
+   "sign": [
+    {
+     "kind": "windows-x64",
+     "matrix": {},
+     "slug": "windows-signing-pilot_sign"
+    }
+   ]
+  },
+  "file": ".github/workflows/windows-signing-pilot.yml",
+  "jobs": {
+   "build": {
+    "if": "github.ref == 'refs/heads/main'",
+    "name": "Check the signing environment and build the unsigned payload",
+    "outputs": {
+     "payload_manifest_sha256": "${{ steps.build.outputs.payload_manifest_sha256 }}"
+    },
+    "permissions": {
+     "contents": "read"
+    },
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ github.token }}"
+      },
+      "name": "Refuse an unprotected signing environment",
+      "run": "./eng/signing/Assert-SigningEnvironment.ps1 -Repository $env:GITHUB_REPOSITORY -Environment signing -Preflight",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+      "with": {
+       "python-version": "3.12"
+      }
+     },
+     {
+      "id": "build",
+      "name": "Publish the unsigned payload and its manifest",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Build -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -Version \"0.0.0-signing-pilot.$env:GITHUB_RUN_NUMBER\"",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+      "with": {
+       "if-no-files-found": "error",
+       "name": "unsigned-payload-win-x64",
+       "path": "${{ runner.temp }}/signing-run/payload-manifest.json\n${{ runner.temp }}/signing-run/artifacts/publish/\n",
+       "retention-days": 1
+      }
+     }
+    ],
+    "timeout-minutes": 45
+   },
+   "sign": {
+    "environment": "signing",
+    "name": "Sign with FileCat's certificate and verify win-x64",
+    "needs": "build",
+    "permissions": {
+     "contents": "write"
+    },
+    "runs-on": "windows-2025-vs2026",
+    "steps": [
+     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "with": {
+       "persist-credentials": false
+      }
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ github.token }}"
+      },
+      "name": "Refuse an unprotected signing environment",
+      "run": "./eng/signing/Assert-SigningEnvironment.ps1 -Repository $env:GITHUB_REPOSITORY -Environment signing",
+      "shell": "pwsh"
+     },
+     {
+      "uses": "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+      "with": {
+       "global-json-file": "global.json"
+      }
+     },
+     {
+      "uses": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "with": {
+       "name": "unsigned-payload-win-x64",
+       "path": "${{ runner.temp }}/signing-run"
+      }
+     },
+     {
+      "env": {
+       "PAYLOAD_MANIFEST_SHA256": "${{ needs.build.outputs.payload_manifest_sha256 }}"
+      },
+      "name": "Check the payload against the build job's manifest and prepare the tools",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Prepare -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -Mode ESigner -PayloadManifestSha256 $env:PAYLOAD_MANIFEST_SHA256",
+      "shell": "pwsh"
+     },
+     {
+      "env": {
+       "FILECAT_ESIGNER_CREDENTIAL_ID": "${{ secrets.ESIGNER_CREDENTIAL_ID }}",
+       "FILECAT_ESIGNER_PASSWORD": "${{ secrets.ESIGNER_PASSWORD }}",
+       "FILECAT_ESIGNER_TOTP_SECRET": "${{ secrets.ESIGNER_TOTP_SECRET }}",
+       "FILECAT_ESIGNER_USERNAME": "${{ secrets.ESIGNER_USERNAME }}",
+       "FILECAT_EXPECTED_SIGNER_SHA256": "${{ secrets.ESIGNER_CERT_SHA256 }}"
+      },
+      "id": "sign-payload",
+      "name": "Sign the payload with FileCat's certificate",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase SignPayload -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "name": "Write SBOMs and archives of the signed payload",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Package -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "env": {
+       "FILECAT_ESIGNER_CREDENTIAL_ID": "${{ secrets.ESIGNER_CREDENTIAL_ID }}",
+       "FILECAT_ESIGNER_PASSWORD": "${{ secrets.ESIGNER_PASSWORD }}",
+       "FILECAT_ESIGNER_TOTP_SECRET": "${{ secrets.ESIGNER_TOTP_SECRET }}",
+       "FILECAT_ESIGNER_USERNAME": "${{ secrets.ESIGNER_USERNAME }}",
+       "FILECAT_EXPECTED_SIGNER_SHA256": "${{ secrets.ESIGNER_CERT_SHA256 }}"
+      },
+      "name": "Sign Setup and its uninstaller with FileCat's certificate",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase SignInstaller -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')",
+      "shell": "pwsh"
+     },
+     {
+      "id": "verify",
+      "name": "Verify against Windows' roots with revocation, a silent install and the negative controls",
+      "run": "./eng/signing/Test-WindowsSigningRun.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -CheckRevocation -PrivateIdentity",
+      "shell": "pwsh"
+     },
+     {
+      "env": {
+       "GH_TOKEN": "${{ github.token }}",
+       "VERIFICATION_OUTCOME": "${{ steps.verify.outcome }}"
+      },
+      "if": "always() && steps.sign-payload.outcome == 'success'",
+      "name": "Put the signed files in a private draft release",
+      "run": "./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase Draft -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run') -VerificationOutcome $env:VERIFICATION_OUTCOME",
+      "shell": "pwsh"
+     }
+    ],
+    "timeout-minutes": 60
+   }
+  },
+  "name": "Windows signing pilot",
+  "on": {
+   "workflow_dispatch": null
+  },
+  "sha256": "4d7c4ddcd30e380b7cc3d5fd71e5f1f1b56be31f123bae9270f163eb01cd9ab5"
+ }
+}

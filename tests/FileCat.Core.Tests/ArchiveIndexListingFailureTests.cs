@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Archives;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -53,7 +54,7 @@ public sealed class ArchiveIndexListingFailureTests(ITestOutputHelper output)
             bool sourceClosedAtBuild = source.SafeFileHandle.IsClosed;
             bool originalRetained = first is null ? error is null : primary == "unexpected" && !late
                 ? error is InvalidDataException && ReferenceEquals(error.InnerException, first) : ReferenceEquals(error, first);
-            string[] warnings = index is null ? [] : index.Warnings.ToArray();
+            string[] warnings = index is null ? [] : [.. index.Warnings.Select(warning => warning.ToString())];
             byte[]? retainedBytes = null;
             if (index is not null)
             {
@@ -124,10 +125,10 @@ public sealed class ArchiveIndexListingFailureTests(ITestOutputHelper output)
     {
         private bool _closed;
         public int CloseCalls { get; private set; }
-        public string Format => inner.Format;
+        public LocalizedText Format => inner.Format;
         public bool SharesCursor => inner.SharesCursor;
         public Stream Open(int index, CancellationToken ct) => inner.Open(index, ct);
-        public IEnumerable<FileCat.Archives.MemberInfo> List(Action<string> warn, CancellationToken ct)
+        public IEnumerable<FileCat.Archives.MemberInfo> List(Action<LocalizedText> warn, CancellationToken ct)
         {
             if (first is null) { foreach (var member in inner.List(warn, ct)) yield return member; yield break; }
             if (late) { using var cursor = inner.List(warn, ct).GetEnumerator(); if (!cursor.MoveNext()) throw new InvalidOperationException("Missing actual positive member"); yield return cursor.Current; }

@@ -1,0 +1,1093 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Platform.Windows",
+  "area": "Archives",
+  "messages": {
+    "ItsRecoveryFolderKept": {
+      "text": "Its recovery folder is kept.",
+      "role": "error",
+      "note": "Follows a sentence that says what changed in the files of an old edit session, such as “The old record or working bytes changed.” Its: of that edit session.",
+      "deferred": true,
+      "safety": true
+    },
+    "JournalLacksCompleteMatchingRecoveryCatalog": {
+      "text": "The journal lacks a complete matching recovery catalog or target observation; retain every artifact.",
+      "role": "error",
+      "safety": true
+    },
+    "RecoveryTargetJournalCatalogObjectsChanged": {
+      "text": "The recovery target, journal or catalog objects changed; retain them for review.",
+      "role": "error",
+      "safety": true
+    },
+    "JournalLacksCompleteCurrentCreationCleanup": {
+      "text": "The journal lacks a complete current creation cleanup scope; retain its files.",
+      "role": "error",
+      "safety": true
+    },
+    "CreationTargetRetainedSidecarChangedKeep": {
+      "text": "The creation target or retained sidecar changed; keep it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "RetainedArchiveDirectoryChangedPreserveIts": {
+      "text": "The retained archive directory changed; preserve its objects for review.",
+      "role": "error",
+      "safety": true
+    },
+    "CaptureSelectedFolder": {
+      "text": "Capture selected folder",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "FoldersTimestampOutsideSupportedArchiveRange": {
+      "text": "The folder's timestamp is outside the supported archive range.",
+      "role": "error"
+    },
+    "ReviewSourceFolderRemovalMetadata": {
+      "text": "Review source folder removal metadata",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "RemoveCapturedEmptySourceFolder": {
+      "text": "Remove the captured empty source folder",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "SourceFolderStillContainsSkippedChanged": {
+      "text": "The source folder still contains skipped, changed or newly added items.",
+      "role": "error"
+    },
+    "ReviewSelectedFolderName": {
+      "text": "Review selected folder name",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ReadSelectedFolderOrigin": {
+      "text": "Read selected folder origin",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "CapturedFoldersIdentityMetadataChanged": {
+      "text": "The captured folder's identity or metadata changed.",
+      "role": "error"
+    },
+    "ReadSavedCopyNameConfirmIts": {
+      "text": "Read the saved-copy name or confirm its absence",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "SourceFoldersCompleteImmediateNamespaceCould": {
+      "text": "The source folder's complete immediate namespace could not be reviewed.",
+      "role": "error"
+    },
+    "WindowsArchiveHandlesRequired": {
+      "text": "Windows archive handles are required.",
+      "role": "error"
+    },
+    "NewArchiveWritesRequireUnelevatedFileCat": {
+      "text": "New archive writes require an unelevated FileCat process.",
+      "role": "error"
+    },
+    "AbsoluteArchiveDirectoryRequired": {
+      "text": "An absolute archive directory is required.",
+      "role": "error"
+    },
+    "ArchiveDirectoryCouldNotPinnedWithout": {
+      "text": "The archive directory could not be pinned without following links.",
+      "role": "error"
+    },
+    "ArchiveOwnerUnavailable": {
+      "text": "The archive owner is unavailable.",
+      "role": "error"
+    },
+    "FolderBelowArchiveDirectoryAnotherVolume": {
+      "text": "A folder below the archive directory is on another volume.",
+      "role": "error"
+    },
+    "AtLeastOneFolderBelowAnchor": {
+      "text": "At least one folder below the anchor is required.",
+      "role": "error"
+    },
+    "SpaceReviewDestinationDifferentRetainedDirectory": {
+      "text": "The space-review destination is a different retained directory.",
+      "role": "error"
+    },
+    "InvalidArchiveArtifactScope": {
+      "text": "Invalid archive artifact scope.",
+      "role": "error"
+    },
+    "CreateExactExclusivePrivateArchiveArtifact": {
+      "text": "Create the exact exclusive private archive artifact reservation",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "InvalidArchiveArtifactKind": {
+      "text": "Invalid archive artifact kind.",
+      "role": "error"
+    },
+    "InvalidRecoveryArtifactKind": {
+      "text": "Invalid recovery artifact kind.",
+      "role": "error"
+    },
+    "OpenExactRecoveryArtifactConfirmName": {
+      "text": "Open the exact recovery artifact or confirm name absence",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ProbeArchiveTarget": {
+      "text": "Probe archive target",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "ConfirmRecoveryArtifactNameAbsence": {
+      "text": "Confirm recovery artifact name absence",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ProcessedArchiveArtifactNameOccupiedKeep": {
+      "text": "A processed archive artifact name is occupied; keep that object for review.",
+      "role": "error",
+      "safety": true
+    },
+    "OpenHeldArchiveFile": {
+      "text": "Open held archive file",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ArchiveArtifactDifferentObjectRetainIt": {
+      "text": "The archive artifact is a different object; retain it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewRetainedArchiveName": {
+      "text": "Review retained archive name",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "RetainedArchiveNameNowIdentifiesAnother": {
+      "text": "The retained archive name now identifies another object.",
+      "role": "error"
+    },
+    "SingleUnambiguousWindowsFilenameRequired": {
+      "text": "A single unambiguous Windows filename is required.",
+      "role": "error"
+    },
+    "WindowsFilenameHasInvalidUnicode": {
+      "text": "The Windows filename has invalid Unicode.",
+      "role": "error"
+    },
+    "WindowsDeviceNameCannotArchiveFilename": {
+      "text": "A Windows device name cannot be an archive filename.",
+      "role": "error"
+    },
+    "TooManyArchiveFileLeasesOpen": {
+      "text": "Too many archive file leases are open in this directory.",
+      "role": "error"
+    },
+    "TransactionNotBoundToThisArchive": {
+      "text": "The transaction is not bound to this archive folder; keep its files.",
+      "role": "error",
+      "safety": true
+    },
+    "JournalLacksOneCompleteUnpublishedTransaction": {
+      "text": "The journal lacks one complete unpublished transaction; keep its files for review.",
+      "role": "error",
+      "safety": true
+    },
+    "TheseFilesNotUnpublishedTransactionBeside": {
+      "text": "These files are not an unpublished transaction beside the archive; keep them for review.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveFolderReplacedKeepRecordedFiles": {
+      "text": "The archive folder was replaced; keep the recorded files for review.",
+      "role": "error",
+      "safety": true
+    },
+    "RecordedTransactionFileOutsideItsArchive": {
+      "text": "A recorded transaction file is outside its archive folder; keep it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "RecordedTransactionFileDisappearedDuringDiscard": {
+      "text": "A recorded transaction file disappeared during discard.",
+      "role": "error"
+    },
+    "ArchiveDownloadMarkCannotPreservedPrivate": {
+      "text": "The archive download mark cannot be preserved on the private edit copy.",
+      "role": "error"
+    },
+    "PrivateEditDirectoryCannotPinnedSafely": {
+      "text": "The private edit directory cannot be pinned safely.",
+      "role": "error"
+    },
+    "CheckPrivateEditOriginOwner": {
+      "text": "Check private edit origin owner",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "PrivateEditNameNoLongerIdentifies": {
+      "text": "The private edit name no longer identifies its held file.",
+      "role": "error"
+    },
+    "CreatePrivateEditOrigin": {
+      "text": "Create private edit origin",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "PrivateEditOriginBelongsToDifferent": {
+      "text": "The private edit origin belongs to a different file.",
+      "role": "error"
+    },
+    "PrivateEditOriginEndedBeforeComplete": {
+      "text": "The private edit origin ended before complete readback.",
+      "role": "error"
+    },
+    "PrivateEditOriginChangedDuringExact": {
+      "text": "The private edit origin changed during exact readback.",
+      "role": "error"
+    },
+    "CleanupRequiresThisLiveCreatorOwned": {
+      "text": "Cleanup requires this live creator-owned private artifact and its exact scope.",
+      "role": "error"
+    },
+    "RecoveryRequiresExactCatalogBoundNative": {
+      "text": "Recovery requires the exact catalog-bound native artifact.",
+      "role": "error"
+    },
+    "DiscardRequiresExactRecordedPrivateArtifact": {
+      "text": "Discard requires the exact recorded private artifact.",
+      "role": "error"
+    },
+    "OriginalNoLongerMatchesNativeUpdate": {
+      "text": "The original no longer matches the native update space review.",
+      "role": "error"
+    },
+    "LiveOriginalSourceFiniteTransactionScope": {
+      "text": "A live original source and finite transaction scope are required.",
+      "role": "error"
+    },
+    "HeldNtfsVolumeDoesNotAdvertise": {
+      "text": "The held NTFS volume does not advertise transaction support.",
+      "role": "error"
+    },
+    "SeparateSealedRebuiltOutputRequired": {
+      "text": "A separate sealed rebuilt output is required.",
+      "role": "error"
+    },
+    "PinCommittedArchiveContent": {
+      "text": "Pin committed archive content",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ArchiveContentMayHaveCommittedRetain": {
+      "text": "Archive content may have been committed; retain the archive, snapshot and staged output for review.",
+      "role": "error",
+      "safety": true
+    },
+    "NativeContentTransactionNotRequiredPhase": {
+      "text": "The native content transaction is not in the required phase.",
+      "role": "error"
+    },
+    "TransactionalArchiveObjectsBytesOriginSecurity": {
+      "text": "The transactional archive objects, bytes, origin or security state changed; retain every artifact.",
+      "role": "error",
+      "safety": true
+    },
+    "SavedCopyMetadataRequiresThisCreator": {
+      "text": "Saved-copy metadata requires this creator-owned sealed private stage and an exact timestamp.",
+      "role": "error"
+    },
+    "PrivateSavedCopyMetadataDidNot": {
+      "text": "The private saved-copy metadata did not survive exact native review.",
+      "role": "error"
+    },
+    "SavedCopysNativeNameBytesMetadata": {
+      "text": "The saved copy's native name, bytes or metadata changed; retain its files and receipts for review.",
+      "role": "error",
+      "safety": true
+    },
+    "SealOwnedArtifactBeforeCapturingIts": {
+      "text": "Seal the owned artifact before capturing its outer metadata.",
+      "role": "error"
+    },
+    "ArchiveOriginMarkCouldNotCaptured": {
+      "text": "The archive origin mark could not be captured with its permissions.",
+      "role": "error"
+    },
+    "ArchiveOuterMetadataChangedWhileBeing": {
+      "text": "The archive outer metadata changed while being captured.",
+      "role": "error"
+    },
+    "ArchiveOuterPermissionsLabelMetadataCould": {
+      "text": "The archive outer permissions, label or metadata could not be captured; publication requires review.",
+      "role": "error"
+    },
+    "ReadHeldArchiveOriginStream": {
+      "text": "Read held archive origin stream",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "OriginWritesRequireThisTransactionsSealed": {
+      "text": "Origin writes require this transaction's sealed new private artifact before publication.",
+      "role": "error"
+    },
+    "RequiredArchiveOriginMarkCannotRepresented": {
+      "text": "The required archive origin mark cannot be represented or read.",
+      "role": "error"
+    },
+    "ArchiveArtifactAlreadyHasOriginMark": {
+      "text": "The archive artifact already has an origin mark, or its mark could not be read; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "NewArchiveOriginMarkAppearedRetain": {
+      "text": "A new archive origin mark appeared; retain it without replacement.",
+      "role": "error",
+      "safety": true
+    },
+    "CreateExclusiveArchiveOriginStream": {
+      "text": "Create exclusive archive origin stream",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ArchiveOriginStreamBelongsToDifferent": {
+      "text": "The archive origin stream belongs to a different file; retain the evidence.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveOriginMarkTimestampCouldNot": {
+      "text": "The archive origin mark or timestamp could not be verified; retain the artifact.",
+      "role": "error",
+      "safety": true
+    },
+    "CheckHeldArchiveOriginOwner": {
+      "text": "Check held archive origin owner",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ArchiveNameNoLongerIdentifiesIts": {
+      "text": "The archive name no longer identifies its held object.",
+      "role": "error"
+    },
+    "CreationOriginRequiresSealedRebuiltStage": {
+      "text": "Creation origin requires the sealed rebuilt stage.",
+      "role": "error"
+    },
+    "OnlyThisTransactionsSealedRebuiltPrivate": {
+      "text": "Only this transaction's sealed rebuilt private stage can create a new archive.",
+      "role": "error"
+    },
+    "PrivateCreationStageChangedAfterVerification": {
+      "text": "The private creation stage changed after verification.",
+      "role": "error"
+    },
+    "NewArchivesNativeNameBytesPermissions": {
+      "text": "The new archive's native name, bytes, permissions or mark changed; retain the transaction for review.",
+      "role": "error",
+      "safety": true
+    },
+    "FreshStageDiffersFromItsReserved": {
+      "text": "The fresh stage differs from its reserved native creation scope.",
+      "role": "error"
+    },
+    "ManifestProvenanceArtifactRequired": {
+      "text": "A manifest or provenance artifact is required.",
+      "role": "error"
+    },
+    "NativeArtifactNotClaimedEvidenceWriting": {
+      "text": "The native artifact was not claimed for evidence writing.",
+      "role": "error"
+    },
+    "FreshEmptyStageWithExactReviewed": {
+      "text": "A fresh empty stage with the exact reviewed output bound is required.",
+      "role": "error"
+    },
+    "NativeStageNotClaimedRebuilding": {
+      "text": "The native stage was not claimed for rebuilding.",
+      "role": "error"
+    },
+    "RetainedWindowsArchiveBindingChangedPreserve": {
+      "text": "The retained Windows archive binding changed; preserve its objects for review.",
+      "role": "error",
+      "safety": true
+    },
+    "SealPrivateArchiveFileBeforeReviewing": {
+      "text": "Seal the private archive file before reviewing its version.",
+      "role": "error"
+    },
+    "ArchiveFileChangedWhileBeingReviewed": {
+      "text": "The archive file changed while being reviewed.",
+      "role": "error"
+    },
+    "SourceRemovalRequiresNewlyOpenedNative": {
+      "text": "Source removal requires a newly opened native source deletion lease.",
+      "role": "error"
+    },
+    "SourceMetadataChangedAfterItArchived": {
+      "text": "The source metadata changed after it was archived.",
+      "role": "error"
+    },
+    "ThisArchiveLeaseHasNoReviewed": {
+      "text": "This archive lease has no reviewed namespace authority.",
+      "role": "error"
+    },
+    "DifferentArchiveObjectReviewedRetainThis": {
+      "text": "A different archive object was reviewed; retain this object.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveObjectChangedRetainItReview": {
+      "text": "The archive object changed; retain it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveObjectsOuterMetadataOriginMark": {
+      "text": "The archive object's outer metadata or origin mark changed; retain it without renaming or deletion.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveObjectsHeldNameRemoved": {
+      "text": "The archive object's held name was removed.",
+      "role": "error"
+    },
+    "ThisArchiveFileLeaseReadOnly": {
+      "text": "This archive file lease is read-only.",
+      "role": "error"
+    },
+    "ArchiveFileRequestExceedsItsPhysical": {
+      "text": "The archive file request exceeds its physical byte limit.",
+      "role": "error"
+    },
+    "WritingNeedsNoAdministrator": {
+      "text": "Archive writing needs FileCat running without administrator rights.",
+      "role": "status",
+      "deferred": true
+    },
+    "FolderReachedThroughLink": {
+      "text": "Archive writing is not available here: this folder is reached through a link, a junction or a mount point, and FileCat writes archives only in folders reached without one. Open the folder where the link leads (for example the drive a profile folder was moved to) to change archives there.",
+      "role": "status",
+      "deferred": true
+    },
+    "FolderSyncedByCloud": {
+      "text": "Archive writing is not available in a folder a cloud service syncs (such as OneDrive, iCloud or Dropbox).",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveIsLinkOrCloudFile": {
+      "text": "This archive is a link or a cloud file (such as OneDrive), which FileCat does not change. Copy it into a local folder to change it.",
+      "role": "status",
+      "deferred": true
+    },
+    "DriveHasNoTransactions": {
+      "text": "This drive does not support the NTFS transactions FileCat needs to replace an archive safely, so its existing archives are read-only here.",
+      "role": "error"
+    },
+    "DriveNotWritable": {
+      "text": "Archive writing is not available on this drive: FileCat writes archives only on writable, local NTFS drives.",
+      "role": "status",
+      "deferred": true
+    },
+    "FolderCannotBeHeld": {
+      "text": "Archive writing is not available in this folder: FileCat cannot hold it the way it holds a folder it writes in (it is not on a local drive, or access is denied).",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveNotWritable": {
+      "text": "This archive cannot be changed here: it is read-only, or its permissions do not let you write it.",
+      "role": "error"
+    },
+    "AbsoluteApplicationWorkerRequired": {
+      "text": "An absolute application worker is required.",
+      "role": "error"
+    },
+    "TargetDirectoryRequired": {
+      "text": "A target directory is required.",
+      "role": "error"
+    },
+    "CompleteStoredEditStreamSizesCannot": {
+      "text": "The complete stored edit stream sizes cannot be reviewed within their native budget. All files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "QueryArchiveVolumeDevice": {
+      "text": "Query archive volume device",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "HeldArchiveDirectoryNotSupportedLocal": {
+      "text": "The held archive directory is not on a supported local disk filesystem (type={type}, flags={flags}, bytes={size}).",
+      "args": { "type": { "type": "number", "style": "plain" }, "flags": "code", "size": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{type}, {flags} and {size}: numbers that Windows gave about the drive."
+    },
+    "PrivateArchiveStorageCurrentlyImplementedOnly": {
+      "text": "Private archive storage is currently implemented only for writable local NTFS.",
+      "role": "error"
+    },
+    "HeldOutputVolumeReadOnly": {
+      "text": "The held output volume is read-only.",
+      "role": "error"
+    },
+    "ArchiveInputNotDiskFile": {
+      "text": "Archive input is not a disk file.",
+      "role": "error"
+    },
+    "RegularNonReparseArchiveFileRequired": {
+      "text": "A regular, non-reparse archive file is required.",
+      "role": "error"
+    },
+    "ArchiveFileExceedsItsPhysicalByte": {
+      "text": "The archive file exceeds its physical byte limit.",
+      "role": "error"
+    },
+    "PrivateArchiveArtifactMustHaveExactly": {
+      "text": "A private archive artifact must have exactly one link.",
+      "role": "error"
+    },
+    "ArchiveFileReadOnly": {
+      "text": "The archive file is read-only.",
+      "role": "error"
+    },
+    "NonReparseSourceFolderRequired": {
+      "text": "A non-reparse source folder is required.",
+      "role": "error"
+    },
+    "DiskObjectRequiredFolderOriginCapture": {
+      "text": "A disk object is required for folder origin capture.",
+      "role": "error"
+    },
+    "LiveNonReparseFolderObjectRequired": {
+      "text": "A live non-reparse folder object is required.",
+      "role": "error"
+    },
+    "ArchiveArtifactPermissionsUnavailable": {
+      "text": "Archive artifact permissions are unavailable.",
+      "role": "error"
+    },
+    "ArchiveArtifactPermissionsUnsupported": {
+      "text": "Archive artifact permissions are unsupported.",
+      "role": "error"
+    },
+    "ArchiveArtifactPermissionsNoLongerPrivate": {
+      "text": "Archive artifact permissions are no longer private.",
+      "role": "error"
+    },
+    "ArchivePermissionDescriptorUnavailable": {
+      "text": "The archive permission descriptor is unavailable.",
+      "role": "error"
+    },
+    "ArchivePermissionDescriptorExceedsSupportedBound": {
+      "text": "The archive permission descriptor exceeds the supported bound.",
+      "role": "error"
+    },
+    "NewArchivesCompleteDataRequiredOrigin": {
+      "text": "The new archive's complete data and required origin stream inventory could not be established.",
+      "role": "error"
+    },
+    "IncompleteUnsupportedWindowsArchiveMetadata": {
+      "text": "Incomplete or unsupported Windows archive metadata evidence.",
+      "role": "error"
+    },
+    "ArchivePrimaryGroupUnavailable": {
+      "text": "The archive primary group is unavailable.",
+      "role": "error"
+    },
+    "ArchiveDescriptorExceedsItsBound": {
+      "text": "The archive descriptor exceeds its bound.",
+      "role": "error"
+    },
+    "RetainedJournalContainsInvalidNativeFile": {
+      "text": "The retained journal contains an invalid native file identity; keep its files for review.",
+      "role": "error",
+      "safety": true
+    },
+    "AbsoluteRecoveryJournalRequired": {
+      "text": "An absolute recovery journal is required.",
+      "role": "error"
+    },
+    "RetainExclusiveArchiveRecoveryJournal": {
+      "text": "Retain exclusive archive recovery journal",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ArchiveJournalExceedsItsReviewBound": {
+      "text": "The archive journal exceeds its review bound.",
+      "role": "error"
+    },
+    "RetainedArchiveJournalChangedDuringReview": {
+      "text": "The retained archive journal changed during review.",
+      "role": "error"
+    },
+    "RetainedRecoveryJournalNoLongerReviewed": {
+      "text": "The retained recovery journal is no longer the reviewed single-link regular object.",
+      "role": "error"
+    },
+    "CompleteMatchingRetainedSnapshotCurrentArchive": {
+      "text": "A complete matching retained snapshot and current archive are required for restoration.",
+      "role": "error",
+      "safety": true
+    },
+    "CurrentArchiveRetainedSnapshotDiffersFrom": {
+      "text": "The current archive or retained snapshot differs from the reviewed restoration source; keep both versions.",
+      "role": "error",
+      "safety": true
+    },
+    "InspectSelectedArchiveInput": {
+      "text": "Inspect selected archive input",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ChooseArchiveDestinationOutsideSelectedSource": {
+      "text": "Choose an archive destination outside the selected source folders.",
+      "role": "error"
+    },
+    "OpenCapturedSourceFolder": {
+      "text": "Open captured source folder",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "WorkerImageMissing": {
+      "text": "Windows archive writing needs its paired windowless worker apphost. The worker image is missing, unreadable, or is a console executable.",
+      "role": "status",
+      "deferred": true
+    },
+    "EditAdmissionNeedsPrivateRoot": {
+      "text": "Edit admission needs a private root.",
+      "role": "error"
+    },
+    "OpenNativeEditStorageGate": {
+      "text": "Open native edit storage gate",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "NativeEditStorageGateCouldNot": {
+      "text": "The native edit storage gate could not be locked.",
+      "role": "error"
+    },
+    "DiscardRequiresPrivateNativeEditNamespace": {
+      "text": "Discard requires a private native edit namespace.",
+      "role": "error"
+    },
+    "PinReviewedEditDirectoryDiscard": {
+      "text": "Pin reviewed edit directory for discard",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ReviewedEditDirectoryReplacedItsFiles": {
+      "text": "The reviewed edit directory was replaced. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "PinReviewedEditFileDiscard": {
+      "text": "Pin reviewed edit file for discard",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ReviewedEditFileReplacedItsFiles": {
+      "text": "The reviewed edit file was replaced. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedEditFileChangedItsFiles": {
+      "text": "The reviewed edit file changed. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "OpenReadOnlyEditStorageInventory": {
+      "text": "Open read-only edit storage inventory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "StoredEditSizesNeedPrivateNamespace": {
+      "text": "Stored edit sizes need a private namespace.",
+      "role": "error"
+    },
+    "MeasureNativeEditStorage": {
+      "text": "Measure native edit storage",
+      "role": "error"
+    },
+    "ReviewStoredEditSizeName": {
+      "text": "Review stored edit size name",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "StoredEditChangedDuringSizeReview": {
+      "text": "The stored edit changed during size review.",
+      "role": "error"
+    },
+    "StoredDirectoryChangedDuringSizeReview": {
+      "text": "The stored directory changed during size review.",
+      "role": "error"
+    },
+    "NativeWindowsEditStorageRequired": {
+      "text": "Native Windows edit storage is required.",
+      "role": "error"
+    },
+    "EditStorageRequiresUnelevatedFileCatProcess": {
+      "text": "Edit storage requires an unelevated FileCat process.",
+      "role": "error"
+    },
+    "EditRootCannotPinnedWithoutFollowing": {
+      "text": "The edit root cannot be pinned without following links.",
+      "role": "error"
+    },
+    "OpenNativeEditRoot": {
+      "text": "Open native edit root",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "EditOwnerUnavailable": {
+      "text": "The edit owner is unavailable.",
+      "role": "error"
+    },
+    "HeldEditDirectoryChanged": {
+      "text": "The held edit directory changed.",
+      "role": "error"
+    },
+    "ReviewNativeEditDirectory": {
+      "text": "Review native edit directory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "EditDirectoryNameIdentifiesDifferentObject": {
+      "text": "The edit directory name identifies a different object.",
+      "role": "error"
+    },
+    "PinnedEditRootChanged": {
+      "text": "The pinned edit root changed.",
+      "role": "error"
+    },
+    "CreatePrivateEditDirectory": {
+      "text": "Create private edit directory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "OpenPrivateEditDirectory": {
+      "text": "Open private edit directory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "SavedEditDirectoryIdentityChanged": {
+      "text": "The saved edit directory identity changed.",
+      "role": "error"
+    },
+    "EditRecordsNeedPrivateEditDirectory": {
+      "text": "Edit records need a private edit directory.",
+      "role": "error"
+    },
+    "ReadHeldEditRecord": {
+      "text": "Read a held edit record",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "WorkingBytesNeedPrivateEditDirectory": {
+      "text": "Working bytes need a private edit directory.",
+      "role": "error"
+    },
+    "OpenPrivateEditorWorkingFile": {
+      "text": "Open private editor working file",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "WorkingCopyChangedWhileItOpened": {
+      "text": "The working copy changed while it was opened.",
+      "role": "error"
+    },
+    "ReviewEditorWorkingFileName": {
+      "text": "Review editor working-file name",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "EditorReplacedWorkingFileDuringIts": {
+      "text": "The editor replaced the working file during its review.",
+      "role": "error"
+    },
+    "ReadNativeEditDownloadMark": {
+      "text": "Read native edit download mark",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "EditDownloadMarkBelongsToAnother": {
+      "text": "The edit download mark belongs to another object.",
+      "role": "error"
+    },
+    "EditDownloadMarkEndedDuringReview": {
+      "text": "The edit download mark ended during review.",
+      "role": "error"
+    },
+    "EditDownloadMarkChangedDuringReview": {
+      "text": "The edit download mark changed during review.",
+      "role": "error"
+    },
+    "ThisLiveScopeHasNoNative": {
+      "text": "This live scope has no native authority to remove the private child directory.",
+      "role": "error"
+    },
+    "ReviewEmptyEditDirectory": {
+      "text": "Review empty edit directory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "DirectoryNameChangedItsFilesKept": {
+      "text": "The directory name changed; its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "NewEditRecordDoesNotMatch": {
+      "text": "The new edit record does not match its owned artifact.",
+      "role": "error"
+    },
+    "ReviewNewEditRecord": {
+      "text": "Review new edit record",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "EditRecordsSourceNameChanged": {
+      "text": "The edit record's source name changed.",
+      "role": "error"
+    },
+    "ReviewPublishedEditRecord": {
+      "text": "Review published edit record",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "PublishedEditRecordNeedsReview": {
+      "text": "The published edit record needs review.",
+      "role": "error"
+    },
+    "PublishedEditRecordBytesChanged": {
+      "text": "The published edit record bytes changed.",
+      "role": "error"
+    },
+    "OpenPrivateEditFile": {
+      "text": "Open private edit file",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "PrivateEditFileIdentityChanged": {
+      "text": "The private edit file identity changed.",
+      "role": "error"
+    },
+    "OldEditFilesLinkedExceedTheir": {
+      "text": "The old edit files are linked or exceed their byte limits.",
+      "role": "error"
+    },
+    "OldEditRecordChangedBeforeAdmission": {
+      "text": "The old edit record changed before admission.",
+      "role": "error"
+    },
+    "OldEditAdmissionRequiresUnelevatedWindows": {
+      "text": "Old edit admission requires an unelevated Windows session.",
+      "role": "error"
+    },
+    "OnlyExactOldEditRecordCan": {
+      "text": "Only an exact old edit record can enter read-only admission.",
+      "role": "error"
+    },
+    "OldWorkingPathDiffersFromIts": {
+      "text": "The old working path differs from its configured root.",
+      "role": "error"
+    },
+    "OldEditOwnerUnavailable": {
+      "text": "The old edit owner is unavailable.",
+      "role": "error"
+    },
+    "OldEditDirectoryPermissionsNamesChanged": {
+      "text": "The old edit directory permissions or names changed.",
+      "role": "error"
+    },
+    "OldRecordWorkingBytesChanged": {
+      "text": "The old record or working bytes changed.",
+      "role": "error"
+    },
+    "OldEditMetadataOriginRecordChanged": {
+      "text": "The old edit metadata, origin or record changed.",
+      "role": "error"
+    },
+    "AdoptionDestinationMustWritable": {
+      "text": "The adoption destination must be writable.",
+      "role": "error"
+    },
+    "OldWorkingFileEndedDuringCopy": {
+      "text": "The old working file ended during copy.",
+      "role": "error"
+    },
+    "OldWorkingBytesChangedWhileCopied": {
+      "text": "The old working bytes changed while copied.",
+      "role": "error"
+    },
+    "OldEditRecordExceedsItsByte": {
+      "text": "The old edit record exceeds its byte limit.",
+      "role": "error"
+    },
+    "OldEditRecordGrewDuringIts": {
+      "text": "The old edit record grew during its read.",
+      "role": "error"
+    },
+    "OldEditPermissionsAmbiguousExposed": {
+      "text": "The old edit permissions are ambiguous or exposed.",
+      "role": "error"
+    },
+    "OldEditHasUnreviewableAccessRule": {
+      "text": "The old edit has an unreviewable access rule.",
+      "role": "error"
+    },
+    "OldEditGrantsAccessBeyondIts": {
+      "text": "The old edit grants access beyond its owner and system administrators.",
+      "role": "error"
+    },
+    "PrivateEditFileNotRemoved": {
+      "text": "The private edit file could not be removed: {path}",
+      "args": { "path": "path" },
+      "role": "error"
+    },
+    "PrivateEditDirectoryNotEmpty": {
+      "text": "The private edit directory is not empty: {path}",
+      "args": { "path": "path" },
+      "role": "error"
+    },
+    "NewChildInPrivateEditDirectory": {
+      "text": "A new child appeared in the private edit directory: {path}",
+      "args": { "path": "path" },
+      "role": "error"
+    },
+    "EmptyPrivateEditDirectoryNotRemoved": {
+      "text": "The empty private edit directory could not be removed: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "safety": true
+    },
+    "TransactionStepFailed": {
+      "text": {
+        "create": "Create native archive transaction failed; retain the archive and artifacts.",
+        "identify": "Identify native archive transaction failed; retain the archive and artifacts.",
+        "commit": "Commit archive content failed; retain the archive and artifacts.",
+        "rollBack": "Rollback private archive content failed; retain the archive and artifacts.",
+        "readOrigin": "Read transactional archive origin failed; retain the archive and artifacts.",
+        "openView": "Open native transactional archive view failed; retain the archive and artifacts."
+      },
+      "args": {
+        "step": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Archives.ArchiveTransactionStep",
+          "members": ["create", "identify", "commit", "rollBack", "readOrigin", "openView"]
+        }
+      },
+      "select": "step",
+      "role": "error",
+      "note": "A step of replacing an archive failed. Transaction: changes that Windows makes all together or not at all. Origin: the mark that says where a file came from. Artifacts: the other files that FileCat made for this.",
+      "safety": true
+    },
+    "PublishedArchiveLostItsReader": {
+      "text": "The published archive no longer has its live native move reader.",
+      "role": "error",
+      "note": "Shown when FileCat has moved files into an archive and can no longer hold the finished archive open. The reason can follow as a sentence of its own.",
+      "safety": true
+    },
+    "ArtifactNotAdmitted": {
+      "text": "The created archive artifact could not be admitted; retain it for review: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "error",
+      "note": "FileCat made a file of its own for a change of an archive, and could not take it into use.",
+      "safety": true
+    },
+    "OldEditInUse": {
+      "text": {
+        "oldEditFolder": "Another program has the old edit folder open; close it, then retire the folder again.",
+        "oldWorkingFolder": "Another program has the old working folder open; close it, then retire the folder again.",
+        "oldWorkingCopy": "Another program has the old working copy open; close it, then retire the folder again.",
+        "oldEditRecord": "Another program has the old edit record open; close it, then retire the folder again."
+      },
+      "args": {
+        "subject": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.RemovalKind",
+          "members": ["oldEditFolder", "oldWorkingFolder", "oldWorkingCopy", "oldEditRecord"]
+        }
+      },
+      "select": "subject",
+      "role": "error",
+      "note": "Why FileCat keeps the folder of an edit that an earlier version of FileCat made. “Retire”: remove the old folder after its edit was copied."
+    },
+    "OldEditNotOpened": {
+      "text": {
+        "oldEditFolder": "The old edit folder could not be opened (NTSTATUS {status}).",
+        "oldWorkingFolder": "The old working folder could not be opened (NTSTATUS {status}).",
+        "oldWorkingCopy": "The old working copy could not be opened (NTSTATUS {status}).",
+        "oldEditRecord": "The old edit record could not be opened (NTSTATUS {status})."
+      },
+      "args": {
+        "subject": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.RemovalKind",
+          "members": ["oldEditFolder", "oldWorkingFolder", "oldWorkingCopy", "oldEditRecord"]
+        },
+        "status": { "type": "code", "example": "0xC0000022" }
+      },
+      "select": "subject",
+      "role": "error",
+      "note": "Why FileCat keeps the folder of an edit that an earlier version of FileCat made. NTSTATUS: the name of an error number of Windows; keep it."
+    },
+    "OldEditNotRemoved": {
+      "text": {
+        "oldWorkingCopy": "The old working copy could not be removed: {detail}",
+        "oldWorkingFolder": "The old working folder could not be removed: {detail}",
+        "oldEditRecord": "The old edit record could not be removed: {detail}",
+        "oldEditFolder": "The empty old edit folder could not be removed: {detail}"
+      },
+      "args": {
+        "subject": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.RemovalKind",
+          "members": ["oldWorkingCopy", "oldWorkingFolder", "oldEditRecord", "oldEditFolder"]
+        },
+        "detail": { "type": "msg", "example": "Access is denied." }
+      },
+      "select": "subject",
+      "role": "error",
+      "note": "Why FileCat keeps the folder of an edit that an earlier version of FileCat made. {detail}: why, in the words of Windows.",
+      "safety": true
+    }
+  }
+}

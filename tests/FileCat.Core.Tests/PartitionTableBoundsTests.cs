@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using FileCat.Core.Localization;
 using FileCat.Recovery;
 
 namespace FileCat.Core.Tests;
@@ -9,18 +10,18 @@ public sealed class PartitionTableBoundsTests
     public void Oversized_GPT_entry_table_location_is_refused_before_offset_arithmetic()
     {
         using var source = GptSource(long.MaxValue / 512 + 1, 8, 9);
-        var warnings = new List<string>();
+        var warnings = new List<LocalizedText>();
         Assert.Empty(PartitionTable.Find(source, warnings));
-        Assert.Contains(warnings, w => w.Contains("GPT partition table is damaged", StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.ToString().Contains("GPT partition table is damaged", StringComparison.Ordinal));
     }
 
     [Fact]
     public void GPT_entry_table_must_fit_inside_the_actual_source()
     {
         using var source = GptSource(31, 8, 9, entryCount: 5);
-        var warnings = new List<string>();
+        var warnings = new List<LocalizedText>();
         Assert.Empty(PartitionTable.Find(source, warnings));
-        Assert.Contains(warnings, w => w.Contains("GPT partition table is damaged", StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.ToString().Contains("GPT partition table is damaged", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -28,20 +29,20 @@ public sealed class PartitionTableBoundsTests
     {
         long hugeLba = long.MaxValue / 512 + 1;
         using var source = GptSource(2, hugeLba, hugeLba);
-        var warnings = new List<string>();
+        var warnings = new List<LocalizedText>();
         Assert.Empty(PartitionTable.Find(source, warnings));
-        Assert.Contains(warnings, w => w.Contains("outside the source", StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.ToString().Contains("outside the source", StringComparison.Ordinal));
     }
 
     [Fact]
     public void GPT_partition_end_is_bounded_by_the_actual_source()
     {
         using var source = GptSource(2, 8, long.MaxValue);
-        var warnings = new List<string>();
+        var warnings = new List<LocalizedText>();
         var slot = Assert.Single(PartitionTable.Find(source, warnings));
         Assert.Equal(8L * 512, slot.Offset);
         Assert.Equal(source.Length - slot.Offset, slot.Length);
-        Assert.Contains(warnings, w => w.Contains("past the end", StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.ToString().Contains("past the end", StringComparison.Ordinal));
     }
 
     private static MemorySource GptSource(long tableLba, long firstLba, long lastLba, uint entryCount = 1)

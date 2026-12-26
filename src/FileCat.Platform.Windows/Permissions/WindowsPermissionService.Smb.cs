@@ -1,15 +1,19 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
 
 internal sealed unsafe partial class WindowsPermissionService
 {
-    private const string SmbReadOnly = "Windows SMB permissions are inspection-only until FileCat can verify the server session and share for changes.";
+    private static LocalizedText SmbReadOnly => PermissionsMsg.SmbReadOnlyText;
     private const uint LanManagerProvider = 0x00020000, OfflineProtocol = 2, DfsShareCapability = 8, DfsShareFlags = 3;
+    [Technical]
     private const string UncPrefix = @"\\?\UNC\";
 
     private static bool TrySmbTarget(string path, out SmbTarget target)
@@ -43,7 +47,7 @@ internal sealed unsafe partial class WindowsPermissionService
     {
         if (subject.LinkPolicy != PermissionLinkPolicy.NoFollow || target.Names.Length > PermissionSnapshots.MaxPathDepth)
             return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported,
-                "Windows SMB inspection requires an exact original within the supported path depth.");
+                PermissionsMsg.WindowsSmbInspectionRequiresExactOriginalText);
 
         try
         {
@@ -53,30 +57,30 @@ internal sealed unsafe partial class WindowsPermissionService
             var authority = new PermissionAuthority(PermissionAuthorityKind.MountedServer, first[0].Path, 0);
             if (subject.Authority.Kind == PermissionAuthorityKind.MountedServer &&
                 !string.Equals(subject.Authority.Id, authority.Id, StringComparison.OrdinalIgnoreCase))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The Windows SMB share mapping changed.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.WindowsSmbShareMappingChangedText);
             var identity = final.Stamp.Identity with { Authority = authority };
             var current = subject with { Authority = authority };
             if (!PermissionSnapshots.Matches(current, identity) ||
                 !PermissionSnapshots.MatchesListing(subject, final.Stamp.Size, final.Stamp.ModifiedUtcTicks))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The Windows SMB entry differs from the original selection.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.WindowsSmbEntryDiffersFromOriginalText);
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
             var snapshot = PermissionSnapshots.Create(current with { ExpectedIdentity = identity }, PermissionModel.WindowsDescriptor,
                 null, sections, now, Source) with
             {
-                Mount = new(PermissionMountPresentation.Translated, authority.Id, "/", $"Windows SMB {final.Dialect}",
-                    "The descriptor is presented by the SMB client. Share-level authorization is separate.",
+                Mount = new(PermissionMountPresentation.Translated, authority.Id, "/", PermissionsMsg.WindowsSmbDialectText(final.Dialect),
+                    PermissionsMsg.DescriptorPresentedBySmbClientShareText,
                     true, SmbReadOnly)
             };
             if (requested != PermissionSections.None)
                 snapshot = ReadHeldDescriptor(snapshot, requested, handle, ct);
             if (sections.HasFlag(PermissionSections.Audit))
                 snapshot = snapshot with { Audit = new(PermissionReadStatus.Unsupported, Source, now,
-                    Reason: "This Windows SMB route does not request the server audit ACL.") };
+                    Reason: PermissionsMsg.ThisWindowsSmbRouteDoesNotText) };
 
             using var checkedHandle = WalkSmb(target, requested != PermissionSections.None, ct, out var second);
             if (!first.SequenceEqual(second))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The Windows SMB mapping or entry changed during inspection.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.WindowsSmbMappingEntryChangedDuringText);
             ct.ThrowIfCancellationRequested();
             return new(PermissionSnapshots.WithCapabilities(snapshot, sections));
         }
@@ -84,13 +88,13 @@ internal sealed unsafe partial class WindowsPermissionService
         {
             ct.ThrowIfCancellationRequested();
             var status = ex.Error is 53 or 64 or 67 or 2250 ? PermissionReadStatus.Gone : ex.Status;
-            return PermissionSnapshots.Unavailable(subject, sections, status, ex.Message, Source, ex.Error);
+            return PermissionSnapshots.Unavailable(subject, sections, status, ErrorText.ForPeople(ex), Source, ex.Error);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             ct.ThrowIfCancellationRequested();
             int error = ex is System.ComponentModel.Win32Exception native ? native.NativeErrorCode : ex.HResult & 0xffff;
-            return PermissionSnapshots.Unavailable(subject, sections, ErrorStatus(error), ex.Message, Source, error);
+            return PermissionSnapshots.Unavailable(subject, sections, ErrorStatus(error), ErrorText.ForPeople(ex), Source, error);
         }
     }
 
@@ -103,7 +107,7 @@ internal sealed unsafe partial class WindowsPermissionService
             string share = OpenedSmbPath(current, ct);
             if (share[2..].Count(c => c == '\\') != 1 ||
                 target.ExpectedShare is { } declared && !string.Equals(share, declared, StringComparison.OrdinalIgnoreCase))
-                throw new ReadFailure(PermissionReadStatus.Unsupported, "The Windows SMB share root differs from the captured path.");
+                throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.WindowsSmbShareRootDiffersFromText);
             var authority = new PermissionAuthority(PermissionAuthorityKind.MountedServer, share, 0);
             observed[0] = DescribeSmb(current, share, root: true, authority, ct);
             string expected = share;
@@ -114,10 +118,10 @@ internal sealed unsafe partial class WindowsPermissionService
                 current = child;
                 expected += @"\" + target.Names[i];
                 if (!string.Equals(OpenedSmbPath(current, ct), expected, StringComparison.OrdinalIgnoreCase))
-                    throw new ReadFailure(PermissionReadStatus.Stale, "A Windows SMB path component resolved outside its captured share.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.WindowsSmbPathComponentResolvedOutsideText);
                 observed[i + 1] = DescribeSmb(current, expected, root: false, authority, ct);
                 if (i < target.Names.Length - 1 && observed[i + 1].Stamp.Identity.Kind != PermissionObjectKind.Directory)
-                    throw new ReadFailure(PermissionReadStatus.Stale, "A Windows SMB ancestor is no longer a directory.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.WindowsSmbAncestorNoLongerDirectoryText);
             }
             var result = current;
             current = null;
@@ -130,16 +134,16 @@ internal sealed unsafe partial class WindowsPermissionService
     {
         var basic = NtFile.GetBasic(handle);
         if ((basic.FileAttributes & UnsafeAttributes) != 0)
-            throw new ReadFailure(PermissionReadStatus.Unsupported, "A Windows SMB entry is a reparse point, offline, or requires recall.");
+            throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.WindowsSmbEntryReparsePointOfflineText);
 
         RemoteProtocolInfo protocol;
         if (!GetInformation(handle, 13 /* FileRemoteProtocolInfo */, &protocol, (uint)sizeof(RemoteProtocolInfo)) ||
             protocol.Version < 3 || protocol.Size < 64 || protocol.Provider != LanManagerProvider || protocol.Major is not (2 or 3))
-            throw new ReadFailure(PermissionReadStatus.Unsupported, "The inspected handle did not report a supported Windows SMB dialect.");
+            throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.InspectedHandleDidNotReportSupportedText);
         if ((protocol.Flags & OfflineProtocol) != 0)
-            throw new ReadFailure(PermissionReadStatus.Gone, "The Windows SMB client reports this entry offline.");
+            throw new ReadFailure(PermissionReadStatus.Gone, PermissionsMsg.WindowsSmbClientReportsThisEntryText);
         if ((protocol.ShareCapabilities & DfsShareCapability) != 0 || (protocol.ShareFlags & DfsShareFlags) != 0)
-            throw new ReadFailure(PermissionReadStatus.Unsupported, "Windows SMB DFS paths lack a corroborated permissions route.");
+            throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.WindowsSmbDfsPathsLackCorroboratedText);
 
         string dialect = FormattableString.Invariant($"{protocol.Major}.{protocol.Minor}.{protocol.Revision}");
         var stamp = ReadFileStamp(handle, basic, authority.Id, root, authority, ct);
@@ -162,11 +166,11 @@ internal sealed unsafe partial class WindowsPermissionService
         ct.ThrowIfCancellationRequested();
         if (count == 0 || count >= buffer.Length ||
             !buffer[..(int)count].StartsWith(UncPrefix, StringComparison.OrdinalIgnoreCase))
-            throw new ReadFailure(PermissionReadStatus.Unsupported, "Windows did not corroborate the SMB share path by handle.");
+            throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.WindowsDidNotCorroborateSmbShareText);
         return @"\\" + buffer[UncPrefix.Length..(int)count].ToString().TrimEnd('\\');
     }
 
-    private readonly record struct SmbTarget(string Root, string? ExpectedShare, string[] Names);
+    private readonly record struct SmbTarget([Technical] string Root, string? ExpectedShare, string[] Names);
     private sealed record SmbStamp(string Path, FileStamp Stamp, string Dialect, uint Flags, uint ShareCapabilities, uint ShareFlags);
 
     [StructLayout(LayoutKind.Explicit, Size = 116)]

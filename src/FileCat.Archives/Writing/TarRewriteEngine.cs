@@ -2,6 +2,7 @@ using System.Formats.Tar;
 using System.Globalization;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -23,12 +24,12 @@ internal static class TarRewriteEngine
         if (!stage.CanWrite || stage.CanSeek && stage.Length != 0 || ReferenceEquals(stage, original) ||
             edits.Count > ArchiveWritePolicy.MaxMembers || additions.Count > ArchiveWritePolicy.MaxMembers ||
             inputs.Count > ArchiveWritePolicy.MaxMembers)
-            throw Invalid("The TAR transformation request is invalid or too large.");
+            throw Invalid(WritingMsg.TarTransformationRequestInvalidTooLargeText);
         TarWriteCatalog? catalog = null;
         if (original is not null)
         {
             if (!original.CanSeek || !original.CanRead || original.Length > ArchiveWritePolicy.MaxPhysicalBytes || expectedRevision is null)
-                throw Invalid("An update needs a bounded, seekable source and its reviewed revision.");
+                throw Invalid(WritingMsg.UpdateNeedsBoundedSeekableSourceItsText);
             ArchiveWritePolicy.ValidateDigest(expectedRevision);
             original.Position = 0;
             // The gzip adapter has already completely scanned its decoded bytes and wrapper. Reuse that worker-
@@ -39,7 +40,7 @@ internal static class TarRewriteEngine
             StrictTarCatalog.CompareDecoder(original, catalog, ct);
             ValidateNamespace(catalog.Members.Select(m => (m, (int?)null, false)).ToList());
         }
-        else if (expectedRevision is not null || edits.Count != 0 || reviewedCatalog is not null) throw Invalid("A new archive cannot target existing members.");
+        else if (expectedRevision is not null || edits.Count != 0 || reviewedCatalog is not null) throw Invalid(WritingMsg.NewArchiveCannotTargetExistingMembersText);
 
         long inputBytes = 0;
         foreach (var member in catalog?.Members ?? []) inputBytes = checked(inputBytes + member.Length);
@@ -47,7 +48,7 @@ internal static class TarRewriteEngine
         foreach (var (id, input) in inputs)
         {
             if (id < 0 || id != input.Id || input.Length < 0 || input.Length > ArchiveWritePolicy.MaxPayloadBytes ||
-                (input.Mode & ~0x1ff) != 0) throw Invalid("A captured input has invalid size, mode or identity.");
+                (input.Mode & ~0x1ff) != 0) throw Invalid(WritingMsg.CapturedInputHasInvalidSizeModeText);
             ArchiveWritePolicy.ValidateDigest(input.Sha256);
         }
         TarEntryFormat format = catalog?.Format ?? TarEntryFormat.Pax;
@@ -60,15 +61,15 @@ internal static class TarRewriteEngine
             if (catalog is null || edit.Key.CatalogRevision != catalog.Revision || !sourceKeys.Contains(key) || !targets.TryAdd(key, edit))
                 throw Changed();
             if (edit.Kind is not (ArchiveChangeKind.Delete or ArchiveChangeKind.Rename or ArchiveChangeKind.Replace))
-                throw Invalid("This TAR member operation is not supported.");
+                throw Invalid(WritingMsg.ThisTarMemberOperationNotSupportedText);
             if (edit.Kind == ArchiveChangeKind.Rename)
                 ArchiveWritePolicy.ValidateName(edit.NewName ?? "", edit.Key.Type);
             if (edit.Kind == ArchiveChangeKind.Replace && (edit.Key.Type != ArchiveMemberType.File ||
-                edit.InputId is not { } replaceId || !inputs.ContainsKey(replaceId))) throw Invalid("A replacement needs one captured regular file.");
+                edit.InputId is not { } replaceId || !inputs.ContainsKey(replaceId))) throw Invalid(WritingMsg.ReplacementNeedsOneCapturedRegularFileText);
             if (edit.Kind == ArchiveChangeKind.Replace) ChargeInput(inputs[edit.InputId!.Value].Length);
             if (edit.Kind != ArchiveChangeKind.Replace && edit.InputId is not null ||
                 edit.Kind != ArchiveChangeKind.Rename && edit.NewName is not null)
-                throw Invalid("The TAR operation contains unrelated options.");
+                throw Invalid(WritingMsg.TarOperationContainsUnrelatedOptionsText);
         }
 
         // Freeze the complete ordered output before touching the stage. Recursive folder operations arrive expanded
@@ -95,16 +96,16 @@ internal static class TarRewriteEngine
         foreach (var addition in additions)
         {
             ct.ThrowIfCancellationRequested();
-            if (!Enum.IsDefined(addition.Type)) throw Invalid("An addition has an unsupported entry type.");
+            if (!Enum.IsDefined(addition.Type)) throw Invalid(WritingMsg.AdditionHasUnsupportedEntryTypeText);
             ArchiveWritePolicy.ValidateName(addition.Name, addition.Type);
             TarInputDescriptor? input = null;
             if (addition.Type == ArchiveMemberType.File)
             {
-                if (addition.DirectoryMetadata is not null) throw Invalid("A regular file cannot carry directory metadata.");
-                if (addition.InputId is not { } id || !inputs.TryGetValue(id, out input)) throw Invalid("A file addition needs a captured input.");
+                if (addition.DirectoryMetadata is not null) throw Invalid(WritingMsg.RegularFileCannotCarryDirectoryMetadataText);
+                if (addition.InputId is not { } id || !inputs.TryGetValue(id, out input)) throw Invalid(WritingMsg.FileAdditionNeedsCapturedInputText);
                 ChargeInput(input.Length);
             }
-            else if (addition.InputId is not null) throw Invalid("A directory cannot carry a file payload.");
+            else if (addition.InputId is not null) throw Invalid(WritingMsg.DirectoryCannotCarryFilePayloadText);
             decimal modified = input?.Modified.UnixSeconds ?? addition.DirectoryMetadata?.Modified.UnixSeconds ?? 0;
             if (format == TarEntryFormat.Ustar) modified = decimal.Truncate(modified);
             var member = new TarWriteMember(addition.Name, addition.Type, 0, input?.Length ?? 0,
@@ -144,8 +145,8 @@ internal static class TarRewriteEngine
                 if (member.Type == ArchiveMemberType.File)
                 {
                     using var lease = inputId is { } id ? openInput(id) : null;
-                    Stream source = lease ?? original ?? throw Invalid("A preserved member has no source stream.");
-                    if (!source.CanSeek) throw Invalid("A TAR payload needs a seekable captured input to avoid whole-file buffering.");
+                    Stream source = lease ?? original ?? throw Invalid(WritingMsg.PreservedMemberHasNoSourceStreamText);
+                    if (!source.CanSeek) throw Invalid(WritingMsg.TarPayloadNeedsSeekableCapturedInputText);
                     if (lease is null) source.Position = member.Offset;
                     else if (source.CanSeek && (source.Position != 0 || source.Length != member.Length)) throw Changed();
                     using var content = new CheckedContent(source, member.Length, member.Sha256, ct);
@@ -178,7 +179,7 @@ internal static class TarRewriteEngine
 
         void ChargeInput(long bytes)
         {
-            if (bytes > ArchiveWritePolicy.MaxLogicalBytes - inputBytes) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The TAR source and requested payloads exceed the job's logical input allowance.");
+            if (bytes > ArchiveWritePolicy.MaxLogicalBytes - inputBytes) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.TarSourceRequestedPayloadsExceedJobsText);
             inputBytes += bytes;
         }
     }
@@ -186,7 +187,7 @@ internal static class TarRewriteEngine
     internal static void Verify(Stream stage, TarRewriteManifest expected, CancellationToken ct)
     {
         if (!stage.CanSeek || !stage.CanRead || stage.Length > ArchiveWritePolicy.MaxPhysicalBytes)
-            throw Invalid("A verifier needs a bounded seekable staged archive.");
+            throw Invalid(WritingMsg.VerifierNeedsBoundedSeekableStagedArchiveText);
         stage.Position = 0;
         var observed = StrictTarCatalog.Read(stage, ct);
         CompareManifest(observed, expected);
@@ -227,7 +228,7 @@ internal static class TarRewriteEngine
              member.Length > 0x1ffffffffL || member.Uid > 0x1fffff || member.Gid > 0x1fffff ||
              System.Text.Encoding.UTF8.GetByteCount(member.UserName) > 32 || System.Text.Encoding.UTF8.GetByteCount(member.GroupName) > 32 ||
              !FitsUstarName(member.Name)))
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This change cannot preserve the USTAR archive's format and metadata.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.ThisChangeCannotPreserveUstarArchivesText);
     }
 
     private static bool FitsUstarName(string name)
@@ -247,21 +248,21 @@ internal static class TarRewriteEngine
         {
             string name = member.Type == ArchiveMemberType.Directory ? member.Name.TrimEnd('/') : member.Name;
             if (names.TryGetValue(name, out var previous) && (changed || previous.Changed || previous.Type != member.Type))
-                throw Invalid("The TAR change would create a member name or file/folder collision.");
+                throw Invalid(WritingMsg.TarChangeWouldCreateMemberNameText);
             names[name] = (member.Type, changed);
             if (member.Type == ArchiveMemberType.File) files.Add(name);
         }
         foreach (string name in names.Keys)
             for (int slash = name.LastIndexOf('/'); slash >= 0; slash = name.LastIndexOf('/', slash - 1))
             {
-                if (files.Contains(name[..slash])) throw Invalid("A regular TAR file would also be used as a folder.");
+                if (files.Contains(name[..slash])) throw Invalid(WritingMsg.RegularTarFileWouldAlsoUsedText);
                 if (slash == 0) break;
             }
     }
 
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidRequest, message);
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The archive or captured input changed after review. Review the change again.");
-    private static ArchiveWriteException Verification() => new(ArchiveWriteReason.VerificationFailed, "The rebuilt TAR does not match every planned member and metadata field.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidRequest, message);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.ArchiveCapturedInputChangedAfterReviewText);
+    private static ArchiveWriteException Verification() => new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.RebuiltTarDoesNotMatchEveryText);
 
     private sealed class CheckedContent(Stream source, long length, string expectedDigest, CancellationToken ct) : Stream
     {

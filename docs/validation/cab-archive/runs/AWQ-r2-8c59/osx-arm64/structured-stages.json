@@ -1,0 +1,13 @@
+[
+  "2026-12-04T22:09:17Z cab-read PASS 4.765 CPU-hours, 9 targets",
+  "2026-12-04T23:43:17Z cab-embedded PASS 4.578 CPU-hours, 3 targets",
+  "2026-12-05T01:13:16Z cab-trust PASS 4.561 CPU-hours, 1 targets",
+  "2026-12-05T01:13:16Z zip PASS 9.864 CPU-hours, 1 targets",
+  "2026-12-05T01:35:56Z cab-write PASS 5.969 CPU-hours, 5 targets",
+  "2026-12-05T02:53:55Z shared PASS 5.863 CPU-hours, 11 targets",
+  "2026-12-05T04:47:02Z tar PASS 10.279 CPU-hours, 5 targets",
+  "2026-12-05T05:58:26Z compressed PASS 6.315 CPU-hours, 4 targets",
+  "2026-12-05T07:32:50Z sevenzip PASS 4.806 CPU-hours, 3 targets",
+  "2026-12-05T09:07:16Z rar5 PASS 4.659 CPU-hours, 3 targets",
+  "2026-12-05T09:07:16Z done"
+]

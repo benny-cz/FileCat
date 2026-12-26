@@ -1,4 +1,6 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -8,7 +10,7 @@ public sealed partial class DiskSpaceViewModel
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!HasPrivateStorage || IsSaving || Tree?.Snapshot.Identity != captured.Snapshot.Identity || _publishedView is not { } shown)
-            throw new InvalidOperationException("The displayed revision or private storage changed. Capture the view again before saving.");
+            throw Fault.New<InvalidOperationException>(DiskUsageMsg.DisplayedRevisionPrivateStorageChangedCaptureText);
         var view = shown with { Chart = Chart, Scope = Selection.Scope, ColorDimension = ColorDimension };
         IsSaving = true;
         try
@@ -20,12 +22,12 @@ public sealed partial class DiskSpaceViewModel
     }
     internal Task<AnalysisSavedEntry?> FindSavedReplacementAsync(string name, CancellationToken cancellation)
     {
-        if (!HasPrivateStorage) throw new InvalidOperationException("Private inventory storage is unavailable.");
+        if (!HasPrivateStorage) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateInventoryStorageUnavailableText);
         return Services.AnalysisOwnedStoreAccess.FindReplacementTargetAsync(_services!, name, cancellation);
     }
     internal Task<Services.AnalysisOwnedRecoveryCapture> PrepareSavedRecoveryAsync(Guid operation, CancellationToken cancellation)
     {
-        if (!HasPrivateStorage) throw new InvalidOperationException("Private inventory storage is unavailable.");
+        if (!HasPrivateStorage) throw Fault.New<InvalidOperationException>(DiskUsageMsg.PrivateInventoryStorageUnavailableText);
         return Services.AnalysisOwnedStoreAccess.PrepareRecoveryAsync(_services!, operation, _actualWork, cancellation);
     }
     internal void RememberReplacement(AnalysisSnapshotLease captured, AnalysisInventoryReceipt receipt)

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -97,7 +98,7 @@ public sealed class ArchiveCreationCleanupTests
         using var recovery = new ArchiveCreationCleanup(new Lease(f, journal, "complete", stop));
         var result = recovery.Execute(TestContext.Current.CancellationToken);
         Assert.True(result.IsResolved); Assert.Equal(1u, result.AbsentMask); Assert.Equal(14u, result.DeletedMask);
-        recovery.Finish("Fresh exact creation cleanup finished.");
+        recovery.Finish(LocalizedText.Rendered("Fresh exact creation cleanup finished."));
         Assert.False(JournalRecovery.ReadArchiveTransactions(path).RequiresReview);
     }
 
@@ -116,7 +117,7 @@ public sealed class ArchiveCreationCleanupTests
         using var journal = JobJournal.ReopenArchiveRecovery(path, new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read), before, () => { }, TestContext.Current.CancellationToken);
         using var recovery = new ArchiveCreationCleanup(new Lease(f, journal, "complete", stop));
         Assert.True(recovery.Execute(TestContext.Current.CancellationToken).IsResolved);
-        recovery.Finish("Fresh target review reconciled the completed unlink outcomes.");
+        recovery.Finish(LocalizedText.Rendered("Fresh target review reconciled the completed unlink outcomes."));
         Assert.False(JournalRecovery.ReadArchiveTransactions(path).RequiresReview);
     }
 
@@ -139,7 +140,7 @@ public sealed class ArchiveCreationCleanupTests
                     return new ArchiveSidecarFacts(role, path, 512, role.ToString(), new(role.ToString(), 512, Hash(path)), role == ArchiveSidecarRole.OriginEvidence ? 0 : null);
                 }).ToArray();
             Journal = JobJournal.Create(root.Dir("journal"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                Archive = new(archive, null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned creation cleanup fixture", "owned", [], []));
+                Archive = new(archive, null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned creation cleanup fixture"), "owned", [], []));
             ArchiveTransactionFacts PreparationAt(int sequence, ArchiveTransactionPhase phase) => new(nonce, sequence, new(ArchiveWriteFormat.Tar), phase,
                 archive, "parent", null, Path.Combine(root.Path, ".stage"), target.Identity, sequence >= 5 ? target : null,
                 manifestPath: sidecars[0].Path, manifest: sidecars[0].Version, originEvidencePath: sidecars[1].Path, originEvidenceIdentity: sidecars[1].Identity,

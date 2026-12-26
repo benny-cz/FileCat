@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
 using FileCat.Tests;
@@ -73,7 +74,7 @@ public sealed partial class ArchiveAppContainerTests
             using (var cleanup = WindowsArchiveCleanupRecovery.Open(journalPath, Hash(journalPath), content.Nonce, ct))
             {
                 Assert.Equal(ArchiveContentRecoveryTarget.RestoredIntact, cleanup.ResumeCleanup(ct).TargetState);
-                cleanup.Finish("RAR source snapshot explicitly cleaned after restoration");
+                cleanup.Finish(LocalizedText.Rendered("RAR source snapshot explicitly cleaned after restoration"));
             }
             Assert.False(JournalRecovery.ReadArchiveTransactions(journalPath).RequiresReview);
             Assert.DoesNotContain(ArchiveRar5NativeCases.Password, File.ReadAllText(journalPath));
@@ -86,7 +87,7 @@ public sealed partial class ArchiveAppContainerTests
                 ArchiveRar5NativeCases.Export(output, "restored", File.ReadAllBytes(path), originalPlan.Expected);
             }
             JobJournal NewJournal(string title) => JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest
-            { Kind = JobKind.ArchiveUpdate, Archive = new(path, null, [], Profile: profile) }, title, "owned", [], []));
+            { Kind = JobKind.ArchiveUpdate, Archive = new(path, null, [], Profile: profile) }, LocalizedText.Rendered(title), "owned", [], []));
         }
         finally { Directory.Delete(root, true); }
         ArchiveAssessmentClient Assessor() => new((nonce, cpu) => Start(ArchiveWorkerRole.Assess, nonce, cpu), protocolVersion: 2);

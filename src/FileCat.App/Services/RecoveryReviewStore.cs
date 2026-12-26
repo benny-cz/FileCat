@@ -1,28 +1,72 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FileCat.App.Messages;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using System.Text.Json.Serialization;
 
 namespace FileCat.App.Services;
 
 /// <summary>A bounded, read-only diagnostic snapshot. It never grants recovery or file-mutation authority.</summary>
-public sealed record RecoveryReviewRecord(string JournalPath, string Title, string Kind, DateTime CapturedUtc,
-    string Action, string Report, bool ClosureConfirmed)
+/// <param name="Title">The operation's title in English. A window shows <see cref="ShownTitle"/>.</param>
+/// <param name="Action">What was done, as an English phrase for a FileCat that does not know <see cref="ActionKind"/>.</param>
+/// <param name="Report">The report as it was captured, in English.</param>
+public sealed record RecoveryReviewRecord(string JournalPath, [Technical] string Title, string Kind, DateTime CapturedUtc,
+    [Technical] string Action, [Technical] string Report, bool ClosureConfirmed)
 {
+    /// <summary>The stored form of the title, or null in the record of an earlier FileCat.</summary>
+    public string? TitleText { get; init; }
+    [JsonConverter(typeof(RecoveryReviewActionConverter))]
+    public RecoveryReviewAction? ActionKind { get; init; }
     public StorageReviewAcknowledgment? StorageAcknowledgment { get; init; }
     public string? StorageRetainedLeaf { get; init; }
     public bool StorageVerified { get; init; }
     public bool StorageEffectUncertain { get; init; }
     internal long StorageOrder { get; init; }
+    /// <summary>When the file of a saved record was last written.</summary>
+    internal DateTime FileWrittenUtc { get; init; }
     public bool IsStorage => Kind == nameof(JobKind.StorageTransform);
-    public string Display => Formatters.SafeName(Title) + (CapturedUtc == DateTime.MinValue ? "" : " · " + CapturedUtc.ToLocalTime().ToString("g")) +
-                             (StorageRetainedLeaf is not null ? !StorageVerified ? " · storage history verification required"
-                                 : StorageEffectUncertain ? " · Reviewed; effect remains uncertain" : " · storage history acknowledged"
-                                 : StorageAcknowledgment is { } storage ? storage.Reviewed.EffectUncertain || storage.Reviewed.Damaged || storage.Reviewed.LimitReached
-                                 ? " · Reviewed; effect remains uncertain" : " · storage history acknowledged"
-                                 : ClosureConfirmed ? " · recovery tracking closed" : " · closure not confirmed");
-    public string OpenLabel => (IsStorage ? "Open retained storage history for " : "Open reviewed recovery report for ") + Formatters.SafeName(Title);
+
+    /// <summary>The title for people, in the language of the window.</summary>
+    [JsonIgnore]
+    public LocalizedText ShownTitle => LocalizedText.FromStored(TitleText, Title);
+
+    /// <summary>When the report was captured. A record that does not say has the time of its file.</summary>
+    internal DateTime RecordedUtc => CapturedUtc == DateTime.MinValue ? FileWrittenUtc : CapturedUtc;
+
+    [JsonIgnore]
+    public LocalizedText Display => Fmt.Parts(ShownTitle,
+        CapturedUtc == DateTime.MinValue ? null : LocalizedText.Of(MessageArg.DateAndTime(CapturedUtc.ToLocalTime(), DateStyle.RegionalMinutes)), ShownState);
+
+    private LocalizedText ShownState =>
+        StorageRetainedLeaf is not null && !StorageVerified ? ServicesMsg.StorageHistoryVerificationRequiredText
+        : StorageRetainedLeaf is not null ? StorageReviewed(StorageEffectUncertain)
+        : StorageAcknowledgment is { } storage ? StorageReviewed(storage.Reviewed.EffectUncertain || storage.Reviewed.Damaged || storage.Reviewed.LimitReached)
+        : ClosureConfirmed ? ServicesMsg.RecoveryTrackingClosedText : ServicesMsg.ClosureNotConfirmedText;
+
+    private static LocalizedText StorageReviewed(bool uncertain) =>
+        uncertain ? ServicesMsg.ReviewedEffectRemainsUncertainText : ServicesMsg.StorageHistoryAcknowledgedText;
+
+    [JsonIgnore]
+    public LocalizedText OpenLabel => IsStorage ? ServicesMsg.OpenRetainedStorageHistoryText(ShownTitle) : ServicesMsg.OpenReviewedRecoveryReportText(ShownTitle);
+
+    /// <summary>The record of what a person did with an interrupted operation. Its tracking is not closed yet.</summary>
+    internal static RecoveryReviewRecord Of(InterruptedJob job, RecoveryReviewAction action, string report) =>
+        new(job.JournalPath, job.Title, job.Kind, DateTime.UtcNow, action.Phrase(), report, ClosureConfirmed: false)
+        { TitleText = job.TitleText.ToStored(), ActionKind = action };
+
+    /// <summary>The row of a storage history. It is never saved: the storage journal keeps its own review.</summary>
+    internal static RecoveryReviewRecord OfStorage(string journalPath, LocalizedText title, DateTime capturedUtc, [Technical] string action, bool confirmed) =>
+        new(journalPath, title.ToEnglish(), nameof(JobKind.StorageTransform), capturedUtc, action, string.Empty, confirmed) { TitleText = title.ToStored() };
+
+    /// <summary>A report as a record keeps it: in English, whatever language the window has.</summary>
+    internal static string Capture(Func<string> report)
+    {
+        using var english = Loc.EnglishScope();
+        return report();
+    }
 }
 
 internal static class RecoveryReviewStore
@@ -52,7 +96,7 @@ internal static class RecoveryReviewStore
                     record.Kind == nameof(JobKind.StorageTransform) || record.StorageAcknowledgment is not null ||
                     record.Report is null || record.Report.Length > MaxReportCharacters ||
                     record.JournalPath is null || record.Action is null) continue;
-                records.Add(record);
+                records.Add(record.CapturedUtc == DateTime.MinValue ? record with { FileWrittenUtc = file.LastWriteTimeUtc } : record);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
         }
@@ -64,12 +108,12 @@ internal static class RecoveryReviewStore
         // Saving also prunes old records in a folder the ordinary account can replace with a link (I645's pattern). Only
         // the recovery of a listed journal saves, and an elevated or root FileCat lists none; refuse outright all the same.
         if (ProcessAuthority.IsElevatedOrRoot)
-            throw new IOException("FileCat does not keep recovery reports while running " + ProcessAuthority.RunningAs + ".");
+            throw Fault.New<IOException>(ServicesMsg.RecoveryReportsNotKeptText(ProcessAuthority.Account));
         if (record.Kind == nameof(JobKind.StorageTransform) || record.StorageAcknowledgment is not null)
-            throw new InvalidOperationException("Storage review reports must use the exact-snapshot Core acknowledgment path.");
+            throw Fault.New<InvalidOperationException>(ServicesMsg.StorageReviewNeedsAcknowledgmentPathText);
         ArgumentException.ThrowIfNullOrWhiteSpace(record.JournalPath);
         if (record.Report.Length > MaxReportCharacters)
-            throw new InvalidDataException("The recovery report exceeds the retained-detail budget; its journal remains open.");
+            throw Fault.New<InvalidDataException>(ServicesMsg.RecoveryReportExceedsBudgetText);
         string directory = DirectoryOf(journalDirectory);
         Directory.CreateDirectory(directory);
         string digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(record.JournalPath))));
@@ -81,7 +125,7 @@ internal static class RecoveryReviewStore
             {
                 JsonSerializer.Serialize(stream, record);
                 stream.Flush(flushToDisk: true);
-                if (stream.Length > MaxStoredBytes) throw new InvalidDataException("The recovery report is too large to retain; its journal remains open.");
+                if (stream.Length > MaxStoredBytes) throw Fault.New<InvalidDataException>(ServicesMsg.RecoveryReportTooLargeText);
             }
             File.Move(temp, destination, overwrite: true);
             Prune(directory, destination);

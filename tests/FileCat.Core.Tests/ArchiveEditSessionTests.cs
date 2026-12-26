@@ -3,6 +3,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Tests;
 using Microsoft.Win32.SafeHandles;
@@ -13,7 +14,8 @@ namespace FileCat.Core.Tests;
 public sealed class ArchiveEditSessionTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    public static IEnumerable<object[]> Profiles() => ArchiveNativeJobCases.EditProfiles();
+    public static IEnumerable<object[]> Profiles() => ArchiveNativeJobCases.EditProfiles()
+        .Append([ArchiveWriteFormat.Cab, 0]);
 
     [Theory,MemberData(nameof(Profiles))]
     public void Native_storage_schema_survives_verified_archive_acknowledgement(ArchiveWriteFormat format,int mode)
@@ -55,6 +57,15 @@ public sealed class ArchiveEditSessionTests
         var change = Assert.Single(plan.Changes); Assert.Equal(ArchiveChangeKind.Replace, change.Kind);
         Assert.Equal("notes.txt", change.MemberPath); Assert.Equal(0, change.Ordinal); Assert.Equal(copy.Path, change.SourcePath);
         Assert.Equal(f.Source.Target.Native, plan.NativeBaseline); Assert.Equal(f.Profile, plan.Profile);
+        if (format == ArchiveWriteFormat.Cab)
+        {
+            Assert.Equal("Cab", System.Text.Json.JsonDocument.Parse(File.ReadAllText(
+                Path.Combine(f.Store.SessionDirectory(record), "session.json"))).RootElement
+                .GetProperty("ArchiveFormat").GetString());
+            Assert.NotNull(plan.CabEdit);
+            Assert.Equal(record.MemberCatalogRevision, plan.CabEdit.Key.CatalogRevision);
+            Assert.Equal(copy.Sha256, plan.CabEdit.Sha256);
+        }
         File.WriteAllText(record.WorkingPath, "a later editor save must remain modified");
         var actual = f.Published(File.ReadAllBytes(copy.Path));
         var receipt = Receipt(actual.Target);
@@ -86,11 +97,20 @@ public sealed class ArchiveEditSessionTests
         Assert.Equal((ArchiveChangeKind.Replace, ArchiveStandalone.MemberName, (int?)0, copy.Path), (change.Kind, change.MemberPath, change.Ordinal, change.SourcePath));
     }
 
-    [Theory, InlineData("outer-bytes"), InlineData("outer-identity"), InlineData("parent"), InlineData("outer-metadata"),
-        InlineData("member-bytes"), InlineData("member-metadata"), InlineData("missing"), InlineData("duplicate")]
-    public void Changed_archive_requires_explicit_rebase_and_changed_member_never_becomes_an_add(string change)
+    public static IEnumerable<object[]> ChangedArchiveCases()
     {
-        using var f = new Fixture(new(ArchiveWriteFormat.Tar)); var record = f.Store.CreateArchive(f.Source, "notes.txt", Ct);
+        foreach (var format in new[] { ArchiveWriteFormat.Tar, ArchiveWriteFormat.Cab })
+        foreach (string change in new[] { "outer-bytes", "outer-identity", "parent", "outer-metadata",
+            "member-bytes", "member-metadata", "missing", "duplicate" })
+            yield return [format, change];
+    }
+
+    [Theory, MemberData(nameof(ChangedArchiveCases))]
+    public void Changed_archive_requires_explicit_rebase_and_changed_member_never_becomes_an_add(
+        ArchiveWriteFormat format, string change)
+    {
+        using var f = new Fixture(ArchiveNativeJobCases.Profile(format, 0));
+        var record = f.Store.CreateArchive(f.Source, "notes.txt", Ct);
         using var copy = f.Store.PrepareCommit(record, f.Temp.Path, Ct);
         var original = f.Source.Target; var member = Assert.Single(original.Assessment.Manifest.Members);
         bool changedMember = change.StartsWith("member", StringComparison.Ordinal) || change is "missing" or "duplicate";
@@ -161,6 +181,7 @@ public sealed class ArchiveEditSessionTests
             ArchiveWriteFormat.Rar5 => (ArchiveContainerTransformPlan)ArchiveRar5TransformPlan.Create(profile, null, inputs, [], additions, Ct),
             ArchiveWriteFormat.SevenZip => ArchiveSevenZipTransformPlan.Create(profile, null, inputs, [], additions, Ct),
             ArchiveWriteFormat.Zip => ArchiveZipTransformPlan.Create(profile, null, inputs, [], additions, Ct),
+            ArchiveWriteFormat.Cab => ArchiveCabTransformPlan.Create(profile, null, inputs, [], additions, Ct),
             _ => ArchiveTarTransformPlan.Create(profile, null, inputs, [], additions, Ct),
         }).Expected;
     }
@@ -205,7 +226,7 @@ public sealed class ArchiveEditSessionTests
             public string DisplayName => inner.DisplayName; public long Length => inner.Length; public bool CanSeek => inner.CanSeek;
             public string? LocalPath => inner.LocalPath;
             public IReadOnlyList<(long Offset, long Length)> MissingRanges => owner.FailPartial && read ? [(0, 1)] : [];
-            public string? Caveat => owner.FailCaveat && read ? "Public incomplete readback caveat" : null;
+            public LocalizedText? Caveat => owner.FailCaveat && read ? LocalizedText.Rendered("Public incomplete readback caveat") : null;
             public ContentRevision? GetRevision()
             {
                 var revision = inner.GetRevision();

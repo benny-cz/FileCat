@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -9,10 +10,12 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
@@ -24,7 +27,7 @@ public sealed class OperationsDrawerLayoutTests
     [AvaloniaFact]
     public async Task Open_drawer_follows_newest_work_and_scrolls_history_instead_of_occupying_the_workspace()
     {
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 1200, height: 800);
+        var (services, vm, window, root) = OpenSettled(width: 1200, height: 800);
         try
         {
             var center = vm.Operations;
@@ -56,7 +59,11 @@ public sealed class OperationsDrawerLayoutTests
             var scroll = history.GetVisualDescendants().OfType<ScrollViewer>().First();
             var details = view.FindControl<ScrollViewer>("DetailsScroll")!;
             Assert.True(details.IsEffectivelyVisible);
-            Assert.True(drawer.Bounds.Height <= 324, $"Six short jobs consumed {drawer.Bounds.Height} DIP.");
+            Assert.True(drawer.Bounds.Height <= 324,
+                $"Six short jobs consumed {drawer.Bounds.Height} DIP; requested {drawer.Height}, " +
+                $"heading {view.FindControl<WrapPanel>("HistoryHeading")?.Bounds.Height}, " +
+                $"row {history.ContainerFromIndex(0)?.Bounds.Height}, " +
+                $"details {view.FindControl<DockPanel>("SelectedDetails")?.Bounds.Height}.");
             Assert.True(scroll.Extent.Height > scroll.Viewport.Height + 1,
                 $"History must scroll: extent {scroll.Extent.Height}, viewport {scroll.Viewport.Height} DIP.");
             Assert.Contains(scroll.GetVisualDescendants().OfType<ScrollBar>(), bar =>
@@ -78,7 +85,7 @@ public sealed class OperationsDrawerLayoutTests
             for (int i = 0; i < 300 && center.Jobs.Count != 6; i++)
                 await Task.Delay(10, TestContext.Current.CancellationToken);
             Layout(window);
-            Assert.Same(last, center.Selected?.Job);
+            Assert.Same(newer[0], center.Selected?.Job); // The nearest remaining history position after removal.
             Assert.Same(center.Selected, history.SelectedItem);
             Assert.True(details.IsEffectivelyVisible);
             center.Selected = center.Jobs.Single(row => row.Job == newer[0]);
@@ -96,7 +103,7 @@ public sealed class OperationsDrawerLayoutTests
     [InlineData(20)]
     public void Recovery_section_stays_bounded_and_last_item_actions_are_scrollable(int count)
     {
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 640, height: 420);
+        var (services, vm, window, root) = OpenSettled(width: 640, height: 420);
         try
         {
             var center = vm.Operations;
@@ -115,7 +122,7 @@ public sealed class OperationsDrawerLayoutTests
             expander.IsExpanded = true;
             Layout(window);
 
-            Assert.Equal(count, center.InterruptedCount);
+            Assert.Equal(count, center.Interrupted.Count);
             Assert.True(center.HasInterrupted);
             Assert.True(recovery.Bounds.Height <= drawer.Bounds.Height * .34 + 2);
             Assert.True(vm.Operations.SelectedInterrupted is not null);
@@ -155,7 +162,7 @@ public sealed class OperationsDrawerLayoutTests
             Assert.True(recovery.Extent.Height <= 1000, "Only the selected interrupted item should render its action details.");
             center.Interrupted.RemoveAt(count - 1);
             Layout(window);
-            Assert.Equal(count - 1, center.InterruptedCount);
+            Assert.Equal(count - 1, center.Interrupted.Count);
             Assert.Equal(count > 1, center.HasInterrupted);
             Assert.Same(center.Interrupted.FirstOrDefault(), center.SelectedInterrupted);
         }
@@ -168,7 +175,7 @@ public sealed class OperationsDrawerLayoutTests
     [InlineData(1200, 800)]
     public void Drawer_respects_client_height_and_keyboard_resize_is_persisted(int width, int height)
     {
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: width, height: height);
+        var (services, vm, window, root) = OpenSettled(width: width, height: height);
         try
         {
             vm.Operations.IsOpen = true;
@@ -204,7 +211,7 @@ public sealed class OperationsDrawerLayoutTests
     [AvaloniaFact]
     public void Completed_history_fits_its_content_and_grows_until_the_user_resizes()
     {
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 1200, height: 800);
+        var (services, vm, window, root) = OpenSettled(width: 1200, height: 800);
         try
         {
             var center = vm.Operations;
@@ -251,7 +258,7 @@ public sealed class OperationsDrawerLayoutTests
 
         static JobViewModel Finished(int index)
         {
-            var job = new Job(new JobRequest { Kind = JobKind.Delete }, $"Deleted item {index}", "local", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.Delete }, LocalizedText.Rendered($"Deleted item {index}"), "local", [], []);
             job.SetState(JobState.Completed);
             var view = new JobViewModel(job);
             view.Refresh();
@@ -262,7 +269,7 @@ public sealed class OperationsDrawerLayoutTests
     [AvaloniaFact]
     public void Mouse_drag_resizes_drawer_and_keeps_the_workspace_usable()
     {
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 1200, height: 800);
+        var (services, vm, window, root) = OpenSettled(width: 1200, height: 800);
         try
         {
             vm.Operations.IsOpen = true;
@@ -303,7 +310,7 @@ public sealed class OperationsDrawerLayoutTests
     [AvaloniaFact]
     public void Down_key_shrinks_the_drawer_from_its_clamped_visible_height()
     {
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 1200, height: 900);
+        var (services, vm, window, root) = OpenSettled(width: 1200, height: 900);
         try
         {
             vm.Operations.IsOpen = true;
@@ -335,7 +342,7 @@ public sealed class OperationsDrawerLayoutTests
     [AvaloniaFact]
     public void Busy_recovery_reveals_stop_inside_the_bounded_drawer_at_small_size()
     {
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 640, height: 420);
+        var (services, vm, window, root) = OpenSettled(width: 640, height: 420);
         try
         {
             var center = vm.Operations;
@@ -381,7 +388,7 @@ public sealed class OperationsDrawerLayoutTests
         // Hosted macOS once found Stop 15 DIP short of the bounded recovery viewport (14 of 29 DIP visible): the reveal
         // scrolled to the end once, and the area changed after it. Only Continue revealed Stop at all, and it scrolled to
         // the end of the area, which the reviewed reports follow.
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 640, height: 420);
+        var (services, vm, window, root) = OpenSettled(width: 640, height: 420);
         try
         {
             var center = vm.Operations;
@@ -416,7 +423,7 @@ public sealed class OperationsDrawerLayoutTests
     {
         // The details and actions under the list belong to the chosen operation. A focus that reached another row without
         // choosing it showed one operation's actions under another's focus.
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 640, height: 420);
+        var (services, vm, window, root) = OpenSettled(width: 640, height: 420);
         try
         {
             var center = vm.Operations;
@@ -435,7 +442,9 @@ public sealed class OperationsDrawerLayoutTests
             Assert.Same(center.Interrupted[0], center.SelectedInterrupted);
             selector.ScrollIntoView(3);
             Layout(window);
-            Assert.True(selector.ContainerFromIndex(3)!.Focus(method), "The interrupted item must accept keyboard focus.");
+            var fourth = selector.ContainerFromIndex(3);
+            Assert.NotNull(fourth);
+            Assert.True(fourth.Focus(method), "The interrupted item must accept keyboard focus.");
             Layout(window);
             Assert.Same(center.Interrupted[3], center.SelectedInterrupted);
             Assert.Equal(3, selector.SelectedIndex);
@@ -459,7 +468,7 @@ public sealed class OperationsDrawerLayoutTests
     [InlineData(2800, 1193)]
     public async Task Speed_history_is_a_compact_optional_disclosure_and_expanded_graph_remains_scrollable(int width, int height)
     {
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: width, height: height);
+        var (services, vm, window, root) = OpenSettled(width: width, height: height);
         try
         {
             var center = vm.Operations;
@@ -531,7 +540,7 @@ public sealed class OperationsDrawerLayoutTests
     [InlineData(20)]
     public async Task Small_window_keeps_an_operation_row_and_full_report_action(int interruptions)
     {
-        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 640, height: 420);
+        var (services, vm, window, root) = OpenSettled(width: 640, height: 420);
         try
         {
             var center = vm.Operations;
@@ -576,6 +585,41 @@ public sealed class OperationsDrawerLayoutTests
                 $"Save report is outside the scrollable details viewport: {saveTop}..{saveBottom} in {details.Viewport.Height} DIP.");
         }
         finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    /// <summary>
+    /// The main window once its own startup search for interrupted work has ended. While that search reads the storage
+    /// history it shows a status line and buttons above the interrupted list, inside the recovery area's 105 DIP viewport,
+    /// and hides them when there is no history. A test that lays the area out before then sees it move under it: on the
+    /// slower Windows CI VM a row scrolled into view was pushed out of the list's visible part (GitLab pipeline
+    /// 3168931315), which fits the VM-only failures recorded in I633 too. Other interrupted-operation tests wait as well.
+    /// </summary>
+    private static (AppServices Services, MainViewModel Vm, MainWindow Window, string Root) OpenSettled(int width, int height)
+    {
+        var opened = AccessibilityTests.OpenMainWindow(width: width, height: height);
+        try
+        {
+            var field = typeof(MainWindow).GetField("_interruptedStartup", BindingFlags.NonPublic | BindingFlags.Instance)
+                ?? throw new MissingFieldException(nameof(MainWindow), "_interruptedStartup");
+            var startup = field.GetValue(opened.Window) as Task
+                ?? throw new InvalidOperationException("The window did not start its search for interrupted work.");
+            long deadline = Environment.TickCount64 + 60_000;
+            while (!startup.IsCompleted)
+            {
+                if (Environment.TickCount64 > deadline)
+                    throw new TimeoutException("The window's startup search for interrupted work did not end within 60 s.");
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(2);
+            }
+            startup.GetAwaiter().GetResult();
+            Layout(opened.Window);
+            return opened;
+        }
+        catch
+        {
+            AccessibilityTests.Close(opened.Services, opened.Window, opened.Root);
+            throw;
+        }
     }
 
     private static void Layout(Window window)

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Install and update the FileCat desktop app on Arch Linux and CachyOS x86_64 with FileCat.eu’s signed pacman repository.">
+  <title>FileCat for Arch Linux and CachyOS</title>
+  <link rel="canonical" href="https://www.filecat.eu/arch/">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <main class="inner">
+    <h1>FileCat for Arch Linux and CachyOS</h1>
+    <time class="site-updated" datetime="@UPDATED_AT@">Updated @UPDATED_DISPLAY@</time>
+    <p>Install the FileCat @VERSION@ desktop app from the signed pacman repository on Arch Linux and CachyOS x86_64.</p>
+    <p>On CachyOS 261123 with KDE Plasma Wayland and Btrfs, a clean install of FileCat 1.2.0 and an upgrade from 1.1.1 passed. On Btrfs, Pack offers ZIP and copy conflicts offer Skip, Keep both, and Rename existing. See the <a href="/releases/1.2.0/#known-limitations">FileCat 1.2.0 platform limits</a>.</p>
+    <p><a href="@PACKAGE@">Download the package</a> · <a href="@PACKAGE@.sig">PGP signature</a> · <a href="/apt/filecat-archive-keyring.gpg">FileCat archive signing key</a></p>
+    <h2>Trust the signing key once</h2>
+    <pre><code>curl -fSLO https://www.filecat.eu/apt/filecat-archive-keyring.gpg
+gpg --show-keys --with-fingerprint filecat-archive-keyring.gpg</code></pre>
+    <p>Only continue if the fingerprint is <code>7200 7348 715F BBAC 8247 6A5A 74DC 017E 83E6 0E41</code>.</p>
+    <pre><code>sudo pacman-key --add filecat-archive-keyring.gpg
+sudo pacman-key --lsign-key 72007348715FBBAC82476A5A74DC017E83E60E41</code></pre>
+    <h2>Install from the signed repository</h2>
+    <p>Add this section to <code>/etc/pacman.conf</code>.</p>
+    <pre><code>[filecat]
+SigLevel = Required TrustedOnly
+Server = https://www.filecat.eu/arch/$arch</code></pre>
+    <p>Install FileCat and update the system in the same transaction.</p>
+    <pre><code>sudo pacman -Syu filecat-bin</code></pre>
+    <p>Later releases arrive through <code>sudo pacman -Syu</code>, including upgrades of an existing <code>filecat-bin</code> installation.</p>
+    <h2>Install the standalone package</h2>
+    <pre><code>package=@PACKAGE@
+curl -fSLO "https://www.filecat.eu/arch/$package" &amp;&amp;
+curl -fSLO "https://www.filecat.eu/arch/$package.sig" &amp;&amp;
+sudo pacman-key --verify "$package.sig" "$package" &amp;&amp;
+sudo pacman -U "./$package"</code></pre>
+    <p>Open FileCat from the desktop menu or run <code>filecat</code>.</p>
+    <p>FileCat's <a href="/flatpak/">Flatpak</a> needs only its launch service from this repository: run <code>sudo pacman -Syu filecat-flatpak-bridge</code>, then <code>sudo systemctl enable --now filecat-account-bridge.socket</code>. The package above does not need it.</p>
+    <p><a href="/download/">FileCat downloads</a> · <a href="/releases/@VERSION@/">Release notes and source</a></p>
+  </main>
+</body>
+</html>

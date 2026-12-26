@@ -28,6 +28,15 @@ def main():
         "remote-v1": {**base, "Kind": "sftp", "Version": 1, "RemotePath": "/owned.txt"},
         "zip-v2": {**base, "Kind": "archive", "Version": 2, "ArchivePath": "/tmp/archive.zip",
                    "MemberPath": "owned.txt"},
+        "cab-v2": {**base, "Kind": "archive", "Version": 2,
+                   "ArchivePath": "C:\\filecat-fuzz-archive.cab" if args.platform == "windows" else "/tmp/filecat-fuzz-archive.cab",
+                   "MemberPath": "owned.txt", "MemberLength": 13, "ArchiveFormat": "Cab",
+                   "ArchiveProfile": {"Format": "Cab", "Version": 2, "CompressionLevel": 3,
+                                      "DictionaryBytes": 0, "Cab": {"Method": "Preserve"}},
+                   "ArchiveIdentity": "archive", "ArchiveParentIdentity": "parent",
+                   "ArchiveMetadataDigest": "A" * 64, "MemberCatalogRevision": "B" * 64,
+                   "MemberMetadataSha256": "C" * 64, "WorkingIdentity": "working",
+                   "WorkingDirectoryIdentity": "files"},
         "remote-v3": {**base, "Kind": "sftp", "Version": 3, "RemotePath": "/owned.txt",
                       "StorageRootIdentity": "root", "SessionDirectoryIdentity": "session",
                       "WorkingDirectoryIdentity": "files", "WorkingIdentity": "working"},
@@ -99,7 +108,12 @@ def main():
             encoded=name.encode()
             return struct.pack("<Hi",1,len(encoded))+encoded+struct.pack("<iiq",kind,0,0)+digest+struct.pack("<i",len(metadata))+metadata
         valid=member("owned.txt")
+        def cab_metadata(name, attributes):
+            encoded=name.encode("utf-8")
+            return struct.pack("<BHHHH", 1, attributes, 0x5021, 0x7c00, len(encoded))+encoded
         samples={"valid":valid,"directory":member("folder/",1),
+                 "cab-cp1252":member("owned.txt",metadata=cab_metadata("owned.txt",0x20)),
+                 "cab-utf8":member("café.txt",metadata=cab_metadata("café.txt",0x80)),
                  "future-schema":b"\x02\x00"+valid[2:],"negative-name":b"\x01\x00\xff\xff\xff\xff"+valid[6:],
                  "bad-empty-digest":member("owned.txt",digest=b"A"*32),
                  "trailing":valid+b"foreign","torn":valid[:-3],

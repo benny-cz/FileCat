@@ -1,0 +1,7 @@
+[
+  {
+    "file": "cab-structured-b446-win-cab-read-evidence.tar.gz",
+    "sha256": "0543d4caf68b5c1371debc231b783f1c044808f2c1e11ccd47e66aa1ddf46fe3",
+    "note": "committed unchanged as cab-read-evidence.tar.gz: its machine.txt names no host and no account path"
+  }
+]

@@ -1,8 +1,14 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
 
-public sealed class AnalysisDeviceUnavailableException() : IOException("The device is not responding. Wait until it responds before starting new analysis work there.");
+public sealed class AnalysisDeviceUnavailableException : IOException
+{
+    public AnalysisDeviceUnavailableException() : this(AnalysisMsg.DeviceNotRespondingText) { }
+    private AnalysisDeviceUnavailableException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+}
 
 // Only trusted scratch owners implement this marker. Cleanup cannot admit new source work or decoded paths.
 internal interface IAnalysisScratchOwned : IDisposable;
@@ -20,7 +26,7 @@ public static class AnalysisIo
     private static readonly Dictionary<string, Device> Devices = new(StringComparer.OrdinalIgnoreCase);
     private sealed class Device { public readonly SemaphoreSlim Turn = new(1, 1); public int References; }
 
-    public static Task<T> Run<T>(DeviceIoScheduler scheduler, AnalysisIoDevices device, Func<CancellationToken, T> work,
+    public static Task<T> Run<T>(DeviceIoScheduler scheduler, [Technical] AnalysisIoDevices device, Func<CancellationToken, T> work,
         CancellationToken cancellation = default) => RunCore(scheduler, device, work, cancellation, releaseOnly: false);
 
     /// <summary>Transfers an owned metadata backend to bounded cleanup; it is never disposed by a UI continuation.</summary>
@@ -90,7 +96,7 @@ public static class AnalysisIo
             {
                 cancellation.ThrowIfCancellationRequested();
                 if (!releaseOnly && Unavailable()) throw new AnalysisDeviceUnavailableException();
-                if (!releaseOnly && AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+                if (!releaseOnly && AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
                 // Includes synchronous capacity-owner work on the profile device. Its completion, not
                 // a canceled await, retires both health observations and the shared device admissions.
                 using var observed = actualScheduler.ObserveActualDevices(device.Keys);

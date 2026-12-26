@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Rendering.Tests;
@@ -49,11 +50,11 @@ public sealed partial class AnalysisRenderingTests
         Assert.Equal(new StepOutcome?[] { StepOutcome.Committed, StepOutcome.Skipped, StepOutcome.Uncertain },
             history.ReviewedCopyReceipts.Select(receipt => receipt.Outcome));
         Assert.Equal(sources.Take(3), history.ReviewedCopyReceipts.Select(receipt => Path.GetFileName(receipt.Destination)));
-        string report = InterruptedRecoveryReport.Format(history, "Review", [], [], new([], [], false), false);
+        string report = InterruptedRecoveryReport.Format(history, LocalizedText.Rendered("Review"), [], [], new([], [], false), false);
         Assert.Contains("Copy committed", report, StringComparison.Ordinal);
         Assert.Contains("Copy skipped", report, StringComparison.Ordinal);
         Assert.Contains("Publication unconfirmed", report, StringComparison.Ordinal);
-        Assert.True(JournalRecovery.TryClose(history, "Reviewed for this fixture"));
+        Assert.True(JournalRecovery.TryClose(history, LocalizedText.Rendered("Reviewed for this fixture")));
         Assert.Empty(JournalRecovery.Scan(fixture.Services.Paths.JournalDirectory));
         Assert.Equal("source data", File.ReadAllText(Path.Combine(output, "committed.bin")));
         Assert.Equal("existing data", File.ReadAllText(Path.Combine(output, "collision.bin")));

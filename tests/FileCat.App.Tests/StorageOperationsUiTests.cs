@@ -10,6 +10,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using TaskbarProgressState = FileCat.Platform.Windows.TaskbarProgressState;
 using Location = FileCat.Core.Resources.Location;
@@ -22,21 +23,20 @@ public sealed class StorageOperationsUiTests
     private static readonly StorageObjectIdentity EfsIdentity = new(42, "0123456789ABCDEF0123456789ABCDEF")
     { VolumeBinding = "01234567-89ab-cdef-0123-456789abcdef" };
 
-    private static Job MakeJob(StorageAction action = StorageAction.Compress)
+    private static Job MakeJob(StorageAction action = StorageAction.Compress, StorageScope scope = StorageScope.ExistingDescendants)
     {
         bool efs = action is StorageAction.EncryptEfs or StorageAction.DecryptEfs;
         var identity = efs ? EfsIdentity : Identity;
         var observation = new StorageObservation(StorageObservationState.Disabled,
             action == StorageAction.DecryptEfs ? StorageObservationState.Enabled : StorageObservationState.Disabled, identity, false, null);
         var revision = Guid.NewGuid();
-        const StorageScope scope = StorageScope.ExistingDescendants;
         var consent = efs ? StorageEfsConsent.Capture(revision, action, scope, [identity], new(true, action == StorageAction.EncryptEfs)) : null;
         return new(new JobRequest
         {
             Kind = JobKind.StorageTransform,
             Sources = [new ItemRef(Location.FileSystem(@"C:\captured"), "line\n\"name.txt", EntryKind.File)],
             StorageTransform = new(action, scope, revision) { Roots = [new(0, 0, observation)], EfsConsent = consent },
-        }, StorageOperationText.Action(action) + " captured files", "fixture", [], []);
+        }, LocalizedText.Rendered(StorageOperationText.Action(action) + " captured files"), "fixture", [], []);
     }
     private static StorageResultSnapshot Result(Job job, StorageOutcomeCounts? counts = null) =>
         new(job.Request.StorageTransform!.Action, job.Request.StorageTransform.Scope, job.Request.StorageTransform.ReviewRevision, counts ?? new(AlreadySatisfied: 3))
@@ -181,6 +181,109 @@ public sealed class StorageOperationsUiTests
     }
 
     [Fact]
+    public void A_running_job_reads_as_running_and_estimates_only_once_its_scope_is_counted()
+    {
+        // 2026-12-08: a running job read "The requested scope was not fully completed." and never showed a time left.
+        var job = MakeJob(StorageAction.RemoveCompression);
+        job.SetStorageResult(Result(job, new(Changed: 5)) with
+        {
+            Discovery = StorageCompleteness.Incomplete, Roots = [new(0, Identity, StorageCompleteness.Incomplete, false)],
+        });
+        job.SetState(JobState.Running);
+        var progress = job.StorageProgress!;
+        var count = (IStorageScopeCountSink)progress;
+        progress.BeginCount(); count.Add(20, 2_000_000); progress.Settled(5, 500_000, 0);
+        var row = new JobViewModel(job); row.Refresh();
+        Assert.Contains("5 changed", row.DetailText);
+        Assert.Contains("The rest of the scope is still being checked.", row.DetailText);
+        Assert.DoesNotContain("not fully completed", row.DetailText);
+        Assert.Equal("5 checked; folder contents are still being discovered", row.ItemsText);
+        Assert.Equal("known once everything is counted", row.TimeLeftText);
+        Assert.True(row.IsIndeterminate); Assert.Empty(row.PercentText); Assert.Empty(row.DataText); Assert.False(row.ShowsPercentText);
+        Assert.Equal(TaskbarProgressState.Indeterminate, OperationCenterViewModel.TaskbarFor(row, row).State);
+
+        // The count ends: a determinate bar by the work measured, items and bytes of the totals, and an estimate once
+        // the job's pace is measured.
+        count.End(true); row.Refresh();
+        Assert.False(row.IsIndeterminate); Assert.True(row.ShowsHistoryProgress);
+        Assert.Equal(25, row.Percent); Assert.Equal("25%", row.PercentText); Assert.True(row.ShowsPercentText);
+        Assert.Equal("5 of 20 items checked", row.ItemsText);
+        Assert.EndsWith("of file data rewritten", row.DataText);
+        Assert.Equal("estimating…", row.TimeLeftText);
+        Assert.Equal((TaskbarProgressState.Normal, 0.25), OperationCenterViewModel.TaskbarFor(row, row));
+        Assert.Empty(row.SpeedText); Assert.False(row.HasSpeedHistory);
+
+        job.SetState(JobState.Paused); row.Refresh();
+        Assert.Equal("—", row.TimeLeftText);
+        Assert.Equal((TaskbarProgressState.Paused, 0.25), OperationCenterViewModel.TaskbarFor(row, row));
+
+        // Finished work states its outcome: no fraction, no time left, no discovery suffix.
+        job.SetStorageResult(Result(job, new(Changed: 20))); progress.Settled(20, 2_000_000, 0); job.SetState(JobState.Completed); row.Refresh();
+        Assert.Empty(row.PercentText); Assert.Empty(row.TimeLeftText); Assert.Empty(row.DataText);
+        Assert.Equal("20 checked", row.ItemsText);
+        Assert.Contains("The requested scope was fully checked.", row.DetailText);
+        Assert.Equal(TaskbarProgressState.None, OperationCenterViewModel.TaskbarFor(null, row).State);
+    }
+
+    [Fact]
+    public void Selected_items_only_never_claim_folder_discovery_and_an_unlistable_folder_shows_while_running()
+    {
+        Assert.Equal("The rest of the scope is still being checked.", StorageOperationText.Completeness(StorageCompleteness.Incomplete, finished: false));
+        Assert.Equal("The requested scope was not fully completed.", StorageOperationText.Completeness(StorageCompleteness.Incomplete, finished: true));
+        Assert.StartsWith("Some folder contents could not be listed",
+            StorageOperationText.Completeness(StorageCompleteness.UnknownRemainder, finished: false));
+        var selected = MakeJob(scope: StorageScope.SelectedItems);
+        selected.SetStorageResult(Result(selected, new(Changed: 1)) with
+        {
+            Discovery = StorageCompleteness.Incomplete, Roots = [new(0, Identity, StorageCompleteness.Incomplete, false)],
+        });
+        selected.SetState(JobState.Running);
+        var selectedRow = new JobViewModel(selected); selectedRow.Refresh();
+        Assert.Equal("1 checked", selectedRow.ItemsText);
+        Assert.DoesNotContain("not fully completed", selectedRow.DetailText);
+
+        var job = MakeJob();
+        job.SetStorageResult(Result(job) with { Discovery = StorageCompleteness.UnknownRemainder });
+        job.SetState(JobState.Running);
+        var row = new JobViewModel(job); row.Refresh();
+        Assert.Contains("Some folder contents could not be listed", row.DetailText);
+        Assert.Empty(row.TimeLeftText); // no count runs: no time is claimed
+    }
+
+    [Fact]
+    public void A_refused_storage_job_names_its_recorded_reason_in_its_summary_and_its_report()
+    {
+        // As JobManager records a refusal before the first storage call (the 2026-12-08 report showed no reason at all).
+        const string reason = "The storage evidence directory is not an invoking-user namespace.";
+        var job = MakeJob(StorageAction.RemoveCompression);
+        job.AddIssue(new JobIssue(IssueSeverity.Error, string.Empty, LocalizedText.Rendered(reason), StepOutcome.Failed));
+        job.SetStorageResult(Result(job, new(NotProcessed: 1)) with
+        {
+            ExecutionRefused = true, Discovery = StorageCompleteness.UnknownRemainder,
+            Roots = [new(0, Identity, StorageCompleteness.Incomplete, false)],
+        });
+        job.SetState(JobState.Failed);
+        var row = new JobViewModel(job); row.Refresh();
+        Assert.Contains("Execution was refused: " + reason, row.DetailText);
+        Assert.DoesNotContain("review the recorded reason", row.DetailText);
+        Assert.Equal("error", row.Severity);
+        // Without its job the typed outcome can only point at the reason.
+        Assert.Contains("Execution was refused; review the recorded reason.", StorageOperationText.Details(job.StorageResult!));
+
+        string report = Assert.IsType<string>(OperationReport.ForClipboard(OperationReport.Capture(job)));
+        int section = report.IndexOf("\nRecorded issues", StringComparison.Ordinal);
+        Assert.True(section > 0 && section < report.IndexOf("\nCall details", StringComparison.Ordinal));
+        Assert.Contains("Issues: 1 total; 0 info; 0 warnings; 1 error", report);
+        Assert.Contains("[1] Error · Failed", report);
+        Assert.Contains("Requested action: Remove compression", report);
+        Assert.Contains("Reason: " + JsonSerializer.Serialize(reason), report);
+
+        // A storage job with nothing recorded outside its typed outcome keeps the report as it was.
+        var ordinary = MakeJob(); ordinary.SetStorageResult(Result(ordinary)); ordinary.SetState(JobState.Completed);
+        Assert.DoesNotContain("Recorded issues", Assert.IsType<string>(OperationReport.ForClipboard(OperationReport.Capture(ordinary))));
+    }
+
+    [Fact]
     public void Generic_review_store_refuses_storage_closure_booleans()
     {
         var record = new RecoveryReviewRecord("unopened", "storage", nameof(JobKind.StorageTransform), DateTime.UtcNow, "review", "text", true);
@@ -209,7 +312,7 @@ public sealed class StorageOperationsUiTests
         var current = new StorageCurrentObservation[]
         {
             new(root.Path, root.Observation with { Compression = StorageObservationState.Enabled }, null),
-            new(call.Path, null, new(StorageReasonKind.IdentityChanged, "open-status-C0000034", "The object is gone.", true)),
+            new(call.Path, null, new(StorageReasonKind.IdentityChanged, "open-status-C0000034", LocalizedText.Rendered("The object is gone."), true)),
         };
         string report = StorageHistoryReport.Format(status, current, now);
         string section = report[report.IndexOf("Current observation", StringComparison.Ordinal)..];
@@ -301,7 +404,7 @@ public sealed class StorageOperationsUiTests
     {
         string text = StorageHistoryReport.Format(HistoryStatus(action)); int saved = 0, acknowledged = 0, calls = 0;
         var ready = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var window = new ReportWindow("Storage history snapshot", "Storage changes", _ => ready.Task) { Width = 640, Height = 420 };
+        var window = new ReportWindow(LocalizedText.Rendered("Storage history snapshot"), "Storage changes", _ => ready.Task) { Width = 640, Height = 420 };
         window.ConfigureStorageReview(text, () => { saved++; return Task.CompletedTask; }, () => { acknowledged++; return Task.CompletedTask; });
         window.ConfigureStorageCalls(() => { calls++; return Task.CompletedTask; });
         try

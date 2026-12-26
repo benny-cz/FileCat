@@ -30,8 +30,8 @@ public static class ArchiveAssessmentWorker
         {
             send.Write(output, ArchiveWorkerMessage.Hello, ArchiveAssessmentWire.HelloFor(verification, protocolVersion));
             var request = ArchiveAssessmentWire.ReadRequest(incoming.Read(ArchiveControlRecord.AssessmentRequest));
-            if (!ArchiveStandalone.IsStandalone(request.Profile.Format) && request.Profile.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip))
-                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This worker profile has not been implemented.");
+            if (!ArchiveStandalone.IsStandalone(request.Profile.Format) && request.Profile.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip or ArchiveWriteFormat.Cab))
+                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.ThisWorkerProfileHasNotImplementedText);
             using var passwords = request.Profile.Format == ArchiveWriteFormat.Rar5
                 ? Rar5WorkerPasswords.Receive(receive, input, request.Profile, verification ? ArchiveWorkerRole.Verify : ArchiveWorkerRole.Assess,
                     ArchiveAssessmentWire.RequestDigest(request), read: true, write: false, ct) : null;
@@ -47,14 +47,15 @@ public static class ArchiveAssessmentWorker
             using var source = new ArchiveProxyStream(connection, 0, request.SourceLength, request.SourceLength);
             string physicalDigest = PhysicalDigest(source, ct);
             if (physicalDigest != request.SourceSha256)
-                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The pinned source differs from its reviewed revision.");
+                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.PinnedSourceDiffersFromItsReviewedText);
             source.Position = 0;
             ArchiveWriteManifest manifest;
+            IReadOnlyList<ArchiveCabFolderWitness>? witnesses = null;
             if (request.Profile.Format == ArchiveWriteFormat.Rar5)
             {
                 var rar = StrictRar5Catalog.Read(source, ct, passwords!.Read);
                 if (rar.Physical.Revision != physicalDigest || rar.Physical.Length != request.SourceLength)
-                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The complete RAR source changed during assessment.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CompleteRarSourceChangedDuringAssessmentText);
                 manifest = Rar5SemanticCatalog.Assessment(rar, request.Profile, ct).Manifest;
                 // Assessment remains observation. Validate all preservation/password facts again in parent planning.
             }
@@ -69,8 +70,16 @@ public static class ArchiveAssessmentWorker
                 // AW2 task 5: every member decoded, its checksum and the browsing reader's view checked.
                 var zip = StrictZipCatalog.Read(source, ct);
                 if (zip.Revision != physicalDigest || zip.Length != request.SourceLength)
-                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The complete ZIP source changed during assessment.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CompleteZipSourceChangedDuringAssessmentText);
                 manifest = StrictZipCatalog.Manifest(request.Profile, zip, ct);
+            }
+            else if (request.Profile.Format == ArchiveWriteFormat.Cab)
+            {
+                var cab = StrictCabCatalog.Read(source, physicalDigest, ct);
+                if (cab.Length != request.SourceLength)
+                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CompleteCabSourceChangedDuringAssessmentText);
+                manifest = StrictCabCatalog.Manifest(request.Profile, cab, ct);
+                witnesses = cab.Witnesses;
             }
             else
             {
@@ -79,7 +88,7 @@ public static class ArchiveAssessmentWorker
                 {
                     catalog = StrictTarCatalog.Read(source, ct);
                     if (catalog.Revision != request.SourceSha256 || catalog.Length != request.SourceLength)
-                        throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The pinned TAR changed during assessment.");
+                        throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.PinnedTarChangedDuringAssessmentText);
                     source.Position = 0; StrictTarCatalog.CompareDecoder(source, catalog, ct);
                 }
                 else if (request.Profile.Format == ArchiveWriteFormat.TarGzip)
@@ -87,23 +96,24 @@ public static class ArchiveAssessmentWorker
                     var compressed = GzipTarRewriteEngine.Read(source, ct); catalog = compressed.Tar; os = compressed.OperatingSystem; flags = compressed.ExtraFlags;
                     source.Position = 0; using var decoded = new StrictGzipReadStream(source, ct);
                     if (decoded.OperatingSystem != os || decoded.ExtraFlags != flags)
-                        throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The gzip wrapper changed between assessment passes.");
+                        throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.GzipWrapperChangedBetweenAssessmentPassesText);
                     StrictTarCatalog.CompareDecoder(decoded, catalog, ct); decoded.CopyTo(Stream.Null);
                 }
                 else if (request.Profile.Format == ArchiveWriteFormat.TarBzip2)
                 {
                     var compressed = Bzip2TarRewriteEngine.Read(source, ct); catalog = compressed.Tar; block = compressed.BlockSize;
                     source.Position = 0; using var decoded = new StrictBzip2ReadStream(source, ct);
-                    if (decoded.BlockSize != block) throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The BZip2 block size changed between passes.");
+                    if (decoded.BlockSize != block) throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.BZip2BlockSizeChangedBetweenPassesText);
                     StrictTarCatalog.CompareDecoder(decoded, catalog, ct); decoded.CopyTo(Stream.Null);
                 }
-                else
+                else if (request.Profile.Format == ArchiveWriteFormat.TarZstd)
                 {
                     var compressed = ZstdTarRewriteEngine.Read(source, ct); catalog = compressed.Tar; zstdChecksum = compressed.Header.Checksum ? (byte)1 : (byte)0;
                     source.Position = 0; using var decoded = new StrictZstdReadStream(source, ct);
-                    if (!decoded.Header.Bytes.SequenceEqual(compressed.Header.Bytes)) throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The Zstandard header changed between passes.");
+                    if (!decoded.Header.Bytes.SequenceEqual(compressed.Header.Bytes)) throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.ZstandardHeaderChangedBetweenPassesText);
                     StrictTarCatalog.CompareDecoder(decoded, catalog, ct); decoded.CopyTo(Stream.Null);
                 }
+                else throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.ThisWorkerProfileHasNotImplementedText);
                 manifest = Manifest(request.Profile, catalog.Format, catalog.Members, ct, os, flags, block, zstdChecksum);
             }
             var result = new ArchiveAssessment(manifest, physicalDigest, request.SourceLength, physicalDigest);
@@ -113,6 +123,8 @@ public static class ArchiveAssessmentWorker
                 ct.ThrowIfCancellationRequested();
                 outgoing.Write(ArchiveControlRecord.Member, ArchiveAssessmentWire.Member(member));
             }
+            if (witnesses is not null)
+                outgoing.Write(ArchiveControlRecord.FolderWitnesses, ArchiveAssessmentWire.FolderWitnesses(witnesses));
             send.Write(output, ArchiveWorkerMessage.Completed, Convert.FromHexString(manifest.Digest));
             return 0;
 
@@ -121,7 +133,7 @@ public static class ArchiveAssessmentWorker
                 using var session = password.IsEmpty ? null : new SevenZipReadPasswordSession(password, new(), ct);
                 var seven = StrictSevenZipCatalog.Read(source, ct, session);
                 if (seven.Physical.Revision != physicalDigest || seven.Physical.Length != request.SourceLength)
-                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The complete 7z source changed during assessment.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.Complete7zSourceChangedDuringAssessmentText);
                 return SevenZipSemanticCatalog.Assessment(seven, request.Profile, ct).Manifest;
             }
         }

@@ -108,7 +108,7 @@ internal static class ArchiveEditSaveCopySessionCases
                     scenario is "target-collision" or "outcome-receipt-failure" or "target-changed" or "target-replaced" or "prepared-receipt-corrupt" or
                         "destination-replaced" or "missing-outcome" or "missing-ready" or "reader-unavailable"?EditSavedCopyRecoveryState.NeedsReview:
                         EditSavedCopyRecoveryState.MatchesRecordedCopy;
-                Assert.Equal(expected,review.SavedCopy.State);Assert.NotEmpty(review.SavedCopy.Reason);
+                Assert.Equal(expected,review.SavedCopy.State);Assert.False(review.SavedCopy.Reason.IsEmpty);
             }
             Assert.Equal(before,Snapshot());
             Assert.Equal(scenario=="late-save"?"later editor save stays separate":Encoding.UTF8.GetString(bytes),File.ReadAllText(record.WorkingPath));

@@ -1,5 +1,6 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -19,7 +20,7 @@ public sealed class ArchiveStageReservationJournalTests
         var recovered = Assert.Single(interrupted.ArchiveTransactions.Transactions);
         Assert.Null(recovered.StageIdentity); Assert.Equal(f.Reservation.Path, recovered.StagePath);
         Assert.Equal(1024, recovered.StageMaximumLength); Assert.True(interrupted.ArchiveTransactions.RequiresReview);
-        Assert.False(JournalRecovery.TryClose(interrupted, "no identity is not cleanup permission"));
+        Assert.False(JournalRecovery.TryClose(interrupted, LocalizedText.Rendered("no identity is not cleanup permission")));
         Assert.False(File.Exists(f.Reservation.Path));
     }
 
@@ -108,7 +109,7 @@ public sealed class ArchiveStageReservationJournalTests
         internal ArchiveArtifactReservation Reservation { get; }
         internal Fixture() => Reservation = new(this, Guid.NewGuid(), ArchiveArtifactKind.Stage, Root.Path, "parent", 1024);
         internal JobJournal Journal() => JobJournal.Create(Journals, new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(Path.Combine(Root.Path, "output.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned reservation", "owned", [], []));
+            Archive = new(Path.Combine(Root.Path, "output.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned reservation"), "owned", [], []));
         internal ArchiveTransactionFacts Facts(int sequence = 1, ArchiveTransactionPhase phase = ArchiveTransactionPhase.Reserved, string? identity = null, long bound = 1024) =>
             new(Reservation.Nonce, sequence, new(ArchiveWriteFormat.Tar), phase, Path.Combine(Root.Path, "output.tar"), "parent", null, Reservation.Path, identity, stageMaximumLength: bound);
         public void Dispose() => Root.Dispose();

@@ -37,7 +37,7 @@ public sealed partial class AnalysisRenderingTests
                 Click(window, "OK");
             }
             var rows = ComparisonControl<ListBox>(window, "Captured comparison rows")!;
-            await UntilComparisonPersistence(() => rows.IsEnabled);
+            await UntilComparisonPersistence(() => !window.ComparisonReading && rows.IsEnabled);
             Assert.NotEmpty(rows.Items); Assert.Equal(!delete, File.Exists(path));
             if (!delete) Assert.Equal(bytes, File.ReadAllBytes(path));
             Assert.Equal(source.Payload, File.ReadAllBytes(source.PayloadPath));

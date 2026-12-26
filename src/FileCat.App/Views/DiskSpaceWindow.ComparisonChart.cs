@@ -4,7 +4,11 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using FileCat.App.Controls.DiskSpace;
+using FileCat.App.Messages;
+using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -27,12 +31,12 @@ public sealed partial class DiskSpaceWindow
         {
             var metric = new ComboBox
             {
-                ItemsSource = new[] { "File size", "Unique file size", "On disk — reported", "Files" },
+                ItemsSource = Compared.Metrics,
                 SelectedIndex = (int)selected,
                 MinWidth = 190
             };
-            AutomationProperties.SetName(metric, "Comparison metric");
-            ToolTip.SetTip(metric, new Controls.RichTip("Comparison metric", detail: "Recompute both captured inventories without opening source files. Changing metric clears the table query, ranking, focus and chart. Old readers finish before a new result is admitted."));
+            AutomationProperties.SetName(metric, DiskUsageWindowMsg.ComparisonMetric);
+            ToolTip.SetTip(metric, new Controls.RichTip(DiskUsageWindowMsg.ComparisonMetric, detail: DiskUsageWindowMsg.RecomputeBothCapturedInventoriesWithoutOpening));
             heading.Children.Add(metric);
             metric.SelectionChanged += (_, _) =>
             {
@@ -48,7 +52,7 @@ public sealed partial class DiskSpaceWindow
             _comparisonMetricCancel?.Cancel(); using var cancel = new CancellationTokenSource(); _comparisonMetricCancel = cancel;
             int generation = ++_comparisonMetricGeneration;
             ReleaseComparisonView(); Children.Clear();
-            var status = SessionText("Changing comparison metric… Waiting for previous readers, then recomputing recorded observations. Query, ranking, focus and chart are reset.");
+            var status = SessionText(DiskUsageWindowMsg.ChangingComparisonMetricWaitingPreviousReaders);
             AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite); Children.Add(status); Grid.SetRowSpan(status, 5);
             try
             {
@@ -60,10 +64,10 @@ public sealed partial class DiskSpaceWindow
             {
                 if (_disposed || generation != _comparisonMetricGeneration) return;
                 Children.Clear(); var failure = new StackPanel { Spacing = 10, Margin = new Thickness(10) };
-                failure.Children.Add(SessionText("Comparison metric was not applied. " + AnalysisNames.Display(error.Message, 400)));
-                failure.Children.Add(ActionButton("Retry comparison metric", () => _ = ChangeComparisonMetricAsync(metric), "Retry with the same captured inputs. No filesystem source is opened."));
+                failure.Children.Add(SessionText(DiskUsageWindowMsg.ComparisonMetricNotApplied(ErrorText.ForPeople(error))));
+                failure.Children.Add(ActionButton(DiskUsageWindowMsg.RetryComparisonMetric, () => _ = ChangeComparisonMetricAsync(metric), DiskUsageWindowMsg.RetryWithSameCapturedInputsNo));
                 if (Model.Comparison is { } previous)
-                    failure.Children.Add(ActionButton("Restore previous comparison metric", () => _ = ChangeComparisonMetricAsync(previous.Metric), "Rebuild the previous metric from the retained captured inputs."));
+                    failure.Children.Add(ActionButton(DiskUsageWindowMsg.RestorePreviousComparisonMetric, () => _ = ChangeComparisonMetricAsync(previous.Metric), DiskUsageWindowMsg.RebuildPreviousMetricFromRetainedCaptured));
                 Children.Add(failure); Grid.SetRowSpan(failure, 5);
             }
             finally { if (ReferenceEquals(_comparisonMetricCancel, cancel)) _comparisonMetricCancel = null; }
@@ -72,9 +76,9 @@ public sealed partial class DiskSpaceWindow
         private void AddComparisonCharts(StackPanel heading, ListBox rows, Grid panel)
         {
             var saved = Model.ComparisonView;
-            var mode = new ComboBox { ItemsSource = new[] { "Table", "Treemap + table", "Sunburst + table" }, SelectedIndex = (int)saved.Chart, MinWidth = 160 };
-            var side = new ComboBox { ItemsSource = new[] { "Current observed amounts", "Previous observed amounts (includes removed)" }, SelectedIndex = saved.PreviousChart ? 1 : 0, MinWidth = 190 };
-            AutomationProperties.SetName(mode, "Comparison chart"); AutomationProperties.SetName(side, "Comparison chart side");
+            var mode = new ComboBox { ItemsSource = AnalysisChartToken.NamesWithTable, SelectedIndex = (int)saved.Chart, MinWidth = 160 };
+            var side = new ComboBox { ItemsSource = Compared.SideChoices, SelectedIndex = saved.PreviousChart ? 1 : 0, MinWidth = 190 };
+            AutomationProperties.SetName(mode, DiskUsageWindowMsg.ComparisonChart); AutomationProperties.SetName(side, DiskUsageWindowMsg.ComparisonChartSide);
             var options = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Children = { mode, side } }; heading.Children.Add(options);
             var host = _comparisonChartHost = new StackPanel { Spacing = 6, Margin = new Thickness(10, 4), IsVisible = false };
             Grid.SetRow(host, 1); panel.Children.Add(host);
@@ -82,11 +86,12 @@ public sealed partial class DiskSpaceWindow
             var navigation = new WrapPanel { ItemSpacing = 8, LineSpacing = 6 };
             var treemap = _comparisonTreemap = new TreemapControl { Height = 260 };
             var sunburst = _comparisonSunburst = new SunburstControl { Height = 260 };
-            var reveal = ActionButton("Show selected chart", () => RevealChart(), "Scroll to the selected recorded chart. The complete table remains below it.");
+            var reveal = ActionButton(DiskUsageWindowMsg.ShowSelectedChart, () => RevealChart(), DiskUsageWindowMsg.ScrollToSelectedRecordedChartComplete);
             reveal.IsVisible = false; options.Children.Add(reveal);
             var legend = new AnalysisColorLegend();
             host.Children.Add(caption); host.Children.Add(navigation); host.Children.Add(treemap); host.Children.Add(sunburst); host.Children.Add(legend);
             string scope = saved.ChartScope; string? focus = null; bool initial = true;
+            LocalizedText? shown = null;
             void Draw()
             {
                 if (_disposed || !Model.ComparisonReady || !ReferenceEquals(_comparisonChartHost, host) || _comparisonChartData is not { } data) return;
@@ -96,13 +101,12 @@ public sealed partial class DiskSpaceWindow
                 foreach (var chart in new AnalysisChartControl[] { treemap, sunburst })
                     chart.SetView(data, scope, focus, ImmutableHashSet<ulong>.Empty, AnalysisColorDimension.Growth);
                 legend.SetView(AnalysisColorDimension.Growth, data.ObservedUtc);
-                caption.Text = (data.Previous ? "Previous" : "Current") + " recorded amounts · " + ComparisonMetric(data.Metric) + " · " + data.NameOf(scope) +
-                    ". Full captured hierarchy; table filters apply to the table. Removed area is shown on Previous only.";
+                caption.Text = shown = DiskUsageWindowMsg.ComparisonChartCaptionText(Compared.ChartAmounts(data.Previous, data.Metric, data.NameOf(scope)));
                 navigation.Children.Clear();
-                navigation.Children.Add(ActionButton("All comparison locations", () => { scope = AnalysisTree.RootKey; focus = null; Draw(); }, "Show all locations on this recorded side."));
-                var up = ActionButton("Up comparison chart", () => { scope = data.ParentOf(scope); focus = null; Draw(); }, "Show the captured parent without opening a source.");
+                navigation.Children.Add(ActionButton(DiskUsageWindowMsg.AllComparisonLocations, () => { scope = AnalysisTree.RootKey; focus = null; Draw(); }, DiskUsageWindowMsg.ShowAllLocationsThisRecordedSide));
+                var up = ActionButton(DiskUsageWindowMsg.UpComparisonChart, () => { scope = data.ParentOf(scope); focus = null; Draw(); }, DiskUsageWindowMsg.ShowCapturedParentWithoutOpeningSource);
                 up.IsEnabled = scope != AnalysisTree.RootKey; navigation.Children.Add(up);
-                navigation.Children.Add(ActionButton("Show comparison table", () => rows.BringIntoView(), "Scroll to the complete accounting table, including zero and unavailable amounts."));
+                navigation.Children.Add(ActionButton(DiskUsageWindowMsg.ShowComparisonTable, () => rows.BringIntoView(), DiskUsageWindowMsg.ScrollToCompleteAccountingTableIncluding));
             }
             void Activate(string key, bool toggle, bool drill)
             {
@@ -116,7 +120,7 @@ public sealed partial class DiskSpaceWindow
                 if (drill && data.CanExplore(key)) { scope = key; focus = null; }
                 Draw();
                 if (data.RowFor(key) is { } hidden && !rows.Items.Contains(hidden))
-                    caption.Text += " Selected entry is hidden by table filters; double-activate it to inspect, or clear filters to reveal it.";
+                    caption.Text = Fmt.Sentences(shown, DiskUsageWindowMsg.SelectedEntryHiddenByFiltersText);
             }
             foreach (var chart in new AnalysisChartControl[] { treemap, sunburst })
             {
@@ -140,7 +144,7 @@ public sealed partial class DiskSpaceWindow
                 treemap.Clear(); sunburst.Clear(); _comparisonChartData?.Dispose(); _comparisonChartData = null;
                 if (selectedMode == 0) { _comparisonChartBusy = _comparisonChartUnapplied = false; RefreshComparisonPersistence(); return; }
                 _comparisonChartBusy = _comparisonChartUnapplied = true; RefreshComparisonPersistence();
-                caption.Text = "Preparing recorded comparison hierarchy…"; scope = requestedScope; focus = null;
+                caption.Text = DiskUsageWindowMsg.PreparingRecordedComparisonHierarchy; scope = requestedScope; focus = null;
                 Task preceding = _comparisonChartWork;
                 _comparisonChartWork = Build();
                 async Task Build()
@@ -154,12 +158,12 @@ public sealed partial class DiskSpaceWindow
                         if (_disposed || cancel.IsCancellationRequested || generation != _comparisonChartGeneration) return;
                         data = await Model.BuildComparisonChartAsync(previous, cancel.Token);
                         if (_disposed || cancel.IsCancellationRequested || generation != _comparisonChartGeneration) return;
-                        if (!data.CanExplore(scope)) throw new InvalidDataException("Saved comparison chart scope is unavailable.");
+                        if (!data.CanExplore(scope)) throw Fault.New<InvalidDataException>(DiskUsageWindowMsg.SavedComparisonChartScopeUnavailableText);
                         focus = rows.SelectedItem is AnalysisComparisonRow row ? data.FocusKey(row) : null;
                         _comparisonChartData = data; data = null; Draw(); RevealChart();
                     }
                     catch (Exception error) when (error is OperationCanceledException or InvalidOperationException or InvalidDataException or OverflowException)
-                    { if (!_disposed && generation == _comparisonChartGeneration) caption.Text = "Chart unavailable. " + AnalysisNames.Display(error.Message, 400) + " The comparison table remains available."; }
+                    { if (!_disposed && generation == _comparisonChartGeneration) caption.Text = DiskUsageWindowMsg.ComparisonChartUnavailable(ErrorText.ForPeople(error)); }
                     finally
                     {
                         data?.Dispose(); if (ReferenceEquals(_comparisonChartCancel, cancel)) _comparisonChartCancel = null;

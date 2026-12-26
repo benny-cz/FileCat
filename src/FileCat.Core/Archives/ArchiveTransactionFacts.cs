@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -9,6 +11,11 @@ public enum ArchiveTransactionPhase
     Reserved = 0, Rebuilding = 1, Verifying = 2, ReadyToPublish = 3, Publishing = 4,
     Reconciling = 5, Cleaning = 6, Committed = 7, CommittedWithRetainedArtifacts = 8,
     NotCommitted = 9, RolledBack = 10, NeedsReview = 11, Finalizing = 12,
+}
+
+public static class ArchiveTransactionPhaseText
+{
+    public static LocalizedText DisplayName(this ArchiveTransactionPhase phase) => NamesMsg.ArchiveTransactionPhaseNameText(phase);
 }
 
 public sealed record ArchiveObjectVersion
@@ -21,7 +28,7 @@ public sealed record ArchiveObjectVersion
     {
         ArchiveTransactionFacts.ValidateText(identity, 4096);
         if (length < 0 || length > ArchiveWritePolicy.MaxPhysicalBytes)
-            throw new ArgumentException("An archive object length is outside the supported range.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveObjectLengthOutsideSupportedRangeText);
         ArchiveWritePolicy.ValidateDigest(sha256);
         Identity = identity; Length = length; Sha256 = sha256;
     }
@@ -86,55 +93,55 @@ public sealed class ArchiveTransactionFacts
         int? originEvidenceSources, ArchiveObjectVersion? originEvidence, long stageMaximumLength, IReadOnlyList<ArchiveSidecarFacts>? sidecars,
         ArchiveObjectVersion? finalizedStage)
     {
-        if (recordVersion is not (1 or 2 or 3 or 4 or SchemaVersion)) throw new ArgumentException("Unsupported archive transaction schema.");
-        if (recordVersion < 4 && phase == ArchiveTransactionPhase.Finalizing) throw new ArgumentException("This archive phase is not part of the recorded schema.");
+        if (recordVersion is not (1 or 2 or 3 or 4 or SchemaVersion)) throw Fault.New<ArgumentException>(ArchivesMsg.UnsupportedArchiveTransactionSchemaText);
+        if (recordVersion < 4 && phase == ArchiveTransactionPhase.Finalizing) throw Fault.New<ArgumentException>(ArchivesMsg.ThisArchivePhaseNotPartRecordedText);
         if (nonce == Guid.Empty || sequence is < 1 or > MaxTransitions || !Enum.IsDefined(phase))
-            throw new ArgumentException("The archive transaction phase or sequence is invalid.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveTransactionPhaseSequenceInvalidText);
         ArgumentNullException.ThrowIfNull(profile);
         ValidatePath(archivePath); ValidateText(parentIdentity, 4096); ValidatePath(stagePath);
         if (stageIdentity is not null) ValidateText(stageIdentity, 4096);
         if (stageMaximumLength < 0 || stageMaximumLength > ArchiveWritePolicy.MaxPhysicalBytes ||
             verifiedStage?.Length > stageMaximumLength)
-            throw new ArgumentException("The stage exceeds its reserved physical bound.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.StageExceedsItsReservedPhysicalBoundText);
         if (stageIdentity is null && (recordVersion < 3 || phase is not (ArchiveTransactionPhase.Reserved or ArchiveTransactionPhase.NeedsReview)))
-            throw new ArgumentException("A stage without recorded identity must remain reserved or require review.");
-        if (string.Equals(archivePath, stagePath, StringComparison.Ordinal)) throw new ArgumentException("The stage cannot be the archive.");
-        if (original is not null && original.Identity == stageIdentity) throw new ArgumentException("The stage cannot alias the original object.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.StageWithoutRecordedIdentityMustRemainText);
+        if (string.Equals(archivePath, stagePath, StringComparison.Ordinal)) throw Fault.New<ArgumentException>(ArchivesMsg.StageCannotArchiveText);
+        if (original is not null && original.Identity == stageIdentity) throw Fault.New<ArgumentException>(ArchivesMsg.StageCannotAliasOriginalObjectText);
         if (verifiedStage is not null && verifiedStage.Identity != stageIdentity)
-            throw new ArgumentException("The verified stage is a different object.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.VerifiedStageDifferentObjectText);
         if (finalizedStage is not null && (finalizedStage.Identity != stageIdentity || finalizedStage.Length > stageMaximumLength ||
             verifiedStage is not null && finalizedStage != verifiedStage))
-            throw new ArgumentException("The finalized stage differs from its reserved or verified object and bytes.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.FinalizedStageDiffersFromItsReservedText);
         if (retainedPath is not null)
         {
             ValidatePath(retainedPath);
-            if (retainedPath == archivePath || retainedPath == stagePath) throw new ArgumentException("The retained name is not distinct.");
+            if (retainedPath == archivePath || retainedPath == stagePath) throw Fault.New<ArgumentException>(ArchivesMsg.RetainedNameNotDistinctText);
         }
-        if ((manifestPath is null) != (manifest is null)) throw new ArgumentException("Manifest evidence is incomplete.");
+        if ((manifestPath is null) != (manifest is null)) throw Fault.New<ArgumentException>(ArchivesMsg.ManifestEvidenceIncompleteText);
         if (manifestPath is not null)
         {
             ValidatePath(manifestPath);
             if (manifestPath == archivePath || manifestPath == stagePath || manifestPath == retainedPath ||
                 manifest!.Length > ArchiveWritePolicy.MaxMetadataBytes)
-                throw new ArgumentException("Manifest evidence is invalid.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.ManifestEvidenceInvalidText);
             if (manifest.Identity == stageIdentity || manifest.Identity == original?.Identity)
-                throw new ArgumentException("The manifest cannot alias an archive object.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.ManifestCannotAliasArchiveObjectText);
         }
         if ((originEvidencePath is null) != (originEvidenceIdentity is null) ||
             (originEvidencePath is null) != (originEvidenceSources is null) || originEvidence is not null && originEvidencePath is null)
-            throw new ArgumentException("Origin evidence reservation is incomplete.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.OriginEvidenceReservationIncompleteText);
         if (originEvidencePath is not null)
         {
             ValidatePath(originEvidencePath); ValidateText(originEvidenceIdentity!, 4096);
             if (originEvidencePath == archivePath || originEvidencePath == stagePath || originEvidencePath == retainedPath || originEvidencePath == manifestPath ||
                 originEvidenceIdentity == stageIdentity || originEvidenceIdentity == original?.Identity || originEvidenceIdentity == manifest?.Identity ||
                 originEvidenceSources < (original is null ? 0 : 1) || originEvidenceSources > ArchiveWritePolicy.MaxMembers + (original is null ? 0 : 1))
-                throw new ArgumentException("Origin evidence reservation aliases an archive artifact or exceeds its scope.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.OriginEvidenceReservationAliasesArchiveArtifactText);
             if (originEvidence is not null && (originEvidence.Identity != originEvidenceIdentity ||
                                                originEvidence.Length < 52 + ArchiveWriteProfileEncoding.Length(profile) - ArchiveWriteProfileEncoding.LegacyBytes +
                                                    ArchiveOriginEvidenceWriter.MinFramedRecordBytes * (long)originEvidenceSources!.Value ||
                                                originEvidence.Length > ArchiveWritePolicy.MaxMetadataBytes))
-                throw new ArgumentException("Finalized origin evidence is a different or unsupported object.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.FinalizedOriginEvidenceDifferentUnsupportedText);
         }
         if (securitySnapshotSha256 is not null) ArchiveWritePolicy.ValidateDigest(securitySnapshotSha256);
         bool publicationPhase = phase is ArchiveTransactionPhase.ReadyToPublish or ArchiveTransactionPhase.Publishing or
@@ -143,37 +150,37 @@ public sealed class ArchiveTransactionFacts
         if (publicationPhase && (verifiedStage is null || manifest is null || securitySnapshotSha256 is null ||
                                 recordVersion >= 2 && originEvidence is null ||
                                 original is not null && retainedPath is null))
-            throw new ArgumentException("Publication requires complete verified stage, manifest, origin evidence, security and retention facts.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.PublicationRequiresCompleteVerifiedStageManifestText);
         if (phase is ArchiveTransactionPhase.Cleaning or ArchiveTransactionPhase.Committed or ArchiveTransactionPhase.CommittedWithRetainedArtifacts &&
             (published is null || original is not null && retired is null))
-            throw new ArgumentException("A committed archive requires actual publication and retired-object facts.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.CommittedArchiveRequiresActualPublicationRetiredText);
         if (published is not null && verifiedStage is not null && published != verifiedStage)
-            throw new ArgumentException("The publication is not the verified stage object and bytes.");
-        if (retired is not null && original is null) throw new ArgumentException("A creation cannot retire an original.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.PublicationNotVerifiedStageObjectBytesText);
+        if (retired is not null && original is null) throw Fault.New<ArgumentException>(ArchivesMsg.CreationCannotRetireOriginalText);
         if (phase is ArchiveTransactionPhase.Reserved or ArchiveTransactionPhase.Rebuilding or ArchiveTransactionPhase.Finalizing or ArchiveTransactionPhase.Verifying or
             ArchiveTransactionPhase.ReadyToPublish or ArchiveTransactionPhase.NotCommitted && (published is not null || retired is not null))
-            throw new ArgumentException("Publication observations cannot precede publication.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.PublicationObservationsCannotPrecedePublicationText);
         if (phase is ArchiveTransactionPhase.Committed or ArchiveTransactionPhase.CommittedWithRetainedArtifacts && original != retired)
-            throw new ArgumentException("A committed update must reconcile the exact original object and bytes.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.CommittedUpdateMustReconcileExactOriginalText);
         if (phase == ArchiveTransactionPhase.RolledBack && (original is null || retired is null))
-            throw new ArgumentException("Rollback requires actual retired-original evidence.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.RollbackRequiresActualRetiredOriginalEvidenceText);
         unresolvedArtifacts ??= [];
-        if (unresolvedArtifacts.Count > MaxArtifacts) throw new ArgumentException("Too many unresolved archive artifacts.");
+        if (unresolvedArtifacts.Count > MaxArtifacts) throw Fault.New<ArgumentException>(ArchivesMsg.TooManyUnresolvedArchiveArtifactsText);
         var frozenArtifacts = new string[unresolvedArtifacts.Count];
         var artifacts = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < frozenArtifacts.Length; i++)
         {
             string path = unresolvedArtifacts[i];
             ValidatePath(path);
-            if (!artifacts.Add(path)) throw new ArgumentException("Duplicate unresolved archive artifact.");
+            if (!artifacts.Add(path)) throw Fault.New<ArgumentException>(ArchivesMsg.DuplicateUnresolvedArchiveArtifactText);
             frozenArtifacts[i] = path;
         }
         if (phase is ArchiveTransactionPhase.Committed or ArchiveTransactionPhase.NotCommitted or ArchiveTransactionPhase.RolledBack && artifacts.Count != 0)
-            throw new ArgumentException("A resolved transaction cannot have unresolved artifacts.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.ResolvedTransactionCannotHaveUnresolvedArtifactsText);
         if (phase == ArchiveTransactionPhase.CommittedWithRetainedArtifacts && artifacts.Count == 0)
-            throw new ArgumentException("A cleanup warning must name its retained artifacts.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.CleanupWarningMustNameItsRetainedText);
         sidecars ??= [];
-        if (sidecars.Count >= MaxArtifacts || recordVersion < 4 && sidecars.Count != 0) throw new ArgumentException("Too many or unsupported archive sidecars.");
+        if (sidecars.Count >= MaxArtifacts || recordVersion < 4 && sidecars.Count != 0) throw Fault.New<ArgumentException>(ArchivesMsg.TooManyUnsupportedArchiveSidecarsText);
         var frozenSidecars = sidecars.ToArray();
         var roles = new HashSet<ArchiveSidecarRole>();
         var sidecarPaths = new HashSet<string>(StringComparer.Ordinal) { archivePath, stagePath };
@@ -183,42 +190,42 @@ public sealed class ArchiveTransactionFacts
         if (original is not null) sidecarIdentities.Add(original.Identity);
         foreach (var sidecar in frozenSidecars)
         {
-            if (sidecar is null) throw new ArgumentException("An archive sidecar reservation is missing.");
+            if (sidecar is null) throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveSidecarReservationMissingText);
             if (recordVersion < 5 && sidecar.Role == ArchiveSidecarRole.CreationMetadata)
-                throw new ArgumentException("This sidecar role is not part of the recorded schema.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.ThisSidecarRoleNotPartRecordedText);
             if (sidecar.Role == ArchiveSidecarRole.CreationMetadata && phase != ArchiveTransactionPhase.NeedsReview && sidecar.Identity is not null && verifiedStage is null)
-                throw new ArgumentException("Creation metadata cannot be created before fresh stage verification.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.CreationMetadataCannotCreatedBeforeFreshText);
             if (!roles.Add(sidecar.Role) || !sidecarPaths.Add(sidecar.Path) ||
                 sidecar.Identity is not null && !sidecarIdentities.Add(sidecar.Identity))
-                throw new ArgumentException("Archive sidecars have duplicate roles or alias another transaction object.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveSidecarsHaveDuplicateRolesAliasText);
             if (sidecar.Role == ArchiveSidecarRole.OriginEvidence && (sidecar.OriginSources < (original is null ? 0 : 1) ||
                 sidecar.OriginSources > ArchiveWritePolicy.MaxMembers + (original is null ? 0 : 1)))
-                throw new ArgumentException("The sidecar lacks the original archive's provenance scope.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.SidecarLacksOriginalArchivesProvenanceScopeText);
             if (phase != ArchiveTransactionPhase.Reserved && phase != ArchiveTransactionPhase.NeedsReview &&
                 (sidecar.Role is not (ArchiveSidecarRole.VerifiedOutput or ArchiveSidecarRole.CreationMetadata) || publicationPhase) && sidecar.Version is null)
-                throw new ArgumentException("A transaction cannot advance before its required sidecars are sealed.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.TransactionCannotAdvanceBeforeItsRequiredText);
             if (phase is ArchiveTransactionPhase.Committed or ArchiveTransactionPhase.NotCommitted or ArchiveTransactionPhase.RolledBack && sidecar.Identity is null)
-                throw new ArgumentException("An unknown sidecar must remain available for review.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.UnknownSidecarMustRemainAvailableReviewText);
         }
         if (frozenSidecars.Length != 0)
         {
             var creationMetadata = frozenSidecars.SingleOrDefault(s => s.Role == ArchiveSidecarRole.CreationMetadata);
             if (creationMetadata is not null && original is not null)
-                throw new ArgumentException("Creation metadata cannot authorize an update.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.CreationMetadataCannotAuthorizeUpdateText);
             if (recordVersion >= 5 && original is null && publicationPhase &&
                 (creationMetadata?.Version is null || securitySnapshotSha256 != creationMetadata.Version.Sha256))
-                throw new ArgumentException("New-file publication requires the sealed reserved creation-metadata evidence.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.NewFilePublicationRequiresSealedReservedText);
             if ((phase == ArchiveTransactionPhase.Verifying || publicationPhase) && finalizedStage is null)
-                throw new ArgumentException("Fresh verification requires a recorded finalized native stage version.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.FreshVerificationRequiresRecordedFinalizedNativeText);
             if (verifiedStage is not null && frozenSidecars.Any(s => s.Role == ArchiveSidecarRole.VerifiedOutput && s.Version is null))
-                throw new ArgumentException("Verified stage evidence requires its reserved observed manifest.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.VerifiedStageEvidenceRequiresItsReservedText);
             var expected = frozenSidecars.SingleOrDefault(s => s.Role == ArchiveSidecarRole.ExpectedOutput);
             if (manifest != expected?.Version || manifestPath != (expected?.Version is null ? null : expected.Path))
-                throw new ArgumentException("Final manifest evidence differs from its reserved sidecar.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.FinalManifestEvidenceDiffersFromItsText);
             var origin = frozenSidecars.SingleOrDefault(s => s.Role == ArchiveSidecarRole.OriginEvidence);
             if (originEvidence != origin?.Version || originEvidencePath != (origin?.Identity is null ? null : origin.Path) ||
                 originEvidenceIdentity != origin?.Identity || originEvidenceSources != (origin?.Identity is null ? null : origin.OriginSources))
-                throw new ArgumentException("Provenance evidence differs from its reserved sidecar.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.ProvenanceEvidenceDiffersFromItsReservedText);
         }
         RecordVersion = recordVersion; Nonce = nonce; Sequence = sequence; Profile = profile; Phase = phase; ArchivePath = archivePath;
         ParentIdentity = parentIdentity; Original = original; StagePath = stagePath; StageIdentity = stageIdentity; StageMaximumLength = stageMaximumLength;
@@ -237,34 +244,34 @@ public sealed class ArchiveTransactionFacts
     internal static void ValidateText(string text, int maxChars)
     {
         if (string.IsNullOrEmpty(text) || text.Length > maxChars || text.IndexOf('\0') >= 0)
-            throw new ArgumentException("An archive transaction field is empty or too long.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveTransactionFieldEmptyTooLongText);
         try { _ = ArchiveWritePolicy.Utf8.GetByteCount(text); }
-        catch (System.Text.EncoderFallbackException) { throw new ArgumentException("An archive transaction field is not exact UTF-8."); }
+        catch (System.Text.EncoderFallbackException) { throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveTransactionFieldNotExactUtfText); }
     }
 
     internal static void ValidatePath(string path)
     {
         ValidateText(path, ArchiveWritePolicy.MaxNameChars);
-        if (!Path.IsPathFullyQualified(path)) throw new ArgumentException("An archive transaction path must be absolute.");
+        if (!Path.IsPathFullyQualified(path)) throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveTransactionPathMustAbsoluteText);
     }
 
     internal void ValidateAfter(ArchiveTransactionFacts? previous)
     {
         if (previous is null)
         {
-            if (Sequence != 1 || Phase != ArchiveTransactionPhase.Reserved) throw new ArgumentException("An archive transaction must start with reservation.");
+            if (Sequence != 1 || Phase != ArchiveTransactionPhase.Reserved) throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveTransactionMustStartWithReservationText);
             return;
         }
-        if (Sidecars.Count != previous.Sidecars.Count) throw new ArgumentException("The initial sidecar reservation set is immutable.");
+        if (Sidecars.Count != previous.Sidecars.Count) throw Fault.New<ArgumentException>(ArchivesMsg.InitialSidecarReservationSetImmutableText);
         int advances = previous.StageIdentity is null && StageIdentity is not null ? 1 : 0;
         for (int i = 0; i < Sidecars.Count; i++) advances += Sidecars[i].AdvancesFrom(previous.Sidecars[i]);
         if (RecordVersion >= 4 && advances != 0 && Phase != previous.Phase)
-            throw new ArgumentException("Artifact identity/version evidence must be recorded before changing preparation phase.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.ArtifactIdentityVersionEvidenceMustRecordedText);
         if (Sidecars.Count != 0 && (previous.FinalizedStage is null && FinalizedStage is not null &&
             (previous.Phase, Phase) != (ArchiveTransactionPhase.Finalizing, ArchiveTransactionPhase.Verifying) ||
             previous.VerifiedStage is null && VerifiedStage is not null &&
             (previous.Phase, Phase) != (ArchiveTransactionPhase.Verifying, ArchiveTransactionPhase.Verifying)))
-            throw new ArgumentException("Finalized or verified stage evidence was recorded in the wrong preparation transition.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.FinalizedVerifiedStageEvidenceRecordedWrongText);
         bool verifiedSidecarAdvance = advances == 1 && previous.StageIdentity == StageIdentity && Sidecars.Where((s, i) => s != previous.Sidecars[i]).All(s =>
             s.Role == ArchiveSidecarRole.VerifiedOutput && previous.VerifiedStage is null || s.Role == ArchiveSidecarRole.CreationMetadata && previous.VerifiedStage is not null);
         if (RecordVersion != previous.RecordVersion || Nonce != previous.Nonce || Sequence != previous.Sequence + 1 || Profile != previous.Profile ||
@@ -280,7 +287,7 @@ public sealed class ArchiveTransactionFacts
             previous.OriginEvidence is not null && OriginEvidence != previous.OriginEvidence ||
             previous.SecuritySnapshotSha256 is not null && SecuritySnapshotSha256 != previous.SecuritySnapshotSha256 ||
             previous.Published is not null && Published != previous.Published || previous.Retired is not null && Retired != previous.Retired)
-            throw new ArgumentException("Archive transaction evidence changed or a transition is missing.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveTransactionEvidenceChangedTransitionText);
         bool allowed = (previous.Phase, Phase) switch
         {
             (ArchiveTransactionPhase.Reserved, ArchiveTransactionPhase.Reserved) => RecordVersion >= 3 && advances == 1,
@@ -301,7 +308,7 @@ public sealed class ArchiveTransactionFacts
                 (ArchiveTransactionPhase.NeedsReview or ArchiveTransactionPhase.CommittedWithRetainedArtifacts),
             _ => false,
         };
-        if (!allowed) throw new ArgumentException("The archive transaction transition is invalid.");
+        if (!allowed) throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveTransactionTransitionInvalidText);
     }
 
     internal JsonObject ToJson()
@@ -335,7 +342,7 @@ public sealed class ArchiveTransactionFacts
     internal ArchiveTransactionFacts BindCreatedStage(string identity)
     {
         if (RecordVersion != SchemaVersion || Phase != ArchiveTransactionPhase.Reserved || StageIdentity is not null)
-            throw new InvalidOperationException("Only a fresh stage reservation can record its created identity.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.OnlyFreshStageReservationCanRecordText);
         return new(Nonce, Sequence + 1, Profile, Phase, ArchivePath, ParentIdentity, Original, StagePath, identity,
             VerifiedStage, RetainedPath, ManifestPath, Manifest, SecuritySnapshotSha256, Published, Retired, UnresolvedArtifacts,
             OriginEvidencePath, OriginEvidenceIdentity, OriginEvidenceSources, OriginEvidence, StageMaximumLength, Sidecars, FinalizedStage);
@@ -345,9 +352,9 @@ public sealed class ArchiveTransactionFacts
     {
         if (RecordVersion != SchemaVersion || Phase != ArchiveTransactionPhase.Reserved && !(Phase == ArchiveTransactionPhase.Verifying &&
             (sidecar.Role == ArchiveSidecarRole.VerifiedOutput && VerifiedStage is null || sidecar.Role == ArchiveSidecarRole.CreationMetadata && VerifiedStage is not null)))
-            throw new InvalidOperationException("The transaction is not reserving sidecars.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.TransactionNotReservingSidecarsText);
         var next = Sidecars.ToArray(); int index = Array.FindIndex(next, s => s.Role == sidecar.Role);
-        if (index < 0 || sidecar.AdvancesFrom(next[index]) != 1) throw new ArgumentException("A single reserved sidecar advance is required.");
+        if (index < 0 || sidecar.AdvancesFrom(next[index]) != 1) throw Fault.New<ArgumentException>(ArchivesMsg.SingleReservedSidecarAdvanceRequiredText);
         next[index] = sidecar;
         var expected = next.SingleOrDefault(s => s.Role == ArchiveSidecarRole.ExpectedOutput);
         var origin = next.SingleOrDefault(s => s.Role == ArchiveSidecarRole.OriginEvidence);
@@ -364,7 +371,7 @@ public sealed class ArchiveTransactionFacts
              (ArchiveTransactionPhase.Rebuilding, ArchiveTransactionPhase.Finalizing) or
              (ArchiveTransactionPhase.Finalizing, ArchiveTransactionPhase.Verifying) or
              (ArchiveTransactionPhase.Verifying, ArchiveTransactionPhase.Verifying)))
-            throw new InvalidOperationException("The transaction is not advancing archive preparation.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.TransactionNotAdvancingArchivePreparationText);
         return new(Nonce, Sequence + 1, Profile, phase, ArchivePath, ParentIdentity, Original, StagePath, StageIdentity,
             verifiedStage ?? VerifiedStage, RetainedPath, ManifestPath, Manifest, SecuritySnapshotSha256, Published, Retired, UnresolvedArtifacts,
             OriginEvidencePath, OriginEvidenceIdentity, OriginEvidenceSources, OriginEvidence, StageMaximumLength, Sidecars, finalizedStage ?? FinalizedStage);
@@ -381,7 +388,7 @@ public sealed class ArchiveTransactionFacts
              (ArchiveTransactionPhase.Reconciling, ArchiveTransactionPhase.Cleaning) or
              (ArchiveTransactionPhase.Cleaning, ArchiveTransactionPhase.CommittedWithRetainedArtifacts) or
              (ArchiveTransactionPhase.Cleaning, ArchiveTransactionPhase.Committed)))
-            throw new InvalidOperationException("The transaction is not advancing new-file publication.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.TransactionNotAdvancingNewFilePublicationText);
         return new(Nonce, Sequence + 1, Profile, phase, ArchivePath, ParentIdentity, null, StagePath, StageIdentity,
             VerifiedStage, RetainedPath, ManifestPath, Manifest, security ?? SecuritySnapshotSha256, published ?? Published, null,
             unresolved ?? UnresolvedArtifacts, OriginEvidencePath, OriginEvidenceIdentity, OriginEvidenceSources, OriginEvidence,
@@ -394,38 +401,42 @@ public sealed class ArchiveTransactionFacts
     internal static ArchiveTransactionFacts Parse(JsonObject node)
     {
         int recordVersion = Int(node, "v");
+        // l10n: stored-form (the record's field names)
         string[] keys = ["t", "v", "nonce", "sequence", "profile", "phase", "archive", "parent", "original", "stage", "stageIdentity",
             "verified", "retained", "manifestPath", "manifest", "security", "published", "retired", "unresolved"];
+        // l10n: stored-form (the record's field names since version 2)
         if (recordVersion >= 2) keys = [.. keys, "originPath", "originIdentity", "originSources", "originEvidence"];
+        // l10n: stored-form (the record's field name since version 3)
         if (recordVersion >= 3) keys = [.. keys, "stageMaximum"];
+        // l10n: stored-form (the record's field names since version 4)
         if (recordVersion >= 4) keys = [.. keys, "sidecars", "finalized"];
         ExactKeys(node, keys);
         if (recordVersion is not (1 or 2 or 3 or 4 or SchemaVersion) || Text(node, "t") != "archive-transaction" ||
             !Guid.TryParseExact(Text(node, "nonce"), "N", out var nonce) ||
             !Enum.TryParse(Text(node, "phase"), out ArchiveTransactionPhase phase) || phase.ToString() != Text(node, "phase") ||
             node["profile"] is not JsonObject profile || node["unresolved"] is not JsonArray artifacts || artifacts.Count > MaxArtifacts)
-            throw new ArgumentException("Unsupported or incomplete archive transaction facts.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.UnsupportedIncompleteArchiveTransactionFactsText);
         return new(recordVersion, nonce, Int(node, "sequence"), ArchiveWriteProfileEncoding.FromJson(profile), phase, Text(node, "archive"), Text(node, "parent"),
             ParseVersion(node["original"]), Text(node, "stage"), recordVersion >= 3 ? OptionalText(node, "stageIdentity") : Text(node, "stageIdentity"), ParseVersion(node["verified"]),
             OptionalText(node, "retained"), OptionalText(node, "manifestPath"), ParseVersion(node["manifest"]), OptionalText(node, "security"),
             ParseVersion(node["published"]), ParseVersion(node["retired"]), artifacts.Select(n =>
-                n is JsonValue v && v.TryGetValue<string>(out var p) ? p : throw new ArgumentException("Invalid artifact path.")).ToArray(),
+                n is JsonValue v && v.TryGetValue<string>(out var p) ? p : throw Fault.New<ArgumentException>(ArchivesMsg.InvalidArtifactPathText)).ToArray(),
             recordVersion >= 2 ? OptionalText(node, "originPath") : null, recordVersion >= 2 ? OptionalText(node, "originIdentity") : null,
             recordVersion >= 2 && node["originSources"] is not null ? Int(node, "originSources") : null,
             recordVersion >= 2 ? ParseVersion(node["originEvidence"]) : null,
             recordVersion >= 3 && node["stageMaximum"] is JsonValue maximum && maximum.TryGetValue<long>(out long bound)
-                ? bound : recordVersion < 3 ? ArchiveWritePolicy.MaxPhysicalBytes : throw new ArgumentException("Invalid stage bound."),
+                ? bound : recordVersion < 3 ? ArchiveWritePolicy.MaxPhysicalBytes : throw Fault.New<ArgumentException>(ArchivesMsg.InvalidStageBoundText),
             recordVersion >= 4 ? ParseSidecars(node["sidecars"]) : null, recordVersion >= 4 ? ParseVersion(node["finalized"]) : null);
     }
 
     private static ArchiveSidecarFacts[] ParseSidecars(JsonNode? node)
     {
-        if (node is not JsonArray sidecars || sidecars.Count >= MaxArtifacts) throw new ArgumentException("Invalid sidecar reservation set.");
+        if (node is not JsonArray sidecars || sidecars.Count >= MaxArtifacts) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidSidecarReservationSetText);
         return sidecars.Select(n =>
         {
-            if (n is not JsonObject sidecar) throw new ArgumentException("Invalid sidecar reservation.");
+            if (n is not JsonObject sidecar) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidSidecarReservationText);
             ExactKeys(sidecar, "role", "path", "maximum", "identity", "version", "sources");
-            if (sidecar["maximum"] is not JsonValue value || !value.TryGetValue<long>(out long maximum)) throw new ArgumentException("Invalid sidecar bound.");
+            if (sidecar["maximum"] is not JsonValue value || !value.TryGetValue<long>(out long maximum)) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidSidecarBoundText);
             return new ArchiveSidecarFacts((ArchiveSidecarRole)Int(sidecar, "role"), Text(sidecar, "path"), maximum,
                 OptionalText(sidecar, "identity"), ParseVersion(sidecar["version"]), sidecar["sources"] is null ? null : Int(sidecar, "sources"));
         }).ToArray();
@@ -434,26 +445,26 @@ public sealed class ArchiveTransactionFacts
     private static ArchiveObjectVersion? ParseVersion(JsonNode? node)
     {
         if (node is null) return null;
-        if (node is not JsonObject version) throw new ArgumentException("Invalid object version.");
+        if (node is not JsonObject version) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidObjectVersionText);
         ExactKeys(version, "identity", "length", "sha256");
         if (version["length"] is not JsonValue value || !value.TryGetValue<long>(out long length))
-            throw new ArgumentException("Invalid object length.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.InvalidObjectLengthText);
         return new(Text(version, "identity"), length, Text(version, "sha256"));
     }
 
-    private static string Text(JsonObject node, string key) => OptionalText(node, key) ?? throw new ArgumentException("Missing transaction field.");
+    private static string Text(JsonObject node, string key) => OptionalText(node, key) ?? throw Fault.New<ArgumentException>(ArchivesMsg.MissingTransactionFieldText);
     private static string? OptionalText(JsonObject node, string key) => node[key] is null ? null :
-        node[key] is JsonValue value && value.TryGetValue<string>(out string? text) ? text : throw new ArgumentException("Invalid transaction text.");
+        node[key] is JsonValue value && value.TryGetValue<string>(out string? text) ? text : throw Fault.New<ArgumentException>(ArchivesMsg.InvalidTransactionTextText);
     private static int Int(JsonObject node, string key) => node[key] is JsonValue value && value.TryGetValue<int>(out int number)
-        ? number : throw new ArgumentException("Invalid transaction number.");
-    private static void ExactKeys(JsonObject node, params string[] keys)
+        ? number : throw Fault.New<ArgumentException>(ArchivesMsg.InvalidTransactionNumberText);
+    private static void ExactKeys(JsonObject node, [Technical] params string[] keys)
     {
-        if (node.Count != keys.Length || keys.Any(k => !node.ContainsKey(k))) throw new ArgumentException("Unsupported transaction fields.");
+        if (node.Count != keys.Length || keys.Any(k => !node.ContainsKey(k))) throw Fault.New<ArgumentException>(ArchivesMsg.UnsupportedTransactionFieldsText);
     }
 }
 
 /// <summary>Bounded recovery facts. Even a valid digest here never authorizes pathname deletion or publication replay.</summary>
-public sealed record ArchiveTransactionRecovery(IReadOnlyList<ArchiveTransactionFacts> Transactions, bool HasRecords, string? Problem)
+public sealed record ArchiveTransactionRecovery(IReadOnlyList<ArchiveTransactionFacts> Transactions, bool HasRecords, LocalizedText? Problem)
 {
     public IReadOnlyList<ArchiveContentUpdateFacts> ContentUpdates { get; init; } = [];
     public IReadOnlyList<ArchiveContentCleanupFacts> ContentCleanups { get; init; } = [];
@@ -491,11 +502,11 @@ internal sealed class ArchiveTransactionCollector
     private bool legacy;
     private bool began, ended;
     private int? headerVersion;
-    private string? problem;
+    private LocalizedText? problem;
     public bool RequiresReview => Snapshot.RequiresReview;
     public ArchiveTransactionRecovery Snapshot => new(Array.AsReadOnly(latest.Values.ToArray()), hasRecords,
-        problem ?? (legacy ? "This legacy archive journal lacks complete provenance evidence; retain its recorded artifacts for archive-specific review." :
-            hasRecords && damaged ? "The archive transaction journal contains damaged or incomplete records." : null))
+        problem ?? (legacy ? ArchivesMsg.ThisLegacyArchiveJournalLacksCompleteText :
+            hasRecords && damaged ? ArchivesMsg.ArchiveTransactionJournalContainsDamagedText : null))
         { ContentUpdates = Array.AsReadOnly(content.Values.ToArray()), ContentCleanups = Array.AsReadOnly(cleanup.Values.ToArray()),
             ContentRecoveries = Array.AsReadOnly(recovery.Values.ToArray()), ContentRestorations = Array.AsReadOnly(restoration.Values.ToArray()),
             CreationCleanups = Array.AsReadOnly(creationCleanup.Values.ToArray()), ExchangeUpdates = Array.AsReadOnly(exchange.Values.ToArray()),
@@ -503,37 +514,37 @@ internal sealed class ArchiveTransactionCollector
     public void DamagedRecord() => damaged = true;
     public void ValidateNext(ArchiveTransactionFacts facts)
     {
-        if (problem is not null || damaged) throw new InvalidOperationException("The archive transaction journal is not writable.");
-        if (content.ContainsKey(facts.Nonce)) throw new InvalidOperationException("A content-update recipe has frozen this preparation.");
-        if (exchange.ContainsKey(facts.Nonce)) throw new InvalidOperationException("An exchange-update recipe has frozen this preparation.");
-        if (discard.ContainsKey(facts.Nonce)) throw new InvalidOperationException("A discard has frozen this unpublished preparation.");
+        if (problem is not null || damaged) throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveTransactionJournalNotWritableText);
+        if (content.ContainsKey(facts.Nonce)) throw Fault.New<InvalidOperationException>(ArchivesMsg.ContentUpdateRecipeHasFrozenThisText);
+        if (exchange.ContainsKey(facts.Nonce)) throw Fault.New<InvalidOperationException>(ArchivesMsg.ExchangeUpdateRecipeHasFrozenThisText);
+        if (discard.ContainsKey(facts.Nonce)) throw Fault.New<InvalidOperationException>(ArchivesMsg.DiscardHasFrozenThisUnpublishedPreparationText);
         if (creationCleanup.TryGetValue(facts.Nonce, out var cleanup))
         {
             if (facts.Phase is not (ArchiveTransactionPhase.Committed or ArchiveTransactionPhase.CommittedWithRetainedArtifacts) ||
                 facts.Phase == ArchiveTransactionPhase.Committed && !cleanup.IsResolved ||
                 facts.Phase == ArchiveTransactionPhase.CommittedWithRetainedArtifacts &&
                     !facts.UnresolvedArtifacts.SequenceEqual(cleanup.Artifacts.Skip(cleanup.ReviewedCount).Select(artifact => artifact.Path)))
-                throw new InvalidOperationException("Creation cleanup has frozen this publication until all sidecars are reconciled.");
+                throw Fault.New<InvalidOperationException>(ArchivesMsg.CreationCleanupHasFrozenThisPublicationText);
             cleanup.ValidatePreparation(facts);
         }
-        if (!latest.ContainsKey(facts.Nonce) && latest.Count >= MaxTransactions) throw new ArgumentException("Too many archive transactions.");
+        if (!latest.ContainsKey(facts.Nonce) && latest.Count >= MaxTransactions) throw Fault.New<ArgumentException>(ArchivesMsg.TooManyArchiveTransactionsText);
         facts.ValidateAfter(latest.GetValueOrDefault(facts.Nonce));
     }
     public void Accept(ArchiveTransactionFacts facts) { ValidateNext(facts); latest[facts.Nonce] = facts; hasRecords = true; }
     internal void ValidateNextContent(ArchiveContentUpdateFacts facts)
     {
-        if (problem is not null || damaged) throw new InvalidOperationException("The archive transaction journal is not writable.");
-        if (recovery.ContainsKey(facts.Nonce) || restoration.ContainsKey(facts.Nonce)) throw new InvalidOperationException("Recovery has frozen the original content-update history.");
-        if (discard.ContainsKey(facts.Nonce)) throw new InvalidOperationException("A discard has frozen this unpublished preparation.");
+        if (problem is not null || damaged) throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveTransactionJournalNotWritableText);
+        if (recovery.ContainsKey(facts.Nonce) || restoration.ContainsKey(facts.Nonce)) throw Fault.New<InvalidOperationException>(ArchivesMsg.RecoveryHasFrozenOriginalContentUpdateText);
+        if (discard.ContainsKey(facts.Nonce)) throw Fault.New<InvalidOperationException>(ArchivesMsg.DiscardHasFrozenThisUnpublishedPreparationText);
         facts.ValidateAfter(Current(facts.Nonce), content.GetValueOrDefault(facts.Nonce));
     }
     internal void AcceptContent(ArchiveContentUpdateFacts facts)
     { ValidateNextContent(facts); content[facts.Nonce] = facts; hasRecords = true; }
     internal void ValidateNextExchange(ArchiveExchangeUpdateFacts facts)
     {
-        if (problem is not null || damaged) throw new InvalidOperationException("The archive transaction journal is not writable.");
+        if (problem is not null || damaged) throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveTransactionJournalNotWritableText);
         if (content.ContainsKey(facts.Nonce) || creationCleanup.ContainsKey(facts.Nonce) || discard.ContainsKey(facts.Nonce))
-            throw new InvalidOperationException("Another publication recipe already owns this preparation.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.AnotherPublicationRecipeAlreadyOwnsThisText);
         facts.ValidateAfter(Current(facts.Nonce), exchange.GetValueOrDefault(facts.Nonce));
     }
     internal void AcceptExchange(ArchiveExchangeUpdateFacts facts)
@@ -541,18 +552,18 @@ internal sealed class ArchiveTransactionCollector
     internal void RequireCurrentExchange(ArchiveExchangeUpdateFacts facts)
     {
         if (problem is not null || damaged || !ReferenceEquals(exchange.GetValueOrDefault(facts.Nonce), facts))
-            throw new InvalidOperationException("The supplied exchange-update facts are not the current durable facts.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.SuppliedExchangeUpdateFactsNotCurrentText);
     }
     internal void RequireCurrentContent(ArchiveContentUpdateFacts facts)
     {
         if (problem is not null || damaged || !ReferenceEquals(content.GetValueOrDefault(facts.Nonce), facts))
-            throw new InvalidOperationException("The supplied content-update facts are not the current durable parent facts.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.SuppliedContentUpdateFactsNotCurrentText);
     }
     internal void ValidateNextCleanup(ArchiveContentCleanupFacts facts)
     {
-        if (problem is not null || damaged) throw new InvalidOperationException("The archive transaction journal is not writable.");
-        if (recovery.ContainsKey(facts.Nonce) || restoration.ContainsKey(facts.Nonce)) throw new InvalidOperationException("Recovery has frozen the original cleanup history.");
-        if (!content.TryGetValue(facts.Nonce, out var current)) throw new ArgumentException("Cleanup requires an existing content transaction.");
+        if (problem is not null || damaged) throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveTransactionJournalNotWritableText);
+        if (recovery.ContainsKey(facts.Nonce) || restoration.ContainsKey(facts.Nonce)) throw Fault.New<InvalidOperationException>(ArchivesMsg.RecoveryHasFrozenOriginalCleanupHistoryText);
+        if (!content.TryGetValue(facts.Nonce, out var current)) throw Fault.New<ArgumentException>(ArchivesMsg.CleanupRequiresExistingContentTransactionText);
         facts.ValidateAfter(Current(facts.Nonce), current, cleanup.GetValueOrDefault(facts.Nonce));
     }
     internal void AcceptCleanup(ArchiveContentCleanupFacts facts)
@@ -560,7 +571,7 @@ internal sealed class ArchiveTransactionCollector
     internal void ValidateNextCreationCleanup(ArchiveCreationCleanupFacts facts)
     {
         if (problem is not null || damaged || content.ContainsKey(facts.Nonce) || discard.ContainsKey(facts.Nonce))
-            throw new InvalidOperationException("The creation cleanup journal is not writable.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.CreationCleanupJournalNotWritableText);
         facts.ValidateAfter(Current(facts.Nonce), creationCleanup.GetValueOrDefault(facts.Nonce));
     }
     internal void AcceptCreationCleanup(ArchiveCreationCleanupFacts facts)
@@ -568,36 +579,36 @@ internal sealed class ArchiveTransactionCollector
     internal void ValidateNextDiscard(ArchiveDiscardFacts facts)
     {
         if (problem is not null || damaged || content.ContainsKey(facts.Nonce) || exchange.ContainsKey(facts.Nonce) || creationCleanup.ContainsKey(facts.Nonce))
-            throw new InvalidOperationException("Only an unpublished preparation without another recipe can be discarded.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.OnlyUnpublishedPreparationWithoutAnotherRecipeText);
         facts.ValidateAfter(Current(facts.Nonce), discard.GetValueOrDefault(facts.Nonce));
     }
     internal void AcceptDiscard(ArchiveDiscardFacts facts)
     { ValidateNextDiscard(facts); discard[facts.Nonce] = facts; hasRecords = true; }
     internal ArchiveDiscardFacts? CurrentDiscard(Guid nonce)
     {
-        if (problem is not null || damaged) throw new InvalidOperationException("The archive transaction journal is not writable.");
+        if (problem is not null || damaged) throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveTransactionJournalNotWritableText);
         return discard.GetValueOrDefault(nonce);
     }
     internal void RequireCurrentDiscard(ArchiveDiscardFacts facts)
     {
         if (problem is not null || damaged || !ReferenceEquals(discard.GetValueOrDefault(facts.Nonce), facts))
-            throw new InvalidOperationException("The supplied discard facts are not the current durable facts.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.SuppliedDiscardFactsNotCurrentDurableText);
     }
     internal void RequireCurrentCreationCleanup(ArchiveCreationCleanupFacts facts)
     {
         if (problem is not null || damaged || !ReferenceEquals(creationCleanup.GetValueOrDefault(facts.Nonce), facts))
-            throw new InvalidOperationException("The supplied creation cleanup facts are not current durable facts.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.SuppliedCreationCleanupFactsNotCurrentText);
     }
     internal void RequireCurrentCleanup(ArchiveContentCleanupFacts facts)
     {
         if (problem is not null || damaged || !ReferenceEquals(cleanup.GetValueOrDefault(facts.Nonce), facts))
-            throw new InvalidOperationException("The supplied cleanup facts are not the current durable parent facts.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.SuppliedCleanupFactsNotCurrentDurableText);
     }
     internal void ValidateNextRecovery(ArchiveContentRecoveryFacts facts)
     {
-        if (problem is not null || damaged) throw new InvalidOperationException("The archive transaction journal is not writable.");
+        if (problem is not null || damaged) throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveTransactionJournalNotWritableText);
         if (!content.TryGetValue(facts.Nonce, out var source) || !cleanup.TryGetValue(facts.Nonce, out var artifacts))
-            throw new ArgumentException("Recovery requires the recorded content and sealed artifact catalog.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.RecoveryRequiresRecordedContentSealedArtifactText);
         facts.ValidateAfter(Current(facts.Nonce), source, artifacts, recovery.GetValueOrDefault(facts.Nonce), restoration.GetValueOrDefault(facts.Nonce));
     }
     internal void AcceptRecovery(ArchiveContentRecoveryFacts facts)
@@ -605,13 +616,13 @@ internal sealed class ArchiveTransactionCollector
     internal void RequireCurrentRecovery(ArchiveContentRecoveryFacts facts)
     {
         if (problem is not null || damaged || !ReferenceEquals(recovery.GetValueOrDefault(facts.Nonce), facts))
-            throw new InvalidOperationException("The supplied recovery facts are not the current durable parent facts.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.SuppliedRecoveryFactsNotCurrentDurableText);
     }
     internal void ValidateNextRestoration(ArchiveContentRestorationFacts facts)
     {
-        if (problem is not null || damaged || recovery.ContainsKey(facts.Nonce)) throw new InvalidOperationException("Cleanup reconciliation has frozen archive restoration history.");
+        if (problem is not null || damaged || recovery.ContainsKey(facts.Nonce)) throw Fault.New<InvalidOperationException>(ArchivesMsg.CleanupReconciliationHasFrozenArchiveRestorationText);
         if (!content.TryGetValue(facts.Nonce, out var source) || !cleanup.TryGetValue(facts.Nonce, out var artifacts))
-            throw new ArgumentException("Restoration requires the recorded content and sealed artifact catalog.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.RestorationRequiresRecordedContentSealedArtifactText);
         facts.ValidateAfter(Current(facts.Nonce), source, artifacts, restoration.GetValueOrDefault(facts.Nonce));
     }
     internal void AcceptRestoration(ArchiveContentRestorationFacts facts)
@@ -620,14 +631,14 @@ internal sealed class ArchiveTransactionCollector
     {
         if (problem is not null || damaged || content.ContainsKey(facts.Nonce) || exchange.ContainsKey(facts.Nonce) ||
             !ReferenceEquals(latest.GetValueOrDefault(facts.Nonce), facts))
-            throw new InvalidOperationException("The supplied archive facts are not the current durable parent facts.");
+            throw Fault.New<InvalidOperationException>(ArchivesMsg.SuppliedArchiveFactsNotCurrentDurableText);
     }
     internal ArchiveTransactionFacts Current(Guid nonce) => latest.GetValueOrDefault(nonce) ??
-        throw new InvalidOperationException("The archive transaction has no durable parent facts.");
+        throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveTransactionHasNoDurableParentText);
     internal ArchiveExchangeUpdateFacts CurrentExchange(Guid nonce) => exchange.GetValueOrDefault(nonce) ??
-        throw new InvalidOperationException("The archive exchange update has no durable facts.");
+        throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveExchangeUpdateHasNoDurableText);
     internal ArchiveContentUpdateFacts CurrentContent(Guid nonce) => content.GetValueOrDefault(nonce) ??
-        throw new InvalidOperationException("The archive content update has no durable parent facts.");
+        throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveContentUpdateHasNoDurableText);
     public void Read(string type, JsonObject node)
     {
         // A later header/end cannot turn out-of-order archive history into a completed transaction.
@@ -646,7 +657,7 @@ internal sealed class ArchiveTransactionCollector
             hasRecords = true;
             if (node["archiveJournalVersion"] is not JsonValue value || !value.TryGetValue<int>(out int version) ||
                 version is not (1 or 2 or 3 or 4 or ArchiveTransactionFacts.SchemaVersion))
-                problem = "This archive journal version is unsupported; retain all related artifacts for review.";
+                problem = ArchivesMsg.ThisArchiveJournalVersionUnsupportedRetainText;
             else { headerVersion = version; legacy |= version == 1; }
             return;
         }
@@ -663,45 +674,45 @@ internal sealed class ArchiveTransactionCollector
         {
             if (type == ArchiveDiscardFacts.RecordType)
             {
-                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw new ArgumentException("The discard header is unsupported.");
+                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw Fault.New<ArgumentException>(ArchivesMsg.DiscardHeaderUnsupportedText);
                 AcceptDiscard(ArchiveDiscardFacts.Parse(node)); return;
             }
             if (type == ArchiveCreationCleanupFacts.RecordType)
             {
-                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw new ArgumentException("The creation cleanup header is unsupported.");
+                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw Fault.New<ArgumentException>(ArchivesMsg.CreationCleanupHeaderUnsupportedText);
                 AcceptCreationCleanup(ArchiveCreationCleanupFacts.Parse(node)); return;
             }
             if (type == ArchiveContentRestorationFacts.RecordType)
             {
-                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw new ArgumentException("The restoration header is unsupported.");
+                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw Fault.New<ArgumentException>(ArchivesMsg.RestorationHeaderUnsupportedText);
                 AcceptRestoration(ArchiveContentRestorationFacts.Parse(node)); return;
             }
             if (type == ArchiveContentRecoveryFacts.RecordType)
             {
-                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw new ArgumentException("The recovery header is unsupported.");
+                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw Fault.New<ArgumentException>(ArchivesMsg.RecoveryHeaderUnsupportedText);
                 AcceptRecovery(ArchiveContentRecoveryFacts.Parse(node)); return;
             }
             if (type == ArchiveContentCleanupFacts.RecordType)
             {
-                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw new ArgumentException("The cleanup header is unsupported.");
+                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw Fault.New<ArgumentException>(ArchivesMsg.CleanupHeaderUnsupportedText);
                 AcceptCleanup(ArchiveContentCleanupFacts.Parse(node)); return;
             }
             if (type == ArchiveExchangeUpdateFacts.RecordType)
             {
-                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw new ArgumentException("The exchange-update header is unsupported.");
+                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw Fault.New<ArgumentException>(ArchivesMsg.ExchangeUpdateHeaderUnsupportedText);
                 AcceptExchange(ArchiveExchangeUpdateFacts.Parse(node)); return;
             }
             if (type == ArchiveContentUpdateFacts.RecordType)
             {
-                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw new ArgumentException("The content-update header is unsupported.");
+                if (headerVersion != ArchiveTransactionFacts.SchemaVersion) throw Fault.New<ArgumentException>(ArchivesMsg.ContentUpdateHeaderUnsupportedText);
                 AcceptContent(ArchiveContentUpdateFacts.Parse(node)); return;
             }
             var facts = ArchiveTransactionFacts.Parse(node);
             if (headerVersion is { } declared && declared != facts.RecordVersion)
-                throw new ArgumentException("Archive fact schema differs from its durable header.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.ArchiveFactSchemaDiffersFromItsText);
             legacy |= facts.RecordVersion == 1; Accept(facts);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or ArchiveWriteException)
-        { problem = "Archive transaction facts are unsupported, incomplete or inconsistent; retain all related artifacts for review."; }
+        { problem = ArchivesMsg.ArchiveTransactionFactsUnsupportedIncompleteText; }
     }
 }

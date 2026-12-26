@@ -22,6 +22,34 @@ public sealed class FindRemainingScopeTests
         Assert.True(condition(), "The controlled Find state did not complete.");
     }
 
+    /// <summary>
+    /// RC rehearsal 2026-12-18 (Ubuntu 24.04): a finished search that could not read one folder said "Finished · coverage
+    /// limited" in the Find window, but Find → Show in panel labelled the results tab with the query alone.
+    /// </summary>
+    [AvaloniaFact]
+    public void A_finished_partial_search_shown_in_a_panel_stays_labelled_incomplete()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            var partial = services.ResultSets.Create("Search *x*", "names \"*x*\" in /qa");
+            partial.Issues.Add("/qa/locked: access denied");
+            vm.OpenResultSet(partial, null, searchFinished: true);
+            Assert.Equal("names \"*x*\" in /qa — incomplete; 1 location could not be searched", vm.ActiveTab!.Banner);
+
+            var complete = services.ResultSets.Create("Search *y*", "names \"*y*\" in /qa");
+            complete.IsComplete = true;
+            vm.OpenResultSet(complete, null, searchFinished: true);
+            Assert.Equal("names \"*y*\" in /qa — complete", vm.ActiveTab!.Banner);
+
+            // Other sets (a list file that is still loading) keep their own words.
+            var list = services.ResultSets.Create("List: a.lst", "Paths listed in a.lst");
+            vm.OpenResultSet(list, null);
+            Assert.Equal("Paths listed in a.lst", vm.ActiveTab!.Banner);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
     [AvaloniaFact]
     public Task Saved_literal_search_reloads_case_words_masks_and_size_limits() => SavedSearch("literal");
 

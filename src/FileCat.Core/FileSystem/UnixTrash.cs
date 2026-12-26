@@ -1,4 +1,6 @@
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
@@ -26,7 +28,7 @@ public static partial class UnixTrash
         bool macOS = OperatingSystem.IsMacOS();
         var trashBase = ResolveHomeTrashBaseDirectory(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            Environment.GetEnvironmentVariable("XDG_DATA_HOME"), macOS);
+            Platform.FlatpakSandbox.DesktopDataHome, macOS);
         if (trashBase is null) return null;
         string full = Path.GetFullPath(path);
         string volume = PortableFileOperations.UnixVolumeRoot(full);
@@ -41,6 +43,9 @@ public static partial class UnixTrash
             return Usable(mine, mustExist: false) ? new Location(mine, mine, null, volume) : null;
         }
         if (volume == PortableFileOperations.UnixVolumeRoot(trashBase)) return Linux(Path.Combine(trashBase, "Trash"), null);
+        // A sandbox shows single folders of the system's volumes as mounts of their own. A trash made there would be one the
+        // desktop never looks into, and the volume's own is out of a rename's reach.
+        if (Platform.FlatpakSandbox.IsActive && !MountPoints.IsWholeVolume(volume)) return null;
         // Another volume: the administrator's shared .Trash (sticky, not a link) first, then the user's own .Trash-$uid.
         var shared = Path.Combine(volume, ".Trash");
         if (IsRealDirectory(shared) && UnixPermissions.Stat(shared) is { } s && (s.Mode & UnixFileMode.StickyBit) != 0)
@@ -93,7 +98,7 @@ public static partial class UnixTrash
             var destination = Path.Combine(trash.Files, name);
             if (Present(destination))
             {
-                if (attempt > 100) throw new IOException("The trash holds too many items with this name.");
+                if (attempt > 100) throw Fault.New<IOException>(FileSystemMsg.TrashHoldsTooManyItemsWithNameText);
                 continue;
             }
             string? info = null;
@@ -105,6 +110,7 @@ public static partial class UnixTrash
                     using var stream = new FileStream(info, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite });
                     // Paths in a volume's own trash are relative to the volume, so they stay right wherever it is mounted.
                     string recorded = trash.TopDirectory is { } top ? Path.GetRelativePath(top, full) : full;
+                    // l10n: technical (the format of the trash's record file)
                     var text = "[Trash Info]\nPath=" + Escape(recorded) + "\nDeletionDate=" + DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + "\n";
                     stream.Write(Encoding.UTF8.GetBytes(text));
                 }
@@ -150,11 +156,11 @@ public static partial class UnixTrash
     }
 
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
-    private static void Prepare(Location trash)
+    internal static void Prepare(Location trash)
     {
         // Private from the start: other users must not even see the names of what you delete.
         if (!Directory.Exists(trash.Root)) Directory.CreateDirectory(trash.Root, Private);
-        if (!Usable(trash.Root, mustExist: true)) throw new IOException("The trash folder belongs to someone else or is a link, so FileCat does not use it.");
+        if (!Usable(trash.Root, mustExist: true)) throw Fault.New<IOException>(FileSystemMsg.TrashFolderBelongsToSomeoneElseLinkText);
         if (!Directory.Exists(trash.Files)) Directory.CreateDirectory(trash.Files, Private);
         if (trash.Info is not null && !Directory.Exists(trash.Info)) Directory.CreateDirectory(trash.Info, Private);
     }

@@ -157,7 +157,8 @@ static class ContainerWriters
     }
 
     private static ArchiveTransformInput Input(byte[] payload, int id) =>
-        new(id, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000000), 0x1a4);
+        new(id, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000000), 0x1a4,
+            dosAttributes: FuzzInputAttributes.FromPayload(payload));
 
     private static ArchiveContainerTransformPlan Plan(ArchiveWriteProfile profile, Member[] members)
     {

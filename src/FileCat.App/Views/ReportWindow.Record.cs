@@ -1,6 +1,11 @@
+using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
+using FileCat.Core.Inspect;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 
 namespace FileCat.App.Views;
@@ -14,47 +19,41 @@ namespace FileCat.App.Views;
 /// </summary>
 public sealed partial class ReportWindow
 {
-    private const string RecordKind = "File-system record";
-    private const string ReadRecordLabel = "Read file-system record";
-    private const string ShowRecordLabel = "Show file-system record";
-    /// <summary>The placeholder notices while no record has been read yet (compared by reference).</summary>
-    private const string ReadingRecord = "Reading the file-system record…";
-    private const string WaitingRecord = "Waiting for another file-system record read to finish (FileCat reads one at a time)…";
-    private const string RecordHelp = "Reads the item's full file-system record, beyond the metadata of Read full record: its IDs, " +
-        "every time with timestamp checks, journal entries, links, object ID, reparse and cloud data, clusters, streams and " +
-        "attributes with what they say, and security. FileCat run as administrator (Windows) or root (Linux, macOS) adds the raw " +
-        "on-disk records. The record can hold file data, so it is copied or saved only while it describes one object and holds " +
-        "no values decrypted from EFS.";
-
-    private readonly Button _recordButton = new() { Content = ReadRecordLabel };
+    private readonly Button _recordButton = new() { Content = ReportsMsg.ReadRecord };
     private bool _recordShown;
     private FileRecordObservation? _record;
-    private string? _recordNotice;
+    private LocalizedText? _recordNotice;
     /// <summary>What the spoken line says for each line of the text shown (null: as shown).</summary>
     private string?[]? _spokenForms;
 
     /// <summary>The record view shows a placeholder, not a record: nothing there is an observation to copy or save.</summary>
-    private bool RecordPlaceholder => ReferenceEquals(_recordNotice, ReadingRecord) || ReferenceEquals(_recordNotice, WaitingRecord);
+    private bool _recordPlaceholder;
+
+    /// <param name="placeholder">The notice stands in the place of a record that has not been read yet.</param>
+    private void SetRecordNotice(LocalizedText? notice, bool placeholder = false)
+    {
+        _recordNotice = notice;
+        _recordPlaceholder = placeholder;
+    }
 
     /// <summary>The record's refusal while it is shown and read, said where Copy or Save was asked for; null otherwise.</summary>
-    private string? RecordOutputRefusal => _detailsReader is not null && _recordShown && !_closing.IsCancellationRequested &&
-        !RecordPlaceholder && _record?.OutputRefusal() is { } refusal
-            ? "Copy and Save are unavailable for this record: " + refusal : null;
+    private LocalizedText? RecordOutputRefusal => _detailsReader is not null && _recordShown && !_closing.IsCancellationRequested &&
+        !_recordPlaceholder && _record?.OutputRefusal() is { } refusal
+            ? ReportsMsg.OutputUnavailableText(refusal) : null;
 
     private void SetRecordAction()
     {
         string help;
         if (_recordShown)
         {
-            _recordButton.Content = _detailsDisplayedTier == FileDetailsTier.Full ? "Show full record" : "Show summary";
-            help = (_detailsDisplayedTier == FileDetailsTier.Full ? "Returns to the metadata-only full record" : "Returns to the metadata summary") +
-                (_reading is not null ? "; the record being read is stopped." : ".");
+            _recordButton.Content = _detailsDisplayedTier == FileDetailsTier.Full ? ReportsMsg.ShowFullRecord : ReportsMsg.ShowSummary;
+            help = _reading is null ? ReportsMsg.ReturnsToDetails(_detailsDisplayedTier) : ReportsMsg.ReturnsToDetailsAndStops(_detailsDisplayedTier);
             _recordButton.IsEnabled = true;
         }
         else
         {
-            _recordButton.Content = _record is null ? ReadRecordLabel : ShowRecordLabel;
-            help = RecordHelp;
+            _recordButton.Content = _record is null ? ReportsMsg.ReadRecord : ReportsMsg.ShowRecord;
+            help = ReportsMsg.RecordHelp;
             _recordButton.IsEnabled = _detailsObservation is not null;
         }
         AutomationProperties.SetHelpText(_recordButton, help);
@@ -64,10 +63,10 @@ public sealed partial class ReportWindow
     /// <summary>The view's name for the reader, the title and Save as: details or the record.</summary>
     private void SetViewNames()
     {
-        string kind = _recordShown ? RecordKind : _kind;
+        var kind = _recordShown ? ReportsMsg.RecordTitleText : _kind;
         AutomationProperties.SetName(_view, kind);
         string name = Path.GetFileName(_subject.TrimEnd('\\', '/'));
-        Title = $"{(name.Length > 0 ? name : _subject)} · {kind} — FileCat";
+        Title = ReportsMsg.WindowTitle(name.Length > 0 ? name : _subject, kind);
     }
 
     private async Task ToggleRecordAsync()
@@ -92,7 +91,7 @@ public sealed partial class ReportWindow
         SetViewNames();
         if (_record is not null)
         {
-            _recordNotice = null;
+            SetRecordNotice(null);
             PublishRecord(keepPlace: false);
             SetDetailsActions();
         }
@@ -106,7 +105,7 @@ public sealed partial class ReportWindow
         _copying?.Cancel(); _saving?.Cancel();
         _detailsReader?.Cancel();
         _recordShown = false;
-        _recordNotice = null;
+        SetRecordNotice(null);
         SetViewNames();
     }
 
@@ -120,13 +119,13 @@ public sealed partial class ReportWindow
         var ct = cts.Token;
         if (_record is null)
         {
-            _recordNotice = ReadingRecord;
-            Show(ReadingRecord);
+            SetRecordNotice(ReportsMsg.ReadingRecordText, placeholder: true);
+            Show(ReportsMsg.ReadingRecord);
             UpdateRecordStatus(announce: false);
         }
         else
         {
-            _recordNotice = "Previous record · reading…";
+            SetRecordNotice(ReportsMsg.ReadingRecordAgainText);
             PublishRecord(announceStatus: false);
         }
         SetDetailsActions();
@@ -136,37 +135,38 @@ public sealed partial class ReportWindow
             if (ct.IsCancellationRequested || !ReferenceEquals(_reading, cts) || !_recordShown) return;
             if (_record is null)
             {
-                _recordNotice = WaitingRecord;
-                Show(WaitingRecord);
+                SetRecordNotice(ReportsMsg.WaitingForRecordText, placeholder: true);
+                Show(ReportsMsg.WaitingForRecord);
                 UpdateRecordStatus();
             }
             else
             {
-                _recordNotice = "Previous record · waiting for another file-system record read to finish";
+                SetRecordNotice(ReportsMsg.WaitingForRecordAgainText);
                 PublishRecord();
             }
         });
         try
         {
             FileRecordObservation? record = null;
-            string? failure = null;
+            LocalizedText? failure = null;
             try { record = await reader.ReadRecordAsync(ct, Waiting); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested || _closing.IsCancellationRequested) { return; }
             // The record parses on-disk structures: any failure is said in the window, never thrown at it.
-            catch (Exception ex) { failure = ex.Message; }
+            catch (Exception ex) { failure = ErrorText.ForPeople(ex); }
             if (ct.IsCancellationRequested || _closing.IsCancellationRequested || !ReferenceEquals(_reading, cts) || !_recordShown) return;
             if (record is not null)
             {
                 _record = record;
-                _recordNotice = null;
+                SetRecordNotice(null);
                 PublishRecord();
                 return;
             }
-            _recordNotice = "Record read failed: " + failure;
+            var failed = ReportsMsg.RecordReadFailedText(failure ?? LocalizedText.Empty);
+            SetRecordNotice(failed);
             if (_record is not null) PublishRecord();
             else
             {
-                Show(_recordNotice);
+                Show(failed);
                 UpdateRecordStatus();
             }
         }
@@ -177,29 +177,38 @@ public sealed partial class ReportWindow
         }
     }
 
+    /// <summary>The record as it is shown, copied and saved, and what the spoken line says for each of its lines (null: as shown).</summary>
+    internal static (string Text, string?[]? Spoken) RecordText(InspectionReport record)
+    {
+        string report = record.ToText();
+        var spoken = SpokenReport.Lines(record, report);
+        // The line with the language stands after the title and is read as shown.
+        return Fmt.LanguageLine() is null ? (report, spoken)
+            : (record.WithLanguageLine(report), spoken is [var title, .. var rest] ? [title, null, .. rest] : spoken);
+    }
+
     /// <param name="keepPlace">Keep the scroll position (a refresh of the record); false when the record replaces the details.</param>
     private void PublishRecord(bool announceStatus = true, bool keepPlace = true)
     {
         if (_record is not { } observation || !_recordShown) return;
         var heading = new List<string>();
-        if (_recordNotice is { } notice) heading.Add(notice + " · showing the record read at " + observation.Before.ObservedAt.ToString("O"));
+        if (_recordNotice is { } notice) heading.Add(Fmt.Parts(notice, ReportsMsg.ShowingRecordText(observation.Before.ObservedAt.ToString("O", CultureInfo.InvariantCulture))));
         if (_detailsObservation?.Summary.Identity is { State: FactState.Known, Value: { } seen } &&
             observation.Before.Identity is { State: FactState.Known, Value: { } recorded } && seen != recorded)
-            heading.Add("Changed object: this record describes another object than these details observed. The path names a new object now.");
-        if (observation.OutputRefusal() is { } refusal) heading.Add("Copy and Save are unavailable for this record: " + refusal);
-        string report = observation.Record.ToText();
+            heading.Add(ReportsMsg.RecordOfOtherObject);
+        if (observation.OutputRefusal() is { } refusal) heading.Add(ReportsMsg.OutputUnavailable(refusal));
+        var (report, forms) = RecordText(observation.Record);
         // One line each (a failure's message can hold line breaks), so the spoken forms stay on their own lines.
         string text = heading.Count == 0 ? report
             : string.Join(Environment.NewLine, heading.Select(line => line.ReplaceLineEndings(" "))) + Environment.NewLine + report;
-        string?[]? spoken = SpokenReport.Lines(observation.Record, report) is { } lines
-            ? [.. Enumerable.Repeat<string?>(null, heading.Count), .. lines] : null;
+        string?[]? spoken = forms is { } lines ? [.. Enumerable.Repeat<string?>(null, heading.Count), .. lines] : null;
         // The same bound as the details text: every native acquisition is bounded first; this bounds the assembled text.
         const int MaxChars = 2 * 1024 * 1024 - 128;
         if (text.Length > MaxChars)
         {
             int whole = text.AsSpan(0, MaxChars).Count('\n'); // lines before the cut; the cut line is read as shown
             if (spoken is not null && spoken.Length > whole) spoken = spoken[..whole];
-            text = text[..MaxChars] + "\nFurther detail omitted: the report text limit was reached.";
+            text = text[..MaxChars] + "\n" + ReportsMsg.TextLimitReached;
         }
         long top = keepPlace ? _view.TopOffset : 0;
         Show(text, spoken: spoken);
@@ -212,10 +221,10 @@ public sealed partial class ReportWindow
     {
         // As for the details: the pending read is in the text, and the status announces the outcome.
         if (!announce) AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Off);
-        _status.Text = _record is { } record && !RecordPlaceholder
-            ? $"{(_recordNotice is { } notice ? notice + " · " : "")}{RecordKind} · read at {record.Before.ObservedAt.LocalDateTime:T} · " +
-              $"{_lineCount:N0} lines · {(record.OutputRefusal() is null ? "" : "Copy and Save unavailable · ")}F5 reads it again"
-            : _recordNotice ?? RecordKind + " not read";
+        _status.Text = _record is { } record && !_recordPlaceholder
+            ? Fmt.Parts(_recordNotice, ReportsMsg.RecordTitleText, ReportsMsg.ReadAtText(record.Before.ObservedAt.LocalDateTime), ReportsMsg.LinesText(_lineCount),
+                record.OutputRefusal() is null ? null : ReportsMsg.CopyAndSaveUnavailableText, ReportsMsg.KeyReadsAgainText())
+            : _recordNotice ?? ReportsMsg.RecordNotReadText;
         if (!announce) AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Polite);
     }
 }

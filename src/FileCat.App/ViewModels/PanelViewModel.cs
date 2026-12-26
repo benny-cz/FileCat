@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using FileCat.App.Services;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -36,7 +38,7 @@ public sealed partial class PanelViewModel : ObservableObject
             _observedTabs.Add(tab);
         }
 
-        foreach (var group in Tabs.GroupBy(tab => Formatters.SafeName(tab.Title), StringComparer.OrdinalIgnoreCase))
+        foreach (var group in Tabs.GroupBy(tab => Formatters.SafeName(tab.TabName), StringComparer.OrdinalIgnoreCase))
         {
             var peers = group.ToArray();
             if (peers.Length == 1)
@@ -72,7 +74,7 @@ public sealed partial class PanelViewModel : ObservableObject
 
     private void OnTabIdentityChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(TabViewModel.Title) or nameof(TabViewModel.DisplayPath) or
+        if (e.PropertyName is nameof(TabViewModel.TabName) or nameof(TabViewModel.DisplayPath) or
             nameof(TabViewModel.IsLocked) or nameof(TabViewModel.ReturnToRoot) or nameof(TabViewModel.LockedRoot))
             RefreshTabLabels();
     }
@@ -86,9 +88,9 @@ public sealed partial class PanelViewModel : ObservableObject
         if (windowsPath) path = path.Replace('\\', '/');
         string[] parts = path.TrimEnd('/')
             .Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length > 0 && string.Equals(parts[^1], tab.Title, StringComparison.OrdinalIgnoreCase))
+        if (parts.Length > 0 && string.Equals(parts[^1], tab.TabName, StringComparison.OrdinalIgnoreCase))
             parts = parts[..^1];
-        string scheme = tab.Location?.Scheme ?? "tab";
+        string scheme = tab.Location?.Scheme ?? "tab"; // l10n: technical (stands for the scheme of a tab that has no location yet)
         return [scheme, .. parts];
     }
 
@@ -135,8 +137,14 @@ public sealed partial class PanelViewModel : ObservableObject
         int at = index ?? (ActiveTab is null ? Tabs.Count : Tabs.IndexOf(ActiveTab) + 1);
         Tabs.Insert(Math.Clamp(at, 0, Tabs.Count), tab);
         tab.Navigate(location, focusName, record: false);
-        if (activate || ActiveTab is null) ActiveTab = tab;
+        if (activate || ActiveTab is null) SelectNewTab(tab);
         return tab;
+    }
+
+    internal void SelectNewTab(TabViewModel tab)
+    {
+        tab.RefreshOnNextActivation = false;
+        ActiveTab = tab;
     }
 
     public void AttachTab(TabViewModel tab, int? index = null)
@@ -150,7 +158,7 @@ public sealed partial class PanelViewModel : ObservableObject
     public bool CanCloseTab(TabViewModel tab) => Tabs.Count > 1 && Tabs.Contains(tab);
 
     /// <summary>Why a panel's last tab does not close, however that was asked.</summary>
-    public const string KeepsOneTab = "A panel always keeps one tab.";
+    public static LocalizedText KeepsOneTab => PanelMsg.KeepsOneTabText;
 
     /// <summary>Closes an eligible tab and records it for reopening.</summary>
     public void CloseTab(TabViewModel tab)

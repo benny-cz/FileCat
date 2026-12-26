@@ -92,7 +92,7 @@ public sealed class BoundExtractionTests
             Assert.NotEqual(JobState.Completed, refused.State);
             Assert.Equal("outside marker", File.ReadAllText(marker));
             Assert.False(File.Exists(Path.Combine(outside, "inside.txt")));
-            Assert.Contains(refused.Issues, i => i.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(refused.Issues, i => i.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
 
             string ordinary = Directory.CreateDirectory(Path.Combine(root, "ordinary")).FullName;
             var accepted = await Run(ordinary);
@@ -145,7 +145,7 @@ public sealed class BoundExtractionTests
             Assert.NotEqual(JobState.Completed, job.State);
             Assert.Equal(b, File.ReadAllBytes(target));
             Assert.Equal(a, File.ReadAllBytes(Path.Combine(root, "retired-A.bin")));
-            Assert.Contains(job.Issues, i => i.Message.Contains("Not replaced", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => i.Message.ToString().Contains("Not replaced", StringComparison.Ordinal));
         }
         finally { Directory.Delete(root, recursive: true); }
     }

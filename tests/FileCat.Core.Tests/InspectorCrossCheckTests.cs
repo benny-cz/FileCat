@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using System.Text.RegularExpressions;
 using FileCat.Core.Inspect;
 using FileCat.Core.Resources;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -22,7 +23,7 @@ public sealed class InspectorCrossCheckTests
 
     private static InspectionReport Inspect(byte[] bytes) => Inspectors.Inspect(new MemoryContentSource("x", bytes), TestContext.Current.CancellationToken)!;
 
-    private static InspectionSection Section(InspectionReport report, string title) => report.Sections.First(s => s.Title.StartsWith(title, StringComparison.Ordinal));
+    private static InspectionSection Section(InspectionReport report, string title) => report.Sections.First(s => s.Title.ToString().StartsWith(title, StringComparison.Ordinal));
 
     private static string Field(InspectionReport report, string section, string name) => Section(report, section).Fields.First(f => f.Name == name).Value;
 
@@ -91,7 +92,7 @@ public sealed class InspectorCrossCheckTests
         for (int i = 0; i < directories.Length; i++)
         {
             Assert.Equal((ulong)directories[i].RelativeVirtualAddress, Number(rows[i][1]));
-            Assert.Equal((ulong)directories[i].Size, rows[i][2].Length == 0 ? 0 : Number(rows[i][2]));
+            Assert.Equal((ulong)directories[i].Size, rows[i][2].ToString().Length == 0 ? 0 : Number(rows[i][2]));
         }
         var sections = Section(report, "Sections").Table!.Rows;
         Assert.Equal(pe.PEHeaders.SectionHeaders.Length, sections.Count);
@@ -108,7 +109,7 @@ public sealed class InspectorCrossCheckTests
         // A file this size is read whole: its checksum is compared, and it matches unless the header leaves it unset.
         if (optional.CheckSum != 0 && new FileInfo(path).Length < 128 << 20)
             Assert.EndsWith("(matches the file)", Field(report, "Optional header", "Checksum"));
-        Assert.DoesNotContain(report.Warnings, w => w.Contains("could not be read", StringComparison.Ordinal) || w.Contains("damaged", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Warnings, w => w.ToString().Contains("could not be read", StringComparison.Ordinal) || w.ToString().Contains("damaged", StringComparison.Ordinal));
 
         // .NET assemblies: the metadata as the runtime reads it.
         if (pe.HasMetadata)
@@ -118,9 +119,9 @@ public sealed class InspectorCrossCheckTests
             var name = md.GetString(md.GetAssemblyDefinition().Name);
             Assert.StartsWith($"{name}, Version={md.GetAssemblyDefinition().Version}", Field(report, ".NET", "Assembly"));
             // System.Private.CoreLib references nothing; the others list theirs.
-            var references = Section(report, ".NET").Children.FirstOrDefault(c => c.Title.StartsWith("Referenced assemblies", StringComparison.Ordinal))?.Table!.Rows.Select(r => r[0]) ?? [];
+            var references = Section(report, ".NET").Children.FirstOrDefault(c => c.Title.ToString().StartsWith("Referenced assemblies", StringComparison.Ordinal))?.Table!.Rows.Select(r => r[0].ToString()) ?? [];
             Assert.Equal(md.AssemblyReferences.Select(h => md.GetString(md.GetAssemblyReference(h).Name)).Take(1000), references);
-            Assert.Equal(md.ManifestResources.Count, Section(report, ".NET").Children.FirstOrDefault(c => c.Title.StartsWith("Resources", StringComparison.Ordinal))?.Table!.Rows.Count ?? 0);
+            Assert.Equal(md.ManifestResources.Count, Section(report, ".NET").Children.FirstOrDefault(c => c.Title.ToString().StartsWith("Resources", StringComparison.Ordinal))?.Table!.Rows.Count ?? 0);
         }
     }
 
@@ -279,16 +280,16 @@ public sealed class InspectorCrossCheckTests
             Assert.Equal(programHeaders, Section(report, "Program headers").Table!.Rows.Count);
             // Sections: the same names in the same order.
             var names = Regex.Matches(readelf, @"^\s*\[\s*(\d+)\]\s+(\S+)", RegexOptions.Multiline).Select(m => m.Groups[2].Value).Where(n => n != "NULL").ToList();
-            Assert.Equal(names, Section(report, "Sections").Table!.Rows.Select(r => r[1]));
+            Assert.Equal(names, Section(report, "Sections").Table!.Rows.Select(r => r[1]).Shown());
             // Needed libraries, and the build ID.
             var needed = Regex.Matches(readelf, @"\(NEEDED\)\s+Shared library: \[([^\]]+)\]").Select(m => m.Groups[1].Value).ToList();
-            Assert.Equal(needed, Section(report, "Dynamic linking").Fields.Where(f => f.Name == "Needs").Select(f => f.Value));
+            Assert.Equal(needed, Section(report, "Dynamic linking").Fields.Where(f => f.Name == "Needs").Select(f => f.Value).Shown());
             var buildId = Regex.Match(readelf, @"Build ID: ([0-9a-f]+)");
             if (buildId.Success) Assert.Equal(buildId.Groups[1].Value, Field(report, "Header", "Build ID"));
             // Imports: every undefined global or weak dynamic symbol with a name.
             var undefined = Regex.Matches(readelf, @"^\s*\d+:\s+[0-9a-f]+\s+\d+\s+\w+\s+(GLOBAL|WEAK)\s+\w+\s+UND\s+(\S+)", RegexOptions.Multiline)
                 .Select(m => m.Groups[2].Value.Split('@')[0]).ToList();
-            Assert.Equal(undefined, Section(report, "Imported symbols").Table!.Rows.Select(r => r[0]));
+            Assert.Equal(undefined, Section(report, "Imported symbols").Table!.Rows.Select(r => r[0]).Shown());
         }
     }
 
@@ -306,9 +307,10 @@ public sealed class InspectorCrossCheckTests
         var report = Inspect(path);
         // The report's first architecture's libraries, and otool's for the same architecture where the file has only one.
         var libraries = otool.Split('\n').Skip(1).Select(l => l.Trim()).Where(l => l.Length > 0).Select(l => l[..l.IndexOf(" (", StringComparison.Ordinal)]).ToList();
-        var firstArchitecture = report.Sections.First(s => s.Title.Contains("Libraries", StringComparison.Ordinal));
-        string prefix = firstArchitecture.Title[..(firstArchitecture.Title.IndexOf("Libraries", StringComparison.Ordinal))];
-        var reported = firstArchitecture.Table!.Rows.Select(r => r[3]).ToList();
+        var firstArchitecture = report.Sections.First(s => s.Title.ToString().Contains("Libraries", StringComparison.Ordinal));
+        string title = firstArchitecture.Title.ToString();
+        string prefix = title[..title.IndexOf("Libraries", StringComparison.Ordinal)];
+        var reported = firstArchitecture.Table!.Rows.Select(r => r[3].ToString()).ToList();
         Assert.All(reported, library => Assert.Contains(library, libraries));
         // The signing identifier.
         var identifier = Regex.Match(codesign, @"Identifier=(\S+)").Groups[1].Value;

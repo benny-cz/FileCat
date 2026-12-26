@@ -1,0 +1,1766 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Find",
+  "messages": {
+    "FindFilesTitle": {
+      "text": "Find files",
+      "role": "title",
+      "note": "Title of the window that searches folders for files."
+    },
+    "FindWithinTitle": {
+      "text": "Find within results",
+      "role": "title",
+      "note": "Title of the Find window when it searches only among the results of an earlier search."
+    },
+    "NamesPlaceholder": {
+      "text": "* (a word finds names containing it; masks: *.cs;*.txt|*test*)",
+      "role": "placeholderText",
+      "note": "In the empty box “Named:”. Masks: patterns with * and ?; what follows “|” is left out. The patterns can be typed as they stand in every language."
+    },
+    "LookInPlaceholder": {
+      "text": "Folders to search, separated by semicolons",
+      "role": "placeholderText",
+      "note": "In the empty box “Look in:”."
+    },
+    "TextPlaceholder": {
+      "text": "Text inside files (optional)",
+      "role": "placeholderText",
+      "note": "In the empty box “Containing:”."
+    },
+    "BytesPlaceholder": {
+      "text": "Bytes: hex pairs (4D 5A 90) and text in quotes (\"MZ\")",
+      "role": "placeholderText",
+      "note": "In the empty box “Containing:” while “Hex” is checked. Hex pairs: bytes as two hexadecimal digits each. MZ: an example that can be typed as it stands."
+    },
+    "Subfolders": {
+      "text": "Subfolders",
+      "role": "choice",
+      "note": "Check box of the Find window: the folders inside the given folders are searched too."
+    },
+    "HiddenItems": {
+      "text": "Hidden items",
+      "role": "choice",
+      "note": "Check box of the Find window: hidden files and folders are searched too."
+    },
+    "MatchCase": {
+      "text": "Match case",
+      "role": "choice",
+      "note": "Check box: upper and lower case must be the same."
+    },
+    "WholeWords": {
+      "text": "Whole words",
+      "role": "choice",
+      "note": "Check box of the Find window: the text must stand as a whole word."
+    },
+    "RegularExpression": {
+      "text": "Regular expression",
+      "role": "choice",
+      "note": "Check box of the Find window: the text is a pattern of the kind that programmers call a regular expression."
+    },
+    "Unicode": {
+      "text": "Unicode",
+      "role": "choice",
+      "note": "Check box of the Find window. Unicode is the name of the standard for characters."
+    },
+    "Hex": {
+      "text": "Hex",
+      "role": "choice",
+      "note": "Check box of the Find window: the text is a row of bytes in hexadecimal digits."
+    },
+    "InsideArchives": {
+      "text": "Inside archives",
+      "role": "choice",
+      "note": "Check box of the Find window: names inside ZIP and other archives are searched too."
+    },
+    "Find": {
+      "text": "Find",
+      "role": "button",
+      "note": "Button of the Find window that starts the search, and the entry of its menu “Find” that does the same."
+    },
+    "Stop": {
+      "text": "Stop",
+      "role": "button",
+      "note": "Button that ends a running search, and the entry of the Find window's menu that does the same. What was found stays."
+    },
+    "SkipCurrentFolder": {
+      "text": "Skip current folder",
+      "role": "button",
+      "note": "Button of the Find window, and the entry of its menu: the search leaves the folder that it reads now and goes on with the next one."
+    },
+    "Log": {
+      "text": "Log",
+      "role": "button",
+      "note": "Button of the Find window that lists what the search could not read or left out. It is off while there is nothing."
+    },
+    "LogCount": {
+      "text": "Log ({count})",
+      "args": { "count": "number" },
+      "role": "button",
+      "note": "Button of the Find window that lists what the search could not read or left out. {count}: how many entries."
+    },
+    "AdvancedButton": {
+      "text": "Advanced…",
+      "role": "button",
+      "note": "Button of the Find window that asks for attributes, sizes and times."
+    },
+    "Reset": {
+      "text": "Reset",
+      "role": "button",
+      "note": "Button beside “Advanced…” that clears the advanced criteria."
+    },
+    "ArchiveContentsNotSearched": {
+      "text": "Inside archives is ignored when Containing has text. This search checks local file contents only; archive member names and contents are not searched.",
+      "role": "status",
+      "note": "“Inside archives” is a check box and “Containing” is a box of the Find window. Archive member: a file inside an archive.",
+      "quotes": ["App.Find.InsideArchives"]
+    },
+    "EditCriteria": {
+      "text": "Edit criteria",
+      "role": "button",
+      "note": "Button of the Find window when nothing was found: it goes back to the boxes above."
+    },
+    "ReviewSearchLog": {
+      "text": "Review search log",
+      "role": "button",
+      "note": "Button of the Find window when nothing was found: it lists what the search could not read or left out."
+    },
+    "UseLocalHome": {
+      "text": "Use local home",
+      "role": "button",
+      "note": "Button of the Find window: it writes the person's own folder on this computer into “Look in:”."
+    },
+    "FoundItems": {
+      "text": "Found items",
+      "role": "accessibleName",
+      "note": "Name of the list of results for a screen reader."
+    },
+    "Names": {
+      "text": "Names",
+      "role": "accessibleName",
+      "note": "Name of the box “Named:” for a screen reader."
+    },
+    "LookIn": {
+      "text": "Look in",
+      "role": "accessibleName",
+      "note": "Name of the box “Look in:” for a screen reader; other texts name the box by these words."
+    },
+    "SearchWithin": {
+      "text": "Search within",
+      "role": "accessibleName",
+      "note": "Name of the box “Search within:” for a screen reader."
+    },
+    "ScopeGuidance": {
+      "text": "Find scope guidance",
+      "role": "accessibleName",
+      "note": "Name of the line that says where Find will search, for a screen reader."
+    },
+    "ChooseLocalHome": {
+      "text": "Choose local home as Find scope",
+      "role": "accessibleName",
+      "note": "Name of the button “Use local home” for a screen reader. Scope: where Find searches."
+    },
+    "Containing": {
+      "text": "Containing",
+      "role": "accessibleName",
+      "note": "Name of the box “Containing:” for a screen reader; other texts name the box by this word."
+    },
+    "SearchLog": {
+      "text": "Search log",
+      "role": "accessibleName",
+      "note": "Name of the button “Log” for a screen reader."
+    },
+    "Completion": {
+      "text": "Find completion",
+      "role": "accessibleName",
+      "note": "Name of the line that says whether the search has finished, for a screen reader."
+    },
+    "SearchQualifications": {
+      "text": "Search qualifications",
+      "role": "accessibleName",
+      "note": "Name of the line that says what the search did not cover, for a screen reader."
+    },
+    "ArchiveSearchLimitation": {
+      "text": "Archive content search limitation",
+      "role": "accessibleName",
+      "note": "Name of the line that says that archives are not searched for text, for a screen reader."
+    },
+    "SearchProgress": {
+      "text": "Search progress",
+      "role": "accessibleName",
+      "note": "Name of the line that counts folders and files while the search runs, for a screen reader."
+    },
+    "ResultSummary": {
+      "text": "Search result summary",
+      "role": "accessibleName",
+      "note": "Name of the area that stands in place of the list when nothing was found, for a screen reader."
+    },
+    "WithinSet": {
+      "text": { "one": "{title} ({count} item)", "other": "{title} ({count} items)" },
+      "args": { "title": { "type": "text", "max": 400 }, "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In the box “Search within:”. {title}: the name of the earlier results."
+    },
+    "NamedLabel": {
+      "text": "Named:",
+      "role": "label",
+      "note": "Label of the box for file names and patterns."
+    },
+    "EarlierNames": {
+      "text": "Earlier names",
+      "role": "accessibleName",
+      "note": "Name of the small button beside a box: it lists what was typed there before.",
+      "deferred": true
+    },
+    "EarlierFolders": {
+      "text": "Earlier folders",
+      "role": "accessibleName",
+      "note": "Name of the small button beside a box: it lists what was typed there before.",
+      "deferred": true
+    },
+    "EarlierTexts": {
+      "text": "Earlier texts",
+      "role": "accessibleName",
+      "note": "Name of the small button beside a box: it lists what was typed there before.",
+      "deferred": true
+    },
+    "EarlierHelp": {
+      "text": "{list} ({up} and {down} in the box go through them too)",
+      "args": { "list": "msg", "up": { "type": "key", "chord": "Up" }, "down": { "type": "key", "chord": "Down" } },
+      "role": "tooltip",
+      "note": "{list}: “Earlier names”, “Earlier folders” or “Earlier texts”."
+    },
+    "NothingYet": {
+      "text": "(nothing yet)",
+      "role": "label",
+      "note": "The only line of a list of earlier entries while there are none."
+    },
+    "LocalDrives": {
+      "text": "Local drives",
+      "role": "button",
+      "note": "Button beside “Look in:”: it writes all drives of this computer into the box."
+    },
+    "AllDrives": {
+      "text": "All drives",
+      "role": "button",
+      "note": "Button beside “Look in:”: it writes the drives of this computer and the network drives into the box."
+    },
+    "LocalDrivesHelp": {
+      "text": "Searches every local drive",
+      "role": "tooltip",
+      "note": "Explains the button “Local drives”."
+    },
+    "AllDrivesHelp": {
+      "text": "Searches every local and network drive",
+      "role": "tooltip",
+      "note": "Explains the button “All drives”."
+    },
+    "LookInLabel": {
+      "text": "Look in:",
+      "role": "label",
+      "note": "Label of the box for the folders that are searched."
+    },
+    "SearchWithinLabel": {
+      "text": "Search within:",
+      "role": "label",
+      "note": "Label of the box that names the earlier results in which Find searches."
+    },
+    "ContainingLabel": {
+      "text": "Containing:",
+      "role": "label",
+      "note": "Label of the box for the text that the files hold."
+    },
+    "AdvancedLabel": {
+      "text": "Advanced:",
+      "role": "label",
+      "note": "Label of the line that sums up attributes, sizes and times."
+    },
+    "InsideArchivesHelp": {
+      "text": "Also finds names inside ZIP, 7z, RAR, TAR, CAB, and the other archives FileCat opens (not their contents, and not archives inside archives)",
+      "role": "tooltip",
+      "note": "Explains the check box “Inside archives”.",
+      "ref": "CAB-F-01"
+    },
+    "UnicodeHelp": {
+      "text": "Also finds the text where a file keeps it as UTF-16 (either byte order) or UTF-8: in programs, fonts, the Registry's files, and other binary files, not only in text files",
+      "role": "tooltip",
+      "note": "Explains the check box “Unicode”. UTF-16 and UTF-8: ways to store characters as bytes."
+    },
+    "HexHelp": {
+      "text": "The text is bytes: hex pairs (4D 5A) and text in quotes (\"MZ\")",
+      "role": "tooltip",
+      "note": "Explains the check box “Hex”. Hex pairs: bytes as two hexadecimal digits each. MZ: an example that can be typed as it stands."
+    },
+    "WholeWordsHelp": {
+      "text": "No letter, digit, or underscore right before or after the text",
+      "role": "tooltip",
+      "note": "Explains the check box “Whole words”."
+    },
+    "ResetHelp": {
+      "text": "Clears the advanced criteria",
+      "role": "tooltip",
+      "note": "Explains the button “Reset”."
+    },
+    "CriteriaFields": {
+      "text": "Find criteria fields",
+      "role": "accessibleName",
+      "note": "Name of the area with the boxes of the Find window for a screen reader."
+    },
+    "FilesMenu": {
+      "text": "_Files",
+      "role": "menuHeader",
+      "note": "Menu of the Find window with commands for the found files: open, view, copy, delete.",
+      "mnemonics": "findWindow"
+    },
+    "EditMenu": {
+      "text": "_Edit",
+      "role": "menuHeader",
+      "note": "Menu of the Find window with commands that select found items or take them out of the list.",
+      "mnemonics": "findWindow"
+    },
+    "FindMenu": {
+      "text": "F_ind",
+      "role": "menuHeader",
+      "note": "Menu of the Find window with commands that start, refine and stop a search.",
+      "mnemonics": "findWindow"
+    },
+    "ViewMenu": {
+      "text": "_View",
+      "role": "menuHeader",
+      "note": "Menu of the Find window with commands that sort the list.",
+      "mnemonics": "findWindow"
+    },
+    "OptionsMenu": {
+      "text": "_Options",
+      "role": "menuHeader",
+      "note": "Menu of the Find window with settings and saved searches.",
+      "mnemonics": "findWindow"
+    },
+    "SelectAll": {
+      "text": "Select all",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: all found items become selected."
+    },
+    "UnselectAll": {
+      "text": "Unselect all",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: no found item stays selected."
+    },
+    "InvertSelection": {
+      "text": "Invert selection",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: selected items become unselected and the others selected."
+    },
+    "SelectByMask": {
+      "text": "Select…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that asks for a pattern of names and selects what fits."
+    },
+    "UnselectByMask": {
+      "text": "Unselect…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that asks for a pattern of names and unselects what fits."
+    },
+    "ReviewMarkedItems": {
+      "text": "Review marked items…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that lists the selected items."
+    },
+    "HideSelected": {
+      "text": "Hide selected items",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: the selected items leave the list; the files stay."
+    },
+    "HideDuplicateNames": {
+      "text": "Hide duplicate names",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: of items with the same name only the first stays in the list; the files stay."
+    },
+    "SelectAllButOne": {
+      "text": "Select all but one in each group",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window. Group: files that are alike."
+    },
+    "KeepFoundAgain": {
+      "text": "Keep only items found again",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: a new search runs, and the list keeps only what it finds too."
+    },
+    "RemoveFoundAgain": {
+      "text": "Remove items found again",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: a new search runs, and what it finds leaves the list; the files stay."
+    },
+    "AddNewFinds": {
+      "text": "Add new finds",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: a new search runs, and what it finds joins the list."
+    },
+    "FindDuplicatesMenu": {
+      "text": "Find duplicates…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that searches for files that are alike."
+    },
+    "ShowInPanel": {
+      "text": "Show in panel",
+      "role": "menuItem",
+      "note": "Menu entry and button: the list of results opens in a panel of FileCat's main window."
+    },
+    "SearchLogMenu": {
+      "text": "Search log…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that lists what the search could not read or left out."
+    },
+    "SearchDeniedAsAdministrator": {
+      "text": "Search access-denied folders as administrator…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: folders that could not be read for lack of rights are searched again with the administrator's rights."
+    },
+    "SortByFolder": {
+      "text": "Sort by folder",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window."
+    },
+    "CheckAgain": {
+      "text": "Check the items again",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: FileCat reads sizes and times of the found items again."
+    },
+    "ShowLogAfterSearch": {
+      "text": "Show the log after a search that could not read something",
+      "role": "menuItem",
+      "note": "Menu entry with a check mark in the Find window. Log: the list of what the search could not read or left out."
+    },
+    "AdvancedCriteriaMenu": {
+      "text": "Advanced criteria…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that asks for attributes, sizes and times."
+    },
+    "IgnoredFoldersMenu": {
+      "text": "Ignored folders…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that shows the folders that Find skips."
+    },
+    "SaveSearchMenu": {
+      "text": "Save search…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that saves the criteria under a name."
+    },
+    "SavedSearchesMenu": {
+      "text": "Saved searches…",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that lists the searches that were saved."
+    },
+    "Open": {
+      "text": "Open",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window that opens the found file with its program."
+    },
+    "ShowInActivePanel": {
+      "text": "Show in the active panel",
+      "role": "menuItem",
+      "note": "Menu entry of the Find window: a panel of FileCat's main window goes to the folder of the found file."
+    },
+    "PlaceholderWithKeys": {
+      "text": "Found items appear here. {find} searches; {intersect} keeps only items found again, {subtract} removes them from the list, and {append} adds new finds.",
+      "args": {
+        "find": { "type": "command", "id": "find.search" },
+        "intersect": { "type": "command", "id": "find.keepAgain" },
+        "subtract": { "type": "command", "id": "find.removeAgain" },
+        "append": { "type": "command", "id": "find.addNew" }
+      },
+      "role": "hint",
+      "note": "In the empty list of the Find window. The placeholders are keys."
+    },
+    "FindHelp": {
+      "text": "{find} searches · {intersect} keeps matching results · {subtract} removes matching results · {append} adds new finds",
+      "args": {
+        "find": { "type": "command", "id": "find.search" },
+        "intersect": { "type": "command", "id": "find.keepAgain" },
+        "subtract": { "type": "command", "id": "find.removeAgain" },
+        "append": { "type": "command", "id": "find.addNew" }
+      },
+      "role": "tooltip",
+      "note": "Explains the button “Find”. The placeholders are keys."
+    },
+    "AdvancedHelp": {
+      "text": "Attributes, size, and times ({advanced})",
+      "args": { "advanced": { "type": "command", "id": "find.advanced" } },
+      "role": "tooltip",
+      "note": "Explains the button “Advanced…”: what it asks for. {advanced}: its key."
+    },
+    "SearchFirst": {
+      "text": "Search first: these act on the items found.",
+      "role": "tooltip",
+      "note": "Why a menu entry of the Find window is off: there are no results yet."
+    },
+    "NoAdvancedCriteria": {
+      "text": "none",
+      "role": "label",
+      "note": "Beside the label “Advanced:” while no advanced criteria are set."
+    },
+    "SearchesEveryFolder": {
+      "text": "Find searches every folder.",
+      "role": "notification",
+      "note": "After the list of skipped folders was changed so that none is skipped."
+    },
+    "SkipsFolders": {
+      "text": { "one": "Find skips {count} folder from the next search on.", "other": "Find skips {count} folders from the next search on." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification"
+    },
+    "OpenedFrom": {
+      "text": {
+        "sftpFolder": "Opened from the SFTP folder.",
+        "ftpFolder": "Opened from the FTP folder.",
+        "archiveFolder": "Opened from the folder inside an archive.",
+        "computer": "Opened from the This PC view.",
+        "networkShares": "Opened from the network share list.",
+        "portableDevice": "Opened from the portable-device folder."
+      },
+      "args": {
+        "origin": {
+          "type": "enum",
+          "of": "FileCat.App.Views.FindOrigin",
+          "members": ["sftpFolder", "ftpFolder", "archiveFolder", "computer", "networkShares", "portableDevice"]
+        }
+      },
+      "select": "origin",
+      "role": "status",
+      "note": "What the panel showed when the person opened the Find window. SFTP, FTP: ways to reach files on a server.",
+      "deferred": true
+    },
+    "OpenedFromView": {
+      "text": "Opened from the current {scheme} view.",
+      "args": { "scheme": "code" },
+      "role": "status",
+      "note": "What the panel showed when the person opened the Find window. {scheme}: a technical name such as “registry”.",
+      "deferred": true
+    },
+    "CannotSearch": {
+      "text": {
+        "sftpFolder": "Find cannot search the SFTP folder.",
+        "ftpFolder": "Find cannot search the FTP folder.",
+        "archiveFolder": "Find cannot search the folder inside an archive.",
+        "computer": "Find cannot search the This PC view.",
+        "networkShares": "Find cannot search the network share list.",
+        "portableDevice": "Find cannot search the portable-device folder."
+      },
+      "args": {
+        "origin": {
+          "type": "enum",
+          "of": "FileCat.App.Views.FindOrigin",
+          "members": ["sftpFolder", "ftpFolder", "archiveFolder", "computer", "networkShares", "portableDevice"]
+        }
+      },
+      "select": "origin",
+      "role": "status",
+      "note": "What the panel showed when the person opened the Find window. SFTP, FTP: ways to reach files on a server.",
+      "deferred": true
+    },
+    "CannotSearchView": {
+      "text": "Find cannot search the current {scheme} view.",
+      "args": { "scheme": "code" },
+      "role": "status",
+      "note": "What the panel showed when the person opened the Find window. {scheme}: a technical name such as “registry”.",
+      "deferred": true
+    },
+    "LoadedSearch": {
+      "text": "Loaded saved search “{name}”.",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "{name}: the name that the person gave to the search.",
+      "deferred": true
+    },
+    "StaysWithinSnapshot": {
+      "text": "The search remains within this result-set snapshot; its saved folders do not replace that scope.",
+      "role": "status",
+      "note": "After “Loaded saved search …”. Result-set snapshot: the results of an earlier search as they were when this window opened. Its: the saved search's.",
+      "deferred": true
+    },
+    "OnlyThisSnapshot": {
+      "text": "Find will search only this result-set snapshot.",
+      "role": "status",
+      "note": "Result-set snapshot: the results of an earlier search as they were when this window opened.",
+      "deferred": true
+    },
+    "LoadedSearchNamesFolders": {
+      "text": "Loaded saved search “{name}”; Look in now names its local folders.",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "{name}: the name that the person gave to the search. “Look in” is a box of the window.",
+      "deferred": true,
+      "quotes": ["App.Find.LookIn"]
+    },
+    "NotOriginalProvider": {
+      "text": "Find will not search the original provider.",
+      "role": "status",
+      "note": "Provider: what gives the panel its list, such as a server or an archive.",
+      "deferred": true
+    },
+    "LoadedSearchKeepsScope": {
+      "text": "Loaded saved search “{name}” without folders; Look in keeps your previously chosen local scope.",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "{name}: the name that the person gave to the search. “Look in” is a box of the window. Scope: the folders that are searched.",
+      "deferred": true,
+      "quotes": ["App.Find.LookIn"]
+    },
+    "LoadedSearchHasNoFolders": {
+      "text": "Loaded saved search “{name}”, but it has no local folders.",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "{name}: the name that the person gave to the search.",
+      "deferred": true
+    },
+    "ChooseScopeFirst": {
+      "text": "Choose a local scope before searching.",
+      "role": "status",
+      "note": "Scope: the folders that are searched. Local: on this computer.",
+      "deferred": true
+    },
+    "SearchesLocalFolders": {
+      "text": "Find will search the local folders shown in Look in, not the original provider.",
+      "role": "status",
+      "note": "“Look in” is a box of the window. Provider: what gives the panel its list, such as a server or an archive.",
+      "deferred": true,
+      "quotes": ["App.Find.LookIn"]
+    },
+    "ChooseWhereToSearch": {
+      "text": "Choose local folders in Look in, choose drives, or use local home before searching.",
+      "role": "status",
+      "note": "“Look in” is a box of the window; “Local drives”, “All drives” and “Use local home” are its buttons.",
+      "deferred": true,
+      "quotes": ["App.Find.LookIn"]
+    },
+    "LookInShowsSearchFolders": {
+      "text": "Look in shows its search folders instead of the previously open folder.",
+      "role": "status",
+      "note": "After “Loaded saved search …”. “Look in” is a box of the window. Its: the saved search's.",
+      "deferred": true,
+      "quotes": ["App.Find.LookIn"]
+    },
+    "LookInShowsPreviousFolder": {
+      "text": "Look in still shows the previously open folder.",
+      "role": "status",
+      "note": "After “Loaded saved search …”. “Look in” is a box of the window.",
+      "deferred": true,
+      "quotes": ["App.Find.LookIn"]
+    },
+    "SaveSearchTitle": {
+      "text": "Save search",
+      "role": "title",
+      "note": "Title of the question for the name of a saved search."
+    },
+    "SaveSearchQuestion": {
+      "text": "Name for these criteria (a saved search with the same name is replaced):",
+      "role": "question",
+      "note": "Above the box for the name of a saved search."
+    },
+    "EnterName": {
+      "text": "Enter a name.",
+      "role": "error",
+      "note": "The name of a saved search is empty."
+    },
+    "LoadWheneverOpens": {
+      "text": "Load it whenever Find opens",
+      "role": "choice",
+      "note": "Check box below the name of a saved search. It: the saved search."
+    },
+    "SavedSearch": {
+      "text": "Saved the search “{name}”.",
+      "args": { "name": "name" },
+      "role": "notification",
+      "note": "The criteria of the Find window were saved under this name."
+    },
+    "SavedSearchLoads": {
+      "text": "Saved the search “{name}”; it loads whenever Find opens.",
+      "args": { "name": "name" },
+      "role": "notification"
+    },
+    "NoSavedSearches": {
+      "text": "No saved searches yet: Options → Save search keeps the criteria shown.",
+      "role": "notification",
+      "note": "“Options → Save search” is a menu of the window and its entry.",
+      "quotes": ["App.Find.OptionsMenu", "App.Find.SaveSearchTitle"]
+    },
+    "SavedSearchesTitle": {
+      "text": "Saved searches",
+      "role": "title",
+      "note": "Title of the list of saved searches."
+    },
+    "SavedSearchesHint": {
+      "text": "{enter} loads · {delete} deletes · {insert} marks the search loaded whenever Find opens · {esc} closes",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "delete": { "type": "key", "chord": "Ctrl+Delete" },
+        "insert": { "type": "key", "chord": "Insert" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Below the list of saved searches. The placeholders are keys."
+    },
+    "LoadedSearchPress": {
+      "text": "Loaded “{name}”. {enter} searches.",
+      "args": { "name": "name", "enter": { "type": "command", "id": "find.search" } },
+      "role": "notification",
+      "note": "{name}: the name of a saved search. {enter}: the key that starts the search."
+    },
+    "ChooseLocalFolders": {
+      "text": "Choose local folders in Look in before searching; Find cannot search the original provider.",
+      "role": "error",
+      "note": "“Look in” is a box of the window. Provider: what gives the panel its list, such as a server or an archive.",
+      "quotes": ["App.Find.LookIn"]
+    },
+    "AdministratorRetry": {
+      "text": { "one": "Administrator retry of {count} access-denied folder", "other": "Administrator retry of {count} access-denied folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Begins the description of a search: folders that could not be read were searched again with the administrator's rights. “ · ” and the criteria follow.",
+      "deferred": true
+    },
+    "SearchTitle": {
+      "text": { "text": "Search “{what}”", "names": "Search {what}" },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.App.Views.FindSubject", "members": ["text", "names"] },
+        "what": { "type": "text", "max": 400 }
+      },
+      "select": "subject",
+      "role": "title",
+      "note": "Name of the panel or tab that shows the results. {what}: the text in the files or the names that the person looked for, such as “*.txt”."
+    },
+    "DuplicatesTitle": {
+      "text": { "text": "Duplicates “{what}”", "names": "Duplicates {what}" },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.App.Views.FindSubject", "members": ["text", "names"] },
+        "what": { "type": "text", "max": 400 }
+      },
+      "select": "subject",
+      "role": "title",
+      "note": "Name of the panel or tab that shows files that are alike. {what}: the text in the files or the names among which the person looked for them."
+    },
+    "WindowTitle": {
+      "text": { "text": "Find: “{what}”", "names": "Find: {what}" },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.App.Views.FindSubject", "members": ["text", "names"] },
+        "what": { "type": "text", "max": 400 }
+      },
+      "select": "subject",
+      "role": "title",
+      "note": "Title of the Find window. {what}: the text in the files or the names that the person looked for, such as “*.txt”."
+    },
+    "WindowTitleWithin": {
+      "text": { "text": "Find within results: “{what}”", "names": "Find within results: {what}" },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.App.Views.FindSubject", "members": ["text", "names"] },
+        "what": { "type": "text", "max": 400 }
+      },
+      "select": "subject",
+      "role": "title",
+      "note": "Title of the Find window when it searches only among earlier results. {what}: the text in the files or the names that the person looked for."
+    },
+    "KeptOnlyMatching": {
+      "text": "kept only those also matching {criteria}",
+      "args": { "criteria": "msg" },
+      "role": "label",
+      "note": "In the description of a list of results, after “; ”. {criteria}: the criteria of a second search, such as “*.txt in C:\\Logs”.",
+      "deferred": true
+    },
+    "RemovedMatching": {
+      "text": "removed those matching {criteria}",
+      "args": { "criteria": "msg" },
+      "role": "label",
+      "note": "In the description of a list of results, after “; ”. {criteria}: the criteria of a second search, such as “*.txt in C:\\Logs”.",
+      "deferred": true
+    },
+    "AddedMatching": {
+      "text": "added {criteria}",
+      "args": { "criteria": "msg" },
+      "role": "label",
+      "note": "In the description of a list of results, after “; ”. {criteria}: the criteria of a second search whose results were added.",
+      "deferred": true
+    },
+    "DuplicatesBy": {
+      "text": {
+        "name": "duplicates by name",
+        "size": "duplicates by size",
+        "content": "duplicates by content",
+        "nameAndSize": "duplicates by name and size",
+        "nameAndContent": "duplicates by name and content"
+      },
+      "args": {
+        "alike": {
+          "type": "enum",
+          "of": "FileCat.App.Views.DuplicateBasis",
+          "members": ["name", "size", "content", "nameAndSize", "nameAndContent"]
+        }
+      },
+      "select": "alike",
+      "role": "label",
+      "note": "In the description of a list of files that are alike, after “; ”: what is the same in them.",
+      "deferred": true
+    },
+    "ComparingFiles": {
+      "text": { "one": "Comparing {count} file…", "other": "Comparing {count} files…" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "FileCat compares the found files to list those that are alike."
+    },
+    "ComparingStopped": {
+      "text": "Comparing stopped; the list shows everything found.",
+      "role": "status",
+      "note": "The person ended the comparison of the found files before it was done."
+    },
+    "GroupNumber": {
+      "text": "group {number}",
+      "args": { "number": "ordinal" },
+      "role": "label",
+      "note": "Beside a file in a list of files that are alike; “ · 3 files” follows. Group: files that are alike.",
+      "deferred": true
+    },
+    "NoDuplicates": {
+      "text": "No duplicates among the found files.",
+      "role": "status",
+      "note": "Duplicates: files that are alike.",
+      "deferred": true
+    },
+    "GroupsOfDuplicates": {
+      "text": { "one": "{count} group of duplicates", "other": "{count} groups of duplicates" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "“ · 12 files” follows. Group: files that are alike.",
+      "deferred": true
+    },
+    "ComparisonScope": {
+      "text": "Comparison scope: {scope}",
+      "args": { "scope": "msg" },
+      "role": "status",
+      "note": "{scope}: the criteria of the search whose results were compared, such as “*.txt in C:\\Logs; duplicates by name”.",
+      "deferred": true
+    },
+    "UnreadableLeftOut": {
+      "text": {
+        "one": "{count} file could not be read and was left out: {names}",
+        "other": "{count} files could not be read and were left out: {names}"
+      },
+      "args": { "count": "count", "names": "msg" },
+      "plural": "count",
+      "role": "notification",
+      "note": "{names}: the names of up to three files, and how many more there are."
+    },
+    "NamesLeftOut": {
+      "text": {
+        "one": "{count} name was left out as other names of a listed file (a hard link, or a path through a junction): not copies.",
+        "other": "{count} names were left out as other names of a listed file (a hard link, or a path through a junction): not copies."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Hard link: a further name of the same file. Junction: a folder that leads to another folder.",
+      "deferred": true
+    },
+    "NamesLeftOutAnd": {
+      "text": {
+        "one": "{count} name was left out as other names of a listed file (a hard link, or a path through a junction): not copies",
+        "other": "{count} names were left out as other names of a listed file (a hard link, or a path through a junction): not copies"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "“; 2 links to files left out: a link is not a copy.” follows. Hard link: a further name of the same file. Junction: a folder that leads to another folder.",
+      "deferred": true
+    },
+    "LinksLeftOut": {
+      "text": { "one": "{count} link to files left out: a link is not a copy.", "other": "{count} links to files left out: a link is not a copy." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Link: a small file that points to another file.",
+      "deferred": true
+    },
+    "SelectedExtraCopies": {
+      "text": {
+        "one": "Selected {count} extra copy; the first file of each group stays unselected.",
+        "other": "Selected {count} extra copies; the first file of each group stays unselected."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Group: files that are alike."
+    },
+    "NotCheckedForAll": {
+      "text": "The criteria could not be checked for every subject, so the list was left as it was.",
+      "role": "status",
+      "note": "Subject: a file or folder that the search looked at."
+    },
+    "StoppedListLeft": {
+      "text": "The search stopped before it finished, so the list was left as it was.",
+      "role": "status"
+    },
+    "StoppedDuplicatesNotCompared": {
+      "text": "The search stopped before it finished, so duplicates were not compared.",
+      "role": "status"
+    },
+    "NotAccessible": {
+      "text": "Not accessible",
+      "role": "label",
+      "note": "In the search log, beside the path of a folder or file that could not be read."
+    },
+    "NotAccessibleBecause": {
+      "text": "Not accessible: {detail}",
+      "args": { "detail": "msg" },
+      "role": "label",
+      "note": "In the search log, beside the path of a folder or file that could not be read. {detail}: why, as a sentence."
+    },
+    "OnIgnoreList": {
+      "text": "On the ignore list",
+      "role": "label",
+      "note": "In the search log, beside the path of a folder that Find skips because the person's list says so."
+    },
+    "SkippedWhileSearching": {
+      "text": "Skipped while searching",
+      "role": "label",
+      "note": "In the search log, beside the path of a folder that the person skipped while the search ran."
+    },
+    "SearchWarning": {
+      "text": "Search warning",
+      "role": "label",
+      "note": "In the search log, beside a path."
+    },
+    "SearchWarningBecause": {
+      "text": "Search warning: {detail}",
+      "args": { "detail": "msg" },
+      "role": "label",
+      "note": "In the search log, beside a path. {detail}: the warning, as a sentence."
+    },
+    "NoLongerExists": {
+      "text": "No longer exists",
+      "role": "label",
+      "note": "In the search log, beside the path of a folder or file that was deleted while the search ran."
+    },
+    "SearchLogTitle": {
+      "text": "Search log",
+      "role": "title",
+      "note": "Title of the list of what the search could not read or left out."
+    },
+    "SearchLogHint": {
+      "text": "Skipped items and warnings · {enter} shows it in the active panel · {esc} closes",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Below the search log. It: the item of the selected line. The placeholders are keys."
+    },
+    "NoDeniedFolders": {
+      "text": "There are no access-denied local folders to retry.",
+      "role": "notification",
+      "note": "Access-denied: they could not be read for lack of rights."
+    },
+    "SearchAsAdministrator": {
+      "text": "Search as administrator",
+      "role": "title",
+      "note": "Title of a question, and the name of the task that runs with the administrator's rights."
+    },
+    "RetryCriteriaInFolders": {
+      "text": {
+        "one": "Retry the original criteria in {count} access-denied local folder.",
+        "other": "Retry the original criteria in {count} access-denied local folders."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "question",
+      "note": "What the task with the administrator's rights will do. Access-denied: they could not be read for lack of rights.",
+      "deferred": true
+    },
+    "HiddenFromList": {
+      "text": {
+        "one": "{count} item was hidden from the list. Nothing was deleted.",
+        "other": "{count} items were hidden from the list. Nothing was deleted."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification"
+    },
+    "NoNameTwice": {
+      "text": "No name is listed twice.",
+      "role": "notification",
+      "note": "The person asked to hide items with the same name."
+    },
+    "RepeatedNamesHidden": {
+      "text": {
+        "one": "{count} item with a repeated name was hidden. Nothing was deleted.",
+        "other": "{count} items with repeated names were hidden. Nothing was deleted."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification"
+    },
+    "DraggingNotStarted": {
+      "text": "Dragging could not start: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: why, as a sentence. Dragging: moving the found files with the mouse to another program."
+    },
+    "WaitBeforeCompression": {
+      "text": "Stop the search or wait for results to finish updating before changing compression.",
+      "role": "error",
+      "note": "Why the command that compresses files on the drive is off.",
+      "deferred": true
+    },
+    "CloseDialogBeforeCompression": {
+      "text": "Close the current dialog before changing compression.",
+      "role": "error",
+      "note": "Why the command that compresses files on the drive is off.",
+      "deferred": true
+    },
+    "SearchingNoMatches": {
+      "text": "Searching · no matches yet",
+      "role": "status",
+      "note": "Headline of the Find window while the search runs.",
+      "deferred": true
+    },
+    "SearchingResultsAppearing": {
+      "text": "Searching · results are appearing",
+      "role": "status",
+      "note": "Headline of the Find window while the search runs.",
+      "deferred": true
+    },
+    "NoMatchesExaminedLimited": {
+      "text": "No matches in examined portion · coverage limited",
+      "role": "status",
+      "note": "Headline of the Find window. Examined portion: the part of the folders that could be searched.",
+      "deferred": true
+    },
+    "FinishedLimited": {
+      "text": "Finished · coverage limited",
+      "role": "status",
+      "note": "Headline of the Find window. Coverage limited: not everything could be searched.",
+      "deferred": true
+    },
+    "StoppedNoResults": {
+      "text": "Stopped · no results yet · Only part of the scope was searched",
+      "role": "status",
+      "note": "Headline of the Find window. Scope: the folders that were to be searched.",
+      "deferred": true
+    },
+    "StoppedPartialResults": {
+      "text": "Stopped · partial results · Only part of the scope was searched",
+      "role": "status",
+      "note": "Headline of the Find window. Scope: the folders that were to be searched.",
+      "deferred": true
+    },
+    "NoResultsInList": {
+      "text": "No results in the list",
+      "role": "status",
+      "note": "Headline of the Find window: the search found files, but the person hid or removed them all.",
+      "deferred": true
+    },
+    "NoMatchesSearchedPortion": {
+      "text": "No matches in searched portion",
+      "role": "status",
+      "note": "Headline of the Find window. Searched portion: the part of the folders that could be searched.",
+      "deferred": true
+    },
+    "NoMatchesOutsideExclusions": {
+      "text": "No matches outside exclusions",
+      "role": "status",
+      "note": "Headline of the Find window. Exclusions: the folders that Find skips because the person's list says so.",
+      "deferred": true
+    },
+    "NoMatches": {
+      "text": "No matches",
+      "role": "status",
+      "note": "Headline of the Find window: the search has finished and found nothing.",
+      "deferred": true
+    },
+    "FinishedExclusions": {
+      "text": "Finished · exclusions applied",
+      "role": "status",
+      "note": "Headline of the Find window. Exclusions: the folders that Find skips because the person's list says so.",
+      "deferred": true
+    },
+    "Finished": {
+      "text": "Finished",
+      "role": "status",
+      "note": "Headline of the Find window: the search has finished.",
+      "deferred": true
+    },
+    "CountInaccessible": {
+      "text": { "one": "{count} inaccessible", "other": "{count} inaccessible" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list in parentheses, after “5 not searched”: folders or files that could not be read.",
+      "deferred": true
+    },
+    "CountIgnored": {
+      "text": { "one": "{count} ignored", "other": "{count} ignored" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list in parentheses, after “5 not searched”: folders that Find skips because the person's list says so.",
+      "deferred": true
+    },
+    "CountSkipped": {
+      "text": { "one": "{count} skipped", "other": "{count} skipped" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list in parentheses, after “5 not searched”: folders that the person skipped while the search ran.",
+      "deferred": true
+    },
+    "CountMissing": {
+      "text": { "one": "{count} missing", "other": "{count} missing" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list in parentheses, after “5 not searched”: folders or files that were deleted while the search ran.",
+      "deferred": true
+    },
+    "CandidatesUnexamined": {
+      "text": {
+        "one": "{count} candidate unexamined for the requested predicates",
+        "other": "{count} candidates unexamined for the requested predicates"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Candidate: a file that fits so far. Predicates: attributes or extra data that the person asked for and that could not be read.",
+      "deferred": true
+    },
+    "NotSearched": {
+      "text": { "one": "{count} not searched ({reasons})", "other": "{count} not searched ({reasons})" },
+      "args": { "count": "count", "reasons": "msg" },
+      "plural": "count",
+      "role": "label",
+      "note": "{reasons}: a list such as “3 inaccessible, 2 skipped”.",
+      "deferred": true
+    },
+    "Warnings": {
+      "text": { "one": "{count} warning", "other": "{count} warnings" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Between “ · ” below the headline of the Find window.",
+      "deferred": true
+    },
+    "ExpressionTimedOut": {
+      "text": "regular expression timed out for some files",
+      "role": "label",
+      "note": "Between “ · ” below the headline of the Find window. Regular expression: the pattern that the person looked for; it took too long.",
+      "deferred": true
+    },
+    "FilesRead": {
+      "text": { "one": "{count} file read", "other": "{count} files read" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Between “ · ” in the line that shows the search's progress: files whose contents were read.",
+      "deferred": true
+    },
+    "CountMatched": {
+      "text": { "one": "{count} matched", "other": "{count} matched" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Between “ · ” in the line that shows the search's progress: items that fit the criteria.",
+      "deferred": true
+    },
+    "SearchingNoMatchesYet": {
+      "text": "Searching… no matches yet",
+      "role": "status",
+      "note": "In place of the empty list while the search runs.",
+      "deferred": true
+    },
+    "NoMatchesExamined": {
+      "text": "No matches in examined portion",
+      "role": "status",
+      "note": "In place of the empty list. Examined portion: the part of the folders that could be searched.",
+      "deferred": true
+    },
+    "SearchStoppedNoResults": {
+      "text": "Search stopped with no results",
+      "role": "status",
+      "note": "In place of the empty list: the person ended the search before it was done.",
+      "deferred": true
+    },
+    "CriteriaAndScope": {
+      "text": "Criteria and scope: {scope}",
+      "args": { "scope": "msg" },
+      "role": "status",
+      "note": "In place of the empty list. {scope}: the criteria of the search, such as “*.txt in C:\\Logs”.",
+      "deferred": true
+    },
+    "CriteriaAndScopeSentence": {
+      "text": "Criteria and scope: {scope}.",
+      "args": { "scope": "msg" },
+      "role": "status",
+      "note": "In place of the empty list, when more sentences follow. {scope}: the criteria of the search, such as “*.txt in C:\\Logs”.",
+      "deferred": true
+    },
+    "MatchesHidden": {
+      "text": "Matches were found, but the current list is empty after refinement or hiding.",
+      "role": "status",
+      "note": "Refinement: a second search among the results. Hiding: the person took items out of the list.",
+      "deferred": true
+    },
+    "ReviewLogForExclusions": {
+      "text": "Review the search log for exclusions and items that could not be checked.",
+      "role": "status",
+      "deferred": true
+    },
+    "ContentChecksTimedOut": {
+      "text": "Some content checks timed out.",
+      "role": "status",
+      "note": "Reading some files took too long.",
+      "deferred": true
+    },
+    "OnlyPartSearched": {
+      "text": "Only part of the scope was searched.",
+      "role": "status",
+      "note": "Scope: the folders that were to be searched.",
+      "deferred": true
+    },
+    "SomeNotChecked": {
+      "text": "Some candidates could not be checked.",
+      "role": "status",
+      "note": "Candidate: a file that fits so far.",
+      "deferred": true
+    },
+    "SizeUnitName": {
+      "text": { "bytes": "bytes", "kB": "KB", "mB": "MB", "gB": "GB" },
+      "args": { "unit": { "type": "enum", "of": "FileCat.Core.Search.SizeUnit", "members": ["bytes", "kB", "mB", "gB"] } },
+      "select": "unit",
+      "role": "choice",
+      "note": "In a list beside a number: “10 KB”."
+    },
+    "TimeUnitName": {
+      "text": {
+        "seconds": "seconds",
+        "minutes": "minutes",
+        "hours": "hours",
+        "days": "days",
+        "weeks": "weeks",
+        "months": "months",
+        "years": "years"
+      },
+      "args": {
+        "unit": {
+          "type": "enum",
+          "of": "FileCat.Core.Search.TimeUnit",
+          "members": ["seconds", "minutes", "hours", "days", "weeks", "months", "years"]
+        }
+      },
+      "select": "unit",
+      "role": "choice",
+      "note": "In a list after “In the last” and a number: “In the last 3 days”."
+    },
+    "FoldersHelp": {
+      "text": "Checked finds folders only, empty finds files only, filled finds both",
+      "role": "tooltip",
+      "note": "Explains the check box “Folder” with its three states. Filled: neither checked nor empty."
+    },
+    "AttributeStates": {
+      "text": "Checked requires the bit; empty requires it clear; filled accepts either.",
+      "role": "tooltip",
+      "note": "After the explanation of an attribute, about its check box with three states. The bit: the attribute. Filled: neither checked nor empty.",
+      "deferred": true
+    },
+    "SizeAtLeast": {
+      "text": "Size at least",
+      "role": "accessibleName",
+      "note": "Name of the box for the least size for a screen reader."
+    },
+    "SizeAtLeastUnit": {
+      "text": "Unit of the size at least",
+      "role": "accessibleName",
+      "note": "Name of the list with the unit of the least size for a screen reader."
+    },
+    "SizeAtMost": {
+      "text": "Size at most",
+      "role": "accessibleName",
+      "note": "Name of the box for the greatest size for a screen reader."
+    },
+    "SizeAtMostUnit": {
+      "text": "Unit of the size at most",
+      "role": "accessibleName",
+      "note": "Name of the list with the unit of the greatest size for a screen reader."
+    },
+    "AtLeast": {
+      "text": "At least",
+      "role": "label",
+      "note": "Label of the box for the least size: “At least 10 KB”."
+    },
+    "AtMost": {
+      "text": "At most",
+      "role": "label",
+      "note": "Label of the box for the greatest size: “At most 10 KB”."
+    },
+    "ClearAllCriteria": {
+      "text": "Clear all criteria",
+      "role": "button",
+      "note": "Button that empties the boxes for attributes, sizes and times."
+    },
+    "ReplaceSavedCriterion": {
+      "text": "This saved criterion needs replacement: uncheck it and check it again to select the displayed scope.",
+      "role": "tooltip",
+      "note": "A saved search holds a criterion of an older FileCat. Scope: what the criterion looks at.",
+      "deferred": true
+    },
+    "SavedAttributeConflict": {
+      "text": "A saved attribute is both required and excluded. Choose one state or use Remove this criterion below.",
+      "role": "error",
+      "note": "“Remove this criterion” is a button.",
+      "quotes": ["App.Find.RemoveCriterion"]
+    },
+    "OlderCriterion": {
+      "text": "This older criterion needs replacement. Uncheck the extra-data criterion and check it again to choose the displayed scope, or leave it cleared.",
+      "role": "error",
+      "note": "A saved search holds a criterion of an older FileCat. Extra data: further contents or attributes beside a file. Scope: what the criterion looks at."
+    },
+    "UseRemoveCriterion": {
+      "text": "Use Remove this criterion below.",
+      "role": "error",
+      "note": "After the reason why an attribute cannot be searched for. “Remove this criterion” is a button.",
+      "quotes": ["App.Find.RemoveCriterion"]
+    },
+    "ExtraDataNotForArchives": {
+      "text": "The extra-data criterion is unavailable for archive/provider-only scope; clear it before running.",
+      "role": "error",
+      "note": "Extra data: further contents or attributes beside a file. Archive/provider-only scope: only files inside archives or on other providers are searched."
+    },
+    "AtLeastNeedsNumber": {
+      "text": "At least: enter a number, such as 10 or {example}.",
+      "args": { "example": { "type": "number", "style": "decimal1" } },
+      "role": "error",
+      "note": "“At least” is the label of a box. {example}: 1.5, written as the person's region writes it.",
+      "quotes": ["App.Find.AtLeast"]
+    },
+    "AtMostNeedsNumber": {
+      "text": "At most: enter a number, such as 10 or {example}.",
+      "args": { "example": { "type": "number", "style": "decimal1" } },
+      "role": "error",
+      "note": "“At most” is the label of a box. {example}: 1.5, written as the person's region writes it.",
+      "quotes": ["App.Find.AtMost"]
+    },
+    "SizeRangeEmpty": {
+      "text": "The size at least is more than the size at most, so nothing could match.",
+      "role": "error"
+    },
+    "RemoveCriterion": {
+      "text": "Remove this criterion",
+      "role": "button",
+      "note": "Button, followed by “: ” and the name of an attribute: the search no longer asks for it.",
+      "deferred": true
+    },
+    "CriterionBothWays": {
+      "text": "The saved criterion both requires and excludes this attribute. Choose one state or remove it.",
+      "role": "error",
+      "note": "After the name of an attribute.",
+      "deferred": true
+    },
+    "AttributesHeading": {
+      "text": "Attributes",
+      "role": "label",
+      "note": "Heading above the check boxes for the attributes of files."
+    },
+    "AttributeLegend": {
+      "text": "Checked: the item has it · empty: it does not · filled: either",
+      "role": "help",
+      "note": "Below the check boxes for attributes, which have three states. Filled: neither checked nor empty."
+    },
+    "SizeHeading": {
+      "text": "Size",
+      "role": "label",
+      "note": "Heading above the boxes for the least and the greatest size."
+    },
+    "TimeHeading": {
+      "text": { "modified": "Modified", "created": "Created" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.App.Views.SearchedTime", "members": ["modified", "created"] } },
+      "select": "kind",
+      "role": "label",
+      "note": "Heading above the choice of a time: when the file was last changed or when it was created."
+    },
+    "DatesHelp": {
+      "text": "Dates such as {date} or {dateTime}; a date alone covers that whole day.",
+      "args": { "date": "date", "dateTime": "dateTime" },
+      "role": "help",
+      "note": "Below the boxes for times."
+    },
+    "AdvancedCriteriaTitle": {
+      "text": "Advanced criteria",
+      "role": "title",
+      "note": "Title of the dialog for attributes, sizes and times of the Find window."
+    },
+    "AnyTime": {
+      "text": "Any time",
+      "role": "choice",
+      "note": "The file's time does not matter."
+    },
+    "InTheLast": {
+      "text": "In the last",
+      "role": "choice",
+      "note": "A number and a unit follow in boxes: “In the last 3 days”."
+    },
+    "FromTime": {
+      "text": "From",
+      "role": "choice",
+      "note": "A box for a date follows, then “to” and another box: “From 1 May to 3 May”."
+    },
+    "ToTime": {
+      "text": "to",
+      "role": "label",
+      "note": "Between two boxes for dates: “From 1 May to 3 May”."
+    },
+    "AnyStart": {
+      "text": "any start",
+      "role": "placeholderText",
+      "note": "In the empty first box of a range of dates: the range has no beginning."
+    },
+    "AnyEnd": {
+      "text": "any end",
+      "role": "placeholderText",
+      "note": "In the empty second box of a range of dates: the range has no end."
+    },
+    "TimeAmount": {
+      "text": { "modified": "Modified in the last", "created": "Created in the last" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.App.Views.SearchedTime", "members": ["modified", "created"] } },
+      "select": "kind",
+      "role": "accessibleName",
+      "note": "Name of the box for a number for a screen reader: “Modified in the last 3 days”."
+    },
+    "TimeAmountUnit": {
+      "text": { "modified": "Modified unit", "created": "Created unit" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.App.Views.SearchedTime", "members": ["modified", "created"] } },
+      "select": "kind",
+      "role": "accessibleName",
+      "note": "Name of the list of units (days, weeks) for a screen reader."
+    },
+    "TimeFrom": {
+      "text": { "modified": "Modified from", "created": "Created from" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.App.Views.SearchedTime", "members": ["modified", "created"] } },
+      "select": "kind",
+      "role": "accessibleName",
+      "note": "Name of the first box of a range of dates for a screen reader."
+    },
+    "TimeTo": {
+      "text": { "modified": "Modified to", "created": "Created to" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.App.Views.SearchedTime", "members": ["modified", "created"] } },
+      "select": "kind",
+      "role": "accessibleName",
+      "note": "Name of the second box of a range of dates for a screen reader."
+    },
+    "AmountNeeded": {
+      "text": "In the last: enter a whole number above zero.",
+      "role": "error",
+      "note": "“In the last” is the label of a box.",
+      "quotes": ["App.Find.InTheLast"]
+    },
+    "FromNotDate": {
+      "text": "From: “{text}” is not a date (such as {example}).",
+      "args": { "text": "text", "example": "date" },
+      "role": "error",
+      "note": "“From” is the label of a box. {text}: what the person typed.",
+      "quotes": ["App.Find.FromTime"]
+    },
+    "ToNotDate": {
+      "text": "To: “{text}” is not a date (such as {example}).",
+      "args": { "text": "text", "example": "date" },
+      "role": "error",
+      "note": "“To” stands for the box after the word “to” in a range of dates. {text}: what the person typed."
+    },
+    "RangeEndsBeforeStart": {
+      "text": "The time range ends before it starts, so nothing could match.",
+      "role": "error"
+    },
+    "IgnoredFolders": {
+      "text": "Ignored folders",
+      "role": "accessibleName",
+      "note": "Name of the list of folders that Find skips, for a screen reader."
+    },
+    "IgnoredFoldersTitle": {
+      "text": "Ignored folders",
+      "role": "title",
+      "note": "Title of the dialog with the list of folders that Find skips."
+    },
+    "IgnoredFolderPlaceholder": {
+      "text": "node_modules, \\build, or a full path",
+      "role": "placeholderText",
+      "note": "In the empty box for a folder that Find skips. “node_modules” and “\\build” are examples that can be typed as they stand in every language."
+    },
+    "FolderToSkip": {
+      "text": "Folder to skip",
+      "role": "accessibleName",
+      "note": "Name of the box for a folder that Find skips, for a screen reader."
+    },
+    "IgnoredFoldersHelp": {
+      "text": "Find does not search inside these folders; the log lists each one it skipped. A name skips every folder of that name, a path starting with a separator skips that folder in each searched folder, and a full path skips one folder.",
+      "role": "help",
+      "note": "Separator: the character between the parts of a path, “\\” or “/”."
+    },
+    "SameName": {
+      "text": "Same name",
+      "role": "choice",
+      "note": "Check box: files with the same name count as duplicates."
+    },
+    "SameSize": {
+      "text": "Same size",
+      "role": "choice",
+      "note": "Check box: files of the same size count as duplicates."
+    },
+    "SameContent": {
+      "text": "Same content",
+      "role": "choice",
+      "note": "Check box: files with the same bytes count as duplicates."
+    },
+    "SameContentHelp": {
+      "text": "Compares the bytes of files of equal size only: their first 64 KB, then all of them",
+      "role": "tooltip",
+      "note": "Explains the check box “Same content”."
+    },
+    "DuplicatesHelp": {
+      "text": "Find searches with the criteria shown, then lists the files that are alike, each group together. Edit → Select all but one in each group marks the extra copies.",
+      "role": "help",
+      "note": "“Edit → Select all but one in each group” is a menu of the Find window and its entry.",
+      "quotes": ["App.Find.EditMenu", "App.Find.SelectAllButOne"]
+    },
+    "FindDuplicatesTitle": {
+      "text": "Find duplicates",
+      "role": "title",
+      "note": "Title of the dialog that asks what makes files alike."
+    },
+    "FindDuplicates": {
+      "text": "Find duplicates",
+      "role": "button",
+      "note": "Button that starts the search for files that are alike. The other button is “Cancel”."
+    },
+    "NamesInFolders": {
+      "text": "{names} in {folders}",
+      "args": { "names": "code", "folders": { "type": "text", "max": 4000 } },
+      "role": "label",
+      "note": "Below the name of a saved search: what it looks for and where, such as “*.log in C:\\Logs”.",
+      "deferred": true
+    },
+    "InsideArchivesToo": {
+      "text": "inside archives too",
+      "role": "label",
+      "note": "Below the name of a saved search, between “ · ”.",
+      "deferred": true
+    },
+    "ContainingBytes": {
+      "text": "bytes {bytes}",
+      "args": { "bytes": "code" },
+      "role": "label",
+      "note": "Below the name of a saved search, between “ · ”: the files hold these bytes, such as “bytes 4D 5A”.",
+      "deferred": true
+    },
+    "ContainingText": {
+      "text": "containing “{text}”",
+      "args": { "text": "text" },
+      "role": "label",
+      "note": "Below the name of a saved search, between “ · ”: the files hold this text.",
+      "deferred": true
+    },
+    "ContainingTextUnicode": {
+      "text": "containing “{text}” (UTF-16 and UTF-8 too)",
+      "args": { "text": "text" },
+      "role": "label",
+      "note": "Below the name of a saved search, between “ · ”: the files hold this text. UTF-16 and UTF-8: ways to store characters as bytes.",
+      "deferred": true
+    },
+    "RegistryRow": {
+      "text": "{kind}, {name}, {key}",
+      "args": { "kind": "msg", "name": { "type": "name", "max": 400 }, "key": { "type": "path", "max": 32000 } },
+      "role": "accessibleName",
+      "note": "A line of the results of a search in the Windows Registry, for a screen reader. {kind}: “Key” or “Value”; {key}: the key that holds it."
+    },
+    "RegistryTextPlaceholder": {
+      "text": "Name or stored data",
+      "role": "placeholderText",
+      "note": "In the empty box for what the person looks for in the Windows Registry."
+    },
+    "RegistryBytesPlaceholder": {
+      "text": "Optional hex bytes, for example DE AD BE EF",
+      "role": "placeholderText",
+      "note": "In the empty box for bytes. The example can be typed as it stands in every language."
+    },
+    "NamesOfKeys": {
+      "text": "Key names",
+      "role": "choice",
+      "note": "Check box: the names of keys of the Windows Registry are searched. A key holds values, as a folder holds files."
+    },
+    "NamesOfValues": {
+      "text": "Value names",
+      "role": "choice",
+      "note": "Check box: the names of values of the Windows Registry are searched. A value has a name and data."
+    },
+    "StoredTextAndNumbers": {
+      "text": "Stored text and numbers",
+      "role": "choice",
+      "note": "Check box: the data of values of the Windows Registry are searched."
+    },
+    "RawBytes": {
+      "text": "Raw bytes",
+      "role": "choice",
+      "note": "Check box: the data of values of the Windows Registry are searched for bytes."
+    },
+    "Subkeys": {
+      "text": "Subkeys",
+      "role": "choice",
+      "note": "Check box: the keys below the chosen key of the Windows Registry are searched too."
+    },
+    "Search": {
+      "text": "Search",
+      "role": "button",
+      "note": "Button that starts the search in the Windows Registry."
+    },
+    "RegistrySearchText": {
+      "text": "Registry search text",
+      "role": "accessibleName",
+      "note": "Name of the box for what the person looks for in the Windows Registry, for a screen reader."
+    },
+    "RawBytesAsHex": {
+      "text": "Raw bytes as hexadecimal pairs",
+      "role": "accessibleName",
+      "note": "Name of the box for bytes for a screen reader. Hexadecimal pairs: two hexadecimal digits for each byte."
+    },
+    "RegistryResults": {
+      "text": "Registry search results",
+      "role": "accessibleName",
+      "note": "Name of the list of results for a screen reader."
+    },
+    "SearchBelow": {
+      "text": "Search below {key}. Registry links are listed by name but their targets are not searched.",
+      "args": { "key": { "type": "path", "max": 32000 } },
+      "role": "dialogBody",
+      "note": "{key}: a key of the Windows Registry."
+    },
+    "RegistryLimits": {
+      "text": "The dialog displays the first 300 matches; Show in panel keeps the complete result set. Limits: 100,000 keys, 250,000 values, 100,000 matches.",
+      "role": "help",
+      "note": "“Show in panel” is a button.",
+      "quotes": ["App.Find.ShowInPanel"]
+    },
+    "EnterRawByte": {
+      "text": "Enter at least one raw byte.",
+      "role": "error"
+    },
+    "EnterTextOrBytes": {
+      "text": "Enter text or raw bytes to find.",
+      "role": "error"
+    },
+    "ChooseField": {
+      "text": "Choose at least one field.",
+      "role": "error",
+      "note": "Field: one of the check boxes that say where to search."
+    },
+    "RegistryTitle": {
+      "text": "Registry: {what}",
+      "args": { "what": { "type": "text", "max": 400 } },
+      "role": "title",
+      "note": "Name of the panel or tab that shows the results. {what}: the text or the bytes that the person looked for."
+    },
+    "RegistrySearchBelow": {
+      "text": "Registry search below {key}",
+      "args": { "key": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "The description of a list of results. {key}: a key of the Windows Registry.",
+      "deferred": true
+    },
+    "CountMatches": {
+      "text": { "one": "{count} match", "other": "{count} matches" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Between “ · ” in the line that shows the progress of a search in the Windows Registry.",
+      "deferred": true
+    },
+    "CountKeys": {
+      "text": { "one": "{count} key", "other": "{count} keys" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Between “ · ” in the line that shows the progress of a search: keys of the Windows Registry that were searched.",
+      "deferred": true
+    },
+    "CountValues": {
+      "text": { "one": "{count} value", "other": "{count} values" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Between “ · ” in the line that shows the progress of a search: values of the Windows Registry that were searched.",
+      "deferred": true
+    },
+    "CountLinksSkipped": {
+      "text": { "one": "{count} link skipped", "other": "{count} links skipped" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Between “ · ” in the line that shows the progress of a search: links to other keys of the Windows Registry.",
+      "deferred": true
+    },
+    "StoppedAtLimit": {
+      "text": "stopped at a limit",
+      "role": "label",
+      "note": "After “ · ” in the line that sums up a search in the Windows Registry: it had searched as much as it may.",
+      "deferred": true
+    },
+    "Complete": {
+      "text": "complete",
+      "role": "label",
+      "note": "After “ · ” in the line that sums up a search in the Windows Registry: everything was searched.",
+      "deferred": true
+    },
+    "RegistryStopped": {
+      "text": "Stopped",
+      "role": "label",
+      "note": "Before “ · 5 matches kept”: the person ended the search in the Windows Registry.",
+      "deferred": true
+    },
+    "MatchesKept": {
+      "text": { "one": "{count} match kept", "other": "{count} matches kept" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "After “Stopped · ”: what was found before the person ended the search.",
+      "deferred": true
+    },
+    "SearchStoppedBecause": {
+      "text": "Search stopped: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "Searching": {
+      "text": "Searching…",
+      "role": "status",
+      "note": "While FileCat searches the Windows Registry."
+    },
+    "FindInRegistryTitle": {
+      "text": "Find in Registry",
+      "role": "title",
+      "note": "Title of the dialog that searches the Windows Registry."
+    },
+    "GoToSelected": {
+      "text": "Go to selected",
+      "role": "button",
+      "note": "Button: the panel goes to the selected result."
+    },
+    "RegistryKey": {
+      "text": "Key",
+      "role": "label",
+      "note": "Kind of a result of a search in the Windows Registry: a key, which holds values, as a folder holds files.",
+      "deferred": true
+    },
+    "RegistryValue": {
+      "text": "Value",
+      "role": "label",
+      "note": "Kind of a result of a search in the Windows Registry: a value, which has a name and data.",
+      "deferred": true
+    }
+  }
+}

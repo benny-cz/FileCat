@@ -7,6 +7,8 @@ using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using Microsoft.Win32.SafeHandles;
@@ -22,9 +24,13 @@ namespace FileCat.Core.Jobs;
 public sealed partial class JobJournal : IDisposable
 {
     private readonly FileStream _stream;
+    private readonly LinuxHeldJournalDirectory? _heldDirectory;
+    private readonly string? _heldIdentity;
+    private string? _manifestIdentity;
     private readonly object _lock = new();
     private int _pendingBatched;
-    private DateTime _lastFlush = DateTime.UtcNow;
+    // A monotonic stamp: after a wall-clock step back, batched lines would wait unflushed for as long as the step.
+    private long _lastFlush = System.Diagnostics.Stopwatch.GetTimestamp();
     private int _step;
     private bool _disposed;
     private bool _finished;
@@ -37,13 +43,37 @@ public sealed partial class JobJournal : IDisposable
     private Action? _archiveRecoveryLeaseReview;
     private readonly ArchiveTransactionCollector _archiveTransactions = new();
 
-    private JobJournal(string path, FileStream stream)
+    private JobJournal(string path, FileStream stream, LinuxHeldJournalDirectory? heldDirectory = null,
+        string? heldIdentity = null)
     {
         Path = path;
         _stream = stream;
+        _heldDirectory = heldDirectory;
+        _heldIdentity = heldIdentity;
     }
 
     public string Path { get; }
+    internal bool VerifyPathIdentity()
+    {
+        try
+        {
+            if (_heldDirectory is not null)
+                _heldDirectory.VerifyFile(System.IO.Path.GetFileName(Path), _stream.SafeFileHandle, _heldIdentity!);
+            if (OperatingSystem.IsWindows())
+            {
+                string? root = System.IO.Path.GetPathRoot(Path);
+                return !PathUtil.IsUncPath(Path) && root is not null && new DriveInfo(root).DriveType == DriveType.Fixed &&
+                    (File.GetAttributes(Path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == 0;
+            }
+            if (OperatingSystem.IsMacOS() && !SystemPrompts.IsLocalMacVolume(Path)) return false;
+            var named = UnixFiles.Stat(Path);
+            var held = UnixFiles.Stat(_stream.SafeFileHandle);
+            return named is { IsRegular: true, LinkCount: 1 } actual && held?.Identity == actual.Identity &&
+                (!OperatingSystem.IsLinux() || _heldDirectory is not null ||
+                    JournalRecovery.IsLocalExt4(Path, _stream.SafeFileHandle));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
+    }
     /// <summary>A temporary rename could not be reconciled; do not append an end record that hides recovery.</summary>
     public bool NeedsRecovery { get { lock (_lock) return Held || _pendingPermissionStep != 0 || _archiveTransactions.RequiresReview || _storageJournal?.NeedsRecovery == true; } }
     /// <summary>Keep this journal open when an operation left a temporary item that must be reviewed after restart.</summary>
@@ -61,7 +91,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || _manualRecovery) throw new InvalidOperationException("The discard journal requires fresh review.");
+            if (_finished || _manualRecovery) throw Fault.New<InvalidOperationException>(JobsMsg.DiscardJournalRequiresFreshReviewText);
             if (_archiveRecoveryOnly) _archiveRecoveryLeaseReview?.Invoke();
             _archiveTransactions.ValidateNextDiscard(facts);
             try { Write(facts.ToJson(), sync: true); } catch { RequireRecovery(); throw; }
@@ -74,7 +104,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || _manualRecovery) throw new InvalidOperationException("The discard journal requires fresh review.");
+            if (_finished || _manualRecovery) throw Fault.New<InvalidOperationException>(JobsMsg.DiscardJournalRequiresFreshReviewText);
             if (_archiveRecoveryOnly) _archiveRecoveryLeaseReview?.Invoke();
             var facts = _archiveTransactions.CurrentDiscard(nonce);
             if (facts is not null) _archiveTransactions.RequireCurrentDiscard(facts);
@@ -86,7 +116,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || _manualRecovery) throw new InvalidOperationException("The discard journal requires fresh review.");
+            if (_finished || _manualRecovery) throw Fault.New<InvalidOperationException>(JobsMsg.DiscardJournalRequiresFreshReviewText);
             if (_archiveRecoveryOnly) _archiveRecoveryLeaseReview?.Invoke();
             _archiveTransactions.RequireCurrentDiscard(facts);
         }
@@ -112,14 +142,14 @@ public sealed partial class JobJournal : IDisposable
     /// </summary>
     public void ArchiveTransaction(ArchiveTransactionFacts facts)
     {
-        if (_archiveRecoveryOnly) throw new InvalidOperationException("Recovery cannot rewrite archive preparation facts.");
+        if (_archiveRecoveryOnly) throw Fault.New<InvalidOperationException>(JobsMsg.RecoveryCannotRewriteArchivePreparationFactsText);
         ArgumentNullException.ThrowIfNull(facts);
         if (facts.RecordVersion != ArchiveTransactionFacts.SchemaVersion)
-            throw new InvalidOperationException("Legacy archive facts are read-only; create and review a fresh transaction.");
+            throw Fault.New<InvalidOperationException>(JobsMsg.LegacyArchiveFactsReadOnlyCreateText);
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished) throw new InvalidOperationException("A finished journal cannot start another archive transition.");
+            if (_finished) throw Fault.New<InvalidOperationException>(JobsMsg.FinishedJournalCannotStartAnotherArchiveText);
             _archiveTransactions.ValidateNext(facts);
             try { Write(facts.ToJson(), sync: true); }
             catch { RequireRecovery(); throw; }
@@ -130,12 +160,12 @@ public sealed partial class JobJournal : IDisposable
     /// <summary>Durably record the separate same-object data recipe; never reinterpret replacement facts.</summary>
     internal void ArchiveContentUpdate(ArchiveContentUpdateFacts facts)
     {
-        if (_archiveRecoveryOnly) throw new InvalidOperationException("Recovery requires its own reconciliation records.");
+        if (_archiveRecoveryOnly) throw Fault.New<InvalidOperationException>(JobsMsg.RecoveryRequiresItsOwnReconciliationRecordsText);
         ArgumentNullException.ThrowIfNull(facts);
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished) throw new InvalidOperationException("A finished journal cannot record an archive content update.");
+            if (_finished) throw Fault.New<InvalidOperationException>(JobsMsg.FinishedJournalCannotRecordArchiveContentText);
             _archiveTransactions.ValidateNextContent(facts);
             try { Write(facts.ToJson(), sync: true); }
             catch { RequireRecovery(); throw; }
@@ -147,7 +177,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || Held) throw new InvalidOperationException("The archive journal requires review or is finished.");
+            if (_finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.ArchiveJournalRequiresReviewFinishedText);
             _archiveTransactions.RequireCurrentContent(facts);
         }
     }
@@ -158,11 +188,11 @@ public sealed partial class JobJournal : IDisposable
         ArgumentNullException.ThrowIfNull(facts);
         // A retained recovery writer may only record observed outcomes and exact cleanup, never a new intent.
         if (_archiveRecoveryOnly && facts.Phase is ArchiveExchangeUpdatePhase.Reserved or ArchiveExchangeUpdatePhase.MetadataApplied or ArchiveExchangeUpdatePhase.ExchangeIntent)
-            throw new InvalidOperationException("Recovery cannot record a new exchange intent.");
+            throw Fault.New<InvalidOperationException>(JobsMsg.RecoveryCannotRecordNewExchangeIntentText);
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished) throw new InvalidOperationException("A finished journal cannot record an archive exchange update.");
+            if (_finished) throw Fault.New<InvalidOperationException>(JobsMsg.FinishedJournalCannotRecordArchiveExchangeText);
             if (_archiveRecoveryOnly) _archiveRecoveryLeaseReview?.Invoke();
             _archiveTransactions.ValidateNextExchange(facts);
             try { Write(facts.ToJson(), sync: true); }
@@ -175,7 +205,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_archiveRecoveryOnly || _finished) throw new InvalidOperationException("No current live archive exchange writer.");
+            if (_archiveRecoveryOnly || _finished) throw Fault.New<InvalidOperationException>(JobsMsg.NoCurrentLiveArchiveExchangeWriterText);
             var facts = _archiveTransactions.CurrentExchange(nonce); _archiveTransactions.RequireCurrentExchange(facts); return facts;
         }
     }
@@ -184,7 +214,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || Held) throw new InvalidOperationException("The archive journal requires review or is finished.");
+            if (_finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.ArchiveJournalRequiresReviewFinishedText);
             _archiveTransactions.RequireCurrentExchange(facts);
         }
     }
@@ -196,7 +226,7 @@ public sealed partial class JobJournal : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_finished || _archiveRecoveryOnly && facts.Sequence == 1)
-                throw new InvalidOperationException("Recovery cannot manufacture a creation cleanup catalog.");
+                throw Fault.New<InvalidOperationException>(JobsMsg.RecoveryCannotManufactureCreationCleanupCatalogText);
             _archiveTransactions.ValidateNextCreationCleanup(facts);
             try { Write(facts.ToJson(), sync: true); } catch { RequireRecovery(); throw; }
             _archiveTransactions.AcceptCreationCleanup(facts);
@@ -207,7 +237,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || Held) throw new InvalidOperationException("The creation cleanup journal requires fresh review.");
+            if (_finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.CreationCleanupJournalRequiresFreshReviewText);
             _archiveRecoveryLeaseReview?.Invoke(); _archiveTransactions.RequireCurrentCreationCleanup(facts);
         }
     }
@@ -217,7 +247,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || Held) throw new InvalidOperationException("The creation cleanup journal requires fresh review.");
+            if (_finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.CreationCleanupJournalRequiresFreshReviewText);
             _archiveRecoveryLeaseReview?.Invoke();
             var facts = _archiveTransactions.Snapshot.CreationCleanups.Single(facts => facts.Nonce == nonce);
             _archiveTransactions.RequireCurrentCreationCleanup(facts); return facts;
@@ -226,12 +256,12 @@ public sealed partial class JobJournal : IDisposable
 
     internal void ArchiveContentCleanup(ArchiveContentCleanupFacts facts)
     {
-        if (_archiveRecoveryOnly) throw new InvalidOperationException("Recovery cannot manufacture live creator cleanup authority.");
+        if (_archiveRecoveryOnly) throw Fault.New<InvalidOperationException>(JobsMsg.RecoveryCannotManufactureLiveCreatorCleanupText);
         ArgumentNullException.ThrowIfNull(facts);
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished) throw new InvalidOperationException("A finished journal cannot record archive cleanup.");
+            if (_finished) throw Fault.New<InvalidOperationException>(JobsMsg.FinishedJournalCannotRecordArchiveCleanupText);
             _archiveTransactions.ValidateNextCleanup(facts);
             try { Write(facts.ToJson(), sync: true); } catch { RequireRecovery(); throw; }
             _archiveTransactions.AcceptCleanup(facts);
@@ -242,7 +272,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || Held) throw new InvalidOperationException("The archive journal requires review or is finished.");
+            if (_finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.ArchiveJournalRequiresReviewFinishedText);
             _archiveTransactions.RequireCurrentCleanup(facts);
         }
     }
@@ -252,7 +282,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!_archiveRecoveryOnly || _finished) throw new InvalidOperationException("Recovery requires the retained unfinished journal writer.");
+            if (!_archiveRecoveryOnly || _finished) throw Fault.New<InvalidOperationException>(JobsMsg.RecoveryRequiresRetainedUnfinishedJournalWriterText);
             _archiveTransactions.ValidateNextRecovery(facts);
             try { Write(facts.ToJson(), sync: true); } catch { RequireRecovery(); throw; }
             _archiveTransactions.AcceptRecovery(facts);
@@ -263,7 +293,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!_archiveRecoveryOnly || _finished || Held) throw new InvalidOperationException("No current writable archive reconciliation scope.");
+            if (!_archiveRecoveryOnly || _finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.NoCurrentWritableArchiveReconciliationScopeText);
             _archiveRecoveryLeaseReview?.Invoke(); _archiveTransactions.RequireCurrentRecovery(facts);
         }
     }
@@ -274,7 +304,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!_archiveRecoveryOnly || _finished || Held) throw new InvalidOperationException("Restoration requires the retained unfinished archive journal writer.");
+            if (!_archiveRecoveryOnly || _finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.RestorationRequiresRetainedUnfinishedArchiveText);
             _archiveTransactions.ValidateNextRestoration(facts);
             try { Write(facts.ToJson(), sync: true); } catch { RequireRecovery(); throw; }
             _archiveTransactions.AcceptRestoration(facts);
@@ -286,7 +316,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_archiveRecoveryOnly || _finished || Held) throw new InvalidOperationException("No current live archive content writer.");
+            if (_archiveRecoveryOnly || _finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.NoCurrentLiveArchiveContentWriterText);
             var facts = _archiveTransactions.CurrentContent(nonce); _archiveTransactions.RequireCurrentContent(facts); return facts;
         }
     }
@@ -297,7 +327,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || Held) throw new InvalidOperationException("The archive journal requires review or is finished.");
+            if (_finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.ArchiveJournalRequiresReviewFinishedText);
             _archiveTransactions.RequireCurrent(facts);
         }
     }
@@ -306,7 +336,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished || Held) throw new InvalidOperationException("The archive journal requires review or is finished.");
+            if (_finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.ArchiveJournalRequiresReviewFinishedText);
             var facts = _archiveTransactions.Current(nonce); _archiveTransactions.RequireCurrent(facts); return facts;
         }
     }
@@ -318,7 +348,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_finished) throw new InvalidOperationException("A finished journal cannot record archive reconciliation.");
+            if (_finished) throw Fault.New<InvalidOperationException>(JobsMsg.FinishedJournalCannotRecordArchiveReconciliationText);
             var facts = _archiveTransactions.Current(nonce);
             if (facts.Phase == ArchiveTransactionPhase.NeedsReview) { _manualRecovery = true; return facts; }
             var paths = facts.Sidecars.Select(s => s.Path).Append(facts.StagePath);
@@ -331,7 +361,7 @@ public sealed partial class JobJournal : IDisposable
     }
 
     /// <summary>The header lists this many sources; a job with more gets a manifest of all of them.</summary>
-    internal const int HeaderSampleSize = 64;
+    public const int HeaderSampleSize = 64;
 
     /// <summary>Sources beyond this count are not listed durably (a rerun then needs a new selection).</summary>
     public const int ManifestLimit = 1_000_000;
@@ -339,44 +369,96 @@ public sealed partial class JobJournal : IDisposable
     internal const int MaxJournalLineBytes = 4 * 1024 * 1024;
 
     /// <summary>Sidecar listing every source path of a large job, one per line (plan §9.3 durable manifest).</summary>
+    [return: Technical]
     public static string ManifestPathOf(string journalPath) => journalPath + ".sources";
 
     public static JobJournal Create(string directory, Job job) => Create(directory, job, null);
 
     internal static JobJournal Create(string directory, Job job, Func<string, string, CancellationToken, StorageJournalFile>? createStorageJournal,
-        Func<string, CancellationToken, PermissionJournalFile>? createPermissionJournal = null)
+        Func<string, CancellationToken, PermissionJournalFile>? createPermissionJournal = null,
+        LinuxHeldJournalDirectory? heldDirectory = null)
     {
+        if (heldDirectory is not null && job.Kind == JobKind.StorageTransform)
+            throw Fault.New<IOException>(JobsMsg.ThisTerminalJournalBindingDoesNotText);
         if (job.Kind == JobKind.StorageTransform) return CreateStorage(directory, job, createStorageJournal);
-        if (job.Kind == JobKind.Permissions) return CreatePermissions(job, createPermissionJournal ??
-            throw new IOException("A protected permissions journal is unavailable."));
-        Directory.CreateDirectory(directory);
-        var path = System.IO.Path.Combine(directory, $"job-{job.CreatedUtc:yyyyMMddHHmmss}-{job.ShortId}.fcj");
-        var fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 4096, FileOptions.None);
-        var j = new JobJournal(path, fs);
-        var transferIntent = RecoverableTransferIntent.Capture(job.Request, out var transferIntentProblem);
-        var begin = new JsonObject
+        if (job.Kind == JobKind.Permissions)
         {
-            ["t"] = "begin",
-            ["id"] = job.Id.ToString("N"),
-            ["kind"] = job.Kind.ToString(),
-            ["title"] = job.Title,
-            ["undoOf"] = job.Request.UndoPlan?.OriginalId.ToString("N"),
-            ["created"] = job.CreatedUtc.ToString("O"),
-            ["sources"] = new JsonArray(job.Request.Sources.Take(HeaderSampleSize).Select(s => (JsonNode)(s.FileSystemPath ?? s.ToString())).ToArray()),
-            ["sourceCount"] = job.Request.Sources.Count,
-            ["dest"] = job.Request.Destination?.Serialize(),
-            ["newName"] = job.Request.NewName,
-            ["transferIntent"] = transferIntent,
-            ["transferIntentProblem"] = transferIntentProblem,
-        };
-        if (job.Request.Archive?.Profile is not null) begin["archiveJournalVersion"] = ArchiveTransactionFacts.SchemaVersion;
-        if (job.Request.Archive is { MoveSources: true } move)
-        { begin["archiveMoveSources"] = true; begin["archivePath"] = move.ArchivePath; }
+            if (heldDirectory is not null)
+            {
+                if (!string.Equals(heldDirectory.VisiblePath, directory, StringComparison.Ordinal))
+                    throw Fault.New<IOException>(JobsMsg.JournalDirectoryDiffersFromItsHeldText);
+                heldDirectory.VerifyNamed();
+            }
+            var permissions = CreatePermissions(job, createPermissionJournal ??
+                throw Fault.New<IOException>(JobsMsg.ProtectedPermissionsJournalUnavailableText));
+            try { heldDirectory?.VerifyNamed(); return permissions; }
+            catch { permissions.Dispose(); throw; }
+        }
+        // l10n: technical (the name of a journal file)
+        string leaf = $"job-{job.CreatedUtc:yyyyMMddHHmmss}-{job.ShortId}.fcj";
+        var path = System.IO.Path.Combine(directory, leaf);
+        FileStream fs;
+        string? heldIdentity = null;
+        if (heldDirectory is null)
+        {
+            Directory.CreateDirectory(directory);
+            fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 4096, FileOptions.None);
+        }
+        else
+        {
+            if (!string.Equals(heldDirectory.VisiblePath, directory, StringComparison.Ordinal))
+                throw Fault.New<IOException>(JobsMsg.JournalDirectoryDiffersFromItsHeldText);
+            fs = heldDirectory.CreateNew(leaf, 4096, out var identity);
+            heldIdentity = identity;
+        }
+        var j = new JobJournal(path, fs, heldDirectory, heldIdentity);
         try
         {
+            var transferIntent = RecoverableTransferIntent.Capture(job.Request, out var transferIntentProblem);
+            string[] sourceSample = job.Request.Sources.Take(HeaderSampleSize)
+                .Select(source => source.FileSystemPath ?? source.ToString()).ToArray();
+            var begin = new JsonObject
+            {
+                ["t"] = "begin",
+                ["id"] = job.Id.ToString("N"),
+                ["kind"] = job.Kind.ToString(),
+                ["title"] = job.TitleText.ToEnglish(),
+                ["titleText"] = job.TitleText.ToStored(),
+                ["undoOf"] = job.Request.UndoPlan?.OriginalId.ToString("N"),
+                ["created"] = job.CreatedUtc.ToString("O"),
+                ["sources"] = new JsonArray(sourceSample.Select(source => (JsonNode)source).ToArray()),
+                ["sourceCount"] = job.Request.Sources.Count,
+                ["dest"] = job.Request.Destination?.Serialize(),
+                ["newName"] = job.Request.NewName,
+                ["transferIntent"] = transferIntent,
+                ["transferIntentProblem"] = transferIntentProblem?.ToEnglish(),
+            };
+            if (transferIntentProblem is not null) begin["transferIntentProblemText"] = transferIntentProblem.ToStored();
+            if (job.ContinuationParentId is { } parent)
+            {
+                begin["continuationVersion"] = 1;
+                begin["continuationOf"] = parent;
+                begin["continuationJournal"] = job.ContinuationParentJournal;
+            }
+            if (job.Request.ExpectedDestinationPath is not null) begin["copyReviewVersion"] = 1;
+            if (job.Request.EditUpload is not null)
+            {
+                begin["editTargetDecision"] = job.Request.EditRecreateApproved ? "recreate-missing" : "replace-reviewed";
+                if (job.Request.ExpectedTarget is { } expected)
+                {
+                    begin["editExpectedLength"] = expected.Length;
+                    begin["editExpectedModifiedTicks"] = expected.ModifiedTicks;
+                    begin["editExpectedSha256"] = job.Request.ExpectedTargetSha256;
+                }
+            }
+            if (job.Request.Archive?.Profile is not null) begin["archiveJournalVersion"] = ArchiveTransactionFacts.SchemaVersion;
+            if (job.Request.Archive is { MoveSources: true } move)
+            { begin["archiveMoveSources"] = true; begin["archivePath"] = move.ArchivePath; }
             j.Write(begin, sync: true);
             int count = job.Request.Sources.Count;
-            if (count > HeaderSampleSize && count <= ManifestLimit) WriteManifest(ManifestPathOf(path), job.Request.Sources);
+            if (count > HeaderSampleSize && count <= ManifestLimit)
+                j._manifestIdentity = WriteManifest(ManifestPathOf(path), job.Request.Sources, heldDirectory);
+            job.SetSourceSample(sourceSample);
             return j;
         }
         catch { j.Dispose(); throw; }
@@ -386,33 +468,46 @@ public sealed partial class JobJournal : IDisposable
     /// Writes every file-system source path, durably, once. Captured selections are read in bulk. Anything that
     /// cannot be listed exactly (items without a path, names with line breaks) leaves no manifest at all.
     /// </summary>
-    private static void WriteManifest(string manifest, IReadOnlyList<ItemRef> sources)
+    private static string? WriteManifest(string manifest, IReadOnlyList<ItemRef> sources,
+        LinuxHeldJournalDirectory? heldDirectory)
     {
+        string? identity = null;
         try
         {
-            using (var fs = new FileStream(manifest, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 1 << 16))
+            using (var fs = heldDirectory is null
+                ? new FileStream(manifest, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 1 << 16)
+                : heldDirectory.CreateNew(System.IO.Path.GetFileName(manifest), 1 << 16, out identity))
             {
                 using (var writer = new StreamWriter(fs, new UTF8Encoding(false), 1 << 16, leaveOpen: true))
                 {
                     if (sources is Listing.SelectionSnapshot snapshot)
                     {
-                        if (!snapshot.TryWritePaths(writer)) throw new InvalidDataException("Sources without one folder.");
+                        if (!snapshot.TryWritePaths(writer)) throw Fault.New<InvalidDataException>(JobsMsg.SourcesWithoutOneFolderText);
                     }
                     else
                     {
                         foreach (var s in sources)
                         {
-                            if (s.FileSystemPath is not { } p || p.AsSpan().IndexOfAny('\r', '\n') >= 0) throw new InvalidDataException("Not listable.");
+                            if (s.FileSystemPath is not { } p || p.AsSpan().IndexOfAny('\r', '\n') >= 0) throw Fault.New<InvalidDataException>(JobsMsg.NotListableText);
                             writer.WriteLine(p);
                         }
                     }
                 }
                 fs.Flush(flushToDisk: true);
             }
+            return identity;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ObjectDisposedException)
         {
-            try { File.Delete(manifest); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            try
+            {
+                if (heldDirectory is null) File.Delete(manifest);
+                else if (identity is not null)
+                    heldDirectory.DeleteIfExact(System.IO.Path.GetFileName(manifest), identity);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            if (heldDirectory is not null) throw;
+            return null;
         }
     }
 
@@ -420,8 +515,9 @@ public sealed partial class JobJournal : IDisposable
     public int Intent(string op, string path, string? target = null, string? staged = null) => Intent(op, path, target, staged, durable: true);
 
     /// <summary>
-    /// Records an intent. Destructive or replacing transitions pass <paramref name="durable"/> (flushed to disk before
-    /// returning); creating new items is group-committed (plan §9.3: a sync per small file would dominate the copy).
+    /// Records an intent. Setting <paramref name="durable"/> flushes it to disk before returning. For a batch of
+    /// destructive intents, write each with <paramref name="durable"/> set to false and call <see cref="Flush"/>
+    /// before the first mutation.
     /// </summary>
     public int Intent(string op, string path, string? target, string? staged, bool durable)
     {
@@ -446,8 +542,11 @@ public sealed partial class JobJournal : IDisposable
         return n;
     }
 
+    [Technical]
     public const string RenameViaOp = "rename-via";
+    [Technical]
     internal const string ReviewedAnalysisCopyOp = "analysis-copy-new";
+    [Technical]
     public const string LegacyZipUpdateOp = "zip-update";
 
     /// <summary>Makes every record written so far durable (one flush for a batch of intents).</summary>
@@ -456,13 +555,15 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             if (_disposed) return;
+            VerifyHeldName();
             _stream.Flush(flushToDisk: true);
+            VerifyHeldName();
             _pendingBatched = 0;
-            _lastFlush = DateTime.UtcNow;
+            _lastFlush = System.Diagnostics.Stopwatch.GetTimestamp();
         }
     }
 
-    public void Done(int step, StepOutcome outcome, string? message = null) =>
+    public void Done(int step, StepOutcome outcome, [Technical] string? message = null) =>
         Write(new JsonObject { ["t"] = "done", ["n"] = step, ["outcome"] = outcome.ToString(), ["msg"] = message }, sync: false);
 
     /// <summary>Directory that may hold staged files of this job (for orphan cleanup after a crash).</summary>
@@ -477,49 +578,102 @@ public sealed partial class JobJournal : IDisposable
     public void Fill(string sourceDirectory, string destinationDirectory) =>
         Write(new JsonObject { ["t"] = "fill", ["src"] = sourceDirectory, ["dst"] = destinationDirectory }, sync: true);
 
-    public void Note(string message) => Write(new JsonObject { ["t"] = "note", ["msg"] = message }, sync: false);
+    internal void CopyArtifactCreated(string source, string destination, string artifact, string identity,
+        string? birthStamp, long? expectedLength) =>
+        Write(new JsonObject
+        {
+            ["t"] = "copy-artifact", ["v"] = birthStamp is not null && expectedLength is >= 0 ? 2 : 1,
+            ["src"] = source, ["dst"] = destination, ["path"] = artifact, ["identity"] = identity,
+            ["birth"] = birthStamp, ["length"] = expectedLength,
+        }, sync: true);
 
-    public void Finish(JobState state, string summary)
+    /// <summary>Windows file-ID and creation-time observation; only a later native claim may authorize cleanup.</summary>
+    internal void WindowsCopyArtifactCreated(string source, string destination, string artifact, string identity,
+        string creationTime, long expectedLength)
     {
-        if (_storageJournal is not null) throw new InvalidOperationException("Storage history requires its typed summary and collector-approved closure.");
+        if (creationTime.Length != 16 || !creationTime.All(char.IsAsciiHexDigit) || expectedLength < 0)
+            throw Fault.New<IOException>(JobsMsg.CreatedWindowsCopyOutputHasNoText);
+        Write(new JsonObject
+        {
+            ["t"] = "copy-artifact", ["v"] = 3,
+            ["src"] = source, ["dst"] = destination, ["path"] = artifact, ["identity"] = identity,
+            ["birth"] = creationTime, ["length"] = expectedLength,
+        }, sync: true);
+    }
+
+    /// <summary>An unnamed Linux stage has no recoverable path; its inode disappears when the last descriptor closes.</summary>
+    internal void CopyAnonymousArtifactCreated(string source, string destination, string identity) =>
+        Write(new JsonObject
+        {
+            ["t"] = "copy-anonymous", ["v"] = 1, ["src"] = source, ["dst"] = destination,
+            ["identity"] = identity,
+        }, sync: true);
+
+    internal void CopyDestinationDirectoryCreated(string path, string identity) =>
+        Write(new JsonObject { ["t"] = "copy-directory", ["v"] = 1, ["path"] = path, ["identity"] = identity }, sync: true);
+
+    public void Note([Technical] string message) => Write(new JsonObject { ["t"] = "note", ["msg"] = message }, sync: false);
+
+    /// <summary>Ends the journal. The summary is kept in English and in the form that another language reads.</summary>
+    /// <param name="named">The state whose name the summary is, when there was nothing else to say.</param>
+    public void Finish(JobState state, LocalizedText summary, JobState? named = null) => Finish(JournalRecovery.EndRecord(state.ToString(), summary, named));
+
+    /// <summary>Ends the journal with a summary that exists in English alone.</summary>
+    public void Finish(JobState state, [Technical] string summary) => Finish(JournalRecovery.EndRecord(state.ToString(), summary));
+
+    private void Finish(JsonObject end)
+    {
+        if (_storageJournal is not null) throw Fault.New<InvalidOperationException>(JobsMsg.StorageHistoryRequiresItsTypedSummaryText);
         lock (_lock)
         {
-            if (NeedsRecovery) throw new IOException("An unresolved archive or temporary-item transaction cannot receive an ordinary journal end record.");
-            var end = new JsonObject { ["t"] = "end", ["state"] = state.ToString(), ["summary"] = summary, ["time"] = DateTime.UtcNow.ToString("O") };
+            if (NeedsRecovery) throw Fault.New<IOException>(JobsMsg.UnresolvedArchiveTemporaryItemTransactionCannotText);
             if (_verifyPermissionFile is not null) WritePermission(end);
             else Write(end, sync: true);
             _finished = true;
             // A job that ended needs no rerun: its manifest goes with it.
             if (!_archiveRecoveryOnly)
-                try { File.Delete(ManifestPathOf(Path)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                try
+                {
+                    if (_heldDirectory is null) File.Delete(ManifestPathOf(Path));
+                    else if (_manifestIdentity is not null)
+                        _heldDirectory.DeleteIfExact(System.IO.Path.GetFileName(ManifestPathOf(Path)), _manifestIdentity);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
+    }
+
+    private void VerifyHeldName()
+    {
+        _heldDirectory?.VerifyFile(System.IO.Path.GetFileName(Path), _stream.SafeFileHandle, _heldIdentity!);
     }
 
     private void Write(JsonObject record, bool sync)
     {
-        if (_storageJournal is not null) throw new InvalidOperationException("Generic records cannot be appended to storage history.");
+        if (_storageJournal is not null) throw Fault.New<InvalidOperationException>(JobsMsg.GenericRecordsCannotAppendedToStorageText);
         if (_archiveRecoveryOnly && record["t"]?.GetValue<string>() is not ("archive-content-recovery" or "archive-content-restoration" or "archive-creation-cleanup" or "archive-exchange-update" or "archive-discard" or "end"))
-            throw new InvalidOperationException("This retained recovery writer only appends reconciliation and closure records.");
+            throw Fault.New<InvalidOperationException>(JobsMsg.ThisRetainedRecoveryWriterOnlyAppendsText);
         var json = record.ToJsonString();
         var bytes = Encoding.UTF8.GetBytes(json);
         if (bytes.Length > MaxJournalLineBytes - 10)
-            throw new IOException("A job journal record is too large to recover safely.");
+            throw Fault.New<IOException>(JobsMsg.JobJournalRecordTooLargeToText);
         var crc = Crc32.HashToUInt32(bytes);
         var line = Encoding.UTF8.GetBytes($"{crc:x8} {json}\n");
         lock (_lock)
         {
             if (_disposed) return;
+            VerifyHeldName();
             _archiveRecoveryLeaseReview?.Invoke();
             if (_archiveRecoveryOnly && _stream.Length > ArchiveWritePolicy.MaxMetadataBytes - line.Length)
-                throw new IOException("The retained recovery journal exceeds its physical bound.");
+                throw Fault.New<IOException>(JobsMsg.RetainedRecoveryJournalExceedsItsPhysicalText);
             _stream.Write(line);
             _pendingBatched++;
-            if (sync || _pendingBatched >= 256 || DateTime.UtcNow - _lastFlush > TimeSpan.FromMilliseconds(500))
+            if (sync || _pendingBatched >= 256 || System.Diagnostics.Stopwatch.GetElapsedTime(_lastFlush) > TimeSpan.FromMilliseconds(500))
             {
                 _stream.Flush(flushToDisk: sync);
+                VerifyHeldName();
                 _archiveRecoveryLeaseReview?.Invoke();
                 _pendingBatched = 0;
-                _lastFlush = DateTime.UtcNow;
+                _lastFlush = System.Diagnostics.Stopwatch.GetTimestamp();
             }
         }
     }
@@ -553,6 +707,18 @@ public sealed partial class JobJournal : IDisposable
     internal static IEnumerable<JournalRecord> ReadRecords(string path, Action? damagedRecord = null)
         => ReadRecords(ReadBoundedLines(path), damagedRecord);
 
+    /// <summary>Parse the already claimed journal descriptor; a pathname reopen could select another file.</summary>
+    internal static IReadOnlyList<JournalRecord> ReadHeldRecords(FileStream held, out bool damaged)
+    {
+        if (!held.CanRead || !held.CanSeek) throw Fault.New<IOException>(JobsMsg.ReadableHeldJournalRequiredText);
+        held.Position = 0;
+        bool bad = false;
+        var records = ReadRecords(ReadBoundedLines(held, requireTerminated: true), () => bad = true).ToArray();
+        held.Position = held.Length;
+        damaged = bad;
+        return records;
+    }
+
     private static IEnumerable<JournalRecord> ReadRecords(IEnumerable<string> lines, Action? damagedRecord)
     {
         foreach (var line in lines)
@@ -582,6 +748,20 @@ public sealed partial class JobJournal : IDisposable
         foreach (var line in ReadBoundedLines(input, requireTerminated: false)) yield return line;
     }
 
+    /// <summary>Read a held source manifest only when every line ended durably.</summary>
+    internal static IReadOnlyList<string> ReadHeldManifest(FileStream held)
+    {
+        held.Position = 0;
+        var sources = new List<string>();
+        foreach (string source in ReadBoundedLines(held, requireTerminated: true))
+        {
+            if (sources.Count >= ManifestLimit)
+                throw Fault.New<InvalidDataException>(JobsMsg.SourceManifestExceedsItsRecoveryInputText);
+            sources.Add(source);
+        }
+        return sources;
+    }
+
     private static IEnumerable<string> ReadBoundedLines(Stream input, bool requireTerminated)
     {
         var chunk = new byte[64 * 1024];
@@ -603,7 +783,7 @@ public sealed partial class JobJournal : IDisposable
                 else
                 {
                     if (line.WrittenCount >= MaxJournalLineBytes)
-                        throw new IOException("A job journal line exceeds its recovery input limit.");
+                        throw Fault.New<IOException>(JobsMsg.JobJournalLineExceedsItsRecoveryText);
                     line.GetSpan(1)[0] = value;
                     line.Advance(1);
                 }
@@ -611,7 +791,7 @@ public sealed partial class JobJournal : IDisposable
         }
         if (line.WrittenCount != 0)
         {
-            if (requireTerminated) throw new IOException("The retained archive journal has an incomplete final line.");
+            if (requireTerminated) throw Fault.New<IOException>(JobsMsg.RetainedArchiveJournalHasIncompleteFinalText);
             yield return DecodeLine(line, first);
         }
     }
@@ -633,22 +813,22 @@ public sealed partial class JobJournal : IDisposable
         {
             ArchiveTransactionFacts.ValidatePath(displayPath); ArchiveWritePolicy.ValidateDigest(expectedSha256);
             if (!retained.CanRead || !retained.CanWrite || !retained.CanSeek || retained.Length is <= 0 or > ArchiveWritePolicy.MaxMetadataBytes)
-                throw new IOException("An exclusive bounded regular archive journal is required.");
-            reviewLease(); string before = Hash(); if (before != expectedSha256) throw new IOException("The archive journal changed since review.");
+                throw Fault.New<IOException>(JobsMsg.ExclusiveBoundedRegularArchiveJournalRequiredText);
+            reviewLease(); string before = Hash(); if (before != expectedSha256) throw Fault.New<IOException>(JobsMsg.ArchiveJournalChangedSinceReviewText);
             var journal = new JobJournal(displayPath, retained) { _archiveRecoveryOnly = true, _archiveRecoveryLeaseReview = reviewLease };
             retained.Position = 0; bool began = false, damaged = false; int count = 0;
             foreach (var record in ReadRecords(ReadBoundedLines(retained, requireTerminated: true), () => damaged = true))
             {
-                ct.ThrowIfCancellationRequested(); if (++count > 4096) throw new IOException("The archive recovery history exceeds its record bound.");
+                ct.ThrowIfCancellationRequested(); if (++count > 4096) throw Fault.New<IOException>(JobsMsg.ArchiveRecoveryHistoryExceedsItsRecordText);
                 if (record.Type == "begin")
-                { if (began || record.Get("kind") != nameof(JobKind.ArchiveUpdate)) throw new IOException("An unfinished standalone archive journal is required."); began = true; }
+                { if (began || record.Get("kind") != nameof(JobKind.ArchiveUpdate)) throw Fault.New<IOException>(JobsMsg.UnfinishedStandaloneArchiveJournalRequiredText); began = true; }
                 else if (!record.Type.StartsWith("archive-", StringComparison.Ordinal) && record.Type != "note")
-                    throw new IOException("Mixed or finished journal recovery requires separate review.");
+                    throw Fault.New<IOException>(JobsMsg.MixedFinishedJournalRecoveryRequiresSeparateText);
                 journal._archiveTransactions.Read(record.Type, record.Node);
             }
             if (!began || damaged || !journal._archiveTransactions.Snapshot.HasRecords || journal._archiveTransactions.Snapshot.Problem is not null)
-                throw new IOException("The archive recovery journal is incomplete, damaged or unsupported.");
-            reviewLease(); if (Hash() != before) throw new IOException("The archive journal changed during retained review.");
+                throw Fault.New<IOException>(JobsMsg.ArchiveRecoveryJournalIncompleteDamagedText);
+            reviewLease(); if (Hash() != before) throw Fault.New<IOException>(JobsMsg.ArchiveJournalChangedDuringRetainedReviewText);
             retained.Position = retained.Length; return journal;
 
             string Hash()
@@ -656,8 +836,8 @@ public sealed partial class JobJournal : IDisposable
                 retained.Position = 0; long length = retained.Length, consumed = 0;
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); byte[] buffer = new byte[128 * 1024];
                 for (int read; (read = retained.Read(buffer)) != 0;)
-                { ct.ThrowIfCancellationRequested(); consumed = checked(consumed + read); if (consumed > ArchiveWritePolicy.MaxMetadataBytes) throw new IOException("Archive journal grew beyond its bound."); hash.AppendData(buffer, 0, read); }
-                if (consumed != length || retained.Length != length) throw new IOException("Archive journal length changed during review.");
+                { ct.ThrowIfCancellationRequested(); consumed = checked(consumed + read); if (consumed > ArchiveWritePolicy.MaxMetadataBytes) throw Fault.New<IOException>(JobsMsg.ArchiveJournalGrewBeyondItsBoundText); hash.AppendData(buffer, 0, read); }
+                if (consumed != length || retained.Length != length) throw Fault.New<IOException>(JobsMsg.ArchiveJournalLengthChangedDuringReviewText);
                 return Convert.ToHexString(hash.GetHashAndReset());
             }
         }
@@ -669,7 +849,7 @@ public sealed partial class JobJournal : IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!_archiveRecoveryOnly || _finished || Held) throw new InvalidOperationException("No current retained archive recovery writer.");
+            if (!_archiveRecoveryOnly || _finished || Held) throw Fault.New<InvalidOperationException>(JobsMsg.NoCurrentRetainedArchiveRecoveryWriterText);
             _archiveRecoveryLeaseReview?.Invoke(); return _archiveTransactions.Snapshot;
         }
     }
@@ -700,9 +880,36 @@ public sealed class JournalRecord(JsonObject node)
 }
 
 /// <summary>An interrupted job. Sources is a bounded sample; SourceCount is the full count.</summary>
-public sealed record InterruptedJob(string JournalPath, string Kind, string Title, DateTime CreatedUtc,
+/// <param name="Title">The title that the journal holds, in English: it identifies the job. A window shows <see cref="TitleText"/>.</param>
+public sealed record InterruptedJob(string JournalPath, string Kind, [Technical] string Title, DateTime CreatedUtc,
     IReadOnlyList<string> Sources, string? Destination, IReadOnlyList<PendingIntent> OpenIntents, IReadOnlyList<string> StagingDirectories, int CompletedSteps, int SourceCount)
 {
+    private readonly LocalizedText? _titleText;
+
+    /// <summary>The title for people, in the language of this run of FileCat.</summary>
+    public LocalizedText TitleText { get => _titleText ?? LocalizedText.FromStored(null, Title); init => _titleText = value; }
+
+    /// <summary>The same job under another title, in both forms.</summary>
+    public InterruptedJob Titled(LocalizedText title) => this with { Title = title.ToEnglish(), TitleText = title };
+
+    /// <summary>Durable begin-record ID; a recovery action must not adopt a different journal at this name.</summary>
+    public string? JournalId { get; init; }
+    /// <summary>A predecessor already assigned a continuation child; never submit another from this snapshot.</summary>
+    public bool ContinuationReserved { get; init; }
+    public string? ContinuationChildId { get; init; }
+    public string? ContinuationParentId { get; init; }
+    /// <summary>A torn or unsupported record prevents reconstruction of continuation authority.</summary>
+    public bool JournalDamaged { get; init; }
+    public IReadOnlyList<CopyArtifactReceipt> CopyArtifacts { get; init; } = [];
+    public bool CopyArtifactsCut { get; init; }
+    public IReadOnlyList<CopyAnonymousReceipt> AnonymousCopies { get; init; } = [];
+    public bool AnonymousCopiesCut { get; init; }
+    public IReadOnlyList<CopyDirectoryReceipt> CopyDirectories { get; init; } = [];
+    public bool CopyDirectoriesCut { get; init; }
+    public bool CopyReceiptsInvalid { get; init; }
+    public IReadOnlyList<CopyCleanupPending> CopyCleanupPending { get; init; } = [];
+    public bool CopyCleanupPendingCut { get; init; }
+    public bool IsReviewedLocalCopy { get; init; }
     /// <summary>Manager-scoped storage evidence name. JournalPath is then a bounded row key, not a user-file path.</summary>
     public string? StorageJournalLeaf { get; init; }
     public bool IsStorageTransform => Kind == nameof(JobKind.StorageTransform) || StorageJournalPolicy.IsCandidate(JournalPath);
@@ -727,14 +934,28 @@ public sealed record InterruptedJob(string JournalPath, string Kind, string Titl
     /// <summary>A legacy header may record the new name even though other transfer choices are missing.</summary>
     public string? NewName { get; init; }
 
-    public string? TransferIntentProblem { get; init; }
+    public LocalizedText? TransferIntentProblem { get; init; }
+
+    /// <summary>
+    /// Whether <see cref="TransferIntentProblem"/> already tells the user to review a new transfer. Every problem does but
+    /// the two about a continuation, which ask to look at its journals first.
+    /// </summary>
+    public bool AdvisesNewTransfer { get; init; }
 
     public bool IsReviewedAnalysisCopy => Kind == nameof(JobKind.ReviewedAnalysisCopy);
     public bool IsPermissions => Kind == nameof(JobKind.Permissions);
     public InterruptedPermissionReview? PermissionReview { get; init; }
     public IReadOnlyList<ReviewedAnalysisCopyReceipt> ReviewedCopyReceipts { get; init; } = [];
-    public bool CanContinueTransfer => !IsStorageTransform && !IsReviewedAnalysisCopy && !IsPermissions && SourcesKnown && TransferIntent is { } intent && intent.Matches(this);
+    public bool CanContinueTransfer => !ContinuationReserved && !JournalDamaged && !IsStorageTransform && !IsReviewedAnalysisCopy && !IsReviewedLocalCopy &&
+        !IsPermissions && SourcesKnown && TransferIntent is { } intent && intent.Matches(this);
 }
+
+/// <summary>Durable creation evidence for inspection. Recovery still needs live ownership and a guarded mutation.</summary>
+public sealed record CopyArtifactReceipt(string Source, string Destination, string Artifact, string Identity,
+    string? BirthStamp = null, long? ExpectedLength = null);
+public sealed record CopyAnonymousReceipt(string Source, string Destination, string Identity);
+public sealed record CopyDirectoryReceipt(string Path, string Identity);
+public sealed record CopyCleanupPending(string Artifact, string Quarantine, string Identity, string BirthStamp);
 
 /// <summary>Historical evidence. A copy intent with no outcome does not establish publication.</summary>
 public sealed record ReviewedAnalysisCopyReceipt(int Step, string Source, string Destination, StepOutcome? Outcome);
@@ -777,14 +998,19 @@ public static partial class JournalRecovery
     /// Staged files are named ".fc-{job}-{n}.tmp". No '~': .NET expands any path with one as a possible 8.3 short name,
     /// which cost about 0.2 ms per file operation on Windows.
     /// </summary>
+    [Technical]
     public const string StagedPrefix = ".fc-";
 
     /// <summary>The prefix earlier versions staged with; their leftovers are still recognized.</summary>
+    [Technical]
     public const string LegacyStagedPrefix = ".~fc-";
 
-    /// <summary>Finds interrupted jobs and prunes finished journals beyond the retention limit.</summary>
-    public static IReadOnlyList<InterruptedJob> Scan(string directory, int keepFinished = 200, TimeSpan? maxAge = null)
+    /// <summary>Finds interrupted jobs without modifying journals or their source manifests.</summary>
+    public static IReadOnlyList<InterruptedJob> Scan(string directory, int keepFinished = 200, TimeSpan? maxAge = null, bool prune = false)
     {
+        // Retention must claim each exact journal and its sidecars before deletion. The old pathname-based
+        // pruning option cannot prove that ownership, so reject it until an owned retention path exists.
+        if (prune) throw Fault.New<NotSupportedException>(JobsMsg.JournalPruningRequiresExclusiveRetentionClaimText);
         var result = new List<InterruptedJob>();
         // The journals are the ordinary account's: an administrator window, or root (I655), reviews, prunes and acts on none.
         if (ProcessAuthority.IsElevatedOrRoot) return result;
@@ -793,8 +1019,6 @@ public static partial class JournalRecovery
         // is separate, including when the first record is damaged or absent.
         var files = Directory.EnumerateFiles(directory, "job-*.fcj").Where(p => !StorageJournalPolicy.IsCandidate(p))
             .Select(p => new FileInfo(p)).OrderByDescending(f => f.Name).ToList();
-        int finished = 0;
-        var cutoff = DateTime.UtcNow - (maxAge ?? TimeSpan.FromDays(30));
         foreach (var f in files)
         {
             // A job still running, here or in another FileCat on the same profile, is not interrupted: nothing of it may be
@@ -807,12 +1031,26 @@ public static partial class JournalRecovery
             Dictionary<int, ReviewedAnalysisCopyReceipt>? reviewedCopies = null;
             var directories = new HashSet<string>(StringComparer.Ordinal);
             var fills = new List<FillDirectory>();
+            var copyArtifacts = new List<CopyArtifactReceipt>();
+            var anonymousCopies = new List<CopyAnonymousReceipt>();
+            var copyDirectories = new List<CopyDirectoryReceipt>();
+            var copyCleanups = new Dictionary<string, CopyCleanupPending>(StringComparer.Ordinal);
+            bool copyArtifactsCut = false, anonymousCopiesCut = false, copyDirectoriesCut = false;
+            bool copyCleanupsCut = false;
+            bool copyReceiptSeen = false, copyReceiptsInvalid = false, journalDamaged = false;
+            JournalRecord? continuationReservation = null;
+            JournalRecord? continuationDisposition = null;
+            bool continuationRecordsInvalid = false;
             bool fillsCut = false;
             var archiveTransactions = new ArchiveTransactionCollector();
             bool storageRecords = false;
             try
             {
-                foreach (var record in JobJournal.ReadRecords(f.FullName, archiveTransactions.DamagedRecord))
+                foreach (var record in JobJournal.ReadRecords(f.FullName, () =>
+                {
+                    journalDamaged = true;
+                    archiveTransactions.DamagedRecord();
+                }))
                 {
                     if (record.Type.StartsWith("storage-", StringComparison.Ordinal) || record.Type == "begin" && record.Get("kind") == nameof(JobKind.StorageTransform))
                     { storageRecords = true; break; }
@@ -824,6 +1062,14 @@ public static partial class JournalRecovery
                             if (record.Get("kind") == nameof(JobKind.ReviewedAnalysisCopy)) reviewedCopies = [];
                             break;
                         case "end": ended = true; break;
+                        case "continuation-reservation":
+                            if (continuationReservation is not null || continuationDisposition is not null) continuationRecordsInvalid = true;
+                            continuationReservation = record;
+                            break;
+                        case "continuation-disposition":
+                            if (continuationReservation is null || continuationDisposition is not null) continuationRecordsInvalid = true;
+                            continuationDisposition = record;
+                            break;
                         case "intent":
                             if (record.Step > 0)
                             {
@@ -841,14 +1087,17 @@ public static partial class JournalRecovery
                             break;
                         case "done":
                             if (record.Step <= 0) break;
+                            string? resultName = record.Get("outcome");
+                            if (!Enum.TryParse<StepOutcome>(resultName, out var outcome) || !Enum.IsDefined(outcome) || resultName != outcome.ToString())
+                                break;
                             if (reviewedCopies?.TryGetValue(record.Step, out var receipt) == true)
                             {
-                                string? resultName = record.Get("outcome");
-                                if (!Enum.TryParse<StepOutcome>(resultName, out var outcome) || resultName != outcome.ToString() ||
-                                    receipt.Outcome is not null) break;
+                                if (receipt.Outcome is not null) break;
                                 reviewedCopies[record.Step] = receipt with { Outcome = outcome };
-                                if (outcome is StepOutcome.Uncertain or StepOutcome.PartiallyApplied) break;
                             }
+                            // An uncertain or partial native transition still needs its recorded names on restart,
+                            // even when an outcome record was durably appended before the process stopped.
+                            if (outcome is StepOutcome.Uncertain or StepOutcome.PartiallyApplied) break;
                             open.Remove(record.Step);
                             completed++;
                             break;
@@ -860,6 +1109,82 @@ public static partial class JournalRecovery
                             if (fills.Count < 10_000) fills.Add(new FillDirectory(fs, fd));
                             else fillsCut = true;
                             break;
+                        case "copy-artifact":
+                            copyReceiptSeen = true;
+                            if (copyArtifacts.Count >= RecoverableTransferIntent.RootLimit)
+                            {
+                                copyArtifactsCut = true;
+                                break;
+                            }
+                            if (record.Node["v"] is JsonValue version && version.TryGetValue<int>(out int value) && value is 1 or 2 or 3 &&
+                                record.Get("src") is { } copySource && RecoverableTransferIntent.ValidPath(copySource) &&
+                                record.Get("dst") is { } copyDestination && RecoverableTransferIntent.ValidPath(copyDestination) &&
+                                record.Get("path") is { } copyArtifact && RecoverableTransferIntent.ValidPath(copyArtifact) &&
+                                record.Get("identity") is { Length: > 0 and <= 128 } identity &&
+                                (value == 1 || record.Get("birth") is { } birth && birth.Length == (value == 2 ? 24 : 16) &&
+                                    birth.All(char.IsAsciiHexDigit) &&
+                                    record.Node["length"] is JsonValue lengthValue &&
+                                    lengthValue.TryGetValue<long>(out long length) && length >= 0))
+                                copyArtifacts.Add(new(copySource, copyDestination, copyArtifact, identity,
+                                    value != 1 ? record.Get("birth") : null,
+                                    value != 1 ? record.Node["length"]!.GetValue<long>() : null));
+                            else copyReceiptsInvalid = true;
+                            break;
+                        case "copy-anonymous":
+                            copyReceiptSeen = true;
+                            if (anonymousCopies.Count >= RecoverableTransferIntent.RootLimit)
+                            {
+                                anonymousCopiesCut = true;
+                                break;
+                            }
+                            if (record.Node["v"] is JsonValue anonymousVersion && anonymousVersion.TryGetValue<int>(out int anonymousValue) && anonymousValue == 1 &&
+                                record.Get("src") is { } anonymousSource && RecoverableTransferIntent.ValidPath(anonymousSource) &&
+                                record.Get("dst") is { } anonymousDestination && RecoverableTransferIntent.ValidPath(anonymousDestination) &&
+                                record.Get("identity") is { Length: > 0 and <= 128 } anonymousIdentity)
+                                anonymousCopies.Add(new(anonymousSource, anonymousDestination, anonymousIdentity));
+                            else copyReceiptsInvalid = true;
+                            break;
+                        case "copy-directory":
+                            copyReceiptSeen = true;
+                            if (copyDirectories.Count >= RecoverableTransferIntent.RootLimit)
+                            {
+                                copyDirectoriesCut = true;
+                                break;
+                            }
+                            if (record.Node["v"] is JsonValue directoryVersion && directoryVersion.TryGetValue<int>(out int directoryValue) && directoryValue == 1 &&
+                                record.Get("path") is { } copyDirectory && RecoverableTransferIntent.ValidPath(copyDirectory) &&
+                                record.Get("identity") is { Length: > 0 and <= 128 } directoryIdentity)
+                                copyDirectories.Add(new(copyDirectory, directoryIdentity));
+                            else copyReceiptsInvalid = true;
+                            break;
+                        case "copy-cleanup-intent":
+                            copyReceiptSeen = true;
+                            if (record.Node["v"] is not JsonValue cleanupVersion ||
+                                !cleanupVersion.TryGetValue<int>(out int cleanupValue) || cleanupValue is not (1 or 3) ||
+                                record.Get("path") is not { } cleanupPath || !RecoverableTransferIntent.ValidPath(cleanupPath) ||
+                                record.Get("quarantine") is not { } quarantine || !RecoverableTransferIntent.ValidPath(quarantine) ||
+                                record.Get("identity") is not { Length: > 0 and <= 128 } cleanupIdentity ||
+                                record.Get("birth") is not { } cleanupBirth ||
+                                cleanupBirth.Length != (cleanupValue == 1 ? 24 : 16) ||
+                                !cleanupBirth.All(char.IsAsciiHexDigit) ||
+                                cleanupValue == 3 && quarantine != cleanupPath)
+                            { copyReceiptsInvalid = true; break; }
+                            if (copyCleanups.Count >= RecoverableTransferIntent.RootLimit)
+                            { copyCleanupsCut = true; break; }
+                            copyCleanups[cleanupPath] = new(cleanupPath, quarantine, cleanupIdentity, cleanupBirth);
+                            break;
+                        case "copy-cleanup-result":
+                            copyReceiptSeen = true;
+                            if (record.Node["v"] is not JsonValue resultVersion ||
+                                !resultVersion.TryGetValue<int>(out int resultValue) || resultValue != 1 ||
+                                record.Get("path") is not { } resultPath || !RecoverableTransferIntent.ValidPath(resultPath) ||
+                                record.Get("quarantine") is not { } resultQuarantine || !RecoverableTransferIntent.ValidPath(resultQuarantine) ||
+                                record.Get("outcome") is not "removed" and not "restored" and not "refused" ||
+                                !copyCleanups.TryGetValue(resultPath, out var pendingCleanup) ||
+                                pendingCleanup.Quarantine != resultQuarantine)
+                            { copyReceiptsInvalid = true; break; }
+                            copyCleanups.Remove(resultPath);
+                            break;
                     }
                 }
             }
@@ -869,17 +1194,18 @@ public static partial class JournalRecovery
             if (begin is null && archiveTransactions.Snapshot.HasRecords) archiveTransactions.DamagedRecord();
             var archiveRecovery = archiveTransactions.Snapshot;
             var manifest = JobJournal.ManifestPathOf(f.FullName);
-            if (ended && !archiveRecovery.RequiresReview)
+            if (ended && !archiveRecovery.RequiresReview && continuationReservation is null && !continuationRecordsInvalid && !journalDamaged)
             {
-                finished++;
-                if (finished > keepFinished || f.LastWriteTimeUtc < cutoff) TryDelete(f.FullName);
-                TryDelete(manifest);
                 continue;
             }
             if (begin is null)
             {
-                if (!archiveRecovery.HasRecords) { TryDelete(f.FullName); continue; }
-                begin = new JournalRecord(new JsonObject { ["kind"] = "ArchiveUpdate", ["title"] = "Archive transaction needs review" });
+                if (!archiveRecovery.HasRecords)
+                {
+                    continue;
+                }
+                var unnamed = JobsMsg.ArchiveTransactionNeedsReviewText;
+                begin = new JournalRecord(new JsonObject { ["kind"] = "ArchiveUpdate", ["title"] = unnamed.ToEnglish(), ["titleText"] = unnamed.ToStored() });
             }
             // Malformed scalar types must disable reconstruction without crashing the whole startup scan.
             var sources = begin.Node["sources"] is JsonArray arr && arr.Count <= JobJournal.HeaderSampleSize &&
@@ -889,22 +1215,72 @@ public static partial class JournalRecovery
                 ? declared : begin.Node.ContainsKey("sourceCount") ? -1 : sources.Count;
             DateTime.TryParse(begin.Get("created"), null, System.Globalization.DateTimeStyles.RoundtripKind, out var created);
             var transferIntent = RecoverableTransferIntent.Read(begin.Node["transferIntent"], out var transferIntentProblem);
+            string? continuationChild = continuationReservation?.Get("child");
+            if (continuationReservation is not null &&
+                (continuationReservation.Node["v"] is not JsonValue cv || !cv.TryGetValue<int>(out int continuationVersion) || continuationVersion != 1 ||
+                 continuationReservation.Get("parent") != begin.Get("id") ||
+                 !Guid.TryParseExact(continuationChild, "N", out var parsedChild) || parsedChild == Guid.Empty))
+                continuationRecordsInvalid = true;
+            bool childProved = continuationDisposition is not null && !continuationRecordsInvalid &&
+                ContinuationChildProved(f.FullName, begin.Get("id"), continuationChild, continuationDisposition);
+            if (continuationDisposition is not null && !childProved) continuationRecordsInvalid = true;
+            if (ended && !archiveRecovery.RequiresReview && childProved) continue;
+            bool continuationReserved = continuationReservation is not null || continuationRecordsInvalid;
+            bool childLineageRecord = begin.Node.ContainsKey("continuationVersion") ||
+                begin.Node.ContainsKey("continuationOf") || begin.Node.ContainsKey("continuationJournal");
+            bool predecessorUncertain = childLineageRecord &&
+                (begin.Node["continuationVersion"] is not JsonValue childVersion ||
+                 !childVersion.TryGetValue<int>(out int childSchema) || childSchema != 1 ||
+                 begin.Get("continuationOf") is not { } parentId ||
+                 !ContinuationParentProved(f.FullName, begin.Get("id"), parentId, begin.Get("continuationJournal")));
             if (begin.Node["transferIntent"] is null && begin.Get("transferIntentProblem") is { Length: > 0 and <= 1024 } reason)
-                transferIntentProblem = reason + " Select the sources again to review a new transfer.";
-            var interrupted = new InterruptedJob(f.FullName, begin.Get("kind") ?? "?", begin.Get("title") ?? "Operation", created, sources,
+                transferIntentProblem = JobsMsg.IntentProblemSelectSourcesAgainText(LocalizedText.FromStored(begin.Get("transferIntentProblemText"), reason));
+            if (continuationReserved)
+                transferIntentProblem = JobsMsg.ContinuationChildReservedItsLineageUncertainText;
+            if (predecessorUncertain)
+                transferIntentProblem = JobsMsg.ContinuationPredecessorHasNoConfirmedHandoffText;
+            // l10n: stored-form (a journal without a title: the word that stands for one)
+            string title = begin.Get("title") ?? "Operation";
+            var interrupted = new InterruptedJob(f.FullName, begin.Get("kind") ?? "?", title, created, sources,
                 begin.Get("dest"), open.Values.OrderBy(i => i.Step).ToList(), directories.ToList(), completed, sourceCount)
             {
+                TitleText = TitleOf(begin),
+                JournalId = begin.Get("id"),
+                ContinuationReserved = continuationReserved,
+                ContinuationChildId = continuationRecordsInvalid ? null : continuationChild,
+                ContinuationParentId = begin.Get("continuationOf"),
+                JournalDamaged = journalDamaged || continuationRecordsInvalid || predecessorUncertain,
                 FillDirectories = fills,
+                CopyArtifacts = copyArtifacts,
+                CopyArtifactsCut = copyArtifactsCut,
+                AnonymousCopies = anonymousCopies,
+                AnonymousCopiesCut = anonymousCopiesCut,
+                CopyDirectories = copyDirectories,
+                CopyDirectoriesCut = copyDirectoriesCut,
+                CopyReceiptsInvalid = copyReceiptsInvalid || journalDamaged,
+                CopyCleanupPending = copyCleanups.Values.ToArray(),
+                CopyCleanupPendingCut = copyCleanupsCut,
+                IsReviewedLocalCopy = begin.Node.ContainsKey("copyReviewVersion") || copyReceiptSeen,
                 FillDirectoriesCut = fillsCut,
                 ManifestPath = File.Exists(manifest) ? manifest : null,
                 NewName = begin.Get("newName"),
                 TransferIntent = transferIntent,
                 TransferIntentProblem = transferIntentProblem,
+                AdvisesNewTransfer = transferIntentProblem is not null && !continuationReserved && !predecessorUncertain,
                 ArchiveTransactions = archiveRecovery,
                 ReviewedCopyReceipts = reviewedCopies?.Values.OrderBy(receipt => receipt.Step).ToArray() ?? [],
             };
             if (transferIntent is not null && !transferIntent.Matches(interrupted))
-                interrupted = interrupted with { TransferIntent = null, TransferIntentProblem = "The original source or destination mapping is inconsistent. Review a new transfer to choose the scope again." };
+            {
+                bool lineage = continuationReserved || predecessorUncertain;
+                interrupted = interrupted with
+                {
+                    TransferIntent = null,
+                    TransferIntentProblem = lineage ? interrupted.TransferIntentProblem
+                        : JobsMsg.OriginalSourceDestinationMappingInconsistentText,
+                    AdvisesNewTransfer = !lineage,
+                };
+            }
             result.Add(interrupted);
         }
         return result;
@@ -932,7 +1308,7 @@ public static partial class JournalRecovery
     /// <summary>Potential staged paths, bounded by <paramref name="limit"/>. Review their current bytes before deletion.</summary>
     public static IReadOnlyList<string> FindStagedLeftovers(InterruptedJob job, int limit = 1000, Action? check = null)
     {
-        if (job.IsStorageTransform || job.IsReviewedAnalysisCopy) return [];
+        if (job.IsStorageTransform || job.IsReviewedAnalysisCopy || job.IsReviewedLocalCopy) return [];
         if (job.ArchiveTransactions.HasRecords || job.HasLegacyZipRecovery) return []; // Archive paths are evidence only.
         var id = Path.GetFileNameWithoutExtension(job.JournalPath);
         var shortId = id.Length >= 8 ? id[^8..] : id;
@@ -1016,7 +1392,7 @@ public static partial class JournalRecovery
 
     /// <summary>Renames that were under way: the item still has its temporary name (<see cref="PendingIntent.Via"/>).</summary>
     public static IReadOnlyList<PendingIntent> FindRenameLeftovers(InterruptedJob job) =>
-        job.IsStorageTransform || job.IsReviewedAnalysisCopy || job.ArchiveTransactions.HasRecords ? [] :
+        job.IsStorageTransform || job.IsReviewedAnalysisCopy || job.IsReviewedLocalCopy || job.ArchiveTransactions.HasRecords ? [] :
             job.OpenIntents.Where(i => i.Operation == JobJournal.RenameViaOp && i.Via is { } via && (File.Exists(via) || Directory.Exists(via))).ToList();
 
     /// <summary>
@@ -1024,15 +1400,15 @@ public static partial class JournalRecovery
     /// taken. Callers with a confirmation dialog must retain ReviewRename's result across that dialog and use
     /// FinishReviewedRename. Unreviewable or unresolved items keep their temporary names and are reported.
     /// </summary>
-    public static IReadOnlyList<string> FinishRenames(IReadOnlyList<PendingIntent> leftovers, out int finished)
+    public static IReadOnlyList<LocalizedText> FinishRenames(IReadOnlyList<PendingIntent> leftovers, out int finished)
     {
         finished = 0;
-        var report = new List<string>();
+        var report = new List<LocalizedText>();
         var files = new PortableFileOperations(); var provider = new LocalFileSystemProvider();
         foreach (var r in leftovers)
         {
             var reviewed = ReviewRename(r, files, provider);
-            if (reviewed is null) { report.Add($"{r.Via}: this temporary item could not be completely reviewed; it is kept."); continue; }
+            if (reviewed is null) { report.Add(JobsMsg.RenameItemNotReviewedKeptText(PathValue.Local(r.Via!))); continue; }
             var outcome = FinishReviewedRename(reviewed, files, provider); finished += outcome.Finished; report.AddRange(outcome.Report);
         }
         return report;
@@ -1053,7 +1429,7 @@ public static partial class JournalRecovery
     /// </summary>
     public static CopyReview ReviewCopies(InterruptedJob job, int limit = 1000, Action? check = null)
     {
-        if (job.IsStorageTransform || job.IsReviewedAnalysisCopy) return new([], [], true);
+        if (job.IsStorageTransform || job.IsReviewedAnalysisCopy || job.IsReviewedLocalCopy) return new([], [], true);
         if (job.ArchiveTransactions.HasRecords) return new([], [], true);
         var incomplete = new List<IncompleteCopy>();
         var differing = new List<string>();
@@ -1265,38 +1641,17 @@ public static partial class JournalRecovery
     }
 
     /// <summary>Marks the journal as reconciled so it no longer appears as interrupted.</summary>
-    public static void Close(InterruptedJob job, string resolution) => TryClose(job, resolution);
+    public static void Close(InterruptedJob job, LocalizedText resolution) => TryClose(job, resolution);
 
-    /// <summary>Reconciles durably before removing the source manifest. A failed append keeps the manifest.</summary>
-    public static bool TryClose(InterruptedJob job, string resolution)
+    /// <summary>Reconciles an exclusively claimed, unchanged journal. Source manifests remain as evidence.</summary>
+    public static bool TryClose(InterruptedJob job, LocalizedText resolution)
     {
-        if (job.IsStorageTransform || HasStorageRecords(job.JournalPath)) return false;
         try
         {
-            if (InUse(job.JournalPath) || ReadArchiveTransactions(job.JournalPath).RequiresReview) return false;
-            // Start on a fresh line in case the crash left a torn record without a newline.
-            bool needsNewline;
-            using (var fs = new FileStream(job.JournalPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-            {
-                needsNewline = fs.Length > 0 && SeekLastByte(fs) != '\n';
-            }
-            var record = Line(new JsonObject { ["t"] = "end", ["state"] = "Interrupted", ["summary"] = resolution, ["time"] = DateTime.UtcNow.ToString("O") });
-            using (var fs = new FileStream(job.JournalPath, FileMode.Open, FileAccess.Write, FileShare.Read))
-            {
-                fs.Seek(0, SeekOrigin.End);
-                fs.Write(Encoding.UTF8.GetBytes((needsNewline ? "\n" : string.Empty) + record));
-                fs.Flush(flushToDisk: true);
-            }
-            TryDelete(JobJournal.ManifestPathOf(job.JournalPath));
-            return true;
+            using var claim = TryClaimCleanup(job);
+            return claim?.TryClose(resolution) == true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
-
-        static int SeekLastByte(FileStream fs)
-        {
-            fs.Seek(-1, SeekOrigin.End);
-            return fs.ReadByte();
-        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or InvalidOperationException) { return false; }
     }
 
     /// <summary>Rejects a journal that ended, disappeared or is held by a live writer.</summary>
@@ -1339,12 +1694,29 @@ public static partial class JournalRecovery
         return archives.Snapshot;
     }
 
+    /// <summary>The title of a journal's job for people, also when the journal has none.</summary>
+    public static LocalizedText TitleOf(JournalRecord? begin) => begin?.Get("title") is { } title
+        ? LocalizedText.FromStored(begin.Get("titleText"), title) : JobsMsg.UntitledOperationText;
+
+    /// <summary>The last record of a journal. Its summary is in English and in the form that another language reads.</summary>
+    /// <param name="named">The state whose name the summary is, when there was nothing else to say.</param>
+    internal static JsonObject EndRecord([Technical] string state, LocalizedText summary, JobState? named = null)
+    {
+        var end = EndRecord(state, summary.ToEnglish());
+        end["summaryText"] = summary.ToStored();
+        if (named is { } said) end["summaryState"] = said.ToString();
+        return end;
+    }
+
+    internal static JsonObject EndRecord([Technical] string state, [Technical] string summary) =>
+        new() { ["t"] = "end", ["state"] = state, ["summary"] = summary, ["time"] = DateTime.UtcNow.ToString("O") };
+
     private static string Line(JsonObject o)
     {
         var json = o.ToJsonString();
         byte[] bytes = Encoding.UTF8.GetBytes(json);
         if (bytes.Length > JobJournal.MaxJournalLineBytes - 10)
-            throw new IOException("A job journal record is too large to recover safely.");
+            throw Fault.New<IOException>(JobsMsg.JobJournalRecordTooLargeToText);
         return $"{Crc32.HashToUInt32(bytes):x8} {json}\n";
     }
 

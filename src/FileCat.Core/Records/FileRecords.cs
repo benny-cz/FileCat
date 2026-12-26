@@ -1,4 +1,6 @@
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -24,7 +26,7 @@ public interface IFileRecords
 public sealed class NoFileRecords : IFileRecords
 {
     public bool IsSupported => false;
-    public InspectionReport Read(string path, CancellationToken ct) => throw new NotSupportedException("FileCat does not read file-system records on this system.");
-    public FileDetailsSnapshot ReadSummary(string path, CancellationToken ct) => throw new NotSupportedException("File-system details are unsupported on this system.");
-    public FileDetailsReport ReadFull(string path, FileDetailsPolicy policy, CancellationToken ct) => throw new NotSupportedException("File-system details are unsupported on this system.");
+    public InspectionReport Read(string path, CancellationToken ct) => throw Fault.New<NotSupportedException>(RecordsMsg.RecordsNotReadOnThisSystemText);
+    public FileDetailsSnapshot ReadSummary(string path, CancellationToken ct) => throw Fault.New<NotSupportedException>(RecordsMsg.DetailsUnsupportedOnThisSystemText);
+    public FileDetailsReport ReadFull(string path, FileDetailsPolicy policy, CancellationToken ct) => throw Fault.New<NotSupportedException>(RecordsMsg.DetailsUnsupportedOnThisSystemText);
 }

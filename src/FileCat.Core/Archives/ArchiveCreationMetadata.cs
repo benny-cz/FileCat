@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
-internal enum ArchiveCreationBackend { WindowsNtfs = 1, LinuxExt4 = 2, MacApfs = 3 }
+internal enum ArchiveCreationBackend { WindowsNtfs = 1, LinuxExt4 = 2, MacApfs = 3, LinuxBtrfs = 4 }
 
 /// <summary>Live native creation witness, issued by one fresh stage owner. It grants no update or cleanup authority.</summary>
 internal abstract class ArchiveCreatePublicationReview
@@ -26,16 +28,17 @@ internal abstract class ArchiveCreatePublicationReview
             {
                 ArchiveCreationBackend.WindowsNtfs => ArchiveOriginFormat.WindowsZoneIdentifier,
                 ArchiveCreationBackend.LinuxExt4 => ArchiveOriginFormat.LinuxOriginUrl,
+                ArchiveCreationBackend.LinuxBtrfs => ArchiveOriginFormat.LinuxOriginUrl,
                 ArchiveCreationBackend.MacApfs => ArchiveOriginFormat.MacQuarantine,
                 _ => throw new ArgumentOutOfRangeException(nameof(backend))
             }))
-            throw new ArgumentException("Invalid private creation witness.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.InvalidPrivateCreationWitnessText);
         ArchiveCreationOrigin.RequireSupported(stage.Origin);
         ArchiveTransactionFacts.ValidateText(targetLeaf, 1024);
         this.issuer = issuer; Stage = stage; TargetLeaf = targetLeaf; Backend = backend; this.witness = witness.ToArray();
     }
     internal void RequireIssuer(object expected)
-    { if (!ReferenceEquals(issuer, expected)) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The creation review belongs to another native stage."); }
+    { if (!ReferenceEquals(issuer, expected)) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.CreationReviewBelongsToAnotherNativeText); }
 }
 
 internal interface IArchiveCreatePublicationStage : IArchiveRetainedStage
@@ -62,7 +65,7 @@ internal sealed class ArchiveCreationMetadata
         ArgumentNullException.ThrowIfNull(facts); ArgumentNullException.ThrowIfNull(review);
         if (facts.RecordVersion != ArchiveTransactionFacts.SchemaVersion || facts.Original is not null || facts.Phase != ArchiveTransactionPhase.Verifying ||
             facts.VerifiedStage != review.Stage.Version || facts.ParentIdentity != review.Stage.ParentIdentity ||
-            Path.GetFileName(facts.StagePath) != review.Stage.LeafName || Path.GetFileName(facts.ArchivePath) != review.TargetLeaf) throw new ArgumentException("Creation evidence differs from its verified stage scope.");
+            Path.GetFileName(facts.StagePath) != review.Stage.LeafName || Path.GetFileName(facts.ArchivePath) != review.TargetLeaf) throw Fault.New<ArgumentException>(ArchivesMsg.CreationEvidenceDiffersFromItsVerifiedText);
         nonce = facts.Nonce; profile = facts.Profile; stage = review.Stage.Version; parent = facts.ParentIdentity; archive = facts.ArchivePath;
         using var output = new BoundedBuffer(MaximumBytes); using var writer = new BinaryWriter(output, ArchiveWritePolicy.Utf8, leaveOpen: true);
         bool marked = review.Stage.Origin.State == ArchiveOriginState.Present;
@@ -79,7 +82,7 @@ internal sealed class ArchiveCreationMetadata
     internal void RequireScope(ArchiveTransactionFacts facts)
     {
         if (facts.Nonce != nonce || facts.Profile != profile || facts.VerifiedStage != stage || facts.ParentIdentity != parent || facts.ArchivePath != archive || facts.Original is not null)
-            throw new ArgumentException("The creation metadata belongs to another transaction scope.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.CreationMetadataBelongsToAnotherTransactionText);
     }
     internal void Write(Stream stream, CancellationToken ct) { ct.ThrowIfCancellationRequested(); stream.Write(bytes); ct.ThrowIfCancellationRequested(); }
     internal void Readback(Stream stream, CancellationToken ct)
@@ -88,9 +91,9 @@ internal sealed class ArchiveCreationMetadata
         while (offset < bytes.Length)
         {
             ct.ThrowIfCancellationRequested(); int count = Math.Min(buffer.Length, bytes.Length - offset); stream.ReadExactly(buffer.AsSpan(0, count));
-            if (!buffer.AsSpan(0, count).SequenceEqual(bytes.AsSpan(offset, count))) throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The native creation metadata evidence changed."); offset += count;
+            if (!buffer.AsSpan(0, count).SequenceEqual(bytes.AsSpan(offset, count))) throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.NativeCreationMetadataEvidenceChangedText); offset += count;
         }
-        if (stream.ReadByte() != -1) throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The creation metadata has trailing evidence.");
+        if (stream.ReadByte() != -1) throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.CreationMetadataHasTrailingEvidenceText);
     }
     internal static byte[] EncodeWitness(Action<BinaryWriter> encode)
     {

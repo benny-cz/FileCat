@@ -11,6 +11,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -23,8 +24,8 @@ public sealed class CommandSearchTests
     {
         var registry = CommandRegistry.CreateDefault();
         var keymap = new Keymap(registry, new Dictionary<string, string[]>());
-        return registry.All.Select(d => new CommandSearch.Entry(d.Id, d.Title, d.Category, keymap.GetGestureText(d.Id),
-            MainMenuModel.PathOf(d.Id), d.Keywords)).ToList();
+        return registry.All.Select(d => new CommandSearch.Entry(d.Id, d.Title, d.Category.DisplayName(), keymap.GetGestureText(d.Id),
+            MainMenuModel.PathOf(d.Id), Loc.Keywords(d.Keywords))).ToList();
     }
 
     private static string? First(string query, params string[] recent) => CommandSearch.Rank(query, Entries, recent).FirstOrDefault()?.Id;
@@ -40,6 +41,13 @@ public sealed class CommandSearchTests
     [InlineData("compres", CommandIds.StorageAttributes)] // the newly available title outranks Pack's keyword
     [InlineData("NTFS", CommandIds.StorageAttributes)]
     [InlineData("uncompress", CommandIds.StorageAttributes)]
+    [InlineData("encryption", CommandIds.EfsProtection)] // the owner looked for "NTFS encryption" (18 December 2026)
+    [InlineData("NTFS encryption", CommandIds.EfsProtection)]
+    [InlineData("decryption", CommandIds.EfsProtection)]
+    [InlineData("encrypt", CommandIds.EfsProtection)]
+    [InlineData("encryption key", CommandIds.EfsFileBackup)]
+    [InlineData("open with the system", CommandIds.OpenWithSystem)] // articles between words are ignored (Fedora, 18 December 2026)
+    [InlineData("show the hidden files", CommandIds.ToggleHidden)]
     [InlineData("disk usage", CommandIds.DiskSpace)]
     [InlineData("disk space", CommandIds.DiskSpace)]
     [InlineData("analyze disk space", CommandIds.DiskSpace)]
@@ -56,6 +64,12 @@ public sealed class CommandSearchTests
     [InlineData("change shortcut", CommandIds.ChangeShortcut)]
     [InlineData("edit shortcut", CommandIds.ChangeShortcut)]
     [InlineData("remap key", CommandIds.ChangeShortcut)]
+    [InlineData("unmark all", CommandIds.MarkNone)] // RC rehearsal 2026-12-18: the app's own word found nothing
+    [InlineData("clear marks", CommandIds.MarkNone)]
+    [InlineData("deselect all", CommandIds.MarkNone)]
+    [InlineData("mark all", CommandIds.MarkAll)]
+    [InlineData("invert marks", CommandIds.MarkInvert)]
+    [InlineData("unmark by mask", CommandIds.MarkUnselectMask)]
     public void Finds_commands_by_title_synonym_misspelling_and_shortcut(string query, string expected)
     {
         Assert.Equal(expected, First(query));
@@ -80,6 +94,7 @@ public sealed class CommandSearchTests
         var infrastructure = new HashSet<string>(StringComparer.Ordinal)
         {
             CommandIds.Menu, // F10 focuses the menu bar itself.
+            CommandIds.Language, // It opens Settings, which has a route, on the row for the language.
         };
         var missing = CommandRegistry.CreateDefault().All
             .Where(c => c.Context is CommandContext.Panel or CommandContext.Global && !infrastructure.Contains(c.Id))
@@ -174,6 +189,8 @@ public sealed class CommandSearchTests
                 var matches = entries.Where(e => e.Id == id).ToList();
                 Assert.True(matches.Count == 1, $"Menu command {id} has {matches.Count} search entries.");
                 var entry = matches[0];
+                // The path has the headers' words: no access key of the menu or of its submenu stands in it.
+                Assert.DoesNotContain('_', Assert.IsType<string>(entry.MenuPath));
                 Assert.Contains(CommandSearch.Rank(entry.Title, entries, [], int.MaxValue), e => e.Id == id);
             }
         }
@@ -196,6 +213,8 @@ public sealed class CommandSearchTests
             Assert.Equal("Tools", match.MenuPath);
             Assert.Equal("Disk usage…", match.Title);
             Assert.Equal(match.Title, item.Header);
+            // L-06: the menu shows the command's default chord.
+            Assert.Equal(new KeyChord("D", KeyMods.Alt | KeyMods.Shift), MenuKeyText.GetChord(item));
         }
         finally { AccessibilityTests.Close(services, window, root); }
     }

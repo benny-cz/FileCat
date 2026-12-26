@@ -1,5 +1,7 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -16,19 +18,19 @@ public static class DragStaging
 {
     public const int MaxItems = 100;
     public const long MaxBytes = 64L * 1024 * 1024;
+    [Technical]
     private const string Folder = "drag";
 
     /// <summary>Whether a path is one of the copies made to drag items out of an archive, a server or a device.</summary>
     public static bool IsStaged(string path, string tempRoot) => PathUtil.IsSameOrUnder(path, Path.Combine(tempRoot, Folder));
 
     /// <summary>Why an administrator window (Windows), or FileCat running as root, drags nothing out of a container.</summary>
-    internal static string ElevatedRefusal(bool windows) => windows
-        ? "Drag export from an elevated FileCat session is refused because its staging folder is accessible at ordinary integrity. Run FileCat ordinarily or copy with F5 to a reviewed destination."
-        : "Drag export is refused while FileCat runs as root: the programs that take a drop run as your usual account and would " +
-          "get copies of what FileCat read as root. Start FileCat as your usual user, or copy with F5 to a reviewed destination.";
+    internal static LocalizedText ElevatedRefusal(bool windows) => LocalizedText.Rendered(windows
+        ? OperationsMsg.DragExportFromElevatedFileCatSession()
+        : OperationsMsg.DragExportRefusedWhileFileCatRuns());
 
     /// <summary>The staged files, or null and why the items cannot be dragged.</summary>
-    public static (IReadOnlyList<string>? Paths, string? Refusal) Stage(IReadOnlyList<ItemRef> items, ProviderRegistry providers, IFileSystemOperations fs,
+    public static (IReadOnlyList<string>? Paths, LocalizedText? Refusal) Stage(IReadOnlyList<ItemRef> items, ProviderRegistry providers, IFileSystemOperations fs,
         string tempRoot, CancellationToken ct)
     {
         if (items.Count == 0) return (null, null);
@@ -37,34 +39,34 @@ public static class DragStaging
         // the ordinary account, which take a drop, copies of what it read as root.
         if (ProcessAuthority.IsElevatedOrRoot) return (null, ElevatedRefusal(OperatingSystem.IsWindows()));
         if (items.Any(i => i.Parent.Scheme is not (Schemes.Zip or Schemes.Archive or Schemes.Recovery) || Schemes.Recovery == i.Parent.Scheme && i.Parent.Container?.Scheme == Schemes.Device))
-            return (null, "Only files on disk, in archives, and in disk images can be dragged to other programs. Copy these with F5 first.");
+            return (null, LocalizedText.Rendered(OperationsMsg.OnlyFilesDiskArchivesDiskImages()));
         if (items.Any(i => i.IsContainer))
-            return (null, "Folders from archives and disk images cannot be dragged to other programs. Copy them with F5 first.");
-        if (items.Count > MaxItems) return (null, $"Dragging copies items out of their archive first, so at most {MaxItems} can be dragged at once. Copy these with F5.");
+            return (null, LocalizedText.Rendered(OperationsMsg.FoldersFromArchivesDiskImagesCannot()));
+        if (items.Count > MaxItems) return (null, LocalizedText.Rendered(OperationsMsg.DraggingCopiesItemsOutTheirArchive(MaxItems)));
         long total = 0;
         foreach (var item in items)
         {
             if (item.Size < 0 || item.Size > MaxBytes - total)
-                return (null, $"Dragging copies items out of their archive first, so at most {MaxBytes / (1024 * 1024)} MiB can be dragged at once. Copy these with F5.");
+                return (null, LocalizedText.Rendered(OperationsMsg.DraggingCopiesItemsOutTheirArchiveFirst(MaxBytes)));
             total += item.Size;
         }
 
         string folder = Path.Combine(tempRoot, Folder, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(folder);
         var staged = new List<string>();
+        var operation = new Content.ArchiveReadOperation(ct) { Lasting = true };
         long copied = 0;
         try
         {
             foreach (var item in items)
             {
                 ct.ThrowIfCancellationRequested();
-                if (SafeNames.Validate(item.Name) is { } bad) return Fail(folder, $"\"{item.Name}\" cannot be dragged: {bad}");
+                if (SafeNames.Validate(item.Name) is { } bad) return Fail(folder, LocalizedText.Rendered(OperationsMsg.NameCannotDraggedDetail(item.Name, bad)));
                 var provider = providers.Get(item.Parent.Scheme);
-                var opened = OperatingSystem.IsWindows() && provider is IUnprotectedContentOutput derived
-                    ? derived.OpenUnprotectedOutput(item, ContentOutputKind.Drag)
-                    : provider.OpenContent(item);
+                var opened = Content.ArchiveReadOperation.OpenContent(provider, item, operation,
+                    OperatingSystem.IsWindows() ? ContentOutputKind.Drag : null, out _);
                 using var content = Content.ProgressiveContent.Sequential(opened);
-                if (content is null) return Fail(folder, $"\"{item.Name}\" has no readable content (for example an encrypted archive entry).");
+                if (content is null) return Fail(folder, LocalizedText.Rendered(OperationsMsg.NameHasNoReadableContentExample(item.Name)));
                 string target = Unique(folder, item.Name);
                 bool tooLarge = false;
                 using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.SequentialScan))
@@ -81,15 +83,15 @@ public static class DragStaging
                         copied += n;
                     }
                 }
-                if (tooLarge) return Fail(folder, $"\"{item.Name}\" is larger than its listing said; copy it with F5.");
+                if (tooLarge) return Fail(folder, LocalizedText.Rendered(OperationsMsg.NameLargerThanItsListingSaid(item.Name)));
                 // Lost bytes would travel unannounced: those items go through F5, whose report names them.
                 if (content is IPartialContent { MissingRanges.Count: > 0 })
-                    return Fail(folder, $"Parts of \"{item.Name}\" are lost, so it is recovered with F5, which says which bytes are zeros.");
+                    return Fail(folder, LocalizedText.Rendered(OperationsMsg.PartsNameLostSoItRecovered(item.Name)));
                 if (content is IPartialContent { Caveat: not null })
-                    return Fail(folder, $"Where \"{item.Name}\" starts is a guess, so it is recovered with F5, whose report says so.");
+                    return Fail(folder, LocalizedText.Rendered(OperationsMsg.WhereNameStartsGuessSoIt(item.Name)));
                 if (item.Modified > 0) File.SetLastWriteTimeUtc(target, new DateTime(item.Modified, DateTimeKind.Utc));
                 if (OriginMark(item.Parent, fs, providers) is { } mark && !fs.WriteOriginMark(target, mark))
-                    throw new IOException("The download mark could not be kept on the staged copy.");
+                    throw Fault.New<IOException>(OperationsMsg.DownloadMarkCouldNotKeptStagedText);
                 File.SetAttributes(target, File.GetAttributes(target) | FileAttributes.ReadOnly); // a copy to hand over, not to edit here
                 staged.Add(target);
             }
@@ -97,7 +99,7 @@ public static class DragStaging
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
         {
-            return Fail(folder, "The items could not be prepared for dragging: " + ErrorText.Describe(ex));
+            return Fail(folder, LocalizedText.Rendered(OperationsMsg.ItemsCouldNotPreparedDraggingDetail(ErrorText.Describe(ex))));
         }
         catch (OperationCanceledException)
         {
@@ -109,6 +111,7 @@ public static class DragStaging
             Remove(folder);
             throw;
         }
+        finally { operation.End(); }
     }
 
     /// <summary>
@@ -139,7 +142,7 @@ public static class DragStaging
         if (Directory.Exists(directory)) Remove(directory);
     }
 
-    private static (IReadOnlyList<string>?, string?) Fail(string folder, string reason)
+    private static (IReadOnlyList<string>?, LocalizedText?) Fail(string folder, LocalizedText reason)
     {
         Remove(folder);
         return (null, reason);

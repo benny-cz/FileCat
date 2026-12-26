@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -21,10 +23,10 @@ internal sealed partial class UnixArchiveFile
         {
             Live(); ct.ThrowIfCancellationRequested();
             if (!artifact || !createdWritable || writable || namespaceChanged)
-                throw new InvalidOperationException("Origin copying requires this transaction's sealed new private artifact before publication.");
+                throw Fault.New<InvalidOperationException>(ArchivesMsg.OriginCopyingRequiresThisTransactionsSealedText);
             var format = UnixArchiveNative.Mac ? ArchiveOriginFormat.MacQuarantine : ArchiveOriginFormat.LinuxOriginUrl;
             if (origin.Format != format || origin.State == ArchiveOriginState.Unavailable)
-                throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The required Unix archive origin cannot be represented or read.");
+                throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.RequiredUnixArchiveOriginCannotRepresentedText);
             try
             {
                 parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); Validate(); parent.CheckPrivate(held);
@@ -39,12 +41,12 @@ internal sealed partial class UnixArchiveFile
                 parent.RequireName(KnownName, Identity); ct.ThrowIfCancellationRequested();
                 byte[] bytes = origin.Bytes.ToArray();
                 int result = UnixArchiveNative.Mac
-                    ? MacCreateOrigin(UnixArchiveNative.Fd(held), "com.apple.quarantine", bytes, bytes.Length, 0, 2 /* XATTR_CREATE */)
-                    : LinuxCreateOrigin(UnixArchiveNative.Fd(held), "user.xdg.origin.url", bytes, bytes.Length, 1 /* XATTR_CREATE */);
+                    ? MacCreateOrigin(UnixArchiveNative.Fd(held), FileSystem.UnixFileOperations.QuarantineAttribute, bytes, bytes.Length, 0, 2 /* XATTR_CREATE */)
+                    : LinuxCreateOrigin(UnixArchiveNative.Fd(held), FileSystem.UnixFileOperations.OriginAttribute, bytes, bytes.Length, 1 /* XATTR_CREATE */);
                 if (result != 0)
                 {
                     if (Marshal.GetLastPInvokeError() == 17 /* EEXIST */) throw OriginReview();
-                    throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The Unix archive origin could not be created; retain the artifact without publication.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.UnixArchiveOriginCouldNotCreatedText);
                 }
                 // The native attribute operation has happened. Finish its flush/readback even if cancellation arrived;
                 // cancellation is observed afterwards and never authorizes removing or overwriting this mark.
@@ -53,7 +55,7 @@ internal sealed partial class UnixArchiveFile
                 var after = CaptureOuterMetadata(CancellationToken.None);
                 if (after.Origin.Digest != origin.Digest || after.Native with { Changed = before.Native.Changed } != before.Native ||
                     after.AclPresent != before.AclPresent || !after.AclBytes.SequenceEqual(before.AclBytes) ||
-                    after.ExtendedAttributes is null || before.ExtendedAttributes is null || !after.ExtendedAttributes.MatchesExcept(before.ExtendedAttributes, UnixArchiveNative.Mac ? "com.apple.quarantine" : "user.xdg.origin.url") ||
+                    after.ExtendedAttributes is null || before.ExtendedAttributes is null || !after.ExtendedAttributes.MatchesExcept(before.ExtendedAttributes, UnixArchiveNative.Mac ? FileSystem.UnixFileOperations.QuarantineAttribute : FileSystem.UnixFileOperations.OriginAttribute) ||
                     CaptureVersion(CancellationToken.None) != version) throw OriginReview();
             }
             catch (ArchiveWriteException) { throw; }
@@ -62,8 +64,8 @@ internal sealed partial class UnixArchiveFile
             ct.ThrowIfCancellationRequested();
         }
     }
-    private static ArchiveWriteException OriginReview() => new(ArchiveWriteReason.NeedsReview,
-        "The Unix archive artifact's name, origin or other evidence changed; retain it without replacing or erasing any mark.");
+    private static ArchiveWriteException OriginReview() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
+        ArchivesMsg.UnixArchiveArtifactsNameOriginOtherText);
     [LibraryImport("libc", EntryPoint = "fsetxattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     private static partial int LinuxCreateOrigin(int fd, string name, byte[] bytes, nint length, int flags);
     [LibraryImport("libc", EntryPoint = "fsetxattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]

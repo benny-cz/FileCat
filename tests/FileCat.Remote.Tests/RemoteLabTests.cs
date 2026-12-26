@@ -297,7 +297,7 @@ public sealed class RemoteLabTests : IDisposable
                 Assert.Empty(entries);
                 if (action == DecisionAction.Skip)
                     Assert.Contains(job.Issues, issue =>
-                        issue.Message.Contains("source changed during uploading", StringComparison.Ordinal));
+                        issue.Message.ToString().Contains("source changed during uploading", StringComparison.Ordinal));
             }
         }
         finally
@@ -452,7 +452,7 @@ public sealed class RemoteLabTests : IDisposable
                 await Task.Delay(50, ct);
             }
             Assert.Equal(JobState.Failed, job.State);
-            Assert.Contains(job.Issues, i => i.Message.Contains("destination content changed on the server", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => i.Message.ToString().Contains("destination content changed on the server", StringComparison.Ordinal));
             Assert.Equal(SHA256.HashData(incoming), SHA256.HashData(File.ReadAllBytes(source)));
             using var verify = stack.Connections.Lease(profile.Id, ct);
             Assert.Equal(["replace.bin"], verify.Channel.List(remoteRoot, ct).Select(e => e.Name));
@@ -653,8 +653,8 @@ public sealed class RemoteLabTests : IDisposable
             // It continued after the part on the server was checked, or started again and said why: over SFTP a slow link
             // can make that the quicker way (I39), and some FTP servers do not continue files at all (ProFTPD without
             // AllowStoreRestart, I47).
-            Assert.Contains(job.Issues, i => i.Message.Contains("continued at", StringComparison.Ordinal)
-                || i.Message.Contains("went again from the start: ", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => i.Message.ToString().Contains("continued at", StringComparison.Ordinal)
+                || i.Message.ToString().Contains("went again from the start: ", StringComparison.Ordinal));
             // Intact on the server, read back through a fresh connection; nothing else left beside it.
             using var check = stack.Connections.Lease(profile.Id, ct);
             var entries = check.Channel.List(remoteRoot, ct);
@@ -800,7 +800,7 @@ public sealed class RemoteLabTests : IDisposable
             {
                 // A server that may rename a link's target instead (ProFTPD's SFTP, I46): links are left as they are, and
                 // each job says why.
-                Assert.All(new[] { jobs[0], jobs[1], jobs[3] }, j => Assert.Contains(j.Issues, i => i.Message.Contains("it is a link", StringComparison.Ordinal)));
+                Assert.All(new[] { jobs[0], jobs[1], jobs[3] }, j => Assert.Contains(j.Issues, i => i.Message.ToString().Contains("it is a link", StringComparison.Ordinal)));
                 Assert.Contains("l ./file link>target.txt", lines);
                 Assert.Contains("l ./dir link>real", lines);
                 Assert.Contains("l ./up/b.txt>../target.txt", lines);
@@ -1053,7 +1053,7 @@ public sealed class RemoteLabTests : IDisposable
                 Destination = SftpProvider.At(profile, remoteRoot),
             });
             Assert.True(up.State == JobState.Completed, $"{up.State}: {string.Join("; ", up.Issues.Select(i => i.Message))}");
-            Assert.DoesNotContain(up.Issues, i => i.Message.Contains("modified time", StringComparison.Ordinal));
+            Assert.DoesNotContain(up.Issues, i => i.Message.ToString().Contains("modified time", StringComparison.Ordinal));
 
             // The server's own reading of what arrived: every file, its size, bytes and time, and nothing half-written.
             using (var lease = stack.Connections.Lease(profile.Id, ct))
@@ -1079,7 +1079,7 @@ public sealed class RemoteLabTests : IDisposable
                 // Comparing the tree with its copy by size and time finds them the same, also where the server's listing
                 // gives the time only to the day (vsftpd's LIST for files over half a year old; I45).
                 var compared = Core.Compare.TreeCompare.Compare(stack.Providers, Location.FileSystem(local), SftpProvider.At(profile, remoteRoot + "/Lab tree"),
-                    Core.Compare.CompareCriteria.Size | Core.Compare.CompareCriteria.Time, TimeSpan.FromSeconds(2), false, ct);
+                    Core.Compare.CompareCriteria.Size | Core.Compare.CompareCriteria.Time, TimeSpan.FromSeconds(2), ct);
                 Assert.True(compared.Complete);
                 Assert.All(compared.Entries, e => Assert.True(e.Kind == Core.Compare.TreeDiffKind.Same, $"{e.RelativePath}: {e.Kind} {e.Detail}"));
                 Assert.Contains(lease.Channel.List(RemotePath.Combine(remoteRoot, "Lab tree/Žluťoučký kůň"), ct), e => e.Name == "empty" && e.IsDirectory);

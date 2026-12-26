@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -101,12 +103,12 @@ internal sealed class ArchiveTransactionDiscard : IDisposable
     }
 
     /// <summary>Closes the journal once the discard is complete; the live job closes its own journal instead.</summary>
-    internal void Finish(string summary)
+    internal void Finish(LocalizedText summary)
     {
         lock (gate)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            if (!Facts.IsResolved) throw new InvalidOperationException("The discard is not complete.");
+            if (!Facts.IsResolved) throw Fault.New<InvalidOperationException>(ArchivesMsg.DiscardNotCompleteText);
             lease.Journal.RequireCurrentArchiveDiscard(Facts);
             lease.Journal.Finish(JobState.Canceled, summary);
         }

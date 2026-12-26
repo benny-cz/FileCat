@@ -1,11 +1,13 @@
 using System.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
 /// <summary>One cooperating-process write scope. The persistent zero-byte gate is never removed as release.</summary>
 internal sealed class EditStorageAdmission:IDisposable
 {
-    internal const string GateName=".edit-storage.lock";
+    [Technical] internal const string GateName=".edit-storage.lock";
     internal const long MetadataPerEntry=2L*1024*1024;
     internal const long CaptureContingency=4L*1024*1024;
     private static readonly object MapLock=new();
@@ -53,8 +55,8 @@ internal sealed class EditStorageAdmission:IDisposable
     internal void Review(CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(disposed,this);ct.ThrowIfCancellationRequested();root.Review(ct);
-        if(root.Inspect(file,ct,0)!=version)throw new IOException("The edit storage admission gate changed. All files are kept.");
-        if(root.ReviewWorkingFile(file,GateName,ct)!=metadataVersion)throw new IOException("The native edit storage gate metadata changed. All files are kept.");
+        if(root.Inspect(file,ct,0)!=version)throw Fault.New<IOException>(EditMsg.EditStorageAdmissionGateChangedAllText);
+        if(root.ReviewWorkingFile(file,GateName,ct)!=metadataVersion)throw Fault.New<IOException>(EditMsg.NativeEditStorageGateMetadataChangedText);
     }
     /// <param name="recordOnly">A record of work already done (a revision recording a commit, an intent): it is judged
     /// without the copies still running at all (their admitted charges and the bytes they have yet to write), so a copy in
@@ -64,7 +66,7 @@ internal sealed class EditStorageAdmission:IDisposable
     {
         Review(ct);
         if(usage.RootIdentity!=root.Identity||sessions<0||captures<0||entries<0||payload<0||metadata<0||reserved<0||physical<0)
-            throw new IOException("Invalid native edit storage allocation.");
+            throw Fault.New<IOException>(EditMsg.InvalidNativeEditStorageAllocationText);
         // A copy is admitted beside the copies still running (charged as they were admitted); a record of work already done
         // is judged without them.
         int heldSessions=usage.Sessions,heldEntries=usage.Directories+usage.Files;
@@ -81,14 +83,14 @@ internal sealed class EditStorageAdmission:IDisposable
             entries>limits.Entries-heldEntries-usage.Captures||metadata>limits.MetadataBytes-heldMetadata||
             payload>limits.Bytes-heldCharged||metadata>limits.Bytes-heldCharged-payload||
             reserved>limits.Bytes-heldCharged-payload-metadata)
-            throw new IOException(recordOnly
-                ?"Retained edit storage has no room to record this edit's new state. Review retained copies, or discard an edit you no longer need, before trying again. Your working files are kept."
-                :"Retained edit storage has no room for this copy. Review retained copies, or discard an edit you no longer need, before trying again. Your working files are kept.");
+            throw Fault.New<IOException>(recordOnly
+                ?EditMsg.RetainedEditStorageHasNoRoomText
+                :EditMsg.RetainedEditStorageHasNoRoomThisText);
         var capacity=root.StorageCapacity(ct);long required=checked(physical+metadata+(recordOnly?0:usage.PendingBytes)+64L*1024*1024);
         if(capacity is not null&&capacity.AvailableBytes<required)
-            throw new IOException(recordOnly
-                ?"The edit storage volume does not have enough available space to record this edit's new state. Your working files are kept."
-                :"The edit storage volume does not have enough available space for this copy. Your working files are kept.");
+            throw Fault.New<IOException>(recordOnly
+                ?EditMsg.EditStorageVolumeDoesNotHaveText
+                :EditMsg.EditStorageVolumeDoesNotHaveEnoughText);
         Review(ct);
     }
     public void Dispose()
@@ -101,5 +103,5 @@ internal sealed class EditStorageAdmission:IDisposable
         if(held)process.Semaphore.Release();
         lock(MapLock){if(--process.Users==0){Gates.Remove(identity);process.Semaphore.Dispose();}}
     }
-    private static IOException Busy()=>new EditStorageBusyException("Another edit is preparing storage. Retry when it finishes; existing working files are kept.");
+    private static IOException Busy()=>new EditStorageBusyException(EditMsg.AnotherEditPreparingStorageRetryWhenText);
 }

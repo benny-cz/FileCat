@@ -1,0 +1,10 @@
+start_utc=2026-12-16T16:15:27Z
+uid=1000(marek) gid=1000(marek) groups=1000(marek),27(sudo)
+Linux BENNY-WORKSTATION 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+/dev/sdd[/tmp/filecat-solution-ext4.C82mMh5b/render] ext4   /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Rendering.Tests/bin/Debug/net10.0
+/dev/sdd[/tmp/filecat-solution-ext4.C82mMh5b/core-fixtures] ext4   /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Core.Tests/bin/Debug/net10.0/.tmp
+/dev/sdd ext4   /
+a5a9c5202015b67b95a7d6c4940b4653e4c7f5bb5c42209148d7360e3342084b  /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Rendering.Tests/bin/Debug/net10.0/FileCat.Rendering.Tests.dll
+eba320b61775546c14e65bd9b5b9627f983eaaf7de9d201f8d971de362782dbe  /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Rendering.Tests/bin/Debug/net10.0/FileCat.dll
+18c8765b62f6dfb8e4db28d75f6659b9b712c69e3530f0ff6918dac85da1d519  /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Rendering.Tests/bin/Debug/net10.0/FileCat.Core.dll
+end_utc=2026-12-16T17:28:58Z

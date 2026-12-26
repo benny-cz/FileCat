@@ -1,0 +1,20 @@
+stage=dev_fixed_restart
+start_utc=2026-12-16T15:52:52Z
+end_utc=2026-12-16T15:53:10Z
+host=filecat-mint-qa kernel=6.14.0-37-generic arch=x86_64 user=uid=1000(fcqa) gid=1000(fcqa) groups=1000(fcqa),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),100(users),105(lpadmin),125(sambashare)
+package=filecat	1.1.1
+binary=/tmp/filecat-dev-mint-fixed/FileCat
+qualification_switch=1
+home_fs=585 ecryptfs /home/fcqa/.Private /home/fcqa
+lower_fs=33 ext4   /dev/sda2 /
+config_fs=585 ecryptfs /home/fcqa/.Private /home/fcqa
+data_fs=585 ecryptfs /home/fcqa/.Private /home/fcqa
+window_id=2097171
+window_name=FileCatMintEcryptfsSentinel20261216 — FileCat — fcqa
+settings_sha256_before=ef31677dcb867feec1ed8339ab13d3b8dba0d63c31c96061f697526c0f302730
+settings_exists=yes
+settings_sha256=ef31677dcb867feec1ed8339ab13d3b8dba0d63c31c96061f697526c0f302730
+workspace_files=1
+log_exists=yes
+settings_errors=0
+workspace_pauses=0

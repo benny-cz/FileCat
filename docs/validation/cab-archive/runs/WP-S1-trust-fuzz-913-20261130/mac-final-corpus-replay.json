@@ -1,0 +1,1 @@
+{"target":"cab-trust-answer","files":119,"bytes":6070,"corpus_sha256":"B8AF198BFFCB30964F1FDE2417D8DCE4EDB66F5B79A9F27733BBBF7289248F6D","accepted":47,"refused":72,"failures":[],"live_bytes_after":204504,"committed_bytes_after":622592,"reach":{},"generation_bytes_after":[24,24,98280,24,8208],"os":"osx-arm64","elapsed_wall_seconds":0.0135831,"process_cpu_seconds":0.013467}

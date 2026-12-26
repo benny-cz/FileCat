@@ -1,3 +1,4 @@
+using FileCat.Core.Localization;
 using FileCat.Core.Network;
 using FileCat.Core.Resources;
 
@@ -11,7 +12,7 @@ public sealed class UnixNetworkTests(ITestOutputHelper output)
         public readonly List<EntryData> Entries = [];
         public readonly List<string> Issues = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) { lock (Entries) Entries.AddRange(entries.ToArray()); }
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 
     [Fact]
@@ -94,7 +95,7 @@ public sealed class UnixNetworkTests(ITestOutputHelper output)
         string allowed = string.Concat(Enumerable.Repeat(row, 4096));
         Assert.Equal(4096, ParseShareList(format, allowed).Count);
         var error = Assert.Throws<IOException>(() => ParseShareList(format, allowed + row));
-        Assert.Contains("4096", error.Message, StringComparison.Ordinal);
+        Assert.Contains("4,096", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]

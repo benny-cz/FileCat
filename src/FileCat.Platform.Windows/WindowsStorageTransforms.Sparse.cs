@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -25,10 +27,10 @@ internal sealed unsafe partial class WindowsStorageTransforms
         if (!HasSparseFlag(file, ct)) return null;
         var first = ReadStreamSize(file, ct);
         if (first.Length < 0 || first.Allocation < 0)
-            throw Refuse("sparse-size", "The held sparse stream returned an invalid length or allocation size.");
+            throw Refuse("sparse-size", Windows2Msg.HeldSparseStreamReturnedInvalidLengthText);
         var ranges = first.Length == 0 ? [] : ReadAllocatedRanges(file, first.Length, ct);
         if (!HasSparseFlag(file, ct) || ReadStreamSize(file, ct) != first)
-            throw Changed("sparse-observation-changed", "The held sparse stream changed during its allocation query.");
+            throw Changed("sparse-observation-changed", Windows2Msg.HeldSparseStreamChangedDuringItsText);
         return new(first.Length, first.Allocation, ranges);
     }
 
@@ -59,10 +61,10 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 &input, rangeSize, buffer, SparseRangeLimit * rangeSize, out bytes, 0) ? 0 : Marshal.GetLastPInvokeError();
         ct.ThrowIfCancellationRequested();
         if (error == 234 /* ERROR_MORE_DATA */)
-            throw Refuse("sparse-range-limit", $"The held sparse stream has more than {SparseRangeLimit:N0} allocated-range records.");
-        if (error != 0) throw NativeFailure(error, "Query the held sparse stream's allocated ranges");
+            throw Refuse("sparse-range-limit", Windows2Msg.HeldSparseStreamHasMoreThanText(SparseRangeLimit));
+        if (error != 0) throw NativeFailure(error, Windows2Msg.QueryHeldSparseStreamsAllocatedRangesText);
         if (bytes > SparseRangeLimit * rangeSize || bytes % rangeSize != 0)
-            throw Refuse("sparse-range-invalid", "Windows returned an invalid allocated-range record length.");
+            throw Refuse("sparse-range-invalid", Windows2Msg.WindowsReturnedInvalidAllocatedRangeRecordText);
 
         int retained = 0;
         for (int i = 0; i < bytes / rangeSize; i++)
@@ -70,7 +72,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
             var range = output[i];
             long precedingEnd = retained == 0 ? 0 : output[retained - 1].Offset + output[retained - 1].Length;
             if (range.Offset < precedingEnd || range.Offset >= length || range.Length <= 0 || range.Length > long.MaxValue - range.Offset)
-                throw Refuse("sparse-range-invalid", "Windows returned an invalid or overlapping allocated range.");
+                throw Refuse("sparse-range-invalid", Windows2Msg.WindowsReturnedInvalidOverlappingAllocatedRangeText);
             // NTFS can round the last range past EOF. Compare the logical range union only.
             long end = Math.Min(length, range.Offset + range.Length);
             if (retained != 0 && range.Offset == precedingEnd)

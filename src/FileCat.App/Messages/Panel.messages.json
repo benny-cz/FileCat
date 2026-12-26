@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Panel",
+  "messages": {
+    "KeepsOneTab": {
+      "text": "A panel always keeps one tab.",
+      "role": "status",
+      "deferred": true
+    }
+  }
+}

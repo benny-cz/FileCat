@@ -21,7 +21,7 @@ internal sealed class StrictBcj2ReadStream : Stream
         if (sources.Count != 4 || lengths.Count != 4 || length < 0 || lengths.Any(value => value < 0) || lengths[3] < 5) throw Invalid();
         if (lengths.Take(3).Any(value => value > ArchiveWritePolicy.MaxPayloadBytes) || lengths[3] > ArchiveWritePolicy.MaxPhysicalBytes ||
             length > ArchiveWritePolicy.MaxPayloadBytes)
-            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The BCJ2 input or output extent exceeds the strict verification budget.");
+            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.Bcj2InputOutputExtentExceedsStrictText);
         if ((lengths[1] & 3) != 0 || (lengths[2] & 3) != 0 || lengths[0] + lengths[1] + lengths[2] != length) throw Invalid();
         this.ct = ct; this.length = length;
         try
@@ -58,5 +58,5 @@ internal sealed class StrictBcj2ReadStream : Stream
     public override long Length => length; public override long Position { get => position; set => throw new NotSupportedException(); }
     public override void Flush() { } public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
     public override void SetLength(long value) => throw new NotSupportedException(); public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    private static ArchiveWriteException Invalid(Exception? ex = null) => new(ArchiveWriteReason.InvalidArchive, "The BCJ2 coder has invalid sizes, incomplete output, trailing input or unfinished range state.", ex!);
+    private static ArchiveWriteException Invalid(Exception? ex = null) => new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.Bcj2CoderHasInvalidSizesIncompleteText, ex!);
 }

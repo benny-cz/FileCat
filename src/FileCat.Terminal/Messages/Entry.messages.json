@@ -1,0 +1,534 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Entry",
+  "messages": {
+    "ConsoleLine": {
+      "text": "filecat-tui: {message}",
+      "args": { "message": { "type": "msg", "example": "The program did not start." } },
+      "role": "label",
+      "note": "A line that filecat-tui prints in the terminal before or after its screen is shown: the program's name, then a finished text. {message}: a refusal, a warning or what happens now.",
+      "deferred": true
+    },
+    "UsageLine": {
+      "text": "usage: {forms}",
+      "args": { "forms": { "type": "code", "example": "filecat-tui [--left DIR] [--right DIR]" } },
+      "role": "label",
+      "note": "The last line after a refused command line: how the program is started. {forms}: its name and its options, which are the same in every language.",
+      "deferred": true
+    },
+    "HelpPanels": {
+      "text": {
+        "windows": "Open two local panels in the Windows console (Windows Terminal or another console with virtual-terminal\nsupport), as your ordinary account. Defaults: the current folder and your profile folder.",
+        "macOS": "Open two local panels in an interactive macOS terminal (Terminal.app, iTerm2). Defaults: current folder and home.",
+        "linux": "Open two local panels in an interactive Linux terminal. Defaults: current directory and home."
+      },
+      "args": { "system": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] } },
+      "select": "system",
+      "role": "consoleHelp",
+      "note": "The answer to filecat-tui --help: what the program does. Panels: the two lists of files side by side. Defaults: the folders that the left and the right panel show at the start. Break a line that is longer than about 110 characters.",
+      "deferred": true
+    },
+    "HelpAdministratorInspection": {
+      "text": "For read-only administrator inspection use the per-machine TUI Setup's {launcher}.",
+      "args": { "launcher": { "type": "code", "example": "filecat-tui-admin.exe" } },
+      "role": "consoleHelp",
+      "note": "The answer to filecat-tui --help on Windows. TUI Setup is the installer of filecat-tui; per-machine: installed for every account of the computer. {launcher}: the program that starts FileCat as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "HelpPortableZip": {
+      "text": "The portable ZIP has no elevation entry; installed admin inspection uses private session state.",
+      "role": "consoleHelp",
+      "safety": true,
+      "deferred": true
+    },
+    "HelpRootInspection": {
+      "text": "For root inspection run {launcher} from a protected installation; it starts {elevated}.",
+      "args": { "launcher": { "type": "code", "example": "filecat-tui-admin" }, "elevated": { "type": "code", "example": "--elevated" } },
+      "role": "consoleHelp",
+      "note": "The answer to filecat-tui --help on Linux and macOS. Root is the administrator account. {launcher}: the program that starts FileCat as root. {elevated}: the option that it adds.",
+      "safety": true,
+      "deferred": true
+    },
+    "HelpElevatedMode": {
+      "text": "Elevated mode has no file changes, worker, opener, shell, editor, saved profile or update check.",
+      "role": "consoleHelp",
+      "safety": true,
+      "deferred": true
+    },
+    "HelpDataFolder": {
+      "text": {
+        "windows": "An explicit {data} folder must already exist on a local drive.",
+        "macOS": "An explicit {data} folder must already exist, be owned by this account and have mode 0700.",
+        "linux": "An explicit {data} directory must already exist, be owned by this account and have mode 0700."
+      },
+      "args": {
+        "system": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] },
+        "data": { "type": "code", "example": "--data" }
+      },
+      "select": "system",
+      "role": "consoleHelp",
+      "note": "The answer to filecat-tui --help. {data}: the option that names the folder in which FileCat keeps its settings and journals. Mode 0700: the permissions with which only the owner can open a folder.",
+      "deferred": true
+    },
+    "HelpLaunchGuard": {
+      "text": "The machine launch guard is installed once with: {command} (beside {program}).",
+      "args": { "command": { "type": "code", "example": "sudo ./install-launch-guard.sh" }, "program": { "type": "code", "example": "filecat-tui" } },
+      "role": "consoleHelp",
+      "note": "The answer to filecat-tui --help on macOS. The launch guard keeps two versions of FileCat from writing to the same files at once. {command} is typed in a terminal; its script lies in the folder of {program}.",
+      "deferred": true
+    },
+    "HelpUiLanguage": {
+      "text": "{option} starts in that interface language; {english} is always available.",
+      "args": { "option": { "type": "code", "example": "--ui-language ID" }, "english": { "type": "code", "example": "en" } },
+      "role": "consoleHelp",
+      "note": "The answer to filecat-tui --help. {option}: an option and its value, the short name of a language such as de. {english}: the short name of English.",
+      "deferred": true
+    },
+    "HelpKeys": {
+      "text": "In the panels {help} lists every key and {f10} quits.",
+      "args": { "help": { "type": "command", "id": "app.help" }, "f10": { "type": "key", "chord": "F10" } },
+      "role": "consoleHelp",
+      "deferred": true
+    },
+    "HelpReadme": {
+      "text": "{readme} beside {program} says more.",
+      "args": { "readme": { "type": "code", "example": "README.txt" }, "program": { "type": "code", "example": "filecat-tui.exe" } },
+      "role": "consoleHelp",
+      "note": "The answer to filecat-tui --help on Windows. {readme}: a file in the folder of {program}.",
+      "deferred": true
+    },
+    "HelpManualPage": {
+      "text": "The packages install the manual page: {command}.",
+      "args": { "command": { "type": "code", "example": "man filecat-tui" } },
+      "role": "consoleHelp",
+      "note": "The answer to filecat-tui --help on Linux. {command}: what to type in a terminal to read the manual.",
+      "deferred": true
+    },
+    "OptionGivenTwice": {
+      "text": "{option} is given twice",
+      "args": { "option": { "type": "code", "example": "--left" } },
+      "role": "error",
+      "note": "Stands after “filecat-tui: ”. {option}: an option of the command line.",
+      "deferred": true
+    },
+    "OptionTakesLanguage": {
+      "text": "{option} takes one language ID and comes before the other options",
+      "args": { "option": { "type": "code", "example": "--ui-language" } },
+      "role": "error",
+      "note": "Stands after “filecat-tui: ”. {option}: the option that chooses the language. A language ID is a short name such as de.",
+      "deferred": true
+    },
+    "OptionNeedsValue": {
+      "text": "{option} needs a value",
+      "args": { "option": { "type": "code", "example": "--left" } },
+      "role": "error",
+      "note": "Stands after “filecat-tui: ”. {option}: an option of the command line.",
+      "deferred": true
+    },
+    "UnknownOption": {
+      "text": "unknown option {option}",
+      "args": { "option": { "type": "msg", "example": "--colour" } },
+      "role": "label",
+      "note": "Stands after “filecat-tui: ”. {option}: a word of the command line that FileCat does not know.",
+      "deferred": true
+    },
+    "ArgumentsNotUnderstood": {
+      "text": "the arguments were not understood",
+      "role": "label",
+      "note": "Stands after “filecat-tui: ”. Arguments: what the person typed after the program's name.",
+      "deferred": true
+    },
+    "ThisBuildSupportsLinuxMacOS": {
+      "text": "this paired local build supports Linux and macOS.",
+      "role": "label",
+      "note": "Stands after “filecat-tui: ”.",
+      "deferred": true
+    },
+    "ThisIsWindowsConsoleBuild": {
+      "text": "this is the Windows console build.",
+      "role": "label",
+      "note": "Stands after “filecat-tui: ”: the program was started on another system.",
+      "deferred": true
+    },
+    "ElevatedNeedsRoot": {
+      "text": "{elevated} needs root; start it with sudo or a root shell.",
+      "args": { "elevated": { "type": "code", "example": "--elevated" } },
+      "role": "error",
+      "note": "Stands after “filecat-tui: ”. {elevated}: an option of the command line. Root is the administrator account of Linux and macOS, sudo a command.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootRequiresLauncher": {
+      "text": "root requires the explicit {launcher} launcher.",
+      "args": { "launcher": { "type": "code", "example": "filecat-tui-admin" } },
+      "role": "label",
+      "note": "Stands after “filecat-tui: ”. Root is the administrator account of Linux and macOS. {launcher}: the program that starts FileCat as root.",
+      "safety": true,
+      "deferred": true
+    },
+    "StartElevatedThrough": {
+      "text": "start elevated inspection through {launcher}.",
+      "args": { "launcher": { "type": "code", "example": "filecat-tui-admin" } },
+      "role": "label",
+      "note": "Stands after “filecat-tui: ”, as a request to the person. {launcher}: the program that starts FileCat as administrator, only for looking at files.",
+      "safety": true,
+      "deferred": true
+    },
+    "ElevatedStartsWithDefaults": {
+      "text": "{elevated} starts with defaults and refuses {profile}, {data}, {choosedir} and {theme}.",
+      "args": {
+        "elevated": { "type": "code", "example": "--elevated" },
+        "profile": { "type": "code", "example": "--profile" },
+        "data": { "type": "code", "example": "--data" },
+        "choosedir": { "type": "code", "example": "--choosedir" },
+        "theme": { "type": "code", "example": "--theme" }
+      },
+      "role": "error",
+      "note": "Stands after “filecat-tui: ”. The five values are options of the command line.",
+      "safety": true,
+      "deferred": true
+    },
+    "ElevatedNeedsAdministratorToken": {
+      "text": "{elevated} needs an elevated administrator token; use {launcher}.",
+      "args": { "elevated": { "type": "code", "example": "--elevated" }, "launcher": { "type": "code", "example": "filecat-tui-admin.exe" } },
+      "role": "error",
+      "note": "Stands after “filecat-tui: ”. {elevated}: an option of the command line. {launcher}: the program that starts FileCat as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "AdministratorTokenRequiresLauncher": {
+      "text": "an administrator token requires the explicit read-only launcher {launcher}.",
+      "args": { "launcher": { "type": "code", "example": "filecat-tui-admin.exe" } },
+      "role": "label",
+      "note": "Stands after “filecat-tui: ”: FileCat was started as administrator. {launcher}: the program that starts it as administrator, only for looking at files.",
+      "safety": true,
+      "deferred": true
+    },
+    "RequiresInteractiveTerminal": {
+      "text": "filecat-tui requires an interactive terminal. For SSH, allocate a PTY with {ssh}.",
+      "args": { "ssh": { "type": "code", "example": "ssh -tt" } },
+      "role": "consoleHelp",
+      "note": "The output or the input of the program goes into a file or another program. PTY: a terminal that SSH makes on the other computer. {ssh}: a command with its option.",
+      "deferred": true
+    },
+    "RequiresInteractiveConsole": {
+      "text": "filecat-tui requires an interactive console. For SSH, allocate a terminal with {ssh}.",
+      "args": { "ssh": { "type": "code", "example": "ssh -t" } },
+      "role": "consoleHelp",
+      "note": "Windows: the output or the input of the program goes into a file or another program. {ssh}: a command with its option.",
+      "deferred": true
+    },
+    "TerminalTypeNotSet": {
+      "text": "{variable} is not set to a usable terminal type; set it for your terminal (for example {example}) and start again.",
+      "args": { "variable": { "type": "code", "example": "TERM" }, "example": { "type": "code", "example": "TERM=xterm-256color" } },
+      "role": "error",
+      "note": "Stands after “filecat-tui: ”. {variable}: a variable of the environment.",
+      "deferred": true
+    },
+    "WaitingForAnotherSession": {
+      "text": {
+        "one": "another FileCat session is changing files for this account; waiting up to {seconds} second ({ctrlC} cancels).",
+        "other": "another FileCat session is changing files for this account; waiting up to {seconds} seconds ({ctrlC} cancels)."
+      },
+      "args": { "seconds": "count", "ctrlC": { "type": "key", "chord": "Ctrl+C" } },
+      "plural": "seconds",
+      "role": "label",
+      "note": "Stands after “filecat-tui: ”, before the program starts.",
+      "deferred": true
+    },
+    "RootIdentitiesDiffer": {
+      "text": "Root's real and effective identities differ; the ordinary requester is not verified.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "FixtureOnlyInTestHost": {
+      "text": "the private fixture is available only in the separate test host.",
+      "role": "label",
+      "note": "Stands after “filecat-tui: ”: an option was given that only FileCat's own test program knows.",
+      "deferred": true
+    },
+    "RequiresOrdinaryLinuxAccount": {
+      "text": "The installed local terminal requires an ordinary Linux account.",
+      "role": "error",
+      "deferred": true
+    },
+    "RequiresOrdinaryMacOSAccount": {
+      "text": "The macOS terminal requires an ordinary macOS account, not root.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "OptionPathProblem": {
+      "text": "{option} {path}: {problem}",
+      "args": {
+        "option": { "type": "code", "example": "--left" },
+        "path": "path",
+        "problem": { "type": "msg", "example": "The local path is invalid." }
+      },
+      "role": "error",
+      "note": "{option}: an option of the command line, {path} the folder that was given with it, {problem} why it cannot be used.",
+      "deferred": true
+    },
+    "OptionPathMissing": {
+      "text": "{option} {path}: no such folder.",
+      "args": { "option": { "type": "code", "example": "--left" }, "path": "path" },
+      "role": "error",
+      "note": "{option}: an option of the command line, {path} the folder that was given with it.",
+      "deferred": true
+    },
+    "OptionPathNotFolder": {
+      "text": "{option} {path}: not a folder.",
+      "args": { "option": { "type": "code", "example": "--left" }, "path": "path" },
+      "role": "error",
+      "note": "{option}: an option of the command line, {path} what was given with it.",
+      "deferred": true
+    },
+    "OptionPathMissingCreateIt": {
+      "text": "{option} {path}: no such folder; create it first.",
+      "args": { "option": { "type": "code", "example": "--data" }, "path": "path" },
+      "role": "error",
+      "note": "{option}: an option of the command line, {path} the folder that was given with it.",
+      "deferred": true
+    },
+    "OptionPathMissingCreateItWith": {
+      "text": "{option} {path}: no such folder; create it with {command} first.",
+      "args": { "option": { "type": "code", "example": "--data" }, "path": "path", "command": { "type": "code", "example": "mkdir -m 700" } },
+      "role": "error",
+      "note": "{option}: an option of the command line, {path} the folder that was given with it. {command}: a command that makes a folder which only its owner can open.",
+      "deferred": true
+    },
+    "OptionPathIsFile": {
+      "text": "{option} {path}: this is a file, not a folder; name a private folder ({command}).",
+      "args": { "option": { "type": "code", "example": "--data" }, "path": "path", "command": { "type": "code", "example": "mkdir -m 700" } },
+      "role": "error",
+      "note": "{option}: an option of the command line, {path} what was given with it. {command}: a command that makes a folder which only its owner can open.",
+      "deferred": true
+    },
+    "OptionPathNotPrivate": {
+      "text": "{option} {path}: mode {mode}, owner {owner}; it must be your own folder with mode 0700 ({command}).",
+      "args": {
+        "option": { "type": "code", "example": "--data" },
+        "path": "path",
+        "mode": { "type": "code", "example": "0755" },
+        "owner": "name",
+        "command": { "type": "code", "example": "chmod 700" }
+      },
+      "role": "error",
+      "note": "{option}: an option of the command line, {path} the folder that was given with it. {mode}: its permissions as a number. {command}: a command that gives a folder to its owner alone.",
+      "safety": true,
+      "deferred": true
+    },
+    "PlannedPathUnsafe": {
+      "text": "The planned {what} path “{path}” is unsafe: {problem}",
+      "args": {
+        "what": { "type": "msg", "example": "logs, journals, caches and temporary files" },
+        "path": "path",
+        "problem": { "type": "msg", "example": "A folder on this path is a symbolic link; panels open real folders only." }
+      },
+      "role": "error",
+      "note": "{what}: what FileCat keeps in the folder {path}, one of its own. {problem}: why FileCat does not write there.",
+      "deferred": true
+    },
+    "OptionLeadsThroughLink": {
+      "text": "{option} {path} leads through a link: the panel opened its real folder {real}.",
+      "args": {
+        "option": { "type": "code", "example": "--left" },
+        "path": { "type": "msg", "example": "\"/home/anna/current\"" },
+        "real": { "type": "msg", "example": "\"/srv/projects/2026\"" }
+      },
+      "role": "status",
+      "note": "{option}: an option of the command line, {path} the folder that was given with it, {real} the folder that the link points to, both in quotation marks.",
+      "deferred": true
+    },
+    "UseAbsoluteLocalPath": {
+      "text": "Use an absolute local path.",
+      "role": "error",
+      "deferred": true
+    },
+    "UseAbsoluteLocalPathUnambiguousNames": {
+      "text": "Use an absolute local path with unambiguous UTF-8 names.",
+      "role": "error",
+      "deferred": true
+    },
+    "LocalPathInvalid": {
+      "text": "The local path is invalid.",
+      "role": "error",
+      "deferred": true
+    },
+    "PathIsSymbolicLink": {
+      "text": "{path} is a symbolic link; panels open real folders only.",
+      "args": { "path": { "type": "msg", "example": "\"/home/anna/current\"" } },
+      "role": "error",
+      "note": "{path}: a folder, in quotation marks.",
+      "deferred": true
+    },
+    "FolderOnPathIsSymbolicLinkPanelsOpenRealFolders": {
+      "text": "A folder on this path is a symbolic link; panels open real folders only.",
+      "role": "error",
+      "deferred": true
+    },
+    "FolderOnPathIsSymbolicLink": {
+      "text": "A folder on this path is a symbolic link.",
+      "role": "error",
+      "deferred": true
+    },
+    "UseAbsolutePathOnLocalDrive": {
+      "text": "use an absolute path on a local drive (network paths need a reviewed provider route).",
+      "role": "label",
+      "note": "Stands after an option and its path (“--left \\\\server\\share: ”) or alone on the status line. Network paths work only through the server list of FileCat.",
+      "deferred": true
+    },
+    "GivenPathInvalid": {
+      "text": "the local path is invalid.",
+      "role": "label",
+      "note": "Stands after an option and its path (“--left C:\\x: ”) or alone on the status line.",
+      "deferred": true
+    },
+    "PathNotOnLocalDrive": {
+      "text": "the path is not on a local drive.",
+      "role": "label",
+      "note": "Stands after an option and its path (“--left Z:\\x: ”) or alone on the status line.",
+      "deferred": true
+    },
+    "DriveCannotBeRead": {
+      "text": "the drive cannot be read.",
+      "role": "label",
+      "note": "Stands after an option and its path (“--left E:\\x: ”) or alone on the status line.",
+      "deferred": true
+    },
+    "PathIsJunctionOrLink": {
+      "text": "{path} is a junction or link; panels open real folders only.",
+      "args": { "path": { "type": "msg", "example": "\"C:\\Users\\Anna\\Documents\"" } },
+      "role": "error",
+      "note": "{path}: a folder, in quotation marks. A junction is a folder of Windows that leads to another folder.",
+      "deferred": true
+    },
+    "FolderOnPathIsJunctionOrLink": {
+      "text": "a folder on this path is a junction or link; panels open real folders only.",
+      "role": "label",
+      "note": "Stands after an option and its path (“--left C:\\x: ”) or alone on the status line. A junction is a folder of Windows that leads to another folder.",
+      "deferred": true
+    },
+    "PathCannotBeRead": {
+      "text": "{path} cannot be read.",
+      "args": { "path": { "type": "msg", "example": "\"C:\\Users\\Anna\\Documents\"" } },
+      "role": "error",
+      "note": "{path}: a folder, in quotation marks.",
+      "deferred": true
+    },
+    "FolderOnPathCannotBeRead": {
+      "text": "a folder on this path cannot be read.",
+      "role": "label",
+      "note": "Stands after an option and its path (“--left C:\\x: ”) or alone on the status line.",
+      "deferred": true
+    },
+    "DataRootMissing": {
+      "text": "The terminal data root does not exist.",
+      "role": "error",
+      "note": "The folder that the option --data names.",
+      "deferred": true
+    },
+    "DataRootNotPrivate": {
+      "text": "The terminal data root must already be an owned mode-0700 directory.",
+      "role": "error",
+      "note": "The folder that the option --data names must belong to the person, and only the person may open it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseExistingDirectoryForPanels": {
+      "text": "Choose an existing local directory for each panel.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChooseOrdinaryDirectoryForPanels": {
+      "text": "Choose an existing ordinary local directory for each panel.",
+      "role": "error",
+      "deferred": true
+    },
+    "ElevatedIsReadOnly": {
+      "text": "Elevated inspection is read only; changes, workers and external programs are unavailable.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ElevatedNeedsRootOrAdministrator": {
+      "text": "{elevated} needs root or an elevated administrator token.",
+      "args": { "elevated": { "type": "code", "example": "--elevated" } },
+      "role": "error",
+      "note": "{elevated}: an option of the command line.",
+      "safety": true,
+      "deferred": true
+    },
+    "ElevatedNeedsPlatformAdapters": {
+      "text": "The elevated Windows terminal needs its installed platform adapters.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "RootSessionFolderNotCreated": {
+      "text": "Root's protected session folder was not created.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "ElevatedPanelNeedsExistingDirectory": {
+      "text": "An elevated panel needs an existing local directory.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "ElevatedPanelNeedsDirectDirectory": {
+      "text": "An elevated panel needs a direct local directory: {problem}",
+      "args": { "problem": { "type": "msg", "example": "A folder on this path is a symbolic link." } },
+      "role": "error",
+      "note": "{problem}: why the folder that was given for a panel cannot be used.",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsTemporaryFolderUnavailable": {
+      "text": "The Windows system temporary folder is unavailable.",
+      "role": "error",
+      "deferred": true
+    },
+    "WindowsTemporaryFolderProblem": {
+      "text": "The Windows system temporary folder is unavailable: {problem}",
+      "args": { "problem": { "type": "msg", "example": "the drive cannot be read." } },
+      "role": "error",
+      "note": "{problem}: why the folder cannot be used.",
+      "deferred": true
+    },
+    "AdministratorTokenHasNoUser": {
+      "text": "The administrator token has no user SID.",
+      "role": "error",
+      "note": "Windows: the identity of the account that runs the program could not be read. SID: the number of an account.",
+      "safety": true,
+      "deferred": true
+    },
+    "ProtectedSessionAclNotMade": {
+      "text": "Could not make a protected session ACL.",
+      "role": "error",
+      "note": "Windows: ACL is the list of who may open a file or folder. It is for the folder of this run of the program.",
+      "deferred": true
+    },
+    "ProtectedSessionFolderNotMade": {
+      "text": "Could not make a protected session folder.",
+      "role": "error",
+      "deferred": true
+    },
+    "ProtectedSessionFolderIsReparsePoint": {
+      "text": "The protected session folder became a reparse point.",
+      "role": "error",
+      "note": "Windows: somebody put a link in the place of the folder that FileCat had just made for this run.",
+      "deferred": true
+    },
+    "TerminalDriverUnavailable": {
+      "text": "The terminal driver is unavailable.",
+      "role": "error",
+      "note": "The part of the program that draws on the terminal is gone.",
+      "deferred": true
+    }
+  }
+}

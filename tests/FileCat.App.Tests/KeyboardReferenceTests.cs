@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
+using FileCat.Core.Commands;
 
 namespace FileCat.App.Tests;
 
@@ -20,7 +21,7 @@ public sealed class KeyboardReferenceTests
         {
             var dialogs = new OverlayDialogService(host, () => null);
             var task = dialogs.KeyboardReferenceAsync([
-                new KeyboardHelpEntry("file.copy", "Copy", "Files", "F5", null),
+                new KeyboardHelpEntry("file.copy", "Copy", CommandCategory.File, "F5", null),
             ], remapOnly: true);
             // The overlay attaches its parts over a few layout passes (the search box sits in a templated part); under parallel
             // test load that takes longer than a fixed delay, so wait for both parts the test uses.
@@ -53,9 +54,9 @@ public sealed class KeyboardReferenceTests
         {
             var dialogs = new OverlayDialogService(host, () => null);
             var task = dialogs.KeyboardReferenceAsync([
-                new KeyboardHelpEntry("file.copy", "Copy", "Files", "F5", null),
-                new KeyboardHelpEntry("file.move", "Move", "Files", "F6", null),
-                new KeyboardHelpEntry("app.settings", "Settings", "App", null, null, false, "No active workspace"),
+                new KeyboardHelpEntry("file.copy", "Copy", CommandCategory.File, "F5", null),
+                new KeyboardHelpEntry("file.move", "Move", CommandCategory.File, "F6", null),
+                new KeyboardHelpEntry("app.settings", "Settings", CommandCategory.Application, null, null, false, "No active workspace"),
             ]);
             await Task.Delay(20, TestContext.Current.CancellationToken);
             var search = host.GetVisualDescendants().OfType<TextBox>().Single(x => x.PlaceholderText == "Search command, shortcut, or command ID");
@@ -69,7 +70,7 @@ public sealed class KeyboardReferenceTests
             Assert.Equal(new KeyboardReferenceChoice("file.move", ChangeShortcut: false), await task);
             Assert.False(dialogs.IsOpen);
             var unavailable = dialogs.KeyboardReferenceAsync([
-                new KeyboardHelpEntry("app.settings", "Settings", "App", null, null, false, "No active workspace"),
+                new KeyboardHelpEntry("app.settings", "Settings", CommandCategory.Application, null, null, false, "No active workspace"),
             ]);
             await Task.Delay(20, TestContext.Current.CancellationToken);
             var disabledRun = host.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Run command"));

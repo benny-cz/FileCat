@@ -1,0 +1,392 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Recovery",
+  "area": "Unix",
+  "messages": {
+    "RefusedOtherMount": {
+      "text": "The permissions service sees a different mount for this item than FileCat does, for example because FileCat runs in another mount namespace or container, or the file system changed. Start FileCat from your desktop session and inspect the item again. ({detail})",
+      "args": { "detail": { "type": "text", "example": "Invalid cross-device link" } },
+      "role": "error",
+      "note": "Why FileCat's Linux permissions service refused a change. {detail}: the service's own words, in the language of the system."
+    },
+    "RefusedMountKind": {
+      "text": "The permissions service does not change items on this kind of mount, such as an ID-mapped mount. ({detail})",
+      "args": { "detail": { "type": "text", "example": "Operation not supported" } },
+      "role": "error",
+      "note": "Why FileCat's Linux permissions service refused a change. “ID-mapped” is a Linux term for a mount that shows files as owned by other users. {detail}: the service's own words, in the language of the system."
+    },
+    "RefusedProcess": {
+      "text": "The permissions service did not accept this FileCat process or request. Use the installed FileCat from your desktop session. ({detail})",
+      "args": { "detail": { "type": "text", "example": "Permission denied" } },
+      "role": "error",
+      "note": "Why FileCat's Linux permissions service refused a change. {detail}: the service's own words, in the language of the system."
+    },
+    "RefusedItemChanged": {
+      "text": "The item changed after FileCat reviewed it. Inspect it again. ({detail})",
+      "args": { "detail": { "type": "text", "example": "Stale file handle" } },
+      "role": "error",
+      "note": "Why FileCat's Linux permissions service refused a change. {detail}: the service's own words, in the language of the system."
+    },
+    "RefusedReadOnlyMount": {
+      "text": "The item is on a read-only mount. ({detail})",
+      "args": { "detail": { "type": "text", "example": "Read-only file system" } },
+      "role": "error",
+      "note": "Why FileCat's Linux permissions service refused a change. {detail}: the service's own words, in the language of the system."
+    },
+    "RefusedOtherName": {
+      "text": "Another name refers to this file, so only a change that removes access can be approved. ({detail})",
+      "args": { "detail": { "type": "text", "example": "Too many links" } },
+      "role": "error",
+      "note": "Why FileCat's Linux permissions service refused a change: the file has a second hard link. {detail}: the service's own words, in the language of the system.",
+      "safety": true
+    },
+    "SystemBusDidNotAcceptUser": {
+      "text": "The system bus did not accept this user.",
+      "role": "error",
+      "note": "“System bus”: D-Bus, through which programs on Linux talk to system services."
+    },
+    "SystemBusCannotPassDescriptors": {
+      "text": "The system bus cannot pass file descriptors.",
+      "role": "error"
+    },
+    "SystemBusClosedConnection": {
+      "text": "The system bus closed the connection.",
+      "role": "error"
+    },
+    "SystemBusAnsweredOverlongLine": {
+      "text": "The system bus answered with an overlong line.",
+      "role": "error"
+    },
+    "ReplyNotFromExpectedSender": {
+      "text": "The D-Bus method reply did not come from the expected sender.",
+      "role": "error"
+    },
+    "SystemBusSentBigEndianMessage": {
+      "text": "The system bus sent a big-endian message, which FileCat does not read.",
+      "role": "error"
+    },
+    "SystemBusSentOversizedMessage": {
+      "text": "The system bus sent an oversized message.",
+      "role": "error"
+    },
+    "SystemBusSentUnknownHeaderField": {
+      "text": "The system bus sent a header field of type {type}, which FileCat does not read.",
+      "args": { "type": { "type": "code", "example": "x" } },
+      "role": "error",
+      "note": "{type}: the letter or letters by which D-Bus names a data type."
+    },
+    "DescriptorCountDidNotMatchPayload": {
+      "text": "The D-Bus message's descriptor count did not match its payload.",
+      "role": "error"
+    },
+    "DBusMessageEndedEarly": {
+      "text": "A D-Bus message ended early.",
+      "role": "error"
+    },
+    "DBusByteArrayIncomplete": {
+      "text": "A D-Bus byte array was incomplete or exceeded its limit.",
+      "role": "error"
+    },
+    "ReviewOneAuthorizedChange": {
+      "text": "Review one authorized change on the original object.",
+      "role": "error",
+      "note": "An instruction. “Authorized change”: a change of permissions that FileCat's service makes after an administrator approved it."
+    },
+    "ChangeDependsOnUnreadMetadata": {
+      "text": "The requested change still depends on unread security metadata.",
+      "role": "error"
+    },
+    "AuthorizedChangeNoLongerMatchesReview": {
+      "text": "The authorized change no longer matches the review.",
+      "role": "error"
+    },
+    "ReviewedObjectsBindingAlreadyUsed": {
+      "text": "The reviewed object's binding has already been used.",
+      "role": "error"
+    },
+    "PermissionsBroker": {
+      "text": "Linux permissions broker",
+      "role": "label",
+      "note": "Names what will make a change of permissions, in the column that otherwise holds the name of a system call: FileCat's own service, which changes permissions with an administrator's approval.",
+      "deferred": true
+    },
+    "ChangeHasNoBrokerOperation": {
+      "text": "This change has no Linux broker operation.",
+      "role": "error",
+      "note": "“Broker”: FileCat's own service on Linux, which changes permissions with an administrator's approval."
+    },
+    "OriginalItemsStateChanged": {
+      "text": "The original item's security or filesystem state changed. Inspect it again.",
+      "role": "error"
+    },
+    "OperationDiffersFromReviewedChange": {
+      "text": "The native operation differs from the reviewed change.",
+      "role": "error"
+    },
+    "ReviewBelongsToDifferentItem": {
+      "text": "The broker review belongs to a different item.",
+      "role": "error",
+      "note": "“Broker”: FileCat's own service on Linux, which changes permissions with an administrator's approval."
+    },
+    "BrokerConnectionEndedBeforeOutcome": {
+      "text": "The broker connection ended before FileCat could verify the outcome. Inspect the item again.",
+      "role": "error",
+      "note": "“Broker”: FileCat's own service on Linux, which changes permissions with an administrator's approval.",
+      "safety": true
+    },
+    "BrokerSentInvalidChallenge": {
+      "text": "The permissions broker sent an invalid challenge.",
+      "role": "error",
+      "note": "“Challenge”: what the service sends so that FileCat proves who it is."
+    },
+    "BrokersOwnerNotAuthenticated": {
+      "text": "The permissions broker's system-bus owner could not be authenticated.",
+      "role": "error"
+    },
+    "OriginalPathCannotBeSentToBroker": {
+      "text": "The original path cannot be sent to the Linux permissions broker.",
+      "role": "error"
+    },
+    "AclExceedsBrokersLimit": {
+      "text": "The ACL exceeds the broker's size limit.",
+      "role": "error",
+      "note": "“ACL”: the list of access rules of a file."
+    },
+    "BrokerReturnedInvalidWriteResult": {
+      "text": "The permissions broker returned an invalid write result.",
+      "role": "error"
+    },
+    "BrokerReturnedInvalidObservationArray": {
+      "text": "The permissions broker returned an invalid observation array.",
+      "role": "error"
+    },
+    "BrokerReturnedInconsistentEvidence": {
+      "text": "The permissions broker returned inconsistent read-back evidence.",
+      "role": "error"
+    },
+    "BrokerReturnedOtherItemsObservation": {
+      "text": "The permissions broker returned an observation for a different item or section.",
+      "role": "error"
+    },
+    "BrokerReturnedInvalidFileFacts": {
+      "text": "The permissions broker returned invalid native file facts.",
+      "role": "error"
+    },
+    "BrokerReturnedUnknownStatus": {
+      "text": "The permissions broker returned an unknown observation status.",
+      "role": "error"
+    },
+    "BrokerReturnedInvalidObservationError": {
+      "text": "The permissions broker returned an invalid observation error.",
+      "role": "error"
+    },
+    "BrokerSentWrongTypes": {
+      "text": "The permissions broker sent a reply with the wrong types or descriptors.",
+      "role": "error"
+    },
+    "BrokerReturnedUnexpectedData": {
+      "text": "The permissions broker returned unexpected data.",
+      "role": "error"
+    },
+    "IdentityCouldNotBeVerified": {
+      "text": "The identity of {device} could not be verified. Select the device again.",
+      "args": { "device": { "type": "name", "example": "/dev/sdb" } },
+      "role": "error"
+    },
+    "SelectedDeviceChangedWhileOpening": {
+      "text": "The selected device changed or was removed while opening. Select it again.",
+      "role": "error"
+    },
+    "DeviceReportsNoSize": {
+      "text": "{device} reports no size: is a medium in it?",
+      "args": { "device": { "type": "name", "example": "/dev/sdb" } },
+      "role": "error",
+      "note": "“Medium”: a card or disk in a drive or card reader."
+    },
+    "SelectedDeviceEndedEarly": {
+      "text": "The selected device ended before its reported length.",
+      "role": "error"
+    },
+    "ReadRequestDismissed": {
+      "text": "The request to read the drive was dismissed.",
+      "role": "error",
+      "note": "The person closed the dialog in which the system asks for the approval."
+    },
+    "ReadingNotAuthorized": {
+      "text": "Reading {device} was not authorized: {detail}",
+      "args": { "device": { "type": "name", "example": "/dev/sdb" }, "detail": { "type": "text", "example": "Not authorized to perform operation" } },
+      "role": "error",
+      "note": "{detail}: what the Linux service UDisks2 said, in the language of the system."
+    },
+    "CannotAskForAccess": {
+      "text": {
+        "noDiskService": "FileCat cannot ask for access to {device}: UDisks2 is not running here. Run FileCat as root, add your user to the disk group, or recover from an image of the drive (for example made with dd).",
+        "oldDiskService": "FileCat cannot ask for access to {device}: this UDisks2 is too old to hand out drives (2.7.3 or later can). Run FileCat as root, add your user to the disk group, or recover from an image of the drive (for example made with dd).",
+        "noSystemBus": "FileCat cannot ask for access to {device}: there is no system bus to ask. Run FileCat as root, add your user to the disk group, or recover from an image of the drive (for example made with dd)."
+      },
+      "args": {
+        "obstacle": {
+          "type": "enum",
+          "of": "FileCat.Recovery.Unix.DriveAccessObstacle",
+          "members": ["noDiskService", "oldDiskService", "noSystemBus"]
+        },
+        "device": { "type": "name", "example": "/dev/sdb" }
+      },
+      "select": "obstacle",
+      "role": "error",
+      "note": "UDisks2 is the Linux service that opens drives after asking for an approval. “root”, “disk” (a group of users) and “dd” (a program) are names and stay as they are.",
+      "safety": true
+    },
+    "UDisksDoesNotKnow": {
+      "text": "UDisks2 does not know {device}.",
+      "args": { "device": { "type": "name", "example": "/dev/sdb" } },
+      "role": "error"
+    },
+    "UDisksDidNotOpen": {
+      "text": "UDisks2 did not open {device}: {detail}",
+      "args": {
+        "device": { "type": "name", "example": "/dev/sdb" },
+        "detail": { "type": "text", "example": "Error opening device: No such file or directory" }
+      },
+      "role": "error",
+      "note": "{detail}: what the Linux service UDisks2 said, in the language of the system."
+    },
+    "UDisksDidNotOpenUnmountFirst": {
+      "text": "UDisks2 did not open {device}: {detail} If a file system on it is mounted, unmount it first.",
+      "args": {
+        "device": { "type": "name", "example": "/dev/sdb" },
+        "detail": { "type": "text", "example": "Error opening device: No such file or directory" }
+      },
+      "role": "error",
+      "note": "{detail}: what the Linux service UDisks2 said, in the language of the system."
+    },
+    "UDisksAnsweredWithoutDrive": {
+      "text": "UDisks2 answered without handing over the drive.",
+      "role": "error"
+    },
+    "ReadingNotApproved": {
+      "text": "Reading {device} was not approved.",
+      "args": { "device": { "type": "name", "example": "/dev/rdisk4" } },
+      "role": "error",
+      "note": "The administrator's approval that macOS asked for was not given."
+    },
+    "DeviceMountedAt": {
+      "text": "{device} is mounted at {path}",
+      "args": { "device": { "type": "name", "example": "/dev/sdb1" }, "path": { "type": "path", "example": "/media/user/STICK" } },
+      "role": "label",
+      "note": "One of the reasons why a drive is in use, in a list of such reasons.",
+      "deferred": true
+    },
+    "DeviceUsedBy": {
+      "text": "{device} is used by /dev/{holder}",
+      "args": { "device": { "type": "name", "example": "/dev/sdb1" }, "holder": { "type": "name", "example": "dm-0" } },
+      "role": "label",
+      "note": "One of the reasons why a drive is in use, in a list of such reasons. {holder}: another device that lies on it.",
+      "deferred": true
+    },
+    "DeviceUsedByMapped": {
+      "text": "{device} is used by /dev/{holder} ({mapped})",
+      "args": {
+        "device": { "type": "name", "example": "/dev/sdb1" },
+        "holder": { "type": "name", "example": "dm-0" },
+        "mapped": { "type": "name", "example": "luks-backup" }
+      },
+      "role": "label",
+      "note": "One of the reasons why a drive is in use, in a list of such reasons. {holder}: another device that lies on it. {mapped}: that device's name.",
+      "deferred": true
+    },
+    "DeviceIsSwapSpace": {
+      "text": "{device} is swap space in use",
+      "args": { "device": { "type": "name", "example": "/dev/sdb2" } },
+      "role": "label",
+      "note": "One of the reasons why a drive is in use, in a list of such reasons.",
+      "deferred": true
+    },
+    "ProgramDidNotStart": {
+      "text": "{program} did not start.",
+      "args": { "program": { "type": "path", "example": "/usr/sbin/diskutil" } },
+      "role": "error",
+      "note": "{program}: a tool of the system."
+    },
+    "ProgramDidNotAnswer": {
+      "text": "{program} did not answer.",
+      "args": { "program": { "type": "path", "example": "/usr/sbin/diskutil" } },
+      "role": "error",
+      "note": "{program}: a tool of the system."
+    },
+    "TopologyOutputExceededBudget": {
+      "text": "Unix topology helper output exceeded {limit} character budget.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole", "example": "4 MiB" } },
+      "role": "error",
+      "note": "A tool of the system wrote more than FileCat reads about which disk lies on which."
+    },
+    "ReadingFromSocketFailed": {
+      "text": "Reading from the local socket failed (error {number}).",
+      "args": { "number": { "type": "number", "style": "plain", "example": "104" } },
+      "role": "error",
+      "note": "{number}: the system's number for the error."
+    },
+    "SocketTruncatedMessage": {
+      "text": "The local socket truncated a message or its descriptors.",
+      "role": "error"
+    },
+    "SendingDescriptorFailed": {
+      "text": "Sending a descriptor failed (error {number}).",
+      "args": { "number": { "type": "number", "style": "plain", "example": "32" } },
+      "role": "error",
+      "note": "{number}: the system's number for the error. “Descriptor”: a number by which a program knows an open file."
+    },
+    "BrokerSentInvalidRequestToken": {
+      "text": "The permissions broker sent an invalid request token.",
+      "role": "error"
+    },
+    "ChallengeDidNotMatchRequest": {
+      "text": "The permissions broker's descriptor challenge did not match this request.",
+      "role": "error"
+    },
+    "ChallengeCouldNotBeAnswered": {
+      "text": "The permissions broker's descriptor challenge could not be answered.",
+      "role": "error"
+    },
+    "SocketPairNotMade": {
+      "text": "A local socket pair could not be made (error {number}).",
+      "args": { "number": { "type": "number", "style": "plain", "example": "24" } },
+      "role": "error",
+      "note": "{number}: the system's number for the error."
+    },
+    "ProcessNotPrepared": {
+      "text": "A process could not be prepared.",
+      "role": "error"
+    },
+    "ProgramNotStartedError": {
+      "text": "{program} could not be started (error {number}).",
+      "args": { "program": { "type": "path", "example": "/usr/libexec/authopen" }, "number": { "type": "number", "style": "plain", "example": "2" } },
+      "role": "error",
+      "note": "{program}: a tool of the system. {number}: the system's number for the error."
+    },
+    "UserMayNotReadDirectly": {
+      "text": "This user may not read {device} directly (errno {number}).",
+      "args": { "device": { "type": "name", "example": "/dev/sdb" }, "number": { "type": "number", "style": "plain", "example": "13" } },
+      "role": "error",
+      "note": "{number}: the system's number for the error; “errno” stays as it is."
+    },
+    "DeviceNotPresent": {
+      "text": "{device} is not present: it was removed, or has no medium (errno {number}).",
+      "args": { "device": { "type": "name", "example": "/dev/sdb" }, "number": { "type": "number", "style": "plain", "example": "6" } },
+      "role": "error",
+      "note": "{number}: the system's number for the error; “errno” stays as it is. “Medium”: a card or disk in a drive or card reader."
+    },
+    "DeviceHasNoMedium": {
+      "text": "{device} has no medium in it (errno 123).",
+      "args": { "device": { "type": "name", "example": "/dev/sdb" } },
+      "role": "error",
+      "note": "“errno” stays as it is. “Medium”: a card or disk in a drive or card reader."
+    },
+    "DeviceNotOpenedForReading": {
+      "text": "{device} could not be opened for reading (errno {number}).",
+      "args": { "device": { "type": "name", "example": "/dev/sdb" }, "number": { "type": "number", "style": "plain", "example": "5" } },
+      "role": "error",
+      "note": "{number}: the system's number for the error; “errno” stays as it is."
+    }
+  }
+}

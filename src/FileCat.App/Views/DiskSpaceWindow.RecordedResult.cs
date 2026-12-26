@@ -3,7 +3,10 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -12,24 +15,24 @@ public sealed partial class DiskSpaceWindow
     private sealed partial class SessionView
     {
         private readonly TextBlock _previewNotice = new() { TextWrapping = TextWrapping.Wrap };
-        private readonly Button _recordedResult = new() { Content = "Open recorded result" }, _cancelRecorded = new() { Content = "Stop opening", IsVisible = false };
+        private readonly Button _recordedResult = new() { Content = DiskUsageWindowMsg.OpenRecordedResult }, _cancelRecorded = new() { Content = DiskUsageWindowMsg.StopOpening, IsVisible = false };
         private readonly Border _recordedHelp = new() { Focusable = true };
         private CancellationTokenSource? _recordedOpenCancel;
         private bool _openingRecorded;
-        private string? _recordedReason;
+        private LocalizedText? _recordedReason;
 
         private void AddRecordedResultControls(StackPanel toolbar)
         {
-            _recordedHelp.Child = _recordedResult;
+            _recordedHelp.Child = _recordedResult; FocusFrameWhileOff(_recordedHelp, _recordedResult);
             var bar = new WrapPanel { ItemSpacing = 8, Children = { _recordedHelp, _cancelRecorded } };
             toolbar.Children.Add(_previewNotice); toolbar.Children.Add(bar);
-            AutomationProperties.SetName(_previewNotice, "Recorded scan preview notice");
-            AutomationProperties.SetName(_recordedHelp, "Open all recorded observations");
+            AutomationProperties.SetName(_previewNotice, DiskUsageWindowMsg.RecordedPreviewNotice);
+            AutomationProperties.SetName(_recordedHelp, DiskUsageWindowMsg.OpenAllRecorded);
             _recordedResult.Click += async (_, _) => await OpenRecordedResultAsync();
             _cancelRecorded.Click += (_, _) =>
             {
                 _recordedOpenCancel?.Cancel();
-                Model.SetStatus("Stopping result opening. Waiting for its outstanding request to return; the recorded scan is kept.");
+                Model.SetStatus(DiskUsageWindowMsg.StoppingResultOpening);
                 RefreshRecordedResultAvailability();
             };
             RefreshRecordedResultAvailability();
@@ -40,47 +43,60 @@ public sealed partial class DiskSpaceWindow
             if (_disposed) return;
             _previewNotice.Text = Model.RuntimePreviewNotice; _previewNotice.IsVisible = Model.RuntimePreviewNotice is not null;
             _recordedHelp.IsVisible = Model.IsIndexedRuntimePreview;
-            string? refusal = _openingRecorded ? "The recorded result is being prepared." : Model.RecordedResultUnavailableReason ??
+            var refusal = _openingRecorded ? DiskUsageWindowMsg.RecordedResultBeingPreparedText : Model.RecordedResultUnavailableReason ??
                 (!_window.CanAddSession ? _window._admissionPool.Refusal : null);
             _recordedResult.IsEnabled = refusal is null;
-            string detail = refusal ?? "Open every recorded entry in another tab. Keep this preview's displayed revision, marks and review basket.";
+            var detail = refusal ?? DiskUsageWindowMsg.OpenRecordedResultHelpText;
             if (_recordedReason != detail)
             {
                 _recordedReason = detail;
                 AutomationProperties.SetHelpText(_recordedHelp, detail);
-                ToolTip.SetTip(_recordedHelp, new RichTip("All recorded observations", detail: detail));
+                ToolTip.SetTip(_recordedHelp, new RichTip(DiskUsageWindowMsg.AllRecordedObservations, detail: detail));
             }
             _cancelRecorded.IsVisible = _openingRecorded; _cancelRecorded.IsEnabled = _recordedOpenCancel?.IsCancellationRequested == false;
         }
 
         private async Task OpenRecordedResultAsync()
         {
-            if (_disposed || _openingRecorded || !Model.CanOpenRecordedResult || Model.HistoryServices is not { } services) return;
+            if (_disposed || _openingRecorded || Model.HistoryServices is null) return;
+            // The preview's view updates wait while the recorded result takes over its displayed revision.
+            _openingRecorded = true; IDisposable? held = null;
+            try { held = await Model.HoldViewUpdatesAsync(Model.HistoryLifetime); }
+            catch (OperationCanceledException) { }
+            finally { _openingRecorded = false; }
+            if (held is null) return;
+            using (held) await OpenHeldRecordedResultAsync();
+        }
+
+        private async Task OpenHeldRecordedResultAsync()
+        {
+            if (_disposed || _openingRecorded || Model.HistoryServices is not { } services) return;
+            if (Model.RecordedResultUnavailableReason is { } refusal) { Model.SetStatus(DiskUsageWindowMsg.RecordedResultUnavailable(refusal)); RefreshRecordedResultAvailability(); return; }
             using var actual = _actualWork.Enter(); using var cancel = CancellationTokenSource.CreateLinkedTokenSource(Model.HistoryLifetime);
             using var captured = Model.CaptureDisplayedRevision(); var before = captured.Snapshot;
             var saved = Model.PublishedReportView; string scope = Model.Selection.Scope; string? focus = Model.Selection.Focus;
-            ulong? restoredFocus = null; string? scopeNotice = null;
+            ulong? restoredFocus = null; LocalizedText? scopeNotice = null;
             _openingRecorded = true; _recordedOpenCancel = cancel;
             try
             {
                 RefreshRecordedResultAvailability();
-                Model.SetStatus("Opening every recorded entry. This preview and its review references remain available.");
+                Model.SetStatus(DiskUsageWindowMsg.OpeningEveryRecordedEntry);
                 await _window.AddPreparedIndexedSessionAsync(Model.AcquireRecordedDatasetAsync, saved.Metric, null, saved, cancel.Token, services,
-                    historyNotice: Model.HistoryNotice, prepareView: async (current, token) =>
+                    historyNotice: Model.HistoryNotice, tabRole: AnalysisTabRole.Recorded, prepareView: async (current, token) =>
                     {
                         if (before.Identity.SessionId != current.Descriptor.Identity.SessionId || before.Identity.Epoch != current.Descriptor.Identity.Epoch ||
                             before.Identity.HostProfile != current.Descriptor.Identity.HostProfile)
-                            throw new InvalidOperationException("The runtime capture changed before its recorded result was opened.");
+                            throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.CaptureChangedBeforeOpeningText);
                         var aggregate = AnalysisSavedCatalog.SplitAggregationScope(scope);
                         string nextScope = aggregate.Scope;
                         if (aggregate.Skipped != 0)
-                            scopeNotice = "The preview's Other subset was cleared because the complete recorded ranking can differ. Showing its captured parent.";
+                            scopeNotice = DiskUsageWindowMsg.PreviewSubsetClearedText;
                         if (saved.Grouping == AnalysisGroupingDimension.FolderHierarchy)
                         {
                             var mappedScope = await MatchAsync(aggregate.Scope, directory: true);
                             nextScope = mappedScope is { } id ? AnalysisTree.Key(id) : AnalysisTree.RootKey;
                             if (aggregate.Scope != AnalysisTree.RootKey && mappedScope is null)
-                                scopeNotice = "The preview's folder could not be verified in the recorded result. Showing all captured locations; no selection was transferred.";
+                                scopeNotice = DiskUsageWindowMsg.PreviewFolderUnverifiedText;
                         }
                         restoredFocus = saved.Grouping == AnalysisGroupingDimension.FolderHierarchy ? await MatchAsync(focus, directory: false) : null;
                         return saved with { Scope = nextScope };
@@ -104,8 +120,8 @@ public sealed partial class DiskSpaceWindow
             catch (Exception error) when (IndexedExpectedError(error))
             {
                 if (AnalysisCloseUnconfirmedException.IsPresent(error)) _window.RecordIndexedCloseFailure(error);
-                if (!_disposed) Model.SetStatus(error is OperationCanceledException ? "Opening stopped. The preview and recorded scan were kept." :
-                    "Recorded result unavailable: " + AnalysisNames.Display(error.Message, 400) + " The preview and recorded scan were kept.");
+                if (!_disposed) Model.SetStatus(error is OperationCanceledException ? DiskUsageWindowMsg.OpeningStopped
+                    : Fmt.Sentences(DiskUsageWindowMsg.RecordedResultUnavailableText(ErrorText.ForPeople(error)), DiskUsageWindowMsg.PreviewAndScanKeptText));
             }
             finally { _recordedOpenCancel = null; _openingRecorded = false; if (!_disposed) RefreshRecordedResultAvailability(); }
         }

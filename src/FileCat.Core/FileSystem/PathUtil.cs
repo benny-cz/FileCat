@@ -1,8 +1,13 @@
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
-public sealed class AmbiguousUnixNameException(string message) : IOException(message);
+public sealed class AmbiguousUnixNameException : IOException
+{
+    public AmbiguousUnixNameException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+}
 
 /// <summary>
 /// File-system path helpers. Identity comparisons stay exact; the case-insensitive helpers here are
@@ -11,6 +16,17 @@ public sealed class AmbiguousUnixNameException(string message) : IOException(mes
 public static class PathUtil
 {
     public static bool IsWindows => OperatingSystem.IsWindows();
+
+    /// <summary>A file's companion, whose name adds an ending: its backup, its lock, or the copy that takes its place when it is complete.</summary>
+    public static string Beside(string path, string extension) => path + extension;
+
+    /// <summary>The last part of a local or remote path ("C:\a\b.txt" and "/a/b.txt" both give "b.txt"); a root is its own.</summary>
+    public static string LastPart(string path)
+    {
+        var trimmed = path.TrimEnd('/', '\\');
+        int cut = trimmed.LastIndexOfAny(['/', '\\']);
+        return cut >= 0 && cut < trimmed.Length - 1 ? trimmed[(cut + 1)..] : path;
+    }
 
     /// <summary>
     /// On Unix, .NET decodes an invalid UTF-8 filename byte as U+FFFD. A literal U+FFFD name and
@@ -23,7 +39,7 @@ public static class PathUtil
     public static void RefuseAmbiguousUnixName(string path)
     {
         if (HasAmbiguousUnixName(path))
-            throw new AmbiguousUnixNameException("A local name contains U+FFFD, which may stand for invalid UTF-8 filename bytes. FileCat cannot identify the exact item safely; use a byte-preserving tool to rename it before opening or changing it here.");
+            throw new AmbiguousUnixNameException(FileSystemMsg.LocalNameContainsUfffdWhichMayText);
     }
 
     /// <summary>Comparison for conservative containment checks: case-insensitive on Windows.</summary>
@@ -64,12 +80,12 @@ public static class PathUtil
         string part = root;
         foreach (string name in full[root.Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (ValidateNewName(name) is { } problem) throw new IOException(problem);
+            if (ValidateNewName(name) is { } problem) throw Fault.New<IOException>(problem);
             part = Path.Combine(part, name);
             try
             {
                 if ((File.GetAttributes(part) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException($"Choose the actual location of {part}. An administrator retry cannot go through a link or mount point.");
+                    throw Fault.New<IOException>(FileSystemMsg.ChooseActualLocationText(PathValue.Local(part)));
             }
             catch (Exception ex) when (allowMissing && ex is FileNotFoundException or DirectoryNotFoundException) { return; }
         }
@@ -173,15 +189,24 @@ public static class PathUtil
         return first > 2 && t.IndexOfAny(['\\', '/'], first + 1) < 0 && first < t.Length - 1;
     }
 
-    /// <summary>Default device key: volume root ("C:") or UNC server ("\\server"). Platforms may refine it.</summary>
+    /// <summary>
+    /// Default device key, the I/O lane a path's work runs on (<see cref="Threading.DeviceIoScheduler"/>). Windows: the
+    /// volume root ("C:") or the UNC server ("\\SERVER"). Linux and macOS: the mount point that holds the path ("/",
+    /// "/mnt/nas", "/Volumes/Backup"), found by name in the kernel's mount table without touching the path, so a mount
+    /// that stops answering holds only its own lane; "/" when the table cannot be read. A relative path is "local".
+    /// Cheap enough for every row: a few dictionary probes, the table re-read off the calling thread. Platforms may refine it.
+    /// </summary>
+    [return: Technical]
     public static string GetDeviceKey(string path)
     {
+        if (!IsWindows) return path.StartsWith('/') ? MountPoints.KeyOf(path) : "local";
         if (IsUncPath(path)) return (GetUncServer(path) ?? path).ToUpperInvariant();
         var root = Path.GetPathRoot(path);
         if (string.IsNullOrEmpty(root)) return "local";
-        return IsWindows ? root.TrimEnd('\\', '/').ToUpperInvariant() : root;
+        return root.TrimEnd('\\', '/').ToUpperInvariant();
     }
 
+    [Technical]
     private static readonly HashSet<string> ReservedWindowsNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
@@ -190,28 +215,36 @@ public static class PathUtil
     };
 
     /// <summary>Validates a single new item name for the current platform; returns an error or null.</summary>
-    public static string? ValidateNewName(string? name)
+    public static LocalizedText? ValidateNewName(string? name)
     {
-        if (string.IsNullOrEmpty(name)) return "The name cannot be empty.";
-        if (name is "." or "..") return "\".\" and \"..\" are not valid names.";
+        if (string.IsNullOrEmpty(name)) return FileSystemMsg.NameCannotBeEmptyText;
+        if (name is "." or "..") return FileSystemMsg.DotNamesNotValidText;
         if (IsWindows)
         {
             foreach (var c in name)
             {
-                if (c < 32) return "The name cannot contain control characters.";
-                if ("<>:\"/\\|?*".Contains(c)) return $"The name cannot contain '{c}'.";
+                if (c < 32) return FileSystemMsg.NameCannotContainControlCharactersText;
+                if ("<>:\"/\\|?*".Contains(c)) return FileSystemMsg.NameCannotContainCharacterText(c.ToString());
             }
-            if (name.EndsWith(' ') || name.EndsWith('.')) return "On Windows a name cannot end with a space or a dot.";
-            var stem = name.Split('.')[0].TrimEnd(' ');
-            if (ReservedWindowsNames.Contains(stem)) return $"\"{stem}\" is a reserved device name on Windows.";
+            if (name.EndsWith(' ') || name.EndsWith('.')) return FileSystemMsg.NameCannotEndWithSpaceOrDotText;
+            var stem = WindowsDeviceStem(name);
+            if (ReservedWindowsNames.Contains(stem)) return FileSystemMsg.NameReservedOnWindowsText(stem);
         }
         else
         {
-            if (name.Contains('/') || name.Contains('\0')) return "The name cannot contain '/' or NUL.";
-            if (HasAmbiguousUnixName(name)) return "A name containing U+FFFD cannot be used safely here because invalid UTF-8 filename bytes can have the same displayed spelling.";
+            if (name.Contains('/') || name.Contains('\0')) return FileSystemMsg.NameCannotContainSlashOrNulText;
+            if (HasAmbiguousUnixName(name)) return FileSystemMsg.NameWithReplacementCharacterText;
         }
-        if (Encoding.UTF8.GetByteCount(name) > 1020 || name.Length > 255) return "The name is too long.";
+        if (Encoding.UTF8.GetByteCount(name) > 1020 || name.Length > 255) return FileSystemMsg.NameTooLongText;
         return null;
+    }
+
+    internal static bool IsReservedWindowsName(string name) => ReservedWindowsNames.Contains(WindowsDeviceStem(name));
+
+    private static string WindowsDeviceStem(string name)
+    {
+        int dot = name.IndexOf('.');
+        return (dot < 0 ? name : name[..dot]).TrimEnd(' ');
     }
 
     /// <summary>Generates "name (2).ext", "name (3).ext"... until <paramref name="exists"/> returns false.</summary>
@@ -229,7 +262,7 @@ public static class PathUtil
             var candidate = ext.Length == 0 ? $"{stem} ({i})" : $"{stem} ({i}).{ext}";
             if (!exists(candidate)) return candidate;
         }
-        throw new IOException("Could not generate a unique name.");
+        throw Fault.New<IOException>(FileSystemMsg.CouldNotGenerateUniqueNameText);
     }
 
     /// <summary>Expands environment variables and "~" in user-typed paths.</summary>

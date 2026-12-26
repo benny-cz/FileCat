@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "WindowsAclReset",
+  "messages": {
+    "ResetTitle": {
+      "text": "Reset Windows descendant ACLs",
+      "role": "title",
+      "safety": true
+    },
+    "AclChanges": {
+      "text": {
+        "one": "{changes} ACL change. Captured descendants: {total}. This review covers the listed objects. Protected branches are excluded.",
+        "other": "{changes} ACL changes. Captured descendants: {total}. This review covers the listed objects. Protected branches are excluded."
+      },
+      "args": { "changes": "count", "total": "number" },
+      "plural": "changes",
+      "role": "dialogBody",
+      "note": "Protected branches: folders that take over no rules of their parent folder.",
+      "safety": true
+    },
+    "ResetAcl": {
+      "text": "Reset ACL",
+      "role": "label",
+      "note": "After the path of a file: its access rules are replaced.",
+      "deferred": true,
+      "safety": true
+    },
+    "AlreadyMatches": {
+      "text": "Already matches",
+      "role": "label",
+      "note": "After the path of a file: its access rules stay as they are.",
+      "deferred": true,
+      "safety": true
+    },
+    "CapturedTargets": {
+      "text": "Captured Windows ACL reset targets",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "RemovedAndReplacement": {
+      "text": "Removed and replacement access rules",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "ApproveRemovals": {
+      "text": "Approve the reviewed rule removals and inherited replacements",
+      "role": "choice",
+      "note": "Check box.",
+      "safety": true
+    },
+    "ResetCaptured": {
+      "text": "Reset captured ACLs",
+      "role": "button",
+      "note": "Button: replaces the access rules of everything that the review lists. The other button is Cancel.",
+      "safety": true
+    },
+    "ResetUnavailableTitle": {
+      "text": "Windows ACL reset unavailable",
+      "role": "title",
+      "safety": true
+    },
+    "PreviousInherited": {
+      "text": "Previous inherited",
+      "role": "label",
+      "note": "Start of a line; an access rule that is inherited today follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "ReplacementInherited": {
+      "text": "Replacement inherited",
+      "role": "label",
+      "note": "Start of a line; an access rule that will be inherited follows after a separator.",
+      "deferred": true,
+      "safety": true
+    }
+  }
+}

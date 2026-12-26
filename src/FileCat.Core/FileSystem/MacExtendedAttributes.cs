@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.FileSystem;
@@ -10,6 +12,7 @@ internal static partial class MacExtendedAttributes
     private const uint CopyFileXattr = 1u << 2; // copyfile.h: COPYFILE_XATTR
     private const int AclTypeExtended = 0x100; // sys/acl.h: ACL_TYPE_EXTENDED
     private const int OpenDirectoryFlags = 0x00100000 | 0x00000100 | 0x01000000;
+    [Technical]
     private const string ResourceFork = "com.apple.ResourceFork";
 
     internal readonly record struct DirectoryMetadata(FileIdentity Identity, bool HasMetadata);
@@ -24,12 +27,12 @@ internal static partial class MacExtendedAttributes
     {
         using var handle = OpenDirectory(path);
         int fd = handle.DangerousGetHandle().ToInt32();
-        var identity = UnixFiles.Stat(handle)?.Identity ?? throw new IOException("The folder identity could not be read.");
+        var identity = UnixFiles.Stat(handle)?.Identity ?? throw Fault.New<IOException>(FileSystemMsg.FolderIdentityCouldNotReadText);
         nint size = FListXattr(fd, null, 0, 0);
         if (size < 0)
         {
             int error = Marshal.GetLastPInvokeError();
-            if (error != 45 /* EOPNOTSUPP */) throw new IOException($"The folder's extended attributes could not be listed (errno {error}).");
+            if (error != 45 /* EOPNOTSUPP */) throw Fault.New<IOException>(FileSystemMsg.FoldersExtendedAttributesCouldNotListedText(error));
             size = 0;
         }
         return new DirectoryMetadata(identity, size > 0 || ReadAclText(fd).Length > 0);
@@ -47,20 +50,20 @@ internal static partial class MacExtendedAttributes
         using var from = OpenDirectory(source);
         using var to = OpenDirectory(destination);
         if (UnixFiles.Stat(from)?.Identity != sourceIdentity || UnixFiles.Stat(to)?.Identity != destinationIdentity)
-            throw new IOException("The folder changed before its metadata could be copied.");
+            throw Fault.New<IOException>(FileSystemMsg.FolderChangedBeforeItsMetadataCouldText);
         Copy(from.DangerousGetHandle().ToInt32(), to.DangerousGetHandle().ToInt32(), cancellationToken);
         if (UnixFiles.Stat(destination)?.Identity != destinationIdentity)
-            throw new IOException("The destination folder changed while its metadata was copied.");
+            throw Fault.New<IOException>(FileSystemMsg.DestinationFolderChangedWhileItsMetadataText);
     }
 
     private static SafeFileHandle OpenDirectory(string path)
     {
         int fd = Open(path, OpenDirectoryFlags);
-        if (fd < 0) throw new IOException($"The folder could not be opened without following a link (errno {Marshal.GetLastPInvokeError()}).");
+        if (fd < 0) throw Fault.New<IOException>(FileSystemMsg.FolderCouldNotOpenedWithoutFollowingText(Marshal.GetLastPInvokeError()));
         var handle = new SafeFileHandle((nint)fd, ownsHandle: true);
         if (UnixFiles.Stat(handle) is { IsDirectory: true }) return handle;
         handle.Dispose();
-        throw new IOException("The path no longer names a folder.");
+        throw Fault.New<IOException>(FileSystemMsg.PathNoLongerNamesFolderText);
     }
 
     private static void Copy(int sourceFd, int destinationFd, CancellationToken cancellationToken)
@@ -74,15 +77,15 @@ internal static partial class MacExtendedAttributes
             // could follow a changed name or write to a replacement placed at the destination in the meantime.
             int result = FCopyFile(sourceFd, destinationFd, 0, CopyFileXattr | CopyFileAcl);
             if (result != 0)
-                throw new IOException($"macOS could not copy the file's extended attributes and ACL (errno {Marshal.GetLastPInvokeError()}).");
+                throw Fault.New<IOException>(FileSystemMsg.MacOSCouldNotCopyFilesExtendedText(Marshal.GetLastPInvokeError()));
             if (ResourceForkSize(destinationFd) != sourceForkSize)
-                throw new IOException("macOS did not retain the resource fork; the incomplete copy was discarded.");
+                throw Fault.New<IOException>(FileSystemMsg.MacOSDidNotRetainResourceForkText);
             if (!string.Equals(ReadAclText(destinationFd), sourceAcl, StringComparison.Ordinal))
-                throw new IOException("macOS did not retain the file's ACL; the incomplete copy was discarded.");
+                throw Fault.New<IOException>(FileSystemMsg.MacOSDidNotRetainFilesAclText);
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
-            throw new IOException("macOS metadata copying is unavailable; the incomplete copy was discarded.", ex);
+            throw Fault.New<IOException>(FileSystemMsg.MacOSMetadataCopyingUnavailableIncompleteCopyText, ex);
         }
         cancellationToken.ThrowIfCancellationRequested();
     }
@@ -93,7 +96,7 @@ internal static partial class MacExtendedAttributes
         if (size >= 0) return size;
         int error = Marshal.GetLastPInvokeError();
         if (error == 93 /* ENOATTR */) return 0;
-        throw new IOException($"macOS could not inspect the resource fork (errno {error}).");
+        throw Fault.New<IOException>(FileSystemMsg.MacOSCouldNotInspectResourceForkText(error));
     }
 
     internal static string ReadAclText(int fd)
@@ -103,15 +106,15 @@ internal static partial class MacExtendedAttributes
         {
             int error = Marshal.GetLastPInvokeError();
             if (error is 2 /* ENOENT: no ACL */ or 45 /* EOPNOTSUPP */) return string.Empty;
-            throw new IOException($"macOS could not inspect the file's ACL (errno {error}).");
+            throw Fault.New<IOException>(FileSystemMsg.MacOSCouldNotInspectFilesAclText(error));
         }
         try
         {
             nint value = AclToText(acl, out nint length);
-            if (value == 0) throw new IOException($"macOS could not read the file's ACL (errno {Marshal.GetLastPInvokeError()}).");
+            if (value == 0) throw Fault.New<IOException>(FileSystemMsg.MacOSCouldNotReadFilesAclText(Marshal.GetLastPInvokeError()));
             try
             {
-                if (length < 0 || length > 1_000_000) throw new IOException("The file's ACL text is outside the supported size.");
+                if (length < 0 || length > 1_000_000) throw Fault.New<IOException>(FileSystemMsg.FilesAclTextOutsideSupportedSizeText);
                 return Marshal.PtrToStringUTF8(value, checked((int)length)) ?? string.Empty;
             }
             finally { AclFree(value); }

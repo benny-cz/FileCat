@@ -2,7 +2,9 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using FileCat.Core.Analysis;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Analysis;
 
@@ -32,8 +34,8 @@ internal sealed class NtfsMetadataClient : IAsyncDisposable
         nint owner, CancellationToken cancellation)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new UnauthorizedAccessException(refusal);
-        string helperImage = ElevationBroker.LocateNtfsMetadata(portable, out var unavailable) ?? throw new NotSupportedException(unavailable);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<UnauthorizedAccessException>(refusal);
+        string helperImage = ElevationBroker.LocateNtfsMetadata(portable, out var unavailable) ?? throw Fault.New<NotSupportedException>(unavailable!);
         using var requester = NtfsMetadataPeer.HoldSelf(elevated: false);
         string requesterImage = Path.Combine(Path.GetDirectoryName(helperImage)!, ElevationBroker.RequesterExecutableName);
         requester.RequireIdentity(requesterImage, requester.Session, elevated: false);
@@ -61,7 +63,7 @@ internal sealed class NtfsMetadataClient : IAsyncDisposable
             await channel.SendAsync(Empty(NtfsMetadataMessage.Hello), cancellation).ConfigureAwait(false);
             var response = await channel.ReceiveAsync(cancellation).ConfigureAwait(false);
             if (response.Kind != NtfsMetadataMessage.Accepted || response.Payload.GetProperty("RootId").GetString() != volume.RootFileId)
-                throw new IOException("The helper could not confirm the approved NTFS volume.");
+                throw Fault.New<IOException>(AnalysisMsg.HelperCouldNotConfirmApprovedNtfsText);
             return new(volume, helper, exchange, channel, peer);
         }
         catch (Exception error)
@@ -188,7 +190,7 @@ internal sealed class NtfsMetadataClient : IAsyncDisposable
                     break;
                 case NtfsMetadataMessage.Refused:
                     status?.Invoke(frame);
-                    throw new IOException("The NTFS metadata helper refused to complete the approved scan.");
+                    throw Fault.New<IOException>(AnalysisMsg.NtfsMetadataHelperRefusedToCompleteText);
                 case NtfsMetadataMessage.Complete:
                     if (NtfsMetadataProtocol.ReadCount(frame.Payload.GetProperty("Seen")) != captured)
                         throw NtfsMetadataProtocol.InvalidFrame();

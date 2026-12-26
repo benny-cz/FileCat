@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 using Location = FileCat.Core.Resources.Location;
@@ -293,7 +294,7 @@ public sealed class StorageCompressionDialogTests
     {
         using var host = new Host(); var adapter = new Adapter();
         using var entered = new ManualResetEventSlim(); using var release = new ManualResetEventSlim();
-        var owner = new Job(new JobRequest { Kind = JobKind.StorageTransform, Sources = [Item()] }, "Existing storage operation", "fixture", [], []);
+        var owner = new Job(new JobRequest { Kind = JobKind.StorageTransform, Sources = [Item()] }, LocalizedText.Rendered("Existing storage operation"), "fixture", [], []);
         var holding = Task.Run(() =>
         {
             using var native = StorageReviewResources.EnterNative(TestContext.Current.CancellationToken, jobOwned ? owner : null);
@@ -401,8 +402,8 @@ public sealed class StorageCompressionDialogTests
         using var host = new Host(); var adapter = new Adapter();
         var problem = refusal switch
         {
-            "read-only" => new StorageProblem(StorageReasonKind.PermissionOrPolicy, "read-only-file", "The file is read-only; its attributes will not be cleared.", true),
-            "efs" => new StorageProblem(StorageReasonKind.FileCatBoundary, "efs-conflict", "This item is encrypted with EFS. Compression cannot remove that protection.", false),
+            "read-only" => new StorageProblem(StorageReasonKind.PermissionOrPolicy, "read-only-file", LocalizedText.Rendered("The file is read-only; its attributes will not be cleared."), true),
+            "efs" => new StorageProblem(StorageReasonKind.FileCatBoundary, "efs-conflict", LocalizedText.Rendered("This item is encrypted with EFS. Compression cannot remove that protection."), false),
             _ => null,
         };
         // Like the native adapter, the refusal depends on the requested action: removal needs no change on these roots.
@@ -483,7 +484,7 @@ public sealed class StorageCompressionDialogTests
             await Until(() => form.Ready);
             var texts = VisibleTexts(host);
             Assert.Contains("NTFS compression…", texts);
-            Assert.Contains("2 selected items. Includes 1 marked items hidden by the filter.", texts);
+            Assert.Contains("2 selected items. Includes 1 marked item hidden by the filter.", texts);
             Assert.Contains("Compression: 0 enabled, 2 disabled, 0 unknown or unreadable, 0 unsupported.", texts);
             Assert.Contains("Current state of selected items. Folder contents have not been inspected.", texts);
             Assert.Contains("Choose an explicit action for every selected item.", texts);

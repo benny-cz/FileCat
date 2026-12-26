@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 using FileCat.Core.Archives;
@@ -14,6 +15,8 @@ using FileCat.Core.Archives;
 /// Mode 2 (FZ07): [payload][position, xor…] mutates a valid stage; whatever the fresh verifier accepts reads as the payload.
 /// Mode 3 (assessment): [bytes] are assessed as a ZIP: a typed refusal, or members whose order, names, lengths and SHA-256 equal
 ///   the runtime's reading of the same bytes.
+/// In modes 0 to 2 the one stage the fresh verifier may refuse is a ZIP whose member content forms a second possible end
+/// record (<see cref="RebuildAndVerify"/>); that refusal is the profile's rule, and the input counts as refused.
 /// </summary>
 static class ZipArchives
 {
@@ -34,8 +37,9 @@ static class ZipArchives
                     var inputs = members.Select((m, i) => Input(m.Payload, i + 1)).ToArray();
                     var plan = ArchiveZipTransformPlan.Create(profile, null, inputs, [],
                         members.Select((m, i) => new ArchiveTransformAddition(m.Name, ArchiveMemberType.File, i + 1)).ToArray(), CancellationToken.None);
-                    byte[] stage = WriterRun.RebuildAndVerify(ArchiveTransformWire.Prepare(plan, CancellationToken.None), WriterRun.Throwing,
+                    byte[]? stage = RebuildAndVerify(ArchiveTransformWire.Prepare(plan, CancellationToken.None), WriterRun.Throwing,
                         id => new MemoryStream(members[id - 1].Payload, false));
+                    if (stage is null) return false;
                     Same(members.Select(m => (m.Name, m.Payload)).ToArray(), Read(stage), "created ZIP");
                     return true;
                 }
@@ -72,8 +76,9 @@ static class ZipArchives
                     }
                     catch (ArchiveWriteException) { return false; }
                     if (shape % 8 >= 4) throw new InvalidOperationException("ZIP oracle: a stale, unknown, unused or unsafe change was planned.");
-                    byte[] stage = WriterRun.RebuildAndVerify(ArchiveTransformWire.Prepare(plan, CancellationToken.None), () => new MemoryStream(original, false),
+                    byte[]? stage = RebuildAndVerify(ArchiveTransformWire.Prepare(plan, CancellationToken.None), () => new MemoryStream(original, false),
                         _ => new MemoryStream(payload, false));
+                    if (stage is null) return false;
                     Same(expected.ToArray(), Read(stage), "updated ZIP");
                     return true;
                 }
@@ -82,7 +87,8 @@ static class ZipArchives
                     byte[] payload = reader.Bytes(reader.UInt16() % 8193);
                     var plan = ArchiveZipTransformPlan.Create(profile, null, [Input(payload, 1)], [], [new("payload", ArchiveMemberType.File, 1)], CancellationToken.None);
                     var invocation = ArchiveTransformWire.Prepare(plan, CancellationToken.None);
-                    byte[] mutated = WriterRun.RebuildAndVerify(invocation, WriterRun.Throwing, _ => new MemoryStream(payload, false)); int changes = 0;
+                    byte[]? mutated = RebuildAndVerify(invocation, WriterRun.Throwing, _ => new MemoryStream(payload, false)); int changes = 0;
+                    if (mutated is null) return false;
                     while (!reader.End && changes++ < 8)
                     {
                         int position = reader.UInt16(); byte value = reader.Byte();
@@ -123,6 +129,52 @@ static class ZipArchives
 
     private sealed record Member(string Name, byte[] Payload);
 
+    /// <summary>
+    /// The writer oracle of <see cref="WriterRun.RebuildAndVerify"/> for a ZIP, with the profile's one intended refusal: a stage
+    /// in which a member's content forms a second possible end record. Stored bytes can hold an end record whose comment length,
+    /// read across the writer's own data descriptor and central directory, reaches the physical end; readers could then
+    /// disagree about the archive, so fresh verification refuses it and FileCat publishes nothing (ZIP worker profile,
+    /// framing; fuzz finding of 4 December 2026). The profile leaves the writer no layout to avoid it (no padding extra fields;
+    /// the archive comment is the user's), and that content is only ever crafted. Such a refusal returns null, but only when
+    /// <see cref="EndRecordCandidates"/>, which shares no code with the product's catalog, finds the second end record; every
+    /// other refusal of a completed stage is still the writer oracle's failure.
+    /// </summary>
+    private static byte[]? RebuildAndVerify(ArchiveTransformInvocation invocation, Func<Stream> original, Func<int, Stream> input)
+    {
+        using var stage = new MemoryStream();
+        using (var target = new WriterRun.NonClosing(stage))
+            new ArchiveTransformClient((nonce, _) => InProcessWorker.Transform(nonce, Version), WorkerFixtures.Queue, Version)
+                .RebuildAsync(invocation, target, original, input, CancellationToken.None).GetAwaiter().GetResult();
+        byte[] bytes = stage.ToArray();
+        try
+        {
+            var verified = new ArchiveVerificationClient((nonce, _) => new InProcessWorker(nonce, verification: true, Version), WorkerFixtures.Queue, Version)
+                .VerifyAsync(WorkerFixtures.Version(bytes), invocation.Expected, () => new MemoryStream(bytes, false), CancellationToken.None)
+                .GetAwaiter().GetResult();
+            if (verified.ManifestDigest != invocation.Expected.Digest) throw new InvalidOperationException("Writer oracle: verification returned another manifest.");
+        }
+        // No reach counter: the campaign verifier admits only each family's listed counters, and the zip family has none.
+        catch (ArchiveWriteException error) when (error.Reason == ArchiveWriteReason.UnsupportedFeature && EndRecordCandidates(bytes) >= 2)
+        { return null; }
+        catch (ArchiveWriteException error)
+        { throw new InvalidOperationException("Writer oracle: the fresh verifier rejected a stage the real writer completed: " + error.Reason, error); }
+        return bytes;
+    }
+
+    /// <summary>
+    /// The end records a reader searching back from the physical end could take: an end signature, within the 65,535-byte
+    /// comment range, whose comment length reaches the end exactly. Counted from the raw bytes, independently of the strict catalog.
+    /// </summary>
+    internal static int EndRecordCandidates(byte[] zip)
+    {
+        int count = 0;
+        for (int at = zip.Length - 22; at >= 0 && at >= zip.Length - 22 - ushort.MaxValue; at--)
+            if (BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(at)) == 0x06054b50 &&
+                BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(at + 20)) == zip.Length - at - 22)
+                count++;
+        return count;
+    }
+
     private static Member[] Members(ref FuzzReader reader, int maximum)
     {
         int count = reader.Byte() % (maximum + 1); var result = new Member[count];
@@ -137,7 +189,8 @@ static class ZipArchives
     }
 
     private static ArchiveTransformInput Input(byte[] payload, int id) =>
-        new(id, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000000), 0x1a4, localOffsetMinutes: 60);
+        new(id, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000000), 0x1a4,
+            localOffsetMinutes: 60, dosAttributes: FuzzInputAttributes.FromPayload(payload));
 
     private static byte[] Runtime(Member[] members)
     {
@@ -191,8 +244,10 @@ static class ZipArchives
         using (var archive = new ZipArchive(runtime, ZipArchiveMode.Create, leaveOpen: true))
         {
             archive.Comment = "comment";
-            using (var output = archive.CreateEntry("folder/a.txt").Open()) output.Write(text);
-            archive.CreateEntry("folder/");
+            var file = archive.CreateEntry("folder/a.txt");
+            file.LastWriteTime = new DateTimeOffset(2021, 6, 7, 8, 9, 10, TimeSpan.Zero);
+            using (var output = file.Open()) output.Write(text);
+            archive.CreateEntry("folder/").LastWriteTime = file.LastWriteTime;
         }
         yield return ("assess-runtime.bin", [0, 3, .. runtime.ToArray()]);
     }

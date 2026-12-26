@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -14,7 +15,7 @@ public sealed class StorageCallAdmissionTests
             Kind = JobKind.StorageTransform, Sources = [new(Location.FileSystem(@"C:\source"), "file", EntryKind.File)],
             StorageTransform = new(StorageAction.Compress, StorageScope.SelectedItems, revision) { Roots = [new(0, 0, Before)] },
         };
-        var job = new Job(request, "Compression test", "test", [], []); job.SetState(JobState.Queued); job.SealAdmission();
+        var job = new Job(request, LocalizedText.Rendered("Compression test"), "test", [], []); job.SetState(JobState.Queued); job.SealAdmission();
         Assert.Equal(JobStartDisposition.Started, job.TryStart());
         return (job, JobJournal.CaptureStorageHeader(request, job.Id, job.CreatedUtc));
     }

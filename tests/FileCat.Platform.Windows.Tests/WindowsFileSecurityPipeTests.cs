@@ -186,7 +186,8 @@ public sealed class WindowsFileSecurityPipeTests
     [Fact]
     public async Task Disconnect_interrupts_pending_consent_and_prevents_a_reply()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        // Both times only end a test that hangs. On a loaded machine the thread that sees the closed pipe starts late.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         using var requestStop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
         using var pair = await ConnectAsync(timeout.Token);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -194,7 +195,7 @@ public sealed class WindowsFileSecurityPipeTests
         var serve = Task.Run(() => protocol.Serve(pair.Server, (current, cancellation) =>
         {
             entered.SetResult();
-            Assert.True(cancellation.WaitHandle.WaitOne(TimeSpan.FromSeconds(3)));
+            Assert.True(cancellation.WaitHandle.WaitOne(TimeSpan.FromSeconds(30)));
             Assert.False(current());
             return new(FileSecurityOutcome.Declined);
         }, timeout.Token));
@@ -300,6 +301,7 @@ public sealed class WindowsFileSecurityPipeTests
 
     private static async Task<PipePair> ConnectAsync(CancellationToken cancellation)
     {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "The security pipe protocol uses Windows named pipes.");
         string name = "FileCat-test-security-" + Guid.NewGuid().ToString("N");
         var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);

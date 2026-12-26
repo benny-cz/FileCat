@@ -25,6 +25,31 @@ ref struct FuzzReader(ReadOnlySpan<byte> data)
     }
 }
 
+static class FuzzInputAttributes
+{
+    // Reuse a request byte so old corpora keep their field boundaries while both schema-4 cases are exercised.
+    internal static int? FromByte(byte value) => (value & 1) == 0 ? value & 0x27 : null;
+    internal static int? FromPayload(byte[] bytes) => bytes.Length == 0 ? null : FromByte(bytes[0]);
+
+    internal static void VerifySchema4(ArchiveTransformInvocation invocation)
+    {
+        if (!invocation.Request.Inputs.Values.Any(input => input.DosAttributes is not null)) return;
+        var nonce = new Guid("11111111-1111-1111-1111-111111111111");
+        using var packet = new MemoryStream();
+        ArchiveTransformWire.WriteRequest(new ArchiveWorkerRecords(
+            new ArchiveWorkerProtocol(nonce, ArchiveWritePolicy.MaxWorkerWireBytes, ArchiveWorkerProtocol.SecretVersion),
+            packet, writing: true), invocation.Request);
+        packet.Position = 0;
+        var decoded = ArchiveTransformWire.ReadRequest(new ArchiveWorkerRecords(
+            new ArchiveWorkerProtocol(nonce, ArchiveWritePolicy.MaxWorkerWireBytes, ArchiveWorkerProtocol.SecretVersion),
+            packet, writing: false));
+        if (decoded.Inputs.Count != invocation.Request.Inputs.Count ||
+            decoded.Inputs.Any(item => item.Value.DosAttributes != invocation.Request.Inputs[item.Key].DosAttributes))
+            throw new InvalidOperationException("The schema-4 input record changed DOS attributes.");
+        Stats.MarkReach("input-schema-4-attributes");
+    }
+}
+
 static class WriterRun
 {
     internal static readonly ArchiveWriteFormat[] Formats = [ArchiveWriteFormat.Tar, ArchiveWriteFormat.TarGzip, ArchiveWriteFormat.TarBzip2, ArchiveWriteFormat.TarZstd];
@@ -33,8 +58,11 @@ static class WriterRun
     /// <summary>Rebuild through the real transform role, then require the real fresh verifier to accept the stage.</summary>
     /// <remarks>A protected profile gets one single-use password grant per worker conversation.</remarks>
     internal static byte[] RebuildAndVerify(ArchiveTransformInvocation invocation, Func<Stream> original, Func<int, Stream> input, Func<Stream, Stream>? wrapStage = null,
-        string? password = null)
+        string? password = null, ArchiveCabTransformPlan? cabPlan = null, ArchiveRetainedBinding? cabOriginal = null)
     {
+        if (cabPlan is not null && (invocation.Expected.Profile.Format != ArchiveWriteFormat.Cab ||
+            invocation.Expected.Digest != cabPlan.Expected.Digest))
+            throw new InvalidOperationException("Writer oracle: CAB proof does not match the invocation.");
         using var stage = new MemoryStream();
         using (var target = wrapStage?.Invoke(stage) ?? new NonClosing(stage))
         using (var grant = password is null ? null : new ArchiveWorkerSecretGrant(password))
@@ -44,8 +72,13 @@ static class WriterRun
         try
         {
             using var grant = password is null ? null : new ArchiveWorkerSecretGrant(password);
+            var proof = cabPlan is null ? null : ArchiveCabVerificationProof.ForTransform(cabOriginal,
+                cabPlan.Folders.Select((folder, index) => (Folder: folder, Index: index))
+                    .Where(item => item.Folder.Raw).Select(item => (Output: item.Index, Source: item.Folder.SourceFolder)).ToArray());
             var verified = new ArchiveVerificationClient((nonce, _) => new InProcessWorker(nonce, verification: true, Version), WorkerFixtures.Queue, Version)
-                .VerifyAsync(WorkerFixtures.Version(bytes), invocation.Expected, () => new MemoryStream(bytes, false), CancellationToken.None, grant).GetAwaiter().GetResult();
+                .VerifyAsync(WorkerFixtures.Version(bytes), invocation.Expected, () => new MemoryStream(bytes, false),
+                    CancellationToken.None, grant, cabPlan?.RequiredWitnesses, cabPlan?.EncodedFolders, proof)
+                .GetAwaiter().GetResult();
             if (verified.ManifestDigest != invocation.Expected.Digest) throw new InvalidOperationException("Writer oracle: verification returned another manifest.");
         }
         catch (ArchiveWriteException error)
@@ -106,11 +139,13 @@ static class CreateInputs
         {
             for (int i = 0; i < count && !reader.End; i++)
             {
-                bool folder = (reader.Byte() & 1) == 1; string name = reader.Text(160);
+                byte kind = reader.Byte(); bool folder = (kind & 1) == 1; string name = reader.Text(160);
                 byte[] payload = reader.Bytes(reader.UInt16() % 4097); int mode = reader.UInt16() & 0xfff; var time = ArchiveTimestamp.FromUnixSeconds(reader.Int32() & 0x7fffffff);
                 if (folder) { additions.Add(new(name, new ArchiveTransformDirectoryMetadata(time, mode))); continue; }
                 int id = i + 1; payloads[id] = payload;
-                inputs.Add(new(id, payload.Length, WorkerFixtures.Sha(payload), time, mode)); additions.Add(new(name, ArchiveMemberType.File, id));
+                inputs.Add(new(id, payload.Length, WorkerFixtures.Sha(payload), time, mode,
+                    dosAttributes: FuzzInputAttributes.FromByte(kind)));
+                additions.Add(new(name, ArchiveMemberType.File, id));
             }
             var invocation = ArchiveTransformWire.Prepare(ArchiveTarTransformPlan.Create(new ArchiveWriteProfile(format), null, inputs, [], additions, CancellationToken.None));
             byte[] stage = WriterRun.RebuildAndVerify(invocation, WriterRun.Throwing, id => new MemoryStream(payloads[id], false));
@@ -147,7 +182,8 @@ static class UpdateChanges
                     case 0: edits.Add(new(ArchiveChangeKind.Delete, key)); break;
                     case 1:
                         byte[] payload = reader.Bytes(reader.UInt16() % 2049); int id = nextId++; payloads[id] = payload;
-                        inputs.Add(new(id, payload.Length, WorkerFixtures.Sha(payload), DateTimeOffset.FromUnixTimeSeconds(1700000100)));
+                        inputs.Add(new(id, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000100),
+                            dosAttributes: FuzzInputAttributes.FromByte(kind)));
                         edits.Add(new(ArchiveChangeKind.Replace, key, inputId: id)); break;
                     default: edits.Add(new(ArchiveChangeKind.Rename, key, reader.Text(96))); break;
                 }
@@ -155,9 +191,11 @@ static class UpdateChanges
             for (int i = 0; i < additionCount && !reader.End; i++)
             {
                 string name = reader.Text(96);
-                if ((reader.Byte() & 1) == 1) { additions.Add(new(name, new ArchiveTransformDirectoryMetadata(ArchiveTimestamp.FromUnixSeconds(1700000200)))); continue; }
+                byte additionKind = reader.Byte();
+                if ((additionKind & 1) == 1) { additions.Add(new(name, new ArchiveTransformDirectoryMetadata(ArchiveTimestamp.FromUnixSeconds(1700000200)))); continue; }
                 byte[] payload = reader.Bytes(reader.UInt16() % 2049); int id = nextId++; payloads[id] = payload;
-                inputs.Add(new(id, payload.Length, WorkerFixtures.Sha(payload), DateTimeOffset.FromUnixTimeSeconds(1700000300)));
+                inputs.Add(new(id, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000300),
+                    dosAttributes: FuzzInputAttributes.FromByte(additionKind)));
                 additions.Add(new(name, ArchiveMemberType.File, id));
             }
             var invocation = ArchiveTransformWire.Prepare(ArchiveTarTransformPlan.Create(source, inputs, edits, additions, CancellationToken.None));
@@ -215,8 +253,10 @@ static class StreamFaults
                 {
                     byte[] payload = Enumerable.Range(0, 3000).Select(i => (byte)(i * 31 + index)).ToArray();
                     var invocation = ArchiveTransformWire.Prepare(ArchiveTarTransformPlan.Create(WorkerFixtures.Assessment(index),
-                        [new(1, payload.Length, WorkerFixtures.Sha(payload), DateTimeOffset.FromUnixTimeSeconds(1700000400))], [],
+                        [new(1, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000400),
+                            dosAttributes: FuzzInputAttributes.FromByte(scenario))], [],
                         [new("fault/added.bin", ArchiveMemberType.File, 1)], CancellationToken.None));
+                    FuzzInputAttributes.VerifySchema4(invocation);
                     FaultStream? stageFault = null;
                     byte[] stage = WriterRun.RebuildAndVerify(invocation, () => new MemoryStream(archive, false),
                         _ => scenario % 4 == 2 ? new FaultStream(new MemoryStream(payload, false), program, writable: false) : new MemoryStream(payload, false),

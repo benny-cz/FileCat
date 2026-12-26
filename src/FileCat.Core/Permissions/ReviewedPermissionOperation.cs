@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -14,12 +16,16 @@ internal interface IBoundPermissionMutation : IDisposable
 }
 
 internal sealed record PermissionMutationReturn(int? NativeError = null, bool RejectedBeforeChange = false, bool BindingConflict = false,
-    string? Detail = null, bool CanceledBeforeChange = false, bool FailedWithoutDispatch = false);
-internal sealed class PermissionBindingConflictException(string message) : IOException(message);
+    LocalizedText? Detail = null, bool CanceledBeforeChange = false, bool FailedWithoutDispatch = false);
+internal sealed class PermissionBindingConflictException : IOException
+{
+    internal PermissionBindingConflictException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+}
+
 internal sealed record PermissionReadBack(PermissionSnapshot Snapshot, PermissionVerification Verification, bool FolderChanged = false,
-    string? Detail = null, bool Reconnected = false, PermissionRevision? AttestedRevision = null);
+    LocalizedText? Detail = null, bool Reconnected = false, PermissionRevision? AttestedRevision = null);
 internal sealed record ReviewedPermissionComponent(PermissionDelta Change, PermissionRevision Before, PermissionRevision Expected,
-    string NativeCall);
+    LocalizedText NativeCall);
 internal sealed record ReviewedPermissionTarget(ItemRef Source, PermissionSubject Subject, PermissionBinding? Binding,
     ImmutableArray<ReviewedPermissionComponent> Components, PermissionRevision Final, IBoundPermissionMutation Mutation,
     PermissionServerPath? ServerPath = null);
@@ -45,15 +51,15 @@ internal sealed class ReviewedPermissionOperation : IDisposable
         if ((scope is PermissionScope.ReviewedTree or PermissionScope.ResetTree) != (tree is not null) ||
             scope == PermissionScope.ResetTree && treeSource is null || treeSource is not null && tree is null || scope is not (PermissionScope.Objects or
                 PermissionScope.DefaultsForNewChildren or PermissionScope.NativePropagation or PermissionScope.ReviewedTree or PermissionScope.ResetTree))
-            throw new NotSupportedException("This permissions executor does not support the requested scope.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisPermissionsExecutorDoesNotSupportText);
         if (targets.IsDefaultOrEmpty || targets.Length > TargetLimit ||
             targets.Select(t => (t.Binding?.Identity.Authority, t.Binding?.Identity.Object, t.ServerPath?.Device, t.ServerPath?.Path))
                 .Distinct().Count() != targets.Length ||
             targets.Select(t => t.Mutation).Distinct(ReferenceEqualityComparer.Instance).Count() != targets.Length)
-            throw new ArgumentException("A finite set of distinct objects and independent retained bindings is required.", nameof(targets));
+            throw Fault.Attach(new ArgumentException(PermissionsMsg.FiniteSetDistinctObjectsIndependentRetained, nameof(targets)), PermissionsMsg.FiniteSetDistinctObjectsIndependentRetainedText);
         bool usesServerPath = targets[0].ServerPath is not null;
         if (targets.Any(target => (target.ServerPath is not null) != usesServerPath) || usesServerPath && scope != PermissionScope.Objects)
-            throw new ArgumentException("A server-path review needs one operation scope for its selected server paths.", nameof(targets));
+            throw Fault.Attach(new ArgumentException(PermissionsMsg.ServerPathReviewNeedsOneOperation, nameof(targets)), PermissionsMsg.ServerPathReviewNeedsOneOperationText);
         if (scope == PermissionScope.NativePropagation)
             ValidatePropagation(targets);
         if (tree is not null)
@@ -61,19 +67,19 @@ internal sealed class ReviewedPermissionOperation : IDisposable
             bool windowsAccessTree = tree.Entries[0].VisitOnly;
             if (windowsAccessTree) ValidateWindowsAccessTree(tree, scope, treeSource);
             else if (tree.Entries.Any(entry => entry.VisitOnly))
-                throw new ArgumentException("This tree scope requires a reviewed change for each captured descendant.", nameof(tree));
+                throw Fault.Attach(new ArgumentException(PermissionsMsg.ThisTreeScopeRequiresReviewedChange, nameof(tree)), PermissionsMsg.ThisTreeScopeRequiresReviewedChangeText);
             if (treeSource is not null) ValidateTreeSource(tree, treeSource, targets, scope);
             var entries = tree.Entries.Where(entry => !entry.VisitOnly && (treeSource is null || entry.ParentIndex >= 0))
                 .OrderByDescending(entry => entry.Depth).ToArray();
             if (entries.Length != targets.Length || entries.Where((entry, index) => !MatchesTreeEntry(entry, targets[index], scope, treeSource, windowsAccessTree)).Any())
-                throw new ArgumentException("A tree operation must use its captured objects and changes in children-first order.", nameof(targets));
+                throw Fault.Attach(new ArgumentException(PermissionsMsg.TreeOperationMustUseItsCaptured, nameof(targets)), PermissionsMsg.TreeOperationMustUseItsCapturedText);
         }
         long footprint = 0;
         foreach (var target in targets)
         {
             if (target.Subject.RawLocator is not { Length: > 0 and <= LocatorLimit } locator || locator.Contains('\0') ||
                 target.Components.IsDefaultOrEmpty || target.Components.Length > ComponentLimit || !Valid(target.Final))
-                throw new ArgumentException("The operation lacks usable reviewed binding or final verification evidence.", nameof(targets));
+                throw Fault.Attach(new ArgumentException(PermissionsMsg.OperationLacksUsableReviewedBindingFinal, nameof(targets)), PermissionsMsg.OperationLacksUsableReviewedBindingFinalText);
             if (target.ServerPath is { } server)
             {
                 const PermissionSections serverSections = PermissionSections.Owner | PermissionSections.Group | PermissionSections.Mode;
@@ -89,29 +95,29 @@ internal sealed class ReviewedPermissionOperation : IDisposable
                     string.IsNullOrEmpty(server.Device) || target.Final.Sections != serverSections ||
                     target.Components.Any(component => component.Before.Sections != serverSections || component.Expected.Sections != serverSections ||
                         component.Change is not (ChangePermissionMode or AssignPermissionPrincipal { IsOwner: false })))
-                    throw new ArgumentException("The operation lacks an exact reviewed SFTP source and complete server-path evidence.", nameof(targets));
+                    throw Fault.Attach(new ArgumentException(PermissionsMsg.OperationLacksExactReviewedSftpSource, nameof(targets)), PermissionsMsg.OperationLacksExactReviewedSftpSourceText);
             }
             else if (target.Binding is not { ReadOnly: false } binding || target.Subject.Authority != binding.Identity.Authority ||
                 target.Subject.Authority.Kind != PermissionAuthorityKind.Local || target.Source.FileSystemPath != locator)
-                throw new ArgumentException("This executor requires a captured local source and matching locator.", nameof(targets));
+                throw Fault.Attach(new ArgumentException(PermissionsMsg.ThisExecutorRequiresCapturedLocalSource, nameof(targets)), PermissionsMsg.ThisExecutorRequiresCapturedLocalSourceText);
             if (scope == PermissionScope.DefaultsForNewChildren &&
                 (target.Binding?.Identity.Kind != PermissionObjectKind.Directory ||
                  target.Components.Count(component => component.Change is ChangePosixAcl { IsDefault: true }) != 1 ||
                  target.Components.Any(component => component.Change is not (ChangePosixAcl { IsDefault: true } or ChangePermissionFlags))))
-                throw new ArgumentException("The directory default scope requires a default ACL change on each selected directory.", nameof(targets));
+                throw Fault.Attach(new ArgumentException(PermissionsMsg.DirectoryDefaultScopeRequiresDefaultAcl, nameof(targets)), PermissionsMsg.DirectoryDefaultScopeRequiresDefaultAclText);
             footprint += sizeof(char) * (long)locator.Length;
             foreach (var component in target.Components)
             {
                 if (component.Change is ResetWindowsDacl &&
                     (scope != PermissionScope.ResetTree || treeSource is null || !IsWindowsTreeSource(treeSource)))
-                    throw new ArgumentException("A Windows reset requires its captured tree and retained ACL source.", nameof(targets));
-                if (!Valid(component.Before) || !Valid(component.Expected) || component.NativeCall is not { Length: > 0 and <= 120 } ||
+                    throw Fault.Attach(new ArgumentException(PermissionsMsg.WindowsResetRequiresItsCapturedTree, nameof(targets)), PermissionsMsg.WindowsResetRequiresItsCapturedTreeText);
+                if (!Valid(component.Before) || !Valid(component.Expected) || component.NativeCall is null or { IsEmpty: true } ||
                     (component.Before.Sections & component.Change.Section) == 0 || (component.Expected.Sections & component.Change.Section) == 0 ||
                     (target.Final.Sections & component.Expected.Sections) != component.Expected.Sections)
-                    throw new ArgumentException("Every component and preservation dependency must have before, expected and final evidence.", nameof(targets));
+                    throw Fault.Attach(new ArgumentException(PermissionsMsg.EveryComponentPreservationDependencyMustHave, nameof(targets)), PermissionsMsg.EveryComponentPreservationDependencyMustHaveText);
                 footprint += ChangeBytes(component.Change);
             }
-            if (footprint > 64L * 1024 * 1024) throw new ArgumentException("Split the permissions review into smaller batches.", nameof(targets));
+            if (footprint > 64L * 1024 * 1024) throw Fault.Attach(new ArgumentException(PermissionsMsg.SplitPermissionsReviewIntoSmallerBatches, nameof(targets)), PermissionsMsg.SplitPermissionsReviewIntoSmallerBatchesText);
         }
         Scope = scope;
         Targets = targets;
@@ -127,7 +133,7 @@ internal sealed class ReviewedPermissionOperation : IDisposable
                 (entry.Binding.Identity.Kind != PermissionObjectKind.Directory &&
                     entry.Binding is not { Identity.Kind: PermissionObjectKind.File, LinkCount: 1 } ||
                     entry.Draft.Changes is not [AddWindowsAce { Entry.Flags: 0 }])))
-            throw new ArgumentException("A Windows access tree needs one captured directory root and independently bound NTFS targets.", nameof(tree));
+            throw Fault.Attach(new ArgumentException(PermissionsMsg.WindowsAccessTreeNeedsOneCaptured, nameof(tree)), PermissionsMsg.WindowsAccessTreeNeedsOneCapturedText);
     }
 
     private static bool MatchesTreeEntry(PermissionTreeEntry entry, ReviewedPermissionTarget target, PermissionScope scope,
@@ -162,7 +168,7 @@ internal sealed class ReviewedPermissionOperation : IDisposable
             source.Revision.Sections != (windows ? WindowsDiscretionary : darwin ? DarwinPermissionService.AccessChangeSections : PermissionSections.Defaults) ||
             !Valid(source.Revision) ||
             targets.Any(target => ReferenceEquals(target.Mutation, source.Mutation)))
-            throw new ArgumentException("An inherited ACL review requires the retained source and distinct descendant bindings.", nameof(source));
+            throw Fault.Attach(new ArgumentException(PermissionsMsg.InheritedAclReviewRequiresRetainedSource, nameof(source)), PermissionsMsg.InheritedAclReviewRequiresRetainedSourceText);
     }
 
     private static void ValidatePropagation(ImmutableArray<ReviewedPermissionTarget> targets)
@@ -171,21 +177,21 @@ internal sealed class ReviewedPermissionOperation : IDisposable
             root.Subject.LinkPolicy != PermissionLinkPolicy.NoFollow || !PermissionSnapshots.Matches(root.Subject, root.Binding.Identity) ||
             root.Components is not [{ Change: AddWindowsAce or ChangeWindowsAce or ChangeWindowsInheritance } component] ||
             component.Before.Sections != WindowsDiscretionary || component.Expected.Sections != WindowsDiscretionary || component.Expected != root.Final)
-            throw new ArgumentException("Native propagation requires one reviewed Windows folder DACL change with root verification.", nameof(targets));
+            throw Fault.Attach(new ArgumentException(PermissionsMsg.NativePropagationRequiresOneReviewedWindows, nameof(targets)), PermissionsMsg.NativePropagationRequiresOneReviewedWindowsText);
         if (component.Before == component.Expected)
-            throw new NotSupportedException("Repairing inheritance when the root already matches requires a qualified repair operation.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.RepairingInheritanceWhenRootAlreadyMatchesText);
     }
 
     internal static long ChangeBytes(PermissionDelta change) => change switch
     {
         ChangePosixAcl acl when !acl.Entries.IsDefault && acl.Entries.Length <= PermissionSnapshots.MaxAclEntries => 256 + acl.Entries.Length * 256L,
         ApplyDarwinAcl acl => 256L + acl.FileSecurity.Length,
-        ChangePosixAcl => throw new ArgumentException("The ACL exceeds the reviewed row budget.", nameof(change)),
+        ChangePosixAcl => throw Fault.Attach(new ArgumentException(PermissionsMsg.AclExceedsReviewedRowBudget, nameof(change)), PermissionsMsg.AclExceedsReviewedRowBudgetText),
         ChangeWindowsAce ace => 256L + ace.Expected.Bytes.Length + (ace.Replacement?.Bytes.Length ?? 0),
         AddWindowsAce ace => 256L + ace.Entry.Bytes.Length,
         ResetWindowsDacl reset when !reset.InheritedAcl.IsDefault && reset.InheritedAcl.Length is >= 8 and <= ushort.MaxValue =>
             256L + reset.InheritedAcl.Length,
-        ResetWindowsDacl => throw new ArgumentException("The inherited Windows ACL exceeds the reviewed byte budget.", nameof(change)),
+        ResetWindowsDacl => throw Fault.Attach(new ArgumentException(PermissionsMsg.InheritedWindowsAclExceedsReviewedByte, nameof(change)), PermissionsMsg.InheritedWindowsAclExceedsReviewedByteText),
         ChangeWindowsAuditAce ace => 256L + (ace.Expected?.Bytes.Length ?? 0) + (ace.Replacement?.Bytes.Length ?? 0),
         _ => 256
     };
@@ -193,13 +199,13 @@ internal sealed class ReviewedPermissionOperation : IDisposable
     private static bool Valid(PermissionRevision revision) => revision.Sections != PermissionSections.None &&
         revision.Digest is { Length: 64 } && revision.Digest.All(char.IsAsciiHexDigitUpper);
 
-    internal static string? ProcessRefusal() => ProcessAuthority.IsElevatedOrRoot
-        ? "Open an ordinary FileCat window to apply reviewed permissions." : null;
+    internal static LocalizedText? ProcessRefusal() => ProcessAuthority.IsElevatedOrRoot
+        ? PermissionsMsg.OpenOrdinaryFileCatWindowToApplyText : null;
 
     internal void TransferToJob()
     {
         if (Interlocked.CompareExchange(ref _state, 1, 0) != 0)
-            throw new InvalidOperationException("This permissions review has already been released or submitted.");
+            throw Fault.New<InvalidOperationException>(PermissionsMsg.ThisPermissionsReviewHasAlreadyReleasedText);
     }
 
     internal void ReleaseFromJob() { if (Interlocked.CompareExchange(ref _state, 2, 1) == 1) CloseBindings(); }
@@ -218,6 +224,6 @@ internal sealed class ReviewedPermissionOperation : IDisposable
             try { source.Mutation.Dispose(); }
             catch (Exception error) { (failures ??= []).Add(error); }
         }
-        if (failures is not null) throw new AggregateException("Could not confirm release of all permission bindings.", failures);
+        if (failures is not null) throw Fault.Attach(new AggregateException(PermissionsMsg.CouldNotConfirmReleaseAllPermission, failures), PermissionsMsg.CouldNotConfirmReleaseAllPermissionText);
     }
 }

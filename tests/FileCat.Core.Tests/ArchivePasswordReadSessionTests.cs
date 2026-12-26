@@ -1,5 +1,6 @@
 using FileCat.Archives;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Jobs;
 using FileCat.Core.FileSystem;
@@ -216,7 +217,7 @@ public sealed class ArchivePasswordReadSessionTests
     {
         internal List<EntryData> Entries { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) { foreach (var entry in entries) Entries.Add(entry); }
-        public void ReportIssue(string message) => Assert.Fail(message);
+        public void ReportIssue(LocalizedText message) => Assert.Fail(message);
     }
 
     [Theory, InlineData(false), InlineData(true)]

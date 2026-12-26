@@ -1,0 +1,30 @@
+{
+  "comment": "Input of eng/ci/gitlab/generate.py. The GitHub workflows listed here are the single source of FileCat's CI; .gitlab-ci.yml and workflows.json are generated from them.",
+  "workflows": [
+    {"id": "ci", "file": ".github/workflows/ci.yml"},
+    {"id": "windows-signing-pilot", "file": ".github/workflows/windows-signing-pilot.yml"},
+    {"id": "windows-signing-dry-run", "file": ".github/workflows/windows-signing-dry-run.yml"}
+  ],
+  "runs_on": {
+    "ubuntu-24.04": {"kind": "linux-x64", "os": "Linux", "arch": "X64"},
+    "ubuntu-24.04-arm": {"kind": "linux-arm64", "os": "Linux", "arch": "ARM64"},
+    "windows-2025": {"kind": "windows-x64", "os": "Windows", "arch": "X64"},
+    "windows-2025-vs2026": {"kind": "windows-x64", "os": "Windows", "arch": "X64"},
+    "windows-11-arm": {"kind": "windows-arm64", "os": "Windows", "arch": "ARM64"},
+    "macos-26": {"kind": "macos-arm64", "os": "macOS", "arch": "ARM64"}
+  },
+  "runner_kinds": {
+    "linux-x64": {"tags": ["filecat-linux-x64"]},
+    "linux-arm64": {"tags": ["filecat-linux-arm64"]},
+    "windows-x64": {"tags": ["filecat-windows-x64"]},
+    "windows-arm64": {"tags": ["filecat-windows-arm64"]},
+    "macos-arm64": {"tags": ["filecat-macos-arm64"]}
+  },
+  "approval_environments": ["signing", "release"],
+  "kept_runner_packages": {
+    "comment": "Debian packages FileCat's jobs build and install (eng/package-linux.sh, eng/package-terminal-linux.sh, eng/flatpak-bridge/package-host.sh). A hosted runner has none; on a kept runner marked FILECAT_DISPOSABLE_RUNNER=true, run_github_job.py purges them when a job starts and ends.",
+    "debian": ["filecat", "filecat-tui", "filecat-flatpak-bridge"]
+  },
+  "artifacts_expire_in": "2 days",
+  "config_check_kind": "linux-x64"
+}

@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -20,6 +22,7 @@ public sealed record ArchiveDiscardArtifact(string Path, string Identity, Archiv
 /// </summary>
 public sealed class ArchiveDiscardFacts
 {
+    [Technical]
     internal const string RecordType = "archive-discard";
     public const int SchemaVersion = 1, MaximumTransitions = 128;
     public Guid Nonce { get; }
@@ -187,11 +190,11 @@ public sealed class ArchiveDiscardFacts
     // The discard freezes the complete latest preparation record: any later transaction record is refused.
     private static string Scope(ArchiveTransactionFacts preparation)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(preparation.ToJson().ToJsonString())));
-    private static void Keys(JsonObject node, params string[] expected)
+    private static void Keys(JsonObject node, [Technical] params string[] expected)
     { if (node.Count != expected.Length || expected.Any(key => !node.ContainsKey(key))) throw Invalid(); }
     private static string Text(JsonObject node, string key)
         => node[key] is JsonValue value && value.TryGetValue<string>(out var result) && result is not null ? result : throw Invalid();
     private static T Number<T>(JsonObject node, string key)
         => node[key] is JsonValue value && value.TryGetValue<T>(out var result) ? result : throw Invalid();
-    private static ArgumentException Invalid() => new("Invalid or inconsistent archive discard facts.");
+    private static ArgumentException Invalid() => Fault.New<ArgumentException>(ArchivesMsg.InvalidInconsistentArchiveDiscardFactsText);
 }

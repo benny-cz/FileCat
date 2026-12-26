@@ -1,5 +1,6 @@
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Tests;
@@ -22,7 +23,7 @@ internal static class ArchiveEditLegacyRetirementCases
     internal static void Run(string scenario,IFileSystemOperations operations,
         Func<string,bool,CancellationToken,EditDirectoryLease> nativeOpen,
         Func<string,EditSessionRecord,CancellationToken,ILegacyEditSource> legacyOpen,
-        Func<EditLegacyRemoval,bool,CancellationToken,string?> remove)
+        Func<EditLegacyRemoval,bool,CancellationToken,LocalizedText?> remove)
     {
         var ct=TestContext.Current.CancellationToken;
         string parent=Path.GetFullPath(Environment.GetEnvironmentVariable("FILECAT_EDIT_NATIVE_ROOT")??Path.GetTempPath());
@@ -71,7 +72,7 @@ internal static class ArchiveEditLegacyRetirementCases
             if(scenario=="open-at-removal"&&!OperatingSystem.IsLinux())Assert.Skip("Only Linux has a lease for another program's open to break.");
             if(scenario is "atomic-save-at-removal" or "open-at-removal")
             {RemovalRaces(scenario,store,adopted,old,oldFolder,legacyOpen,remove,ct);return;}
-            Func<EditLegacyRemoval,bool,CancellationToken,string?> once=remove;
+            Func<EditLegacyRemoval,bool,CancellationToken,LocalizedText?> once=remove;
             if(scenario is "stop-after-intent" or "changed-after-intent" or "extra-after-intent" or "cancel" or "unreadable-folder")
                 once=(request,probe,token)=>probe?remove(request,true,token):throw new OperationCanceledException();
             if(scenario=="stop-after-working")
@@ -145,7 +146,7 @@ internal static class ArchiveEditLegacyRetirementCases
     /// the intact bytes before the retirement completes.
     /// </summary>
     private static void RemovalRaces(string scenario,EditSessionStore store,EditSessionRecord adopted,EditSessionRecord old,string oldFolder,
-        Func<string,EditSessionRecord,CancellationToken,ILegacyEditSource> legacyOpen,Func<EditLegacyRemoval,bool,CancellationToken,string?> remove,
+        Func<string,EditSessionRecord,CancellationToken,ILegacyEditSource> legacyOpen,Func<EditLegacyRemoval,bool,CancellationToken,LocalizedText?> remove,
         CancellationToken ct)
     {
         string leaf=Path.GetFileName(old.WorkingPath);System.Diagnostics.Process? reader=null;

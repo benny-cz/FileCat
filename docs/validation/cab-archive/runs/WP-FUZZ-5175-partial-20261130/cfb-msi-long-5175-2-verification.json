@@ -1,0 +1,18 @@
+{
+  "image": "cab-fuzz-5175",
+  "run": "cfb-msi-long-5175-2",
+  "target": "cfb-msi",
+  "family": "cab-embedded",
+  "cpu_seconds": 19769.252284,
+  "executions": 139975626,
+  "accepted": 59706389,
+  "refused": 80269237,
+  "oracle_skipped": 0,
+  "methods": 78,
+  "seeds": 5,
+  "slow_units": 0,
+  "reach": {
+    "host-stream": 16107196
+  },
+  "transport_sha256": "82327a5dc5f3053d1ac2589748da860eaa717bb04271af6d0a087066c60abb0b"
+}

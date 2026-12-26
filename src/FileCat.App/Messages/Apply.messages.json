@@ -1,0 +1,132 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Apply",
+  "messages": {
+    "OnlyOnDisk": {
+      "text": "Commands run only for files and folders on disk.",
+      "role": "notification"
+    },
+    "AtMost": {
+      "text": { "one": "Run a command for at most {limit} item at a time.", "other": "Run a command for at most {limit} items at a time." },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "notification"
+    },
+    "Command": {
+      "text": "Command",
+      "role": "accessibleName",
+      "note": "The field for the program and its arguments that run once for every marked item."
+    },
+    "ThroughShell": {
+      "text": "Run through the shell",
+      "role": "choice",
+      "note": "The words of a check box, by which other messages name it. Shell: the program that reads command lines, cmd.exe or /bin/sh. Without it FileCat starts the program itself.",
+      "deferred": true
+    },
+    "ThroughShellExplained": {
+      "text": "{choice} ({shell}: pipes, redirection, built-in commands; names are quoted for it)",
+      "args": { "choice": "msg", "shell": { "type": "code", "example": "cmd.exe" } },
+      "role": "choice",
+      "note": "A check box. {choice}: “Run through the shell”. {shell}: the program that reads command lines, cmd.exe or /bin/sh. Names are quoted for it: FileCat puts the names of the files between quotation marks."
+    },
+    "CommandsToRun": {
+      "text": "Commands to run",
+      "role": "accessibleName",
+      "note": "The list of the command lines, one for every marked item."
+    },
+    "TypeCommand": {
+      "text": {
+        "one": "Type the command to run for {count} item; each one's command line is shown here before anything runs.",
+        "other": "Type the command to run for {count} items; each one's command line is shown here before anything runs."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status"
+    },
+    "ItemProblem": {
+      "text": "⚠ {name}: {detail}",
+      "args": { "name": { "type": "name", "max": 400 }, "detail": "msg" },
+      "role": "label",
+      "note": "A row of the list of command lines: the item for which no command can run, and why. {detail}: a sentence.",
+      "deferred": true
+    },
+    "Problems": {
+      "text": {
+        "one": "{count} item has a problem; nothing runs until every command can.",
+        "other": "{count} items have problems; nothing runs until every command can."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status"
+    },
+    "CommandsRun": {
+      "text": {
+        "one": "{count} command runs one after another, each in its item's folder.",
+        "other": "{count} commands run one after another, each in its item's folder."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "ProgramByPath": {
+      "text": "A program in that folder runs only by its path, such as {example}.",
+      "args": { "example": { "type": "code", "example": ".\\\\name" } },
+      "role": "status",
+      "note": "That folder: the folder of the item for which the command runs.",
+      "deferred": true
+    },
+    "FirstShown": {
+      "text": "The first {limit} are shown.",
+      "args": { "limit": "number" },
+      "role": "status",
+      "note": "Of the command lines that would run.",
+      "deferred": true
+    },
+    "CommandLabel": {
+      "text": "Command (program and arguments):",
+      "role": "label",
+      "note": "Above the field for the program and its arguments that run once for every marked item."
+    },
+    "TitleOne": {
+      "text": "Run a command for “{name}”",
+      "args": { "name": "name" },
+      "role": "title",
+      "note": "Title of the window in which the person types a command that runs for the marked item."
+    },
+    "TitleMany": {
+      "text": { "one": "Run a command for {count} item", "other": "Run a command for {count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of the window in which the person types a command that runs for every marked item."
+    },
+    "Run": {
+      "text": "Run",
+      "role": "button",
+      "note": "Button: the command starts for every marked item. The other button is “Cancel”."
+    },
+    "JobOne": {
+      "text": "Run {program} for “{name}”",
+      "args": { "program": { "type": "code", "example": "git.exe" }, "name": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations. {program}: the file name of a program.",
+      "deferred": true
+    },
+    "JobMany": {
+      "text": { "one": "Run {program} for {count} item", "other": "Run {program} for {count} items" },
+      "args": { "program": { "type": "code", "example": "git.exe" }, "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of an operation in the list of operations. {program}: the file name of a program.",
+      "deferred": true
+    },
+    "Variables": {
+      "text": "{{file}} full path · {{name}} name · {{stem}} name without extension · {{ext}} extension · {{dir}} item's folder · {{target}} target panel folder · {{index}} 1, 2, 3… · FileCat quotes each value, so write them without quotes · {up} and {down} recall earlier commands",
+      "args": { "up": { "type": "key", "chord": "Up" }, "down": { "type": "key", "chord": "Down" } },
+      "role": "dialogBody",
+      "note": "What can be written into a command. The words in curly brackets are typed as they stand and are not translated."
+    }
+  }
+}

@@ -109,7 +109,8 @@ public sealed class ReviewedSourceContentTests(ITestOutputHelper output)
         }
     }
     private void Emit(string control, object detail) => output.WriteLine("REVIEWED_SOURCE_CONTENT " + JsonSerializer.Serialize(new { control, detail, OwnedFileSystem = true, NativeDesktop = false, PhysicalSource = false, AtomicOrNativeRecursiveIdentityQualified = false }));
-    private static async Task Wait(Job job) { var clock = Stopwatch.StartNew(); while (!job.State.IsFinished()) { Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), "Owned source-content job did not finish."); await Task.Delay(10, TestContext.Current.CancellationToken); } }
+    // The limit only ends a job that hangs; ten seconds were too few for a copy on a CI machine with three runners.
+    private static async Task Wait(Job job) { var clock = Stopwatch.StartNew(); while (!job.State.IsFinished()) { Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), "Owned source-content job did not finish."); await Task.Delay(10, TestContext.Current.CancellationToken); } }
     private sealed class Fixture : IDisposable
     {
         public readonly string Root = Directory.CreateDirectory(Path.Join(Path.GetTempPath(), "filecat-source-content", Guid.NewGuid().ToString("N"))).FullName;

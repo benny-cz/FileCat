@@ -91,13 +91,10 @@ public sealed class PictureViewerTests
     {
         using var output = new MemoryStream();
         try { PictureWorker.Decode(bytes, maxSide, output); }
-        catch (InvalidDataException ex)
+        catch (Exception ex) when (ex is PictureRefusedException or InvalidDataException)
         {
             output.SetLength(0);
-            var text = System.Text.Encoding.UTF8.GetBytes(ex.Message);
-            output.Write(PictureWorker.FailureMagic);
-            output.Write(BitConverter.GetBytes(text.Length));
-            output.Write(text);
+            PictureWorker.Fail(output, PictureRefusal.Line(ex));
         }
         output.Position = 0;
         return PictureDecoder.Read(output, maxSide);

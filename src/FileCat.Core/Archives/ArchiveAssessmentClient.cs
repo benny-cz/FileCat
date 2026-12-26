@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using FileCat.Core.Archives.Cab;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -67,12 +69,19 @@ public sealed class ArchiveAssessmentClient
             string binding = ArchiveAssessmentWire.RequestDigest(request);
             var result = await ArchiveWorkerSession.RunAsync(_launch, _queue, CpuAllowance(request.SourceLength, expectedMembers), _idle, _wall, Conversation, ct).ConfigureAwait(false);
             if (result.Refusal is { } reason)
-                throw new ArchiveWriteException(reason, "The archive worker refused this assessment. The archive remains unchanged.");
+                throw new ArchiveWriteException(reason, ArchivesMsg.ArchiveWorkerRefusedThisAssessmentArchiveText);
+            if (!_verification && request.Profile.Format == ArchiveWriteFormat.Cab)
+            {
+                using var held = openPinnedSource();
+                CabPhysicalVerification.Inspect(held, result.Assessment!.Manifest,
+                    result.Assessment.FolderWitnesses!, ct);
+            }
             return result.Assessment!;
 
             (ArchiveAssessment? Assessment, ArchiveWriteReason? Refusal) Conversation(Guid nonce, IArchiveWorkerProcess process, Action reportProgress)
             {
-                long sourceIo = checked((request.Profile.Format == ArchiveWriteFormat.SevenZip ? 5 : 4) * request.SourceLength +
+                long sourcePasses = ArchiveWorkerPasses.AssessmentSource(request.Profile.Format);
+                long sourceIo = checked(sourcePasses * request.SourceLength +
                     (request.Profile.Format == ArchiveWriteFormat.SevenZip ? 32 : 0));
                 long wireBytes = sourceIo + ArchiveWritePolicy.MaxMetadataBytes;
                 var receive = new ArchiveWorkerProtocol(nonce, wireBytes, _protocolVersion);
@@ -82,12 +91,13 @@ public sealed class ArchiveAssessmentClient
                 var hello = receive.Read(process.Output);
                 if (hello.Kind != ArchiveWorkerMessage.Hello || !hello.Payload.AsSpan().SequenceEqual(ArchiveAssessmentWire.HelloFor(_verification, _protocolVersion)))
                     throw ArchiveAssessmentWire.Fault();
+                reportProgress(); // The worker has started: the idle allowance applies from here.
                 commands.Write(ArchiveControlRecord.AssessmentRequest, ArchiveAssessmentWire.Request(request));
                 if (password is not null) ArchiveWorkerSecretWire.WriteGrant(send, process.Input, _verification ? ArchiveWorkerRole.Verify : ArchiveWorkerRole.Assess, binding, password, ct);
                 reportProgress();
                 using var absentStage = new MemoryStream();
                 using var authority = new ArchiveIoAuthority([new(0, request.SourceLength)], _ => { ct.ThrowIfCancellationRequested(); return openPinnedSource(); },
-                    new ArchiveStageProxy(absentStage, 0, 0), sourceIo);
+                    new ArchiveStageProxy(absentStage, 0, 0), sourceIo, ct);
                 long verifiedPrefix = 0;
                 ArchiveWorkerFrame frame;
                 while (true)
@@ -118,7 +128,22 @@ public sealed class ArchiveAssessmentClient
                 {
                     frame = receive.Read(process.Output);
                     if (frame.Kind == ArchiveWorkerMessage.Refused) return Refused(frame);
-                    members[i] = ArchiveAssessmentWire.ReadMember(records.Read(ArchiveControlRecord.Member, frame), budget);
+                    byte[] memberRecord = records.Read(ArchiveControlRecord.Member, frame);
+                    members[i] = catalog.Profile.Format == ArchiveWriteFormat.Cab
+                        ? ArchiveAssessmentWire.ReadCabMember(memberRecord, budget)
+                        : ArchiveAssessmentWire.ReadMember(memberRecord, budget);
+                    reportProgress();
+                }
+                IReadOnlyList<ArchiveCabFolderWitness>? witnesses = null;
+                if (catalog.Profile.Format == ArchiveWriteFormat.Cab)
+                {
+                    frame = receive.Read(process.Output);
+                    if (frame.Kind == ArchiveWorkerMessage.Refused) return Refused(frame);
+                    byte[] witnessRecord = records.Read(ArchiveControlRecord.FolderWitnesses, frame);
+                    int folderCount = ArchiveCabFeatures.FolderCount(catalog.Features);
+                    budget.AddMetadata(0, witnessRecord.Length + 64L * folderCount);
+                    witnesses = ArchiveAssessmentWire.ReadFolderWitnesses(witnessRecord, folderCount);
+                    ArchiveAssessmentWire.ValidateCabResponse(catalog, members, witnesses, request.SourceLength);
                     reportProgress();
                 }
                 // All declared records must be present and agree before accepting any terminal receipt.
@@ -129,7 +154,8 @@ public sealed class ArchiveAssessmentClient
                 if (frame.Kind != ArchiveWorkerMessage.Completed || frame.Payload.Length != 32 ||
                     Convert.ToHexString(frame.Payload) != manifest.Digest) throw ArchiveAssessmentWire.Fault();
                 End();
-                return (new(manifest, catalog.CatalogRevision, request.SourceLength, request.SourceSha256), null);
+                return (new ArchiveAssessment(manifest, catalog.CatalogRevision, request.SourceLength, request.SourceSha256)
+                    { FolderWitnesses = witnesses }, null);
 
                 (ArchiveAssessment?, ArchiveWriteReason?) Refused(ArchiveWorkerFrame refusal)
                 {
@@ -153,10 +179,11 @@ public sealed class ArchiveAssessmentClient
     /// its own member count (transform and fresh verification), 5 ms per member, so many tiny members are not starved by a
     /// bytes-only budget (AT18). Capped at 2 hours.
     /// </summary>
-    public static TimeSpan CpuAllowance(long actualInputBytes, int knownMembers = 0)
+    public static TimeSpan CpuAllowance(long actualInputBytes, int knownMembers = 0, TimeSpan extra = default)
     {
         if (actualInputBytes is < 0 or > ArchiveWritePolicy.MaxPhysicalBytes) throw new ArgumentOutOfRangeException(nameof(actualInputBytes));
         if (knownMembers is < 0 or > 2 * ArchiveWritePolicy.MaxMembers) throw new ArgumentOutOfRangeException(nameof(knownMembers));
-        return TimeSpan.FromSeconds(Math.Min(7200, 30 + actualInputBytes / (double)(1 << 20) * 2 + knownMembers * 0.005));
+        if (extra < TimeSpan.Zero || extra.TotalSeconds > 7200) throw new ArgumentOutOfRangeException(nameof(extra));
+        return TimeSpan.FromSeconds(Math.Min(7200, 30 + actualInputBytes / (double)(1 << 20) * 2 + extra.TotalSeconds + knownMembers * 0.005));
     }
 }

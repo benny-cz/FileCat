@@ -1,0 +1,46 @@
+{
+  "passes": [
+    "compressed-evidence.tar.gz"
+  ],
+  "targets": 4,
+  "skipped": [],
+  "cpu_hours": 5.396,
+  "calls": 170282043,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "compressed-evidence.tar.gz",
+      "target": "bzip2-strict",
+      "calls": 2451986,
+      "cpu_seconds": 5100.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "compressed-evidence.tar.gz",
+      "target": "gzip-strict",
+      "calls": 110505548,
+      "cpu_seconds": 4256.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "compressed-evidence.tar.gz",
+      "target": "standalone-streams",
+      "calls": 602926,
+      "cpu_seconds": 5831.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "compressed-evidence.tar.gz",
+      "target": "zstd-strict",
+      "calls": 56721583,
+      "cpu_seconds": 4237.9,
+      "oracle_skipped": 0
+    }
+  ]
+}

@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using FileCat.App.Controls;
 using FileCat.App.ViewModels;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -36,7 +37,7 @@ public sealed class OperationPhaseAnnouncementTests
             LiveRegions.Watch(phase); // As the application's live-region tracking does when the view loads.
             var peer = ControlAutomationPeer.CreatePeerForElement(phase);
             for (AutomationPeer? up = peer; up is not null; up = up.GetParent()) { }
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate }, "Create TAR + gzip archive", "local", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate }, LocalizedText.Rendered("Create TAR + gzip archive"), "local", [], []);
             job.SetState(JobState.Running);
             var view = new JobViewModel(job); view.Refresh();
             vm.Operations.Jobs.Add(view); vm.Operations.UpdateSummary();

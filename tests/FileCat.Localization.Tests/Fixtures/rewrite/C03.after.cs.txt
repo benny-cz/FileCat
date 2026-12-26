@@ -1,0 +1,17 @@
+using System.Text;
+using Avalonia.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
+
+namespace FileCat.App.Rules;
+
+static class C03
+{
+    static void Show(TextBlock block, string fileName, int left, StringBuilder report)
+    {
+        block.Text = C03Msg.FirstHalfSentenceAnotherLine;
+        block.Text = C03Msg.CouldNotReadNameCheckProfile(fileName);
+        block.Text = Fmt.Sentences(C03Msg.CopyDoneText, left > 0 ? C03Msg.SomeFilesLeftOutText : null);
+        report.Append("The file ").Append(fileName).Append(" was not changed.");
+    }
+}

@@ -66,7 +66,7 @@ public sealed class PsychedelicSurfaceTests
             {
                 ThemeManager.Apply(name);
                 Assert.Equal(name, ThemeManager.Current.Name);
-                Assert.True(Application.Current!.TryGetResource("FcMenuBackground", null, out var value));
+                Assert.True(Avalonia.Application.Current!.TryGetResource("FcMenuBackground", null, out var value));
                 var brush = Assert.IsAssignableFrom<ISolidColorBrush>(value);
                 Assert.Equal(Color.Parse(ThemeManager.Current.MenuBackground), brush.Color);
                 if (name == "Psychedelic") Assert.Equal(255, brush.Color.A);

@@ -1,23 +1,30 @@
 using Avalonia.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Commands;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
-public sealed record PromptOptions(string Title, string Message)
+public sealed record PromptOptions([DisplayText] string Title, [DisplayText] string Message)
 {
     public string Text { get; init; } = string.Empty;
     public Func<string, string?>? Validate { get; init; }
     public IReadOnlyList<string>? History { get; init; }
     /// <summary>Select the name without its extension (rename, create file).</summary>
     public bool SelectStem { get; init; }
-    public string ConfirmText { get; init; } = "OK";
-    public string? CheckboxText { get; init; }
+    [DisplayText] public string ConfirmText { get; init; } = DialogContractsMsg.Ok;
+    [DisplayText] public string? CheckboxText { get; init; }
     public bool CheckboxValue { get; init; }
-    public string? Hint { get; init; }
+    [DisplayText] public string? Hint { get; init; }
+    /// <summary>Offer the platform folder picker beside the editable path.</summary>
+    public bool BrowseForFolder { get; init; }
+    /// <summary>Describe the result of the current text and checkbox choice.</summary>
+    public Func<string, bool, string?>? Preview { get; init; }
 }
 
 public sealed record PromptResult(string Text, bool Checked);
 
-public sealed record ChoiceItem(string Title, string? Detail = null, string? Gesture = null, object? Tag = null)
+public sealed record ChoiceItem([DisplayText] string Title, [DisplayText] string? Detail = null, [DisplayText] string? Gesture = null, object? Tag = null)
 {
     public bool IsHeader { get; init; }
     public bool Pinned { get; init; }
@@ -25,6 +32,11 @@ public sealed record ChoiceItem(string Title, string? Detail = null, string? Ges
     /// <summary>The item's icon, asked for again as icons finish loading (see <see cref="ChoiceOptions.Icons"/>).</summary>
     public Func<Avalonia.Media.IImage?>? Icon { get; init; }
 }
+
+/// <summary>What a chooser's own search has found.</summary>
+/// <param name="Index">The item's index.</param>
+/// <param name="Title">What the row says for this search, when it is not the item's title.</param>
+public readonly record struct ChoiceMatch(int Index, [DisplayText] string? Title = null);
 
 /// <param name="Index">Chosen item index, or -1 when canceled.</param>
 /// <param name="Alternate">Shift+Enter: the alternate action (e.g. open in the target panel).</param>
@@ -37,11 +49,11 @@ public sealed record ChoiceResult(int Index, bool Alternate, IReadOnlyList<int> 
     public IReadOnlyList<int> PinToggled { get; init; } = [];
 }
 
-public sealed record KeyboardHelpEntry(string Id, string Title, string Category, string? Gestures, string? Description,
-    bool Enabled = true, string? UnavailableReason = null, string? ContextLabel = null, string? DefaultGestures = null)
+public sealed record KeyboardHelpEntry(string Id, [DisplayText] string Title, CommandCategory Category, [DisplayText] string? Gestures, [DisplayText] string? Description,
+    bool Enabled = true, [DisplayText] string? UnavailableReason = null, [DisplayText] string? ContextLabel = null, [DisplayText] string? DefaultGestures = null)
 {
     /// <summary>What the keyboard reference shows on the row's right: its shortcut, or "Unbound".</summary>
-    public string GestureText => string.IsNullOrEmpty(Gestures) ? "Unbound" : Gestures;
+    public string GestureText => string.IsNullOrEmpty(Gestures) ? DialogContractsMsg.Unbound : Gestures;
 
     // A list item's accessibility peer falls back to its item's ToString (I653, as I583 for command search): the row's
     // title and shortcut, as shown, never the record's fields.
@@ -51,9 +63,9 @@ public sealed record KeyboardHelpEntry(string Id, string Title, string Category,
 /// <summary>What the keyboard reference was left with: a command to run, or one whose shortcut to change.</summary>
 public sealed record KeyboardReferenceChoice(string CommandId, bool ChangeShortcut);
 
-public sealed record ChoiceOptions(string Title, IReadOnlyList<ChoiceItem> Items)
+public sealed record ChoiceOptions([DisplayText] string Title, IReadOnlyList<ChoiceItem> Items)
 {
-    public string? Hint { get; init; }
+    [DisplayText] public string? Hint { get; init; }
     public int SelectedIndex { get; init; }
     public bool AllowDelete { get; init; }
     /// <summary>Insert pins or unpins the selected item (history lists keep pinned items first and never trim them).</summary>
@@ -64,10 +76,10 @@ public sealed record ChoiceOptions(string Title, IReadOnlyList<ChoiceItem> Items
     public Services.IconProvider? Icons { get; init; }
 
     /// <summary>
-    /// The chooser's own search: the indexes of the items matching the typed text, best first (the command palette ranks
+    /// The chooser's own search: the items matching the typed text, best first (the command palette ranks
     /// by synonyms and recent use). Without it, every typed word must appear in an item's title, detail, or shortcut.
     /// </summary>
-    public Func<string, IReadOnlyList<int>>? Search { get; init; }
+    public Func<string, IReadOnlyList<ChoiceMatch>>? Search { get; init; }
 
     /// <summary>
     /// Keys that choose an item at once when typed into the empty filter (upper case; the location menu's drive letters).
@@ -90,6 +102,9 @@ public sealed record DialogButton(string Text, object Result, bool IsDefault = f
 
     /// <summary>Concise consequence announced when this choice receives screen-reader focus.</summary>
     public string? HelpText { get; init; }
+
+    /// <summary>The direction of a text in another language than that of the windows.</summary>
+    public Avalonia.Media.FlowDirection? TextDirection { get; init; }
 
     /// <summary>Runs only on an explicit activation. False keeps this dialog open so field validation can retain the draft and focus.</summary>
     public Func<bool>? Validate { get; init; }
@@ -126,7 +141,7 @@ public sealed class DialogCloser
     internal void DetachRequery(Action requery) { if (ReferenceEquals(_requery, requery)) _requery = null; }
 
     /// <summary>Ends the dialog with <paramref name="result"/>; nothing happens once it has ended.</summary>
-    public void Close(object? result) => _close?.Invoke(result);
+    public void Close([Technical] object? result) => _close?.Invoke(result);
 
     /// <summary>
     /// Has the dialog check its buttons at once, because what decides whether they may act has just changed (I529).
@@ -166,12 +181,18 @@ public sealed record DialogBehavior
 public interface IDialogService
 {
     Task<PromptResult?> PromptAsync(PromptOptions options);
-    Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool danger = false, string cancelText = "Cancel");
+    /// <summary>Asks for a yes; without other words the buttons are OK and Cancel.</summary>
+    Task<bool> ConfirmAsync([DisplayText] string title, [DisplayText] string message, string? confirmText = null, bool danger = false, string? cancelText = null);
+    /// <summary>The same for a text whose paths stand out: a dialog finds them in the parts of the text, in every language.</summary>
+    Task<bool> ConfirmAsync(string title, LocalizedText message, string? confirmText = null, bool danger = false, string? cancelText = null) =>
+        ConfirmAsync(title, message.ToString(), confirmText, danger, cancelText);
     /// <summary>Show explicit decision facts ahead of the complete explanation. Nonvisual dialog hosts retain the full message.</summary>
-    Task<bool> ConfirmReviewAsync(string title, string message, IReadOnlyList<string> keyPoints,
-        string confirmText = "OK", bool danger = false, string cancelText = "Cancel") =>
+    Task<bool> ConfirmReviewAsync(string title, LocalizedText message, IReadOnlyList<OverlayLine> keyPoints,
+        string? confirmText = null, bool danger = false, string? cancelText = null) =>
         ConfirmAsync(title, message, confirmText, danger, cancelText);
-    Task AlertAsync(string title, string message);
+    Task AlertAsync([DisplayText] string title, [DisplayText] string message);
+    /// <summary>The same for a text whose paths stand out.</summary>
+    Task AlertAsync(string title, LocalizedText message) => AlertAsync(title, message.ToString());
     Task<ChoiceResult> ChooseAsync(ChoiceOptions options);
     /// <param name="selectedId">The command selected when it opens (after changing its shortcut).</param>
     Task<KeyboardReferenceChoice?> KeyboardReferenceAsync(IReadOnlyList<KeyboardHelpEntry> commands, string? selectedId = null, bool remapOnly = false);
@@ -185,6 +206,22 @@ public interface IDialogService
         Func<bool>? canConfirm = null, DialogCloser? closer = null, bool resizable = false,
         Control? pinnedReview = null, DialogBehavior? behavior = null);
     bool IsOpen { get; }
+}
+
+/// <summary>
+/// The main window's part in giving a waiting operation's decision the keyboard: an operation the user started and is
+/// still waiting for (no key press or click since) takes the keyboard to its Review decision… action.
+/// </summary>
+public interface IDecisionFocusActions
+{
+    /// <summary>Counts the key presses (a held key's repeats excluded) and pointer presses this window has received.</summary>
+    long InputSerial { get; }
+
+    /// <summary>
+    /// Moves the keyboard from the active panel to the job's Review decision… action once no key is held, if the
+    /// window has received no key press or click since <paramref name="inputSerial"/> and the panel still has it.
+    /// </summary>
+    void FocusWaitingDecision(FileCat.Core.Jobs.Job job, long inputSerial);
 }
 
 /// <summary>UI-only actions a view model asks the window to perform.</summary>
@@ -201,7 +238,7 @@ public interface IViewActions
     void CloseWhenIdle();
     void OpenMenuBar();
     void ShowContextMenu();
-    void ShowNotification(string message, bool isError = false);
+    void ShowNotification(LocalizedText message, bool isError = false);
     /// <summary>Rebuilds menus and gesture hints after key bindings change.</summary>
     void ReloadChrome();
     Avalonia.Input.Platform.IClipboard? Clipboard { get; }
@@ -224,4 +261,56 @@ public interface IPanelResizeActions
 public interface IBreadcrumbActions
 {
     bool OpenAncestorMenu();
+}
+
+/// <summary>What the messages of many dialogs are made of.</summary>
+internal static class DialogText
+{
+    /// <summary>Paragraphs with an empty line between them; what is null or empty is left out.</summary>
+    public static LocalizedText Paragraphs(params ReadOnlySpan<LocalizedText?> parts)
+    {
+        LocalizedText? text = null;
+        foreach (var part in parts)
+            if (part is { IsEmpty: false }) text = text is null ? part : DialogContractsMsg.ParagraphsText(text, part);
+        return text ?? LocalizedText.Empty;
+    }
+
+    /// <summary>Up to <paramref name="max"/> lines with a bullet, then how many more there are.</summary>
+    /// <param name="total">The full count when <paramref name="items"/> holds only the first ones.</param>
+    public static LocalizedText Bullets(IEnumerable<LocalizedText> items, int max = 8, int total = -1) => Fmt.Bullets(FirstOf(items, max, total));
+
+    /// <summary><see cref="Bullets"/> of names, which stand whole.</summary>
+    public static LocalizedText Names(IEnumerable<string> names, int max = 8, int total = -1) => Bullets(names.Select(WholeName), max, total);
+
+    /// <summary>The first items, then how many more there are.</summary>
+    public static List<LocalizedText> FirstOf(IEnumerable<LocalizedText> items, int max = 8, int total = -1)
+    {
+        var first = new List<LocalizedText>();
+        int count = 0;
+        foreach (var item in items)
+            if (count++ < max) first.Add(item);
+        if (total >= 0) count = total;
+        if (count > first.Count) first.Add(DialogContractsMsg.MoreItemsText(count - first.Count));
+        return first;
+    }
+
+    /// <summary>What a selection holds: "3 files and 2 folders (1.5 GB + folder contents)".</summary>
+    public static LocalizedText SizeSummary(int files, int folders, long bytes, bool folderContentsExcluded)
+    {
+        var parts = new List<LocalizedText>(2);
+        if (files > 0) parts.Add(DialogContractsMsg.FilesText(files));
+        if (folders > 0) parts.Add(DialogContractsMsg.FoldersText(folders));
+        var items = parts.Count == 0 ? LocalizedText.Empty : Fmt.List(parts, ListKind.And);
+        return bytes <= 0 ? items : folderContentsExcluded
+            ? DialogContractsMsg.ItemsWithSizeAndFolderContentsText(items, bytes) : DialogContractsMsg.ItemsWithSizeText(items, bytes);
+    }
+
+    /// <summary>A path that stands on a line of its own, where it is never shortened.</summary>
+    public static LocalizedText WholePath(string path) => LocalizedText.Of(MessageArg.Path(PathValue.Local(path), ushort.MaxValue));
+
+    /// <summary>A location as its provider writes it, on a line of its own, where it is never shortened.</summary>
+    public static LocalizedText ShownPath(string location) => LocalizedText.Of(MessageArg.Path(PathValue.Shown(location), ushort.MaxValue));
+
+    /// <summary>A name that stands on a line of its own, where it is never shortened.</summary>
+    public static LocalizedText WholeName(string name) => LocalizedText.Of(MessageArg.Name(name, ushort.MaxValue));
 }

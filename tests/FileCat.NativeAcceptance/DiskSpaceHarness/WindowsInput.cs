@@ -6,6 +6,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -25,8 +26,8 @@ internal sealed partial class HarnessApp
     private int _windowsStep;
     private DateTimeOffset _windowsStepAt;
     private DateTimeOffset? _windowsForegroundAt;
-    private bool _windowsActivationRequested, _windowsChoiceStarted;
-    private string? _windowsMarked;
+    private bool _windowsActivationRequested;
+    private string? _windowsMarked, _windowsFolder;
     private bool _windowsRangeVerified;
 
     private void BeginWindowsInput()
@@ -63,20 +64,23 @@ internal sealed partial class HarnessApp
                     if (DateTimeOffset.UtcNow - _windowsForegroundAt.Value < TimeSpan.FromMilliseconds(600)) return;
                     WindowsCapture("ready"); WindowsClick(WindowsControl<Button>("Start analysis")); AdvanceWindows("Native pointer Start"); break;
                 case 1:
-                    if (model.Phase != AnalysisPhase.Finished || model.Rows.Length == 0) return;
-                    var first = WindowsControl<ListBox>("Ranked analysis entries").ContainerFromIndex(0) as Control;
-                    if (first is null) return;
-                    WindowsCapture("finished-overview");
-                    WindowsClick(first, 70); AdvanceWindows("Native pointer root row"); break;
+                    // M-02: one scanned folder opens on its children, so the breadcrumb starts at the folder.
+                    if (model.Phase != AnalysisPhase.Finished || model.Breadcrumbs.Length != 1 || model.Rows.Length < 4) return;
+                    int photos = Array.FindIndex(model.Rows.ToArray(), row => row.Name == "Photos");
+                    if (photos < 0) throw new InvalidOperationException("The scanned folder did not open on its children.");
+                    if (WindowsControl<ListBox>("Ranked analysis entries").ContainerFromIndex(photos) is not Control photoRow) return;
+                    WindowsCapture("finished-overview"); _windowsFolder = model.Rows[photos].Key;
+                    WindowsClick(photoRow, 70); AdvanceWindows("Native pointer Photos row"); break;
                 case 2:
-                    if (model.Selection.Focus != "n:1") return;
+                    if (_windowsFolder is null || model.Selection.Focus != _windowsFolder) return;
                     WindowsGuestInput.Key(0x0d); AdvanceWindows("Native Return"); break;
                 case 3:
-                    if (model.Breadcrumbs.Length != 2 || model.Rows.Length < 4) return;
-                    if (WindowsChoose("Analysis table sort", "Name")) AdvanceWindows("Native Name choice"); break;
+                    if (model.Breadcrumbs.Length != 2 || model.Selection.Scope != _windowsFolder) return;
+                    WindowsClick(WindowsControl<Button>("Go to captured location: " + model.Breadcrumbs[0].Label)); AdvanceWindows("Native folder breadcrumb"); break;
                 case 4:
-                    if (model.Sort != AnalysisTableSort.Name) return;
-                    if (WindowsChoose("Analysis table sort direction", "Ascending")) AdvanceWindows("Native ascending choice"); break;
+                    // M-01: the table's column headers order it; Name starts ascending.
+                    if (model.Breadcrumbs.Length != 1 || model.Rows.Length < 4) return;
+                    WindowsClick(WindowsSortHeader("Name")); AdvanceWindows("Native Name header"); break;
                 case 5:
                     if (model.Sort != AnalysisTableSort.Name || model.SortDescending || model.Rows[0].Name != ".hidden.bin") return;
                     var row = WindowsControl<ListBox>("Ranked analysis entries").ContainerFromIndex(0) as Control;
@@ -87,20 +91,20 @@ internal sealed partial class HarnessApp
                     _windowsMarked = focus; WindowsGuestInput.Key(0x20); AdvanceWindows("Native Space"); break;
                 case 7:
                     if (_windowsMarked is null || !model.Selection.Marks.Contains(model.Tree!.Items[_windowsMarked].NodeId!.Value)) return;
-                    if (WindowsChoose("Analysis table sort direction", "Descending")) AdvanceWindows("Native descending choice"); break;
+                    WindowsClick(WindowsSortHeader("Name")); AdvanceWindows("Native Name header reverses the order"); break;
                 case 8:
                     if (!model.SortDescending || model.Rows[0].Name != "zero.bin") return;
                     WindowsAssertMark(); WindowsCapture("sorted-table");
-                    WindowsClick(WindowsControl<Button>("Go to captured location: All locations")); AdvanceWindows("Native root breadcrumb"); break;
+                    WindowsClick(WindowsControl<Button>("Back")); AdvanceWindows("Native Back into Photos"); break;
                 case 9:
-                    if (model.Selection.Scope != AnalysisTree.RootKey || model.Rows.Length != 1) return;
-                    WindowsAssertMark(); WindowsClick(WindowsControl<Button>("Back")); AdvanceWindows("Native Back"); break;
+                    if (model.Selection.Scope != _windowsFolder || model.Breadcrumbs.Length != 2) return;
+                    WindowsAssertMark(); WindowsClick(WindowsControl<Button>("Forward")); AdvanceWindows("Native Forward"); break;
                 case 10:
-                    if (model.Breadcrumbs.Length != 2 || model.Rows.Length < 4) return;
+                    if (model.Breadcrumbs.Length != 1 || model.Rows.Length < 4) return;
                     WindowsAssertMark(); WindowsCapture("breadcrumb-back");
                     AdvanceWindows("Observed preserved navigation"); break;
                 case 11:
-                    if (WindowsChoose("Analysis table sort direction", "Ascending")) AdvanceWindows("Native ascending for link inspection"); break;
+                    WindowsClick(WindowsSortHeader("Name")); AdvanceWindows("Native ascending for link inspection"); break;
                 case 12:
                     if (model.SortDescending || model.Rows[0].Name != ".hidden.bin") return;
                     var linkStart = WindowsControl<ListBox>("Ranked analysis entries").ContainerFromIndex(0) as Control;
@@ -119,7 +123,7 @@ internal sealed partial class HarnessApp
                     WindowsCapture("link-inspector");
                     AdvanceWindows("Observed native link explanation"); break;
                 case 15:
-                    if (WindowsChoose("Chart view", "Table")) AdvanceWindows("Native Table choice for range"); break;
+                    WindowsClick(WindowsControl<ToggleButton>("Table")); AdvanceWindows("Native Table choice for range"); break;
                 case 16:
                     if (model.Chart != "Table") return;
                     var rangeAnchor = WindowsControl<ListBox>("Ranked analysis entries").ContainerFromIndex(0) as Control;
@@ -173,15 +177,13 @@ internal sealed partial class HarnessApp
             (AutomationProperties.GetName(c) == name || c is ContentControl { Content: string text } && text == name)).ToArray();
         return found.Length == 1 ? found[0] : throw new InvalidOperationException("Expected one visible " + typeof(T).Name + ": " + name);
     }
-    private bool WindowsChoose(string name, string value)
+    /// <summary>The table's column header for <paramref name="title"/>; its name adds the current direction (M-01).</summary>
+    private Button WindowsSortHeader(string title)
     {
-        var combo = WindowsControl<ComboBox>(name);
-        if (!_windowsChoiceStarted) { WindowsClick(combo); _windowsChoiceStarted = true; return false; }
-        if (!combo.IsDropDownOpen) return false;
-        int index = Array.FindIndex(combo.Items.Cast<object>().ToArray(), item => item as string == value);
-        if (index < 0) throw new InvalidOperationException("The observed dropdown has no requested value.");
-        if (combo.ContainerFromIndex(index) is not Control itemControl || !itemControl.IsEffectivelyVisible) return false;
-        WindowsClick(itemControl); _windowsChoiceStarted = false; return true;
+        string name = "Order by " + title;
+        var found = _window!.GetVisualDescendants().OfType<Button>().Where(c => c.IsEffectivelyVisible &&
+            AutomationProperties.GetName(c) is { } label && (label == name || label.StartsWith(name + ", now ", StringComparison.Ordinal))).ToArray();
+        return found.Length == 1 ? found[0] : throw new InvalidOperationException("Expected one visible column header: " + title);
     }
     private static void WindowsClick(Control control, double? x = null, bool controlModifier = false)
     {

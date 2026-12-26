@@ -1,0 +1,17 @@
+using Avalonia.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Commands;
+using FileCat.Core.Localization;
+
+namespace FileCat.App.Rules;
+
+static class C08
+{
+    static void Show(TextBlock block, KeyChord chord)
+    {
+        block.Text = C08Msg.PressEnterToOpenFolderEsc();
+        block.Text = C08Msg.EnterNameNewFolder;
+        block.Text = C08Msg.CopyCopiesMarkedFilesCtrlF5Their();
+        block.Text = C08Msg.KeyUsedByAnotherCommand(chord);
+    }
+}

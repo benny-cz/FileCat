@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 
@@ -24,7 +25,7 @@ public sealed class RecoverableTransferIntentTests : IDisposable
     private InterruptedJob Record(JobRequest request)
     {
         string journals = _dir.Dir(Guid.NewGuid().ToString("N"));
-        var job = new Job(request, "Owned transfer intent", "owned", [], []);
+        var job = new Job(request, LocalizedText.Rendered("Owned transfer intent"), "owned", [], []);
         using (JobJournal.Create(journals, job)) { }
         return Assert.Single(JournalRecovery.Scan(journals));
     }

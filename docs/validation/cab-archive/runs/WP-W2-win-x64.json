@@ -1,0 +1,229 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W2",
+  "rid": "win-x64",
+  "testedCommit": "e48dfd3741cb931963b3a749f877f4dd1b89cfde",
+  "testedTree": "4c851d1a3caf6b8a41d11b033244e7c1529ed005",
+  "sourcePacketSha256": "845aaed78073547ef20a30586a5cbd53c28b7e784b1eb908800d17137bd7664a",
+  "inventorySha256": "14321716417d06389bf8ecb4f10ae433f7a64830f1399e474675b3e4a6440724",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w2-core",
+      "assemblySha256": "ed6bfbeee0ee9376f902275bb5ec58ebd3b8c7aca365f60676348e276d8bc939",
+      "trxSha256": "567d20bf74abd9cfc3b3796356dce2323fc9895f9adc1472dbbaa16feeec6568",
+      "exitCode": 0,
+      "total": 57,
+      "passed": 51,
+      "skipped": 6,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W2-CAPTURE-WIRE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-EDIT-PROJECTION",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-OBSERVATION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PATH-EDIT-PROJECTION",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PLANNERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-01",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-02",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-03",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-04",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-CONSTRUCTOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-HELLO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-RECORD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-11",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Platform.Windows.Tests",
+      "selection": "wp-w2-win",
+      "assemblySha256": "e4204066ba356b1b7febce3619922551980346a07c9aa9d0a291d103b75f67bb",
+      "trxSha256": "844ce27eed114d9d05500a672a475f0511ca93ee370bb71c455b10610c8092aa",
+      "exitCode": 0,
+      "total": 8,
+      "passed": 8,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W2-WINDOWS-CAPTURE-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WINDOWS-CAPTURE-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WINDOWS-CAPTURE-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WINDOWS-CAPTURE-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WINDOWS-CAPTURE-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WINDOWS-CAPTURE-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WINDOWS-EDIT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WINDOWS-HANDLE",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

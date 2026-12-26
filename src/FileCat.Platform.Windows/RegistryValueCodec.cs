@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -42,35 +44,35 @@ public static class RegistryValueCodec
         return Convert.ToHexString(data);
     }
 
-    public static bool TryParse(uint type, string text, bool rawHex, out byte[] bytes, out string? error)
+    public static bool TryParse(uint type, string text, bool rawHex, out byte[] bytes, out LocalizedText? error)
     {
         bytes = [];
         error = null;
         if (rawHex || type is not (1 or 2 or 7 or 4 or 11))
         {
             var cleaned = new string(text.Where(c => !char.IsWhiteSpace(c) && c is not ',' and not '-').ToArray());
-            if ((cleaned.Length & 1) != 0 || !cleaned.All(Uri.IsHexDigit)) error = "Enter pairs of hexadecimal digits (spaces are allowed).";
+            if ((cleaned.Length & 1) != 0 || !cleaned.All(Uri.IsHexDigit)) error = WindowsMsg.EnterPairsHexadecimalDigitsSpacesAllowedText;
             else bytes = Convert.FromHexString(cleaned);
             return error is null;
         }
         if (type is 1 or 2)
         {
-            if (text.Contains('\0')) error = "A string cannot contain NUL.";
+            if (text.Contains('\0')) error = WindowsMsg.StringCannotContainNulText;
             else bytes = Encoding.Unicode.GetBytes(text + '\0');
         }
         else if (type == 7)
         {
             var lines = text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
             if (lines.Any(s => s.Length == 0 && lines.Length > 1 || s.Contains('\0')))
-                error = "Multi-string rows cannot be empty or contain NUL.";
+                error = WindowsMsg.MultiStringRowsCannotEmptyContainText;
             else bytes = Encoding.Unicode.GetBytes(string.Join('\0', lines) + "\0\0");
         }
         else if (type == 4)
         {
-            if (!TryUnsigned(text, uint.MaxValue, out var n)) error = "Enter an unsigned 32-bit number (decimal or 0x hexadecimal).";
+            if (!TryUnsigned(text, uint.MaxValue, out var n)) error = WindowsMsg.EnterUnsigned32BitNumberDecimalText;
             else bytes = BitConverter.GetBytes((uint)n);
         }
-        else if (!TryUnsigned(text, ulong.MaxValue, out var n)) error = "Enter an unsigned 64-bit number (decimal or 0x hexadecimal).";
+        else if (!TryUnsigned(text, ulong.MaxValue, out var n)) error = WindowsMsg.EnterUnsigned64BitNumberDecimalText;
         else bytes = BitConverter.GetBytes(n);
         return error is null;
     }

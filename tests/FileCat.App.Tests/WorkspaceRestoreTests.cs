@@ -279,7 +279,7 @@ public sealed class WorkspaceRestoreTests
         public int Confirmations { get; private set; }
         public string Message { get; private set; } = string.Empty;
         public bool IsOpen => false;
-        public Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool danger = false, string cancelText = "Cancel")
+        public Task<bool> ConfirmAsync(string title, string message, string? confirmText = null, bool danger = false, string? cancelText = null)
         {
             Confirmations++;
             Message = message;

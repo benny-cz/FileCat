@@ -1,0 +1,94 @@
+I: io.github.benny_cz.FileCat:~: content-rating-missing
+
+✔ Validation was successful: infos: 1, pedantic: 2
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  FileCat.Archives.Rar15 -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Archives.Rar15/bin/Release/net10.0/linux-x64/FileCat.Archives.Rar15.dll
+  FileCat.SshNet -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/ThirdParty/SshNet/bin/Release/net10.0/linux-x64/FileCat.SshNet.dll
+  FileCat.SharpCompress -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/ThirdParty/SharpCompress/bin/Release/net10.0/linux-x64/FileCat.SharpCompress.dll
+  FileCat.Core -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Core/bin/Release/net10.0/linux-x64/FileCat.Core.dll
+  FileCat.Recovery -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Recovery/bin/Release/net10.0/linux-x64/FileCat.Recovery.dll
+  FileCat.Application -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Application/bin/Release/net10.0/linux-x64/FileCat.Application.dll
+  FileCat.Remote -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Remote/bin/Release/net10.0/linux-x64/FileCat.Remote.dll
+  FileCat.Archives -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Archives/bin/Release/net10.0/linux-x64/FileCat.Archives.dll
+  FileCat.Platform.Windows -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Platform.Windows/bin/Release/net10.0/linux-x64/FileCat.Platform.Windows.dll
+  FileCat.ShellHost -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.ShellHost/bin/Release/net10.0/linux-x64/FileCat.ShellHost.dll
+  FileCat.App -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.App/bin/Release/net10.0/linux-x64/FileCat.dll
+  FileCat.App -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/publish/linux-x64/
+Copied 125 verified dependency notice files.
+Wrote SPDX 2.3 SBOM: 395 exact files, 32 reviewed NuGet packages, 1 runtime packs (232 restored files match their archives), tree c4258961a0e75b67c6876506d1b93ef8ac34dd15448a0839e9b733a3d520a85d.
+Launchers made from the reviewed .NET apphost: 1 (Microsoft.NETCore.App.Host.linux-x64 10.0.16: FileCat); files the reviewed index declares outside the dependency manifests: 2; 45 reviewed archives hold no other payload file.
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  FileCat.Archives.Rar15 -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Archives.Rar15/bin/Release/net10.0/linux-x64/FileCat.Archives.Rar15.dll
+  FileCat.SshNet -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/ThirdParty/SshNet/bin/Release/net10.0/linux-x64/FileCat.SshNet.dll
+  FileCat.SharpCompress -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/ThirdParty/SharpCompress/bin/Release/net10.0/linux-x64/FileCat.SharpCompress.dll
+  FileCat.Core -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Core/bin/Release/net10.0/linux-x64/FileCat.Core.dll
+  FileCat.Recovery -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Recovery/bin/Release/net10.0/linux-x64/FileCat.Recovery.dll
+  FileCat.Application -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Application/bin/Release/net10.0/linux-x64/FileCat.Application.dll
+  FileCat.Remote -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Remote/bin/Release/net10.0/linux-x64/FileCat.Remote.dll
+  FileCat.Archives -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Archives/bin/Release/net10.0/linux-x64/FileCat.Archives.dll
+  FileCat.Platform.Windows -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.Platform.Windows/bin/Release/net10.0/linux-x64/FileCat.Platform.Windows.dll
+  FileCat.ShellHost -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.ShellHost/bin/Release/net10.0/linux-x64/FileCat.ShellHost.dll
+  FileCat.App -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/src/FileCat.App/bin/Release/net10.0/linux-x64/FileCat.dll
+  FileCat.App -> /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/deb-linux-x64/opt/filecat/
+Wrote SPDX 2.3 SBOM: 407 exact files, 32 reviewed NuGet packages, 1 runtime packs (232 restored files match their archives), tree ff05fa6be639a65a3254d2c1becdf411e92994e2892f9c2a2ee16a1e66ab179d.
+Launchers made from the reviewed .NET apphost: 1 (Microsoft.NETCore.App.Host.linux-x64 10.0.16: opt/filecat/FileCat); files the reviewed index declares outside the dependency manifests: 2; 45 reviewed archives hold no other payload file.
+dpkg-deb: building package 'filecat' in '/mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/filecat_1.1.1-dev.ecryptfs.1_amd64.deb'.
+/mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/appimagetool: OK
+/mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/eng/linux/appimage-runtime/runtime-x86_64: OK
+Copied 11 verified dependency notice files.
+appimagetool, continuous build (git version 8c8c91f), build 296 built on 2025-12-04 17:55:56 UTC
+/mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/FileCat-linux-x64.AppDir/filecat.desktop: hint: value "System;FileTools;FileManager;Utility;" for key "Categories" in group "Desktop Entry" contains more than one main category; application might appear more than once in the application menu
+Using architecture x86_64
+/mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/FileCat-linux-x64.AppDir should be packaged as /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/FileCat-1.1.1-dev.ecryptfs.1-x86_64.AppImage
+Deleting pre-existing .DirIcon
+Creating .DirIcon symlink based on information from desktop file
+Generating squashfs...
+Parallel mksquashfs: Using 24 processors
+Creating 4.0 filesystem on /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/FileCat-1.1.1-dev.ecryptfs.1-x86_64.AppImage, block size 131072.
+[=============================================================\] 1874/1874 100%
+
+Exportable Squashfs 4.0 filesystem, zstd compressed, data block size 131072
+	compressed data, compressed metadata, compressed fragments,
+	compressed xattrs, compressed ids
+	duplicates are removed
+Filesystem size 84220.88 Kbytes (82.25 Mbytes)
+	42.02% of uncompressed filesystem size (200438.74 Kbytes)
+Inode table size 8873 bytes (8.67 Kbytes)
+	36.70% of uncompressed inode table size (24177 bytes)
+Directory table size 6451 bytes (6.30 Kbytes)
+	38.28% of uncompressed directory table size (16851 bytes)
+Number of duplicate files found 72
+Number of inodes 557
+Number of files 414
+Number of fragments 64
+Number of symbolic links 1
+Number of device nodes 0
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 142
+Number of hard-links 0
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	root (0)
+Number of gids 1
+	root (0)
+Embedding ELF...
+Marking the AppImage as executable...
+Embedding MD5 digest
+Success
+
+Please consider submitting your AppImage to AppImageHub, the crowd-sourced
+central directory of available AppImages, by opening a pull request
+at https://github.com/AppImage/appimage.github.io
+Wrote SPDX 2.3 SBOM: 416 exact files, 32 reviewed NuGet packages, 1 runtime packs (232 restored files match their archives), tree 55a31d68939e489695c11a8db98b43c987cccbde20cf0615f4167eb62df5ddb6.
+Launchers made from the reviewed .NET apphost: 1 (Microsoft.NETCore.App.Host.linux-x64 10.0.16: usr/lib/filecat/FileCat); files the reviewed index declares outside the dependency manifests: 2; 45 reviewed archives hold no other payload file.
+Done:
+-rw-r--r-- 1 marek marek  4704832 Dec 16 00:39 /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/FileCat-1.1.1-dev.ecryptfs.1-linux-x64-appimage-runtime-source.tar.gz
+-rw-r--r-- 1 marek marek 93780777 Dec 16 00:38 /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/FileCat-1.1.1-dev.ecryptfs.1-linux-x64.tar.gz
+-rwxr-xr-x 1 marek marek 87190008 Dec 16 00:39 /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/FileCat-1.1.1-dev.ecryptfs.1-x86_64.AppImage
+-rw-r--r-- 1 marek marek 78161646 Dec 16 00:39 /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/filecat_1.1.1-dev.ecryptfs.1_amd64.deb
+-rw-r--r-- 1 marek marek   340342 Dec 16 00:39 /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/sbom-1.1.1-dev.ecryptfs.1-linux-x64-appimage.spdx.json
+-rw-r--r-- 1 marek marek   331434 Dec 16 00:38 /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/sbom-1.1.1-dev.ecryptfs.1-linux-x64-deb.spdx.json
+-rw-r--r-- 1 marek marek   318932 Dec 16 00:38 /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts/sbom-1.1.1-dev.ecryptfs.1-linux-x64-tar.spdx.json

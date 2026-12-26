@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C07",
+  "messages": {
+    "DestinationFolder": {
+      "text": "The destination is {folder}.",
+      "args": { "folder": "path" },
+      "role": "label",
+      "note": "Label in the window of rule C07. {folder}: the path of a file or folder.",
+      "deferred": true
+    },
+    "ItsDriveFull": {
+      "text": "Its drive is full.",
+      "role": "label",
+      "deferred": true
+    },
+    "ItsDriveHasRoomLeft": {
+      "text": "Its drive has room left.",
+      "role": "label",
+      "deferred": true
+    },
+    "TheseFilesNotCopiedNames": {
+      "text": "These files were not copied: {names}.",
+      "args": { "names": "msg" },
+      "role": "label",
+      "note": "Label in the window of rule C07. {names}: a list of names."
+    }
+  }
+}

@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives;
@@ -23,13 +25,14 @@ namespace FileCat.Core.Archives;
 /// </summary>
 internal sealed class ArchiveListingRevision
 {
+    [Technical]
     internal const string TokenPrefix = "listing:";
     /// <summary>Shown listings of archives up to this size read their revision in the background.</summary>
     internal const long DefaultBackgroundLimit = 1L << 30;
-    internal const string Changed = "The archive changed since it was listed. Refresh it and try again.";
-    internal const string Closed = "The archive changed or its listing was closed since these members were selected. Refresh it and try again.";
-    internal const string TooLarge = "This archive is larger than FileCat changes (80 GiB), so its members are read-only here. Copy (extract) what you need with F5.";
-    internal const string Unreadable = "The complete archive could not be read for member changes. Refresh it and try again.";
+    internal static LocalizedText Changed => ArchivesMsg.ChangedText;
+    internal static LocalizedText Closed => ArchivesMsg.ClosedText;
+    internal static LocalizedText TooLarge => ArchivesMsg.TooLargeText(80L << 30);
+    internal static LocalizedText Unreadable => ArchivesMsg.UnreadableText;
     private readonly SafeFileHandle handle;
     private readonly Func<bool> unchanged;
     private readonly Func<IDisposable?> lease;
@@ -39,7 +42,8 @@ internal sealed class ArchiveListingRevision
     // Orders a read's publication (see Read); held only while it tells the provider and sets the known revision.
     private readonly object publication = new();
     private readonly SemaphoreSlim commands = new(1, 1);
-    private string? known, seenChange;
+    private string? known;
+    private LocalizedText? seenChange;
     private int shown, reading, backgroundReads, graceGeneration;
     private bool closed, began;
     private CancellationTokenSource? background;
@@ -51,7 +55,7 @@ internal sealed class ArchiveListingRevision
     /// <param name="problem">Why this listing cannot bind member changes at all, known while listing; null when it can.</param>
     /// <param name="resolved">Told the token and revision once it is read (the provider remembers it beyond the index).</param>
     /// <param name="stale">Marks the listing's index stale once a read saw the archive change, so a refresh lists it anew.</param>
-    internal ArchiveListingRevision(SafeFileHandle handle, Func<bool> unchanged, Func<IDisposable?> lease, string? problem,
+    internal ArchiveListingRevision(SafeFileHandle handle, Func<bool> unchanged, Func<IDisposable?> lease, LocalizedText? problem,
         Action<string, string>? resolved = null, Action? stale = null)
     {
         ArgumentNullException.ThrowIfNull(handle); ArgumentNullException.ThrowIfNull(unchanged); ArgumentNullException.ThrowIfNull(lease);
@@ -64,7 +68,7 @@ internal sealed class ArchiveListingRevision
     /// <summary>What listing rows carry: it names this listing, never an archive's content.</summary>
     internal string Token { get; } = TokenPrefix + Guid.NewGuid().ToString("N");
     /// <summary>Why this listing's members cannot be changed, or null.</summary>
-    internal string? Problem { get; }
+    internal LocalizedText? Problem { get; }
     /// <summary>The revision once it was read; null before.</summary>
     internal string? Known => Volatile.Read(ref known);
     /// <summary>Whether any read of this listing's revision began (tests and diagnostics).</summary>
@@ -120,14 +124,14 @@ internal sealed class ArchiveListingRevision
     /// <remarks>The caller keeps the listing's file open (an index lease) until this returns.</remarks>
     internal string Resolve(CancellationToken ct)
     {
-        if (Problem is { } problem) throw new IOException(problem);
+        if (Problem is { } problem) throw Fault.New<IOException>(problem);
         ct.ThrowIfCancellationRequested();
-        if (Volatile.Read(ref seenChange) is { } change) throw new IOException(change);
+        if (Volatile.Read(ref seenChange) is { } change) throw Fault.New<IOException>(change);
         if (Volatile.Read(ref known) is { } value) return value;
         commands.Wait(ct);
         try
         {
-            if (Volatile.Read(ref seenChange) is { } seen) throw new IOException(seen);
+            if (Volatile.Read(ref seenChange) is { } seen) throw Fault.New<IOException>(seen);
             if (Volatile.Read(ref known) is { } read) return read;
             // A background read gives way, and none starts while this command reads the archive itself, at normal priority.
             lock (gate) { background?.Cancel(); reading++; began = true; }
@@ -236,8 +240,8 @@ internal sealed class ArchiveListingRevision
         string value;
         try { value = Hash(own ?? handle, cancel); }
         catch (ArchiveChangedWhileReadException) { throw Seen(); }
-        catch (ObjectDisposedException error) { throw new IOException(Closed, error); }
-        catch (IOException error) { throw new IOException(Unreadable, error); }
+        catch (ObjectDisposedException error) { throw Fault.New<IOException>(Closed, error); }
+        catch (IOException error) { throw Fault.New<IOException>(Unreadable, error); }
         Check();
         // The provider is told before anyone can see the revision as known: a caller that saw it (a command right after the
         // background read) may find the listing's index gone - closed, or out of the provider's cache - and must then find
@@ -258,7 +262,7 @@ internal sealed class ArchiveListingRevision
     {
         bool same;
         try { same = unchanged(); }
-        catch (IOException error) { throw new IOException(Unreadable, error); }
+        catch (IOException error) { throw Fault.New<IOException>(Unreadable, error); }
         if (!same) throw Seen();
     }
 
@@ -269,7 +273,7 @@ internal sealed class ArchiveListingRevision
         bool first;
         lock (gate) { first = seenChange is null; seenChange ??= Changed; background?.Cancel(); }
         if (first) stale?.Invoke();
-        return new IOException(Changed);
+        return Fault.New<IOException>(Changed);
     }
 
     private long Length()
@@ -304,7 +308,11 @@ internal sealed class ArchiveListingRevision
     }
 
     // A short read or a length that moved: the file changed under the read, not a read error.
-    private sealed class ArchiveChangedWhileReadException() : IOException("The archive changed while its listing revision was read.");
+    private sealed class ArchiveChangedWhileReadException : IOException
+    {
+        public ArchiveChangedWhileReadException() : this(ArchivesMsg.ArchiveChangedDuringRevisionReadText) { }
+        private ArchiveChangedWhileReadException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+    }
 }
 
 /// <summary>

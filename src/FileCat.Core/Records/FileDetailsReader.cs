@@ -1,5 +1,7 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Records;
@@ -20,7 +22,7 @@ public sealed record FileRecordObservation(FileDetailsSnapshot Before, Inspectio
     public ReportContentKind ContentKind => ReportContentKind.Payload;
 
     /// <summary>Why the record must not be copied or saved, or null when it may be (see <see cref="OutputRefusal(bool)"/>).</summary>
-    public string? OutputRefusal() => OutputRefusal(OperatingSystem.IsWindows());
+    public LocalizedText? OutputRefusal() => OutputRefusal(OperatingSystem.IsWindows());
 
     /// <summary>
     /// The record's output rule. It is published only while it is bound to one object: the item's identity was read before
@@ -28,18 +30,18 @@ public sealed record FileRecordObservation(FileDetailsSnapshot Before, Inspectio
     /// decrypts EFS content, so the item must also have been observed, both times, as not EFS-encrypted (or on a volume
     /// without EFS). Elsewhere there is no EFS, as for every other Unix output source.
     /// </summary>
-    public string? OutputRefusal(bool windows)
+    public LocalizedText? OutputRefusal(bool windows)
     {
         if (Before.Identity is not { State: FactState.Known, Value: { } before } || After.Identity is not { State: FactState.Known, Value: { } after })
-            return "the item's identity could not be read before and after its record, so the record is not bound to one object.";
+            return RecordsMsg.RecordNotBoundToObjectText;
         if (before != after)
-            return "the item changed while its record was read: the path now names another object. Read the record again.";
+            return RecordsMsg.ItemChangedDuringRecordText;
         if (!windows) return null;
         static bool Clear(ObservedFact<bool> efs) => efs is { State: FactState.Known, Value: false } or { State: FactState.Unsupported };
         if (Clear(Before.FileEncryption) && Clear(After.FileEncryption)) return null;
         return Before.FileEncryption is { State: FactState.Known, Value: true } || After.FileEncryption is { State: FactState.Known, Value: true }
-            ? "the item is EFS-encrypted, and the stream and extended-attribute excerpts in its record are read through Windows, which decrypts them."
-            : "whether the item is EFS-encrypted is unknown, and the stream and extended-attribute excerpts in its record would be decrypted if it is.";
+            ? RecordsMsg.ItemIsEfsEncryptedText
+            : RecordsMsg.EfsEncryptionUnknownText;
     }
 }
 
@@ -65,6 +67,7 @@ public sealed class FileDetailsReader(IFileRecords records, DeviceIoScheduler io
     /// only the queue differs, so a long administrator read (a large change journal, $LogFile catching up for seconds) is
     /// never taken for the device hanging, which would stop other work on that drive (Disk usage, for one).
     /// </summary>
+    [Technical]
     public const string RecordQueueSuffix = " · file-system record";
 
     private sealed class Request : IDisposable
@@ -222,7 +225,7 @@ public sealed class FileDetailsReader(IFileRecords records, DeviceIoScheduler io
         token.ThrowIfCancellationRequested();
         var record = OperatingSystem.IsMacOS()
             ? MacMaterializationPolicy.Run<InspectionReport>(token, () => records.Read(path, token),
-                (_, reason) => throw new IOException("The file-system record was not read: " + reason))
+                (_, reason) => throw Fault.New<IOException>(RecordsMsg.FileSystemRecordNotReadText(reason)))
             : records.Read(path, token);
         token.ThrowIfCancellationRequested();
         var after = records.ReadSummary(path, token);

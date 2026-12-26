@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.ShellHost",
+  "area": "ShellHost",
+  "messages": {
+    "NoToken": {
+      "text": "No token.",
+      "role": "error",
+      "note": "A program gave no access token: the data that says with which rights it runs."
+    },
+    "TrustNeedsFullPath": {
+      "text": "Trust needs a full path.",
+      "role": "error",
+      "note": "Trust: whether a signature on a file is valid. The path of the file must be complete, with its drive."
+    },
+    "NotFullPath": {
+      "text": "Not a full path.",
+      "role": "error",
+      "note": "A path must be complete, with its drive."
+    },
+    "PicturePathNotHeld": {
+      "text": "The local picture path contains a link or cannot be held.",
+      "role": "error"
+    },
+    "ItemUnknownToShell": {
+      "text": "The Shell does not know this item ({number}).",
+      "args": { "number": "code" },
+      "role": "error",
+      "note": "The Shell: the part of Windows that shows files. {number}: the number of the error."
+    },
+    "TypeNotNamed": {
+      "text": "The Shell could not name the type.",
+      "role": "error"
+    },
+    "TypeUnknownToShell": {
+      "text": "The Shell does not know this type ({number}).",
+      "args": { "number": "code" },
+      "role": "error",
+      "note": "The Shell: the part of Windows that shows files. Type: the sort of a file. {number}: the number of the error."
+    },
+    "NotIconLocation": {
+      "text": "Not an icon location.",
+      "role": "error",
+      "note": "Icon location: the path of a file and the number of an icon in it."
+    },
+    "PictureUnreadable": {
+      "text": "The handler returned an unreadable picture.",
+      "role": "error"
+    },
+    "PictureOversized": {
+      "text": "The handler returned an oversized picture.",
+      "role": "error"
+    },
+    "PixelsNotRead": {
+      "text": "The picture's pixels could not be read.",
+      "role": "error"
+    }
+  }
+}

@@ -148,7 +148,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.Equal(modified, File.GetLastWriteTimeUtc(source));
         Assert.Empty(Names("/up"));
         Assert.NotEqual(JobState.Completed, job.State);
-        Assert.Contains(job.Issues, issue => issue.Message.Contains("EFS-protected without a matching approval", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("EFS-protected without a matching approval", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class SftpJobTests : IDisposable
         });
         Assert.Empty(Names("/up"));
         Assert.NotEqual(JobState.Completed, job.State);
-        Assert.Contains(job.Issues, issue => issue.Message.Contains("changed identity", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("changed identity", StringComparison.Ordinal));
     }
 
     /// <summary>"Resume where safe" (P6): a dropped upload continues where the server's copy ends, once it is checked.</summary>
@@ -201,7 +201,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.Equal(JobState.Completed, job.State);
         Assert.Equal(data, _server.Lookup("/up/big.bin", true)!.Data);
         Assert.Equal([2L * 1024 * 1024 + 17], _server.WritesAt);
-        Assert.Contains(job.Issues, i => i.Message.Contains("continued at", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("continued at", StringComparison.Ordinal));
         Assert.Equal(["big.bin"], Names("/up")); // no temporary file left
         Assert.Equal(data.Length, job.BytesDone);
     }
@@ -240,7 +240,7 @@ public sealed class SftpJobTests : IDisposable
             Assert.False(_server.Exists("/up/cancel.bin"));
             Assert.Equal(2 * 1024 * 1024, new FileInfo(source).Length);
             Assert.Contains(job.Issues, issue => issue.Path == "/up/" + stage &&
-                issue.Message.Contains("partial copy is left on the server", StringComparison.Ordinal));
+                issue.Message.ToString().Contains("partial copy is left on the server", StringComparison.Ordinal));
             if (action == DecisionAction.Skip)
                 Assert.Contains(job.Issues, issue => issue.Outcome == StepOutcome.Skipped);
         }
@@ -289,7 +289,7 @@ public sealed class SftpJobTests : IDisposable
             Assert.Equal(changed, _server.Lookup("/up/changed-retry.bin", true)!.Data);
             Assert.Equal(oldPrefix, _server.Lookup("/up/" + stage, true)!.Data);
             Assert.Contains(job.Issues, issue => issue.Path == "/up/" + stage &&
-                issue.Message.Contains("partial copy is left on the server", StringComparison.Ordinal));
+                issue.Message.ToString().Contains("partial copy is left on the server", StringComparison.Ordinal));
             Assert.Equal(2, Names("/up").Count());
         }
         finally
@@ -353,7 +353,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.Equal("x", _server.Read(read[0]));
         Assert.NotNull(_server.Lookup("/src/m", false));
         Assert.Equal(JobState.CompletedWithIssues, job.State);
-        Assert.Contains(job.Issues, i => i.Message.Contains("server original was kept", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("server original was kept", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -371,7 +371,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.Equal("exact A", File.ReadAllText(Path.Combine(dest, "no-revision.txt")));
         Assert.Equal("exact A", _server.Read("/src/no-revision.txt"));
         Assert.Equal(JobState.CompletedWithIssues, job.State);
-        Assert.Contains(job.Issues, i => i.Message.Contains("server original was kept", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("server original was kept", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -397,7 +397,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.NotEqual(JobState.Completed, job.State);
         Assert.Equal("outside marker", File.ReadAllText(marker));
         Assert.False(File.Exists(Path.Combine(outside, "inside.txt")));
-        Assert.Contains(job.Issues, issue => issue.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -416,7 +416,7 @@ public sealed class SftpJobTests : IDisposable
         var job = await RunAsync(new JobRequest { Kind = JobKind.Move, Sources = [ItemRef.ForFileSystemPath(file, EntryKind.File)], Destination = Remote("/up") });
         Assert.True(job.State.IsFinished());
         Assert.Equal("same bytes", File.ReadAllText(file));
-        Assert.Contains(job.Issues, i => i.Message.Contains("could not be proven identical", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("could not be proven identical", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -496,7 +496,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.Equal("first version", File.ReadAllText(file));
         Assert.False(_server.Exists("/up/draft.txt"));
         Assert.Empty(Names("/up"));
-        Assert.Contains(job.Issues, i => i.Message.Contains("source changed during uploading", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("source changed during uploading", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -608,7 +608,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.Equal(1, asked); // the break only: the refusal to continue is not a question
         Assert.Equal(JobState.Completed, job.State);
         Assert.Equal(data, _server.Lookup("/up/big.bin", true)!.Data);
-        Assert.Contains(job.Issues, i => i.Message.Contains("went again from the start: the server does not continue uploads", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("went again from the start: the server does not continue uploads", StringComparison.Ordinal));
         Assert.Equal(["big.bin"], Names("/up")); // the partial copy went
     }
 
@@ -635,7 +635,7 @@ public sealed class SftpJobTests : IDisposable
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
         Assert.Equal(JobState.Completed, job.State);
-        var restarted = Assert.Single(job.Issues, i => i.Message.Contains("went again from the start", StringComparison.Ordinal));
+        var restarted = Assert.Single(job.Issues, i => i.Message.ToString().Contains("went again from the start", StringComparison.Ordinal));
         Assert.Equal("The upload was interrupted and went again from the start: FTP continues a file only at its end.", restarted.Message);
     }
 
@@ -651,13 +651,13 @@ public sealed class SftpJobTests : IDisposable
         var kept = await RunAsync(new JobRequest { Kind = JobKind.Copy, Sources = [tree], Destination = Remote("/up") });
         Assert.Equal(JobState.Completed, kept.State);
         Assert.Equal(when, _server.Lookup("/up/t/a.txt", followFinal: false)!.Modified);
-        Assert.DoesNotContain(kept.Issues, i => i.Message.Contains("modified time", StringComparison.Ordinal));
+        Assert.DoesNotContain(kept.Issues, i => i.Message.ToString().Contains("modified time", StringComparison.Ordinal));
 
         _server.KeepsTimes = false;
         _server.Dir("/up2");
         var lost = await RunAsync(new JobRequest { Kind = JobKind.Copy, Sources = [tree], Destination = Remote("/up2") });
         Assert.Equal(JobState.Completed, lost.State);
-        var note = Assert.Single(lost.Issues, i => i.Message.Contains("modified time", StringComparison.Ordinal));
+        var note = Assert.Single(lost.Issues, i => i.Message.ToString().Contains("modified time", StringComparison.Ordinal));
         Assert.Equal(IssueSeverity.Info, note.Severity);
         Assert.Contains("2 uploaded files", note.Message, StringComparison.Ordinal);
 
@@ -667,7 +667,7 @@ public sealed class SftpJobTests : IDisposable
         var asIs = await RunAsync(new JobRequest { Kind = JobKind.Copy, Sources = [tree], Destination = Remote("/up3"), Options = new TransferOptions { PreserveTimestamps = false } });
         Assert.Equal(JobState.Completed, asIs.State);
         Assert.NotEqual(when, _server.Lookup("/up3/t/a.txt", followFinal: false)!.Modified);
-        Assert.DoesNotContain(asIs.Issues, i => i.Message.Contains("modified time", StringComparison.Ordinal));
+        Assert.DoesNotContain(asIs.Issues, i => i.Message.ToString().Contains("modified time", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -744,7 +744,7 @@ public sealed class SftpJobTests : IDisposable
         var job = await DroppedUploadAsync(big, () => Partial("/up").Data[100] ^= 0xFF, VerifyMode.ReadBack);
         Assert.Equal([2L * 1024 * 1024 + 17], _server.WritesAt);
         Assert.NotEqual(JobState.Completed, job.State);
-        Assert.Contains(job.Issues, i => i.Message.Contains("Read-back verification found different content on the server", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("Read-back verification found different content on the server", StringComparison.Ordinal));
         Assert.Empty(Names("/up"));
     }
 
@@ -764,7 +764,7 @@ public sealed class SftpJobTests : IDisposable
             Options = new TransferOptions { Verify = VerifyMode.ReadBack },
         });
         Assert.NotEqual(JobState.Completed, job.State);
-        Assert.Contains(job.Issues, i => i.Severity == IssueSeverity.Error && i.Message.Contains("Read-back verification found different content on the server", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Severity == IssueSeverity.Error && i.Message.ToString().Contains("Read-back verification found different content on the server", StringComparison.Ordinal));
         Assert.Empty(Names("/up")); // nothing published, and the temporary copy is gone
     }
 
@@ -840,7 +840,7 @@ public sealed class SftpJobTests : IDisposable
         _server.KeepsOnly = 4096;
         var job = await RunAsync(new JobRequest { Kind = JobKind.Copy, Sources = [ItemRef.ForFileSystemPath(a, EntryKind.File)], Destination = Remote("/up") });
         Assert.NotEqual(JobState.Completed, job.State);
-        Assert.Contains(job.Issues, i => i.Message.Contains($"The server holds {4096:N0} bytes of the {10_000:N0} sent, so the copy was not published.", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains($"The server holds {4096:N0} bytes of the {10_000:N0} sent, so the copy was not published.", StringComparison.Ordinal));
         Assert.Empty(Names("/up")); // nothing under the name, and the temporary copy is gone
         Assert.Equal(0, job.ItemsDone);
     }
@@ -862,7 +862,7 @@ public sealed class SftpJobTests : IDisposable
         File.WriteAllText(a, "newer");
         var job = await RunAsync(request);
         Assert.Equal("newer", _server.Read("/up/a.txt"));
-        Assert.Contains(job.Issues, i => i.Message.Contains("cannot replace a file in one step", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("cannot replace a file in one step", StringComparison.Ordinal));
         Assert.Equal(["a.txt"], Names("/up"));
 
         var skip = await RunAsync(new JobRequest
@@ -933,7 +933,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.Equal(0, _server.Connects - 1);
 
         var into = await RunAsync(new JobRequest { Kind = JobKind.Move, Sources = [RemoteItem("/dst", "sub", EntryKind.Directory)], Destination = Remote("/dst/sub") });
-        Assert.Contains(into.Issues, i => i.Message.Contains("into itself", StringComparison.Ordinal));
+        Assert.Contains(into.Issues, i => i.Message.ToString().Contains("into itself", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -949,7 +949,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.False(_server.Exists("/gone"));
         Assert.False(_server.Exists("/lone.txt"));
         Assert.Equal("keep", _server.Read("/keep/target.txt"));
-        Assert.Contains(job.Issues, i => i.Message.Contains("already gone", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("already gone", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -968,6 +968,25 @@ public sealed class SftpJobTests : IDisposable
     }
 
     [Fact]
+    public async Task Reviewed_remote_delete_and_rename_keep_a_replacement_that_changed_after_selection()
+    {
+        var old = _server.File("/r/selected.txt", "old");
+        var selected = new ItemRef(Remote("/r"), "selected.txt", EntryKind.File, old.Data.Length, old.Modified.Ticks);
+        _server.File("/r/selected.txt", "replacement bytes");
+
+        var deletion = await RunAsync(new JobRequest { Kind = JobKind.Delete, Sources = [selected] });
+        Assert.Equal(JobState.Failed, deletion.State);
+        Assert.Contains(deletion.Issues, issue => issue.Message.ToString().Contains("changed since it was selected", StringComparison.Ordinal));
+        Assert.Equal("replacement bytes", _server.Read("/r/selected.txt"));
+
+        var rename = await RunAsync(new JobRequest { Kind = JobKind.Rename, Sources = [selected], NewName = "renamed.txt" });
+        Assert.Equal(JobState.Failed, rename.State);
+        Assert.Contains(rename.Issues, issue => issue.Message.ToString().Contains("changed since it was selected", StringComparison.Ordinal));
+        Assert.Equal("replacement bytes", _server.Read("/r/selected.txt"));
+        Assert.Null(_server.Lookup("/r/renamed.txt", false));
+    }
+
+    [Fact]
     public async Task Links_are_not_renamed_moved_or_set_aside_where_the_server_may_rename_their_targets()
     {
         // Release issue I46: ProFTPD's SFTP renamed and moved a link's target instead of the link.
@@ -983,7 +1002,7 @@ public sealed class SftpJobTests : IDisposable
             Kind = JobKind.Copy, Sources = [ItemRef.ForFileSystemPath(b, EntryKind.File)], Destination = Remote("/r"),
             Options = new TransferOptions { Conflicts = ConflictPolicy.KeepBothRenameExisting },
         });
-        Assert.All(new[] { rename, move, aside }, j => Assert.Contains(j.Issues, i => i.Message.Contains("it is a link", StringComparison.Ordinal)));
+        Assert.All(new[] { rename, move, aside }, j => Assert.Contains(j.Issues, i => i.Message.ToString().Contains("it is a link", StringComparison.Ordinal)));
         Assert.Equal(JobState.Failed, rename.State);
         Assert.Equal(JobState.Failed, move.State);
         // Nothing moved: the link and its target are where they were.
@@ -1026,7 +1045,7 @@ public sealed class SftpJobTests : IDisposable
 
         _server.File("/src2/keep.txt", "k");
         var refused = await RunAsync(new JobRequest { Kind = JobKind.Move, Sources = [RemoteItem("/", "src2", EntryKind.Directory)], Destination = Remote("/up"), Options = logs });
-        Assert.Contains(refused.Issues, i => i.Message.Contains("Only files matching", StringComparison.Ordinal));
+        Assert.Contains(refused.Issues, i => i.Message.ToString().Contains("Only files matching", StringComparison.Ordinal));
         Assert.Equal("k", _server.Read("/src2/keep.txt"));
         Assert.False(_server.Exists("/up/src2"));
     }
@@ -1075,7 +1094,7 @@ public sealed class SftpJobTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(dest, "d", "loop")));
         Assert.Contains("ZoneId=3", _ops.Marks[Path.Combine(dest, "d", "one.txt")]);
         Assert.Contains("HostUrl=sftp://files.example/", _ops.Marks[Path.Combine(dest, "d", "one.txt")]);
-        Assert.Contains(job.Issues, i => i.Message.Contains("not followed", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("not followed", StringComparison.Ordinal));
         Assert.Empty(Directory.GetFiles(dest, JournalRecovery.StagedPrefix + "*", SearchOption.AllDirectories));
     }
 }

@@ -21,7 +21,7 @@ internal sealed class StrictDeflateReadStream : Stream
         ct.ThrowIfCancellationRequested();
         if (!source.CanRead || packedLength < 2 || length < 0) throw Invalid();
         if (packedLength > ArchiveWritePolicy.MaxPhysicalBytes || length > ArchiveWritePolicy.MaxPayloadBytes)
-            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The raw-deflate extent exceeds the strict verification budget.");
+            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.RawDeflateExtentExceedsStrictVerificationText);
         this.source = source; this.ct = ct; this.packedLength = packedLength; this.length = length;
         try
         {
@@ -73,5 +73,5 @@ internal sealed class StrictDeflateReadStream : Stream
     public override long Length => length; public override long Position { get => produced; set => throw new NotSupportedException(); }
     public override void Flush() { } public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
     public override void SetLength(long value) => throw new NotSupportedException(); public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    private static ArchiveWriteException Invalid(Exception? ex = null) => new(ArchiveWriteReason.InvalidArchive, "The raw-deflate coder is incomplete, damaged, has a wrong declared size or contains trailing input.", ex!);
+    private static ArchiveWriteException Invalid(Exception? ex = null) => new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.RawDeflateCoderIncompleteDamagedHasText, ex!);
 }

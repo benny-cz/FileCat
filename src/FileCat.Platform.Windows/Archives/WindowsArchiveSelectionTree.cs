@@ -1,7 +1,9 @@
 using System.Buffers.Binary;
 using System.ComponentModel;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -26,7 +28,7 @@ internal sealed class WindowsArchiveSelectionTree : IArchiveSelectionTree, IArch
     private static ArchiveSelectionEntry Inspect(SafeFileHandle parent, string leaf)
     {
         WindowsArchiveDirectory.ValidateSelectionLeaf(leaf);
-        using var child = OpenOrThrow(parent, leaf, ReadAttributes | Synchronize, ShareAll, NtFile.Open, OpenReparsePoint, "Inspect selected archive input");
+        using var child = OpenOrThrow(parent, leaf, ReadAttributes | Synchronize, ShareAll, NtFile.Open, OpenReparsePoint, ArchivesMsg.InspectSelectedArchiveInputText);
         uint attributes = GetBasic(child).FileAttributes;
         if (!IsReparsePoint(attributes)) ArchiveOuterEfs.RequireClear((FileAttributes)attributes, ArchiveOuterEfs.PackUnavailable);
         return new(leaf, IsReparsePoint(attributes) ? ArchiveSelectionKind.Link : IsDirectory(attributes) ? ArchiveSelectionKind.Directory : ArchiveSelectionKind.File,
@@ -120,7 +122,7 @@ internal sealed class WindowsArchiveSelectionTree : IArchiveSelectionTree, IArch
             ?? throw ArchiveCapturedSelection.Changed();
         if (ProtectedHexFile.Identity(held.LastHandle).ToString() != identity) throw ArchiveCapturedSelection.Changed();
         if (held.ContainsAnyIdentity(selectedDirectories, ct))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Choose an archive destination outside the selected source folders.");
+            throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ChooseArchiveDestinationOutsideSelectedSource), ArchivesMsg.ChooseArchiveDestinationOutsideSelectedSourceText);
         ct.ThrowIfCancellationRequested(); root.RequireSelectionRoot();
     }
     private ArchiveOwnedSourceFile<WindowsArchiveFile> OpenFile(ArchiveSelectionNode node, CancellationToken ct)
@@ -178,7 +180,7 @@ internal sealed class WindowsArchiveSelectionTree : IArchiveSelectionTree, IArch
                 while (ancestors.TryPop(out var current))
                 {
                     ct.ThrowIfCancellationRequested(); var child = OpenOrThrow(held ?? root.Handle, current.Entry.Leaf,
-                        ListDirectory | ReadAttributes | Synchronize, ShareAll, NtFile.Open, DirectoryFile | OpenReparsePoint, "Open captured source folder");
+                        ListDirectory | ReadAttributes | Synchronize, ShareAll, NtFile.Open, DirectoryFile | OpenReparsePoint, ArchivesMsg.OpenCapturedSourceFolderText);
                     try { WindowsArchiveNative.SourceDirectory(child); if (ProtectedHexFile.Identity(child).ToString() != current.Entry.Identity) throw ArchiveCapturedSelection.Changed(); }
                     catch { child.Dispose(); throw; }
                     held?.Dispose(); held = child;

@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -31,7 +33,7 @@ public sealed partial class AnalysisDatasetLease
 
 internal sealed record AnalysisIndexedComparisonRow(ulong Id, AnalysisComparisonAccountingEntity? Previous,
     AnalysisComparisonAccountingEntity? Current, AnalysisChange Change, AnalysisComparisonEvidence Evidence, AnalysisDelta? Delta,
-    string Explanation)
+    LocalizedText Explanation)
 {
     internal double? RelativePercent => Delta is { } d && Previous?.Value is { IsKnown: true } p ? d.RelativePercent(p.Value!.Value) : null;
 }
@@ -41,8 +43,8 @@ internal sealed partial class AnalysisIndexedComparison : IAsyncDisposable
 {
     // An advisory UI check only; each actual entity admission still enforces
     // the shared cap atomically. Retained readers keep these places occupied.
-    internal static string? IndexCapacityRefusal => AnalysisComparisonEntities.HasCapacityForPair ? null :
-        "One indexed comparison can be open at a time. Close the open comparison and wait for its work to finish before opening another. Saved copies can still be browsed or deleted.";
+    internal static LocalizedText? IndexCapacityRefusal => AnalysisComparisonEntities.HasCapacityForPair ? null :
+        AnalysisMsg.OneIndexedComparisonAtATimeText;
     private readonly AnalysisOwnedDatasetIo<State> _owned;
     private readonly AnalysisComparisonEntities _previous, _current;
     private readonly AnalysisComparisonPaths _paths;
@@ -96,7 +98,7 @@ internal sealed partial class AnalysisIndexedComparison : IAsyncDisposable
     }
     private ReadLease RetainCore()
     {
-        if (_readers >= AnalysisLimits.IoRequests) throw new InvalidOperationException("The eight comparison reader places are in use.");
+        if (_readers >= AnalysisLimits.IoRequests) throw Fault.New<InvalidOperationException>(AnalysisMsg.EightComparisonReaderPlacesUseText);
         var result = new ReadLease(this); _readers++; _references++; return result;
     }
     public ValueTask DisposeAsync()

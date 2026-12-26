@@ -3,6 +3,8 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -35,7 +37,7 @@ public sealed class AnalysisInventory : IDisposable
         lock (state)
         {
             if (state.Snapshot is not { } snapshot) throw new ObjectDisposedException(nameof(AnalysisInventory));
-            if (state.Consumers >= AnalysisLimits.SnapshotConsumers) throw new InvalidOperationException("This inventory already has eight retained consumers.");
+            if (state.Consumers >= AnalysisLimits.SnapshotConsumers) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisInventoryAlreadyHasEightRetainedText);
             state.References++; state.Consumers++;
             return new(snapshot, () => Release(state, consumer: true), () => Retain(state));
         }
@@ -59,11 +61,13 @@ public sealed class AnalysisInventory : IDisposable
 /// <summary>Schema-1 data-only JSONL codec. The caller owns destination guarding, publication and stream lifetime.</summary>
 public static partial class AnalysisInventoryFormat
 {
+    [Technical]
     private const string Producer = "FileCat/disk-space-1";
     private const long ImportMemory = AnalysisLimits.MemoryBytes / 4;
     private static long s_importReserved;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private static readonly byte[] Lf = [(byte)'\n'];
+    [Technical]
     private static readonly string[] Kinds = ["manifest", "object", "path-node", "storage-fact", "issue", "coverage"];
     internal static void Release(long bytes) => Interlocked.Add(ref s_importReserved, -bytes);
     internal static void Reserve(long bytes, ref long reservation)
@@ -71,7 +75,7 @@ public static partial class AnalysisInventoryFormat
         while (true)
         {
             long current = Volatile.Read(ref s_importReserved);
-            if (bytes > ImportMemory - current) throw Invalid("Inventory exceeds the shared import-memory budget.");
+            if (bytes > ImportMemory - current) throw Invalid(AnalysisMsg.InventoryExceedsSharedImportMemoryBudgetText);
             if (Interlocked.CompareExchange(ref s_importReserved, current + bytes, current) != current) continue;
             reservation += bytes; return;
         }
@@ -80,7 +84,7 @@ public static partial class AnalysisInventoryFormat
     public static void Write(Stream destination, AnalysisSnapshot snapshot, Guid inventoryId, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        if (!destination.CanWrite || inventoryId == Guid.Empty) throw new ArgumentException("A writable private stream and inventory ID are required.");
+        if (!destination.CanWrite || inventoryId == Guid.Empty) throw Fault.New<ArgumentException>(AnalysisMsg.WritablePrivateStreamInventoryIdRequiredText);
         AnalysisValidation.Validate(snapshot, cancellation);
         CheckText(snapshot.Identity.HostProfile, snapshot.Identity.TimeZoneId);
         foreach (var r in snapshot.Roots) CheckText(r.Id, r.Scheme, r.SourceIdentity, r.TraversalBoundary, r.ConnectionIdentityReference, r.CoveredByRootId, r.ObservedObjectIdentity);
@@ -122,7 +126,7 @@ public static partial class AnalysisInventoryFormat
             using (var w = new Utf8JsonWriter(buffer)) { w.WriteStartObject(); write(w); w.WriteEndObject(); }
             var line = buffer.GetBuffer().AsSpan(0, checked((int)buffer.Length));
             ValidateJson(line); // apply the same structural bound to generated records
-            if (++records > AnalysisLimits.InventoryRecords || line.Length + 1L > AnalysisLimits.InventoryBytes - bytes) throw Invalid("Inventory size limit reached.");
+            if (++records > AnalysisLimits.InventoryRecords || line.Length + 1L > AnalysisLimits.InventoryBytes - bytes) throw Invalid(AnalysisMsg.InventorySizeLimitReachedText);
             destination.Write(line); destination.Write(Lf); bytes += line.Length + 1L;
             if (hashed) { hash.AppendData(line); hash.AppendData(Lf); }
         }
@@ -132,7 +136,7 @@ public static partial class AnalysisInventoryFormat
     private static void CheckText(params string?[] values)
     {
         try { foreach (string? value in values) if (value is not null) _ = StrictUtf8.GetByteCount(value); }
-        catch (EncoderFallbackException ex) { throw new InvalidDataException("Non-Unicode text must use a tagged raw-name field.", ex); }
+        catch (EncoderFallbackException ex) { throw Fault.New<InvalidDataException>(AnalysisMsg.NonUnicodeTextMustUseTaggedText, ex); }
     }
     private static void Number(Utf8JsonWriter w, string key, ulong value) => w.WriteString(key, Decimal(value));
     private static void NullableNumber(Utf8JsonWriter w, ulong? value) { if (value.HasValue) w.WriteStringValue(Decimal(value.Value)); else w.WriteNullValue(); }
@@ -160,14 +164,15 @@ public static partial class AnalysisInventoryFormat
     {
         public override void Write(byte[] buffer, int offset, int count)
         {
-            if (count > AnalysisLimits.RecordBytes - Length) throw Invalid("Inventory record exceeds 1 MiB.");
+            if (count > AnalysisLimits.RecordBytes - Length) throw Invalid(AnalysisMsg.InventoryRecordExceedsSizeText(AnalysisLimits.RecordBytes));
             base.Write(buffer, offset, count);
         }
         public override void Write(ReadOnlySpan<byte> buffer)
         {
-            if (buffer.Length > AnalysisLimits.RecordBytes - Length) throw Invalid("Inventory record exceeds 1 MiB.");
+            if (buffer.Length > AnalysisLimits.RecordBytes - Length) throw Invalid(AnalysisMsg.InventoryRecordExceedsSizeText(AnalysisLimits.RecordBytes));
             base.Write(buffer);
         }
     }
-    private static InvalidDataException Invalid(string message = "Invalid analysis inventory.") => new(message);
+    private static InvalidDataException Invalid() => Invalid(AnalysisMsg.InvalidAnalysisInventoryText);
+    private static InvalidDataException Invalid(LocalizedText message) => Fault.New<InvalidDataException>(message);
 }

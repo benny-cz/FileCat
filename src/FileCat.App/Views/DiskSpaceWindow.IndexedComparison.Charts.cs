@@ -2,7 +2,10 @@ using System.Collections.Immutable;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using FileCat.App.Controls.DiskSpace;
+using FileCat.App.Messages;
+using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -10,11 +13,12 @@ public sealed partial class DiskSpaceWindow
 {
     private sealed partial class IndexedComparisonView
     {
-        private readonly ComboBox _chartChoice = new() { ItemsSource = new[] { "Table", "Treemap + table", "Sunburst + table" }, SelectedIndex = 0 };
-        private readonly ComboBox _chartSide = new() { ItemsSource = new[] { "Current observed amounts", "Previous observed amounts (includes removed)" }, SelectedIndex = 0 };
+        private readonly ComboBox _chartChoice = new() { ItemsSource = AnalysisChartToken.NamesWithTable, SelectedIndex = 0 };
+        private readonly ComboBox _chartSide = new() { ItemsSource = Compared.SideChoices, SelectedIndex = 0 };
         private readonly ComboBox _chartRoot = new() { MinWidth = 180 };
         private readonly StackPanel _chartHost = new() { Spacing = 6, IsVisible = false };
         private readonly TextBlock _chartCaption = Text("");
+        private LocalizedText? _shownCaption;
         private readonly TreemapControl _chartTreemap = new() { Height = 280 };
         private readonly SunburstControl _chartSunburst = new() { Height = 280 };
         private readonly AnalysisColorLegend _chartLegend = new();
@@ -28,17 +32,17 @@ public sealed partial class DiskSpaceWindow
 
         private void AddCharts()
         {
-            AutomationProperties.SetName(_chartChoice, "Comparison chart"); AutomationProperties.SetName(_chartSide, "Comparison chart side");
-            AutomationProperties.SetName(_chartRoot, "Recorded comparison chart location");
+            AutomationProperties.SetName(_chartChoice, DiskUsageWindowMsg.ComparisonChart); AutomationProperties.SetName(_chartSide, DiskUsageWindowMsg.ComparisonChartSide);
+            AutomationProperties.SetName(_chartRoot, DiskUsageWindowMsg.RecordedComparisonChartLocation);
             AutomationProperties.SetAutomationId(_chartCaption, "Comparison chart scope");
             AutomationProperties.SetLiveSetting(_chartCaption, AutomationLiveSetting.Polite);
-            _chartApply = Button("Apply comparison chart", () => _ = ApplyChartAsync(), "Show Table, Treemap or Sunburst for the selected captured side. Area is its observed amount, never a signed difference.");
-            _chartAll = Button("All comparison locations", () => _ = NavigateChartAsync(AnalysisTree.RootKey), "Show the full captured hierarchy on the applied chart side.");
-            _chartUp = Button("Up comparison chart", () => { if (_chartProjection is { } data) _ = NavigateChartAsync(data.ParentOf(data.Scope)); }, "Open the recorded parent without opening a filesystem source.");
-            _chartOpenRoot = Button("Open comparison location", () =>
+            _chartApply = Button(DiskUsageWindowMsg.ApplyComparisonChart, () => _ = ApplyChartAsync(), DiskUsageWindowMsg.ShowTableTreemapSunburstSelectedCaptured);
+            _chartAll = Button(DiskUsageWindowMsg.AllComparisonLocations, () => _ = NavigateChartAsync(AnalysisTree.RootKey), DiskUsageWindowMsg.ShowFullCapturedHierarchyAppliedChart);
+            _chartUp = Button(DiskUsageWindowMsg.UpComparisonChart, () => { if (_chartProjection is { } data) _ = NavigateChartAsync(data.ParentOf(data.Scope)); }, DiskUsageWindowMsg.OpenRecordedParentWithoutOpeningFilesystem);
+            _chartOpenRoot = Button(DiskUsageWindowMsg.OpenComparisonLocation, () =>
             {
                 if (_chartRoot.SelectedIndex is var index && index >= 0 && index < _chartRoots.Length) _ = NavigateChartAsync(AnalysisTree.Key(_chartRoots[index].Id));
-            }, "Explore one recorded location. Incompatible On disk component bases have separate charts.");
+            }, DiskUsageWindowMsg.ExploreOneRecordedLocationIncompatibleDisk);
             Children.Add(new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { _chartChoice, _chartSide, _chartApply } });
             _chartHost.Children.Add(_chartCaption);
             _chartHost.Children.Add(new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { _chartAll, _chartUp, _chartRoot, _chartOpenRoot } });
@@ -49,10 +53,10 @@ public sealed partial class DiskSpaceWindow
                 chart.InteractionChanged += active => { _chartInteracting = active; Refresh(); };
             }
         }
-        private Task ApplyChartAsync() => RunAsync("Preparing the captured comparison chart…", async token =>
+        private Task ApplyChartAsync() => RunAsync(DiskUsageWindowMsg.PreparingCapturedComparisonChart, async token =>
         {
             int mode = _chartChoice.SelectedIndex;
-            if (mode is < 0 or > 2 || _chartSide.SelectedIndex is < 0 or > 1) throw new ArgumentException("Choose a chart and recorded side.");
+            if (mode is < 0 or > 2 || _chartSide.SelectedIndex is < 0 or > 1) throw Fault.New<ArgumentException>(DiskUsageWindowMsg.ChooseChartRecordedSideText);
             if (mode == 0) { await CloseChartAsync(); _chartMode = 0; return; }
             if (_result is null) return;
             bool previous = _chartSide.SelectedIndex == 1;
@@ -67,20 +71,20 @@ public sealed partial class DiskSpaceWindow
             {
                 replacement = await _result.BuildChartAsync(previous, token);
                 var roots = await replacement.ReadRootsAsync(token);
-                if (!replacement.CombinedAreaAvailable && roots.Length == 0) throw new InvalidOperationException("No compatible recorded directory chart is available. Use the complete accounting table.");
+                if (!replacement.CombinedAreaAvailable && roots.Length == 0) throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.NoCompatibleRecordedDirectoryChartAvailableText);
                 var projection = await replacement.LoadAsync(replacement.CombinedAreaAvailable ? AnalysisTree.RootKey : AnalysisTree.Key(roots[0].Id), token); token.ThrowIfCancellationRequested();
                 _chartOwner = replacement; replacement = null; _chartProjection = projection; _chartFocus = null; _chartMode = mode; DrawChart();
                 _chartRoots = roots; _chartRoot.ItemsSource = roots.Select(root => root.Label).ToArray(); _chartRoot.SelectedIndex = roots.Length == 0 ? -1 : 0;
             }
             finally { if (replacement is not null) await replacement.DisposeAsync(); }
         });
-        private Task NavigateChartAsync(string scope) => RunAsync("Reading the recorded chart scope…", async token =>
+        private Task NavigateChartAsync(string scope) => RunAsync(DiskUsageWindowMsg.ReadingRecordedChartScope, async token =>
         {
             if (_chartOwner is null) return;
             var projection = await _chartOwner.LoadAsync(scope, token); token.ThrowIfCancellationRequested();
             _chartProjection = projection; _chartFocus = null; DrawChart();
         });
-        private Task ActivateChartAsync(string key, bool drill) => RunAsync("Reading the recorded chart entry…", async token =>
+        private Task ActivateChartAsync(string key, bool drill) => RunAsync(DiskUsageWindowMsg.ReadingRecordedChartEntry, async token =>
         {
             if (_chartOwner is null || _chartProjection is not { } data) return;
             if (drill && data.CanExplore(key))
@@ -95,7 +99,7 @@ public sealed partial class DiskSpaceWindow
             bool visible = await LocateComparisonRowAsync(row, token);
             await InspectRowAsync(row, token);
             if (item.NodeId is { } pathId) await SelectFocusedMemberAsync(_chartOwner.Previous, pathId, token);
-            if (!visible) _chartCaption.Text += " Selected accounting row is outside the applied table filter; both captured sides are shown in the inspector. The table filter has been kept.";
+            if (!visible) _chartCaption.Text = Fmt.Sentences(_shownCaption, DiskUsageWindowMsg.RowOutsideTableFilterText);
         });
         private async Task<bool> LocateComparisonRowAsync(AnalysisIndexedComparisonRow row, CancellationToken token)
         {
@@ -110,7 +114,7 @@ public sealed partial class DiskSpaceWindow
                     // must not consume the bounded page and hide the selection.
                     var page = await ReadPageAsync(_result, position, token, _queryResult); token.ThrowIfCancellationRequested(); Publish(page);
                     visible = _page.Rows.FirstOrDefault(candidate => candidate.Row.Id == row.Id)
-                        ?? throw new InvalidDataException("The located comparison row was absent from its captured page.");
+                        ?? throw Fault.New<InvalidDataException>(DiskUsageWindowMsg.LocatedComparisonRowAbsentFromItsText);
                 }
             }
             _publishing = true;
@@ -125,10 +129,9 @@ public sealed partial class DiskSpaceWindow
             foreach (var chart in new AnalysisChartControl[] { _chartTreemap, _chartSunburst })
                 chart.SetView(data, data.Scope, _chartFocus, ImmutableHashSet<ulong>.Empty, AnalysisColorDimension.Growth);
             _chartLegend.SetView(AnalysisColorDimension.Growth, data.ObservedUtc);
-            _chartCaption.Text = (data.Previous ? "Previous" : "Current") + " recorded amounts · " + _metric.Items[(int)data.Metric] + " · " + data.NameOf(data.Scope) +
-                ". Full captured hierarchy; query and change-cohort filters apply to the table. Removed area is shown on Previous only. Unknown amounts have no invented area." +
-                (data.DetailLimited ? " Small entries are aggregated; open Other small items or use the complete table." : "");
-            if (_chartOwner is { CombinedAreaAvailable: false }) _chartCaption.Text += " Combined On disk area is unavailable because these locations report different components. Choose one recorded location.";
+            _chartCaption.Text = _shownCaption = Fmt.Sentences(DiskUsageWindowMsg.IndexedChartCaptionText(Compared.ChartAmounts(data.Previous, data.Metric, data.NameOf(data.Scope))),
+                data.DetailLimited ? DiskUsageWindowMsg.SmallEntriesAggregatedText : null,
+                _chartOwner is { CombinedAreaAvailable: false } ? DiskUsageWindowMsg.CombinedAreaUnavailableText : null);
         }
         private void FocusChart(AnalysisIndexedComparisonRow row, AnalysisDatasetPage<AnalysisPathMetadata>? before, AnalysisDatasetPage<AnalysisPathMetadata>? after)
         {

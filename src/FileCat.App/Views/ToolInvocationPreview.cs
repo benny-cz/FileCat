@@ -1,9 +1,11 @@
-using System.Text;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Core.Tools;
 
@@ -12,35 +14,37 @@ namespace FileCat.App.Views;
 /// <summary>Reusable, nonexecuting argument-vector preview for a selected Settings tool draft.</summary>
 internal sealed class ToolInvocationPreview
 {
+    private const int LongestResult = 16384;
+
     private readonly TextBox _arguments;
-    private readonly Func<(ToolDefinition? Tool, string? Error)> _snapshot;
+    private readonly Func<(ToolDefinition? Tool, LocalizedText? Error)> _snapshot;
     private readonly TextBox _sample;
     private readonly SelectableTextBlock _result;
     private int _generation;
     private bool _hasPreview;
 
-    public ToolInvocationPreview(string kind, TextBox arguments, Func<(ToolDefinition? Tool, string? Error)> snapshot, string sampleFolder)
+    public ToolInvocationPreview(PreviewedTool kind, TextBox arguments, Func<(ToolDefinition? Tool, LocalizedText? Error)> snapshot, string sampleFolder)
     {
         _arguments = arguments;
         _snapshot = snapshot;
-        _sample = new TextBox { Text = Path.Combine(sampleFolder, "example file.txt") };
-        AutomationProperties.SetName(_sample, kind + " preview file");
+        _sample = new TextBox { Text = SampleIn(sampleFolder) };
+        AutomationProperties.SetName(_sample, SettingsMsg.PreviewFileName(kind));
         _result = new SelectableTextBlock
         {
-            Text = "Choose Preview invocation to inspect argument boundaries. Nothing is launched or written.",
+            Text = SettingsMsg.ArgumentBoundariesHint,
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             MaxWidth = 520,
         };
-        AutomationProperties.SetName(_result, kind + " invocation preview");
+        AutomationProperties.SetName(_result, SettingsMsg.InvocationPreviewName(kind));
         var tokens = new ComboBox { ItemsSource = ToolLauncher.Placeholders, SelectedIndex = 0, MinWidth = 145 };
-        AutomationProperties.SetName(tokens, kind + " argument token");
-        var add = new Button { Content = "Add " + kind.ToLowerInvariant() + " token" };
+        AutomationProperties.SetName(tokens, SettingsMsg.ArgumentTokenName(kind));
+        var add = new Button { Content = SettingsMsg.AddToolToken(kind) };
         add.Click += (_, _) =>
         {
             if (tokens.SelectedItem is not string token) return;
             if (!ToolTextGrammar.TryParseArguments(_arguments.Text, out var values, out var error))
             {
-                _result.Text = "Arguments: " + error;
+                _result.Text = Fmt.LabelValue(SettingsMsg.ArgumentsFieldText, error!);
                 AutomationProperties.SetHelpText(_arguments, error);
                 _arguments.Focus();
                 return;
@@ -50,7 +54,7 @@ internal sealed class ToolInvocationPreview
             AutomationProperties.SetHelpText(_arguments, null);
             _arguments.Focus();
         };
-        var preview = new Button { Content = "Preview " + kind.ToLowerInvariant() + " invocation" };
+        var preview = new Button { Content = SettingsMsg.PreviewToolInvocation(kind) };
         preview.Click += async (_, _) =>
         {
             int request = ++_generation;
@@ -60,17 +64,17 @@ internal sealed class ToolInvocationPreview
             var sample = _sample.Text ?? string.Empty;
             if (!Path.IsPathFullyQualified(sample))
             {
-                _result.Text = "Preview file: enter a full local path.";
+                _result.Text = SettingsMsg.EnterPreviewPathText;
                 return;
             }
             var (tool, error) = _snapshot();
             if (tool is null)
             {
-                _result.Text = error ?? "Select a command first.";
+                _result.Text = error ?? SettingsMsg.SelectCommandFirstText;
                 return;
             }
-            _result.Text = "Checking invocation…";
-            var output = await Task.Run(() => Format(tool, sample));
+            _result.Text = SettingsMsg.CheckingInvocation;
+            var output = await Task.Run(() => Describe(tool, sample, Path.GetTempPath(), SettingsMsg.PreviewTruncatedText));
             if (request == _generation && ReferenceEquals(TopLevel.GetTopLevel(preview), owner)) _result.Text = output;
         };
         _sample.TextChanged += (_, _) => Retire();
@@ -80,7 +84,7 @@ internal sealed class ToolInvocationPreview
             Children =
             {
                 DialogLayout.Actions(tokens, add),
-                new TextBlock { Text = "Preview file (sample only)" },
+                new TextBlock { Text = SettingsMsg.PreviewFileLabel },
                 _sample,
                 preview,
                 _result,
@@ -93,30 +97,48 @@ internal sealed class ToolInvocationPreview
     public void Retire()
     {
         _generation++;
-        if (_hasPreview) _result.Text = "Preview out of date. Choose Preview invocation again.";
+        if (_hasPreview) _result.Text = SettingsMsg.PreviewOutOfDate;
     }
 
-    private static string Format(ToolDefinition tool, string sample)
+    /// <summary>The path of an example file, which need not exist.</summary>
+    internal static string SampleIn(string folder) => Path.Combine(folder, SettingsMsg.SampleFileName(".txt"));
+
+    /// <summary>
+    /// How a tool would be started for the sample: the program, and each argument on a line of its own, written as JSON so
+    /// that its quotation marks, spaces and line breaks can be seen. Nothing is started or written.
+    /// </summary>
+    /// <param name="whenTruncated">The last line of a result that is too long to show whole.</param>
+    internal static LocalizedText Describe(ToolDefinition tool, string sample, string listFolder, LocalizedText whenTruncated, bool isDetectedEditor = false)
     {
         try
         {
             var plan = ToolLauncher.Preview(tool,
                 new ToolContext([sample], Path.GetDirectoryName(sample) ?? sample),
-                Path.GetTempPath(), out var warning);
-            var text = new StringBuilder("Sample invocation; no program or list file was created.\n");
+                listFolder, out var warning);
+            List<LocalizedText?> lines = [SettingsMsg.SampleInvocationText, isDetectedEditor ? SettingsMsg.AutomaticEditorSelectedText : null];
+            int left = LongestResult;
             foreach (var (program, arguments) in plan)
             {
-                text.Append("Program: ").Append(program).Append("\nArguments (").Append(arguments.Count).Append("):\n");
+                lines.Add(SettingsMsg.PreviewProgramText(PathValue.Local(program)));
+                lines.Add(SettingsMsg.PreviewArgumentsText(arguments.Count));
+                left -= program.Length;
                 for (int i = 0; i < arguments.Count; i++)
-                    text.Append(i + 1).Append(": ").Append(JsonSerializer.Serialize(arguments[i])).Append('\n');
+                {
+                    string value = JsonSerializer.Serialize(arguments[i]);
+                    // The number of an argument, the colon and the line's end count too.
+                    left -= value.Length + 8;
+                    bool fits = left >= 0;
+                    lines.Add(Fmt.LabelValue(LocalizedText.Of(MessageArg.Ordinal(i + 1)),
+                        LocalizedText.Of(MessageArg.Code(fits ? value : value[..Math.Max(0, value.Length + left)]))));
+                    if (!fits) return Fmt.Lines([.. lines, whenTruncated]);
+                }
             }
-            if (tool.Arguments.Contains("{listfile}")) text.Append("A list file is created only when this tool is launched.\n");
-            if (warning is not null) text.Append(warning);
-            return text.Length <= 16384 ? text.ToString() : text.ToString(0, 16384) + "\nPreview truncated.";
+            if (tool.Arguments.Contains("{listfile}")) lines.Add(SettingsMsg.ListFileOnLaunchText);
+            return Fmt.Lines([.. lines, warning]);
         }
         catch (Exception ex) when (ex is ToolLaunchException or ArgumentException or IOException or UnauthorizedAccessException)
         {
-            return "Preview could not resolve the invocation: " + ex.Message;
+            return SettingsMsg.PreviewFailedText(ErrorText.ForPeople(ex));
         }
     }
 }

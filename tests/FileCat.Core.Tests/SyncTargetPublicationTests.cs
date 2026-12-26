@@ -31,8 +31,8 @@ public sealed class SyncTargetPublicationTests(ITestOutputHelper output)
     {
         using var rig = new Rig(mode, change, phase, nested, left);
         var comparison = TreeCompare.Compare(rig.Providers, Location.FileSystem(rig.Left), Location.FileSystem(rig.Right),
-            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2), OperatingSystem.IsWindows(), TestContext.Current.CancellationToken);
-        var plan = SyncPlanner.Propose(comparison, left, mode, OperatingSystem.IsWindows());
+            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+        var plan = SyncPlanner.Propose(comparison, left, mode);
         var item = Assert.Single(plan, i => i.Entry.RelativePath == (nested ? "nested/notes.txt" : "notes.txt"));
         Assert.Equal(mode == SyncMode.Update ? SyncAction.ReplaceOlder : SyncAction.Replace, item.Action);
         var request = Assert.Single(SyncPlanner.BuildRequests([item], left, Location.FileSystem(rig.TargetRoot), rig.Providers, deletePermanently: true));
@@ -71,7 +71,7 @@ public sealed class SyncTargetPublicationTests(ITestOutputHelper output)
         else
         {
             Assert.Equal(rig.During, after);
-            Assert.Contains(job.Issues, i => i.Message.StartsWith("Not replaced: the file here changed after the comparison", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => i.Message.ToString().StartsWith("Not replaced: the file here changed after the comparison", StringComparison.Ordinal));
             Assert.Equal(phase == "retry-publication" ? 1 : 0, rig.Decisions);
             Assert.Equal(phase == "retry-publication" ? 1 : 0, calls.Count(c => c.Operation == "Move"));
         }

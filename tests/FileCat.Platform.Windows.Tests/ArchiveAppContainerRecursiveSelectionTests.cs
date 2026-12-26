@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
 using FileCat.Tests;
@@ -30,7 +31,7 @@ public sealed partial class ArchiveAppContainerTests
             Assert.Equal(new[] { "loose", "tree", "tree/nested", "tree/nested/empty", "tree/nested/界.bin" }, plan.Additions.Select(a => a.Name));
             using var destination = WindowsArchiveDirectory.Open(root);
             using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, "owned recursive selection", "owned", [], []));
+                Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, LocalizedText.Rendered("owned recursive selection"), "owned", [], []));
             var workers = new List<ArchiveAppContainer>();
             try
             {

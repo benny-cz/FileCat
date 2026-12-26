@@ -14,6 +14,7 @@ using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -341,7 +342,7 @@ public sealed class ViewerSourceCopyTests
     public async Task Report_Copy_all_remains_complete_and_source_selection_reconciles_on_report_replacement()
     {
         string report = "A\tB\r\n" + new string('r', ContentCopy.ByteLimit + 10) + "tail";
-        var window = new ReportWindow("copy report", "original subject", _ => Task.FromResult(report));
+        var window = new ReportWindow(LocalizedText.Rendered("copy report"), "original subject", _ => Task.FromResult(report));
         window.Show();
         try
         {

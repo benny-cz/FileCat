@@ -105,7 +105,7 @@ internal static class ArchiveEditStorageCases
                 Assert.Equal(EditSessionStore.IncompleteEditReason,kept.UnsupportedReason);Assert.Equal(older.WorkingPath,kept.WorkingPath);
                 Assert.Throws<NotSupportedException>(()=>store.RemoveInterruptedCopy(kept,ct));
                 // Even a row that claims it was interrupted removes nothing of it.
-                var refused=store.RemoveInterruptedCopy(kept with{UnsupportedReason=EditSessionStore.InterruptedCreationReason},ct);
+                var refused=store.RemoveInterruptedCopy(kept with{UnsupportedKind=EditUnsupportedKind.InterruptedCreation},ct);
                 Assert.False(refused.Complete);Assert.False(refused.MayHaveRemovedFiles);
                 Assert.Contains("does not say how long",refused.Issue,StringComparison.Ordinal);
                 Assert.Equal("original complete working copy",File.ReadAllText(older.WorkingPath));

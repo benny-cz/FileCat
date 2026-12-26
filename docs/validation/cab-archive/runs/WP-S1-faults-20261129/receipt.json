@@ -1,0 +1,174 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-S1",
+  "rid": "win-x64",
+  "testedCommit": "fd5556d15187d190ff180d9a6fe21c7dbaf42512",
+  "testedTree": "7444d50debca77101ad842e8298e11404cb855b4",
+  "sourcePacketSha256": null,
+  "inventorySha256": "bc86cb25bd6255e63627bda71a67f1a8a1fd40b3f46dc3ab146d5a5418c7156d",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-s1-app",
+      "assemblySha256": "1fcf99e7604149d58438ec028014e126006b64bea949ea9a9fa51540e0938466",
+      "trxSha256": "0c39ca3523719278577ef895335db30d03f6e7bb9dc468a1043e4ea6be99eae5",
+      "exitCode": 0,
+      "total": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-S1-CABINETTRUSTWIRINGTESTS-THE-VERIFIER-IS-SET-ON-WINDOWS-WHEN-THE-HELPER-EXISTS-AND-NOWHERE-ELSE",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-s1-core",
+      "assemblySha256": "63b61cbfb9724f80228290d0f9c43e8923a85672bff4823ad45e3a01ddb8a050",
+      "trxSha256": "6cd452b767018b5adf21c7b71b745b6851d48ced858c731f6c2ef950ea3ee146",
+      "exitCode": 0,
+      "total": 8,
+      "passed": 8,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-BROKEN-REFERENCE-AND-A-HEX-OVERLAY-DO-NOT-START-A-CHECK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THAT-DID-NOT-FINISH-GIVES-ITS-REASON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-EACH-ROW-OF-THE-TABLE-AFTER-A-WINDOWS-CHECK-GIVES-ITS-STATUS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-THE-INSPECTOR-PASSES-THE-HASH-OF-THE-AREA-IT-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-THE-LINES-FOLLOW-WHAT-IS-SHOWN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-TRUSTSTATUS-IS-THE-PURE-MAPPING-OF-BOTH-TABLES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNATURETRUSTANSWERTESTS-FORMAT-WRITES-THE-LINE-OF-THE-HELPER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNATURETRUSTANSWERTESTS-TRYPARSE-ACCEPTS-EXACTLY-THAT-SHAPE",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Platform.Windows.Tests",
+      "selection": "wp-s1-win",
+      "assemblySha256": "994f17056e03513840d6a35666a4bcd52f6a2fb6c5ec5fe843dc444a6455eefe",
+      "trxSha256": "b676d3b19fe2f7d4180e7e8b611dfba1cf7ccfefc1ae0ce91d068add89c334c8",
+      "exitCode": 0,
+      "total": 22,
+      "passed": 22,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-FILE-THAT-IS-NOT-A-CABINET-ANSWERS-NOTCAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-REQUEST-OF-ANOTHER-KIND-ENDS-THE-TRUST-MODE-WITH-CODE-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-A-STRUCTURALLY-SIGNED-CABINET-IS-UNTRUSTED-AND-A-CHANGED-ONE-HAS-A-BAD-DIGEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-HELPER-ANSWERS-ONE-REQUEST-WITH-ONE-LINE-AND-EXITS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-HELPER-RUNS-AT-LOW-INTEGRITY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-REQUEST-CARRIES-THE-NO-WINDOW-NO-REVOCATION-AND-CACHE-ONLY-FLAGS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-THE-SERVE-MODE-IS-UNCHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTTESTS-WINDOWS-OWN-CABINETS-GIVE-THE-STATES-OF-EX7",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CHANGE-TOKEN-THAT-DIFFERS-AFTER-THE-ANSWER-IS-FILECHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CHECK-LEAVES-THE-PICTURE-HELPER-UNTOUCHED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CHECKED-ANSWER-GIVES-BOTH-RESULTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CHECKED-ANSWER-GIVES-EMBEDDED-CATALOG-AND-NOTCAB-RESULTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-FILE-HELD-OPEN-FOR-WRITING-IS-FILECHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-HELPER-THAT-CANNOT-START-ENDS-EARLY-OR-ANSWERS-A-MALFORMED-LINE-IS-UNAVAILABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-HELPER-THAT-DOES-NOT-ANSWER-IS-ENDED-AT-THE-LIMIT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-SIGNATURE-AREA-OTHER-THAN-THE-ONE-THE-INSPECTOR-READ-IS-FILECHANGED-AND-NO-HELPER-STARTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-AN-ANSWER-ABOUT-ANOTHER-FILE-IS-FILECHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-CANCELLATION-ENDS-THE-HELPER-PROCESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-CANCELLATION-WHILE-WAITING-FOR-EOF-ENDS-THE-HELPER-PROCESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-EXTRA-OUTPUT-OR-A-NONZERO-EXIT-REFUSES-A-VALID-ANSWER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-NO-WRITER-CAN-OPEN-THE-FILE-WHILE-THE-CHECK-RUNS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-THE-TIME-LIMIT-IS-10-SECONDS-PLUS-1-PER-50-MIB-AT-MOST-120",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "file": "cab-structured-b446-mac-cab-read-evidence.tar.gz",
+    "sha256": "5e9b862f02ee44973d7cec0b2e14d5044975b54f431c79f42b40458d24e70a78",
+    "committedAs": "cab-read-evidence.tar.gz (machine.txt with roles)"
+  },
+  {
+    "file": "cab-structured-b446-mac-shared-evidence.tar.gz",
+    "sha256": "6ad226f0babfe135d8cd6c7347f365327091ebbda674f41dc9036e00a57144e6",
+    "committedAs": "shared-evidence.tar.gz (machine.txt with roles)"
+  }
+]

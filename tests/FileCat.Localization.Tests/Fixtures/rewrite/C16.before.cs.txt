@@ -1,0 +1,14 @@
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+internal enum C16Metric { Size, Count }
+
+static class C16
+{
+    static void Show(TextBlock block, C16Metric metric)
+    {
+        block.Text = $"The chart shows the {metric} of each folder.";
+        block.Text = $"The {(metric == C16Metric.Size ? "size" : "number")} of each folder is shown.";
+    }
+}

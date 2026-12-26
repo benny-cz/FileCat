@@ -1,0 +1,17 @@
+# Unix Find Files UX — 6 December 2026
+
+## Finding and change
+
+At source `569cd83a`, a real WSL 60×18 `LANG=C`/`TERM=vt100` PTY showed `^v Field` in the Find form footer and stopped its unscrollable help paragraph mid-sentence. A native Mac run of the same source additionally showed `1?006 found` and `1\u{A0}006 references` for 1,006 results. The Mac baseline frame is `.tmp/human-check/mac-569cd83a-find-counts-C-baseline.log`; the WSL frame is `.tmp/human-check/569cd83a-find-counts-wsl-baseline.log`. Both baseline runs exited normally and left the source, target and journal unchanged.
+
+Commit `5d120a30` gives the two-row narrow form complete mask/safety guidance and named field keys, and formats only terminal-owned Find result, unread and result-set counts with invariant grouping. It also formats the search elapsed time with an invariant decimal point; file-supplied names and paths still use their evidence rendering. Commit `469e8b95` waits for the asynchronous result-set panel listing in the 1,006-file regression. The first full Linux suite had only that early-assertion failure; it did not identify a product regression.
+
+## Exact-source evidence
+
+The reviewed product source is `469e8b95142bec2a5efcd268d403f5b2618315ba`. Its sole retained WSL Linux runnable is `.tmp/human-check/builds/469e8b95/filecat-tui-linux-x64/filecat-tui`. The Linux self-contained archive SHA-256 is `fadb8985bbff8d1a7b4cd81915d5896b6f97bec5cebfac753da030b2b3d6e990`; the Mac arm64 archive SHA-256 is `acbac5d73f29509e4f0c2174a34c61d379ce797ee3c8cf8ad515c5488a4e1527`. These are private human-check builds, not signed release packages.
+
+- The full Linux Terminal project passed 326, skipped 18, failed 0; `.tmp/final-suite/find-469-terminal-full.log`. The exact-source Windows Terminal project passed 74, skipped 270, failed 0 under normal fixture permissions; `.tmp/final-suite/find-469-windows-terminal.log`. Direct no-argument WSL PTY launch reached panels and F10 exited without an installed guard endpoint; `.tmp/human-check/469e8b95-bare.log`.
+- Real 60×18 ASCII and 80×24 truecolor PTY lanes passed on WSL, installed Ubuntu 24.04 x64/ext4 in the dedicated VM, and Mac arm64/APFS. Each created 1,006 private one-byte files, opened Find, searched by name, opened the result-set panel, inspected the counters, and exited with F10. Invariant `1,006 found`, `1,006 references`, and panel `1,006 items` stayed readable. The 60-column form had `Up/Down Field` and two complete guidance lines; the 80-column form retained the full bounded-read explanation. Each independently compared all 1,006 original bytes, an empty target and no journal. Logs are `.tmp/human-check/469e8b95-find-{ascii-60,color-80}-wsl.log`, `ubuntu-469e8b95-find-{ascii-60,color-80}.log`, and `mac-469e8b95-find-{ascii-60,color-80}.log`.
+- Native archives matched the recorded hashes and source identity; the Mac apphost passed strict ad hoc signature verification. The owner-only native stages were verified idle and removed after logs were saved. The superseded `569cd83a` WSL runnable was checked idle and removed; only `469e8b95` remains.
+
+Independent inspection of final 60-column Mac and 80-column color frames found no low-or-higher issue in this inspected Find form/results/result-set slice. The conclusion does not cover every Find option, provider or terminal emulator. The open release gates and exact-final-source whole-solution suite are tracked in the gate ledger.

@@ -47,7 +47,7 @@ public sealed partial class AnalysisRenderingTests
             {
                 using var settings = JsonDocument.Parse(text);
                 var analysis = settings.RootElement.GetProperty("AnalysisPreferences");
-                Assert.Equal(new[] { "RollingHistory" }, analysis.EnumerateObject().Select(p => p.Name));
+                Assert.Equal(new[] { "RollingHistory", "AlwaysShowOptions" }, analysis.EnumerateObject().Select(p => p.Name));
                 var history = analysis.GetProperty("RollingHistory");
                 Assert.Equal(new[] { "Enabled", "MaximumAgeDays", "MaximumBytes", "MaximumEntries" }, history.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
                 Assert.True(history.GetProperty("Enabled").GetBoolean()); Assert.Equal(20, history.GetProperty("MaximumEntries").GetInt32());

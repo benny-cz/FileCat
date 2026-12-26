@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -9,13 +11,13 @@ public sealed partial class AnalysisDatasetLease
         Func<AnalysisPrivateDirectory> createDirectory, CancellationToken cancellation = default)
     {
         AnalysisPrivateInventoryStore.ValidateName(name); AnalysisSavedCatalog.ValidateView(view); ArgumentNullException.ThrowIfNull(createDirectory);
-        if (inventoryId == Guid.Empty) throw new ArgumentException("A generated inventory identity is required.", nameof(inventoryId));
+        if (inventoryId == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedInventoryIdentityRequired, nameof(inventoryId)), AnalysisMsg.GeneratedInventoryIdentityRequiredText);
         var saved = AnalysisSavedCatalog.ViewForInventory(Descriptor, view); var devices = _device.Include(destinationDevice); bool published = false;
         try
         {
             return await _owned.UseAsync(async reader =>
             {
-                if (reader.Header.Identity != Descriptor.Identity) throw new InvalidDataException("The inventory descriptor does not match its retained revision.");
+                if (reader.Header.Identity != Descriptor.Identity) throw Fault.New<InvalidDataException>(AnalysisMsg.InventoryDescriptorDoesNotMatchItsText);
                 var writing = await AnalysisIo.Run(_io, devices, token => NamedInventoryWrite.Create(createDirectory(), name, inventoryId,
                     reader.Header.Coverage, reader.Header.Taint, saved, token), cancellation).ConfigureAwait(false);
                 try

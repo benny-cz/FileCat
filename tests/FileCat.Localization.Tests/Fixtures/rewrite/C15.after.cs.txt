@@ -1,0 +1,15 @@
+using FileCat.Terminal.Messages;
+
+namespace FileCat.Terminal;
+
+public sealed partial class LocalTerminalSession
+{
+    private void DrawRow(TerminalFrame frame, int width, bool isLast)
+    {
+        frame.Put(0, 0, FitKeys(width, C15Msg.EnterEditReviewCommitF4Editor()));
+        frame.Put(1, 0, FitKeys(width, C15Msg.ArchiveCheckedBeforeItReplaced()));
+        frame.Put(2, 0, FitKeys(width, [isLast ? C15Msg.EnterFinishEscBackText() : C15Msg.EnterNextEscBackText()]));
+    }
+
+    private static object Help() => HelpTable(("Tab", "switch which panel you use"), ("F5", "copy the marked files"));
+}

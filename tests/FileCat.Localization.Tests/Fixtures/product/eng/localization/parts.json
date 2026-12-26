@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "extraComponents": [],
+  "englishOnlyComponents": [],
+  "englishOnlyAssemblies": [],
+  "areas": [
+    { "files": ["src/FileCat.App/Rules/C01.*"], "component": "FileCat.App", "area": "C01", "context": "none", "where": "the window of rule C01" },
+    { "files": ["src/FileCat.App/Rules/C01a.*"], "component": "FileCat.App", "area": "C01a", "context": "none", "where": "the window of rule C01a" },
+    { "files": ["src/FileCat.App/Rules/C02.*"], "component": "FileCat.App", "area": "C02", "context": "none", "where": "the window of rule C02" },
+    { "files": ["src/FileCat.App/Rules/C03.*"], "component": "FileCat.App", "area": "C03", "context": "none", "where": "the window of rule C03" },
+    { "files": ["src/FileCat.App/Rules/C04.*"], "component": "FileCat.App", "area": "C04", "context": "none", "where": "the window of rule C04" },
+    { "files": ["src/FileCat.App/Rules/C05.*"], "component": "FileCat.App", "area": "C05", "context": "none", "where": "the window of rule C05" },
+    { "files": ["src/FileCat.App/Rules/C06.*"], "component": "FileCat.App", "area": "C06", "context": "none", "where": "the window of rule C06" },
+    { "files": ["src/FileCat.App/Rules/C07.*"], "component": "FileCat.App", "area": "C07", "context": "none", "where": "the window of rule C07" },
+    { "files": ["src/FileCat.App/Rules/C08.*"], "component": "FileCat.App", "area": "C08", "context": "Panel", "where": "the window of rule C08" },
+    { "files": ["src/FileCat.App/Rules/C09.*"], "component": "FileCat.App", "area": "C09", "context": "none", "where": "the window of rule C09" },
+    { "files": ["src/FileCat.App/Rules/C10.*"], "component": "FileCat.App", "area": "C10", "context": "none", "where": "the window of rule C10" },
+    { "files": ["src/FileCat.App/Rules/C11.*"], "component": "FileCat.App", "area": "C11", "context": "none", "where": "the window of rule C11" },
+    { "files": ["src/FileCat.App/Rules/C12.*"], "component": "FileCat.App", "area": "C12", "context": "none", "where": "the window of rule C12" },
+    { "files": ["src/FileCat.App/Rules/C13.*"], "component": "FileCat.App", "area": "C13", "context": "none", "where": "the window of rule C13" },
+    { "files": ["src/FileCat.App/Rules/C14.*"], "component": "FileCat.App", "area": "C14", "context": "none", "where": "the window of rule C14" },
+    { "files": ["src/FileCat.Terminal/Rules/C15.*"], "component": "FileCat.Terminal", "area": "C15", "context": "none", "where": "the window of rule C15" },
+    { "files": ["src/FileCat.App/Rules/C16.*"], "component": "FileCat.App", "area": "C16", "context": "none", "where": "the window of rule C16" },
+    { "files": ["src/FileCat.App/Rules/C17.*"], "component": "FileCat.App", "area": "C17", "context": "none", "where": "the window of rule C17" },
+    { "files": ["src/FileCat.App/Rules/C18.*"], "component": "FileCat.App", "area": "C18", "context": "none", "where": "the window of rule C18" },
+    { "files": ["src/FileCat.App/Viewer.cs"], "component": "FileCat.App", "area": "Viewer", "context": "none", "where": "the viewer" },
+    { "files": ["src/FileCat.App/**"], "component": "FileCat.App", "area": "Sample", "context": "none", "where": "the sample window" },
+    { "files": ["src/FileCat.Terminal/**"], "component": "FileCat.Terminal", "area": "Session", "context": "none", "where": "the terminal's session" }
+  ],
+  "parts": [
+    { "id": "L-T1", "component": "FileCat.App", "areas": ["Sample", "Viewer"] },
+    { "id": "L-T3", "files": ["src/FileCat.App/Rules/**", "src/FileCat.Terminal/Rules/**"] },
+    { "id": "L-T2", "component": "FileCat.Terminal", "areas": ["Session"] }
+  ]
+}

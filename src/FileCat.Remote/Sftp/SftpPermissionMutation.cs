@@ -2,8 +2,11 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Remote.Messages;
 using Renci.SshNet.Sftp;
 
 namespace FileCat.Remote.Sftp;
@@ -16,7 +19,9 @@ internal sealed class SftpPermissionMutation(SftpPermissionPathReview review, Pe
     : IBoundPermissionMutation
 {
     internal const PermissionSections Sections = PermissionSections.Owner | PermissionSections.Group | PermissionSections.Mode;
-    internal const string GroupIdRefusal = "Choose a numerical group ID from this SFTP authority.";
+    /// <summary>What an observation of a server path came from: the request of SFTP that answers for the item itself.</summary>
+    [Technical] internal const string Source = "SFTP LSTAT";
+    internal static LocalizedText GroupIdRefusal => SftpMsg.ChooseGroupIdText;
     private const ushort PermissionBits = 0xfff, SetGroupId = 0x400, SetIdBits = 0xc00;
     private StatusCode? _status;
     private bool _lastWriteWasMode;
@@ -33,7 +38,7 @@ internal sealed class SftpPermissionMutation(SftpPermissionPathReview review, Pe
         {
             bool mode = stage.Change is ChangePermissionMode;
             return new ReviewedPermissionComponent(stage.Change, Revision(stage.Before), Revision(stage.After),
-                mode ? "SFTP lsetstat@openssh.com (mode)" : "SFTP lsetstat@openssh.com (group)");
+                mode ? SftpMsg.ModeCallText(SftpServerQualification.LSetStat) : SftpMsg.GroupCallText(SftpServerQualification.LSetStat));
         }).ToImmutableArray();
         return new(PermissionScope.Objects, [new(source, subject, null, components, components[^1].Expected, mutation, target)]);
 
@@ -46,7 +51,7 @@ internal sealed class SftpPermissionMutation(SftpPermissionPathReview review, Pe
             draft.Changes.Any(change => change is not (AssignPermissionPrincipal { IsOwner: false } or
                 ChangePermissionMode { Bits: <= PermissionBits, TouchedBits: > 0 and <= PermissionBits })) ||
             draft.Changes.Select(change => change.Section).Distinct().Count() != draft.Changes.Length)
-            throw new RefusedOperationException("Review one SFTP group assignment, one mode change, or both.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.ReviewOneGroupOrModeText);
         var current = review.Evidence.Leaf;
         var stages = ImmutableArray.CreateBuilder<SftpPermissionStage>(4);
         bool setIdConsent = false;
@@ -58,7 +63,7 @@ internal sealed class SftpPermissionMutation(SftpPermissionPathReview review, Pe
         if (group is not null && groupId != current.GroupId)
         {
             if ((originalMode & SetIdBits & ~(uint)(mode?.TouchedBits ?? 0)) != 0)
-                throw new RefusedOperationException("Review the existing set-ID bits explicitly before changing the SFTP group. The server may clear them during a group change.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.ReviewSetIdBeforeGroupText);
             // Both sides of the group switch see a subset of their respective reviewed mode.
             AddMode(originalMode & finalMode & ~(uint)SetIdBits);
             Add(group, current with { GroupId = groupId });
@@ -72,7 +77,7 @@ internal sealed class SftpPermissionMutation(SftpPermissionPathReview review, Pe
             if (mode is not null && originalMode != finalMode && (originalMode & finalMode & SetGroupId) != 0)
             {
                 if ((mode.TouchedBits & SetGroupId) == 0)
-                    throw new RefusedOperationException("Review the existing set-group-ID bit explicitly. The server may clear it during a mode change.");
+                    throw Fault.New<RefusedOperationException>(SftpMsg.ReviewSetGroupIdBitText);
                 setIdConsent = true;
             }
             if (mode is not null) AddMode(finalMode, mode.TouchedBits);
@@ -91,7 +96,7 @@ internal sealed class SftpPermissionMutation(SftpPermissionPathReview review, Pe
             ushort changed = (ushort)(current.Permissions!.Value ^ nativeMode);
             if (changed == 0 && requestedBits is null) return;
             if (changed != 0 && review.ModeWritesRefused)
-                throw new RefusedOperationException("The server has refused mode changes in this session.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.ModeChangesRefusedText);
             Add(new ChangePermissionMode((ushort)(nativeMode & PermissionBits), requestedBits ?? changed),
                 current with { Permissions = nativeMode });
         }
@@ -104,7 +109,7 @@ internal sealed class SftpPermissionMutation(SftpPermissionPathReview review, Pe
         var principal = assignment.Principal;
         if (assignment.IsOwner || principal.Kind != PrincipalKind.UnixGroup || principal.Authority != authority.Id ||
             !TryGroupId(principal.Id, out uint id))
-            throw new RefusedOperationException(GroupIdRefusal);
+            throw Fault.New<RefusedOperationException>(GroupIdRefusal);
         return id;
     }
 
@@ -117,31 +122,31 @@ internal sealed class SftpPermissionMutation(SftpPermissionPathReview review, Pe
         try
         {
             if (includesModeWrite && review.ModeWritesRefused)
-                throw new SftpPermissionPathConflictException("The server has refused mode changes in this session.");
+                throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ModeChangesRefusedText);
             var observed = review.ReadReviewedLeaf(cancellation);
             _before = observed;
             return Snapshot(observed);
         }
-        catch (SftpPermissionPathConflictException error) { throw new PermissionBindingConflictException(error.Message); }
+        catch (SftpPermissionPathConflictException error) { throw new PermissionBindingConflictException(ErrorText.ForPeople(error)); }
     }
 
     PermissionMutationReturn IBoundPermissionMutation.Apply(PermissionDelta change)
     {
         _lastWriteWasMode = change is ChangePermissionMode;
         _status = null;
-        var before = _before ?? throw new InvalidOperationException("Review the current SFTP state before dispatch.");
+        var before = _before ?? throw Fault.New<InvalidOperationException>(SftpMsg.ReviewStateBeforeDispatchText);
         var wireChange = change switch
         {
             ChangePermissionMode mode => SftpSecurityChange.Mode(before.Permissions!.Value, mode.Bits),
             AssignPermissionPrincipal group => SftpSecurityChange.Group(review.UnchangedUser(before.UserId!.Value), GroupId(group, subject.Authority)),
-            _ => throw new InvalidOperationException("The reviewed SFTP change requires a group or mode.")
+            _ => throw Fault.New<InvalidOperationException>(SftpMsg.ChangeRequiresGroupOrModeText)
         };
         try { _status = review.Write(wireChange, _lastWriteWasMode); }
-        catch (SftpPermissionPathConflictException error) { return new(BindingConflict: true, Detail: error.Message); }
-        catch (RemoteDisconnectedException) { return new(Detail: "The reply was lost. The change may have reached the server."); }
+        catch (SftpPermissionPathConflictException error) { return new(BindingConflict: true, Detail: ErrorText.ForPeople(error)); }
+        catch (RemoteDisconnectedException) { return new(Detail: SftpMsg.ReplyLostText); }
         return _status is { } errorStatus
             ? new((int)errorStatus, RejectedBeforeChange: errorStatus is StatusCode.Failure or StatusCode.PermissionDenied or StatusCode.OperationUnsupported,
-                Detail: _lastWriteWasMode ? "The server could not apply this mode change." : "The server could not apply this group change.")
+                Detail: _lastWriteWasMode ? SftpMsg.ModeChangeNotAppliedText : SftpMsg.GroupChangeNotAppliedText)
             : new();
     }
 
@@ -151,13 +156,13 @@ internal sealed class SftpPermissionMutation(SftpPermissionPathReview review, Pe
         if (_lastWriteWasMode && _status == StatusCode.Failure && observed == _before && !review.LostReply)
             review.RefuseModeWrites();
         return new(Snapshot(observed), PermissionVerification.ServerPath,
-            Detail: review.LostReply ? "The server path was observed again after the connection was lost." : null,
+            Detail: review.LostReply ? SftpMsg.PathObservedAgainText : null,
             Reconnected: review.LostReply);
     }
 
     private PermissionSnapshot Snapshot(RemoteSecurityAttributes observed)
     {
-        const string source = "SFTP LSTAT";
+        const string source = Source;
         var now = DateTimeOffset.UtcNow;
         return PermissionSnapshots.Create(subject, PermissionModel.ServerAttributes, null, Sections, now, source) with
         {

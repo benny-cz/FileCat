@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
@@ -73,7 +74,7 @@ public sealed class AnalysisCurrentDemandTests(ITestOutputHelper output)
     }
 
     private static MetadataField Field(string id, string title, Func<string, CancellationToken, object?> produce) =>
-        new(id, title, MetadataCost.Analysis, _ => true, produce, v => v?.ToString() ?? "");
+        new(id, LocalizedText.Rendered(title), MetadataCost.Analysis, _ => true, produce, v => v?.ToString() ?? "");
 
     private static async Task Wait(Func<bool> predicate)
     {

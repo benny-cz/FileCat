@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 using FileCat.Platform.Windows;
 
@@ -27,10 +29,14 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
     private readonly AnalysisViewWork _imports = new();
     private bool _importStarted;
     private Guid _profile;
+    /// <summary>The device name under which FileCat reads which computer and profile it runs on.</summary>
+    [Technical]
+    private const string HostContextDevice = "analysis-host-context";
+    [Technical]
     private readonly string _ephemeralProfile = "ephemeral:" + Guid.NewGuid().ToString("N");
     internal AnalysisHostProfileIdentity? Profile { get; private set; }
     internal string ProfileIdentity => _rescanProfileCorrelation ?? Profile?.ToString() ?? _ephemeralProfile;
-    internal string? MemoryPreparationNotice { get; private set; }
+    internal LocalizedText? MemoryPreparationNotice { get; private set; }
     private AnalysisIndexedAcquisition(AppServices services, bool indexedStorage, bool useConfiguredScratch)
     {
         _services = services; _indexedStorage = indexedStorage;
@@ -44,7 +50,7 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
         bool indexedStorage = true, Action<string>? preparationDeviceChanged = null, bool useConfiguredScratch = true)
     {
         ArgumentNullException.ThrowIfNull(services);
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         cancellation.ThrowIfCancellationRequested(); var owner = new AnalysisIndexedAcquisition(services, indexedStorage, useConfiguredScratch);
         try
         {
@@ -71,7 +77,7 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
                     {
                         using var store = new AnalysisPrivateInventoryStore(directory, leaveOpen: true);
                         if (new AnalysisPrivateProfileState(store).LoadOrCreate(token) != owner._profile)
-                            throw new IOException("The private profile changed during indexed preparation.");
+                            throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateProfileChangedDuringIndexedPreparationText);
                     }
                 }
                 return true;
@@ -95,8 +101,8 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
             if (!indexedStorage || owner.MemoryPreparationNotice is not null) await owner.CloseUnusedStorageAsync().ConfigureAwait(false);
             if (owner._profile != Guid.Empty)
             {
-                preparationDeviceChanged?.Invoke("analysis-host-context");
-                owner.Profile = await AnalysisIo.Run(services.Io, "analysis-host-context", _ => AnalysisNativeHostProfile.Read(owner._profile), cancellation).ConfigureAwait(false);
+                preparationDeviceChanged?.Invoke(HostContextDevice);
+                owner.Profile = await AnalysisIo.Run(services.Io, HostContextDevice, _ => AnalysisNativeHostProfile.Read(owner._profile), cancellation).ConfigureAwait(false);
             }
             cancellation.ThrowIfCancellationRequested(); return owner;
         }
@@ -110,8 +116,8 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
         try { source.Dispose(); }
         catch (Exception error) when (error is not AnalysisCloseUnconfirmedException) { throw new AnalysisCloseUnconfirmedException(error); }
     }
-    private void UseMemoryPreparation(string reason = "Secure private storage is unavailable.") =>
-        MemoryPreparationNotice ??= reason + " Using bounded memory; existing private state was preserved.";
+    private void UseMemoryPreparation(LocalizedText? reason = null) =>
+        MemoryPreparationNotice ??= Fmt.Sentences(reason ?? DiskUsageServicesMsg.PrivateStorageUnavailableText, DiskUsageServicesMsg.UsingBoundedMemoryText);
 
     private async Task PrepareScratchAsync(CancellationToken cancellation, Action<string>? deviceChanged)
     {
@@ -129,7 +135,7 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
                     try { _scratch = scratch = OpenDirectory(_privatePaths[1]); }
                     catch (Exception error) when (StorageUnavailable(error))
                     {
-                        UseMemoryPreparation("The selected private scratch folder is unavailable.");
+                        UseMemoryPreparation(DiskUsageServicesMsg.ScratchFolderUnavailableText);
                         return false;
                     }
                     CheckPreparation(1, token);
@@ -180,7 +186,7 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
     private void CheckPreparation(int index, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
-        if (_services.Io.IsStopped) throw new OperationCanceledException("Analysis preparation I/O has stopped.");
+        if (_services.Io.IsStopped) throw Fault.New<OperationCanceledException>(DiskUsageServicesMsg.AnalysisPreparationIOHasStoppedText);
         if (_services.Io.GetHealth(PathUtil.GetDeviceKey(_privatePaths[index])) == DeviceHealth.NotResponding) throw new AnalysisDeviceUnavailableException();
     }
     private void PrepareProtection(int index, CancellationToken cancellation)
@@ -204,14 +210,14 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
                 DisposePreparedOnWorker(root); // Still on this preparation's actual admitted worker.
             }
             UseMemoryPreparation();
-            path = Path.GetDirectoryName(path) ?? throw new IOException("A native private-state boundary could not be captured.");
+            path = Path.GetDirectoryName(path) ?? throw Fault.New<IOException>(DiskUsageServicesMsg.NativePrivateStateBoundaryCouldNotText);
         }
-        throw new IOException("The native private-state boundary exceeds the preparation depth limit.");
+        throw Fault.New<IOException>(DiskUsageServicesMsg.NativePrivateStateBoundaryExceedsPreparationText);
     }
 
     internal static void RequireSamePrivateRoot(AnalysisPrivateDirectory directory, IAnalysisBackend protection)
     {
-        if (!directory.MatchesRoot(protection)) throw new IOException("The private directory and its exclusion root identify different native objects.");
+        if (!directory.MatchesRoot(protection)) throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateDirectoryItsExclusionRootIdentifyText);
     }
 
     // Sources are already captured/reviewed native capabilities. Ownership transfers on successful
@@ -224,7 +230,7 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
         CancellationToken cancellation)
     {
         if (!_indexedStorage || MemoryPreparationNotice is not null || _services.Paths.IsPortable)
-            throw new NotSupportedException("Fast NTFS analysis requires installed FileCat and verified private scratch. Use standard analysis here.");
+            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.FastNtfsAnalysisRequiresInstalledFileCatText);
         return AnalysisIo.Run(_services.Io, PathUtil.GetDeviceKey(selection), token =>
             FileCat.Platform.Windows.Analysis.WindowsAnalysisBackend.PrepareNtfsDiscovery(selection, _services.Paths.IsPortable,
                 _services.Paths.ElevationExchangeDirectory, owner, token), cancellation);
@@ -239,22 +245,22 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_close is not null, this);
-            if (_session is not null || _importStarted) throw new InvalidOperationException("This indexed preparation already owns an acquisition or inventory load.");
+            if (_session is not null || _importStarted) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.ThisIndexedPreparationAlreadyOwnsAcquisitionText);
             int sourceCount = sources.Count;
-            if (sourceCount is < 1 or > AnalysisLimits.Roots) throw new ArgumentException("Choose between one and 32 prepared roots.", nameof(sources));
-            if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+            if (sourceCount is < 1 or > AnalysisLimits.Roots) throw Fault.Attach(new ArgumentException(DiskUsageServicesMsg.ChoosePreparedRoots, nameof(sources)), DiskUsageServicesMsg.ChoosePreparedRootsText);
+            if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
             var locations = ntfs is null ? sources.Select(RuntimeReopenLocator).ToArray() : [];
             var privateRoots = Enumerable.Range(0, _protection.Length).Where(index => _protection[index] is not null)
                 .Select(index => new AnalysisPrivateRoot(PathUtil.GetDeviceKey(_privatePaths[index]), () => TakeProtection(index))
                     { RequiresDisjointSource = _ancestorGuard[index] }).ToImmutableArray();
             var storage = new AnalysisStorageOptions(PathUtil.GetDeviceKey(_privatePaths[1]),
-                () => Interlocked.Exchange(ref _scratch, null) ?? throw new IOException("Private scratch ownership has already transferred."),
+                () => Interlocked.Exchange(ref _scratch, null) ?? throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateScratchOwnershipHasAlreadyTransferredText),
                 privateRoots)
             { CreateProfileQuota = _indexedStorage && MemoryPreparationNotice is null ? OpenProfileQuota : null, ProfileDeviceKey = PathUtil.GetDeviceKey(_privatePaths[0]),
                 AllowMemoryFallback = true, MemoryOnly = !_indexedStorage || MemoryPreparationNotice is not null };
             var coordinator = new AnalysisCoordinator(_services.Io, ProfileIdentity);
             if (ntfs is not null && _rescanPredecessor is not null)
-                throw new InvalidOperationException("Fast NTFS analysis requires a new, explicitly approved session.");
+                throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.FastNtfsAnalysisRequiresNewExplicitlyText);
             _session = ntfs is not null ? coordinator.StartNtfs(ntfs, storage, progress, components) :
                 _rescanPredecessor is { } previous ? coordinator.Rescan(previous, sources, progress, components, storage) :
                 coordinator.Start(sources, progress, components, storage, exclusions);
@@ -271,17 +277,17 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
     }
     private AnalysisProfileQuota OpenProfileQuota()
     {
-        var directory = Interlocked.Exchange(ref _quotaDirectory, null) ?? throw new IOException("Private profile capacity ownership has already transferred.");
+        var directory = Interlocked.Exchange(ref _quotaDirectory, null) ?? throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateProfileCapacityOwnershipHasAlreadyText);
         try { return AnalysisProfileQuota.Open(_profile, directory); }
         catch { DisposePreparedOnWorker(directory); throw; } // Factory runs on the admitted storage worker.
     }
     private IAnalysisBackend TakeProtection(int index) => Interlocked.Exchange(ref _protection[index], null)
-        ?? throw new IOException("Private exclusion ownership has already transferred.");
+        ?? throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateExclusionOwnershipHasAlreadyTransferredText);
     private static IAnalysisBackend PrepareRoot(string path) => OperatingSystem.IsWindows()
         ? new FileCat.Platform.Windows.Analysis.WindowsAnalysisBackend(path) : new UnixAnalysisBackend(path);
     private static AnalysisPrivateDirectory OpenDirectory(string path)
     {
-        string parent = Path.GetDirectoryName(path) ?? throw new IOException("The private profile parent is unavailable.");
+        string parent = Path.GetDirectoryName(path) ?? throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateProfileParentUnavailableText);
         return OperatingSystem.IsWindows() ? new WindowsAnalysisPrivateDirectory(parent, Path.GetFileName(path)) : new UnixAnalysisPrivateDirectory(parent, Path.GetFileName(path));
     }
     public ValueTask DisposeAsync()
@@ -321,7 +327,7 @@ internal sealed partial class AnalysisIndexedAcquisition : IAsyncDisposable
             try { await session.DatasetCloseCompletion.ConfigureAwait(false); }
             catch (Exception error) { Remember(error); }
             if (session.SourceCloseFailures != 0)
-                Remember(new AnalysisCloseUnconfirmedException(new IOException("Captured analysis sources reported unconfirmed closure.")));
+                Remember(new AnalysisCloseUnconfirmedException(Fault.New<IOException>(DiskUsageServicesMsg.CapturedAnalysisSourcesReportedUnconfirmedText)));
         }
         for (int index = 0; index < _protection.Length; index++)
         {

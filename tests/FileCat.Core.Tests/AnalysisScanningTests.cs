@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Tests;
@@ -165,7 +166,7 @@ public sealed partial class AnalysisScanningTests
             if (deniedNode.MetadataState == MeasurementState.Known)
             {
                 Assert.Equal(2ul, s.CoverageDetails.EnumerationRequested); Assert.Equal(1ul, s.CoverageDetails.EnumerationFailed);
-                Assert.Contains(s.Issues, i => i.NodeId == deniedNode.Id && i.Code == "enumeration-unavailable");
+                Assert.Contains(s.Issues, i => i.NodeId == deniedNode.Id && i.Code == "enumeration-access-denied");
             }
             else
             {
@@ -211,7 +212,7 @@ public sealed partial class AnalysisScanningTests
         Ordinary(); using var io = new DeviceIoScheduler(); var session = new AnalysisCoordinator(io).Start([new FakeBackend(2)]);
         await session.Completion.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         using var published = session.AcquireSnapshot();
-        using var selection = AnalysisSelectionLease.Capture(published, [2, 3, 2], AnalysisSelectionKind.VisibleMatches, "visible fixture", "name:x");
+        using var selection = AnalysisSelectionLease.Capture(published, [2, 3, 2], AnalysisSelectionKind.VisibleMatches, LocalizedText.Rendered("visible fixture"), LocalizedText.Rendered("name:x"));
         Assert.Equal(published.Snapshot.Identity.Revision, selection.Selection.Revision); Assert.Equal(2ul, selection.Selection.ExactMemberCount);
         Assert.Equal(new ulong[] { 2, 3 }, selection.Selection.NodeIds); Assert.Equal(2, selection.Selection.ObjectIds.Length);
         session.Dispose(); published.Dispose(); Assert.Equal(3, selection.Snapshot.Nodes.Length);
@@ -515,6 +516,7 @@ public sealed partial class AnalysisScanningTests
         public Action? Validate;
         public bool CloudRoot;
         public int FailAfter = int.MaxValue;
+        public Func<Exception>? Failure;
         public Func<int, AnalysisEntry, AnalysisEntry>? Transform;
         public RootBinding Root { get; init; } = new("1", "file", "fake", "fake-" + Guid.NewGuid(), "fake-" + Guid.NewGuid(), IdentityAssurance.Verified, "fake");
         public string Basis => "fixture-v1";
@@ -527,7 +529,7 @@ public sealed partial class AnalysisScanningTests
             for (int i = 0; i < count; i++)
             {
                 cancellation.ThrowIfCancellationRequested();
-                if (i == FailAfter) throw new AnalysisSourceChangedException();
+                if (i == FailAfter) throw Failure?.Invoke() ?? new AnalysisSourceChangedException();
                 var entry = Entry(i + new string('x', 200), AnalysisKind.File);
                 yield return Transform?.Invoke(i, entry) ?? entry;
             }

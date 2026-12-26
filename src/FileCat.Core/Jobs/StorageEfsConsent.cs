@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -23,7 +25,7 @@ public sealed record StorageEfsConsent(Guid ConsentId, Guid ReviewRevision, Stor
     {
         if (action is StorageAction.Compress or StorageAction.RemoveCompression)
         {
-            if (consent is not null) throw new ArgumentException("Compression cannot carry an EFS consent.");
+            if (consent is not null) throw Fault.New<ArgumentException>(JobsMsg.CompressionCannotCarryEfsConsentText);
             return;
         }
         if (action is not (StorageAction.EncryptEfs or StorageAction.DecryptEfs) || revision == Guid.Empty || !Enum.IsDefined(scope) ||
@@ -31,10 +33,10 @@ public sealed record StorageEfsConsent(Guid ConsentId, Guid ReviewRevision, Stor
             identities.IsDefault || identities.Length is < 1 or > 64 || consent.RootIdentities.IsDefault ||
             !consent.RootIdentities.SequenceEqual(identities) || consent.Acknowledgments is not { AcceptConcurrentLinkChange: true } ||
             consent.Acknowledgments.AcceptAllStreamDecompression != (action == StorageAction.EncryptEfs))
-            throw new ArgumentException("EFS needs fresh, separate acknowledgments for the exact displayed action, scope, revision and identities.");
+            throw Fault.New<ArgumentException>(JobsMsg.EfsNeedsFreshSeparateAcknowledgmentsExactText);
         foreach (var identity in identities)
             if (identity is null || identity.ObjectId is not { Length: 32 } || identity.ObjectId.Any(c => !char.IsAsciiHexDigitUpper(c)) ||
                 identity.VolumeBinding is not { Length: <= 128 } binding || !Guid.TryParse(binding, out _))
-                throw new ArgumentException("EFS consent requires complete native object and volume bindings.");
+                throw Fault.New<ArgumentException>(JobsMsg.EfsConsentRequiresCompleteNativeObjectText);
     }
 }

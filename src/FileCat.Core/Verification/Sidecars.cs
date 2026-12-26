@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 
 namespace FileCat.Core.Verification;
@@ -137,6 +138,7 @@ public sealed class FolderSidecars
     }
 
     /// <summary>The fingerprint of bounded content, as <see cref="SourceFingerprints"/> keeps it.</summary>
+    [return: Technical]
     internal static string ContentFingerprint(ReadOnlySpan<byte> content) => "sha256:" + Convert.ToHexString(SHA256.HashData(content));
 
     /// <summary>A folder's detached signatures by the name each signs, in any letter case, and the folder's own rule for names.</summary>
@@ -220,6 +222,7 @@ public sealed class FolderSidecars
 
     private static bool IsPlaceholder(FileInfo info) => (info.Attributes & FileAttributes.Offline) != 0 || ((uint)info.Attributes & 0x440000u) != 0;
 
+    [return: Technical]
     internal static string Fingerprint(FileInfo info, CancellationToken ct)
     {
         // A writer can restore size and mtime. Hash only bounded sidecars; an arbitrarily large

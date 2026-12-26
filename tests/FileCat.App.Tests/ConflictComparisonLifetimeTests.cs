@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Remote.Sftp;
@@ -51,7 +52,7 @@ public sealed class ConflictComparisonLifetimeTests
             }
             else target = FileCat.Core.Resources.Location.FileSystem(root);
             var job = (Job)Activator.CreateInstance(typeof(Job), BindingFlags.Instance | BindingFlags.NonPublic,
-                null, [new JobRequest { Kind = JobKind.Copy, Destination = target }, "Owned conflict", "owned",
+                null, [new JobRequest { Kind = JobKind.Copy, Destination = target }, LocalizedText.Rendered("Owned conflict"), "owned",
                     new[] { incoming }, new[] { existing }], null)!;
             var conflict = new ConflictRequest("Owned conflict", "existing.bin", ai, bi, incoming, existing,
                 true, false, false, false, null, null);
@@ -117,7 +118,7 @@ public sealed class ConflictComparisonLifetimeTests
             var bi = Assert.IsType<FileSystemItemInfo>(fs.TryGetInfo(b));
             if (content == "missing") File.Delete(b);
             var job = (Job)Activator.CreateInstance(typeof(Job), BindingFlags.Instance | BindingFlags.NonPublic,
-                null, [new JobRequest { Kind = JobKind.Copy }, "Owned comparison", "owned",
+                null, [new JobRequest { Kind = JobKind.Copy }, LocalizedText.Rendered("Owned comparison"), "owned",
                     new[] { a }, new[] { b }], null)!;
             var conflict = new ConflictRequest("Owned conflict", "owned-existing.bin", ai, bi, a, b,
                 true, false, false, false, null, null);
@@ -179,7 +180,7 @@ public sealed class ConflictComparisonLifetimeTests
                 {
                     "equal" => "Identical content (SHA-256 of both files matches).",
                     "different" => "Different content (same size, different SHA-256).",
-                    "size" => $"Different: sizes differ ({FileCat.App.Services.Formatters.ExactSize(incoming.Length)} vs {FileCat.App.Services.Formatters.ExactSize(existing.Length)}).",
+                    "size" => $"Different: sizes differ ({Fmt.Size(incoming.Length, SizeStyle.Exact)} vs {Fmt.Size(existing.Length, SizeStyle.Exact)}).",
                     _ => result.Text
                 }, result.Text);
                 if (content == "missing") Assert.StartsWith("Could not compare:", result.Text);

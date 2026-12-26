@@ -1,0 +1,78 @@
+{
+  "schema": "filecat-cab-lzx-speed-report-hashes/1",
+  "corpusRecordSha256": "91c91ca53f0062d6472dc0a41b3998caf52331e9cb218ab8bd383cc9c728fdd0",
+  "reports": [
+    {
+      "file": "speed/w15-l2-per-file.json",
+      "sha256": "fbb2f331ff0bc451e03c63955201a71a82ac204cc601fdb622b0f6f76c7bc968"
+    },
+    {
+      "file": "speed/w15-l3-per-file.json",
+      "sha256": "47ab4cbf47265cb984d5cb8bd9d8c281c2b99ecbfb76399c312afdfaa3541758"
+    },
+    {
+      "file": "speed/w21-l2-per-file.json",
+      "sha256": "e55430205dab3483a19d4d7f0666ce7ee8b71b0c29b41dd99e22dcc37c4cc930"
+    },
+    {
+      "file": "speed/w21-l2-solid.json",
+      "sha256": "585e87837a0d9114d47b403a0ea8aae1d9c651cc3c740d929fd15843a00b7730"
+    },
+    {
+      "file": "speed/w21-l3-per-file.json",
+      "sha256": "ff0fd415464ccd4230d32ec8cc87dea4d24f0207494ae930671b364df680c332"
+    },
+    {
+      "file": "speed/w21-l3-solid.json",
+      "sha256": "8058b15820fb8f2e29f983d46f6a395f09de2863386f45f2c87ff7a66e8816b7"
+    },
+    {
+      "file": "synthetic/w15-l2-abc.json",
+      "sha256": "bd987a43973b116caaa07507beb99576bdbde97da1641f80cfe18ebf261a0ddd"
+    },
+    {
+      "file": "synthetic/w15-l2-zero.json",
+      "sha256": "059eb33a24dc5a011d1b05b4855b4a4d4185f47fe6563a409290809879cbc6fa"
+    },
+    {
+      "file": "synthetic/w15-l3-abc.json",
+      "sha256": "2d96ac1daff85f1ef5c7c990f97906395c184be716b072caff991884bc0c5f21"
+    },
+    {
+      "file": "synthetic/w15-l3-zero.json",
+      "sha256": "95fa6a0e2555eba5367fbf9d3ae9e1f5dd8c1abb07e24ea07c45604f0ec96665"
+    },
+    {
+      "file": "synthetic/w21-l2-abc.json",
+      "sha256": "05af30bb09a1de869b7f036ff8a587242ca2ce16e9651bede31151c9e77c8021"
+    },
+    {
+      "file": "synthetic/w21-l2-zero.json",
+      "sha256": "1b499268e3b864cb4f9883e7fc7530f6ebc988c93a27a9a4aa80cd987f72dfa8"
+    },
+    {
+      "file": "synthetic/w21-l3-abc.json",
+      "sha256": "21b1bb5b651d053ee944a4480dba970348100ea5146ebe1ee49965dbab0beb2a"
+    },
+    {
+      "file": "synthetic/w21-l3-zero.json",
+      "sha256": "69f89273b5e1af3f2a7449278d032c6e4ff473ae98281bf35028ce2417027202"
+    },
+    {
+      "file": "normal-solid-repeats/repeat-1.json",
+      "sha256": "242fe828813fd9587bc8f3cd2c1e3c05cf2f56d4b055df90b8fa365925a023df"
+    },
+    {
+      "file": "normal-solid-repeats/repeat-2.json",
+      "sha256": "f93295a406d2032c3feb024d6ef78971e18a978496c561ff3eb66c0532b0eb20"
+    },
+    {
+      "file": "normal-solid-repeats/repeat-3.json",
+      "sha256": "a4d284c6bfc058dd464b8992ae7f9b9f6aefefbc74e02bf0f3f86ec0eb35c142"
+    },
+    {
+      "file": "gates.json",
+      "sha256": "43fdd036a6dc0f1e671a4bc3cf14b52d34e67e63ac341dcfb7e38c556d99f307"
+    }
+  ]
+}

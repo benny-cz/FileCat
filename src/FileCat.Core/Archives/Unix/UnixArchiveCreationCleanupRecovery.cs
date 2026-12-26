@@ -1,4 +1,5 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -14,7 +15,7 @@ internal static class UnixArchiveCreationCleanupRecovery
     {
         try { return new Lease(path, nonce, ct); }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException)
-        { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The journal lacks a complete current creation cleanup scope; retain its files.", error); }
+        { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.JournalLacksCompleteCurrentCreationCleanupText, error); }
     }
 
     private sealed class Lease : IArchiveCreationCleanupLease
@@ -45,7 +46,7 @@ internal static class UnixArchiveCreationCleanupRecovery
                     !Path.GetFileName(privatePath).StartsWith(ArchiveExchangeUpdateFacts.PrivateDirectoryPrefix, StringComparison.Ordinal) ||
                     Catalog.Artifacts.Any(artifact => Path.GetDirectoryName(artifact.Path) != privatePath))
                     throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                        "These retained sidecars are not in FileCat's private stage folder; keep them for review.");
+                        ArchivesMsg.TheseRetainedSidecarsNotFileCatsPrivateText);
                 folder = UnixArchiveDirectory.Open(folderPath);
                 try
                 {
@@ -129,6 +130,6 @@ internal static class UnixArchiveCreationCleanupRecovery
             try { foreach (var file in files) file?.Dispose(); target.Dispose(); privateFolder?.Dispose(); folder.Dispose(); }
             finally { journal.Dispose(); }
         }
-        private static ArchiveWriteException Changed() => new(ArchiveWriteReason.NeedsReview, "The created archive or a recorded private sidecar changed; keep it for review.");
+        private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.CreatedArchiveRecordedPrivateSidecarChangedText);
     }
 }

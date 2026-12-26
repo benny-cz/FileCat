@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -32,7 +34,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         }
 
         public StorageProblem? ScopeUnavailable(StorageScope scope) => Enum.IsDefined(scope) ? null
-            : Problem(StorageReasonKind.FileCatBoundary, "efs-scope", "Choose an explicit EFS scope.");
+            : Problem(StorageReasonKind.FileCatBoundary, "efs-scope", Windows2Msg.ChooseExplicitEfsScopeText);
 
         public StorageEfsFileBackupReview InspectFiles(ImmutableArray<StorageTarget> targets, CancellationToken ct) =>
             adapter.InspectBackupFiles(this, targets, ct, invokeProviderOwner is not null);
@@ -53,19 +55,22 @@ internal sealed unsafe partial class WindowsStorageTransforms
             var pin = adapter.RequirePin(root);
             bool efs = action is StorageAction.EncryptEfs or StorageAction.DecryptEfs;
             if (!efs && pin.InvokerSid is null) return adapter.InspectPinnedRoot(root, action, ct);
-            if (!efs || pin.InvokerSid is null) throw Refuse("efs-review-action", "Open a new review to switch between EFS and compression.");
+            if (!efs || pin.InvokerSid is null) throw Refuse("efs-review-action", Windows2Msg.OpenNewReviewToSwitchBetweenText);
             adapter.RequireEfsHost(action!.Value);
             StorageReviewResources.RequireRootInspection(pin.Target);
-            if (EfsInvoker() != pin.InvokerSid) throw Changed("efs-invoker", "The invoking EFS user changed; create a new review.");
+            if (EfsInvoker() != pin.InvokerSid) throw Changed("efs-invoker", Windows2Msg.InvokingEfsUserChangedCreateNewText);
             using var path = Walk(pin.Target.Path, reviewLeaf: false, ct);
             if (path.LeafFacts.Identity != pin.Observation.Identity || Facts(pin.Handle.File, path.Volume.Binding, ct).Identity != pin.Observation.Identity)
-                throw Changed("review-stale", "The captured EFS path no longer names its original reviewed object.");
+                throw Changed("review-stale", Windows2Msg.CapturedEfsPathNoLongerNamesItsText);
             using var windows = adapter.ProtectedWindowsPath(ct);
             return pin.Update(Inspect(path, windows.LeafFacts.Identity, ct, compressionPolicy: false), action);
         }
 
         public IStorageTraversal OpenReviewedRoot(IStorageReviewLease root, StorageAction action, CancellationToken ct) =>
             adapter.OpenReviewedRoot(root, action, ct);
+
+        public IDisposable? StartScopeCount(IReadOnlyList<IStorageReviewLease> roots, StorageAction action, StorageScope scope,
+            IStorageScopeCountSink sink) => adapter.StartScopeCount(roots, action, scope, sink);
 
         public IStorageTraversal OpenReviewedEfsRoot(IStorageReviewLease root, Job job, int sourceIndex,
             StorageEfsRecoverySession recovery, CancellationToken ct)
@@ -93,12 +98,12 @@ internal sealed unsafe partial class WindowsStorageTransforms
         {
             foreach (var entry in Entries(directory, ct))
                 yield return entry.Object ?? throw new StorageInspectionException(entry.Problem ??
-                    Problem(StorageReasonKind.Unknown, "child-open", "The discovered EFS child could not be admitted."));
+                    Problem(StorageReasonKind.Unknown, "child-open", Windows2Msg.EfsChildNotAdmittedText));
         }
         public IEnumerable<StorageTraversalEntry> Entries(IStorageObjectLease directory, CancellationToken ct)
         {
             if (directory is not EfsPathBinding parent || !parent.BelongsTo(root))
-                throw new ArgumentException("The directory does not belong to this EFS traversal.", nameof(directory));
+                throw Fault.Attach(new ArgumentException(Windows2Msg.DirectoryDoesNotBelongToThis, nameof(directory)), Windows2Msg.DirectoryDoesNotBelongToThisText);
             return parent.EnumerateChildren(ct);
         }
         public void Dispose() => root.Dispose();
@@ -120,13 +125,13 @@ internal sealed unsafe partial class WindowsStorageTransforms
         internal IEnumerable<StorageTraversalEntry> EnumerateChildren(CancellationToken ct)
         {
             if (_consent.Scope != StorageScope.ExistingDescendants)
-                throw Refuse("efs-scope", "The reviewed EFS scope covers selected items only.");
+                throw Refuse("efs-scope", Windows2Msg.ReviewedEfsScopeCoversSelectedItemsText);
             if (_path.Nodes.Count >= 64)
-                throw Refuse("depth-limit", "The held EFS path reached the 64-level limit. Additional contents were not discovered.");
+                throw Refuse("depth-limit", Windows2Msg.HeldEfsPathReached64LevelText);
             RequireDirectory(ct);
             EnsureGuards(ct); // Even an already-satisfied directory must guard itself while holding its cursor.
             _cursor ??= new(_path.Leaf.File);
-            if (_enumerating) throw new InvalidOperationException("This held EFS directory cursor is already being consumed.");
+            if (_enumerating) throw Fault.New<InvalidOperationException>(Windows2Msg.ThisHeldEfsDirectoryCursorAlreadyText);
             _enumerating = true;
             try
             {
@@ -143,7 +148,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         {
             var observed = Observe(ct);
             if (observed.Ineligible is { } problem) throw new StorageInspectionException(problem);
-            if (!observed.IsDirectory) throw Refuse("efs-directory", "Only a held EFS directory can enumerate children.");
+            if (!observed.IsDirectory) throw Refuse("efs-directory", Windows2Msg.OnlyHeldEfsDirectoryCanEnumerateText);
         }
 
         private StorageTraversalEntry OpenChildEntry(WindowsStorageDirectoryCursor.Entry entry, CancellationToken ct)
@@ -151,7 +156,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
             RequireDirectory(ct);
             string captured = Path + "\\" + entry.Name;
             if (captured.Length > 32767) return new(captured, entry.IsDirectory, null,
-                Problem(StorageReasonKind.FileCatBoundary, "path-limit", "A discovered EFS path exceeds the qualified length."));
+                Problem(StorageReasonKind.FileCatBoundary, "path-limit", Windows2Msg.DiscoveredEfsPathExceedsQualifiedLengthText));
 
             Held? child = null;
             NativePath? borrowed = null;
@@ -172,7 +177,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 int code = error.HResult & 0xffff;
                 var problem = error is StorageInspectionException inspection ? inspection.Problem :
                     Problem(error is UnauthorizedAccessException ? StorageReasonKind.PermissionOrPolicy : code is 2 or 3 ? StorageReasonKind.IdentityChanged : StorageReasonKind.TransientFailure,
-                        code is 32 or 33 ? "sharing-violation" : "child-open", "The discovered EFS child could not be admitted. " + error.Message);
+                        code is 32 or 33 ? "sharing-violation" : "child-open", Fmt.Sentences(Windows2Msg.EfsChildNotAdmittedText, ErrorText.ForPeople(error)));
                 return new(captured, entry.IsDirectory, null, problem) { Retry = token => OpenChildEntry(entry, token) };
             }
             finally { borrowed?.Dispose(); child?.Dispose(); }

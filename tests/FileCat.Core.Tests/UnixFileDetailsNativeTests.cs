@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -32,10 +33,10 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.Equal(FactState.Known, symbolic.Target.State);
             Assert.Equal(new StoredLinkTarget("file.txt", "", true), symbolic.Target.Value);
             var target = Assert.Single(symbolic.ToReport().Sections, section => section.Title == "Target");
-            Assert.Contains(("Observation", symbolic.Target.Source), target.Fields);
-            Assert.Contains(("Stored path", "file.txt"), target.Fields);
-            Assert.Contains(("Calculated path", file), target.Fields);
-            Assert.Contains(("Target status", "Not checked"), target.Fields);
+            Assert.Contains(("Observation", symbolic.Target.Source), target.Fields.Shown());
+            Assert.Contains(("Stored path", "file.txt"), target.Fields.Shown());
+            Assert.Contains(("Calculated path", file), target.Fields.Shown());
+            Assert.Contains(("Target status", "Not checked"), target.Fields.Shown());
             File.Delete(file);
             Assert.Equal(symbolic.Target, reader.ReadSummary(link, ct).Target);
             File.WriteAllText(file, "payload-sentinel-must-not-appear-in-report");
@@ -169,9 +170,9 @@ public sealed partial class UnixFileDetailsNativeTests
             var full = reader.ReadFull(directory, FileDetailsPolicy.MetadataOnly, ct);
             Assert.Equal(summary.Identity.Value, full.Summary.Identity.Value);
             var section = Assert.Single(full.Technical.Sections, entry => entry.Title == title);
-            Assert.Contains(("Scope", "Name lookup in this directory"), section.Fields);
-            Assert.Contains(("Case folding", enabled ? "Enabled" : "Disabled"), section.Fields);
-            Assert.Equal(enabled, section.Lines.Any(line => line.Contains("Unicode normalization", StringComparison.Ordinal)));
+            Assert.Contains(("Scope", "Name lookup in this directory"), section.Fields.Shown());
+            Assert.Contains(("Case folding", enabled ? "Enabled" : "Disabled"), section.Fields.Shown());
+            Assert.Equal(enabled, section.Lines.Any(line => line.ToString().Contains("Unicode normalization", StringComparison.Ordinal)));
         }
 
         foreach (string leaf in new[] { Path.Join(folded, composed), Path.Join(root, "folded-link") })
@@ -207,7 +208,7 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.Equal("File compression", summary.CompressionLabel);
             string summaryText = summary.ToReport().ToText();
             var section = Assert.Single(full.Technical.Sections, item => item.Title == title);
-            var recorded = Assert.Single(section.Fields, field => field.Item1 == "Recorded flags").Item2;
+            var recorded = Assert.Single(section.Fields, field => field.Name == "Recorded flags").Value;
             foreach (string label in new[] { "recorded c flag", "recorded s flag", "recorded u flag", explanation })
             {
                 Assert.Contains(label, summaryText);
@@ -235,26 +236,36 @@ public sealed partial class UnixFileDetailsNativeTests
         var mode = (UnixFileMode)0xDEB; // 6753, both set-ID bits and the other-user write bit.
         File.SetUnixFileMode(file, mode);
         File.SetUnixFileMode(directory, (UnixFileMode)0x3FF); // 1777.
+        // APFS may clear set-group-ID when an ordinary user sets this mode. The report must
+        // describe the bits retained by the filesystem, not the chmod request.
+        var recordedMode = File.GetUnixFileMode(file);
+        if (OperatingSystem.IsMacOS())
+            Assert.True((uint)recordedMode == (uint)mode || (uint)recordedMode == ((uint)mode & ~0x400u));
+        else
+            Assert.Equal(mode, recordedMode);
 
         var summary = reader.ReadSummary(file, ct);
         var full = reader.ReadFull(file, FileDetailsPolicy.MetadataOnly, ct);
-        Assert.Equal((uint)mode, summary.UnixMode.Value);
+        Assert.Equal((uint)recordedMode, summary.UnixMode.Value);
         Assert.Equal(summary.Identity, full.Summary.Identity);
         var access = Assert.Single(summary.ToReport().Sections, section => section.Title == "Access");
-        Assert.Contains(("Recorded mode", "6753"), access.Fields);
-        Assert.Contains("Other-user write bit is set.", access.Lines);
-        Assert.Contains("Recorded set-user-ID execution attribute.", access.Lines);
-        Assert.Contains("Recorded set-group-ID execution attribute.", access.Lines);
-        Assert.Contains(access.Lines, line => line.Contains("nosuid") && line.Contains("no_new_privs"));
+        Assert.Contains(("Recorded mode", Convert.ToString((int)recordedMode, 8).PadLeft(4, '0')), access.Fields.Shown());
+        Assert.Contains("Other-user write bit is set.", access.Lines.Shown());
+        Assert.Contains("Recorded set-user-ID execution attribute.", access.Lines.Shown());
+        if (((uint)recordedMode & 0x400u) != 0)
+            Assert.Contains("Recorded set-group-ID execution attribute.", access.Lines.Shown());
+        else
+            Assert.DoesNotContain("Recorded set-group-ID execution attribute.", access.Lines.Shown());
+        Assert.Contains(access.Lines, line => line.ToString().Contains("nosuid") && line.ToString().Contains("no_new_privs"));
         var fullAccess = Assert.Single(full.Summary.ToReport().Sections, section => section.Title == "Access");
         Assert.Equal(access.Lines, fullAccess.Lines);
         Assert.DoesNotContain("execution attribute payload canary", full.ToText());
 
         var shared = Assert.Single(reader.ReadSummary(directory, ct).ToReport().Sections, section => section.Title == "Access");
-        Assert.Contains(("Recorded mode", "1777"), shared.Fields);
-        Assert.Contains(shared.Lines, line => line.Contains("entry owner, directory owner or an appropriately privileged process") &&
-            line.Contains("subject to other access checks"));
-        Assert.DoesNotContain(shared.Lines, line => line.Contains("execution attribute"));
+        Assert.Contains(("Recorded mode", "1777"), shared.Fields.Shown());
+        Assert.Contains(shared.Lines, line => line.ToString().Contains("entry owner, directory owner or an appropriately privileged process") &&
+            line.ToString().Contains("subject to other access checks"));
+        Assert.DoesNotContain(shared.Lines, line => line.ToString().Contains("execution attribute"));
     }
 
     [Theory]
@@ -314,10 +325,10 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.DoesNotContain("APFS volume namespace", reader.ReadSummary(path, ct).ToReport().ToText());
             var report = reader.ReadFull(path, FileDetailsPolicy.MetadataOnly, ct);
             var section = Assert.Single(report.Technical.Sections, section => section.Title == "APFS volume namespace");
-            Assert.Contains(("Case sensitive", caseSensitive ? "Yes" : "No"), section.Fields);
-            Assert.Contains(("Case preserving", "Yes"), section.Fields);
+            Assert.Contains(("Case sensitive", caseSensitive ? "Yes" : "No"), section.Fields.Shown());
+            Assert.Contains(("Case preserving", "Yes"), section.Fields.Shown());
             Assert.Contains(section.Fields, field => field.Name == "Unicode normalization" &&
-                field.Value.Contains("Canonically equivalent names match", StringComparison.Ordinal));
+                field.Value.ToString().Contains("Canonically equivalent names match", StringComparison.Ordinal));
             Assert.Equal(ReportContentKind.MetadataOnly, report.ContentKind);
         }
 
@@ -401,20 +412,20 @@ public sealed partial class UnixFileDetailsNativeTests
             var full = reader.ReadFull(path, FileDetailsPolicy.MetadataOnly, ct);
             Assert.Equal(summary.Identity.Value, full.Summary.Identity.Value);
             var policy = Assert.Single(full.Technical.Sections, section => section.Title == "fscrypt policy");
-            Assert.Contains(("Status", "Policy present"), policy.Fields);
-            Assert.Contains(("Scope", scope), policy.Fields);
-            Assert.Contains(("Policy version", version), policy.Fields);
-            Assert.Contains(("Content mode", "AES-256-XTS"), policy.Fields);
-            Assert.Contains(("Filename mode", "AES-256-CTS"), policy.Fields);
+            Assert.Contains(("Status", "Policy present"), policy.Fields.Shown());
+            Assert.Contains(("Scope", scope), policy.Fields.Shown());
+            Assert.Contains(("Policy version", version), policy.Fields.Shown());
+            Assert.Contains(("Content mode", "AES-256-XTS"), policy.Fields.Shown());
+            Assert.Contains(("Filename mode", "AES-256-CTS"), policy.Fields.Shown());
             Assert.Contains(("Filesystem keyring", version == "2" ? "Policy key present"
-                : "Not inspected for version 1 policies, which can use process keyrings"), policy.Fields);
+                : "Not inspected for version 1 policies, which can use process keyrings"), policy.Fields.Shown());
             Assert.Equal(ReportContentKind.MetadataOnly, full.ContentKind);
             Assert.DoesNotContain("fscrypt-payload-sentinel", full.ToText());
         }
 
         var clear = reader.ReadFull(Path.Join(root, "plain"), FileDetailsPolicy.MetadataOnly, ct);
         var absent = Assert.Single(clear.Technical.Sections, section => section.Title == "fscrypt policy");
-        Assert.Contains(("Status", "No policy on this object"), absent.Fields);
+        Assert.Contains(("Status", "No policy on this object"), absent.Fields.Shown());
         Assert.DoesNotContain(absent.Fields, field => field.Name == "Policy version");
         Assert.DoesNotContain(absent.Fields, field => field.Name == "Filesystem keyring");
     }
@@ -434,9 +445,9 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.True(full.Summary.FileEncryption.Value);
             Assert.Equal(ReportContentKind.MetadataOnly, full.ContentKind);
             var policy = Assert.Single(full.Technical.Sections, section => section.Title == "fscrypt policy");
-            Assert.Contains(("Policy version", "2"), policy.Fields);
-            Assert.Contains(("Filesystem keyring", status), policy.Fields);
-            Assert.Contains(("Key status source", "FS_IOC_GET_ENCRYPTION_KEY_STATUS on the same ext4 descriptor"), policy.Fields);
+            Assert.Contains(("Policy version", "2"), policy.Fields.Shown());
+            Assert.Contains(("Filesystem keyring", status), policy.Fields.Shown());
+            Assert.Contains(("Key status source", "FS_IOC_GET_ENCRYPTION_KEY_STATUS on the same ext4 descriptor"), policy.Fields.Shown());
         }
     }
 
@@ -505,7 +516,7 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.DoesNotContain("Main-stream extent records", summary.ToReport().ToText());
             var full = reader.ReadFull(path, FileDetailsPolicy.MetadataOnly, ct);
             var extents = Assert.Single(full.Technical.Sections, section => section.Title == "Main-stream extent records");
-            Assert.Contains(("Inventory", "Complete"), extents.Fields);
+            Assert.Contains(("Inventory", "Complete"), extents.Fields.Shown());
             Assert.NotEmpty(extents.Table!.Rows);
             Assert.Equal(ReportContentKind.MetadataOnly, full.ContentKind);
             int pin = OpenPath(path, 0x200000 | 0x80000); // O_PATH | O_CLOEXEC

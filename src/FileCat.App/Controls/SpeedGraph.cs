@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -15,7 +17,7 @@ public sealed class SpeedGraph : Control
 
     static SpeedGraph() => AffectsRender<SpeedGraph>(ValuesProperty);
 
-    public SpeedGraph() => Avalonia.Automation.AutomationProperties.SetName(this, "Operation speed over the last 90 seconds");
+    public SpeedGraph() => Avalonia.Automation.AutomationProperties.SetName(this, ControlsMsg.OperationSpeedGraph);
 
     public Point[] Values
     {

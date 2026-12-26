@@ -215,11 +215,11 @@ def run(bundle, report_path, actions=False, copy_action=False, move_action=False
                 phrase = last_phrase()
                 if phrase not in misses:
                     misses.append(phrase)
-                if '"aaa" was not found after this position.' in phrase:
+                if "“aaa” was not found after this position." in phrase:
                     break
                 time.sleep(.15)
             receipt["viewerFind"]["missSpeech"] = misses
-            if not any('"aaa" was not found after this position.' in phrase for phrase in misses):
+            if not any("“aaa” was not found after this position." in phrase for phrase in misses):
                 raise AssertionError(f"VoiceOver did not speak the completed viewer miss: {misses!r}")
             osa('tell application "System Events" to key code 53')
             osa('tell application "System Events" to key code 53')

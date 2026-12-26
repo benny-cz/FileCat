@@ -3,7 +3,9 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Permissions;
 
@@ -16,7 +18,7 @@ internal static class WindowsPermissionDescriptor
     internal static WindowsAclControl Control(ReadOnlySpan<byte> descriptor)
     {
         if (descriptor.Length < 20 || descriptor[0] != 1 || (Flags(descriptor) & SelfRelative) == 0)
-            throw new InvalidDataException("Windows did not return a self-relative security descriptor.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.WindowsDidNotReturnSelfRelativeText);
         return new(Flags(descriptor), descriptor[0]);
     }
 
@@ -45,7 +47,7 @@ internal static class WindowsPermissionDescriptor
             if (kind != WindowsAceKind.Opaque)
             {
                 if (entry.Length < 16 || entry.Length != 16 + 4 * entry[9])
-                    throw new InvalidDataException("A simple Windows ACE has an invalid SID length.");
+                    throw Fault.New<InvalidDataException>(PermissionsMsg.SimpleWindowsAceHasInvalidSidText);
                 rights = BinaryPrimitives.ReadUInt32LittleEndian(entry[4..]);
                 principal = ReadSid(entry[8..], authority);
             }
@@ -74,7 +76,7 @@ internal static class WindowsPermissionDescriptor
             if (entry[0] == 2) // SYSTEM_AUDIT_ACE_TYPE
             {
                 if (entry.Length < 16 || entry.Length != 16 + 4 * entry[9])
-                    throw new InvalidDataException("A simple Windows audit ACE has an invalid SID length.");
+                    throw Fault.New<InvalidDataException>(PermissionsMsg.SimpleWindowsAuditAceHasInvalidText);
                 rights = BinaryPrimitives.ReadUInt32LittleEndian(entry[4..]);
                 principal = ReadSid(entry[8..], authority);
             }
@@ -85,21 +87,21 @@ internal static class WindowsPermissionDescriptor
 
     private static ReadOnlySpan<byte> ReadAcl(ReadOnlySpan<byte> acl, out int count)
     {
-        if (acl.Length < 8) throw new InvalidDataException("The Windows ACL header is incomplete.");
+        if (acl.Length < 8) throw Fault.New<InvalidDataException>(PermissionsMsg.WindowsAclHeaderIncompleteText);
         int length = BinaryPrimitives.ReadUInt16LittleEndian(acl[2..]);
         count = BinaryPrimitives.ReadUInt16LittleEndian(acl[4..]);
         if (length < 8 || length > acl.Length || count > (length - 8) / 4)
-            throw new InvalidDataException("The Windows ACL length or entry count is invalid.");
-        if (count > PermissionSnapshots.MaxAclEntries) throw new OverflowException("The Windows ACL exceeds the entry limit.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.WindowsAclLengthEntryCountInvalidText);
+        if (count > PermissionSnapshots.MaxAclEntries) throw Fault.New<OverflowException>(PermissionsMsg.WindowsAclExceedsEntryLimitText);
         return acl[..length];
     }
 
     private static ReadOnlySpan<byte> ReadAce(ReadOnlySpan<byte> acl, ref int cursor)
     {
-        if (acl.Length - cursor < 4) throw new InvalidDataException("A Windows ACE header is incomplete.");
+        if (acl.Length - cursor < 4) throw Fault.New<InvalidDataException>(PermissionsMsg.WindowsAceHeaderIncompleteText);
         int size = BinaryPrimitives.ReadUInt16LittleEndian(acl[(cursor + 2)..]);
         if (size < 4 || (size & 3) != 0 || size > acl.Length - cursor)
-            throw new InvalidDataException("A Windows ACE length is invalid.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.WindowsAceLengthInvalidText);
         var entry = acl.Slice(cursor, size);
         cursor += size;
         return entry;
@@ -111,14 +113,14 @@ internal static class WindowsPermissionDescriptor
         _ = Control(descriptor);
         uint offset = BinaryPrimitives.ReadUInt32LittleEndian(descriptor[field..]);
         if (offset != 0 && (offset < 20 || (offset & 3) != 0 || offset >= descriptor.Length))
-            throw new InvalidDataException("A Windows security descriptor offset is invalid.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.WindowsSecurityDescriptorOffsetInvalidText);
         return (int)offset;
     }
 
     internal static Principal ReadSid(ReadOnlySpan<byte> sid, string authority)
     {
         if (sid.Length < 8 || sid[0] != 1 || sid[1] > 15 || sid.Length < 8 + sid[1] * 4)
-            throw new InvalidDataException("Windows returned an invalid security identifier.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.WindowsReturnedInvalidSecurityIdentifierText);
         ulong identifierAuthority = 0;
         foreach (byte value in sid.Slice(2, 6)) identifierAuthority = (identifierAuthority << 8) | value;
         var name = new StringBuilder("S-1-").Append(identifierAuthority.ToString(CultureInfo.InvariantCulture));
@@ -130,11 +132,11 @@ internal static class WindowsPermissionDescriptor
     internal static byte[] SidBytes(Principal principal, string authority)
     {
         if (principal.Kind != PrincipalKind.WindowsSid || principal.Authority != authority || string.IsNullOrEmpty(principal.Id))
-            throw new ArgumentException("The SID belongs to a different permissions authority.", nameof(principal));
+            throw Fault.Attach(new ArgumentException(PermissionsMsg.SidBelongsToDifferentPermissionsAuthority, nameof(principal)), PermissionsMsg.SidBelongsToDifferentPermissionsAuthorityText);
         string[] parts = principal.Id.Split('-');
         if (parts[1] != "1" || !ulong.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out ulong sidAuthority) ||
             sidAuthority > 0xffff_ffff_ffffUL)
-            throw new ArgumentException("The SID has an invalid revision or identifier authority.", nameof(principal));
+            throw Fault.Attach(new ArgumentException(PermissionsMsg.SidHasInvalidRevisionIdentifierAuthority, nameof(principal)), PermissionsMsg.SidHasInvalidRevisionIdentifierAuthorityText);
         var bytes = new byte[8 + 4 * (parts.Length - 3)];
         bytes[0] = 1;
         bytes[1] = (byte)(parts.Length - 3);
@@ -146,7 +148,7 @@ internal static class WindowsPermissionDescriptor
         for (int index = 3; index < parts.Length; index++)
         {
             if (!uint.TryParse(parts[index], NumberStyles.None, CultureInfo.InvariantCulture, out uint subAuthority))
-                throw new ArgumentException("The SID has an out-of-range subauthority.", nameof(principal));
+                throw Fault.Attach(new ArgumentException(PermissionsMsg.SidHasOutRangeSubauthority, nameof(principal)), PermissionsMsg.SidHasOutRangeSubauthorityText);
             BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(8 + 4 * (index - 3)), subAuthority);
         }
         return bytes;

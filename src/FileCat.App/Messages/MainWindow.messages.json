@@ -1,0 +1,2196 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "MainWindow",
+  "messages": {
+    "PreviewDraftedWithAiAssistanceNot": {
+      "text": "Preview: drafted with AI assistance; not yet reviewed by a native speaker.",
+      "role": "label",
+      "deferred": true,
+      "note": "In “About FileCat”, behind the name of the language: what kind of translation it is."
+    },
+    "ReviewedByNames": {
+      "text": "Reviewed by {names}.",
+      "args": { "names": { "type": "msg", "example": "Ana, Boris and Chen" } },
+      "role": "label",
+      "deferred": true,
+      "note": "In “About FileCat”, behind the name of the language. {names}: the people who have checked the translation."
+    },
+    "SearchCommandsHint": {
+      "text": "Search commands",
+      "role": "placeholderText",
+      "note": "In the empty box at the end of the menu bar, in which a person types what a command does."
+    },
+    "SearchCommandsKeyHint": {
+      "text": "Search commands ({key})",
+      "args": { "key": { "type": "command", "id": "app.palette" } },
+      "role": "placeholderText",
+      "note": "In the empty box at the end of the menu bar. {key}: the shortcut that puts the keyboard into it."
+    },
+    "SearchCommandsName": {
+      "text": "Search commands",
+      "role": "accessibleName",
+      "note": "Name of the box at the end of the menu bar, in which a person types what a command does."
+    },
+    "SearchCommandsTip": {
+      "text": "Type what you want to do: any command, by its name or other words for it",
+      "role": "tooltip",
+      "note": "Tooltip of the box \"Search commands\" when it has no shortcut. No final period."
+    },
+    "SearchCommandsKeyTip": {
+      "text": "Type what you want to do: any command, by its name or other words for it. {key} comes here from anywhere.",
+      "args": { "key": { "type": "command", "id": "app.palette" } },
+      "role": "tooltip",
+      "note": "Tooltip of the box \"Search commands\". {key}: the shortcut that puts the keyboard into it."
+    },
+    "MoreButton": {
+      "text": "More ▾",
+      "role": "button",
+      "note": "Button at the end of the toolbar: opens a menu with further commands. Keep the sign ▾ at the end."
+    },
+    "MoreCommandsName": {
+      "text": "More toolbar commands",
+      "role": "accessibleName",
+      "note": "Name of the button \"More\" at the end of the toolbar."
+    },
+    "MoreCommandsTip": {
+      "text": "More toolbar commands, grouped by task. All commands also remain in the menus and command search.",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"More\" at the end of the toolbar."
+    },
+    "Starting": {
+      "text": "Starting FileCat…",
+      "role": "status",
+      "note": "In the middle of the window until the panels appear."
+    },
+    "CommandLineHint": {
+      "text": "Command line ({focus}) · {insert} inserts the focused name",
+      "args": { "focus": { "type": "command", "id": "cmdline.focus" }, "insert": { "type": "command", "id": "cmdline.insertName" } },
+      "role": "placeholderText",
+      "note": "In the empty command line at the bottom of the window. {focus} and {insert} are keys: the first one puts the keyboard here, the second one writes the name of the file on which the focus stands."
+    },
+    "CommandLineName": {
+      "text": "Command line",
+      "role": "accessibleName",
+      "note": "Name of the box at the bottom of the window, in which a person types a command of the operating system."
+    },
+    "RestoreWorkspace": {
+      "text": "Restore previous workspace",
+      "role": "button",
+      "note": "Button of a notification: brings back the panels and tabs that were open before."
+    },
+    "CopyNotification": {
+      "text": "Copy text",
+      "role": "button",
+      "note": "Button of a notification: copies what it says."
+    },
+    "CopyNotificationName": {
+      "text": "Copy notification",
+      "role": "accessibleName",
+      "note": "Name of the button \"Copy text\" of a notification."
+    },
+    "NotificationHistory": {
+      "text": "History",
+      "role": "button",
+      "note": "Button of a notification: opens the list of the last notifications."
+    },
+    "NotificationHistoryName": {
+      "text": "Recent notifications",
+      "role": "accessibleName",
+      "note": "Name of the button \"History\" of a notification."
+    },
+    "DismissNotification": {
+      "text": "Dismiss",
+      "role": "button",
+      "note": "Button of a notification: closes it."
+    },
+    "DismissNotificationName": {
+      "text": "Dismiss notification",
+      "role": "accessibleName",
+      "note": "Name of the button \"Dismiss\" of a notification."
+    },
+    "FocusReturned": {
+      "text": "Focus returned to {item}",
+      "args": { "item": { "type": "msg", "example": "report.txt, file, 1.2 MB" } },
+      "role": "announcement",
+      "note": "Read aloud when a dialog closed and the keyboard is in the file list again. {item}: the row on which the focus stands."
+    },
+    "OperationsInterrupted": {
+      "text": {
+        "one": "{count} operation was interrupted when FileCat last closed. Review it in the operations pane.",
+        "other": "{count} operations were interrupted when FileCat last closed. Review them in the operations pane."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said after the start. Operation: a copy, a move and the like. The operations pane is the lower part of the window."
+    },
+    "ReviewedReportsNotLoaded": {
+      "text": "Reviewed recovery reports could not be loaded: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "Reports on operations that were interrupted, which the person read before. {reason}: one or more whole sentences.",
+      "deferred": true
+    },
+    "HexSavesInterrupted": {
+      "text": {
+        "one": "{count} hex save was interrupted. Finish or roll back with Tools → Recover interrupted hex save.",
+        "other": "{count} hex saves were interrupted. Finish or roll back with Tools → Recover interrupted hex save."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Said after the start. Hex save: writing a file that was changed in the hex editor. \"Tools\" is a menu, \"Recover interrupted hex save\" its command."
+    },
+    "InterruptedWorkNotReviewed": {
+      "text": "Cannot review interrupted work: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "DragChanged": {
+      "text": "The drag no longer matches its captured FileCat selection. Nothing was copied.",
+      "role": "notification",
+      "note": "Said when files that were dragged with the mouse from another FileCat window are no longer the ones that were marked there."
+    },
+    "DropUnreadable": {
+      "text": "The dropped file payload could not be read. No items were accepted; copy them to a local folder and use {copy}.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification",
+      "note": "Payload: the files that another program handed over with the mouse. {copy}: a key, such as F5."
+    },
+    "DragNotPrepared": {
+      "text": "The complete selection could not be prepared for dragging: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "DragTabChanged": {
+      "text": "The source tab changed before dragging began. Select the complete scope again.",
+      "role": "notification",
+      "note": "Scope: the files that were marked to be dragged with the mouse."
+    },
+    "DragNotStarted": {
+      "text": "Dragging could not start: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "DragStagingRemains": {
+      "text": "Private drag staging remains because another FileCat session owns cleanup. It will be retried by the next owned stale-temp sweep.",
+      "role": "notification",
+      "note": "Drag staging: copies of files that FileCat made in a temporary folder to hand them to another program. FileCat deletes them later."
+    },
+    "NotificationNotCopied": {
+      "text": "The notification could not be copied: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "NotALocation": {
+      "text": "“{text}” is not a location FileCat can open.",
+      "args": { "text": "text" },
+      "role": "error",
+      "note": "{text}: what a person typed. Location: a folder, an archive, a server and the like."
+    },
+    "HideHidden": {
+      "text": "Hide hidden and system items",
+      "role": "menuItem",
+      "note": "Title of a command while hidden items are shown: choosing it hides them."
+    },
+    "ShowHidden": {
+      "text": "Show hidden and system items",
+      "role": "menuItem",
+      "note": "Title of a command while hidden items are not shown: choosing it shows them."
+    },
+    "HidePictures": {
+      "text": "Hide pictures",
+      "role": "menuItem",
+      "note": "Title of a command while the panel shows small pictures of the files: choosing it shows names again."
+    },
+    "ShowPictures": {
+      "text": "Show pictures",
+      "role": "menuItem",
+      "note": "Title of a command: the panel shows small pictures of the files."
+    },
+    "HideToolbar": {
+      "text": "Hide the toolbar",
+      "role": "menuItem",
+      "note": "Title of a command while the toolbar is shown."
+    },
+    "ShowToolbar": {
+      "text": "Show the toolbar",
+      "role": "menuItem",
+      "note": "Title of a command while the toolbar is hidden."
+    },
+    "HidePlaceButtons": {
+      "text": "Hide the place buttons",
+      "role": "menuItem",
+      "note": "Title of a command while the row with buttons for drives, folders and bookmarks is shown above each panel."
+    },
+    "ShowPlaceButtons": {
+      "text": "Show the place buttons",
+      "role": "menuItem",
+      "note": "Title of a command while the row with buttons for drives, folders and bookmarks is hidden."
+    },
+    "HistoryButtonTip": {
+      "text": "Open the list of visits in this direction.",
+      "role": "tooltip",
+      "note": "Tooltip of the small button beside \"Back\" or \"Forward\" on the toolbar. Visit: a folder that was open before."
+    },
+    "HistoryHint": {
+      "text": "Right-click or press {menuKey} for history.",
+      "args": { "menuKey": { "type": "key", "chord": "Shift+F10" } },
+      "role": "tooltip",
+      "note": "Last sentence of the tooltip of the buttons \"Back\" and \"Forward\": both ways open the list of the folders that were open before.",
+      "deferred": true
+    },
+    "ForwardHistory": {
+      "text": "Forward history",
+      "role": "accessibleName",
+      "note": "Name of the small button beside \"Forward\" on the toolbar and of the menu it opens: the folders that were open after this one."
+    },
+    "BackHistory": {
+      "text": "Back history",
+      "role": "accessibleName",
+      "note": "Name of the small button beside \"Back\" on the toolbar and of the menu it opens: the folders that were open before this one."
+    },
+    "ToolbarCopy": {
+      "text": "Copy",
+      "role": "button",
+      "note": "Short label on the toolbar: copies files to the other panel."
+    },
+    "ToolbarMove": {
+      "text": "Move",
+      "role": "button",
+      "note": "Short label on the toolbar: moves files to the other panel, or renames them."
+    },
+    "ToolbarNewFolder": {
+      "text": "New folder",
+      "role": "button",
+      "note": "Short label on the toolbar: creates a folder."
+    },
+    "ToolbarDelete": {
+      "text": "Delete",
+      "role": "button",
+      "note": "Short label on the toolbar: deletes the marked files."
+    },
+    "ToolbarFind": {
+      "text": "Find",
+      "role": "button",
+      "note": "Short label on the toolbar: opens the window that searches for files."
+    },
+    "ToolbarOperations": {
+      "text": "Jobs",
+      "role": "button",
+      "note": "Short label on the toolbar: opens the pane with running and finished copies, moves and the like."
+    },
+    "PanelMaximized": {
+      "text": "Panel {panel} maximized",
+      "args": { "panel": "ordinal" },
+      "role": "status",
+      "note": "Begins a line over a panel that fills the window; the parts stand between dots.",
+      "deferred": true
+    },
+    "MaximizeRestores": {
+      "text": "{key} restores",
+      "args": { "key": { "type": "command", "id": "panel.maximize" } },
+      "role": "status",
+      "note": "A part of the line over a panel that fills the window. {key}: a key, such as F11: it shows the other panels again.",
+      "deferred": true
+    },
+    "NoTargetPanel": {
+      "text": "no target panel",
+      "role": "label",
+      "note": "A part of the line over a panel that fills the window: there is no panel to which it copies and moves.",
+      "deferred": true
+    },
+    "TargetPanelShown": {
+      "text": "target: panel {panel} ({path})",
+      "args": { "panel": "ordinal", "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "A part of the line over a panel that fills the window: the panel to which it copies and moves, and the folder there.",
+      "deferred": true
+    },
+    "EnlargeForUsableList": {
+      "text": "hide chrome or enlarge the window for a usable list",
+      "role": "label",
+      "note": "A part of the line over a panel that fills the window, when the window is very small. Chrome: the toolbar, the row of places and the row of keys, which take room from the panels.",
+      "deferred": true
+    },
+    "TooSmallForEveryPanel": {
+      "text": "The window is too small for every panel · {key} shows the active one whole",
+      "args": { "key": { "type": "command", "id": "panel.maximize" } },
+      "role": "status",
+      "note": "A line over the panels. {key}: a key, such as F11. The active panel: the one that has the keyboard."
+    },
+    "TooSmallForList": {
+      "text": "The window is too small for a usable list · hide chrome or enlarge it",
+      "role": "status",
+      "note": "A line over the panel. Chrome: the toolbar, the row of places and the row of keys, which take room from the panel."
+    },
+    "CrampedBeforeResizing": {
+      "text": "The workspace is cramped. Enlarge the window or hide chrome before resizing.",
+      "role": "notification",
+      "note": "Said when a person wants to move the boundary between two panels and the window is too small. Chrome: the toolbar, the row of places and the row of keys."
+    },
+    "CrampedNow": {
+      "text": "The current workspace is cramped. Enlarge the window, hide chrome, or use {key} before resizing.",
+      "args": { "key": { "type": "command", "id": "panel.maximize" } },
+      "role": "notification",
+      "note": "Said when a person wants to move the boundary between two panels and the window is too small. {key}: a key, such as F11: the active panel fills the window."
+    },
+    "BoundaryCramped": {
+      "text": "This boundary is already cramped. Enlarge the window or hide chrome before resizing.",
+      "role": "notification",
+      "note": "Boundary: the line between two panels, which can be moved. Chrome: the toolbar, the row of places and the row of keys."
+    },
+    "BoundaryKeys": {
+      "text": { "horizontal": "Use {up} or {down} for this horizontal boundary.", "vertical": "Use {left} or {right} for this vertical boundary." },
+      "args": {
+        "boundary": { "type": "enum", "of": "FileCat.App.Views.BoundaryDirection", "members": ["horizontal", "vertical"] },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "left": { "type": "key", "chord": "Left" },
+        "right": { "type": "key", "chord": "Right" }
+      },
+      "select": "boundary",
+      "role": "notification",
+      "note": "Said when a person presses an arrow key that cannot move the line between two panels."
+    },
+    "PanelMinimumReached": {
+      "text": "Panel minimum reached at this boundary.",
+      "role": "notification",
+      "note": "A panel cannot become smaller. Boundary: the line between two panels."
+    },
+    "BoundaryRestored": {
+      "text": "Panel boundary restored.",
+      "role": "notification",
+      "note": "The line between two panels is again where it was before it was moved."
+    },
+    "UnknownPanel": {
+      "text": "unknown",
+      "role": "label",
+      "note": "Stands in place of the number of a panel.",
+      "deferred": true
+    },
+    "BoundaryName": {
+      "text": {
+        "horizontal": "Horizontal panel boundary, first side's share of panels {first} and {second}",
+        "vertical": "Vertical panel boundary, first side's share of panels {first} and {second}"
+      },
+      "args": {
+        "boundary": { "type": "enum", "of": "FileCat.App.Views.BoundaryDirection", "members": ["horizontal", "vertical"] },
+        "first": { "type": "msg", "example": "1" },
+        "second": { "type": "msg", "example": "2, 3" }
+      },
+      "select": "boundary",
+      "role": "accessibleName",
+      "note": "Name of the line between panels; a screen reader adds its value, for example 50%. {first} and {second}: the numbers of the panels on both sides. The first side is the upper or the left one."
+    },
+    "BoundaryHelp": {
+      "text": "Arrow keys resize; {shift}+arrow moves farther; {tab} chooses another boundary; {enter} saves; {escape} restores.",
+      "args": {
+        "shift": { "type": "key", "chord": "Shift" },
+        "tab": { "type": "key", "chord": "Tab" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "escape": { "type": "key", "chord": "Escape" }
+      },
+      "role": "accessibleHelp",
+      "note": "What the keys do while the line between two panels has the keyboard."
+    },
+    "BoundaryTip": {
+      "text": {
+        "horizontal": {
+          "one": "Horizontal panel boundary, panels {first} and {second}, first side {share} percent",
+          "other": "Horizontal panel boundary, panels {first} and {second}, first side {share} percent"
+        },
+        "vertical": {
+          "one": "Vertical panel boundary, panels {first} and {second}, first side {share} percent",
+          "other": "Vertical panel boundary, panels {first} and {second}, first side {share} percent"
+        }
+      },
+      "args": {
+        "boundary": { "type": "enum", "of": "FileCat.App.Views.BoundaryDirection", "members": ["horizontal", "vertical"] },
+        "first": { "type": "msg", "example": "1" },
+        "second": { "type": "msg", "example": "2, 3" },
+        "share": "count"
+      },
+      "plural": "share",
+      "select": "boundary",
+      "role": "tooltip",
+      "note": "Tooltip of the line between panels. {first} and {second}: the numbers of the panels on both sides. {share}: how much of the room the upper or left side has."
+    },
+    "BoundaryResizing": {
+      "text": {
+        "horizontal": "Horizontal boundary · panels {first} and {second} · first side {share} · arrows 8 px · {shift} 32 px · {tab} next · {enter} save · {escape} restore",
+        "vertical": "Vertical boundary · panels {first} and {second} · first side {share} · arrows 8 px · {shift} 32 px · {tab} next · {enter} save · {escape} restore"
+      },
+      "args": {
+        "boundary": { "type": "enum", "of": "FileCat.App.Views.BoundaryDirection", "members": ["horizontal", "vertical"] },
+        "first": { "type": "msg", "example": "1" },
+        "second": { "type": "msg", "example": "2, 3" },
+        "share": "percent",
+        "shift": { "type": "key", "chord": "Shift" },
+        "tab": { "type": "key", "chord": "Tab" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "escape": { "type": "key", "chord": "Escape" }
+      },
+      "select": "boundary",
+      "role": "status",
+      "note": "A line over the panels while a person moves the line between them with the keys. {first} and {second}: the numbers of the panels on both sides. An arrow key moves it by 8 pixels, with Shift by 32."
+    },
+    "PanelDocked": {
+      "text": {
+        "left": "Panel {panel} is now left of panel {other}.",
+        "right": "Panel {panel} is now right of panel {other}.",
+        "top": "Panel {panel} is now above panel {other}.",
+        "bottom": "Panel {panel} is now below panel {other}."
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.Core.State.DockSide", "members": ["left", "right", "top", "bottom"] },
+        "panel": "ordinal",
+        "other": "ordinal"
+      },
+      "select": "side",
+      "role": "notification",
+      "note": "Said after a panel was dragged beside another one."
+    },
+    "PanelsTradedPlaces": {
+      "text": "Panels {panel} and {other} traded places.",
+      "args": { "panel": "ordinal", "other": "ordinal" },
+      "role": "notification",
+      "note": "Said after a panel was dragged onto the middle of another one."
+    },
+    "NoRoomToDock": {
+      "text": "No room: every panel keeps at least {width} × {height} pixels",
+      "args": { "width": "number", "height": "number" },
+      "role": "status",
+      "note": "Shown while a panel is dragged to a place where it does not fit."
+    },
+    "WouldDock": {
+      "text": {
+        "left": "Panel {panel} left of panel {other}",
+        "right": "Panel {panel} right of panel {other}",
+        "top": "Panel {panel} above panel {other}",
+        "bottom": "Panel {panel} below panel {other}"
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.Core.State.DockSide", "members": ["left", "right", "top", "bottom"] },
+        "panel": "ordinal",
+        "other": "ordinal"
+      },
+      "select": "side",
+      "role": "status",
+      "note": "Shown while a panel is dragged: where it would stand when the mouse button is let go."
+    },
+    "WouldSwap": {
+      "text": "Swap places with panel {panel}",
+      "args": { "panel": "ordinal" },
+      "role": "status",
+      "note": "Shown while a panel is dragged onto the middle of another one."
+    },
+    "CommandsFoundName": {
+      "text": "Commands found",
+      "role": "accessibleName",
+      "note": "Name of the list under the box \"Search commands\"."
+    },
+    "KeyboardReference": {
+      "text": "Keyboard reference",
+      "role": "button",
+      "note": "Button under the commands that the command search found: opens the list of all commands with their keys."
+    },
+    "KeyboardReferenceName": {
+      "text": "Open all commands and keyboard shortcuts",
+      "role": "accessibleName",
+      "note": "Name of the button \"Keyboard reference\" under the commands that the command search found."
+    },
+    "SearchExamples": {
+      "text": "Type what you want to do: \"recover\", \"new folder\", \"zip\", \"hidden files\"…",
+      "role": "hint",
+      "note": "Under the box \"Search commands\". The words in quotation marks are examples that a person may type; use words that find commands in your language."
+    },
+    "SearchRecent": {
+      "text": "Recently used · type to search all commands",
+      "role": "hint",
+      "note": "Under a list of the commands that were used last."
+    },
+    "SearchNoMatch": {
+      "text": "No command matches “{query}”. Other words may find it; use Keyboard reference for all shortcuts.",
+      "args": { "query": "text" },
+      "role": "hint",
+      "note": "{query}: what a person typed. \"Keyboard reference\" is the button below.",
+      "quotes": ["App.MainWindow.KeyboardReference"]
+    },
+    "SearchNoMatchKey": {
+      "text": "No command matches “{query}”. Other words may find it; use Keyboard reference ({key}) for all shortcuts.",
+      "args": { "query": "text", "key": { "type": "command", "id": "app.help" } },
+      "role": "hint",
+      "note": "{query}: what a person typed. \"Keyboard reference\" is the button below, {key} its key, such as F1.",
+      "quotes": ["App.MainWindow.KeyboardReference"]
+    },
+    "SearchChangeShortcutHint": {
+      "text": "{enter} opens shortcut editor · choose the command whose key you want to change",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint",
+      "note": "Under a list of commands, while the command that changes a key is selected."
+    },
+    "SearchRunHint": {
+      "text": "{enter} runs · {change} changes the shortcut · {escape} returns to the panel",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "change": { "type": "key", "chord": "F2" },
+        "escape": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Under a list of commands: what the keys do with the selected one."
+    },
+    "PasteNeedsFolder": {
+      "text": "Paste items into a file-system folder.",
+      "role": "tooltip",
+      "note": "Why the menu entry \"Paste\" is not available: the panel shows an archive, a server or the like. File-system folder: a folder on a disk."
+    },
+    "CreateFolderPlaces": {
+      "text": "Create a folder in a file-system, archive, SFTP, or device location.",
+      "role": "tooltip",
+      "note": "Why the menu entry \"Create folder\" is not available in the place that the panel shows."
+    },
+    "PermissionsLocationChanged": {
+      "text": "The location changed. Open its permissions again.",
+      "role": "notification",
+      "note": "Said when a person chose \"Permissions\" in a menu and the panel shows another folder in the meantime."
+    },
+    "CopyLocationPath": {
+      "text": "Copy location path",
+      "role": "menuItem",
+      "note": "Menu of the empty room under the files of a panel: copies the path of the folder that the panel shows."
+    },
+    "CopyLocationName": {
+      "text": "Copy location name",
+      "role": "menuItem",
+      "note": "Menu of the empty room under the files of a panel that shows an archive, a server or the like: copies its address."
+    },
+    "ExtractTo": {
+      "text": "Extract to…",
+      "role": "menuItem",
+      "note": "Menu of marked archives: takes the files out of them into a folder that a person chooses."
+    },
+    "ExtractHelp": {
+      "text": {
+        "one": "Extract {count} archive. The destination starts at {folder}.",
+        "other": "Extract {count} archives. The destination starts at {folder}."
+      },
+      "args": { "count": "count", "folder": "path" },
+      "plural": "count",
+      "role": "tooltip",
+      "note": "Tooltip of the menu entry \"Extract to…\". {folder}: the folder that the next dialog proposes.",
+      "deferred": true
+    },
+    "ExtractExcluded": {
+      "text": { "one": "{count} marked nonarchive item will be excluded.", "other": "{count} marked nonarchive items will be excluded." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "tooltip",
+      "note": "Second sentence of the tooltip of \"Extract to…\": marked files that are no archives are left out.",
+      "deferred": true
+    },
+    "MoreActions": {
+      "text": "More FileCat actions",
+      "role": "menuItem",
+      "note": "Entry of the menu of files: opens a further menu with less common commands."
+    },
+    "AboutTitle": {
+      "text": "About FileCat",
+      "role": "title",
+      "note": "Title of the window that says who made FileCat, its version and where it keeps its data."
+    },
+    "AboutTagline": {
+      "text": "Multiplatform File Manager on steroids",
+      "role": "label",
+      "note": "FileCat's slogan under its name and version. \"On steroids\" is meant with a wink: much stronger than an ordinary one."
+    },
+    "AboutNavigator": {
+      "text": "File manager and system-resource navigator",
+      "role": "label",
+      "note": "In \"About FileCat\" of the theme \"DOS Commander\", in a box of text: breaks into lines of about 26 characters. Two lines fit best.",
+      "deferred": true
+    },
+    "AboutVersion": {
+      "text": "Version {version}",
+      "args": { "version": { "type": "code", "example": "1.4.0" } },
+      "role": "label",
+      "note": "In \"About FileCat\", under the name.",
+      "deferred": true
+    },
+    "AboutEstablished": {
+      "text": "Est. MMXXVI",
+      "role": "label",
+      "note": "In \"About FileCat\" of the theme \"Steampunk\", behind the version, as on an old brass plate: established in 2026. Keep the Roman numerals.",
+      "deferred": true
+    },
+    "AboutMadeBy": {
+      "text": "Made by {author}",
+      "args": { "author": "name" },
+      "role": "label",
+      "note": "In \"About FileCat\". {author}: a person's name."
+    },
+    "AboutMadeByMail": {
+      "text": "Made by {author} ({mail})",
+      "args": { "author": "name", "mail": { "type": "code", "example": "ana@example.org" } },
+      "role": "label",
+      "note": "A line of the details that a person copies from \"About FileCat\". {mail}: the author's mail address."
+    },
+    "AboutWriteTo": {
+      "text": "Write to {author}",
+      "args": { "author": "name" },
+      "role": "accessibleName",
+      "note": "Name of a link with a mail address in \"About FileCat\": opens the mail program."
+    },
+    "AboutCopyDetails": {
+      "text": "Copy details",
+      "role": "button",
+      "note": "Button in \"About FileCat\": copies the version, the system and the folders, for a report about a fault."
+    },
+    "AboutNoClipboard": {
+      "text": "Clipboard unavailable.",
+      "role": "status",
+      "note": "After \"Copy details\" in \"About FileCat\"."
+    },
+    "AboutCopied": {
+      "text": "Copied details.",
+      "role": "status",
+      "note": "After \"Copy details\" in \"About FileCat\"."
+    },
+    "AboutNotCopied": {
+      "text": "Could not copy details to the clipboard.",
+      "role": "status",
+      "note": "After \"Copy details\" in \"About FileCat\"."
+    },
+    "AboutOpenData": {
+      "text": "Open data folder",
+      "role": "button",
+      "note": "Button in \"About FileCat\": the folder where FileCat keeps its settings and its other data."
+    },
+    "AboutOpenSettings": {
+      "text": "Open settings folder",
+      "role": "button",
+      "note": "Button in \"About FileCat\": the folder where FileCat keeps its settings."
+    },
+    "AboutOpenLocalData": {
+      "text": "Open local data folder",
+      "role": "button",
+      "note": "Button in \"About FileCat\": the folder where FileCat keeps data that belong to this computer only."
+    },
+    "AboutOpenHelp": {
+      "text": "Open {path} in a new tab without replacing the current tab.",
+      "args": { "path": "path" },
+      "role": "accessibleHelp",
+      "note": "What the buttons \"Open settings folder\" and \"Open local data folder\" in \"About FileCat\" do."
+    },
+    "AboutNoPanel": {
+      "text": "No panel is available to open the folder.",
+      "role": "status",
+      "note": "After \"Open settings folder\" in \"About FileCat\"."
+    },
+    "AboutOpened": {
+      "text": "Opened {path} in a new tab.",
+      "args": { "path": "path" },
+      "role": "status",
+      "note": "After \"Open settings folder\" in \"About FileCat\"."
+    },
+    "AboutSystem": {
+      "text": "System",
+      "role": "label",
+      "note": "In \"About FileCat\", before the name of the operating system.",
+      "deferred": true
+    },
+    "AboutRunsAs": {
+      "text": "FileCat runs as {architecture}",
+      "args": { "architecture": { "type": "code", "example": "x64" } },
+      "role": "label",
+      "note": "In \"About FileCat\", behind the name of the operating system, when FileCat was built for another processor than the computer has.",
+      "deferred": true
+    },
+    "AboutAccount": {
+      "text": "Account",
+      "role": "label",
+      "note": "In \"About FileCat\", before the name of the user under whom FileCat runs.",
+      "deferred": true
+    },
+    "AboutRuntime": {
+      "text": "Runtime",
+      "role": "label",
+      "note": "In \"About FileCat\", before the version of .NET, the software on which FileCat runs.",
+      "deferred": true
+    },
+    "AboutTheme": {
+      "text": "Theme",
+      "role": "label",
+      "note": "In \"About FileCat\", before the name of the set of colors in use.",
+      "deferred": true
+    },
+    "AboutProfile": {
+      "text": "Profile",
+      "role": "label",
+      "note": "In \"About FileCat\", before the name of the set of settings in use.",
+      "deferred": true
+    },
+    "AboutPortableProfile": {
+      "text": "{profile} (portable)",
+      "args": { "profile": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "In \"About FileCat\": the name of the set of settings in use, when FileCat keeps its data beside the program.",
+      "deferred": true
+    },
+    "AboutSettings": {
+      "text": "Settings",
+      "role": "label",
+      "note": "In \"About FileCat\", before the folder where FileCat keeps its settings.",
+      "deferred": true
+    },
+    "AboutLocalData": {
+      "text": "Local data",
+      "role": "label",
+      "note": "In \"About FileCat\", before the folder where FileCat keeps data that belong to this computer only.",
+      "deferred": true
+    },
+    "AllTabsName": {
+      "text": "All tabs",
+      "role": "accessibleName",
+      "note": "Name of the button \"⋯\" beside the tabs of a panel: opens a list of all its tabs."
+    },
+    "AllTabsTip": {
+      "text": "All tabs",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"⋯\" beside the tabs of a panel, when the command has no key."
+    },
+    "AllTabsKeyTip": {
+      "text": "All tabs ({key})",
+      "args": { "key": { "type": "command", "id": "tab.list" } },
+      "role": "tooltip",
+      "note": "Tooltip of the button \"⋯\" beside the tabs of a panel. {key}: the key of the same command."
+    },
+    "SortButton": {
+      "text": "Sort ▾",
+      "role": "button",
+      "note": "Button above a panel: opens a menu with the columns by which files can be sorted. Keep the sign ▾ at the end."
+    },
+    "SortHelp": {
+      "text": "Choose a visible column to sort by. Choosing the current column reverses its order.",
+      "role": "accessibleHelp",
+      "note": "What the button \"Sort\" above a panel does."
+    },
+    "NewTabTip": {
+      "text": "New tab",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"+\" beside the tabs of a panel, when the command has no key."
+    },
+    "NewTabKeyTip": {
+      "text": "New tab ({key})",
+      "args": { "key": { "type": "command", "id": "tab.new" } },
+      "role": "tooltip",
+      "note": "Tooltip of the button \"+\" beside the tabs of a panel. {key}: the key of the same command."
+    },
+    "PanelNumberTip": {
+      "text": "Panel number · drag onto another panel: an edge puts this panel beside it, the middle swaps them ({modifiers}+arrows move it)",
+      "args": { "modifiers": { "type": "key", "chord": "Alt+Shift" } },
+      "role": "tooltip",
+      "note": "Tooltip of the number in the corner of a panel, which moves the panel when it is dragged with the mouse. An edge: the left, right, upper or lower side of the other panel."
+    },
+    "ChangeLocationTip": {
+      "text": "Change location ({left} / {right})",
+      "args": { "left": { "type": "command", "id": "nav.locationLeft" }, "right": { "type": "command", "id": "nav.locationRight" } },
+      "role": "tooltip",
+      "note": "Tooltip of the button beside the path of a panel: opens a list of drives and other places. {left} and {right}: the keys that do it for the left and for the right panel."
+    },
+    "PathBoxName": {
+      "text": "Location",
+      "role": "accessibleName",
+      "note": "Name of the box with the path of the folder that a panel shows."
+    },
+    "FilterName": {
+      "text": "Filter",
+      "role": "accessibleName",
+      "note": "Name of the box above a panel that chooses which files are shown."
+    },
+    "FilterTip": {
+      "text": "{focus} focuses this field. Show only matching items: {masks}; after |, exclude matches ({example}). {enter} applies, {escape} restores. Folders always show.",
+      "args": {
+        "focus": { "type": "command", "id": "view.focusFilter" },
+        "masks": { "type": "code", "example": "*.txt;*.log" },
+        "example": { "type": "code", "example": "*.*|*.tmp" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "escape": { "type": "key", "chord": "Escape" }
+      },
+      "role": "tooltip",
+      "note": "Tooltip of the box above a panel that chooses which files are shown. {masks} and {example} are patterns such as *.txt;*.log; the sign | stands between the patterns to show and those to leave out."
+    },
+    "FilterProblemName": {
+      "text": "Filter validation",
+      "role": "accessibleName",
+      "note": "Name of the line that says what is wrong with the pattern in the box \"Filter\"."
+    },
+    "FilterReady": {
+      "text": "Filter ready",
+      "role": "announcement",
+      "note": "Read aloud when the pattern in the box \"Filter\" is right again."
+    },
+    "CountSizes": {
+      "text": "Count",
+      "role": "button",
+      "note": "Small link in the line under a panel, behind the marked folders: adds up the sizes of the files in them."
+    },
+    "CountSizesTip": {
+      "text": "Counts the sizes of the marked folders in the background ({escape} stops it)",
+      "args": { "escape": { "type": "key", "chord": "Escape" } },
+      "role": "tooltip",
+      "note": "Tooltip of the link \"Count\" in the line under a panel."
+    },
+    "CountSizesName": {
+      "text": "Count the marked folders' sizes",
+      "role": "accessibleName",
+      "note": "Name of the link \"Count\" in the line under a panel."
+    },
+    "QuickSearch": {
+      "text": "Quick search: {typed}",
+      "args": { "typed": "text" },
+      "role": "status",
+      "note": "In the line under a panel while a person types to find a name in the list. {typed}: what was typed; it is shown in bold, and behind it what an input method is still composing.",
+      "deferred": true
+    },
+    "Searching": {
+      "text": "searching…",
+      "role": "label",
+      "note": "In the line under a panel, behind what a person typed to find a name in the list, after a dot."
+    },
+    "ReopenFolderElevated": {
+      "text": "Reopen folder as administrator…",
+      "role": "button",
+      "note": "Button above a panel whose folder the system does not let the person read.",
+      "safety": true
+    },
+    "ReopenFolderElevatedHelp": {
+      "text": "Windows asks for approval and opens this folder in a separate FileCat window.",
+      "role": "accessibleHelp",
+      "note": "What the button \"Reopen folder as administrator…\" does.",
+      "safety": true
+    },
+    "ReopenKeyElevated": {
+      "text": "Reopen Registry key as administrator…",
+      "role": "button",
+      "note": "Button above a panel whose key of the Windows Registry the system does not let the person read.",
+      "safety": true
+    },
+    "DismissBannerTip": {
+      "text": "Dismiss",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"✕\" of a line above a panel: closes the line."
+    },
+    "InventoryName": {
+      "text": "Supplementary data inventory",
+      "role": "accessibleName",
+      "note": "Name of the text above the list of a file's hidden data (streams and attributes): says how far it was read."
+    },
+    "ReadEas": {
+      "text": "Read extended attributes…",
+      "role": "button",
+      "note": "Button above the list of a file's hidden data. Extended attributes: named values that old programs of Windows kept beside a file."
+    },
+    "ReadEasName": {
+      "text": "Read extended attributes",
+      "role": "accessibleName",
+      "note": "Name of the button \"Read extended attributes…\"."
+    },
+    "ReadEasHelp": {
+      "text": "Windows returns extended attribute names and values together. Review before issuing that query.",
+      "role": "accessibleHelp",
+      "note": "What to know before the button \"Read extended attributes…\" is used. That query: reading the attributes."
+    },
+    "ReadEasTitle": {
+      "text": "Read extended attributes",
+      "role": "title",
+      "note": "Title of a question before a file's extended attributes are read."
+    },
+    "ReadEasQuestion": {
+      "text": "Windows returns extended attribute names and value bytes in the same query. FileCat will acquire a bounded buffer, retain names, flags and lengths, and discard the values. The inventory does not display or export value excerpts.",
+      "role": "dialogBody",
+      "note": "Asked before a file's extended attributes are read: FileCat gets the values too, because the system hands them out together with the names, but does not keep them. Inventory: the list of a file's hidden data.",
+      "safety": true
+    },
+    "ReadEasConfirm": {
+      "text": "Read extended attributes",
+      "role": "button",
+      "note": "Button that agrees to reading a file's extended attributes.",
+      "safety": true
+    },
+    "ReportValue": {
+      "text": "Report selected value…",
+      "role": "button",
+      "note": "Button above the list of a file's hidden data: opens a window with the beginning of the selected value."
+    },
+    "ReportValueName": {
+      "text": "Report selected value",
+      "role": "accessibleName",
+      "note": "Name of the button \"Report selected value…\"."
+    },
+    "ReportValueHelp": {
+      "text": "Reads a bounded preview of the focused supplementary value from the reviewed file.",
+      "role": "accessibleHelp",
+      "note": "What the button \"Report selected value…\" does. Bounded preview: only the beginning of the value."
+    },
+    "FileListName": {
+      "text": "File list",
+      "role": "accessibleName",
+      "note": "Name of the list of files in a panel, until the panel shows a folder."
+    },
+    "FileListHelp": {
+      "text": "{inspect} inspects every full value in the focused row. {menu} opens item actions.",
+      "args": { "inspect": { "type": "key", "chord": "Ctrl+Shift+I" }, "menu": { "type": "key", "chord": "Shift+F10" } },
+      "role": "accessibleHelp",
+      "note": "Help of the list of files in a panel. Item actions: the menu of a file."
+    },
+    "MorePlaces": {
+      "text": "More places",
+      "role": "accessibleName",
+      "note": "Name of the button \"»\" at the end of the row with drives, folders and bookmarks."
+    },
+    "MorePlacesTip": {
+      "text": "More places: those the row has no room for",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"»\" at the end of the row with drives, folders and bookmarks."
+    },
+    "PinPlaces": {
+      "text": "Pin places to bar",
+      "role": "menuItem",
+      "note": "Entry of the menu of the button \"»\": opens a list in which a person chooses the drives, folders and bookmarks that always stand in the row above a panel."
+    },
+    "ClearPinnedPlaces": {
+      "text": "Clear pinned Places",
+      "role": "menuItem",
+      "note": "Entry of the menu of the button \"»\": the row above a panel shows the usual places again."
+    },
+    "PlaceMiddleClick": {
+      "text": "Middle-click opens it in a new tab",
+      "role": "tooltip",
+      "note": "Line of the tooltip of a place such as a drive: a click with the middle mouse button."
+    },
+    "PlaceDriveProperties": {
+      "text": "Right-click for drive properties",
+      "role": "tooltip",
+      "note": "Line of the tooltip of a drive."
+    },
+    "PlaceVariants": {
+      "text": "Right-click offers: {views}",
+      "args": { "views": { "type": "msg", "example": "Registry (32-bit view)" } },
+      "role": "tooltip",
+      "note": "Line of the tooltip of a place such as the Windows Registry. {views}: the other views of the same place."
+    },
+    "PlaceOpenHere": {
+      "text": "Open here",
+      "role": "menuItem",
+      "note": "Menu of a place such as a drive or a folder: the panel shows it."
+    },
+    "PlaceOpen": {
+      "text": "Open",
+      "role": "menuItem",
+      "note": "Menu of a place that opens outside the panels."
+    },
+    "PlaceOpenInTab": {
+      "text": "Open in a new tab",
+      "role": "menuItem",
+      "note": "Menu of a place such as a drive or a folder."
+    },
+    "DriveProperties": {
+      "text": "Drive properties",
+      "role": "menuItem",
+      "note": "Menu of a drive: opens the window of Windows with its properties."
+    },
+    "PlacePermissions": {
+      "text": "Permissions and ownership…",
+      "role": "menuItem",
+      "note": "Menu of a place such as a drive or a folder: shows who may read and change it."
+    },
+    "PlacePermissionsHelp": {
+      "text": "Opens the place in a new tab and inspects that folder's permissions.",
+      "role": "tooltip",
+      "note": "Tooltip of the menu entry \"Permissions and ownership…\" of a place such as a drive or a folder."
+    },
+    "UnpinPlace": {
+      "text": "Unpin from Places bar",
+      "role": "menuItem",
+      "note": "Menu of a place: it no longer always stands in the row above a panel."
+    },
+    "PinPlace": {
+      "text": "Pin to Places bar",
+      "role": "menuItem",
+      "note": "Menu of a place: it always stands in the row above a panel."
+    },
+    "CopiedPath": {
+      "text": "Copied {path}",
+      "args": { "path": "path" },
+      "role": "notification",
+      "note": "{path}: the path that is on the clipboard now."
+    },
+    "CopiedName": {
+      "text": "Copied {name}",
+      "args": { "name": "name" },
+      "role": "notification",
+      "note": "{name}: the name of a folder that is on the clipboard now."
+    },
+    "AncestorPathChanged": {
+      "text": "The path changed. Open the ancestor menu again for the current location.",
+      "role": "notification",
+      "note": "Ancestor menu: a menu with the folders in which the shown folder lies."
+    },
+    "AncestorOpen": {
+      "text": "Open here",
+      "role": "menuItem",
+      "note": "Menu of a folder in which the shown folder lies: the panel shows it.",
+      "deferred": true
+    },
+    "AncestorOpenInTab": {
+      "text": "Open in new tab",
+      "role": "menuItem",
+      "note": "Menu of a folder in which the shown folder lies.",
+      "deferred": true
+    },
+    "AncestorCopyPath": {
+      "text": "Copy path",
+      "role": "menuItem",
+      "note": "Menu of a folder in which the shown folder lies: copies its path.",
+      "deferred": true
+    },
+    "AncestorName": {
+      "text": "Ancestor {name}: {path}",
+      "args": { "name": { "type": "name", "max": 400 }, "path": { "type": "path", "max": 32000 } },
+      "role": "accessibleName",
+      "note": "Name of an entry in the menu with the folders in which the shown folder lies."
+    },
+    "AncestorListingChanged": {
+      "text": "The listing changed while the ancestor menu was open; focus is on its current item.",
+      "role": "notification",
+      "note": "Listing: the files that the panel shows. Ancestor menu: a menu with the folders in which the shown folder lies."
+    },
+    "CopyFullPath": {
+      "text": "Copy full path",
+      "role": "menuItem",
+      "note": "Menu of the path line above a panel."
+    },
+    "CopyPathPart": {
+      "text": "Copy “{path}”",
+      "args": { "path": "path" },
+      "role": "menuItem",
+      "note": "Menu of the path line above a panel: copies the path up to the folder that was clicked."
+    },
+    "CopyFolderName": {
+      "text": "Copy the name “{name}”",
+      "args": { "name": "name" },
+      "role": "menuItem",
+      "note": "Menu of the path line above a panel: copies the name of the folder that was clicked."
+    },
+    "GoToFolder": {
+      "text": "Go to “{name}”",
+      "args": { "name": "name" },
+      "role": "menuItem",
+      "note": "Menu of the path line above a panel: the panel shows the folder that was clicked."
+    },
+    "OpenFolderInTab": {
+      "text": "Open “{name}” in a new tab",
+      "args": { "name": "name" },
+      "role": "menuItem",
+      "note": "Menu of the path line above a panel, for the folder that was clicked."
+    },
+    "EditPath": {
+      "text": "Edit the path",
+      "role": "menuItem",
+      "note": "Menu of the path line above a panel: the path can be typed."
+    },
+    "TabRename": {
+      "text": "Rename tab…",
+      "role": "menuItem",
+      "note": "Menu of a tab."
+    },
+    "TabClose": {
+      "text": "Close tab",
+      "role": "menuItem",
+      "note": "Menu of a tab."
+    },
+    "TabCloseOthers": {
+      "text": "Close other tabs",
+      "role": "menuItem",
+      "note": "Menu of a tab: locked tabs stay open."
+    },
+    "TabDuplicate": {
+      "text": "Duplicate tab",
+      "role": "menuItem",
+      "note": "Menu of a tab: opens a second tab with the same folder."
+    },
+    "TabUnlock": {
+      "text": "Unlock tab",
+      "role": "menuItem",
+      "note": "Menu of a locked tab."
+    },
+    "TabLock": {
+      "text": "Lock tab (navigation opens new tabs)",
+      "role": "menuItem",
+      "note": "Menu of a tab: the tab keeps its folder; another folder opens in a new tab."
+    },
+    "TabLockRoot": {
+      "text": "Lock tab at root (returns here when revisited)",
+      "role": "menuItem",
+      "note": "Menu of a tab: the tab may show other folders, but shows this one again when a person comes back to it."
+    },
+    "TabMoveNoTarget": {
+      "text": "Move tab to target panel (no target)",
+      "role": "menuItem",
+      "note": "Menu of a tab. The target panel is the one that copies and moves go to; there is none now, so the entry is not available."
+    },
+    "TabMoveTo": {
+      "text": "Move tab to panel {panel}",
+      "args": { "panel": "ordinal" },
+      "role": "menuItem",
+      "note": "Menu of a tab."
+    },
+    "TabCopyNoTarget": {
+      "text": "Copy tab to target panel (no target)",
+      "role": "menuItem",
+      "note": "Menu of a tab. The target panel is the one that copies and moves go to; there is none now, so the entry is not available."
+    },
+    "TabCopyTo": {
+      "text": "Copy tab to panel {panel}",
+      "args": { "panel": "ordinal" },
+      "role": "menuItem",
+      "note": "Menu of a tab: the other panel shows the same folder in a new tab."
+    },
+    "TabMoveLeft": {
+      "text": "Move tab left",
+      "role": "menuItem",
+      "note": "Menu of a tab: it changes places with the tab before it."
+    },
+    "TabMoveRight": {
+      "text": "Move tab right",
+      "role": "menuItem",
+      "note": "Menu of a tab: it changes places with the tab after it."
+    },
+    "PanelAndPath": {
+      "text": "Panel {panel}: {path}",
+      "args": { "panel": "ordinal", "path": { "type": "path", "max": 32000 } },
+      "role": "menuItem",
+      "note": "Entry of a menu that chooses the panel to which copies and moves go. {path}: the folder that this panel shows."
+    },
+    "SortBy": {
+      "text": {
+        "other": "Sort by {column}",
+        "ascending": "Sort by {column}, currently ascending; activate to reverse",
+        "descending": "Sort by {column}, currently descending; activate to reverse"
+      },
+      "args": {
+        "order": { "type": "enum", "of": "FileCat.App.Views.ColumnOrder", "members": ["other", "ascending", "descending"] },
+        "column": { "type": "msg", "example": "Size" }
+      },
+      "select": "order",
+      "role": "accessibleName",
+      "note": "Entry of the menu \"Sort\" above a panel. {column}: the heading of a column. Ascending: from A to Z, from small to large. The current order is reversed when the entry is chosen again."
+    },
+    "SetUpColumns": {
+      "text": "Set up columns…",
+      "role": "menuItem",
+      "note": "Menu of the headings of a file list: opens the settings of the columns."
+    },
+    "ColumnsOfProfileTip": {
+      "text": "Settings → Columns, on this panel's profile {profile} ({key}): its columns, their order and widths.",
+      "args": { "profile": { "type": "msg", "example": "Details" }, "key": { "type": "msg", "example": "Alt+1" } },
+      "role": "tooltip",
+      "note": "Tooltip of the menu entry \"Set up columns…\". \"Settings\" is a window, \"Columns\" its page. {profile}: the name of the set of columns that the panel shows, {key} the key that chooses it.",
+      "quotes": ["App.Settings.SettingsTitle", "App.Settings.ColumnsPage"]
+    },
+    "ColumnsOfViewTip": {
+      "text": "This view keeps its own columns; Settings → Columns sets those of folders, archives and connections.",
+      "role": "tooltip",
+      "note": "Why the menu entry \"Set up columns…\" is not available, for example in a list of found files. \"Settings\" is a window, \"Columns\" its page.",
+      "quotes": ["App.Settings.SettingsTitle", "App.Settings.ColumnsPage"]
+    },
+    "WindowsActionFailed": {
+      "text": "Windows could not complete that action.",
+      "role": "notification",
+      "note": "Said after an entry of the menu that Windows makes for files was chosen."
+    },
+    "WindowsMenuUnavailable": {
+      "text": "Windows menu unavailable here; showing FileCat actions.",
+      "role": "notification",
+      "note": "Said when the menu that Windows makes for files cannot be shown and FileCat's own menu opens."
+    },
+    "FolderMenuFailed": {
+      "text": "The folder's menu could not open: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "ShareInExplorer": {
+      "text": {
+        "one": "Selected in Explorer. Choose Share there.",
+        "many": "The first item is selected in Explorer. Select the other items there, then choose Share."
+      },
+      "args": { "items": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] } },
+      "select": "items",
+      "role": "notification",
+      "note": "Explorer: the file manager of Windows. \"Share\" is an entry of its menu."
+    },
+    "ExplorerNotOpened": {
+      "text": "Could not open Explorer for sharing: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "Explorer: the file manager of Windows. {reason}: one or more whole sentences."
+    },
+    "ParentMenuChanged": {
+      "text": "The location changed. Open the parent menu again for the current location.",
+      "role": "notification",
+      "note": "Parent menu: the menu of the row \"..\" at the top of a file list, which stands for the folder above."
+    },
+    "ParentGo": {
+      "text": "Go to parent",
+      "role": "menuItem",
+      "note": "Menu of the row \"..\" at the top of a file list: the panel shows the folder above."
+    },
+    "ParentOpenInTab": {
+      "text": "Open parent in new tab",
+      "role": "menuItem",
+      "note": "Menu of the row \"..\" at the top of a file list."
+    },
+    "ParentCopyPath": {
+      "text": "Copy parent path",
+      "role": "menuItem",
+      "note": "Menu of the row \"..\" at the top of a file list: copies the path of the folder above."
+    },
+    "InspectRow": {
+      "text": "Inspect focused row…",
+      "role": "menuItem",
+      "note": "Menu of a file: opens a window with every value of the row, none of them cut."
+    },
+    "InspectRowTip": {
+      "text": "Show every full displayed value for the focused item ({key}).",
+      "args": { "key": { "type": "key", "chord": "Ctrl+Shift+I" } },
+      "role": "tooltip",
+      "note": "Tooltip of the menu entry \"Inspect focused row…\"."
+    },
+    "InspectTextName": {
+      "text": "Full values of focused item",
+      "role": "accessibleName",
+      "note": "Name of the text in the window \"Inspect focused item\"."
+    },
+    "InspectTitle": {
+      "text": "Inspect focused item",
+      "role": "title",
+      "note": "Title of a window with every value of a row of the file list."
+    },
+    "OperationProgressName": {
+      "text": "Progress of the operation",
+      "role": "accessibleName",
+      "note": "Name of the bar that shows how much of a running copy, move or the like is done."
+    },
+    "FileProgressName": {
+      "text": "Progress of the current file",
+      "role": "accessibleName",
+      "note": "Name of the bar that shows how much of one file is copied."
+    },
+    "ReviewDecision": {
+      "text": "Review decision…",
+      "role": "button",
+      "note": "Button of an operation that waits for a decision, for example because a file exists already: opens the question."
+    },
+    "ReviewDecisionTip": {
+      "text": "Review this operation's waiting decision; background work does not interrupt your typing",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Review decision…\" in the row at the bottom of the window. No final period."
+    },
+    "ReviewDecisionShortTip": {
+      "text": "Review this operation's waiting decision",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Review decision…\" in the details of an operation. No final period."
+    },
+    "PauseOperation": {
+      "text": "Pause",
+      "role": "button",
+      "note": "Button of a running operation, such as a copy."
+    },
+    "PauseTip": {
+      "text": "Pause at the next safe point",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Pause\" of a running operation: a file that is being copied is finished first. No final period."
+    },
+    "UndoOperation": {
+      "text": "Undo",
+      "role": "button",
+      "note": "Button of a finished operation, such as a move: takes back what it did."
+    },
+    "UndoReport": {
+      "text": "Undo report",
+      "role": "button",
+      "note": "Button of an operation that was undone: opens a window that says what could be taken back."
+    },
+    "UndoReportTip": {
+      "text": "Reopen the complete retained Undo outcomes; Copy all copies the report",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Undo report\". \"Copy all\" is a button of the window that opens. No final period."
+    },
+    "UndoReportDetailsTip": {
+      "text": "Every outcome with full paths and counts; includes Copy all and Save as",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Undo report\" in the details of an operation. \"Copy all\" and \"Save as\" are buttons of the window that opens. No final period."
+    },
+    "ShowResults": {
+      "text": "Results",
+      "role": "button",
+      "note": "Button of a finished check of files: opens the list of the results."
+    },
+    "ShowResultsTip": {
+      "text": "What the check found, file by file: each checksum's expected and computed values, and each signature",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Results\" of a finished check of files. No final period."
+    },
+    "OpenArchive": {
+      "text": "Open archive",
+      "role": "button",
+      "note": "Button of an operation that created an archive."
+    },
+    "OpenArchiveTip": {
+      "text": "Show the new archive's contents in the active panel",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Open archive\". No final period."
+    },
+    "RetryElevated": {
+      "text": "Retry as administrator…",
+      "role": "button",
+      "note": "Button of an operation for which the system refused access to some files.",
+      "safety": true
+    },
+    "RetryElevatedTip": {
+      "text": "Windows asks for approval; the FileCat administrator window then shows the exact steps before they run",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Retry as administrator…\". No final period.",
+      "safety": true
+    },
+    "OperationDetails": {
+      "text": "Details",
+      "role": "button",
+      "note": "Button in the row at the bottom of the window: opens the pane with all operations, when the command has no key."
+    },
+    "OperationDetailsKey": {
+      "text": "Details ({key})",
+      "args": { "key": { "type": "command", "id": "app.operations" } },
+      "role": "button",
+      "note": "Button in the row at the bottom of the window: opens the pane with all operations. {key}: the key of the same command."
+    },
+    "ResizeDrawerName": {
+      "text": "Resize operations details",
+      "role": "accessibleName",
+      "note": "Name of the grip above the pane with all operations."
+    },
+    "ResizeDrawerHelp": {
+      "text": "Drag up or down, or use {up} and {down} arrows, to resize the operations drawer",
+      "args": { "up": { "type": "key", "chord": "Up" }, "down": { "type": "key", "chord": "Down" } },
+      "role": "accessibleHelp",
+      "note": "Help of the grip above the pane with all operations. Operations drawer: that pane. No final period."
+    },
+    "RecoveryName": {
+      "text": "Operation recovery",
+      "role": "accessibleName",
+      "note": "Name of the part of the operations pane with operations that were interrupted."
+    },
+    "MoreStorageHistory": {
+      "text": "More storage history",
+      "role": "button",
+      "note": "Button that reads older entries of the list of changes of how files are stored (such as compression)."
+    },
+    "RefreshStorageHistory": {
+      "text": "Refresh storage history",
+      "role": "button",
+      "note": "Button that reads the list of changes of how files are stored (such as compression) again."
+    },
+    "StopStorageHistory": {
+      "text": "Stop history work",
+      "role": "button",
+      "note": "Button that ends the reading of the list of changes of how files are stored."
+    },
+    "SyncPlansName": {
+      "text": "Synchronization plans",
+      "role": "accessibleName",
+      "note": "Name of the list of synchronizations of two folders that run or wait."
+    },
+    "StopSync": {
+      "text": "Stop this synchronization",
+      "role": "button",
+      "note": "Button of a synchronization of two folders."
+    },
+    "StopSyncTip": {
+      "text": "Stop every unfinished step in this reviewed plan; completed changes remain",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Stop this synchronization\". Step: one of its operations, such as a copy. No final period."
+    },
+    "ReviewRemovals": {
+      "text": "Review pending removals…",
+      "role": "button",
+      "note": "Button of a synchronization of two folders whose copies stopped or failed: the files that should be deleted in the target folder were not deleted yet.",
+      "safety": true
+    },
+    "ReviewRemovalsTip": {
+      "text": "Transfers stopped or failed; inspect the plan and committed work before releasing removals",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Review pending removals…\". Committed work: the copies that were finished. Releasing: letting the deletions run. No final period.",
+      "safety": true
+    },
+    "ListRemovals": {
+      "text": "List pending paths",
+      "role": "button",
+      "note": "Button of a synchronization of two folders: opens a window with the paths of the files that should be deleted in the target folder and were not deleted yet."
+    },
+    "ListRemovalsTip": {
+      "text": "Inspect, copy or save the complete set of target paths held for review",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"List pending paths\". No final period."
+    },
+    "SkipRemovals": {
+      "text": "Skip pending removals",
+      "role": "button",
+      "note": "Button of a synchronization of two folders: the files that should be deleted in the target folder stay there.",
+      "safety": true
+    },
+    "InterruptedName": {
+      "text": "Interrupted operations needing review",
+      "role": "accessibleName",
+      "note": "Name of the part of the operations pane that is headed \"Needs review\"."
+    },
+    "InterruptedListName": {
+      "text": "Choose an interrupted operation",
+      "role": "accessibleName",
+      "note": "Name of the list of operations that were interrupted when FileCat last closed."
+    },
+    "ContinueTip": {
+      "text": "Review the original naming, filter and folder layout; existing files are kept under recovery's Skip policy",
+      "role": "tooltip",
+      "note": "Tooltip of the button that continues an interrupted copy. Skip policy: a file that exists already in the target folder is not replaced. No final period.",
+      "safety": true
+    },
+    "ReviewNewTransfer": {
+      "text": "Review a new transfer…",
+      "role": "button",
+      "note": "Button of an interrupted copy whose options FileCat does not know completely: opens the dialog of a new copy."
+    },
+    "ReviewNewTransferTip": {
+      "text": "Original transfer options are incomplete; choose and review a new transfer before anything changes",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Review a new transfer…\". No final period."
+    },
+    "InterruptedReportTip": {
+      "text": "Inspect, copy or save all retained known paths and review limits without changing files",
+      "role": "tooltip",
+      "note": "Tooltip of the button that opens the report on an interrupted operation. No final period."
+    },
+    "MarkReviewedTip": {
+      "text": "Stop future recovery reminders after review; files remain unchanged and a diagnostic report is retained",
+      "role": "tooltip",
+      "note": "Tooltip of the button by which a person confirms having read about an interrupted operation. No final period."
+    },
+    "HideInterrupted": {
+      "text": "Hide for now",
+      "role": "button",
+      "note": "Button of an interrupted operation: takes its notice away until FileCat starts again."
+    },
+    "HideInterruptedTip": {
+      "text": "Hide this notice until FileCat restarts; keep the recovery journal and all files unchanged",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Hide for now\". Recovery journal: the file in which FileCat noted what the operation did. No final period."
+    },
+    "StopReviewHelp": {
+      "text": "Stops recovery preparation before approval, or after the current safe cleanup step",
+      "role": "accessibleHelp",
+      "note": "Help of the button \"Stop review\" of an interrupted operation. No final period."
+    },
+    "ReviewedReports": {
+      "text": "Reviewed recovery reports",
+      "role": "label",
+      "note": "Heading of the list of reports on interrupted operations that the person has read already."
+    },
+    "ReviewedReportsName": {
+      "text": "Reviewed recovery reports",
+      "role": "accessibleName",
+      "note": "Name of the list of reports on interrupted operations that the person has read already."
+    },
+    "ReviewedReportsHelp": {
+      "text": "Choose a report with the arrow keys and press {enter} to open it.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "accessibleHelp",
+      "note": "Help of the list of reports on interrupted operations."
+    },
+    "OpenRecoveryReport": {
+      "text": "Open recovery report",
+      "role": "button",
+      "note": "Button of a report on an interrupted operation."
+    },
+    "OperationsHeading": {
+      "text": "Operations",
+      "role": "label",
+      "note": "Heading of the pane with all running and finished copies, moves and the like."
+    },
+    "OpenReport": {
+      "text": "Open report",
+      "role": "button",
+      "note": "Button above the list of operations."
+    },
+    "OpenReportTip": {
+      "text": "Read the selected operation report in a larger, searchable window",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Open report\". No final period."
+    },
+    "HistoryName": {
+      "text": "Operations history",
+      "role": "accessibleName",
+      "note": "Name of the list of running and finished operations."
+    },
+    "HistoryBoundaryName": {
+      "text": "Boundary between history and details",
+      "role": "accessibleName",
+      "note": "Name of the line between the list of operations and the details of the selected one; it can be moved."
+    },
+    "HistoryBoundaryHelp": {
+      "text": "{left} and {right} arrows make the history narrower or wider.",
+      "args": { "left": { "type": "key", "chord": "Left" }, "right": { "type": "key", "chord": "Right" } },
+      "role": "accessibleHelp",
+      "note": "Help of the line between the list of operations and the details of the selected one."
+    },
+    "DetailsName": {
+      "text": "Selected operation details",
+      "role": "accessibleName",
+      "note": "Name of the part of the operations pane with the details of the selected operation."
+    },
+    "DetailsHelp": {
+      "text": "Use {up}, {down}, {pageUp} or {pageDown} to scroll the selected operation.",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pageUp": { "type": "key", "chord": "PageUp" },
+        "pageDown": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "accessibleHelp",
+      "note": "Help of the part of the operations pane with the details of the selected operation."
+    },
+    "ClearFinished": {
+      "text": "Clear finished history…",
+      "role": "button",
+      "note": "Button that empties the list of finished operations."
+    },
+    "ClearFinishedTip": {
+      "text": "Removes finished reports and unused Undo steps from this session; review is required for useful records",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Clear finished history…\": afterwards these operations can no longer be undone. Useful records: FileCat asks first when something useful would be lost. No final period.",
+      "safety": true
+    },
+    "FitHeight": {
+      "text": "Fit height",
+      "role": "button",
+      "note": "Button that makes the operations pane as high as its content needs."
+    },
+    "FitHeightTip": {
+      "text": "Size Operations to its visible jobs and report; restores automatic sizing after a manual resize",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Fit height\". \"Operations\" is the name of the pane. No final period."
+    },
+    "ReviewStorage": {
+      "text": "Review storage changes",
+      "role": "button",
+      "note": "Button of an operation that changed how files are stored, for example compressed them: opens its report."
+    },
+    "ShowAffected": {
+      "text": "Show affected files",
+      "role": "button",
+      "note": "Button of an operation that was undone: lists the files in the panel."
+    },
+    "ShowAffectedTip": {
+      "text": "Show affected paths that still exist, including a retained original hard-link name",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Show affected files\". Hard link: a second name of the same file. No final period."
+    },
+    "MoveUpInQueue": {
+      "text": "Move earlier in queue",
+      "role": "button",
+      "note": "Button of an operation that waits for others."
+    },
+    "LimitSpeed": {
+      "text": "Limit transfer speed…",
+      "role": "button",
+      "note": "Button of a running copy: a dialog asks how fast it may read and write."
+    },
+    "LimitSpeedTip": {
+      "text": "Limits bytes copied or uploaded; a move that only renames has no data to pace",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Limit transfer speed…\". No final period."
+    },
+    "RemoveRow": {
+      "text": "Remove history row…",
+      "role": "button",
+      "note": "Button of a finished operation: takes it out of the list."
+    },
+    "RemoveRowTip": {
+      "text": "Removes this report and its unused Undo steps from this session",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Remove history row…\": afterwards this operation can no longer be undone. No final period.",
+      "safety": true
+    },
+    "SpeedHistory": {
+      "text": "Speed history",
+      "role": "button",
+      "note": "Button that shows or hides a graph of how fast an operation was. The sign ▸ or ▾ stands before the text."
+    },
+    "ShowSpeedHistoryName": {
+      "text": "Show speed history",
+      "role": "accessibleName",
+      "note": "Name of the button \"Speed history\" while the graph is hidden."
+    },
+    "HideSpeedHistoryName": {
+      "text": "Hide speed history",
+      "role": "accessibleName",
+      "note": "Name of the button \"Speed history\" while the graph is shown."
+    },
+    "SpeedHistoryTip": {
+      "text": "Show or hide the last 90 seconds of operation pace",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Speed history\". Pace: how fast the operation was. No final period."
+    },
+    "SpeedGraphTip": {
+      "text": "Across: elapsed time, newest at right. Up: copied data and verification reads, or completed items per second. Skipped work is excluded.",
+      "role": "tooltip",
+      "note": "Tooltip of the graph of how fast an operation was. \"Across\" and \"Up\" name its two directions."
+    },
+    "IssueDetails": {
+      "text": "Issue details…",
+      "role": "button",
+      "note": "Button above the list of an operation's problems: opens a window about the selected one."
+    },
+    "CopyReport": {
+      "text": "Copy report",
+      "role": "button",
+      "note": "Button above the list of an operation's problems: copies the report on the operation."
+    },
+    "SaveReport": {
+      "text": "Save report…",
+      "role": "button",
+      "note": "Button above the list of an operation's problems: saves the report on the operation to a file."
+    },
+    "IssuesName": {
+      "text": "Selected operation issues",
+      "role": "accessibleName",
+      "note": "Name of the list of an operation's problems."
+    },
+    "SyncStopping": {
+      "text": "Stopping this synchronization's unfinished steps. Completed changes and their reports remain.",
+      "role": "notification",
+      "note": "Said after \"Stop this synchronization\"."
+    },
+    "RemovalsSkipped": {
+      "text": "Pending synchronization removals were skipped; completed transfers remain.",
+      "role": "notification",
+      "note": "Said after \"Skip pending removals\"."
+    },
+    "PendingRemovalsTitle": {
+      "text": "Pending synchronization removals",
+      "role": "title",
+      "note": "Title of a window with the paths of the files that a synchronization of two folders should delete and has not deleted yet.",
+      "deferred": true
+    },
+    "PendingPlan": {
+      "text": "Reviewed plan: {plan}",
+      "args": { "plan": { "type": "msg", "example": "12 copies, 3 removals" } },
+      "role": "report",
+      "note": "A line about a synchronization of two folders. {plan}: what the person approved.",
+      "deferred": true
+    },
+    "PendingSource": {
+      "text": "Source: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "report",
+      "note": "A line about a synchronization of two folders: the folder that is copied.",
+      "deferred": true
+    },
+    "PendingTarget": {
+      "text": "Target: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "report",
+      "note": "A line about a synchronization of two folders: the folder that is changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "PendingPathCount": {
+      "text": "Pending target-only paths: {count}",
+      "args": { "count": "number" },
+      "role": "report",
+      "note": "A line about a synchronization of two folders: how many files exist only in the target folder and are to be deleted."
+    },
+    "PendingPathsRule": {
+      "text": "Each path is removed only while the compared target state still matches.",
+      "role": "report",
+      "note": "Above the paths of the files that a synchronization is to delete: a file that changed since the two folders were compared stays.",
+      "safety": true
+    },
+    "FinishDialogForRemovals": {
+      "text": "Finish or cancel the open dialog before reviewing pending removals.",
+      "role": "notification",
+      "note": "Said when a person presses \"Review pending removals…\" while a dialog is open."
+    },
+    "RemovalsTitle": {
+      "text": "Review pending synchronization removals",
+      "role": "title",
+      "note": "Title of a question: whether the files that exist only in the target folder of a synchronization are deleted now.",
+      "safety": true
+    },
+    "RemovalsQuestion": {
+      "text": "Transfers stopped or failed. Changes already committed are kept. The pending target-only removals were held. Review the step reports and the current target before continuing. Each removal still checks the compared target state when it runs.",
+      "role": "dialogBody",
+      "note": "In the question whether the files that exist only in the target folder of a synchronization are deleted now. Committed: finished. Held: they wait for the answer.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovalPathsHeading": {
+      "text": "Pending target-only paths ({count}):",
+      "args": { "count": "number" },
+      "role": "dialogBody",
+      "note": "Heading of a list of files that exist only in the target folder of a synchronization and are to be deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoreRemovals": {
+      "text": {
+        "one": "… and {count} more; use List pending paths for the complete set.",
+        "other": "… and {count} more; use List pending paths for the complete set."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Last line of a list of paths. \"List pending paths\" is a button.",
+      "deferred": true,
+      "quotes": ["App.MainWindow.ListRemovals"]
+    },
+    "SyncStepRow": {
+      "text": "{title} — {state}, {summary}",
+      "args": {
+        "title": { "type": "msg", "example": "Copy 3 files to D:\\\\Backup" },
+        "state": { "type": "msg", "example": "Finished" },
+        "summary": { "type": "msg", "example": "3 done" }
+      },
+      "role": "report",
+      "note": "A row about one operation of a synchronization of two folders: what it does, its state and how far it came.",
+      "deferred": true
+    },
+    "RunRemovals": {
+      "text": "Run pending removals",
+      "role": "button",
+      "note": "Button of the question whether the files that exist only in the target folder of a synchronization are deleted now.",
+      "safety": true
+    },
+    "RemovalsGone": {
+      "text": "The pending removals are no longer available to continue.",
+      "role": "notification",
+      "note": "Said when the synchronization ended while the person read the question."
+    },
+    "ReportTitle": {
+      "text": "Operation report",
+      "role": "title",
+      "note": "Title of a window with the report on a copy, a move or the like.",
+      "deferred": true
+    },
+    "ReportTooLong": {
+      "text": "This retained report exceeds the window's 4 million character reading limit. Use Save report in the operations drawer to export every retained detail.",
+      "role": "status",
+      "note": "Shown in place of a very long report. \"Save report\" is a button. Operations drawer: the pane with all operations.",
+      "quotes": ["App.MainWindow.SaveReport"]
+    },
+    "ReportTooLongToCopy": {
+      "text": "The complete retained report is too large for one clipboard publication. Use Save report to export every retained detail.",
+      "role": "error",
+      "note": "Said after \"Copy report\" when the report is very long. \"Save report\" is a button.",
+      "quotes": ["App.MainWindow.SaveReport"]
+    },
+    "NoClipboard": {
+      "text": "The clipboard is not available.",
+      "role": "error",
+      "note": "Said when a report cannot be copied."
+    },
+    "ReportCopied": {
+      "text": {
+        "one": "Copied the report for {title} ({count} retained detail).",
+        "other": "Copied the report for {title} ({count} retained details)."
+      },
+      "args": { "title": { "type": "msg", "example": "Copy 3 files to D:\\\\Backup" }, "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "{title}: the title of an operation. Retained details: how many of its problems the report describes."
+    },
+    "ReportNotCopied": {
+      "text": "The report could not be copied: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "SaveReportTitle": {
+      "text": "Save the complete retained operation report",
+      "role": "title",
+      "note": "Title of the system's window that asks for the name of a file."
+    },
+    "ReportFileName": {
+      "text": "FileCat operation {id}{extension}",
+      "args": {
+        "id": { "type": "code", "example": "1a2b3c4d" },
+        "extension": { "type": "code", "example": ".txt" }
+      },
+      "role": "proposedName",
+      "note": "The name that FileCat proposes for the file with the report on an operation."
+    },
+    "ChooseLocalFile": {
+      "text": "Choose a local file to save the complete report.",
+      "role": "error",
+      "note": "Said when a person chose a place that is no folder of this computer or of the network."
+    },
+    "ReportSaved": {
+      "text": "Saved the report for {title} to {path}.",
+      "args": { "title": { "type": "msg", "example": "Copy 3 files to D:\\\\Backup" }, "path": "path" },
+      "role": "notification",
+      "note": "{title}: the title of an operation."
+    },
+    "ReportNotSaved": {
+      "text": "The report could not be saved: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "FinishDialogForClearing": {
+      "text": "Finish or cancel the open dialog before clearing operation history.",
+      "role": "notification",
+      "note": "Said when a person presses \"Clear finished history…\" while a dialog is open."
+    },
+    "ClearFinishedTitle": {
+      "text": "Clear finished history",
+      "role": "title",
+      "note": "Title of the question after \"Clear finished history…\", and its button.",
+      "safety": true
+    },
+    "FinishDialogForRemoving": {
+      "text": "Finish or cancel the open dialog before removing operation history.",
+      "role": "notification",
+      "note": "Said when a person presses \"Remove history row…\" while a dialog is open."
+    },
+    "RemoveRowTitle": {
+      "text": "Remove this history row",
+      "role": "title",
+      "note": "Title of the question after \"Remove history row…\", and its button.",
+      "safety": true
+    },
+    "MovedInQueue": {
+      "text": "Moved {title} earlier in the queue.",
+      "args": { "title": { "type": "msg", "example": "Copy 3 files to D:\\\\Backup" } },
+      "role": "notification",
+      "note": "{title}: the title of an operation that waits for others."
+    },
+    "LimitTitle": {
+      "text": "Limit speed",
+      "role": "title",
+      "note": "Title of the dialog that asks how fast a copy may read and write."
+    },
+    "LimitPrompt": {
+      "text": "Maximum speed in MB/s (0 removes the limit):",
+      "role": "label",
+      "note": "Above a box for a number. MB/s: megabytes per second; keep the unit as your language writes it."
+    },
+    "LimitTooLate": {
+      "text": "This operation finished before its speed limit changed.",
+      "role": "notification",
+      "note": "Said after the dialog \"Limit speed\"."
+    },
+    "RecoveryNoticeHidden": {
+      "text": "The recovery notice is hidden until FileCat restarts. Its journal and files are unchanged.",
+      "role": "notification",
+      "note": "Said after \"Hide for now\". Journal: the file in which FileCat noted what the interrupted operation did."
+    },
+    "ReviewedReportTitle": {
+      "text": "Reviewed recovery report",
+      "role": "title",
+      "note": "Title of a window with the report on an interrupted operation.",
+      "deferred": true
+    },
+    "BrowseFolders": {
+      "text": "Browse folders…",
+      "role": "button",
+      "note": "Button beside a box for a folder's path: opens the system's window that chooses a folder."
+    },
+    "BrowseFoldersHelp": {
+      "text": "Choose a local destination folder; the path remains editable.",
+      "role": "accessibleHelp",
+      "note": "Help of the button \"Browse folders…\"."
+    },
+    "ChooseExtractionTitle": {
+      "text": "Choose extraction destination",
+      "role": "title",
+      "note": "Title of the system's window that chooses the folder into which an archive is unpacked."
+    },
+    "FolderPickerNotOpened": {
+      "text": "The folder picker could not open: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "Folder picker: the system's window that chooses a folder. {reason}: one or more whole sentences."
+    },
+    "ValueHistoryHint": {
+      "text": "↑↓ history",
+      "role": "hint",
+      "note": "Below a box that a person types in: the keys ↑ and ↓ put earlier entries into it.",
+      "deferred": true
+    },
+    "KeyChoices": {
+      "text": "Key choices before approval",
+      "role": "label",
+      "note": "Heading over the most important lines of a question that has a long text."
+    },
+    "FullReview": {
+      "text": "Full review and source mapping",
+      "role": "label",
+      "note": "Heading over the complete text of a question. Source mapping: the list of which file goes where."
+    },
+    "KeyPointsSpoken": {
+      "text": "Key points: {points}",
+      "args": { "points": { "type": "msg", "example": "Action: Copy; Destination: D:\\\\Backup" } },
+      "role": "accessibleHelp",
+      "note": "What a screen reader says for the button that is focused first: the most important lines of the question."
+    },
+    "ShowFullReview": {
+      "text": "Show full review and source mapping",
+      "role": "button",
+      "note": "Button of a question: shows its complete text. Source mapping: the list of which file goes where."
+    },
+    "HideFullReview": {
+      "text": "Hide full review and source mapping",
+      "role": "button",
+      "note": "Button of a question: hides its complete text again."
+    },
+    "ShowFullReviewHelp": {
+      "text": "Open the complete review, including the source-to-destination mapping and safety notes.",
+      "role": "accessibleHelp",
+      "note": "Help of the button \"Show full review and source mapping\"."
+    },
+    "HideFullReviewHelp": {
+      "text": "Hide the complete review; key choices and important effects remain visible.",
+      "role": "accessibleHelp",
+      "note": "Help of the button \"Hide full review and source mapping\"."
+    },
+    "CloseMayNeedReview": {
+      "text": "Close this dialog; unsaved changes may need review.",
+      "role": "accessibleHelp",
+      "note": "Help of the button with a cross in the corner of a dialog: a question can follow."
+    },
+    "ActionNotFinished": {
+      "text": "Action could not finish",
+      "role": "title",
+      "note": "Title of a message about an error in what a dialog's button started."
+    },
+    "CloseAndDetach": {
+      "text": "Close and detach",
+      "role": "button",
+      "note": "What the button with a cross in the corner of a dialog does while an action runs: the action goes on without the dialog."
+    },
+    "CloseAndDetachHelp": {
+      "text": "Close this dialog and follow the action in Operations.",
+      "role": "accessibleHelp",
+      "note": "Help of the button with a cross while an action runs. \"Operations\" is the pane that lists running operations."
+    },
+    "CloseActionTip": {
+      "text": "{action} ({esc})",
+      "args": { "action": { "type": "msg", "example": "Close and detach" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "tooltip",
+      "note": "Tooltip of the button with a cross in the corner of a dialog. {action}: what closing does."
+    },
+    "FindCommandToRemap": {
+      "text": "Find the command to remap",
+      "role": "placeholderText",
+      "note": "In an empty search box. To remap: to give a command another key."
+    },
+    "SearchCommands": {
+      "text": "Search command, shortcut, or command ID",
+      "role": "placeholderText",
+      "note": "In an empty search box above the list of all commands and their keys."
+    },
+    "SearchKeyboardName": {
+      "text": "Search keyboard reference",
+      "role": "accessibleName",
+      "note": "Name of the search box above the list of all commands and their keys."
+    },
+    "AllCategories": {
+      "text": "All categories",
+      "role": "choice",
+      "note": "First entry of a list that chooses which group of commands is shown."
+    },
+    "CommandCategoryName": {
+      "text": "Command category",
+      "role": "accessibleName",
+      "note": "Name of the list that chooses which group of commands is shown."
+    },
+    "CommandUnavailable": {
+      "text": "unavailable",
+      "role": "label",
+      "note": "Last word of a row about a command that cannot be used now.",
+      "deferred": true
+    },
+    "CommandsListName": {
+      "text": "Commands and current shortcuts",
+      "role": "accessibleName",
+      "note": "Name of the list of all commands and their keys."
+    },
+    "UnavailableBecause": {
+      "text": "Unavailable: {reason}",
+      "args": { "reason": { "type": "msg", "example": "not available here" } },
+      "role": "status",
+      "note": "Why a command cannot be used now.",
+      "deferred": true
+    },
+    "NotAvailableHere": {
+      "text": "not available here",
+      "role": "label",
+      "note": "After \"Unavailable:\": the command cannot be used in the place where the person is.",
+      "deferred": true
+    },
+    "RunCommand": {
+      "text": "Run command",
+      "role": "button",
+      "note": "Button below the list of all commands: carries out the selected one."
+    },
+    "NextSetShortcut": {
+      "text": "Next: set shortcut…",
+      "role": "button",
+      "note": "Button that goes on to the step in which the person presses the new key."
+    },
+    "ChangeShortcut": {
+      "text": "Change shortcut…",
+      "role": "button",
+      "note": "Button below the list of all commands: gives the selected one another key."
+    },
+    "ChangeShortcutTip": {
+      "text": "Press a new shortcut for the selected command ({f2})",
+      "args": { "f2": { "type": "key", "chord": "F2" } },
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Change shortcut…\". No final period."
+    },
+    "RemapStep": {
+      "text": "Step 1 of 2 · Choose a command to remap. Search by its name, current shortcut, or command ID.",
+      "role": "label",
+      "note": "Above the list of all commands when a person wants to give one of them another key."
+    },
+    "KeyboardNote": {
+      "text": "Move: arrows, {pageUp}/{pageDown}, {home}/{end} · Mark: {mark} or {markDown} · {shift}+movement marks a range · Type to quick-search in a panel · {go}–9 opens a bookmark; {set}–9 sets one · {esc} leaves search or stops loading.",
+      "args": {
+        "pageUp": { "type": "key", "chord": "PageUp" },
+        "pageDown": { "type": "key", "chord": "PageDown" },
+        "home": { "type": "key", "chord": "Home" },
+        "end": { "type": "key", "chord": "End" },
+        "mark": { "type": "command", "id": "mark.toggle" },
+        "markDown": { "type": "command", "id": "mark.toggleDown" },
+        "shift": { "type": "key", "chord": "Shift" },
+        "go": { "type": "command", "id": "nav.bookmarkGo0" },
+        "set": { "type": "command", "id": "nav.bookmarkSet0" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "The most used keys of a file panel. {go} and {set}: keys with the digit 0, such as Ctrl+0; with “–9” they stand for the keys with all digits."
+    },
+    "RemapNote": {
+      "text": "Select a command and press {enter} or {f2} to change its shortcut; {esc} returns to the previous view.",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "f2": { "type": "key", "chord": "F2" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Below the list of all commands when a person wants to give one of them another key."
+    },
+    "ReferenceNote": {
+      "text": "Shortcuts reflect your current settings. Select a command and press {enter} to run it; {f2} changes its shortcut; {esc} closes help.",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "f2": { "type": "key", "chord": "F2" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Below the list of all commands and their keys."
+    },
+    "CommandCount": {
+      "text": { "one": "{shown} of {count} command", "other": "{shown} of {count} commands" },
+      "args": { "shown": "number", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "How many of all commands the list shows."
+    },
+    "ChooseCommand": {
+      "text": "Choose a command…",
+      "role": "button",
+      "note": "Button that opens the list of all commands, to give one of them another key."
+    },
+    "ChooseCommandTip": {
+      "text": "Choose which command's shortcut to change",
+      "role": "tooltip",
+      "note": "Tooltip of the button \"Choose a command…\". No final period."
+    },
+    "NoMatchingCommand": {
+      "text": "No matching command.",
+      "role": "status",
+      "note": "In place of the details of a command, when no command has what the person typed."
+    },
+    "ContextOfCommand": {
+      "text": "Context: {context}.",
+      "args": { "context": { "type": "msg", "example": "Main window" } },
+      "role": "status",
+      "note": "In the details of a command: where it can be used.",
+      "deferred": true
+    },
+    "DefaultKeysOfCommand": {
+      "text": "Default: {keys}.",
+      "args": { "keys": { "type": "msg", "example": "Ctrl+C, F5" } },
+      "role": "status",
+      "note": "In the details of a command: its keys when the person has not changed them, or \"unbound\".",
+      "deferred": true
+    },
+    "RemapTitle": {
+      "text": "Choose command to remap",
+      "role": "title",
+      "note": "Title of the dialog in which a person chooses the command that gets another key."
+    },
+    "KeyboardTitle": {
+      "text": "Keyboard reference",
+      "role": "title",
+      "note": "Title of the dialog with all commands and their keys."
+    },
+    "ChooserFilter": {
+      "text": "Type to filter…",
+      "role": "placeholderText",
+      "note": "In the empty box above a list: what is typed there shortens the list."
+    },
+    "ChooserFilterName": {
+      "text": "Filter {title}",
+      "args": { "title": { "type": "msg", "example": "Go to" } },
+      "role": "accessibleName",
+      "note": "Name of the box above a list. {title}: the title of the dialog with the list."
+    },
+    "ChooserHint": {
+      "text": "Type to filter · {enter} chooses · {esc} closes",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys, below a list.",
+      "deferred": true
+    },
+    "ChooserDeleteHint": {
+      "text": "{ctrlDel} removes",
+      "args": { "ctrlDel": { "type": "key", "chord": "Ctrl+Delete" } },
+      "role": "hint",
+      "note": "One more key below a list: takes the selected entry out of the list.",
+      "deferred": true
+    },
+    "ChooserPinHint": {
+      "text": "{insert} pins",
+      "args": { "insert": { "type": "key", "chord": "Insert" } },
+      "role": "hint",
+      "note": "One more key below a list: the selected entry stays at the top of the list.",
+      "deferred": true
+    },
+    "PinnedEntry": {
+      "text": "Pinned",
+      "role": "accessibleName",
+      "note": "What a screen reader says before an entry that a person keeps at the top of a list.",
+      "deferred": true
+    }
+  }
+}

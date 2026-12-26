@@ -1,0 +1,1902 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Compare",
+  "messages": {
+    "WindowTitle": {
+      "text": "Compare: {left} ↔ {right}",
+      "args": { "left": "name", "right": "name" },
+      "role": "title",
+      "note": "Title of the window that shows two files side by side. {left} and {right}: the names of the files.",
+      "sides": true
+    },
+    "RowKind": {
+      "text": { "equal": "Equal", "changed": "Changed", "leftOnly": "Left only", "rightOnly": "Right only", "unaligned": "Unaligned" },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Compare.DiffKind", "members": ["equal", "changed", "leftOnly", "rightOnly", "unaligned"] }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "A screen reader says it first for a line of two files that stand side by side: how the two lines relate. “Changed: left line 5, right line 6”.",
+      "deferred": true
+    },
+    "LineOnSide": {
+      "text": { "left": "left line {line}", "right": "right line {line}" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] }, "line": "ordinal" },
+      "select": "side",
+      "role": "label",
+      "note": "A list item that a screen reader says for a line of two files that stand side by side: “Changed: left line 5, right line 6”. {line}: the number of the line in the left or the right file.",
+      "deferred": true
+    },
+    "GapOnSide": {
+      "text": { "left": "left gap", "right": "right gap" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "label",
+      "note": "A list item that a screen reader says for a line that only one of two files has: “Left only: left line 5, right gap”. Gap: the empty place on the other side.",
+      "deferred": true
+    },
+    "SelectBytesHint": {
+      "text": "Select byte range ({select}) chooses a side, offset and count; {copy} copies selected bytes as hex. Pointer selection also works.",
+      "args": { "select": { "type": "key", "chord": "Alt+B" }, "copy": { "type": "key", "chord": "Ctrl+C" } },
+      "role": "status",
+      "note": "Below the bytes of two files, while nothing is selected. As hex: as hexadecimal numbers. Pointer: the mouse.",
+      "quotes": ["App.Compare.SelectByteRange"],
+      "deferred": true
+    },
+    "FullLineDetails": {
+      "text": "Full-line details",
+      "role": "button",
+      "note": "Button that shows the current line of both files whole, below the two files."
+    },
+    "SmallerText": {
+      "text": "Text −",
+      "role": "button",
+      "note": "Button that makes the letters of the two files smaller; the opposite of “Text +”. Keep it short."
+    },
+    "LargerText": {
+      "text": "Text +",
+      "role": "button",
+      "note": "Button that makes the letters of the two files larger; the opposite of “Text −”. Keep it short."
+    },
+    "ContentSize": {
+      "text": "{size} size",
+      "args": { "size": "number" },
+      "role": "label",
+      "note": "Between the buttons “Text −” and “Text +”: how large the letters are, such as “13 size”."
+    },
+    "SourceOfSide": {
+      "text": { "left": "Left source", "right": "Right source" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "choice",
+      "note": "A choice of the list beside the button “Copy line”: from which of the two files the line is copied. Source: the file as it was read."
+    },
+    "CopySelection": {
+      "text": "Copy selection",
+      "role": "button",
+      "note": "Button of the window that compares two files: copies the selected characters."
+    },
+    "CopyLine": {
+      "text": "Copy line",
+      "role": "button",
+      "note": "Button of the window that compares two files: copies the current line of one of them."
+    },
+    "CopyDifference": {
+      "text": "Copy difference",
+      "role": "button",
+      "note": "Button of the window that compares two files: copies the current line of both files, one below the other."
+    },
+    "FindToggle": {
+      "text": "Find…",
+      "role": "button",
+      "note": "Button that shows the bar for searching in the two compared files."
+    },
+    "HideFind": {
+      "text": "Hide Find",
+      "role": "button",
+      "note": "The button “Find…” while the search bar is shown: hides it."
+    },
+    "CloseFind": {
+      "text": "Close Find",
+      "role": "button",
+      "note": "Button at the search bar: hides it."
+    },
+    "FindPlaceholder": {
+      "text": "Find in comparison",
+      "role": "placeholderText",
+      "note": "In the empty search box of the window that compares two files."
+    },
+    "BothShownSides": {
+      "text": "Both shown sides",
+      "role": "choice",
+      "note": "A choice of the list beside the search box: both compared files are searched."
+    },
+    "ShownSide": {
+      "text": { "left": "Left shown side", "right": "Right shown side" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "choice",
+      "note": "A choice of the list beside the search box: only the left or only the right of the two compared files is searched."
+    },
+    "ChangedRowsOnly": {
+      "text": "Changed rows only",
+      "role": "choice",
+      "note": "Check box beside the search box: lines that are equal in both files are not searched."
+    },
+    "PreviousMatch": {
+      "text": "Previous match",
+      "role": "button",
+      "note": "Button at the search bar: goes to the place before this one where the text stands."
+    },
+    "NextMatch": {
+      "text": "Next match",
+      "role": "button",
+      "note": "Button at the search bar: goes to the next place where the text stands."
+    },
+    "IgnoreWhitespace": {
+      "text": "Ignore whitespace",
+      "role": "choice",
+      "note": "Check box: lines that differ only in spaces and tabs count as equal."
+    },
+    "IgnoreCase": {
+      "text": "Ignore case",
+      "role": "choice",
+      "note": "Check box: lines that differ only in upper and lower case count as equal."
+    },
+    "Binary": {
+      "text": "Binary",
+      "role": "choice",
+      "note": "Check box: compares the two files byte by byte instead of line by line."
+    },
+    "HideEqualLines": {
+      "text": "Hide equal lines",
+      "role": "choice",
+      "note": "Check box: shows only the lines that differ, with a few lines around them."
+    },
+    "WrapLongLines": {
+      "text": "Wrap long lines",
+      "role": "choice",
+      "note": "Check box: a line that is wider than its side goes on in the next row."
+    },
+    "AlignShiftedBytes": {
+      "text": "Align shifted bytes",
+      "role": "choice",
+      "note": "Check box: finds equal bytes of the two files again after bytes were inserted or removed before them."
+    },
+    "CompareAgain": {
+      "text": "Compare again",
+      "role": "button",
+      "note": "Button that reads both files again and compares them."
+    },
+    "SelectByteRange": {
+      "text": "Select byte range…",
+      "role": "button",
+      "note": "Button that opens a dialog for selecting bytes of one of the two files by numbers."
+    },
+    "FirstDifference": {
+      "text": "First difference",
+      "role": "accessibleName",
+      "note": "Name of a button that shows only a picture: goes to the first place where the two files differ."
+    },
+    "FirstDifferenceHelp": {
+      "text": "First difference ({key})",
+      "args": { "key": { "type": "key", "chord": "Alt+Home" } },
+      "role": "tooltip",
+      "note": "Of the button that goes to the first place where two files differ. In parentheses: its key."
+    },
+    "PreviousDifference": {
+      "text": "Previous difference",
+      "role": "accessibleName",
+      "note": "Name of a button that shows only a picture: goes to the place before this one where the two files differ."
+    },
+    "PreviousDifferenceHelp": {
+      "text": "Previous difference ({key} or {other})",
+      "args": { "key": { "type": "key", "chord": "Alt+Up" }, "other": { "type": "key", "chord": "Shift+F8" } },
+      "role": "tooltip",
+      "note": "Of the button that goes to the place before this one where two files differ. In parentheses: its two keys."
+    },
+    "NextDifference": {
+      "text": "Next difference",
+      "role": "accessibleName",
+      "note": "Name of a button that shows only a picture: goes to the next place where the two files differ."
+    },
+    "NextDifferenceHelp": {
+      "text": "Next difference ({key} or {other})",
+      "args": { "key": { "type": "key", "chord": "Alt+Down" }, "other": { "type": "key", "chord": "F8" } },
+      "role": "tooltip",
+      "note": "Of the button that goes to the next place where two files differ. In parentheses: its two keys."
+    },
+    "LastDifference": {
+      "text": "Last difference",
+      "role": "accessibleName",
+      "note": "Name of a button that shows only a picture: goes to the last place where the two files differ."
+    },
+    "LastDifferenceHelp": {
+      "text": "Last difference ({key})",
+      "args": { "key": { "type": "key", "chord": "Alt+End" } },
+      "role": "tooltip",
+      "note": "Of the button that goes to the last place where two files differ. In parentheses: its key."
+    },
+    "Differences": {
+      "text": "Differences",
+      "role": "accessibleName",
+      "note": "Name of the list with the lines of the two compared files, for a screen reader."
+    },
+    "BytesOfBothFiles": {
+      "text": "Bytes of both files",
+      "role": "accessibleName",
+      "note": "Name of the part that shows the bytes of the two compared files, for a screen reader."
+    },
+    "Difference": {
+      "text": "Difference",
+      "role": "accessibleName",
+      "note": "Name of the list from which one of the differences between the two files is chosen, for a screen reader."
+    },
+    "GoToDifferenceHelp": {
+      "text": "Go to a difference ({key})",
+      "args": { "key": { "type": "key", "chord": "Alt+D" } },
+      "role": "tooltip"
+    },
+    "CompareAgainHelp": {
+      "text": "Read both files again and compare them ({key})",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "tooltip"
+    },
+    "FullLineDetailsHelp": {
+      "text": "Inspect and copy both full source lines ({key} or double-click a row)",
+      "args": { "key": { "type": "key", "chord": "Alt+L" } },
+      "role": "tooltip",
+      "note": "Source line: a line of one of the two files as it was read."
+    },
+    "FocusFullLineDetails": {
+      "text": "Focus full-line comparison details",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Full-line details”: the keyboard goes to the current line of both files, which is shown whole."
+    },
+    "SelectByteRangeName": {
+      "text": "Select byte range in left or right file",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Select byte range…”."
+    },
+    "SelectedBytesName": {
+      "text": "Selected source bytes and comparison view",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the line below the two files that shows the selected bytes."
+    },
+    "SelectByteRangeHelp": {
+      "text": "Select an exact source byte interval on either side ({key}). Alignment gaps contain no bytes.",
+      "args": { "key": { "type": "key", "chord": "Alt+B" } },
+      "role": "tooltip",
+      "note": "Alignment gap: an empty place that is shown where only the other file has bytes."
+    },
+    "RowsHelp": {
+      "text": "Aligned source lines scroll horizontally together; {left} and {right} move both panes. Wrap long lines preserves aligned source numbers and gaps. Lines over {count} UTF-16 characters have an explicit complete-line action. {details} or a double-click focuses selectable full-line details.",
+      "args": {
+        "left": { "type": "key", "chord": "Alt+Left" },
+        "right": { "type": "key", "chord": "Alt+Right" },
+        "count": "number",
+        "details": { "type": "key", "chord": "Alt+L" }
+      },
+      "role": "accessibleHelp",
+      "note": "A screen reader reads it for the list with the lines of the two files. “Wrap long lines” is a check box. UTF-16: a way to store characters. {count}: always the same large number.",
+      "quotes": ["App.Compare.WrapLongLines"]
+    },
+    "WrapLongLinesName": {
+      "text": "Wrap long source lines in the aligned comparison",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the check box “Wrap long lines”."
+    },
+    "WrapLongLinesHelp": {
+      "text": "Wrap both source panes, keeping each left/right line pair and gap aligned. Difference navigation reveals the changed text on both axes.",
+      "role": "tooltip",
+      "note": "Both axes: the text is brought into view from side to side and up and down."
+    },
+    "CopySourceSide": {
+      "text": "Source side for copying a line",
+      "role": "accessibleName",
+      "note": "Name of the list with “Left source” and “Right source” for a screen reader."
+    },
+    "FindTextName": {
+      "text": "Find text in comparison ({key})",
+      "args": { "key": { "type": "key", "chord": "Ctrl+F" } },
+      "role": "accessibleName",
+      "note": "Name of the search box for a screen reader."
+    },
+    "FindToggleName": {
+      "text": "Show or hide comparison Find bar",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Find…”."
+    },
+    "CloseFindName": {
+      "text": "Close comparison Find bar",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Close Find”."
+    },
+    "CloseFindHelp": {
+      "text": "Close Find ({key}); the query stays for next time",
+      "args": { "key": { "type": "key", "chord": "Escape" } },
+      "role": "tooltip",
+      "note": "Of the button “Close Find”. The query: the text in the search box."
+    },
+    "FindScopeName": {
+      "text": "Comparison search source scope",
+      "role": "accessibleName",
+      "note": "Name of the list that chooses which of the two files is searched, for a screen reader."
+    },
+    "FindSearchesShownRows": {
+      "text": "Find searches the shown comparison rows.",
+      "role": "status",
+      "note": "At the search bar, while its box is empty."
+    },
+    "CopySelectionHelp": {
+      "text": "Copy selected source characters without line numbers. Lines are joined with LF; no final newline is added.",
+      "role": "tooltip",
+      "note": "LF: the name of the character that ends a line on Linux and macOS."
+    },
+    "CopyLineHelp": {
+      "text": "Copy the complete current source line from the chosen side, without its line number or terminator.",
+      "role": "tooltip",
+      "note": "Terminator: the characters that end a line."
+    },
+    "CopyDifferenceHelp": {
+      "text": "Copy the current aligned row with Left and Right labels and explicit gaps.",
+      "role": "tooltip",
+      "note": "The copied text starts with “Left:” and “Right:”; “[gap]” stands for a line that a file does not have."
+    },
+    "SmallerTextName": {
+      "text": "Decrease comparison content size",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Text −”: the letters of the two files get smaller."
+    },
+    "LargerTextName": {
+      "text": "Increase comparison content size",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Text +”: the letters of the two files get larger."
+    },
+    "ContentSizeName": {
+      "text": "Comparison content size",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the size of the letters of the two files."
+    },
+    "SmallerTextHelp": {
+      "text": "Decrease comparison content size ({ctrl}+minus)",
+      "args": { "ctrl": "key" },
+      "role": "tooltip",
+      "note": "{ctrl}: the name of the key Ctrl. Minus: the key with the sign “−”."
+    },
+    "LargerTextHelp": {
+      "text": "Increase comparison content size ({ctrl}+plus)",
+      "args": { "ctrl": "key" },
+      "role": "tooltip",
+      "note": "{ctrl}: the name of the key Ctrl. Plus: the key with the sign “+”."
+    },
+    "SelectionOnOtherSide": {
+      "text": "The selection is on the other source side. Right-click that side or select text here.",
+      "role": "status"
+    },
+    "AlignShiftedBytesHelp": {
+      "text": "Finds content that moved because bytes were inserted or removed, instead of comparing at the same offsets. A heuristic view: whether the files are identical is the exact comparison's answer.",
+      "role": "tooltip",
+      "note": "Of the check box “Align shifted bytes”. Heuristic: found by likely matches, not proved."
+    },
+    "Comparing": {
+      "text": "Comparing…",
+      "role": "status",
+      "note": "While FileCat compares two files or two folders.",
+      "deferred": true
+    },
+    "ComparingSoFar": {
+      "text": "Comparing… {size}",
+      "args": { "size": "size" },
+      "role": "status",
+      "note": "While FileCat compares two files: how much it has read."
+    },
+    "ComparingOf": {
+      "text": "Comparing… {done} of {total} ({percent})",
+      "args": { "done": "size", "total": "size", "percent": "percent" },
+      "role": "status",
+      "note": "While FileCat compares two files: how much it has read."
+    },
+    "ComparingLines": {
+      "text": "Comparing lines…",
+      "role": "status",
+      "note": "While FileCat compares two text files line by line."
+    },
+    "EnterStartOffset": {
+      "text": "Enter a nonnegative start offset in decimal or 0x hexadecimal without overflow.",
+      "role": "error",
+      "note": "Below the box “Start offset:”. 0x: the two characters that a hexadecimal number starts with. Overflow: the number is too large."
+    },
+    "EnterByteCount": {
+      "text": "Enter a positive decimal byte count without overflow.",
+      "role": "error",
+      "note": "Below the box “Byte count:”. Overflow: the number is too large."
+    },
+    "RangeBeyondFile": {
+      "text": "The requested range extends beyond that source file. No bytes were selected.",
+      "role": "error"
+    },
+    "FileOfSide": {
+      "text": { "left": "Left file", "right": "Right file" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "choice",
+      "note": "A choice of the list “Source side:”: in which of the two files bytes are selected."
+    },
+    "ByteSelectionSide": {
+      "text": "Source side for byte selection",
+      "role": "accessibleName",
+      "note": "Name of the list with “Left file” and “Right file” for a screen reader."
+    },
+    "ByteSelectionFile": {
+      "text": "Full path of selected source file",
+      "role": "accessibleName",
+      "note": "Name of the box that shows the path of the file whose bytes are selected, for a screen reader."
+    },
+    "StartOffsetName": {
+      "text": "Start offset in decimal or 0x hexadecimal",
+      "role": "accessibleName",
+      "note": "Name of a box for a screen reader: at which byte of the file the selection starts. 0x: the two characters that a hexadecimal number starts with."
+    },
+    "ByteCountName": {
+      "text": "Number of source bytes in decimal",
+      "role": "accessibleName",
+      "note": "Name of a box for a screen reader: how many bytes are selected."
+    },
+    "ChooseByteRange": {
+      "text": "Choose an exact range in one source file. Alignment gaps contain no source bytes.",
+      "role": "dialogBody",
+      "note": "Alignment gap: an empty place that is shown where only the other file has bytes."
+    },
+    "SourceSideLabel": {
+      "text": "Source side:",
+      "role": "label",
+      "note": "Before the list with “Left file” and “Right file”."
+    },
+    "SourceFileLabel": {
+      "text": "Source file:",
+      "role": "label",
+      "note": "Before the path of the file whose bytes are selected."
+    },
+    "StartOffsetLabel": {
+      "text": "Start offset:",
+      "role": "label",
+      "note": "Before a box: at which byte of the file the selection starts."
+    },
+    "ByteCountLabel": {
+      "text": "Byte count:",
+      "role": "label",
+      "note": "Before a box: how many bytes are selected."
+    },
+    "CopyBytesHint": {
+      "text": "{copy} copies the selection as spaced hex pairs. Copy is limited to the first {limit} and reports unread bytes.",
+      "args": { "copy": { "type": "key", "chord": "Ctrl+C" }, "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "dialogBody",
+      "note": "Hex pairs: bytes as two hexadecimal digits each, such as “4D 5A”. {limit}: a size, “4 MiB”."
+    },
+    "ComparisonChangedSelectAgain": {
+      "text": "The comparison changed. Close this review and select a range in the current view.",
+      "role": "error",
+      "note": "“This review” is the dialog for selecting bytes."
+    },
+    "ChooseLeftOrRight": {
+      "text": "Choose the left or right source file.",
+      "role": "error"
+    },
+    "OffsetNotInView": {
+      "text": "That offset has no source byte in the current aligned view. Choose an offset within the selected side.",
+      "role": "error"
+    },
+    "SelectByteRangeTitle": {
+      "text": "Select byte range",
+      "role": "title",
+      "note": "Title of the dialog in which bytes of one of two compared files are selected by numbers."
+    },
+    "Select": {
+      "text": "Select",
+      "role": "button",
+      "note": "Button of the dialog “Select byte range”: selects the bytes that the boxes name."
+    },
+    "AlignedViewNote": {
+      "text": "Aligned view; an empty counterpart is a gap, not a zero byte.",
+      "role": "status",
+      "note": "After the selected bytes of one of two files. Aligned view: equal bytes stand side by side although they moved; “counterpart” is the place on the other side.",
+      "deferred": true
+    },
+    "SameOffsetViewNote": {
+      "text": "Same-offset view.",
+      "role": "status",
+      "note": "After the selected bytes of one of two files: bytes with the same offset in both files stand side by side.",
+      "deferred": true
+    },
+    "ReadingSelectedBytes": {
+      "text": {
+        "left": {
+          "one": "Left: {path}; reading the first {count} selected byte at {offset}…",
+          "other": "Left: {path}; reading the first {count} selected bytes at {offset}…"
+        },
+        "right": {
+          "one": "Right: {path}; reading the first {count} selected byte at {offset}…",
+          "other": "Right: {path}; reading the first {count} selected bytes at {offset}…"
+        }
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "path": "path",
+        "count": "count",
+        "offset": { "type": "number", "style": "hex" }
+      },
+      "plural": "count",
+      "select": "side",
+      "role": "status",
+      "note": "Below the bytes of two files. Left, Right: the file on that side.",
+      "deferred": true
+    },
+    "SelectedBytesAt": {
+      "text": {
+        "left": { "one": "Left: {path}; offset {offset}, {count} selected byte.", "other": "Left: {path}; offset {offset}, {count} selected bytes." },
+        "right": {
+          "one": "Right: {path}; offset {offset}, {count} selected byte.",
+          "other": "Right: {path}; offset {offset}, {count} selected bytes."
+        }
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "path": "path",
+        "offset": { "type": "number", "style": "hex" },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "side",
+      "role": "status",
+      "note": "Below the bytes of two files. Left, Right: the file on that side.",
+      "deferred": true
+    },
+    "SelectedBytes": {
+      "text": "Selected bytes: {bytes}.",
+      "args": { "bytes": "code" },
+      "role": "status",
+      "note": "{bytes}: the bytes as hexadecimal numbers, such as “4D 5A”.",
+      "deferred": true
+    },
+    "SelectedBytesPartlyRead": {
+      "text": {
+        "one": "Selected bytes: {bytes} (only {read} of {count} preview byte could be read).",
+        "other": "Selected bytes: {bytes} (only {read} of {count} preview bytes could be read)."
+      },
+      "args": { "bytes": "code", "read": "number", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "{bytes}: the bytes as hexadecimal numbers, such as “4D 5A”. Preview: the first bytes of the selection, which are shown.",
+      "deferred": true
+    },
+    "FirstSelectedBytes": {
+      "text": "First {size}: {bytes}.",
+      "args": { "size": { "type": "size", "style": "exact" }, "bytes": "code" },
+      "role": "status",
+      "note": "The first of the selected bytes. {size}: a size such as “64 bytes”. {bytes}: the bytes as hexadecimal numbers, such as “4D 5A”.",
+      "deferred": true
+    },
+    "FirstSelectedBytesPartlyRead": {
+      "text": {
+        "one": "First {size}: {bytes} (only {read} of {count} preview byte could be read).",
+        "other": "First {size}: {bytes} (only {read} of {count} preview bytes could be read)."
+      },
+      "args": { "size": { "type": "size", "style": "exact" }, "bytes": "code", "read": "number", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The first of the selected bytes. {size}: a size such as “64 bytes”. {bytes}: the bytes as hexadecimal numbers, such as “4D 5A”. Preview: the first bytes of the selection, which are shown.",
+      "deferred": true
+    },
+    "SelectedBytesNotInspected": {
+      "text": {
+        "left": "Left: {path}; selected bytes could not be inspected: {detail}",
+        "right": "Right: {path}; selected bytes could not be inspected: {detail}"
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "path": "path",
+        "detail": "msg"
+      },
+      "select": "side",
+      "role": "status",
+      "note": "Below the bytes of two files. Left, Right: the file on that side. {detail}: why, as a sentence."
+    },
+    "SourceChanged": {
+      "text": "The source changed. Compare the files again before inspecting this selection.",
+      "role": "error",
+      "note": "The source: one of the two compared files.",
+      "deferred": true
+    },
+    "SourceChangedMeanwhile": {
+      "text": "The source changed during inspection. Compare the files again.",
+      "role": "error",
+      "note": "The source: one of the two compared files.",
+      "deferred": true
+    },
+    "DifferenceOf": {
+      "text": "Difference {number} of {total}: {description}.",
+      "args": { "number": "ordinal", "total": "number", "description": "msg" },
+      "role": "status",
+      "note": "{description}: what differs, for example “2 lines changed at line 14”."
+    },
+    "SearchingRows": {
+      "text": {
+        "both": "Searching both shown sources, all rows…",
+        "left": "Searching the left shown source, all rows…",
+        "right": "Searching the right shown source, all rows…",
+        "changedInBoth": "Searching both shown sources, changed rows only…",
+        "changedInLeft": "Searching the left shown source, changed rows only…",
+        "changedInRight": "Searching the right shown source, changed rows only…"
+      },
+      "args": {
+        "rows": {
+          "type": "enum",
+          "of": "FileCat.App.Views.SearchedRows",
+          "members": ["both", "left", "right", "changedInBoth", "changedInLeft", "changedInRight"]
+        }
+      },
+      "select": "rows",
+      "role": "status",
+      "note": "At the search bar of the window that compares two files. Shown source: one of the two files, as far as its lines are shown. Changed rows only: lines that are equal in both files are not searched."
+    },
+    "NoMatchesInRows": {
+      "text": {
+        "both": "No matches in both shown sources, all rows.",
+        "left": "No matches in the left shown source, all rows.",
+        "right": "No matches in the right shown source, all rows.",
+        "changedInBoth": "No matches in both shown sources, changed rows only.",
+        "changedInLeft": "No matches in the left shown source, changed rows only.",
+        "changedInRight": "No matches in the right shown source, changed rows only."
+      },
+      "args": {
+        "rows": {
+          "type": "enum",
+          "of": "FileCat.App.Views.SearchedRows",
+          "members": ["both", "left", "right", "changedInBoth", "changedInLeft", "changedInRight"]
+        }
+      },
+      "select": "rows",
+      "role": "status",
+      "note": "At the search bar of the window that compares two files. Shown source: one of the two files, as far as its lines are shown. Changed rows only: lines that are equal in both files were not searched. In the first and the fourth text neither file has a match."
+    },
+    "MatchesInRows": {
+      "text": {
+        "both": { "one": "{count} match in both shown sources, all rows.", "other": "{count} matches in both shown sources, all rows." },
+        "left": { "one": "{count} match in the left shown source, all rows.", "other": "{count} matches in the left shown source, all rows." },
+        "right": { "one": "{count} match in the right shown source, all rows.", "other": "{count} matches in the right shown source, all rows." },
+        "changedInBoth": {
+          "one": "{count} match in both shown sources, changed rows only.",
+          "other": "{count} matches in both shown sources, changed rows only."
+        },
+        "changedInLeft": {
+          "one": "{count} match in the left shown source, changed rows only.",
+          "other": "{count} matches in the left shown source, changed rows only."
+        },
+        "changedInRight": {
+          "one": "{count} match in the right shown source, changed rows only.",
+          "other": "{count} matches in the right shown source, changed rows only."
+        }
+      },
+      "args": {
+        "rows": {
+          "type": "enum",
+          "of": "FileCat.App.Views.SearchedRows",
+          "members": ["both", "left", "right", "changedInBoth", "changedInLeft", "changedInRight"]
+        },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "rows",
+      "role": "status",
+      "note": "At the search bar of the window that compares two files. Shown source: one of the two files, as far as its lines are shown. Changed rows only: lines that are equal in both files were not searched.",
+      "deferred": true
+    },
+    "MatchesInRowsOrMore": {
+      "text": {
+        "both": "{count}+ matches in both shown sources, all rows.",
+        "left": "{count}+ matches in the left shown source, all rows.",
+        "right": "{count}+ matches in the right shown source, all rows.",
+        "changedInBoth": "{count}+ matches in both shown sources, changed rows only.",
+        "changedInLeft": "{count}+ matches in the left shown source, changed rows only.",
+        "changedInRight": "{count}+ matches in the right shown source, changed rows only."
+      },
+      "args": {
+        "rows": {
+          "type": "enum",
+          "of": "FileCat.App.Views.SearchedRows",
+          "members": ["both", "left", "right", "changedInBoth", "changedInLeft", "changedInRight"]
+        },
+        "count": "number"
+      },
+      "select": "rows",
+      "role": "status",
+      "note": "At the search bar of the window that compares two files: there are more matches than FileCat keeps. {count}: always 50,000. Shown source: one of the two files, as far as its lines are shown. Changed rows only: lines that are equal in both files were not searched.",
+      "deferred": true
+    },
+    "MatchKeys": {
+      "text": "{next}/{previous} moves between matches.",
+      "args": { "next": { "type": "key", "chord": "F3" }, "previous": { "type": "key", "chord": "Shift+F3" } },
+      "role": "status",
+      "note": "Follows “2 matches in both shown sources, all rows.”",
+      "deferred": true
+    },
+    "SearchFailed": {
+      "text": "Search failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "At the search bar. {detail}: why, as a sentence."
+    },
+    "WrappedTo": {
+      "text": { "forward": "Wrapped to the beginning.", "backward": "Wrapped to the end." },
+      "args": { "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] } },
+      "select": "direction",
+      "role": "status",
+      "note": "At the search bar: the search reached the end, or the beginning, and went on from the other end.",
+      "deferred": true
+    },
+    "CountOrMore": {
+      "text": "{count}+",
+      "args": { "count": "number" },
+      "role": "label",
+      "note": "A number of matches, when there are more than FileCat keeps: “Match 3 of 50,000+”.",
+      "deferred": true
+    },
+    "MatchOf": {
+      "text": {
+        "both": "Match {number} of {total} in both shown sources, all rows.",
+        "left": "Match {number} of {total} in the left shown source, all rows.",
+        "right": "Match {number} of {total} in the right shown source, all rows.",
+        "changedInBoth": "Match {number} of {total} in both shown sources, changed rows only.",
+        "changedInLeft": "Match {number} of {total} in the left shown source, changed rows only.",
+        "changedInRight": "Match {number} of {total} in the right shown source, changed rows only."
+      },
+      "args": {
+        "rows": {
+          "type": "enum",
+          "of": "FileCat.App.Views.SearchedRows",
+          "members": ["both", "left", "right", "changedInBoth", "changedInLeft", "changedInRight"]
+        },
+        "number": "ordinal",
+        "total": "msg"
+      },
+      "select": "rows",
+      "role": "status",
+      "note": "At the search bar of the window that compares two files. {total}: a number, such as “12” or “50,000+”. Shown source: one of the two files, as far as its lines are shown. Changed rows only: lines that are equal in both files were not searched.",
+      "deferred": true
+    },
+    "SelectionTooLong": {
+      "text": "The selection exceeds the {limit}-character copy limit. Select a smaller source range.",
+      "args": { "limit": "number" },
+      "role": "status",
+      "note": "{limit}: always 4,194,304."
+    },
+    "SelectCharactersFirst": {
+      "text": "Select source characters first, or use Copy line.",
+      "role": "status",
+      "note": "“Copy line” is a button.",
+      "quotes": ["App.Compare.CopyLine"]
+    },
+    "ChooseRowFirst": {
+      "text": "Choose a source row first.",
+      "role": "status"
+    },
+    "GapOnChosenSide": {
+      "text": "This aligned row has a gap on the chosen side; there is no source line to copy.",
+      "role": "status",
+      "note": "Gap: an empty place that is shown where only the other file has a line."
+    },
+    "LineTooLong": {
+      "text": "This source line exceeds the {limit}-character copy limit. Use full-line details to select a smaller part.",
+      "args": { "limit": "number" },
+      "role": "status",
+      "note": "{limit}: always 4,194,304. The button is “Full-line details”."
+    },
+    "RowWithoutDifference": {
+      "text": "This row has no difference; choose a differing row.",
+      "role": "status"
+    },
+    "DifferenceTooLong": {
+      "text": "This difference exceeds the {limit}-character copy limit. Copy one source line or part instead.",
+      "args": { "limit": "number" },
+      "role": "status",
+      "note": "{limit}: always 4,194,304."
+    },
+    "CopiedSide": {
+      "text": { "left": "Left", "right": "Right" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "report",
+      "note": "In the text that “Copy difference” copies: before the line of the left file and before the line of the right file.",
+      "deferred": true
+    },
+    "Gap": {
+      "text": "[gap]",
+      "role": "report",
+      "note": "In the text that “Copy difference” copies: this file has no line here.",
+      "deferred": true
+    },
+    "EndingsDifferNote": {
+      "text": "[line endings differ; use Binary view for exact bytes]",
+      "role": "report",
+      "note": "Last line of the text that “Copy difference” copies. “Binary” is a check box.",
+      "deferred": true
+    },
+    "ClipboardUnavailable": {
+      "text": "The system clipboard is unavailable.",
+      "role": "status"
+    },
+    "CopiedSelection": {
+      "text": "Copied selected source text. Aligned lines use LF; no line numbers or final newline were added.",
+      "role": "status",
+      "note": "LF: the name of the character that ends a line on Linux and macOS."
+    },
+    "CopiedLine": {
+      "text": "Copied the complete source line without its number or terminator.",
+      "role": "status",
+      "note": "Terminator: the characters that end a line."
+    },
+    "CopiedDifference": {
+      "text": "Copied the aligned difference with Left and Right labels; gaps are explicit.",
+      "role": "status",
+      "note": "The copied text starts with “Left:” and “Right:”; “[gap]” stands for a line that a file does not have."
+    },
+    "CopyFailed": {
+      "text": "Copy failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence."
+    },
+    "LookingForDifference": {
+      "text": { "forward": "Looking for the next difference…", "backward": "Looking for the previous difference…" },
+      "args": { "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] } },
+      "select": "direction",
+      "role": "status"
+    },
+    "FilesNotRead": {
+      "text": "The files could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "PastListed": {
+      "text": "Past the listed ones",
+      "role": "label",
+      "note": "In the box with the current difference, before a colon, when more differences exist than the list holds: “Past the listed ones: 1 byte changed at offset 0x4E20”.",
+      "deferred": true
+    },
+    "BytesChangedAt": {
+      "text": "{size} changed at offset {offset}",
+      "args": { "size": { "type": "size", "style": "exact" }, "offset": { "type": "number", "style": "hex" } },
+      "role": "label",
+      "note": "One difference between two files, compared byte by byte. {size}: a size such as “5 bytes”.",
+      "deferred": true
+    },
+    "BytesChanged": {
+      "text": "{before} → {after} changed at {left} ↔ {right}",
+      "args": {
+        "before": "number",
+        "after": { "type": "size", "style": "exact" },
+        "left": { "type": "number", "style": "hex" },
+        "right": { "type": "number", "style": "hex" }
+      },
+      "role": "label",
+      "note": "One difference between two files, for example “3 → 5 bytes changed at 0x10 ↔ 0x12”: 3 bytes of the left file stand against 5 bytes of the right one. {left} and {right}: the offsets in the two files.",
+      "deferred": true,
+      "sides": true
+    },
+    "SameCountChanged": {
+      "text": "{size} changed at {left} ↔ {right}",
+      "args": {
+        "size": { "type": "size", "style": "exact" },
+        "left": { "type": "number", "style": "hex" },
+        "right": { "type": "number", "style": "hex" }
+      },
+      "role": "label",
+      "note": "One difference between two files, for example “5 bytes changed at 0x10 ↔ 0x12”. {left} and {right}: the offsets in the two files.",
+      "deferred": true,
+      "sides": true
+    },
+    "BytesOnlyIn": {
+      "text": { "left": "{size} only in the left file, from offset {offset}", "right": "{size} only in the right file, from offset {offset}" },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "size": { "type": "size", "style": "exact" },
+        "offset": { "type": "number", "style": "hex" }
+      },
+      "select": "side",
+      "role": "label",
+      "note": "One difference between two files: one file goes on where the other ends. {size}: a size such as “5 bytes”.",
+      "deferred": true
+    },
+    "BytesRemovedOrInserted": {
+      "text": { "left": "{size} removed (only left) at {offset}", "right": "{size} inserted (only right) at {offset}" },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "size": { "type": "size", "style": "exact" },
+        "offset": { "type": "number", "style": "hex" }
+      },
+      "select": "side",
+      "role": "label",
+      "note": "One difference between two files: bytes that only the left file has count as removed, bytes that only the right file has count as inserted. {size}: a size such as “5 bytes”.",
+      "deferred": true
+    },
+    "BytesNotAligned": {
+      "text": "{left} ↔ {right} not aligned at {leftOffset} ↔ {rightOffset}",
+      "args": {
+        "left": "number",
+        "right": { "type": "size", "style": "exact" },
+        "leftOffset": { "type": "number", "style": "hex" },
+        "rightOffset": { "type": "number", "style": "hex" }
+      },
+      "role": "label",
+      "note": "One stretch of two files that FileCat could not match, for example “300 ↔ 500 bytes not aligned at 0x10 ↔ 0x12”: 300 bytes of the left file against 500 bytes of the right one.",
+      "deferred": true,
+      "sides": true
+    },
+    "NoDifferences": {
+      "text": "No differences",
+      "role": "placeholderText",
+      "note": "In the empty list of the differences between two files."
+    },
+    "LooksBinary": {
+      "text": "At least one file looks binary, so it is compared byte by byte.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadingAgain": {
+      "text": "Reading the files again…",
+      "role": "status"
+    },
+    "FilesNotReadAgain": {
+      "text": "The files could not be read again: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence."
+    },
+    "ReadingAgainCanceled": {
+      "text": "The files could not be read again: canceled.",
+      "role": "status"
+    },
+    "StateNotChecked": {
+      "text": "The files' current state could not be checked: what is shown is the earlier comparison.",
+      "role": "notification",
+      "deferred": true
+    },
+    "PressToCompareAgain": {
+      "text": "{again} compares them again.",
+      "args": { "again": { "type": "key", "chord": "F5" } },
+      "role": "notification",
+      "note": "Follows a sentence about the two compared files. {again}: a key.",
+      "deferred": true
+    },
+    "CloseAndCompareAgain": {
+      "text": "Close this window and compare the files again.",
+      "role": "notification",
+      "deferred": true
+    },
+    "BothFilesChanged": {
+      "text": "Both files changed after they were compared: what is shown is the earlier content.",
+      "role": "notification",
+      "deferred": true
+    },
+    "FileChanged": {
+      "text": "“{name}” changed after they were compared: what is shown is the earlier content.",
+      "args": { "name": "name" },
+      "role": "notification",
+      "note": "{name}: one of two compared files. “They” are the two files.",
+      "deferred": true
+    },
+    "IdenticalFiles": {
+      "text": "Identical: every byte was compared ({size}).",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "note": "The result of comparing two files. {size}: a size such as “1,024 bytes”.",
+      "deferred": true
+    },
+    "DifferingRanges": {
+      "text": { "one": "{count} differing byte range at the same offsets.", "other": "{count} differing byte ranges at the same offsets." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The result of comparing two files byte by byte. Byte range: some bytes in a row.",
+      "deferred": true
+    },
+    "DifferingRangesLengths": {
+      "text": {
+        "one": "{count} differing byte range at the same offsets; lengths {left} and {right}.",
+        "other": "{count} differing byte ranges at the same offsets; lengths {left} and {right}."
+      },
+      "args": { "count": "count", "left": "number", "right": { "type": "size", "style": "exact" } },
+      "plural": "count",
+      "role": "status",
+      "note": "The result of comparing two files byte by byte. Byte range: some bytes in a row. {left} and {right}: how long the two files are, for example “lengths 5 and 4 bytes”.",
+      "deferred": true
+    },
+    "MoreDifferingRanges": {
+      "text": "{count}+ differing byte ranges at the same offsets; the first {count} are listed, and Next difference finds the rest.",
+      "args": { "count": "number" },
+      "role": "status",
+      "note": "The result of comparing two files byte by byte, when they differ in more places than the list holds. {count}: always 10,000. “Next difference” is a button.",
+      "deferred": true,
+      "quotes": ["App.Compare.NextDifference"]
+    },
+    "MoreDifferingRangesLengths": {
+      "text": "{count}+ differing byte ranges at the same offsets; lengths {left} and {right}; the first {count} are listed, and Next difference finds the rest.",
+      "args": { "count": "number", "left": "number", "right": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "note": "The result of comparing two files byte by byte, when they differ in more places than the list holds. {count}: always 10,000. {left} and {right}: how long the two files are, for example “lengths 5 and 4 bytes”. “Next difference” is a button.",
+      "deferred": true,
+      "quotes": ["App.Compare.NextDifference"]
+    },
+    "ShiftedContentNote": {
+      "text": "Shifted content shows as differences from the shift on (Align shifted bytes finds it again).",
+      "role": "status",
+      "note": "“Align shifted bytes” is a check box. Shifted: equal bytes stand at another place because some were inserted or removed before them.",
+      "deferred": true,
+      "quotes": ["App.Compare.AlignShiftedBytes"]
+    },
+    "AligningShiftedBytes": {
+      "text": "Aligning shifted bytes…",
+      "role": "status",
+      "note": "While FileCat finds equal bytes of two files again after bytes were inserted or removed before them."
+    },
+    "AligningProgress": {
+      "text": "Aligning shifted bytes… {percent}",
+      "args": { "percent": "percent" },
+      "role": "status",
+      "note": "While FileCat finds equal bytes of two files again after bytes were inserted or removed before them."
+    },
+    "FilesNotReadForAligning": {
+      "text": "The files could not be read for aligning: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence."
+    },
+    "StretchesOfKind": {
+      "text": {
+        "rightOnly": { "one": "{count} stretch inserted ({size})", "other": "{count} stretches inserted ({size})" },
+        "leftOnly": { "one": "{count} stretch removed ({size})", "other": "{count} stretches removed ({size})" },
+        "changed": { "one": "{count} stretch changed ({size})", "other": "{count} stretches changed ({size})" }
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Compare.DiffKind", "members": ["rightOnly", "leftOnly", "changed"] },
+        "count": "count",
+        "size": { "type": "size", "style": "exact" }
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "label",
+      "note": "An item of the list in “Aligned: 1 stretch inserted (5 bytes), none removed, none changed.” Stretch: some bytes in a row.",
+      "deferred": true
+    },
+    "StretchesChangedLengths": {
+      "text": { "one": "{count} stretch changed ({before} → {after})", "other": "{count} stretches changed ({before} → {after})" },
+      "args": { "count": "count", "before": "number", "after": { "type": "size", "style": "exact" } },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list in “Aligned: 1 stretch inserted (5 bytes), none removed, 2 stretches changed (3 → 5 bytes).” {before} and {after}: how long the stretches are in the left and in the right file.",
+      "deferred": true
+    },
+    "NoStretchesOfKind": {
+      "text": { "rightOnly": "none inserted", "leftOnly": "none removed", "changed": "none changed" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Compare.DiffKind", "members": ["rightOnly", "leftOnly", "changed"] } },
+      "select": "kind",
+      "role": "label",
+      "note": "An item of the list in “Aligned: 1 stretch inserted (5 bytes), none removed, none changed.”: there is no such stretch.",
+      "deferred": true
+    },
+    "AlignedStretches": {
+      "text": "Aligned: {stretches}.",
+      "args": { "stretches": "msg" },
+      "role": "status",
+      "note": "The result of matching equal bytes of two files again. {stretches}: a list such as “1 stretch inserted (5 bytes), none removed, none changed”.",
+      "deferred": true
+    },
+    "AlignedStretchesFound": {
+      "text": "Aligned: {stretches}; {percent}% of the left file was found again in order.",
+      "args": { "stretches": "msg", "percent": { "type": "number", "style": "decimal2" } },
+      "role": "status",
+      "note": "The result of matching equal bytes of two files again. {stretches}: a list such as “1 stretch inserted (5 bytes), none removed, none changed”. {percent}: a number with up to two decimals. In order: the parts follow each other as they do in the left file.",
+      "deferred": true
+    },
+    "WorkLimitReached": {
+      "text": "The work limit was reached: the rest is not aligned.",
+      "role": "status",
+      "deferred": true
+    },
+    "FirstDifferencesListed": {
+      "text": "The first {count} differences are listed; the arrows go through all of them.",
+      "args": { "count": "number" },
+      "role": "status",
+      "note": "{count}: always 20,000. The arrows: the buttons with arrows at the top of the window.",
+      "deferred": true
+    },
+    "HeuristicBlocks": {
+      "text": "Heuristic: matched in blocks of {size}, so shorter equal stretches and moved or repeated content can be paired differently.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "note": "Heuristic: found by likely matches, not proved. {size}: a size such as “64 bytes”.",
+      "deferred": true
+    },
+    "LinesChangedAt": {
+      "text": { "one": "{count} line changed at line {line}", "other": "{count} lines changed at line {line}" },
+      "args": { "count": "count", "line": "ordinal" },
+      "plural": "count",
+      "role": "label",
+      "note": "One difference between two text files: so many lines, from this line on, differ.",
+      "deferred": true
+    },
+    "LinesChangedAtRight": {
+      "text": { "one": "{count} line changed at line {line} (right {right})", "other": "{count} lines changed at line {line} (right {right})" },
+      "args": { "count": "count", "line": "ordinal", "right": "ordinal" },
+      "plural": "count",
+      "role": "label",
+      "note": "One difference between two text files: so many lines differ, from line {line} of the left file and line {right} of the right file on.",
+      "deferred": true
+    },
+    "LinesOnlyOn": {
+      "text": {
+        "left": { "one": "{count} line only left, at line {line}", "other": "{count} lines only left, at line {line}" },
+        "right": { "one": "{count} line only right, at line {line}", "other": "{count} lines only right, at line {line}" }
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "count": "count",
+        "line": "ordinal"
+      },
+      "plural": "count",
+      "select": "side",
+      "role": "label",
+      "note": "One difference between two text files: only the left, or only the right, file has these lines.",
+      "deferred": true
+    },
+    "LinesNotAlignedAt": {
+      "text": {
+        "one": "{left} left and {count} right line not aligned, at line {line}",
+        "other": "{left} left and {count} right lines not aligned, at line {line}"
+      },
+      "args": { "left": "number", "count": "count", "line": "ordinal" },
+      "plural": "count",
+      "role": "label",
+      "note": "One stretch of two text files that FileCat could not match line by line: {left} lines of the left file and {count} lines of the right one.",
+      "deferred": true
+    },
+    "EqualLinesHidden": {
+      "text": { "one": "⋯ {count} equal lines", "other": "⋯ {count} equal lines" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A row in place of lines that are equal in both files and are not shown. Keep the sign “⋯”."
+    },
+    "LinesNotAligned": {
+      "text": "Not aligned line by line (too large to align within limits): {left}, then {right}",
+      "args": { "left": "msg", "right": "msg" },
+      "role": "label",
+      "note": "A row above lines of two files that FileCat could not match. {left}: for example “300 left lines”; {right}: for example “500 right lines”."
+    },
+    "LinesOfSide": {
+      "text": {
+        "left": { "one": "{count} left line", "other": "{count} left lines" },
+        "right": { "one": "{count} right line", "other": "{count} right lines" }
+      },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] }, "count": "count" },
+      "plural": "count",
+      "select": "side",
+      "role": "label",
+      "note": "An item of “Not aligned line by line …: 300 left lines, then 500 right lines”: lines of the left or of the right file.",
+      "deferred": true
+    },
+    "SameTextBecause": {
+      "text": "The text is the same, but the files differ in bytes: {reasons}.",
+      "args": { "reasons": "msg" },
+      "role": "status",
+      "note": "The result of comparing two text files. {reasons}: a list such as “line endings on 2 lines, a byte-order mark”.",
+      "deferred": true
+    },
+    "SameTextSwitchToBinary": {
+      "text": "The text is the same, but the files differ in bytes. Switch to Binary to see where.",
+      "role": "status",
+      "note": "The result of comparing two text files. “Binary” is a check box.",
+      "deferred": true,
+      "quotes": ["App.Compare.Binary"]
+    },
+    "EndingsOnLines": {
+      "text": { "one": "line endings on {count} line", "other": "line endings on {count} lines" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of a list: in what two files with the same text differ. Line endings: the characters that end a line.",
+      "deferred": true
+    },
+    "EncodingsDiffer": {
+      "text": "encoding ({left} and {right})",
+      "args": { "left": "code", "right": "code" },
+      "role": "label",
+      "note": "An item of a list: in what two files with the same text differ. {left} and {right}: names of encodings, such as “utf-8”.",
+      "deferred": true
+    },
+    "ByteOrderMark": {
+      "text": "a byte-order mark",
+      "role": "label",
+      "note": "An item of a list: in what two files with the same text differ. A byte-order mark: bytes at the start of a file that name its encoding; only one of the files has it.",
+      "deferred": true
+    },
+    "IgnoredWhitespaceOrCase": {
+      "text": "ignored whitespace or case",
+      "role": "label",
+      "note": "An item of a list: in what two files with the same text differ. The person has chosen that spaces, or upper and lower case, do not count.",
+      "deferred": true
+    },
+    "DifferencesFound": {
+      "text": { "one": "{count} difference: {details}.", "other": "{count} differences: {details}." },
+      "args": { "count": "count", "details": "msg" },
+      "plural": "count",
+      "role": "status",
+      "note": "The result of comparing two text files. {details}: a list such as “3 changed, 1 only left, 0 only right”.",
+      "deferred": true
+    },
+    "DifferencesAndEndings": {
+      "text": { "one": "{count} difference: {details}; {endings}.", "other": "{count} differences: {details}; {endings}." },
+      "args": { "count": "count", "details": "msg", "endings": "msg" },
+      "plural": "count",
+      "role": "status",
+      "note": "The result of comparing two text files. {details}: a list such as “3 changed, 1 only left, 0 only right”. {endings}: “line endings differ on 2 other lines”.",
+      "deferred": true
+    },
+    "CountChanged": {
+      "text": { "one": "{count} changed", "other": "{count} changed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list in “4 differences: 3 changed, 1 only left, 0 only right.”: lines that differ between two files.",
+      "deferred": true
+    },
+    "CountOnlyOn": {
+      "text": {
+        "left": { "one": "{count} only left", "other": "{count} only left" },
+        "right": { "one": "{count} only right", "other": "{count} only right" }
+      },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] }, "count": "count" },
+      "plural": "count",
+      "select": "side",
+      "role": "label",
+      "note": "An item of the list in “4 differences: 3 changed, 1 only left, 0 only right.”: lines that only the left, or only the right, file has.",
+      "deferred": true
+    },
+    "EndingsOnOtherLines": {
+      "text": { "one": "line endings differ on {count} other line", "other": "line endings differ on {count} other lines" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Last part of “4 differences: 3 changed, 1 only left, 0 only right; line endings differ on 2 other lines.” Line endings: the characters that end a line.",
+      "deferred": true
+    },
+    "SomeRegionsUnaligned": {
+      "text": "Some regions were too large to align line by line; they are shown unaligned, not paired.",
+      "role": "status",
+      "deferred": true
+    },
+    "MatchedOnUniqueLines": {
+      "text": "Large stretches were matched on lines that occur once on each side, which can show more differences than the fewest possible.",
+      "role": "status",
+      "deferred": true
+    },
+    "PreviousPart": {
+      "text": "Prev part",
+      "role": "button",
+      "note": "Button that shows the part of two very long lines before this one. “Prev” stands for “previous”. Keep it short."
+    },
+    "NextPart": {
+      "text": "Next part",
+      "role": "button",
+      "note": "Button that shows the next part of two very long lines. Keep it short."
+    },
+    "RevealChange": {
+      "text": "Reveal change",
+      "role": "button",
+      "note": "Button that brings the first difference between two long lines into view."
+    },
+    "WrapLines": {
+      "text": "Wrap lines",
+      "role": "choice",
+      "note": "Check box: a line that is wider than its box goes on in the next row."
+    },
+    "LineDetails": {
+      "text": "Full-line comparison details",
+      "role": "accessibleName",
+      "note": "Name of the part of the window that shows the current line of both files whole, for a screen reader."
+    },
+    "LineDetailsHeading": {
+      "text": "Full-line detail",
+      "role": "title",
+      "note": "Heading of the part of the window that shows the current line of both files whole."
+    },
+    "WrapLineDetails": {
+      "text": "Wrap full-line details",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the check box “Wrap lines”."
+    },
+    "PreviousPartName": {
+      "text": "Previous part of both full lines",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Prev part”."
+    },
+    "NextPartName": {
+      "text": "Next part of both full lines",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Next part”."
+    },
+    "RevealChangeName": {
+      "text": "Reveal the first differing text in both full lines",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Reveal change”."
+    },
+    "LineNumberOfSide": {
+      "text": { "left": "Left line {line}", "right": "Right line {line}" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] }, "line": "ordinal" },
+      "select": "side",
+      "role": "label",
+      "note": "First part of the heading above one of two lines that are shown whole: “Left line 12 · 80 UTF-16 characters”.",
+      "deferred": true
+    },
+    "CharacterCount": {
+      "text": { "one": "{count} UTF-16 character", "other": "{count} UTF-16 characters" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Second part of the heading above one of two lines that are shown whole: “Left line 12 · 80 UTF-16 characters”. UTF-16: a way to store characters.",
+      "deferred": true
+    },
+    "ShowingCharacters": {
+      "text": "showing {from}–{to}",
+      "args": { "from": "number", "to": "number" },
+      "role": "label",
+      "note": "Third part of the heading above one of two very long lines: “Left line 12 · 40,000 UTF-16 characters · showing 1–16,384”.",
+      "deferred": true
+    },
+    "GapOfSide": {
+      "text": { "left": "Left gap · no corresponding line", "right": "Right gap · no corresponding line" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "label",
+      "note": "Heading of the empty box where only the other file has a line.",
+      "deferred": true
+    },
+    "FullLineOfSide": {
+      "text": { "left": "Left full line, {path}", "right": "Right full line, {path}" },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "path": { "type": "path", "max": 32000 }
+      },
+      "select": "side",
+      "role": "accessibleName",
+      "note": "Name of the box that shows the current line of the left or the right file whole, for a screen reader. {path}: the file."
+    },
+    "ChooseRowToInspect": {
+      "text": "Choose a text row to inspect both complete lines. {next} selects the next difference; {details} focuses these details.",
+      "args": { "next": { "type": "key", "chord": "F8" }, "details": { "type": "key", "chord": "Alt+L" } },
+      "role": "status",
+      "note": "Below the two boxes that show a line of both files whole, while no row is chosen."
+    },
+    "PreparingDetails": {
+      "text": "Preparing full-line details…",
+      "role": "status"
+    },
+    "NoCorrespondingLine": {
+      "text": "No corresponding line",
+      "role": "placeholderText",
+      "note": "In the empty box where only the other file has a line."
+    },
+    "EmptyLine": {
+      "text": "Empty line",
+      "role": "placeholderText",
+      "note": "In the box that shows a line of a file whole, when the line holds no character."
+    },
+    "LineEndsBeforePart": {
+      "text": "This line ends before this part",
+      "role": "placeholderText",
+      "note": "In the box that shows one part of a very long line: the line of this file is shorter than the other one."
+    },
+    "PartOfLine": {
+      "text": "Part {part} of {parts}; Previous/Next part reaches all source text.",
+      "args": { "part": "ordinal", "parts": "number" },
+      "role": "status",
+      "note": "Two very long lines are shown in parts. “Previous/Next part”: the two buttons that go to the other parts.",
+      "deferred": true
+    },
+    "PartialElement": {
+      "text": "This part shows only part of the differing text element; use Previous/Next part to inspect its remaining source text.",
+      "role": "status",
+      "note": "Text element: a character with all its marks. “Previous/Next part”: the two buttons that go to the other parts of a very long line.",
+      "deferred": true
+    },
+    "LineHelp": {
+      "text": "{line}. {status}",
+      "args": { "line": "msg", "status": "msg" },
+      "role": "accessibleHelp",
+      "note": "A screen reader reads it for a box with a line of a file. {line}: the heading of the box, such as “Left line 12 · 80 UTF-16 characters”. {status}: some sentences."
+    },
+    "LineUsage": {
+      "text": "Select text and {copy} to copy; {details} focuses a line. Reveal changed text returns to the first differing location in both lines.",
+      "args": { "copy": { "type": "key", "chord": "Ctrl+C" }, "details": { "type": "key", "chord": "Alt+L" } },
+      "role": "accessibleHelp",
+      "note": "A screen reader reads it for a box with a line of a file. “Reveal changed text”: the button “Reveal change”.",
+      "deferred": true
+    },
+    "UnalignedLine": {
+      "text": "Unaligned source line; no line-by-line match was claimed.",
+      "role": "status",
+      "deferred": true
+    },
+    "OnlyFileWithLine": {
+      "text": { "left": "Only the left file has this line.", "right": "Only the right file has this line." },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "status",
+      "deferred": true
+    },
+    "SameTextOtherEndings": {
+      "text": "The text matches; line endings differ. Binary view exposes the exact ending bytes.",
+      "role": "status",
+      "deferred": true
+    },
+    "SameTextInBoth": {
+      "text": "Both source lines contain the same text.",
+      "role": "status",
+      "deferred": true
+    },
+    "TreatedAsEqual": {
+      "text": "The comparison options treat this row as equal.",
+      "role": "status",
+      "note": "The person has chosen that spaces, or upper and lower case, do not count.",
+      "deferred": true
+    },
+    "LineEndsAt": {
+      "text": {
+        "left": "The left line ends here; additional right text starts at character {character} (UTF-16).",
+        "right": "The right line ends here; additional left text starts at character {character} (UTF-16)."
+      },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] }, "character": "ordinal" },
+      "select": "side",
+      "role": "status",
+      "note": "{character}: the number of a character in the longer line, counted as UTF-16 does.",
+      "deferred": true
+    },
+    "FirstDifferenceAt": {
+      "text": "First differing text starts at character {character} (UTF-16).",
+      "args": { "character": "ordinal" },
+      "role": "status",
+      "note": "{character}: the number of a character in the line, counted as UTF-16 does.",
+      "deferred": true
+    },
+    "FoldersTitle": {
+      "text": "Compare folders: {left} ↔ {right}",
+      "args": { "left": "name", "right": "name" },
+      "role": "title",
+      "note": "Title of the window that shows how two folders differ. {left} and {right}: the names of the folders.",
+      "sides": true
+    },
+    "FilterName": {
+      "text": {
+        "differences": "Differences",
+        "leftOnly": "Only on the left",
+        "rightOnly": "Only on the right",
+        "leftNewer": "Newer on the left",
+        "rightNewer": "Newer on the right",
+        "different": "Different",
+        "undecided": "Undecided",
+        "everything": "Everything"
+      },
+      "args": {
+        "filter": {
+          "type": "enum",
+          "of": "FileCat.App.Views.FolderDifferenceFilter",
+          "members": ["differences", "leftOnly", "rightOnly", "leftNewer", "rightNewer", "different", "undecided", "everything"]
+        }
+      },
+      "select": "filter",
+      "role": "choice",
+      "note": "A choice of the list “Show:”: which items of two compared folders are listed. Different: on both sides, but not the same. Undecided: FileCat could not compare them."
+    },
+    "StopComparing": {
+      "text": "Stop",
+      "role": "button",
+      "note": "Button that ends the comparison of two folders. What was compared stays."
+    },
+    "OpenLeftItems": {
+      "text": "Open left items as results",
+      "role": "button",
+      "note": "Button that shows the listed items of the left folder in the left panel, as the results of a search are shown."
+    },
+    "OpenRightItems": {
+      "text": "Open right items as results",
+      "role": "button",
+      "note": "Button that shows the listed items of the right folder in the right panel, as the results of a search are shown."
+    },
+    "SynchronizeMenu": {
+      "text": "Synchronize…",
+      "role": "button",
+      "note": "Button that opens the window in which one folder is made like the other."
+    },
+    "CompareFilesHint": {
+      "text": "{enter} or a double-click on a file present on both sides compares their contents.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "help",
+      "note": "Above the list of the differences between two folders."
+    },
+    "CheckingNames": {
+      "text": "Checking names in the target: {done} of {total}.",
+      "args": { "done": "number", "total": "number" },
+      "role": "status",
+      "note": "Progress while two folders are compared. FileCat asks the target folder whether it would take two names for one.",
+      "deferred": true
+    },
+    "ComparingFolders": {
+      "text": { "one": "Comparing… {count} folder so far: {path}", "other": "Comparing… {count} folders so far: {path}" },
+      "args": { "count": "count", "path": "path" },
+      "plural": "count",
+      "role": "status",
+      "note": "Progress while two folders are compared. {path}: the folder that is being compared now.",
+      "deferred": true
+    },
+    "FolderDifferences": {
+      "text": "Folder differences",
+      "role": "accessibleName",
+      "note": "Name of the list with the items in which two folders differ, for a screen reader."
+    },
+    "Show": {
+      "text": "Show",
+      "role": "accessibleName",
+      "note": "Name of the list that chooses which items of two compared folders are listed, for a screen reader."
+    },
+    "ShowLabel": {
+      "text": "Show:",
+      "role": "label",
+      "note": "Before the list that chooses which items of two compared folders are listed."
+    },
+    "OpenLeftItemsHelp": {
+      "text": "The shown items that exist on the left, as a result set in the left panel, ready for {copy}, {move}, or {delete}",
+      "args": {
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" },
+        "delete": { "type": "command", "id": "file.delete" }
+      },
+      "role": "tooltip",
+      "note": "Of the button “Open left items as results”. The three keys copy, move and delete."
+    },
+    "OpenRightItemsHelp": {
+      "text": "The shown items that exist on the right, as a result set in the right panel",
+      "role": "tooltip",
+      "note": "Of the button “Open right items as results”."
+    },
+    "SynchronizeHelp": {
+      "text": "One-way: Update copies new and newer items; Mirror also removes what only the target has. Every step is previewed.",
+      "role": "tooltip",
+      "note": "Of the button “Synchronize…”. “Update” and “Mirror” are the two ways to synchronize; the target is the folder that is changed.",
+      "safety": true
+    },
+    "NoDifferencesInFolders": {
+      "text": { "one": "No differences in {count} folder ({same}).", "other": "No differences in {count} folders ({same})." },
+      "args": { "count": "count", "same": "msg" },
+      "plural": "count",
+      "role": "status",
+      "note": "The result of comparing two folders with their subfolders. {same}: for example “12 items the same”.",
+      "deferred": true
+    },
+    "ItemsTheSame": {
+      "text": { "one": "{count} item the same", "other": "{count} items the same" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In parentheses after “No differences in 3 folders”: so many items are the same on both sides.",
+      "deferred": true
+    },
+    "DifferencesInFolders": {
+      "text": {
+        "one": {
+          "one": "{count} difference in {folders} folder: {details}; {same}.",
+          "other": "{count} differences in {folders} folder: {details}; {same}."
+        },
+        "many": {
+          "one": "{count} difference in {folders} folders: {details}; {same}.",
+          "other": "{count} differences in {folders} folders: {details}; {same}."
+        }
+      },
+      "args": {
+        "number": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] },
+        "count": "count",
+        "folders": "number",
+        "details": "msg",
+        "same": "msg"
+      },
+      "plural": "count",
+      "select": "number",
+      "role": "status",
+      "note": "The result of comparing two folders with their subfolders: “2 differences in 3 folders: 1 only left, 1 only right; 5 the same.” The first two texts are for one folder, the others for several.",
+      "deferred": true
+    },
+    "CountTheSame": {
+      "text": { "one": "{count} the same", "other": "{count} the same" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Last part of “2 differences in 3 folders: 1 only left, 1 only right; 5 the same.”: so many items are the same on both sides.",
+      "deferred": true
+    },
+    "CountOfKind": {
+      "text": {
+        "leftOnly": { "one": "{count} only left", "other": "{count} only left" },
+        "rightOnly": { "one": "{count} only right", "other": "{count} only right" },
+        "leftNewer": { "one": "{count} newer left", "other": "{count} newer left" },
+        "rightNewer": { "one": "{count} newer right", "other": "{count} newer right" },
+        "different": { "one": "{count} different", "other": "{count} different" },
+        "typeMismatch": { "one": "{count} file against folder", "other": "{count} file against folder" },
+        "unknown": { "one": "{count} undecided", "other": "{count} undecided" }
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Compare.TreeDiffKind",
+          "members": ["leftOnly", "rightOnly", "leftNewer", "rightNewer", "different", "typeMismatch", "unknown"]
+        },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "label",
+      "note": "An item of the list in “2 differences in 3 folders: 1 only left, 1 only right; 5 the same.” Newer left: the file on the left is newer. File against folder: a file on one side and a folder of the same name on the other. Undecided: FileCat could not compare them.",
+      "deferred": true
+    },
+    "ComparisonStopped": {
+      "text": "Stopped: the rest was not compared.",
+      "role": "status",
+      "deferred": true
+    },
+    "ComparisonLimitReached": {
+      "text": {
+        "one": "Stopped after {count} items; the rest was not compared.",
+        "other": "Stopped after {count} items; the rest was not compared."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "{count}: always 1,000,000.",
+      "deferred": true
+    },
+    "NothingMatchesFilter": {
+      "text": "Nothing matches the filter.",
+      "role": "status",
+      "note": "The filter: the choice of the list “Show:”.",
+      "deferred": true
+    },
+    "Folder": {
+      "text": "folder",
+      "role": "label",
+      "note": "Stands in the column with the size and the time of an item, when the item is a folder."
+    },
+    "TargetNotSupported": {
+      "text": "Synchronizing into a server folder or an archive is not supported yet; open the differences as results and copy them.",
+      "role": "notification",
+      "deferred": true
+    },
+    "ShowItemsLeftAlone": {
+      "text": "Also show items left alone",
+      "role": "choice",
+      "note": "Check box: the list also shows the items that the synchronization does not touch."
+    },
+    "SynchronizeButton": {
+      "text": "Synchronize",
+      "role": "button",
+      "note": "Button that starts to make the target folder like the source folder, as the list shows it."
+    },
+    "SynchronizePlan": {
+      "text": "Synchronize: {plan}",
+      "args": { "plan": "msg" },
+      "role": "button",
+      "note": "Button that starts to make the target folder like the source folder. {plan}: what is done, for example “copy 3, replace 2, remove 1”."
+    },
+    "SynchronizeTitle": {
+      "text": "Synchronize folders",
+      "role": "title",
+      "note": "Title of the window in which one folder is made like the other."
+    },
+    "Mode": {
+      "text": "Mode",
+      "role": "accessibleName",
+      "note": "Name of the list with the two ways to synchronize, for a screen reader."
+    },
+    "SynchronizationSteps": {
+      "text": "Synchronization steps",
+      "role": "accessibleName",
+      "note": "Name of the list that shows what is done to each item, for a screen reader."
+    },
+    "LeftToRight": {
+      "text": "Left → right",
+      "role": "choice",
+      "note": "The left folder is the source, the right folder is changed.",
+      "safety": true
+    },
+    "RightToLeft": {
+      "text": "Right → left",
+      "role": "choice",
+      "note": "The right folder is the source, the left folder is changed.",
+      "safety": true
+    },
+    "UpdateMode": {
+      "text": "Update: copy new and newer items",
+      "role": "choice",
+      "note": "One of the two ways to synchronize. Nothing is removed from the target folder.",
+      "safety": true
+    },
+    "MirrorMode": {
+      "text": "Mirror: make the target like the source",
+      "role": "choice",
+      "note": "One of the two ways to synchronize. Items that only the target folder has are removed from it.",
+      "safety": true
+    },
+    "SourceHeading": {
+      "text": "Source",
+      "role": "label",
+      "note": "Before the path of the folder that is read."
+    },
+    "TargetHeading": {
+      "text": "Target",
+      "role": "label",
+      "note": "Before the path of the folder that is changed."
+    },
+    "PlanRebuilt": {
+      "text": "Plan rebuilt for the current direction and mode. Choices for matching actions were kept; changed actions returned to their defaults. Review the included steps again.",
+      "role": "notification",
+      "note": "The person chose another direction or mode. The plan: the list of the steps.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceFolderName": {
+      "text": "Source folder: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "accessibleName",
+      "note": "Name of the box with the path of the folder that is read, for a screen reader."
+    },
+    "TargetFolderName": {
+      "text": "Target folder: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "accessibleName",
+      "note": "Name of the box with the path of the folder that is changed, for a screen reader."
+    },
+    "DirectionName": {
+      "text": "Synchronization direction: from {source} to {target}",
+      "args": { "source": "path", "target": "path" },
+      "role": "accessibleName",
+      "note": "Name of the list with “Left → right” and “Right → left” for a screen reader."
+    },
+    "DeletePermanentlyFromTarget": {
+      "text": {
+        "recycleBin": "Delete permanently from target “{path}” (no Recycle Bin)",
+        "macTrash": "Delete permanently from target “{path}” (no Trash)",
+        "trash": "Delete permanently from target “{path}” (no Trash)"
+      },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] },
+        "path": { "type": "path", "max": 32000 }
+      },
+      "select": "bin",
+      "role": "choice",
+      "note": "Check box that allows what cannot be undone. In parentheses: the reason, the folder has no Recycle Bin.",
+      "safety": true
+    },
+    "AllowPermanentDeletion": {
+      "text": "Allow permanent deletion from target {path} for the currently included removals",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "accessibleName",
+      "note": "Name of the check box that allows what cannot be undone, for a screen reader. Removals: the items that only the target folder has.",
+      "safety": true
+    },
+    "MirrorChangesTarget": {
+      "text": "Mirror changes the target “{path}”: items only in this target are removed, and differing files are replaced by the source's.",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "notification",
+      "note": "“Mirror” is the way to synchronize that makes the target folder like the source folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "MirrorChangesTargetToBin": {
+      "text": {
+        "recycleBin": "Mirror changes the target “{path}”: items only in this target are removed (to the Recycle Bin), and differing files are replaced by the source's.",
+        "macTrash": "Mirror changes the target “{path}”: items only in this target are removed (to the Trash), and differing files are replaced by the source's.",
+        "trash": "Mirror changes the target “{path}”: items only in this target are removed (to the Trash), and differing files are replaced by the source's."
+      },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] },
+        "path": { "type": "path", "max": 32000 }
+      },
+      "select": "bin",
+      "role": "notification",
+      "note": "“Mirror” is the way to synchronize that makes the target folder like the source folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "TargetHasNoBin": {
+      "text": {
+        "recycleBin": "The target has no Recycle Bin: removals run only if you choose to delete permanently.",
+        "macTrash": "The target has no Trash: removals run only if you choose to delete permanently.",
+        "trash": "The target has no Trash: removals run only if you choose to delete permanently."
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "notification",
+      "note": "Removals: the items that only the target folder has are deleted. The check box “Delete permanently from target …” allows it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ComparisonUnfinished": {
+      "text": "The comparison did not finish: only what was compared is listed.",
+      "role": "notification",
+      "deferred": true
+    },
+    "NothingToDo": {
+      "text": "Nothing to do.",
+      "role": "status",
+      "note": "The two folders need no synchronization, or the person left out every step.",
+      "deferred": true
+    },
+    "PlannedSteps": {
+      "text": "Planned: {plan}.",
+      "args": { "plan": "msg" },
+      "role": "status",
+      "note": "{plan}: what the button “Synchronize” will do, for example “copy 3, replace 2, remove 1”.",
+      "safety": true,
+      "deferred": true
+    },
+    "LeftAlone": {
+      "text": { "one": "{count} difference is left alone.", "other": "{count} differences are left alone." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The synchronization does not touch these items.",
+      "deferred": true
+    },
+    "NothingChangesUntil": {
+      "text": "Nothing changes until you press Synchronize; {space} includes or excludes the selected steps.",
+      "args": { "space": { "type": "key", "chord": "Space" } },
+      "role": "status",
+      "note": "“Synchronize” is a button.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.Compare.SynchronizeButton"]
+    },
+    "SynchronizeName": {
+      "text": "Synchronize from {source} to {target}: {plan}",
+      "args": { "source": "path", "target": "path", "plan": "msg" },
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Synchronize”. {plan}: what is done, for example “copy 3, replace 2, remove 1”."
+    },
+    "StepAction": {
+      "text": { "none": "leave", "copy": "copy", "replaceOlder": "replace older", "replace": "replace", "remove": "remove" },
+      "args": {
+        "action": { "type": "enum", "of": "FileCat.Core.Compare.SyncAction", "members": ["none", "copy", "replaceOlder", "replace", "remove"] }
+      },
+      "select": "action",
+      "role": "label",
+      "note": "In a column of the list with the steps: what is done to the item in the target folder. Leave: nothing. Replace older: the file in the target is older and is replaced."
+    },
+    "StepOnItem": {
+      "text": {
+        "none": "leave {path}",
+        "copy": "copy {path}",
+        "replaceOlder": "replace older {path}",
+        "replace": "replace {path}",
+        "remove": "remove {path}"
+      },
+      "args": {
+        "action": { "type": "enum", "of": "FileCat.Core.Compare.SyncAction", "members": ["none", "copy", "replaceOlder", "replace", "remove"] },
+        "path": { "type": "path", "max": 32000 }
+      },
+      "select": "action",
+      "role": "accessibleName",
+      "note": "Name of the check box of a step for a screen reader: what is done to the item in the target folder."
+    }
+  }
+}

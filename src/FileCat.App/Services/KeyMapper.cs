@@ -39,7 +39,9 @@ public static class KeyMapper
 
     public static KeyChord? ToChord(Key key, KeyModifiers modifiers)
     {
-        if (IsModifierKey(key) || key == Key.None) return null;
+        // An input method that has taken a key turns it into text, so it is no shortcut.
+        if (IsModifierKey(key) || key is Key.None or Key.ImeProcessed) return null;
+        // l10n: technical (the names that a stored key binding uses)
         string name = key switch
         {
             Key.Enter => "Enter",
@@ -78,27 +80,5 @@ public static class KeyMapper
         if ((chord.Mods & KeyMods.Meta) == 0 || (chord.Mods & KeyMods.Ctrl) != 0) return null;
         if (chord == MacQuit) return MacQuit;
         return chord with { Mods = (chord.Mods & ~KeyMods.Meta) | KeyMods.Ctrl };
-    }
-
-    public static KeyGesture? ToGesture(KeyChord chord)
-    {
-        Key key = chord.Key switch
-        {
-            "Enter" => Key.Enter,
-            "Back" => Key.Back,
-            "PageUp" => Key.PageUp,
-            "PageDown" => Key.PageDown,
-            "Backslash" => Key.OemPipe,
-            "Comma" => Key.OemComma,
-            "Backtick" => Key.OemTilde,
-            _ => Enum.TryParse<Key>(chord.Key, true, out var k) ? k : Key.None,
-        };
-        if (key == Key.None) return null;
-        var m = KeyModifiers.None;
-        if ((chord.Mods & KeyMods.Ctrl) != 0) m |= KeyModifiers.Control;
-        if ((chord.Mods & KeyMods.Shift) != 0) m |= KeyModifiers.Shift;
-        if ((chord.Mods & KeyMods.Alt) != 0) m |= KeyModifiers.Alt;
-        if ((chord.Mods & KeyMods.Meta) != 0) m |= KeyModifiers.Meta;
-        return new KeyGesture(key, m);
     }
 }

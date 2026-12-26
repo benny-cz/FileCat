@@ -1,4 +1,6 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -30,12 +32,12 @@ internal sealed class NativeEditSnapshot(EditDirectoryLease capture,EditDirector
         lock(gate)
         {
             mutation.Review(ct);Review(ct);intent.RequireSource(session,capture.Identity,Expected);
-            if(savedCopyHold)throw new IOException("This captured edit already has a saved-copy attempt.");
+            if(savedCopyHold)throw Fault.New<IOException>(EditMsg.ThisCapturedEditAlreadyHasSavedText);
             string storage=Path.GetDirectoryName(Path.GetDirectoryName(capture.Path)!)!;
             string destination=Path.TrimEndingDirectorySeparator(intent.DestinationDirectory);
             if(string.Equals(destination,storage,StringComparison.OrdinalIgnoreCase)||
                 destination.StartsWith(Path.TrimEndingDirectorySeparator(storage)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
-                throw new IOException("Choose a saved-copy destination outside the private edit-session store.");
+                throw Fault.New<IOException>(EditMsg.ChooseSavedCopyDestinationOutsidePrivateText);
             byte[] bytes=intent.Encode();savedCopyHold=true;
             ownedRecords.Add(EditSessionStore.CreateRecordBytes(capture,EditSaveCopyIntent.FileName,bytes,ct));
             Review(ct);mutation.Review(ct);
@@ -53,9 +55,12 @@ internal sealed class NativeEditSnapshot(EditDirectoryLease capture,EditDirector
                 (request.Sources[0].Flags&Resources.EntryFlags.Link)!=0||
                 request.Destination is not {Scheme:Resources.Schemes.Sftp,Container:null} destination||
                 destination.Session!=session.ProfileId||destination.Path!=folder||request.NewName!=session.DisplayName||
-                request.ExpectedTarget is null||request.ExpectedTargetSha256 is not {Length:64} digest||
-                !digest.All(char.IsAsciiHexDigit))
-                throw new IOException("The retained edit copy authorizes one replacement of its originating server file.");
+                !(request.EditRecreateApproved
+                    ? request.ExpectedTarget is null && request.ExpectedTargetSha256 is null &&
+                      request.Options.Conflicts == Jobs.ConflictPolicy.Skip
+                    : request.ExpectedTarget is not null && request.ExpectedTargetSha256 is {Length:64} digest &&
+                      digest.All(char.IsAsciiHexDigit)))
+                throw Fault.New<IOException>(EditMsg.RetainedEditCopyAuthorizesOnlyReviewedText);
         }
     }
     public void RequireRequest(ArchivePlan request)
@@ -65,21 +70,21 @@ internal sealed class NativeEditSnapshot(EditDirectoryLease capture,EditDirector
             Live();
             if(request.Baseline is null||request.MoveSources||request.Changes.Count!=1||
                 request.Changes[0] is not {Kind:ArchiveChangeKind.Replace,NewMemberPath:null} change||change.SourcePath!=SourcePath)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,"The retained edit snapshot authorizes one exact native member replacement.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,EditMsg.RetainedEditSnapshotAuthorizesOneExact), EditMsg.RetainedEditSnapshotAuthorizesOneExactText);
             if(request.Profile is null)
             {
                 if(!session.IsLegacyZip||request.ArchivePath!=session.ArchivePath||change.MemberPath!=session.MemberPath||
                     change.Ordinal is not null||request.NativeBaseline is not null||request.ReviewedManifestDigest is not null||request.AddConflictPolicy is not null)
-                    throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,"The retained copy belongs to a different ZIP edit.");
+                    throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,EditMsg.RetainedCopyBelongsToDifferentZip), EditMsg.RetainedCopyBelongsToDifferentZipText);
             }
             else
             {
                 if(!session.IsNativeArchive||request.ArchivePath!=session.ArchivePath||request.Profile!=session.ArchiveProfile||
                     change.MemberPath!=session.MemberPath||change.Ordinal!=session.MemberOccurrence||
                     request.ReplaceExisting||request.AddConflictPolicy is not null)
-                    throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,"The retained copy belongs to a different native archive edit.");
+                    throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,EditMsg.RetainedCopyBelongsToDifferentNative), EditMsg.RetainedCopyBelongsToDifferentNativeText);
                 if(request.NativeBaseline is null||request.ReviewedManifestDigest is null)
-                    throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,"The native archive review is missing.");
+                    throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,EditMsg.NativeArchiveReviewMissing), EditMsg.NativeArchiveReviewMissingText);
             }
         }
     }
@@ -122,7 +127,7 @@ internal sealed class NativeEditSnapshot(EditDirectoryLease capture,EditDirector
         ArchiveOuterEfs.EditSnapshotUnavailable);
     private bool IsReadable(){lock(gate)return !disposed;}
     private void Live(){if(disposed)throw Changed();}
-    private static ArchiveWriteException Changed()=>new(ArchiveWriteReason.SourceChanged,"The retained edit snapshot is no longer the reviewed source.");
+    private static ArchiveWriteException Changed()=>Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.SourceChanged,EditMsg.RetainedEditSnapshotNoLongerReviewed), EditMsg.RetainedEditSnapshotNoLongerReviewedText);
     public void Dispose()
     {
         bool needsMutation;
@@ -139,16 +144,16 @@ internal sealed class NativeEditSnapshot(EditDirectoryLease capture,EditDirector
                 disposed=true;
                 if(issue is null)try
                 {
-                    if(savedCopyHold||!directory.CanRemoveOwnedDirectories)throw new IOException("The temporary edit copy is kept for cleanup review at "+capture.Path);
+                    if(savedCopyHold||!directory.CanRemoveOwnedDirectories)throw Fault.New<IOException>(EditMsg.TemporaryCopyKeptForReviewText(PathValue.Local(capture.Path)));
                     mutation!.Review(default);
-                    RequireNames(capture,["capture.json","captured.json","files"]);
+                    RequireNames(capture,[EditFileNames.Capture,EditFileNames.Captured,EditFileNames.Files]);
                     RequireNames(directory,[Expected.LeafName]);
                     foreach(var record in ownedRecords)record.Review(default);
                     RequireClearSnapshot();
                     if (seal is null) directory.DeleteSnapshot(file,Expected.LeafName,Expected,default);
                     else seal.Retire(Expected, default);
                     directory.RemoveEmpty(default);
-                    RequireNames(capture,["capture.json","captured.json"]);
+                    RequireNames(capture,[EditFileNames.Capture,EditFileNames.Captured]);
                     foreach(var record in ownedRecords)record.Review(default);
                     foreach(var record in ownedRecords)record.Delete(default);
                     capture.RemoveEmpty(default);mutation.Review(default);
@@ -164,10 +169,10 @@ internal sealed class NativeEditSnapshot(EditDirectoryLease capture,EditDirector
         if(issue is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(issue).Throw();
         void Close(Action action){try{action();}catch(Exception error){issue??=error;}}
     }
-    private static void RequireNames(EditDirectoryLease directory,string[] expected)
+    private static void RequireNames(EditDirectoryLease directory,[Technical] string[] expected)
     {
         if(!directory.Names(default).Order(StringComparer.Ordinal).SequenceEqual(expected.Order(StringComparer.Ordinal)))
-            throw new IOException("The temporary edit folder contains unexpected entries. Its files are kept at "+directory.Path);
+            throw Fault.New<IOException>(EditMsg.TemporaryFolderUnexpectedEntriesText(PathValue.Local(directory.Path)));
     }
     private sealed class Tree(NativeEditSnapshot owner):IArchiveSelectionTree
     {

@@ -1,0 +1,172 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "PermissionTree",
+  "messages": {
+    "AllowExecute": {
+      "text": "Allow execute on regular files that have no execute bit",
+      "role": "choice",
+      "note": "Check box.",
+      "safety": true
+    },
+    "UseDefaultAcl": {
+      "text": "Use the default ACL of {folder} as the template.",
+      "args": { "folder": { "type": "path", "max": 32000, "example": "/srv/projects" } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "ResetEffect": {
+      "text": "The reset replaces access rules on captured descendants. By default, regular files without execute stay non-executable.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "ResetTitle": {
+      "text": "Reset descendant access ACLs",
+      "role": "title",
+      "safety": true
+    },
+    "CaptureResetReview": {
+      "text": "Capture reset review",
+      "role": "button",
+      "note": "Button: reads the folder tree and shows what the reset would change. The other button is Cancel.",
+      "safety": true
+    },
+    "AccessAclChanges": {
+      "text": {
+        "one": "{changes} access ACL change. Captured descendants: {total}. Later arrivals are outside this review.",
+        "other": "{changes} access ACL changes. Captured descendants: {total}. Later arrivals are outside this review."
+      },
+      "args": { "changes": "count", "total": "number" },
+      "plural": "changes",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CapturedTemplate": {
+      "text": "Captured default ACL template",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "RemovingNamedRule": {
+      "text": "Removing a named rule can change which other entries apply. Check the configured and effective rights for each descendant.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "HardLinksAlsoChange": {
+      "text": "Changes to a hard-linked file also affect its other names, including names outside this tree.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "DescendantsThatChange": {
+      "text": "Descendants whose access ACL will change",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "ChangesOfDescendant": {
+      "text": "Access ACL changes for the selected descendant",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "ApproveReplacements": {
+      "text": "Approve the reviewed rule replacements and any access they grant",
+      "role": "choice",
+      "note": "Check box.",
+      "safety": true
+    },
+    "ReviewResetTitle": {
+      "text": "Review descendant access ACL reset",
+      "role": "title",
+      "safety": true
+    },
+    "ResetCaptured": {
+      "text": "Reset captured access ACLs",
+      "role": "button",
+      "note": "Button: replaces the access rules of everything that the review lists. The other button is Cancel.",
+      "safety": true
+    },
+    "SelectionChangedCapture": {
+      "text": "The original selection changed. Capture a new review.",
+      "role": "error",
+      "safety": true
+    },
+    "ResetQueued": {
+      "text": "Captured ACL reset queued. Follow progress in Operations.",
+      "role": "notification",
+      "note": "Operations: the name of a window.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "ResetUnavailableTitle": {
+      "text": "ACL reset review unavailable",
+      "role": "title",
+      "safety": true
+    },
+    "NoTreeWriter": {
+      "text": "The selected filesystem has no reviewed tree writer.",
+      "role": "error",
+      "safety": true
+    },
+    "ExecuteBitsReach": {
+      "text": "By default, new execute bits reach directories and descendant files that already have an execute bit.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "ModeTreeTitle": {
+      "text": "Change mode in a folder tree",
+      "role": "title",
+      "safety": true
+    },
+    "CaptureReview": {
+      "text": "Capture review",
+      "role": "button",
+      "note": "Button: reads the folder tree and shows what would change. The other button is Cancel.",
+      "safety": true
+    },
+    "ModeQueued": {
+      "text": "Captured mode changes queued. Follow progress in Operations.",
+      "role": "notification",
+      "note": "Operations: the name of a window.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "TreeUnavailableTitle": {
+      "text": "Folder tree review unavailable",
+      "role": "title",
+      "safety": true
+    },
+    "ModeChangesCaptured": {
+      "text": {
+        "one": "{changes} mode change. Captured objects: {total}. Later arrivals are outside this review.",
+        "other": "{changes} mode changes. Captured objects: {total}. Later arrivals are outside this review."
+      },
+      "args": { "changes": "count", "total": "number" },
+      "plural": "changes",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "HardLinkMode": {
+      "text": "Changing a hard-linked file changes its mode through every name, including names outside this tree.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CapturedModeChanges": {
+      "text": "Captured mode changes",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "ReviewModeTitle": {
+      "text": "Review captured mode changes",
+      "role": "title",
+      "safety": true
+    },
+    "ApplyToCaptured": {
+      "text": "Apply to captured objects",
+      "role": "button",
+      "note": "Button: changes the mode of everything that the review lists. The other button is Cancel.",
+      "safety": true
+    }
+  }
+}

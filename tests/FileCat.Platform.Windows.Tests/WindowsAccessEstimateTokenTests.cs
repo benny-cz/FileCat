@@ -136,7 +136,7 @@ public sealed partial class WindowsAccessEstimateTokenTests
         Assert.Equal(0x3000u, report.ObjectIntegrity);
         Assert.Equal(WindowsAclEstimate.NoWriteUp | WindowsAclEstimate.NoExecuteUp, report.ObjectPolicy);
         Assert.Equal(0x2000u, report.ProcessIntegrity);
-        Assert.Equal(["Write content", "Append content", "Execute this file", "Change access rules"], report.MandatoryRefusals);
+        Assert.Equal(["Write content", "Append content", "Execute this file", "Change access rules"], report.MandatoryRefusals.Select(right => right.ToString()));
         using var identity = CurrentIdentity();
         foreach (var (right, access) in new (string, uint)[]
         {

@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
+
 namespace FileCat.Platform.Windows.Shell;
 
 /// <summary>
@@ -8,6 +11,7 @@ namespace FileCat.Platform.Windows.Shell;
 public static class ShellPreviewPolicy
 {
     // Types whose Shell parsing follows paths stored in the file (CVE-2025-24054 and theme-file NTLM leaks).
+    [Technical]
     private static readonly HashSet<string> Excluded = new(StringComparer.OrdinalIgnoreCase)
     {
         ".lnk", ".url", ".website", ".library-ms", ".searchconnector-ms", ".search-ms", ".scf", ".pif", ".appref-ms",
@@ -17,30 +21,31 @@ public static class ShellPreviewPolicy
     private const FileAttributes RecallOnOpen = (FileAttributes)0x40000, RecallOnDataAccess = (FileAttributes)0x400000;
 
     // Files an icon may be read from when a shortcut or desktop.ini names one.
+    [Technical]
     private static readonly HashSet<string> IconFiles = new(StringComparer.OrdinalIgnoreCase) { ".dll", ".exe", ".ico", ".icl", ".cpl", ".ocx", ".scr", ".mun" };
 
     /// <summary>
     /// Why an icon named inside a user's file may not be read, or null when it may: only resource files on this
     /// computer (a share named there would be contacted, revealing the user's credentials), never cloud placeholders.
     /// </summary>
-    public static string? IconResourceRefusal(IconLocation location, bool allowNetworkAndRemovable)
+    public static LocalizedText? IconResourceRefusal(IconLocation location, bool allowNetworkAndRemovable)
     {
-        if (!OperatingSystem.IsWindows()) return "Shell pictures exist only on Windows.";
+        if (!OperatingSystem.IsWindows()) return ShellMsg.ShellPicturesExistOnlyWindowsText;
         string file = location.File;
-        if (!Path.IsPathFullyQualified(file) || file.Contains('\0') || file.Contains('|')) return "Not a full path.";
-        if (!IconFiles.Contains(Path.GetExtension(file))) return "Icons are read only from programs, libraries, and icon files.";
-        if (IsNetworkOrRemovable(file) && (!allowNetworkAndRemovable || file.StartsWith(@"\\", StringComparison.Ordinal))) return "The icon is not on this computer.";
+        if (!Path.IsPathFullyQualified(file) || file.Contains('\0') || file.Contains('|')) return ShellMsg.NotFullPathText;
+        if (!IconFiles.Contains(Path.GetExtension(file))) return ShellMsg.IconsReadOnlyFromProgramsLibrariesText;
+        if (IsNetworkOrRemovable(file) && (!allowNetworkAndRemovable || file.StartsWith(@"\\", StringComparison.Ordinal))) return ShellMsg.IconNotThisComputerText;
         // GetAttributes itself can follow a directory link to a share. Hold every local component while asking.
         using var lease = LocalIconFileLease.TryOpen(file);
-        if (lease is null) return "The icon file contains a link or cannot be held.";
+        if (lease is null) return ShellMsg.IconFileContainsLinkCannotHeldText;
         try
         {
             var attributes = File.GetAttributes(file);
-            if ((attributes & (FileAttributes.Offline | RecallOnOpen | RecallOnDataAccess | FileAttributes.Directory)) != 0) return "Not a local file.";
+            if ((attributes & (FileAttributes.Offline | RecallOnOpen | RecallOnDataAccess | FileAttributes.Directory)) != 0) return ShellMsg.NotLocalFileText;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            return "The icon file cannot be read.";
+            return ShellMsg.IconFileCannotReadText;
         }
         return null;
     }
@@ -49,28 +54,28 @@ public static class ShellPreviewPolicy
     /// Why the Shell may not draw a type's icon (<see cref="ShellImageKind.TypeIcon"/>), or null when it may: only for one
     /// plain extension, and never for the shortcut-like types, whose handlers follow paths stored in their files.
     /// </summary>
-    public static string? TypeIconRefusal(string extension)
+    public static LocalizedText? TypeIconRefusal(string extension)
     {
-        if (!OperatingSystem.IsWindows()) return "Shell pictures exist only on Windows.";
+        if (!OperatingSystem.IsWindows()) return ShellMsg.ShellPicturesExistOnlyWindowsText;
         if (extension.Length is < 2 or > 64 || extension[0] != '.' || extension.IndexOf('.', 1) >= 0 ||
             extension.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || extension.IndexOfAny(['\\', '/', ':', '*', '?', '"', '<', '>', '|']) >= 0 ||
             extension.EndsWith(' '))
-            return "Not a file type.";
-        if (Excluded.Contains(extension)) return "Shortcut-like files are never handed to the Shell: their handlers follow paths stored inside them.";
+            return ShellMsg.NotFileTypeText;
+        if (Excluded.Contains(extension)) return ShellMsg.ShortcutLikeFilesNeverHandedToText;
         return null;
     }
 
     /// <summary>Why no Shell handler may run for this file, or null when one may.</summary>
-    public static string? Refusal(string path, FileAttributes attributes, bool allowNetworkAndRemovable)
+    public static LocalizedText? Refusal(string path, FileAttributes attributes, bool allowNetworkAndRemovable)
     {
-        if (!OperatingSystem.IsWindows()) return "Shell pictures exist only on Windows.";
-        if (!Path.IsPathFullyQualified(path) || path.Contains('\0')) return "Not a full path.";
+        if (!OperatingSystem.IsWindows()) return ShellMsg.ShellPicturesExistOnlyWindowsText;
+        if (!Path.IsPathFullyQualified(path) || path.Contains('\0')) return ShellMsg.NotFullPathText;
         string name = Path.GetFileName(path);
-        if (string.Equals(name, "desktop.ini", StringComparison.OrdinalIgnoreCase)) return "Folder customization files are never handed to the Shell.";
-        if (Excluded.Contains(Path.GetExtension(name))) return "Shortcut-like files are never handed to the Shell: their handlers follow paths stored inside them.";
-        if ((attributes & (FileAttributes.Offline | RecallOnOpen | RecallOnDataAccess)) != 0) return "Cloud placeholders are not downloaded for a picture.";
-        if ((attributes & FileAttributes.Directory) != 0) return "Folders keep their type icon.";
-        if (!allowNetworkAndRemovable && IsNetworkOrRemovable(path)) return "Shell pictures on network and removable drives are off (Settings → Privacy).";
+        if (string.Equals(name, "desktop.ini", StringComparison.OrdinalIgnoreCase)) return ShellMsg.FolderCustomizationFilesNeverHandedToText;
+        if (Excluded.Contains(Path.GetExtension(name))) return ShellMsg.ShortcutLikeFilesNeverHandedToText;
+        if ((attributes & (FileAttributes.Offline | RecallOnOpen | RecallOnDataAccess)) != 0) return ShellMsg.CloudPlaceholdersNotDownloadedPictureText;
+        if ((attributes & FileAttributes.Directory) != 0) return ShellMsg.FoldersKeepTheirTypeIconText;
+        if (!allowNetworkAndRemovable && IsNetworkOrRemovable(path)) return ShellMsg.ShellPicturesNetworkRemovableDrivesOffText;
         return null;
     }
 
@@ -141,7 +146,7 @@ public sealed class ShellPreviews : IDisposable
     public bool Paused { get; set; }
 
     /// <summary>Why an icon a user's file names may not be read under this session's settings, or null when it may.</summary>
-    public string? IconResourceRefusal(IconLocation location) => ShellPreviewPolicy.IconResourceRefusal(location, _allowNetworkAndRemovable());
+    public LocalizedText? IconResourceRefusal(IconLocation location) => ShellPreviewPolicy.IconResourceRefusal(location, _allowNetworkAndRemovable());
 
     /// <summary>Tests: runs on the worker after it took a request and before it asks the helper.</summary>
     internal Action<string>? BeforeHelperRequest { get; init; }
@@ -155,7 +160,7 @@ public sealed class ShellPreviews : IDisposable
     internal int HelperRequests => Volatile.Read(ref _helperRequests);
 
     /// <summary>Set when the helper failed repeatedly or could not start.</summary>
-    public string? DisabledReason => _client.DisabledReason;
+    public LocalizedText? DisabledReason => _client.DisabledReason;
 
     private sealed record Request(string Key, ShellImageKind Kind, string Path, int Size, TimeSpan Timeout)
     {

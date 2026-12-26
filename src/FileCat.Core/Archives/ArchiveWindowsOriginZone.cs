@@ -1,4 +1,6 @@
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -23,7 +25,7 @@ public sealed class ArchiveWindowsOriginZone
         ArgumentNullException.ThrowIfNull(snapshot);
         if (snapshot.Format != ArchiveOriginFormat.WindowsZoneIdentifier) throw Unsupported();
         if (snapshot.State == ArchiveOriginState.Unavailable)
-            throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The source origin mark could not be read; it cannot be treated as unmarked.");
+            throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.SourceOriginMarkCouldNotReadText);
         if (snapshot.State == ArchiveOriginState.Absent) return new(snapshot, null);
         ReadOnlySpan<byte> bytes = snapshot.Bytes;
         Encoding encoding = ArchiveWritePolicy.Utf8; int preamble = 0, width = 1;
@@ -93,7 +95,7 @@ public sealed class ArchiveWindowsOriginZone
     public ArchiveOriginSnapshot RaiseTo(int requiredZone)
     {
         ValidateZone(requiredZone);
-        if (DeclaredZone is not { } current) throw new InvalidOperationException("An absent mark has no declaration to raise.");
+        if (DeclaredZone is not { } current) throw Fault.New<InvalidOperationException>(ArchivesMsg.AbsentMarkHasNoDeclarationToText);
         if (requiredZone <= current) return Snapshot;
         byte[] bytes = Snapshot.Bytes.ToArray();
         bytes[zoneByteOffset] = (byte)('0' + requiredZone);
@@ -110,19 +112,13 @@ public sealed class ArchiveWindowsOriginZone
 
     private static bool Space(char c) => c is ' ' or '\t';
     private static void ValidateZone(int zone)
-    { if (zone is < 0 or > 4) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Only declared Windows zones zero through four are supported."); }
+    { if (zone is < 0 or > 4) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OnlyDeclaredWindowsZonesZeroThroughText); }
     /// <summary>
     /// A refused mark names its cause for the user. The archive may not exist yet, so the generic "this archive contains
     /// metadata FileCat cannot preserve" would mislead (I688). Once saving may have begun, the job's phase wording wins.
     /// </summary>
-    private static ArchiveWriteException Unsupported()
-    {
-        var error = new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
-            "The Windows origin mark is ambiguous or uses unsupported text/zone features; keep it for review instead of treating it as unmarked.");
-        error.Data[ArchiveWriteMessages.UserMessageKey] = UnreadableMarkText;
-        return error;
-    }
+    private static ArchiveWriteException Unsupported() => ArchiveWriteMessages.Word(new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
+        ArchivesMsg.WindowsOriginMarkAmbiguousUsesUnsupportedText), UnreadableMarkText);
 
-    internal const string UnreadableMarkText = "FileCat cannot read the download mark (Zone.Identifier) on a selected file or on this archive. " +
-        "It keeps such marks on the archives it writes, so it stopped.";
+    internal static LocalizedText UnreadableMarkText => ArchivesMsg.UnreadableMarkText;
 }

@@ -47,10 +47,10 @@ public sealed class ConflictReviewTests
             Destination = Location.FileSystem(Path.GetDirectoryName(destination)!),
             Options = new TransferOptions { Conflicts = policy },
         });
-        var deadline = DateTime.UtcNow.AddSeconds(20);
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         while (!job.State.IsFinished())
         {
-            Assert.True(DateTime.UtcNow < deadline, "The copy did not finish.");
+            Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(20), "The copy did not finish.");
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
         if (policy == ConflictPolicy.Replace)
@@ -86,10 +86,10 @@ public sealed class ConflictReviewTests
             Options = new TransferOptions { Conflicts = ConflictPolicy.Ask },
         });
         int questions = 0;
-        var deadline = DateTime.UtcNow.AddSeconds(20);
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         while (!job.State.IsFinished())
         {
-            Assert.True(DateTime.UtcNow < deadline, "The copy did not finish.");
+            Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(20), "The copy did not finish.");
             if (job.Decision is { Task.IsCompleted: false } question)
             {
                 questions++;

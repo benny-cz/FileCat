@@ -1,0 +1,8 @@
+[
+  {
+    "image": "cab-fuzz-913",
+    "run": "cab-trust-answer-long-913-2",
+    "target": "cab-trust-answer",
+    "minimum_cpu_seconds": 7200
+  }
+]

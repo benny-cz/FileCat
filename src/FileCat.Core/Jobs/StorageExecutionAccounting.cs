@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -52,7 +54,7 @@ internal sealed class StorageExecutionAccounting(StorageTransformRequest request
         { _reasons.Add(key, new(problem, 1)); _reasonBytes += bytes; return; }
         // Reserve twelve bounded aggregate categories (kind/severity). Exact native reasons remain in call records;
         // the summary preserves every occurrence even when its specific code cannot fit.
-        var grouped = new StorageProblem(problem.Kind, "other-storage-issues", "Other storage issues in this category; exact native-call causes remain in the call records.", problem.IsError);
+        var grouped = new StorageProblem(problem.Kind, "other-storage-issues", JobsMsg.OtherStorageIssuesThisCategoryExactText, problem.IsError);
         key = (grouped.Kind, grouped.Code, grouped.IsError);
         _reasons[key] = _reasons.TryGetValue(key, out existing) ? existing with { Count = checked(existing.Count + 1) } : new(grouped, 1);
     }

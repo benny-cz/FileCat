@@ -1,0 +1,50 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.Native",
+  "area": "TerminalAdminUnix",
+  "messages": {
+    "RunThisLauncherWithRootAuthority": {
+      "text": "filecat-tui-admin: run this launcher with root authority from an administrator-owned installation.",
+      "role": "native",
+      "note": "A line in a terminal on Linux or macOS. It begins with the name of the command, which stays as it is. Root is the system's administrator account.",
+      "safety": true
+    },
+    "CouldNotIdentifyInstalledLauncher": {
+      "text": "filecat-tui-admin: could not identify the installed launcher.",
+      "role": "native",
+      "note": "A line in a terminal on Linux or macOS. It begins with the name of the command, which stays as it is. The launcher could not find out which file it was started from.",
+      "safety": true
+    },
+    "LauncherAncestorNotRootOwnedProtected": {
+      "text": "filecat-tui-admin: the launcher or an ancestor is not root-owned and protected.",
+      "role": "native",
+      "note": "A line in a terminal on Linux or macOS. It begins with the name of the command, which stays as it is. An ancestor is a folder above the file. Protected: only root can write to it.",
+      "safety": true
+    },
+    "CouldNotIdentifyInstalledLauncherFolder": {
+      "text": "filecat-tui-admin: could not identify the installed launcher folder.",
+      "role": "native",
+      "note": "A line in a terminal on Linux or macOS. It begins with the name of the command, which stays as it is. The folder is the one that holds the launcher.",
+      "safety": true
+    },
+    "ManagedApphostAncestorNotRootOwned": {
+      "text": "filecat-tui-admin: the managed apphost or an ancestor is not root-owned and protected.",
+      "role": "native",
+      "note": "A line in a terminal on Linux or macOS. It begins with the name of the command, which stays as it is. The managed apphost is the program filecat-tui, and an ancestor is a folder above it. Protected: only root can write to it.",
+      "safety": true
+    },
+    "CouldNotAllocateChildArguments": {
+      "text": "filecat-tui-admin: could not allocate the child arguments.",
+      "role": "native",
+      "note": "A line in a terminal on Linux or macOS. It begins with the name of the command, which stays as it is. There was no memory left for the arguments that the launcher passes to filecat-tui.",
+      "safety": true
+    },
+    "CouldNotStartProtectedApphostErrno": {
+      "text": "filecat-tui-admin: could not start the protected apphost (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "native",
+      "note": "A line in a terminal on Linux or macOS. It begins with the name of the command, which stays as it is. The protected apphost is the program filecat-tui. errno is what programmers call the system's number for the reason, {error}.",
+      "safety": true
+    }
+  }
+}

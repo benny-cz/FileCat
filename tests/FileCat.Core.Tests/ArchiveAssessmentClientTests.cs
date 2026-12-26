@@ -95,8 +95,15 @@ public sealed class ArchiveAssessmentClientTests
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => assessment);
         }
         else
-            Assert.Equal(ArchiveWriteReason.BudgetExceeded, (await Assert.ThrowsAsync<ArchiveWriteException>(() =>
-                client.AssessAsync(Request, () => throw new InvalidOperationException(), token.Token))).Reason);
+        {
+            // Out of time after its hello: a stopped worker (the plan's worker timeout), not a resource refusal.
+            var error = await Assert.ThrowsAsync<ArchiveWriteException>(() =>
+                client.AssessAsync(Request, () => throw new InvalidOperationException(), token.Token));
+            Assert.Equal(ArchiveWriteReason.WorkerUnavailable, error.Reason);
+            Assert.Equal("idle", error.Data["archiveWorkerPhase"]);
+            Assert.Equal("FileCat stopped processing this archive safely. No replacement was published.",
+                ArchiveWriteMessages.ForUser(error, ArchiveWriteFormat.Zip, null));
+        }
         Assert.True(process!.Killed); Assert.True(process.Disposed);
         using var available = await queue.EnterAsync(TestContext.Current.CancellationToken);
     }
@@ -292,11 +299,7 @@ public sealed class ArchiveAssessmentClientTests
         }
         public static Child Start(Guid nonce, string role = "archive-assess")
         {
-            var checkout = new DirectoryInfo(AppContext.BaseDirectory);
-            while (checkout is not null && !File.Exists(Path.Combine(checkout.FullName, "FileCat.slnx"))) checkout = checkout.Parent;
-            Assert.NotNull(checkout);
-            string configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
-            string probe = Path.Combine(checkout.FullName, "tests", "FileCat.WorkerProbe", "bin", configuration, "net10.0", "FileCat.WorkerProbe.dll");
+            string probe = ProjectOutput.WorkerProbe;
             string runtimeRoot = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory()).Parent!.Parent!.Parent!.FullName;
             var start = new ProcessStartInfo(Path.Combine(runtimeRoot, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet"))
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true };

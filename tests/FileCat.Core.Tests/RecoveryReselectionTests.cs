@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 
@@ -97,7 +98,7 @@ public sealed class RecoveryReselectionTests(ITestOutputHelper output)
     {
         public List<EntryData> Rows { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Rows.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private sealed class Reader(string image, string name, string? identity = null) : IBlockSource, IDeviceSelectionIdentity
@@ -137,7 +138,7 @@ public sealed class RecoveryReselectionTests(ITestOutputHelper output)
     {
         public int Batches { get; private set; }
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Batches++;
-        public void ReportIssue(string message) => issue();
+        public void ReportIssue(LocalizedText message) => issue();
     }
 
     [Fact]

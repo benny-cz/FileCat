@@ -1,6 +1,8 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -12,16 +14,16 @@ internal sealed unsafe partial class WindowsStorageTransforms
     {
         if (after.Compression is StorageObservationState.Unknown or StorageObservationState.Unsupported || after.Ineligible?.Code == "inconsistent-storage")
             return new(before, after, StorageEffect.Uncertain, after.Ineligible ??
-                Problem(StorageReasonKind.Unknown, "postcondition-unknown", "The native call's result remains uncertain.")) { NativeCallAttempted = true };
+                Problem(StorageReasonKind.Unknown, "postcondition-unknown", Windows2Msg.NativeCallsResultRemainsUncertainText)) { NativeCallAttempted = true };
         if (!NeedsChange(after.Compression, action))
             return new(before, after, StorageEffect.Changed, after.Ineligible ?? (call.NativeSucceeded ? null :
-                Problem(StorageReasonKind.TransientFailure, "native-" + call.NativeError, "The desired state was observed after a failed native return."))) { NativeCallAttempted = true };
+                Problem(StorageReasonKind.TransientFailure, "native-" + call.NativeError, Windows2Msg.DesiredStateObservedAfterFailedNativeText))) { NativeCallAttempted = true };
         if (!call.NativeSucceeded && call.NativeError == 112 /* ERROR_DISK_FULL */)
             return new(before, after, StorageEffect.Failed, Problem(StorageReasonKind.TransientFailure, "compression-disk-full",
-                "The drive ran out of free space while Windows tried to change NTFS compression (error 112).")) { NativeCallAttempted = true };
+                Windows2Msg.DriveRanOutFreeSpaceWhileText)) { NativeCallAttempted = true };
         return new(before, after, StorageEffect.Failed, Problem(StorageReasonKind.TransientFailure, "compression-postcondition",
-            call.NativeSucceeded ? "Windows returned success but the requested compression state was not observed." :
-                "Windows could not establish the requested compression state (error " + call.NativeError + ").")) { NativeCallAttempted = true };
+            call.NativeSucceeded ? Windows2Msg.WindowsReturnedSuccessButRequestedCompressionText :
+                Windows2Msg.WindowsCouldNotEstablishRequestedCompressionText(call.NativeError))) { NativeCallAttempted = true };
     }
 
     private sealed class Traversal : IStorageTraversal
@@ -52,23 +54,23 @@ internal sealed unsafe partial class WindowsStorageTransforms
         private void Check()
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!_pin.IsAlive) throw Changed("review-pin", "The reviewed lifetime pin was released during traversal.");
-            if (!ReferenceEquals(StorageNativeAllowance.RequireCurrent(), _allowance)) throw new InvalidOperationException("The traversal requires its original owned native allowance.");
+            if (!_pin.IsAlive) throw Changed("review-pin", Windows2Msg.ReviewedLifetimePinReleasedDuringTraversalText);
+            if (!ReferenceEquals(StorageNativeAllowance.RequireCurrent(), _allowance)) throw Fault.New<InvalidOperationException>(Windows2Msg.TraversalRequiresItsOriginalOwnedNativeText);
         }
         public IEnumerable<IStorageObjectLease> Children(IStorageObjectLease directory, CancellationToken ct)
         {
             foreach (var entry in Entries(directory, ct))
                 yield return entry.Object ?? throw new StorageInspectionException(entry.Problem ??
-                    Problem(StorageReasonKind.Unknown, "child-open", "The discovered child could not be admitted."));
+                    Problem(StorageReasonKind.Unknown, "child-open", Windows2Msg.DiscoveredChildCouldNotAdmittedText));
         }
         public IEnumerable<StorageTraversalEntry> Entries(IStorageObjectLease directory, CancellationToken ct)
         {
             Check();
-            if (directory is not Frame frame || !ReferenceEquals(frame.Owner, this)) throw new ArgumentException("The directory does not belong to this traversal.", nameof(directory));
+            if (directory is not Frame frame || !ReferenceEquals(frame.Owner, this)) throw Fault.Attach(new ArgumentException(Windows2Msg.DirectoryDoesNotBelongToThisTraversal, nameof(directory)), Windows2Msg.DirectoryDoesNotBelongToThisTraversalText);
             frame.EnsureListing(ct);
-            if (frame.Depth >= 64) throw Refuse("depth-limit", "The storage traversal reached the 64-level ancestor/depth limit; additional contents were not discovered.");
+            if (frame.Depth >= 64) throw Refuse("depth-limit", Windows2Msg.StorageTraversalReached64LevelAncestorText);
             frame.Cursor ??= new(frame.Handle.File);
-            if (frame.Enumerating) throw new InvalidOperationException("This held directory cursor is already being consumed.");
+            if (frame.Enumerating) throw Fault.New<InvalidOperationException>(Windows2Msg.ThisHeldDirectoryCursorAlreadyBeingText);
             frame.Enumerating = true;
             try
             {
@@ -89,7 +91,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
             parent.ValidateAncestors(ct); parent.RequireEligible(ct);
             string path = parent.Path + "\\" + entry.Name;
             if (path.Length > 32767) return new(path, entry.IsDirectory, null,
-                Problem(StorageReasonKind.FileCatBoundary, "path-limit", "A discovered storage path exceeds the qualified path bound."));
+                Problem(StorageReasonKind.FileCatBoundary, "path-limit", Windows2Msg.DiscoveredStoragePathExceedsQualifiedPathText));
             Held? child = null;
             try
             {
@@ -104,7 +106,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 int code = error.HResult & 0xffff;
                 var problem = error is StorageInspectionException inspection ? inspection.Problem :
                     Problem(error is UnauthorizedAccessException ? StorageReasonKind.PermissionOrPolicy : code is 2 or 3 ? StorageReasonKind.IdentityChanged : StorageReasonKind.TransientFailure,
-                        code is 32 or 33 ? "sharing-violation" : "child-open", "A discovered child could not be admitted: " + error.Message);
+                        code is 32 or 33 ? "sharing-violation" : "child-open", Windows2Msg.DiscoveredChildNotAdmittedText(ErrorText.ForPeople(error)));
                 return new(path, entry.IsDirectory, null, problem) { Retry = token => OpenChildEntry(parent, entry, token) };
             }
             finally { child?.Dispose(); }
@@ -137,6 +139,8 @@ internal sealed unsafe partial class WindowsStorageTransforms
             internal Held Handle => _handle;
             public string Path { get; }
             public StorageObjectIdentity Identity => _original.Identity;
+            public long RewrittenBytes(StorageAction action) =>
+                _original.IsDirectory ? 0 : RewriteLength(action, _original.Attributes, _original.Size);
             internal Frame(Traversal owner, Frame? parent, string path, string name, Held handle, NodeFacts original, int depth, StorageProblem? cursorProblem)
             {
                 Owner = owner; _parent = parent; Path = path; _name = name; _handle = handle; _original = original;
@@ -163,11 +167,11 @@ internal sealed unsafe partial class WindowsStorageTransforms
             }
             private static void Validate(SafeFileHandle handle, NodeFacts expected, CancellationToken ct)
             {
-                string volume = expected.Identity.VolumeBinding ?? throw Changed("volume-binding", "The held ancestor has no captured volume binding.");
+                string volume = expected.Identity.VolumeBinding ?? throw Changed("volume-binding", Windows2Msg.HeldAncestorHasNoCapturedVolumeText);
                 var current = Facts(handle, volume, ct);
                 if (current.Identity != expected.Identity || current.CaseFlags != expected.CaseFlags || current.DeletePending ||
                     (current.Attributes & (uint)FileAttributes.ReparsePoint) != 0 || ManagedAttributes(current.Attributes))
-                    throw Changed("ancestor-changed", "A held storage ancestor changed; its remaining subtree is not processed.");
+                    throw Changed("ancestor-changed", Windows2Msg.HeldStorageAncestorChangedItsRemainingText);
             }
             public StorageObservation Observe(CancellationToken ct)
             {
@@ -190,7 +194,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
             {
                 Check();
                 if (action != Owner._action || Owner._adapter.Unavailable(action) is not null)
-                    throw new InvalidOperationException("The action does not match this reviewed traversal.");
+                    throw Fault.New<InvalidOperationException>(Windows2Msg.ActionDoesNotMatchThisReviewedText);
             }
             public StorageObservation PrepareMutation(StorageAction action, CancellationToken ct)
             {
@@ -210,7 +214,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
             public StorageMutationResult ApplyAdmitted(StorageAction action)
             {
                 RequireAction(action);
-                if (_prepared != action || _preparedObservation is not { } before) throw new InvalidOperationException("Prepare the same held object before durable intent and call admission.");
+                if (_prepared != action || _preparedObservation is not { } before) throw Fault.New<InvalidOperationException>(Windows2Msg.PrepareSameHeldObjectBeforeDurableText);
                 var preparedSparse = _preparedSparse;
                 _prepared = null; _preparedObservation = null; _preparedSparse = null;
                 bool attempted = false;
@@ -220,11 +224,11 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     if (before.Ineligible is { } excluded) return new(before, before, StorageEffect.Skipped, excluded);
                     if (!NeedsChange(before.Compression, action)) return new(before, before, StorageEffect.AlreadySatisfied, null);
                     if (_access != Access.Mutation) return new(before, before, StorageEffect.NotProcessed,
-                        Problem(StorageReasonKind.IdentityChanged, "new-preparation-required", "The storage state changed after preparation; no native call was attempted."));
+                        Problem(StorageReasonKind.IdentityChanged, "new-preparation-required", Windows2Msg.StorageStateChangedAfterPreparationNoText));
                     var beforeSparse = before.IsDirectory ? null : ReadSparseLayout(_handle.File, CancellationToken.None);
                     if (!SparseLayout.SameHoles(preparedSparse, beforeSparse) || preparedSparse?.Allocation != beforeSparse?.Allocation)
                         return new(before, before, StorageEffect.NotProcessed,
-                            Problem(StorageReasonKind.IdentityChanged, "sparse-preparation-changed", "The sparse layout changed after preparation. No native call was attempted."));
+                            Problem(StorageReasonKind.IdentityChanged, "sparse-preparation-changed", Windows2Msg.SparseLayoutChangedAfterPreparationNoText));
                     // The caller has durably recorded intent and atomically admitted this call. No cancellation token intervenes.
                     attempted = true;
                     var call = WindowsCompression.InvokeAdmitted(_handle.File, action,
@@ -235,21 +239,21 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     if (!SparseLayout.SameHoles(beforeSparse, afterSparse))
                         return new(before, after, StorageEffect.Uncertain,
                             Problem(StorageReasonKind.Unknown, "sparse-postcondition-changed",
-                                "Sparse state, length or the reported hole ranges changed. Review the file before continuing.")) { NativeCallAttempted = true };
+                                Windows2Msg.SparseStateLengthReportedHoleRangesText)) { NativeCallAttempted = true };
                     return ClassifyCompressionOutcome(action, before, after, call);
                 }
                 catch (Exception error)
                 {
                     return new(before, null, attempted ? StorageEffect.Uncertain : StorageEffect.NotProcessed,
                         Problem(StorageReasonKind.Unknown, attempted ? "postcondition-unreadable" : "precall-observation-failed",
-                            attempted ? "A native call may have changed this item; its held postcondition could not be established: " + error.Message
-                                : "The held precall observation failed; no native call was attempted: " + error.Message)) { NativeCallAttempted = attempted };
+                            attempted ? Windows2Msg.NativeCallMayHaveChangedThisText(ErrorText.ForPeople(error))
+                                : Windows2Msg.HeldPrecallObservationFailedNoNativeText(ErrorText.ForPeople(error)))) { NativeCallAttempted = attempted };
                 }
             }
             internal void EnsureListing(CancellationToken ct)
             {
                 Check(); var observation = RequireEligible(ct);
-                if (!observation.IsDirectory) throw new ArgumentException("Only a held directory has children.");
+                if (!observation.IsDirectory) throw Fault.New<ArgumentException>(Windows2Msg.OnlyHeldDirectoryHasChildrenText);
                 Validate(_handle.File, _original, ct);
                 if (_access == Access.Metadata) Promote(Access.Listing, ct);
                 observation = RequireEligible(ct);
@@ -258,14 +262,14 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     // A no-op directory can change before listing. Keep continuity while preparing the mutation handle;
                     // the caller must persist a fresh intent and admit a call before returning here.
                     if (_access != Access.Mutation) Promote(Access.Mutation, ct);
-                    throw Changed("directory-needs-preparation", "The directory default changed before descent; a new prepared call is required.");
+                    throw Changed("directory-needs-preparation", Windows2Msg.DirectoryDefaultChangedBeforeDescentNewText);
                 }
             }
             private void Promote(Access access, CancellationToken ct)
             {
                 Check();
                 if (_access >= access) return;
-                if (Cursor is not null) throw Changed("cursor-active", "A directory changed after enumeration began; its remaining subtree is not processed.");
+                if (Cursor is not null) throw Changed("cursor-active", Windows2Msg.DirectoryChangedAfterEnumerationBeganItsText);
                 ValidateAncestors(ct);
                 using var chargeOnFailure = new ChargeAdoption(Owner._allowance.ClaimScratch());
                 SafeFileHandle? opened = null;
@@ -275,7 +279,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     int status = NtFile.TryOpen(_parent?._handle.File ?? Owner._path.Nodes[^1].Handle.File, _name, rights,
                         access == Access.Mutation ? NtFile.ShareRead : NtFile.ShareRead | NtFile.ShareWrite, NtFile.Open,
                         NtFile.OpenReparsePoint | (_original.IsDirectory ? NtFile.DirectoryFile : NtFile.NonDirectoryFile), out opened, caseSensitive: true);
-                    if (status < 0) throw NtFile.Error(status, "Acquire the held storage mutation/listing handle");
+                    if (status < 0) throw NtFile.Error(status, Windows2Msg.AcquireHeldStorageMutationListingHandleText);
                     ValidateAncestors(ct);
                     var observation = ObserveHandle(opened, ct);
                     if (observation.Ineligible is { } problem) throw new StorageInspectionException(problem);
@@ -305,8 +309,8 @@ internal sealed unsafe partial class WindowsStorageTransforms
     private static StorageProblem? CompareCursorEntry(NodeFacts facts, WindowsStorageDirectoryCursor.Entry entry)
     {
         if ((facts.Attributes & (uint)FileAttributes.ReparsePoint) != (entry.Attributes & (uint)FileAttributes.ReparsePoint))
-            return Problem(StorageReasonKind.IdentityChanged, "cursor-entry-changed", "The discovered reparse state changed; it will not be changed.");
+            return Problem(StorageReasonKind.IdentityChanged, "cursor-entry-changed", Windows2Msg.DiscoveredReparseStateChangedItWillText);
         return entry.ObjectId is null || facts.Identity.ObjectId != entry.ObjectId || facts.IsDirectory != entry.IsDirectory
-            ? Problem(StorageReasonKind.IdentityChanged, "cursor-entry-changed", "The discovered name no longer has its cursor identity and kind; it will not be changed.") : null;
+            ? Problem(StorageReasonKind.IdentityChanged, "cursor-entry-changed", Windows2Msg.DiscoveredNameNoLongerHasItsText) : null;
     }
 }

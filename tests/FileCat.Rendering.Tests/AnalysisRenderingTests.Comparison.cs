@@ -84,7 +84,7 @@ public sealed partial class AnalysisRenderingTests
         using var source = new DiskSpaceViewModel(fixture.Services, ImportedFixture()) { Metric = AnalysisMetric.FileSize };
         await source.RebuildAsync(true); await source.SaveNewAsync("before.fcdsa");
         string output = Path.Combine(AppContext.BaseDirectory, "comparison-renders"); Directory.CreateDirectory(output);
-        foreach (string theme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander" })
+        foreach (string theme in ThemePalette.All.Select(palette => palette.Name))
         {
             using var comparison = await source.CompareSavedAsync("before.fcdsa"); var window = new DiskSpaceWindow(); window.AddSession(comparison); window.Show();
             try
@@ -134,7 +134,7 @@ public sealed partial class AnalysisRenderingTests
             Assert.Equal(2, window.SessionCount); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text?.StartsWith("Compare observations · File size", StringComparison.Ordinal) == true);
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Content as string == "Start analysis");
-            window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Close analysis").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Click(window, "Close analysis");
             Dispatcher.UIThread.RunJobs();
             Assert.True(window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Keep open" && b.IsEffectivelyVisible).IsDefault);
             var discard = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Discard comparison" && b.IsEffectivelyVisible);
@@ -172,8 +172,8 @@ public sealed partial class AnalysisRenderingTests
         Assert.False(comparison.Running); Assert.True(comparison.HasTemporaryWork); Assert.False(comparison.CanCompare); Assert.False(comparison.CanSave);
         Assert.True(comparison.Comparison.Taint.HasFlag(AnalysisTaint.ImportedUnverified));
         var grown = Assert.Single(comparison.Comparison.Rows, r => r.Change == AnalysisChange.Growing);
-        Assert.Equal(["primary · fixture · 1 Known"], comparison.ComparisonBases(true, grown.Previous));
-        Assert.Equal(["primary · fixture · 1 Known"], comparison.ComparisonBases(false, grown.Current));
+        Assert.Equal(["primary · fixture · Known: 1"], comparison.ComparisonBases(true, grown.Previous));
+        Assert.Equal(["primary · fixture · Known: 1"], comparison.ComparisonBases(false, grown.Current));
         await comparison.RebuildAsync(true); Assert.Null(comparison.Tree);
         Assert.Empty(comparison.Selection.Marks); Assert.Empty(comparison.Selection.Basket);
     }

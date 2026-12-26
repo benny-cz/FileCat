@@ -1,12 +1,30 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Input;
 using Avalonia.Platform;
+using FileCat.App.Messages;
 using FileCat.Core.Content;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
+
+/// <summary>What FileCat did with GTK's own AT-SPI bridge before its first page (release finding F12).</summary>
+internal enum GtkAccessibilityBridge
+{
+    /// <summary>No page has been built yet.</summary>
+    NotAttempted,
+    /// <summary>Closed, with its hooks for embedded windows cleared.</summary>
+    Closed,
+    /// <summary>No AT-SPI bridge library, or one without the functions this needs: there is nothing to close.</summary>
+    NotPresent,
+    /// <summary>ATK's classes are not laid out as this code knows them, so the bridge was left as GTK started it.</summary>
+    LeftOpen,
+}
 
 /// <summary>
 /// WebKitGTK (Linux) behind <see cref="PageView"/> (D-51). The view lives on the GTK thread Avalonia keeps for its own
@@ -17,14 +35,19 @@ namespace FileCat.App.Controls;
 /// </summary>
 internal sealed unsafe partial class LinuxPageEngine : IPageEngine
 {
+    [Technical]
     private const string Scheme = "filecat";
+    /// <summary>Avalonia's name for a window of the X server.</summary>
+    [Technical]
+    private const string WindowKind = "XID";
     private const uint MaxFindMatches = 1024;
     private static readonly ConcurrentDictionary<nint, LinuxPageEngine> Live = new();
     private static long s_nextId;
     private static long s_nextScriptId;
     private static readonly ConcurrentDictionary<nint, ScriptRequest> ScriptRequests = new();
     private sealed record ScriptRequest(TaskCompletionSource<string?> Done);
-    private static readonly Lazy<string?> s_missing = new(() => Native.Load());
+    private static readonly Lazy<LocalizedText?> s_missing = new(() => Native.Load());
+    private static int s_bridge;
 
     private readonly nint _id;
     private nint _context, _view, _window;
@@ -51,12 +74,22 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
     private int _disposed;
     private long _navigationGeneration;
 
-    private const string AppArmorProfileMessage =
-        "Web page preview is unavailable because this system restricts sandbox user namespaces and FileCat has no AppArmor profile. " +
-        "Install FileCat's Debian package, or ask an administrator to load its supplied AppArmor profile.";
-
     /// <summary>Why WebKitGTK cannot be used here, or null when it can.</summary>
-    public static string? Unavailable => s_missing.Value;
+    public static LocalizedText? Unavailable => s_missing.Value;
+
+    /// <summary>What became of GTK's own AT-SPI bridge in this process before its first page (release finding F12).</summary>
+    internal static GtkAccessibilityBridge AccessibilityBridge => (GtkAccessibilityBridge)Volatile.Read(ref s_bridge);
+
+    /// <summary>
+    /// AtkPlugClass and AtkSocketClass are an AtkObjectClass followed by one function pointer, the hook the AT-SPI bridge
+    /// sets (get_object_id, embed). Only in that layout does FileCat clear those hooks (release finding F12).
+    /// </summary>
+    internal static bool HookAfterObjectClass(uint objectClass, uint plugClass, uint socketClass, int pointerSize) =>
+        objectClass > 0 && objectClass % (uint)pointerSize == 0 &&
+        plugClass == objectClass + (uint)pointerSize && socketClass == objectClass + (uint)pointerSize;
+
+    /// <summary>Tests: whether ATK's plug and socket hooks are empty, so that no AT-SPI bridge stands behind them.</summary>
+    internal static Task<bool> AtkHooksClearForTestsAsync() => OnGtk(Native.AtkHooksClear);
 
     /// <summary>
     /// Ubuntu 24.04 and later can route an unprofiled process into a generic user-namespace profile which denies the
@@ -71,36 +104,59 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
     /// Where WebKitGTK starts its page process without bubblewrap although its sandbox is enabled, and still reports it
     /// enabled (review finding R-M7): with WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS set to anything but 0, inside Docker,
     /// and inside a Snap (WebKit's own tests for these). FileCat shows no page there rather than claim a sandbox it does
-    /// not have. Inside a Flatpak, WebKit uses Flatpak's own sandbox instead.
+    /// not have. Inside a Flatpak WebKit asks Flatpak for a sandbox for its pages, and goes without one where that fails.
     /// </summary>
-    internal static string? SandboxSkippedHere(Func<string, bool> exists, Func<string, string?> variable)
+    internal static LocalizedText? SandboxSkippedHere(Func<string, bool> exists, Func<string, string?> variable, Func<bool> flatpakGivesOne)
     {
-        if (variable("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS") is { } disabled && disabled != "0")
-            return "Web page preview is unavailable because WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS turns WebKitGTK's page sandbox off. Start FileCat without it.";
+        // l10n: technical (an environment variable of WebKitGTK)
+        const string switchOff = "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS";
+        if (variable(switchOff) is { } disabled && disabled != "0") return ControlsMsg.PageSandboxTurnedOffText(switchOff);
         if (exists("/.dockerenv"))
-            return "Web page preview is unavailable inside a Docker container, where WebKitGTK does not start its page sandbox.";
+            return ControlsMsg.NoPageSandboxInDockerText;
         if (variable("SNAP") is not null && variable("SNAP_NAME") is not null && variable("SNAP_REVISION") is not null)
-            return "Web page preview is unavailable inside a Snap, where WebKitGTK does not start its page sandbox.";
+            return ControlsMsg.NoPageSandboxInSnapText;
+        if (exists("/.flatpak-info") && !flatpakGivesOne())
+            return ControlsMsg.NoPageSandboxFromFlatpakText;
         return null;
     }
 
-    private static string? AppArmorProfileUnavailable()
+    /// <summary>WebKit's own test, with its arguments: a program started in a sandbox of its own (isFlatpakSpawnUsable).</summary>
+    private static bool FlatpakGivesPagesASandbox()
     {
+        var start = new ProcessStartInfo("flatpak-spawn") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        // l10n: technical (the command line of WebKit's own test)
+        foreach (string argument in new[] { "--sandbox", "--sandbox-expose-path-ro-try=/this_path_doesnt_exist", "echo" }) start.ArgumentList.Add(argument);
+        try
+        {
+            using var process = Process.Start(start);
+            if (process is null) return false;
+            if (process.WaitForExit(10_000)) return process.ExitCode == 0;
+            process.Kill();
+            return false;
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException) { return false; }
+    }
+
+    private static LocalizedText? AppArmorProfileUnavailable()
+    {
+        // The Flatpak's page process gets a sandbox from Flatpak itself, not from a user namespace of FileCat's own.
+        if (Core.Platform.FlatpakSandbox.IsActive) return null;
+        // l10n: technical (a file of Linux's kernel)
         const string restrictionPath = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
         if (!File.Exists(restrictionPath)) return null;
         try
         {
             string restriction = File.ReadAllText(restrictionPath);
             string? profile = File.Exists("/proc/self/attr/current") ? File.ReadAllText("/proc/self/attr/current") : null;
-            return NeedsAppArmorUserNamespaceProfile(restriction, profile) ? AppArmorProfileMessage : null;
+            return NeedsAppArmorUserNamespaceProfile(restriction, profile) ? ControlsMsg.AppArmorProfileMissingText : null;
         }
         catch (IOException)
         {
             // If the restriction exists but cannot be inspected, fail closed rather than starting a WebKit process
             // whose sandbox can remain stuck without a load-failed callback.
-            return AppArmorProfileMessage;
+            return ControlsMsg.AppArmorProfileMissingText;
         }
-        catch (UnauthorizedAccessException) { return AppArmorProfileMessage; }
+        catch (UnauthorizedAccessException) { return ControlsMsg.AppArmorProfileMissingText; }
     }
 
     private LinuxPageEngine()
@@ -113,7 +169,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
     /// A page view in a GtkPlug, for the native control host; or, <paramref name="offscreen"/>, in an offscreen window
     /// (tests). Null with why when WebKitGTK or GTK cannot be used.
     /// </summary>
-    public static LinuxPageEngine? Create(bool offscreen, out string? unavailable)
+    public static LinuxPageEngine? Create(bool offscreen, out LocalizedText? unavailable)
     {
         unavailable = Unavailable;
         if (unavailable is not null) return null;
@@ -125,29 +181,29 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             if (!completed || !engine._sandboxEnabled || built.Result == 0 && !offscreen)
             {
                 unavailable = completed && !engine._sandboxEnabled
-                    ? "The web engine (WebKitGTK) could not enable and verify its process sandbox."
-                    : "The web engine (WebKitGTK) did not start.";
+                    ? ControlsMsg.WebKitGtkSandboxNotVerifiedText
+                    : ControlsMsg.WebKitGtkDidNotStartText;
                 engine.Dispose();
                 return null;
             }
-            engine.Handle = new PlatformHandle(built.Result, "XID");
+            engine.Handle = new PlatformHandle(built.Result, WindowKind);
             return engine;
         }
         catch (AggregateException ex)
         {
-            unavailable = "GTK, which WebKitGTK needs, could not start: " + ex.InnerException?.Message;
+            unavailable = ControlsMsg.GtkCouldNotStartText(ErrorText.ForPeople(ex.InnerException ?? ex));
             engine.Dispose();
             return null;
         }
     }
 
-    public IPlatformHandle Handle { get; private set; } = new PlatformHandle(0, "XID");
+    public IPlatformHandle Handle { get; private set; } = new PlatformHandle(0, WindowKind);
     public string? Title => _title;
     public int BlockedCount => Volatile.Read(ref _blocked);
     /// <summary>The native WebKit context accepted and reports its process sandbox before any page was loaded.</summary>
     internal bool SandboxEnabled => _sandboxEnabled;
     public event Action? Changed;
-    public event Action<bool, string?>? Loaded;
+    public event Action<bool, LocalizedText?>? Loaded;
     public event Action<HtmlPage, LinkedMarkdownTarget>? LinkedMarkdown;
 
     /// <summary>Raised on the GTK thread when the page is clicked.</summary>
@@ -164,6 +220,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         _page = page;
         Interlocked.Increment(ref _navigationGeneration);
         ClearFind();
+        // l10n: technical (the address of the page inside FileCat)
         string address = $"{Scheme}://page/{Uri.EscapeDataString(page.Name)}";
         _ = OnGtk(() =>
         {
@@ -312,6 +369,13 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
 
     private nint Build(bool offscreen)
     {
+        if (s_bridge == (int)GtkAccessibilityBridge.NotAttempted)
+        {
+            var bridge = Native.CloseAccessibilityBridge();
+            Volatile.Write(ref s_bridge, (int)bridge);
+            if (bridge == GtkAccessibilityBridge.LeftOpen)
+                Core.Diagnostics.AppLog.Warn("Web page engine: ATK's classes are not laid out as expected, so GTK's accessibility bridge was left open.");
+        }
         Native.PrepareEnvironment();
         _context = Native.webkit_web_context_new_ephemeral();
         if (_context == 0) return 0;
@@ -354,7 +418,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         return (nint)_plug;
     }
 
-    private void Connect(nint instance, string signal, nint handler)
+    private void Connect(nint instance, [Technical] string signal, nint handler)
     {
         fixed (byte* name = Utf8(signal)) Native.g_signal_connect_data(instance, name, handler, _id, 0, 0);
     }
@@ -373,7 +437,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             if (engine._findFresh) engine._findTotal = FindResultFromCount(count);
             engine._findPending?.TrySetResult(engine._findTotal ?? new PageFindResult(true));
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page find: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page find: " + Fault.English(ex)); }
     }
 
     internal static PageFindResult FindResultFromCount(uint count) => count switch
@@ -393,7 +457,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             engine?._findPending?.TrySetResult(engine._findFresh
                 ? new PageFindResult(false, 0, true) : new PageFindResult(false));
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page find: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page find: " + Fault.English(ex)); }
     }
 
     /// <summary>A request for filecat://page/…: answered off the GTK thread (a page in an archive is read), then finished on it.</summary>
@@ -406,7 +470,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             var page = engine?._page;
             if (page is null)
             {
-                Native.FinishWithError(request, "Nothing is served here.");
+                Native.FinishWithError(request, ControlsMsg.NothingServedHere);
                 return;
             }
             string path = Native.String(Native.webkit_uri_scheme_request_get_path(request)) ?? "/";
@@ -415,7 +479,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             {
                 (byte[] Bytes, string MimeType)? found = null;
                 try { found = page.Resolve(path); }
-                catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page resource: " + ex.Message); }
+                catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page resource: " + Fault.English(ex)); }
                 return OnGtk(() =>
                 {
                     try
@@ -424,7 +488,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
                         else
                         {
                             if (engine is not null) engine.Refused();
-                            Native.FinishWithError(request, "Not served: only the page and the files in its folder are.");
+                            Native.FinishWithError(request, ControlsMsg.OnlyPageFolderServed);
                         }
                     }
                     finally { Native.g_object_unref(request); }
@@ -434,7 +498,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
         }
     }
 
@@ -482,7 +546,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
             return 0;
         }
     }
@@ -498,7 +562,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
         }
     }
 
@@ -516,7 +580,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
         }
     }
 
@@ -530,7 +594,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
         }
     }
 
@@ -546,7 +610,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
             return 0;
         }
     }
@@ -563,12 +627,12 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             const int EndedByFileCat = 2, OverMemoryLimit = 1;
             if (reason == EndedByFileCat) return;
             Of(data)?.Loaded?.Invoke(false, reason == OverMemoryLimit
-                ? "its page process used more memory than it may and was ended"
-                : "its page process ended unexpectedly");
+                ? ControlsMsg.PageProcessUsedTooMuchMemoryText
+                : ControlsMsg.PageProcessEndedText);
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
         }
     }
 
@@ -582,7 +646,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
             return 0;
         }
     }
@@ -597,7 +661,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
         }
     }
 
@@ -622,7 +686,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         }
         catch (Exception ex)
         {
-            Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message);
+            Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex));
             return 0;
         }
     }
@@ -632,7 +696,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
     private static int OnPressed(nint widget, nint gdkEvent, nint data)
     {
         try { Of(data)?.FocusRequested?.Invoke(); }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
         return 0;
     }
 
@@ -649,7 +713,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             engine._tabAt = long.MinValue;
             engine.FocusLeft?.Invoke(engine._tabBackward);
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -666,7 +730,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             engine._focusTries = 0;
             engine._focusRetrying = false;
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
         return 0;
     }
 
@@ -686,6 +750,9 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
     }
 
     private static byte[] Utf8(string text) => Encoding.UTF8.GetBytes(text + "\0");
+
+    /// <summary>The bytes of a name that GTK, WebKit or the X server knows.</summary>
+    private static byte[] Utf8Name([Technical] string name) => Utf8(name);
 
     /// <summary>GLib, GTK 3, and WebKitGTK entry points, found at run time: none of them is needed elsewhere.</summary>
     private static class Native
@@ -711,6 +778,24 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         public static delegate* unmanaged[Cdecl]<nint, uint*, int> gdk_event_get_keyval;
         public static delegate* unmanaged[Cdecl]<nint, uint*, int> gdk_event_get_state;
         public static delegate* unmanaged[Cdecl]<uint, nint, nint, uint> g_timeout_add;
+        // Optional: GTK's own AT-SPI bridge, closed before the first page (release finding F12).
+        public static delegate* unmanaged[Cdecl]<void> atk_bridge_adaptor_cleanup;
+        public static delegate* unmanaged[Cdecl]<nuint> atk_object_get_type;
+        public static delegate* unmanaged[Cdecl]<nuint> atk_plug_get_type;
+        public static delegate* unmanaged[Cdecl]<nuint> atk_socket_get_type;
+        public static delegate* unmanaged[Cdecl]<nuint, TypeQuery*, void> g_type_query;
+        public static delegate* unmanaged[Cdecl]<nuint, nint> g_type_class_ref;
+
+        /// <summary>GLib's GTypeQuery.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct TypeQuery
+        {
+            public nuint Type;
+            public nint Name;
+            public uint ClassSize;
+            public uint InstanceSize;
+        }
+
         // Optional: without them the keyboard stays where the X server has it.
         public static delegate* unmanaged[Cdecl]<nint> gdk_display_get_default;
         public static delegate* unmanaged[Cdecl]<nint, nint> gdk_x11_display_get_xdisplay;
@@ -779,7 +864,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             nint xdisplay = XDisplay(out nint display);
             if (xdisplay == 0) return;
             if (s_xembed == 0)
-                fixed (byte* name = Utf8("_XEMBED")) s_xembed = XInternAtom(xdisplay, name, 0);
+                fixed (byte* name = Utf8Name("_XEMBED")) s_xembed = XInternAtom(xdisplay, name, 0);
             // XClientMessageEvent in the 24-long XEvent union: type, serial, send_event, display, window,
             // message_type, format, then data.l[5] = time (CurrentTime), message, detail, data1, data2.
             nint* xevent = stackalloc nint[24];
@@ -842,6 +927,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         public static delegate* unmanaged[Cdecl]<byte*, byte*, int, int> setenv;
 
         /// <summary>Settings turned off, where this WebKitGTK has them (setter name, value).</summary>
+        [Technical]
         private static readonly (string Name, int Value)[] SafeSettings =
         [
             ("webkit_settings_set_enable_javascript", 0),
@@ -869,20 +955,21 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         private static readonly Dictionary<string, nint> Setters = [];
 
         /// <summary>Loads the libraries; why they cannot be used, or null.</summary>
-        public static string? Load()
+        public static LocalizedText? Load()
         {
-            if (!OperatingSystem.IsLinux()) return "Web pages are drawn by WebKitGTK on Linux only.";
-            if (SandboxSkippedHere(File.Exists, Environment.GetEnvironmentVariable) is { } skipped) return skipped;
+            if (!OperatingSystem.IsLinux()) return ControlsMsg.WebKitGtkOnLinuxOnlyText;
+            if (SandboxSkippedHere(File.Exists, Environment.GetEnvironmentVariable, FlatpakGivesPagesASandbox) is { } skipped) return skipped;
             if (AppArmorProfileUnavailable() is { } appArmor) return appArmor;
             nint webkit = 0;
+            // l10n: technical (the file names of WebKitGTK's library)
             foreach (string name in new[] { "libwebkit2gtk-4.1.so.0", "libwebkit2gtk-4.0.so.37" })
                 if (NativeLibrary.TryLoad(name, out webkit)) break;
             if (webkit == 0)
-                return "Web pages are drawn by WebKitGTK, which is not installed (the libwebkit2gtk-4.1-0 package, webkit2gtk4.1 on Fedora).";
+                return ControlsMsg.WebKitGtkNotInstalledText("libwebkit2gtk-4.1-0", "webkit2gtk4.1");
             if (!NativeLibrary.TryLoad("libgtk-3.so.0", out nint gtk) || !NativeLibrary.TryLoad("libgdk-3.so.0", out nint gdk) ||
                 !NativeLibrary.TryLoad("libgobject-2.0.so.0", out nint gobject) || !NativeLibrary.TryLoad("libglib-2.0.so.0", out nint glib) ||
                 !NativeLibrary.TryLoad("libgio-2.0.so.0", out nint gio) || !NativeLibrary.TryLoad("libc.so.6", out nint libc))
-                return "GTK 3, which WebKitGTK needs, is not installed.";
+                return ControlsMsg.GtkNotInstalledText;
             try
             {
                 g_object_ref = (delegate* unmanaged[Cdecl]<nint, nint>)NativeLibrary.GetExport(gobject, "g_object_ref");
@@ -907,6 +994,21 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
                 gdk_event_get_keyval = (delegate* unmanaged[Cdecl]<nint, uint*, int>)NativeLibrary.GetExport(gdk, "gdk_event_get_keyval");
                 gdk_event_get_state = (delegate* unmanaged[Cdecl]<nint, uint*, int>)NativeLibrary.GetExport(gdk, "gdk_event_get_state");
                 g_timeout_add = (delegate* unmanaged[Cdecl]<uint, nint, nint, uint>)NativeLibrary.GetExport(glib, "g_timeout_add");
+                if (NativeLibrary.TryLoad("libatk-bridge-2.0.so.0", out nint atkBridge) && NativeLibrary.TryLoad("libatk-1.0.so.0", out nint atk) &&
+                    NativeLibrary.TryGetExport(atkBridge, "atk_bridge_adaptor_cleanup", out nint bridgeCleanup) &&
+                    NativeLibrary.TryGetExport(atk, "atk_object_get_type", out nint objectType) &&
+                    NativeLibrary.TryGetExport(atk, "atk_plug_get_type", out nint plugType) &&
+                    NativeLibrary.TryGetExport(atk, "atk_socket_get_type", out nint socketType) &&
+                    NativeLibrary.TryGetExport(gobject, "g_type_query", out nint typeQuery) &&
+                    NativeLibrary.TryGetExport(gobject, "g_type_class_ref", out nint classRef))
+                {
+                    atk_bridge_adaptor_cleanup = (delegate* unmanaged[Cdecl]<void>)bridgeCleanup;
+                    atk_object_get_type = (delegate* unmanaged[Cdecl]<nuint>)objectType;
+                    atk_plug_get_type = (delegate* unmanaged[Cdecl]<nuint>)plugType;
+                    atk_socket_get_type = (delegate* unmanaged[Cdecl]<nuint>)socketType;
+                    g_type_query = (delegate* unmanaged[Cdecl]<nuint, TypeQuery*, void>)typeQuery;
+                    g_type_class_ref = (delegate* unmanaged[Cdecl]<nuint, nint>)classRef;
+                }
                 if (NativeLibrary.TryLoad("libX11.so.6", out nint x11) &&
                     NativeLibrary.TryGetExport(gdk, "gdk_display_get_default", out nint defaultDisplay) &&
                     NativeLibrary.TryGetExport(gdk, "gdk_x11_display_get_xdisplay", out nint xdisplay) &&
@@ -944,6 +1046,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
                 webkit_web_view_new_with_context = (delegate* unmanaged[Cdecl]<nint, nint>)NativeLibrary.GetExport(webkit, "webkit_web_view_new_with_context");
                 webkit_web_view_get_settings = (delegate* unmanaged[Cdecl]<nint, nint>)NativeLibrary.GetExport(webkit, "webkit_web_view_get_settings");
                 nint jsc = 0;
+                // l10n: technical (the file names of WebKitGTK's script library)
                 foreach (string name in new[] { "libjavascriptcoregtk-4.1.so.0", "libjavascriptcoregtk-4.0.so.18" })
                     if (NativeLibrary.TryLoad(name, out jsc)) break;
                 if (jsc != 0 &&
@@ -977,7 +1080,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             }
             catch (EntryPointNotFoundException ex)
             {
-                return "This WebKitGTK is too old for FileCat's page view: " + ex.Message;
+                return ControlsMsg.WebKitGtkTooOldText(LocalizedText.Foreign(ex.Message));
             }
             // Newer and older ways of the same thing, and settings some versions lack.
             if (NativeLibrary.TryGetExport(webkit, "webkit_web_context_set_cache_model", out nint cacheModel))
@@ -990,15 +1093,54 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             }
             else if (NativeLibrary.TryGetExport(webkit, "webkit_web_context_set_network_proxy_settings", out nint contextProxy))
                 webkit_web_context_set_network_proxy_settings = (delegate* unmanaged[Cdecl]<nint, int, nint, void>)contextProxy;
-            else return "This WebKitGTK cannot keep pages off the web (no proxy settings).";
+            else return ControlsMsg.WebKitGtkHasNoProxySettingsText;
             if (!NativeLibrary.TryGetExport(webkit, "webkit_web_context_get_sandbox_enabled", out nint getSandbox) ||
                 !NativeLibrary.TryGetExport(webkit, "webkit_web_context_set_sandbox_enabled", out nint setSandbox))
-                return "This WebKitGTK cannot verify and enable its web-process sandbox.";
+                return ControlsMsg.WebKitGtkCannotEnableSandboxText;
             webkit_web_context_get_sandbox_enabled = (delegate* unmanaged[Cdecl]<nint, int>)getSandbox;
             webkit_web_context_set_sandbox_enabled = (delegate* unmanaged[Cdecl]<nint, int, void>)setSandbox;
             foreach (var (name, _) in SafeSettings)
                 if (NativeLibrary.TryGetExport(webkit, name, out nint setter)) Setters[name] = setter;
-            return Setters.ContainsKey("webkit_settings_set_enable_javascript") ? null : "This WebKitGTK cannot turn scripts off.";
+            return Setters.ContainsKey("webkit_settings_set_enable_javascript") ? null : ControlsMsg.WebKitGtkCannotTurnScriptsOffText;
+        }
+
+        /// <summary>
+        /// Release finding F12. GTK starts its own AT-SPI bridge in every GTK 3 program. While a screen reader or another
+        /// AT-SPI client is connected, the bridge keeps a key listener in GTK, and it drops that listener when the last
+        /// client leaves. Its key callback waits for a D-Bus reply, and a client's leaving can be handled during that wait:
+        /// GTK then reads the listener the bridge has just freed, and FileCat crashes with a key in the page view. The
+        /// bridge offers screen readers nothing here (GTK's application object has no children with a page open, and it
+        /// showed as a second, empty "filecat" application), so it is closed on the GTK thread before the first page.
+        /// GTK's own file dialogs, which Avalonia uses only where no file-dialog portal runs, lose screen-reader access
+        /// with it. The bridge leaves its hooks for embedded windows pointing at the data it frees (at-spi2-core 2.52, as in
+        /// Ubuntu 24.04), which crashed the page's GtkPlug as it was shown: those hooks are cleared as well, and nothing is
+        /// touched unless ATK's classes have the layout <see cref="HookAfterObjectClass"/> accepts.
+        /// </summary>
+        public static GtkAccessibilityBridge CloseAccessibilityBridge()
+        {
+            if (atk_bridge_adaptor_cleanup == null) return GtkAccessibilityBridge.NotPresent;
+            TypeQuery atkObject, plug, socket;
+            nuint plugType = atk_plug_get_type(), socketType = atk_socket_get_type();
+            g_type_query(atk_object_get_type(), &atkObject);
+            g_type_query(plugType, &plug);
+            g_type_query(socketType, &socket);
+            if (!HookAfterObjectClass(atkObject.ClassSize, plug.ClassSize, socket.ClassSize, IntPtr.Size))
+                return GtkAccessibilityBridge.LeftOpen;
+            nint plugClass = g_type_class_ref(plugType), socketClass = g_type_class_ref(socketType);
+            atk_bridge_adaptor_cleanup();
+            *(nint*)(plugClass + (nint)atkObject.ClassSize) = 0;   // AtkPlugClass.get_object_id
+            *(nint*)(socketClass + (nint)atkObject.ClassSize) = 0; // AtkSocketClass.embed
+            return GtkAccessibilityBridge.Closed;
+        }
+
+        /// <summary>Whether ATK's plug and socket hooks are empty; read only after the bridge was closed.</summary>
+        public static bool AtkHooksClear()
+        {
+            if (atk_object_get_type == null) return true;
+            TypeQuery atkObject;
+            g_type_query(atk_object_get_type(), &atkObject);
+            nint plugClass = g_type_class_ref(atk_plug_get_type()), socketClass = g_type_class_ref(atk_socket_get_type());
+            return *(nint*)(plugClass + (nint)atkObject.ClassSize) == 0 && *(nint*)(socketClass + (nint)atkObject.ClassSize) == 0;
         }
 
         /// <summary>
@@ -1007,6 +1149,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         /// </summary>
         public static void PrepareEnvironment()
         {
+            // l10n: technical (environment variables that WebKitGTK reads)
             foreach (string name in new[] { "WEBKIT_DISABLE_DMABUF_RENDERER", "WEBKIT_DISABLE_COMPOSITING_MODE" })
                 fixed (byte* key = Utf8(name))
                 fixed (byte* one = Utf8("1"))
@@ -1031,7 +1174,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         {
             const int Custom = 2;
             nint settings;
-            fixed (byte* proxy = Utf8("http://127.0.0.1:9")) settings = webkit_network_proxy_settings_new(proxy, 0);
+            fixed (byte* proxy = Utf8Name("http://127.0.0.1:9")) settings = webkit_network_proxy_settings_new(proxy, 0);
             if (webkit_website_data_manager_set_network_proxy_settings != null)
                 webkit_website_data_manager_set_network_proxy_settings(webkit_web_context_get_website_data_manager(context), Custom, settings);
             else webkit_web_context_set_network_proxy_settings(context, Custom, settings);
@@ -1064,10 +1207,10 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             g_object_unref(stream);
         }
 
-        public static void FinishWithError(nint request, string message)
+        public static void FinishWithError(nint request, [DisplayText] string message)
         {
             nint error;
-            fixed (byte* domain = Utf8("filecat-page"))
+            fixed (byte* domain = Utf8Name("filecat-page"))
             fixed (byte* text = Utf8(message))
                 error = g_error_new_literal(g_quark_from_string(domain), 403, text);
             webkit_uri_scheme_request_finish_error(request, error);
@@ -1076,7 +1219,11 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
 
         public static string? String(nint utf8) => utf8 == 0 ? null : Marshal.PtrToStringUTF8(utf8);
 
-        /// <summary>A GError's message: its third field, after the domain and the code.</summary>
-        public static string? ErrorMessage(nint error) => error == 0 ? null : String(Marshal.ReadIntPtr(error, 8));
+        /// <summary>
+        /// A GError's message: its third field, after the domain and the code. WebKitGTK's own, or the one that
+        /// <see cref="FinishWithError"/> gave it.
+        /// </summary>
+        public static LocalizedText? ErrorMessage(nint error) =>
+            error != 0 && String(Marshal.ReadIntPtr(error, 8)) is { } message ? LocalizedText.Foreign(message) : null;
     }
 }

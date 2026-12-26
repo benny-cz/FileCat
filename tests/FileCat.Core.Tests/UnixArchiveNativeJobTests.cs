@@ -75,7 +75,7 @@ public sealed partial class UnixArchiveStorageTests
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(120));
         while (!job.State.IsFinished()) await Task.Delay(10, deadline.Token);
         Assert.Equal(JobState.Canceled, job.State); Assert.Equal(1, job.ItemsDone);
-        Assert.Contains(job.Issues, issue => issue.Outcome == StepOutcome.Committed && issue.Message.Contains("before cancellation", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Outcome == StepOutcome.Committed && issue.Message.ToString().Contains("before cancellation", StringComparison.Ordinal));
         Assert.Throws<ObjectDisposedException>(() => password.CreateGrant());
         var manifest = ArchiveNativeJobCases.Expected(Assert.Single(Directory.GetFiles(journals)), profile, ct); ArchiveNativeJobCases.Check(manifest, expected);
         byte[] saved = System.IO.File.ReadAllBytes(target); using var readingPassword = new ArchiveJobPassword(ArchiveNativeJobCases.Password);

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 
@@ -42,14 +43,19 @@ public sealed class KeyBarTests
         finally { AccessibilityTests.Close(services, window, root); }
     }
 
-    [AvaloniaFact]
-    public void A_label_too_long_for_its_key_ends_in_an_ellipsis_and_the_key_names_the_whole_command()
+    [AvaloniaTheory]
+    [InlineData("Classic")]
+    [InlineData("Terminal")]
+    public void A_label_too_long_for_its_key_ends_in_an_ellipsis_and_the_key_names_the_whole_command(string theme)
     {
         // At 200% on Ubuntu the Shift layer's F10 read "Context me": the label ran past its key and was cut off there.
         // A key the user binds to a command without a short label shows its whole title, longer still.
+        string before = ThemeManager.RequestedName;
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(width: 640);
         try
         {
+            window.Styles.Add(ThemeAudit.ProductStyles());
+            ThemeManager.Apply(theme);
             services.Settings.KeyBindings[CommandIds.OpenInNewTab] = ["Ctrl+F2"];
             services.ReloadKeymap();
             vm.UpdateKeyBar(KeyMods.Ctrl);
@@ -86,6 +92,7 @@ public sealed class KeyBarTests
         }
         finally
         {
+            ThemeManager.Apply(before);
             AccessibilityTests.Close(services, window, root);
         }
     }

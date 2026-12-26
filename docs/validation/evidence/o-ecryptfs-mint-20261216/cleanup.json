@@ -1,0 +1,19 @@
+{
+  "Utc": "2026-12-16T16:08:35.6682967Z",
+  "RemovedVm": "FileCat-Mint-Ecryptfs-QA-20261216",
+  "RemovedVmId": "27c6824f-ad84-4048-893d-ec7b562486e3",
+  "QaTreeExists": false,
+  "EFreeBytes": 298455879680,
+  "OtherVMs": [
+    {
+      "Name": "FileCat-FQ-W11",
+      "State": 2,
+      "Id": "59de4a34-978d-490a-8f2f-d3ca3c218b59"
+    },
+    {
+      "Name": "FileCat-W10",
+      "State": 3,
+      "Id": "d14a42f0-1e65-4bdd-bf43-4e5800604e06"
+    }
+  ]
+}

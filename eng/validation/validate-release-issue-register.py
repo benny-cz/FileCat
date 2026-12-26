@@ -3,6 +3,8 @@
 
 from pathlib import Path
 import re
+import sys
+import importlib.util
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -148,4 +150,14 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if not sys.argv[1:]:
+        main()
+    else:
+        module_path = Path(__file__).with_name("validate_cab_release_register.py")
+        spec = importlib.util.spec_from_file_location("validate_cab_release_register", module_path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError("Version-selected release validator could not be loaded")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        if module.validate_arguments(sys.argv[1:]):
+            main()

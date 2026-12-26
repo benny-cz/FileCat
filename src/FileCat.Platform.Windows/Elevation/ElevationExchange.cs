@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -10,6 +12,7 @@ namespace FileCat.Platform.Windows.Elevation;
 /// </summary>
 public sealed class ElevationExchange : IDisposable
 {
+    [Technical]
     public const string PlanFile = "plan.json", ResultFile = "result.json", StopFile = "stop";
 
     private ElevationExchange(string directory, string hash, string volumePlanPath)
@@ -33,7 +36,7 @@ public sealed class ElevationExchange : IDisposable
 
     private static ElevationExchange Create(string root, string nonce, byte[] bytes)
     {
-        if (bytes.Length > ElevationPlanCodec.MaxPlanBytes) throw new InvalidDataException("The administrator request is too large.");
+        if (bytes.Length > ElevationPlanCodec.MaxPlanBytes) throw Fault.New<InvalidDataException>(ElevationMsg.RequestTooLargeText);
         string directory = Path.Combine(root, nonce);
         System.IO.Directory.CreateDirectory(directory);
         string planPath = Path.Combine(directory, PlanFile);
@@ -60,7 +63,7 @@ public sealed class ElevationExchange : IDisposable
             // Size and read the same handle; sharing permits readers, but no writer can grow this file while read.
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             long length = stream.Length;
-            if (length > ElevationPlanCodec.MaxPlanBytes) throw new InvalidDataException("The administrator helper's report is too large.");
+            if (length > ElevationPlanCodec.MaxPlanBytes) throw Fault.New<InvalidDataException>(ElevationMsg.ReportTooLargeText);
             var bytes = new byte[(int)length];
             stream.ReadExactly(bytes);
             return ElevationPlanCodec.ParseResult(bytes);
@@ -97,7 +100,7 @@ public sealed class BrokerExchange : IDisposable
     public static BrokerExchange Open(string volumePlanPath)
     {
         if (!string.Equals(Path.GetFileName(volumePlanPath), ElevationExchange.PlanFile, StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Unexpected plan file name.", nameof(volumePlanPath));
+            throw Fault.Attach(new ArgumentException(ElevationMsg.PlanFileNameUnexpected, nameof(volumePlanPath)), ElevationMsg.PlanFileNameUnexpectedText);
         string folder = volumePlanPath[..volumePlanPath.LastIndexOf('\\')];
         return new BrokerExchange(new SecureFileOps(() => { }).OpenDirectory(folder));
     }
@@ -105,13 +108,13 @@ public sealed class BrokerExchange : IDisposable
     public byte[] ReadPlan()
     {
         using var file = OpenOrThrow(_folder, ElevationExchange.PlanFile, GenericRead | Synchronize, ShareRead, NtFile.Open,
-            NonDirectoryFile | OpenReparsePoint, "Read the plan");
-        if (IsReparsePoint(GetBasic(file).FileAttributes)) throw new IOException("The plan file is a link.");
+            NonDirectoryFile | OpenReparsePoint, ElevationMsg.ReadPlanText);
+        if (IsReparsePoint(GetBasic(file).FileAttributes)) throw Fault.New<IOException>(ElevationMsg.PlanFileIsLinkText);
         long length = RandomAccess.GetLength(file);
-        if (length > ElevationPlanCodec.MaxPlanBytes) throw new InvalidDataException("The plan is too large.");
+        if (length > ElevationPlanCodec.MaxPlanBytes) throw Fault.New<InvalidDataException>(ElevationMsg.PlanTooLargeText);
         var bytes = new byte[length];
         int read = RandomAccess.Read(file, bytes, 0);
-        if (read != length) throw new IOException("The plan could not be read completely.");
+        if (read != length) throw Fault.New<IOException>(ElevationMsg.PlanReadIncompleteText);
         return bytes;
     }
 
@@ -119,9 +122,10 @@ public sealed class BrokerExchange : IDisposable
     public void WriteResult(ElevationResult result)
     {
         var bytes = ElevationPlanCodec.SerializeResult(result);
+        // l10n: technical (the name of a temporary file)
         string temp = $"result-{Environment.ProcessId}-{++_writes}.tmp";
         using var file = OpenOrThrow(_folder, temp, GenericWrite | Delete | Synchronize, 0, Create, NonDirectoryFile | OpenReparsePoint,
-            "Write the report", (uint)FileAttributes.Normal);
+            ElevationMsg.WriteReportText, (uint)FileAttributes.Normal);
         try
         {
             RandomAccess.Write(file, bytes, 0);

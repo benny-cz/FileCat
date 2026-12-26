@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Permissions;
 
@@ -69,7 +71,7 @@ internal sealed class PermissionTreeManifest
         {
             cancellation.ThrowIfCancellationRequested();
             if (ordinals.Count >= EntryLimit)
-                throw new NotSupportedException("The tree exceeds the review entry limit. Review the scope in smaller batches.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.TreeExceedsReviewEntryLimitReviewText);
             if (entry.ParentIndex < -1 || entry.ParentIndex >= ordinals.Count || entry.Depth < 0 || entry.Depth >= PermissionSnapshots.MaxPathDepth ||
                 entry.Subject.RawLocator is not { Length: > 0 and <= ReviewedPermissionOperation.LocatorLimit } || !Path.IsPathFullyQualified(entry.Subject.RawLocator) ||
                 entry.Binding.Identity.Kind is not (PermissionObjectKind.File or PermissionObjectKind.Directory or PermissionObjectKind.VolumeRoot) ||
@@ -77,18 +79,18 @@ internal sealed class PermissionTreeManifest
                 (entry.VisitOnly ? entry.Binding.Identity.Kind != PermissionObjectKind.Directory || !entry.Draft.Changes.IsEmpty ||
                     entry.Before != default : entry.Before.Sections == PermissionSections.None) ||
                 entry.Draft.Scope is not (PermissionScope.ReviewedTree or PermissionScope.ResetTree))
-                throw new ArgumentException("The tree contains an entry without bounded ancestry, identity or reviewed section evidence.", nameof(discovery));
+                throw Fault.Attach(new ArgumentException(PermissionsMsg.TreeContainsEntryWithoutBoundedAncestry, nameof(discovery)), PermissionsMsg.TreeContainsEntryWithoutBoundedAncestryText);
 
             int parentIndex = entry.ParentIndex < 0 ? -1 : ordinals[entry.ParentIndex];
             if (entry.ParentIndex >= 0 && parentIndex < 0)
-                throw new ArgumentException("A file alias cannot be the parent of another entry.", nameof(discovery));
+                throw Fault.Attach(new ArgumentException(PermissionsMsg.FileAliasCannotParentAnotherEntry, nameof(discovery)), PermissionsMsg.FileAliasCannotParentAnotherEntryText);
             if (parentIndex < 0 ? entry.Depth != 0 : !BelongsTo(entries[parentIndex], entry))
-                throw new ArgumentException("The tree crosses a mount, authority or invalid parent boundary.", nameof(discovery));
+                throw Fault.Attach(new ArgumentException(PermissionsMsg.TreeCrossesMountAuthorityInvalidParent, nameof(discovery)), PermissionsMsg.TreeCrossesMountAuthorityInvalidParentText);
 
             bytes += 512 + 2L * (entry.Subject.RawLocator.Length + entry.Subject.DisplayPath.Length + entry.Binding.MountRoot.Length +
                 entry.Binding.Identity.MountInstance.Length + entry.Binding.Identity.Authority.Id.Length);
             foreach (var change in entry.Draft.Changes) bytes += ReviewedPermissionOperation.ChangeBytes(change);
-            if (bytes > ByteLimit) throw new NotSupportedException("The tree exceeds the review byte limit. Review the scope in smaller batches.");
+            if (bytes > ByteLimit) throw Fault.New<NotSupportedException>(PermissionsMsg.TreeExceedsReviewByteLimitReviewText);
 
             var key = (entry.Binding.Identity.Authority, entry.Binding.Identity.Object);
             if (!identities.TryAdd(key, entries.Count))
@@ -96,10 +98,10 @@ internal sealed class PermissionTreeManifest
                 var first = entries[identities[key]];
                 bool sameChanges = SameChanges(entry.Draft.Changes, first.Draft.Changes);
                 if (!sameChanges && entry.Draft.Changes is [ApplyDarwinAcl] && first.Draft.Changes is [ApplyDarwinAcl])
-                    throw new ArgumentException("The captured hard-link names require different inherited ACLs.", nameof(discovery));
+                    throw Fault.Attach(new ArgumentException(PermissionsMsg.CapturedHardLinkNamesRequireDifferent, nameof(discovery)), PermissionsMsg.CapturedHardLinkNamesRequireDifferentText);
                 if (entry.Binding.Identity.Kind != PermissionObjectKind.File || entry.Binding != first.Binding ||
                     entry.Before != first.Before || entry.Draft.Scope != first.Draft.Scope || !sameChanges)
-                    throw new ArgumentException("Normalize overlapping or conflicting roots before reviewing the tree.", nameof(discovery));
+                    throw Fault.Attach(new ArgumentException(PermissionsMsg.NormalizeOverlappingConflictingRootsBefore, nameof(discovery)), PermissionsMsg.NormalizeOverlappingConflictingRootsBeforeText);
                 ordinals.Add(-1);
                 aliases++;
                 continue;
@@ -108,7 +110,7 @@ internal sealed class PermissionTreeManifest
             entries.Add(entry with { ParentIndex = parentIndex });
         }
 
-        if (entries.Count == 0) throw new ArgumentException("The tree has no reviewed objects.", nameof(discovery));
+        if (entries.Count == 0) throw Fault.Attach(new ArgumentException(PermissionsMsg.TreeHasNoReviewedObjects, nameof(discovery)), PermissionsMsg.TreeHasNoReviewedObjectsText);
         return new(entries.ToImmutable(), inaccessibleBranches, aliases, excludedEntries, protectedEntries);
     }
 

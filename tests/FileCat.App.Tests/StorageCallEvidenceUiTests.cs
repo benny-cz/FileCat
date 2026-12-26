@@ -11,6 +11,7 @@ using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -41,7 +42,7 @@ public sealed class StorageCallEvidenceUiTests
         var summary = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int started = 0, owners = 0; CancellationToken observed = default;
-        var window = new ReportWindow("Captured evidence", "Storage", _ => summary.Task) { Width = 640, Height = 420 };
+        var window = new ReportWindow(LocalizedText.Rendered("Captured evidence"), "Storage", _ => summary.Task) { Width = 640, Height = 420 };
         window.ConfigureStorageCallExport(async ct =>
         {
             observed = ct; started++; Interlocked.Increment(ref owners);

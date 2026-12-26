@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
@@ -7,6 +9,7 @@ namespace FileCat.Platform.Windows.Elevation;
 
 public static partial class ElevationBroker
 {
+    [Technical]
     private const string ClaimTimestamp = "CreatedUtc";
 
     /// <summary>A plan runs at most once: an atomic claim is stored in administrator-controlled HKLM.</summary>
@@ -54,7 +57,7 @@ public static partial class ElevationBroker
     private static void ValidateNonce(string nonce)
     {
         ArgumentNullException.ThrowIfNull(nonce);
-        if (!IsNonce(nonce)) throw new ArgumentException("The plan identifier is malformed.", nameof(nonce));
+        if (!IsNonce(nonce)) throw Fault.Attach(new ArgumentException(ElevationMsg.PlanIdentifierMalformed, nameof(nonce)), ElevationMsg.PlanIdentifierMalformedText);
     }
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegCreateKeyExW", StringMarshalling = StringMarshalling.Utf16)]

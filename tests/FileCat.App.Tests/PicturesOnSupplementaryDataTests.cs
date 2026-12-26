@@ -9,6 +9,7 @@ using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 using ResourceProvider = FileCat.Core.Resources.ResourceProvider;
@@ -33,7 +34,7 @@ public sealed class PicturesOnSupplementaryDataTests
         public IReadOnlyList<HiddenItem> List(string path) => throw new InvalidOperationException("Legacy inventory invoked.");
         public HiddenInventory ReadInventory(string path, HiddenInventoryRequest request, CancellationToken ct) =>
             new(path, DateTimeOffset.UtcNow, [new("fq.note", HiddenKind.Stream, 27), new("cover.png", HiddenKind.Stream, 64)],
-                [new(HiddenKind.Stream, HiddenInventoryState.Complete, 2, "fixture")], "fixture") { BoundToObject = true };
+                [new(HiddenKind.Stream, HiddenInventoryState.Complete, 2, LocalizedText.Rendered("fixture"))], LocalizedText.Rendered("fixture")) { BoundToObject = true };
         public byte[] Read(string path, HiddenItem item, int max) { Interlocked.Increment(ref _reads); throw new IOException("A value was read."); }
         public Stream Open(string path, HiddenItem item) { Interlocked.Increment(ref _reads); throw new IOException("A value was opened."); }
         public void Delete(string path, HiddenItem item) => throw new IOException("A value was deleted.");

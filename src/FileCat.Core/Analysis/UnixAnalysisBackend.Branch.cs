@@ -1,9 +1,25 @@
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 public sealed unsafe partial class UnixAnalysisBackend
 {
+    internal AnalysisEntry ReadPanelChild(string name)
+    {
+        if (!AnalysisNames.IsOrdinaryChild(name, windows: false)) throw new AnalysisSourceChangedException();
+        byte[] raw = Encoding.UTF8.GetBytes(name);
+        int descriptor = _mac ? OpenMacChild(_root, raw) : OpenRelative(raw, directory: false);
+        try
+        {
+            var facts = Stat(descriptor);
+            if (facts.Device != _device || facts.Mount != _mount) throw new AnalysisSourceChangedException();
+            return Entry([.. raw], raw, facts);
+        }
+        finally { Close(descriptor); }
+    }
+
     // The existing runtime root is already held. Only handle-relative no-follow
     // opens are used to bind the recorded branch. Its final descriptor transfers
     // directly into the new source.
@@ -13,7 +29,7 @@ public sealed unsafe partial class UnixAnalysisBackend
         AnalysisBranchComponent.Validate(components, windows: false);
         if (RootEntry.Kind != AnalysisKind.Directory || RootEntry.Cloud == true || !_identitySupported ||
             _mac && _modifiedPrecisionTicks != 1)
-            throw new NotSupportedException("This source cannot verify a branch refresh.");
+            throw Fault.New<NotSupportedException>(Analysis2Msg.ThisSourceCannotVerifyBranchRefreshText);
         ValidateReadScope(RootEntry);
 
         string relative = "";
@@ -44,7 +60,7 @@ public sealed unsafe partial class UnixAnalysisBackend
             finally { Close(descriptor); }
         }
 
-        throw new InvalidOperationException("A branch needs at least one directory component.");
+        throw Fault.New<InvalidOperationException>(Analysis2Msg.BranchNeedsAtLeastOneDirectoryText);
     }
 
     private UnixAnalysisBackend(UnixAnalysisBackend parent, int descriptor, AnalysisNativeHandle owner, Facts facts, string relative, string name)

@@ -124,7 +124,17 @@ public sealed partial class AnalysisWindowsTests
         }
         byte[] currentBytes = File.ReadAllBytes(fixture.File);
         Assert.Equal(changed, currentBytes[0]);
+        // NTFS can record a mapped write's times after the view is closed, when the system writes its pages, and on a
+        // loaded computer that came after this capture (CI, Windows ARM64). The capture the second hash must accept is
+        // taken once the file's version reads the same twice, half a second apart.
         var current = fixture.Capture();
+        for (var settle = System.Diagnostics.Stopwatch.StartNew(); settle.Elapsed < TimeSpan.FromSeconds(15);)
+        {
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+            var again = fixture.Capture();
+            if (again.Version == current.Version) break;
+            current = again;
+        }
         Assert.Equal(previous.Identity, current.Identity);
         Assert.Equal(previous.Bytes, current.Bytes);
         await Assert.ThrowsAsync<AnalysisSourceChangedException>(() => fixture.HashAsync(previous));

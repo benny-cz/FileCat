@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Principal;
 using System.Text.Json;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 using BrokerProgram = FileCat.PrivilegedHost.Program;
 
@@ -63,8 +64,8 @@ public sealed class BrokerRequesterLifetimeTests(ITestOutputHelper output)
                 asks++;
                 if (scenario == "exits-during-consent") fixture.Exit();
                 return scenario != "declined";
-            }, refusals.Add,
-            (_, _, _, _) => { reads++; return "Owned callback only; no device opened."; });
+            }, refusal => refusals.Add(refusal),
+            (_, _, _, _) => { reads++; return LocalizedText.Rendered("Owned callback only; no device opened."); });
         int code = BrokerProgram.Run(exchange, request.Hash, fixture.Root, services);
         var result = request.ReadResult();
         bool made = Directory.Exists(Path.Combine(fixture.Root, "made"));
@@ -85,7 +86,10 @@ public sealed class BrokerRequesterLifetimeTests(ITestOutputHelper output)
         Assert.Equal(expected && reading ? 1 : 0, reads);
         Assert.Equal(scenario == "initially-exited" ? 0 : 1, asks);
         Assert.Equal(expected ? 2 : scenario == "exits-during-consent" ? 2 : 1, checks);
-        if (!expected) { Assert.NotNull(result.Refused); Assert.Empty(result.Steps); }
+        if (expected) return;
+        Assert.Equal(scenario == "declined" ? RefusalKind.Declined : RefusalKind.Refused, result.Kind);
+        Assert.Equal(scenario == "declined", result.Refused is null);
+        Assert.Empty(result.Steps);
     }
 
     private sealed class Requester : IDisposable

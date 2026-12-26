@@ -417,6 +417,6 @@ public sealed class FindCriteriaTests : IDisposable
     {
         Assert.True(HexPattern.TryParse("CAFE", out var bytes, out _));
         Assert.Contains("bytes CA FE", new SearchQuery { Roots = ["x"], Bytes = bytes }.Describe());
-        Assert.Contains("text \"foo\" (whole words)", new SearchQuery { Roots = ["x"], Text = "foo", WholeWords = true }.Describe());
+        Assert.Contains("text “foo” (whole words)", new SearchQuery { Roots = ["x"], Text = "foo", WholeWords = true }.Describe());
     }
 }

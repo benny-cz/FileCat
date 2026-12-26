@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using FileCat.App.Controls;
 using FileCat.App.Views;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Core.Threading;
 
@@ -34,16 +35,16 @@ public sealed class FileDetailsWindowTests
             return new(path, DateTimeOffset.Parse("2026-11-17T10:00:00Z").AddMinutes(++Summaries), Guid.NewGuid())
             {
                 Kind = FileObjectKind.File,
-                Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", "recycled-id"), FactScope.Entry, "fixture"),
-                LogicalSize = ObservedFact<long>.Known(64, FactScope.MainData, "fixture"),
-                Notes = ["Summary " + Summaries],
+                Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", "recycled-id"), FactScope.Entry, LocalizedText.Rendered("fixture")),
+                LogicalSize = ObservedFact<long>.Known(64, FactScope.MainData, LocalizedText.Rendered("fixture")),
+                Notes = [LocalizedText.Rendered("Summary " + Summaries)],
             };
         }
         public FileDetailsReport ReadFull(string path, FileDetailsPolicy policy, CancellationToken ct)
         {
             Fulls++;
             if (BlockFull) { Entered.Set(); Release.Wait(TestContext.Current.CancellationToken); }
-            return FileDetailsReport.Metadata(ReadSummary(path, ct), new InspectionSection("Full fixture", []));
+            return FileDetailsReport.Metadata(ReadSummary(path, ct), new InspectionSection(LocalizedText.Rendered("Full fixture"), []));
         }
         public void Dispose() { Release.Set(); Entered.Dispose(); Release.Dispose(); }
     }
@@ -285,7 +286,7 @@ public sealed class FileDetailsWindowTests
         {
             destination.SetResult(target);
             return Task.FromResult(new FileDetailsTargetCheck(target, checkedAt,
-                ObservedFact<FileObjectKind>.Known(FileObjectKind.File, FactScope.Entry, "fixture")));
+                ObservedFact<FileObjectKind>.Known(FileObjectKind.File, FactScope.Entry, LocalizedText.Rendered("fixture"))));
         });
         try
         {
@@ -334,7 +335,7 @@ public sealed class FileDetailsWindowTests
         var entered = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var delayed = new TaskCompletionSource<FileDetailsTargetCheck>(TaskCreationOptions.RunContinuationsAsynchronously);
         var failure = new FileDetailsTargetCheck(Path.Combine(root, "target"), DateTimeOffset.UtcNow,
-            ObservedFact<FileObjectKind>.Unavailable(state, FactScope.Entry, "fixture", "fixture target unavailable"));
+            ObservedFact<FileObjectKind>.Unavailable(state, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("fixture target unavailable")));
         using var reader = new FileDetailsReader(new UnixFileRecords(), io, "details-link-status", path);
         bool first = true;
         var window = new ReportWindow(path, reader, openTarget: (_, token) =>
@@ -403,13 +404,13 @@ public sealed class FileDetailsWindowTests
             if (policy != FileDetailsPolicy.MetadataOnly) throw new InvalidOperationException("Only the metadata-only policy is qualified.");
             Paths.Enqueue(path);
             int call = Interlocked.Increment(ref _fulls);
-            return FileDetailsReport.Metadata(Snapshot(path, "full", call), new InspectionSection("Counting full fixture", [("Full read", $"#full-{call}#")]));
+            return FileDetailsReport.Metadata(Snapshot(path, "full", call), new InspectionSection(LocalizedText.Rendered("Counting full fixture"), [(LocalizedText.Rendered("Full read"), LocalizedText.Rendered($"#full-{call}#"))]));
         }
         private static FileDetailsSnapshot Snapshot(string path, string tier, int call) => new(path, DateTimeOffset.UtcNow, Guid.NewGuid())
         {
             Kind = FileObjectKind.File,
-            Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", "fixture-object"), FactScope.Entry, "fixture"),
-            Notes = [$"#{tier}-{call}#"],
+            Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", "fixture-object"), FactScope.Entry, LocalizedText.Rendered("fixture")),
+            Notes = [LocalizedText.Rendered($"#{tier}-{call}#")],
         };
     }
 
@@ -431,8 +432,8 @@ public sealed class FileDetailsWindowTests
         {
             Interlocked.Increment(ref _inventories);
             return new(path, DateTimeOffset.UtcNow, [new("fixture-stream", Core.HiddenData.HiddenKind.Stream, 4)],
-                [new(Core.HiddenData.HiddenKind.Stream, Core.HiddenData.HiddenInventoryState.Complete, 1, "fixture"),
-                 new(Core.HiddenData.HiddenKind.NtfsAttribute, Core.HiddenData.HiddenInventoryState.NotInspected, 0, "fixture")], "fixture")
+                [new(Core.HiddenData.HiddenKind.Stream, Core.HiddenData.HiddenInventoryState.Complete, 1, LocalizedText.Rendered("fixture")),
+                 new(Core.HiddenData.HiddenKind.NtfsAttribute, Core.HiddenData.HiddenInventoryState.NotInspected, 0, LocalizedText.Rendered("fixture"))], LocalizedText.Rendered("fixture"))
                 { BoundToObject = true };
         }
         public byte[] Read(string path, Core.HiddenData.HiddenItem item, int max) { Interlocked.Increment(ref _values); return []; }
@@ -514,8 +515,8 @@ public sealed class FileDetailsWindowTests
             return new(path, DateTimeOffset.Parse("2026-11-17T10:00:00Z").AddMinutes(call), Guid.NewGuid())
             {
                 Kind = FileObjectKind.File,
-                Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", "fixture-object"), FactScope.Entry, "fixture"),
-                Notes = [$"#summary-{call}#"],
+                Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", "fixture-object"), FactScope.Entry, LocalizedText.Rendered("fixture")),
+                Notes = [LocalizedText.Rendered($"#summary-{call}#")],
             };
         }
         public FileDetailsReport ReadFull(string path, FileDetailsPolicy policy, CancellationToken ct)

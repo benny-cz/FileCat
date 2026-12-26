@@ -1,0 +1,16 @@
+{
+    "CandidateTag":  "v1.1.0-rc.1",
+    "SourceCommit":  "59f67dd1254a58707fb5eee3c04a1ddb0d5f2e19",
+    "TransferMethod":  "Browser",
+    "WindowsEdition":  "Professional",
+    "WindowsVersion":  "26H2",
+    "WindowsBuild":  "26300.10075",
+    "Architecture":  "AMD64",
+    "SmartAppControlPolicyState":  1,
+    "WindowsManifestSHA256":  "d0b308cecb1567e6c89119123f2727a3fc4e1db42a77be77b7250d613a92e5ed",
+    "SetupSHA256":  "86d51f7e071542f3cc04a2f93d134d5c242c563e14d3a7f38e45d6dc7b4a1d63",
+    "Authenticode":  "Valid",
+    "TimestampPresent":  true,
+    "BrowserDownloadMark":  true,
+    "Passed":  true
+}

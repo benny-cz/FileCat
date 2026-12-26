@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 
@@ -48,10 +49,10 @@ public sealed class HiddenSearchTests
                 _ => [],
             };
             var categories = ImmutableArray.CreateBuilder<HiddenCategoryInventory>();
-            categories.Add(new(kind, state, items.Count(item => item.Kind == kind), "test", state == HiddenInventoryState.Partial ? "test bound reached" : null));
+            categories.Add(new(kind, state, items.Count(item => item.Kind == kind), LocalizedText.Rendered("test"), state == HiddenInventoryState.Partial ? LocalizedText.Rendered("test bound reached") : null));
             if (OperatingSystem.IsMacOS() && name != "missing-category")
-                categories.Add(new(HiddenKind.ResourceFork, state, items.Count(item => item.Kind == HiddenKind.ResourceFork), "test"));
-            return new(path, DateTimeOffset.UtcNow, items, categories.ToImmutable(), "test");
+                categories.Add(new(HiddenKind.ResourceFork, state, items.Count(item => item.Kind == HiddenKind.ResourceFork), LocalizedText.Rendered("test")));
+            return new(path, DateTimeOffset.UtcNow, items, categories.ToImmutable(), LocalizedText.Rendered("test"));
         }
     }
 

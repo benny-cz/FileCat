@@ -6,9 +6,11 @@ using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using Avalonia.Threading;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -26,20 +28,21 @@ public sealed partial class DiskSpaceWindow
         var summary = DuplicateText("");
         AutomationProperties.SetAutomationId(summary, "Approved primary-content read scope");
         AutomationProperties.SetLiveSetting(summary, AutomationLiveSetting.Polite);
-        var list = DuplicateList("Eligible primary-content reads");
-        var details = DuplicateDetails("Exact reviewed content path");
-        var toggle = new Button { Content = "Exclude selected file", IsEnabled = false };
-        var read = new Button { Content = "Read selected contents", IsEnabled = false };
-        ToolTip.SetTip(read, new RichTip("Read primary file contents", detail: "Read exactly the listed same-size peers within the displayed byte limit. Close review keeps the scan and selections."));
+        var list = DuplicateList(DiskUsageWindowMsg.EligiblePrimaryContentReads);
+        var details = DuplicateDetails(DiskUsageWindowMsg.ExactReviewedContentPath);
+        var toggle = new Button { Content = DiskUsageWindowMsg.ExcludeSelectedFile, IsEnabled = false };
+        var read = new Button { Content = DiskUsageWindowMsg.ReadSelectedContents, IsEnabled = false };
+        ToolTip.SetTip(read, new RichTip(DiskUsageWindowMsg.ReadPrimaryFileContents, detail: DiskUsageWindowMsg.ReadExactlyListedSameSizePeers));
         var body = new StackPanel { Spacing = 8, Children =
         {
-            DuplicateText("FileCat will read the primary contents of the included same-size files. It compares those bytes using SHA-256."),
-            DuplicateText($"Captured revision {plan.Identity.Revision:N0} · {unknownBytePaths:N0} paths with unknown size · {plan.WithoutBinding:N0} candidates without a qualified binding."),
+            DuplicateText(DiskUsageWindowMsg.DuplicateReadExplanation),
+            DuplicateText(DiskUsageWindowMsg.AsSentence(Fmt.Parts(DiskUsageWindowMsg.CapturedRevisionPartText(plan.Identity.Revision),
+                DiskUsageWindowMsg.UnknownSizePathsText((long)unknownBytePaths), DiskUsageWindowMsg.WithoutBindingText((long)plan.WithoutBinding)))),
             summary, list, details,
             new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { toggle, read } }
         } };
         if (plan.Items.IsEmpty)
-            body.Children.Insert(3, DuplicateText("No marked candidates have a qualified local NTFS file binding."));
+            body.Children.Insert(3, DuplicateText(DiskUsageWindowMsg.NoMarkedCandidatesHaveQualifiedLocal));
 
         ImmutableHashSet<ulong>? consent = null;
         var closer = new DialogCloser();
@@ -61,29 +64,28 @@ public sealed partial class DiskSpaceWindow
         Refresh(-1);
         using var close = lifetime.Register(() => Dispatcher.UIThread.Post(() => closer.Close(null)));
         lifetime.ThrowIfCancellationRequested();
-        await _dialogs.ShowCustomAsync("Review primary-content reads", body,
-            [new DialogButton("Close read review", false, IsDefault: true, IsCancel: true)], closer: closer, resizable: true,
+        await _dialogs.ShowCustomAsync(DiskUsageWindowMsg.ReviewPrimaryContentReads, body,
+            [new DialogButton(DiskUsageWindowMsg.CloseReadReview, false, IsDefault: true, IsCancel: true)], closer: closer, resizable: true,
             behavior: new DialogBehavior { SizeKey = "analysis.duplicate-read-review" });
         lifetime.ThrowIfCancellationRequested();
         if (consent is null) return;
-        var result = await IndexedComparisonProgressAsync("Reading approved primary contents", token => plan.ReadAsync(consent, token), lifetime,
-            "Reading the approved primary contents on their source devices. Cancel requests a stop and waits for the active read to finish.");
+        var result = await IndexedComparisonProgressAsync(DiskUsageWindowMsg.ReadingApprovedPrimaryContents, token => plan.ReadAsync(consent, token), lifetime,
+            DiskUsageWindowMsg.ReadingApprovedPrimaryContentsTheirSource);
         await ShowDuplicateReadResultAsync(result, lifetime);
 
         void Refresh(int index)
         {
             reviewScope = plan.Select(selected);
             var reads = reviewScope.Items.Select(item => item.Target.PathId).ToHashSet();
-            string limit = reviewScope.Bytes > AnalysisDuplicateReadScope.MaximumBytes
-                ? " Narrow the selection to at most 8 GiB." : reviewScope.Items.Length < 2
-                    ? " Select at least two files of the same size." : "";
-            summary.Text = $"Read {reviewScope.Bytes:N0} B from {reviewScope.Items.Length:N0} files. " +
-                $"{reviewScope.WithoutSizePeer:N0} included files lack a selected size peer." + limit;
+            summary.Text = Fmt.Sentences(DiskUsageWindowMsg.ReadBytesFromFilesText((long)System.Numerics.BigInteger.Min(reviewScope.Bytes, long.MaxValue), reviewScope.Items.Length),
+                DiskUsageWindowMsg.WithoutSizePeerText(reviewScope.WithoutSizePeer),
+                reviewScope.Bytes > AnalysisDuplicateReadScope.MaximumBytes ? DiskUsageWindowMsg.NarrowToReadLimitText((long)AnalysisDuplicateReadScope.MaximumBytes)
+                : reviewScope.Items.Length < 2 ? DiskUsageWindowMsg.SelectTwoSameSizeText : null);
             list.ItemsSource = plan.Items.Select(item =>
             {
                 ulong id = item.Target.PathId;
-                string status = reads.Contains(id) ? "Include in read" : selected.Contains(id) ? "No selected size peer" : "Excluded";
-                return new DuplicateReadDisplay(item, $"{status} · {ShortDuplicatePath(item)} · {item.Target.Bytes:N0} B",
+                var status = reads.Contains(id) ? DiskUsageWindowMsg.IncludeReadText : selected.Contains(id) ? DiskUsageWindowMsg.NoSelectedSizePeerText : DiskUsageWindowMsg.ExcludedText;
+                return new DuplicateReadDisplay(item, Fmt.Parts(status, ShortDuplicatePath(item), DiskSpaceViewModel.ExactBytes((ulong)item.Target.Bytes)),
                     ExactDuplicatePath(item));
             }).ToArray();
             list.SelectedIndex = index;
@@ -97,7 +99,7 @@ public sealed partial class DiskSpaceWindow
             toggle.IsEnabled = row is not null;
             details.Text = row?.Details ?? "";
             toggle.Content = row is not null && !selected.Contains(row.Item.Target.PathId)
-                ? "Include selected file" : "Exclude selected file";
+                ? DiskUsageWindowMsg.IncludeSelectedFile : DiskUsageWindowMsg.ExcludeSelectedFile;
         }
     }
 
@@ -113,59 +115,49 @@ public sealed partial class DiskSpaceWindow
             {
                 var row = matches[member];
                 seen.Add(row.Item.Target.PathId);
-                string label = $"Primary match {group + 1:N0} · {ShortDuplicatePath(row.Item)}";
-                if (member == 0) label += " · Proposed keeper";
-                rows.Add(Format(row, label));
+                rows.Add(Format(row, Fmt.Parts(DiskUsageWindowMsg.PrimaryMatchText(group + 1), ShortDuplicatePath(row.Item),
+                    member == 0 ? DiskUsageWindowMsg.ProposedKeeperText : null)));
             }
         }
         foreach (var row in result.Rows.OrderBy(row => row.Item.Target.PathId))
         {
             if (seen.Contains(row.Item.Target.PathId)) continue;
-            string state = row.State switch
-            {
-                AnalysisDuplicateReadState.Read => "Primary bytes read · no matching digest",
-                AnalysisDuplicateReadState.Changed => "Source changed · read refused",
-                AnalysisDuplicateReadState.Unreadable => "Primary contents unreadable",
-                AnalysisDuplicateReadState.Unavailable => "Bound read unavailable",
-                _ => throw new ArgumentOutOfRangeException()
-            };
-            rows.Add(Format(row, state + " · " + ShortDuplicatePath(row.Item)));
+            if (!Enum.IsDefined(row.State)) throw new ArgumentOutOfRangeException();
+            rows.Add(Format(row, Fmt.Parts(DiskUsageWindowMsg.DuplicateReadResultText(row.State), ShortDuplicatePath(row.Item))));
         }
 
-        var list = DuplicateList("Primary-content evidence rows");
+        var list = DuplicateList(DiskUsageWindowMsg.PrimaryContentEvidenceRows);
         list.ItemsSource = rows;
-        var details = DuplicateDetails("Primary-content evidence details");
+        var details = DuplicateDetails(DiskUsageWindowMsg.PrimaryContentEvidenceDetails);
         list.SelectionChanged += (_, _) => details.Text = (list.SelectedItem as DuplicateReadDisplay)?.Details ?? "";
         int read = result.Rows.Count(row => row.State == AnalysisDuplicateReadState.Read);
         var body = new StackPanel { Spacing = 8, Children =
         {
-            DuplicateText($"Captured revision {result.Identity.Revision:N0} · {groups.Length:N0} {(groups.Length == 1 ? "group" : "groups")} with matching primary digests · {read:N0} files read · {result.Rows.Length - read:N0} unavailable."),
-            DuplicateText("Evidence covers the primary bytes read at the shown times. Streams, forks, permissions and other metadata require separate review."),
+            DuplicateText(DiskUsageWindowMsg.AsSentence(Fmt.Parts(DiskUsageWindowMsg.CapturedRevisionPartText(result.Identity.Revision),
+                DiskUsageWindowMsg.MatchingGroupsText(groups.Length), DiskUsageWindowMsg.FilesReadCountText(read), DiskUsageWindowMsg.UnavailableCountText(result.Rows.Length - read)))),
+            DuplicateText(DiskUsageWindowMsg.DuplicateEvidenceExplanation),
             list, details
         } };
         if (!groups.IsEmpty)
-            body.Children.Insert(2, DuplicateText("Each group suggests its first captured entry as a keeper. Your marks and review basket still carry your own selections."));
+            body.Children.Insert(2, DuplicateText(DiskUsageWindowMsg.EachGroupSuggestsItsFirstCaptured));
         var closer = new DialogCloser();
         using var close = lifetime.Register(() => Dispatcher.UIThread.Post(() => closer.Close(null)));
         lifetime.ThrowIfCancellationRequested();
-        await _dialogs.ShowCustomAsync("Primary-content results", body,
-            [new DialogButton("Close content results", false, IsDefault: true, IsCancel: true)], closer: closer, resizable: true,
+        await _dialogs.ShowCustomAsync(DiskUsageWindowMsg.PrimaryContentResults, body,
+            [new DialogButton(DiskUsageWindowMsg.CloseContentResults, false, IsDefault: true, IsCancel: true)], closer: closer, resizable: true,
             behavior: new DialogBehavior { SizeKey = "analysis.duplicate-read-results" });
 
-        static DuplicateReadDisplay Format(AnalysisDuplicateReadRow row, string label)
-        {
-            string detail = ExactDuplicatePath(row.Item);
-            if (row.Proof is { } proof)
-                detail += $"\nStable primary-content read · {proof.BytesRead:N0} B · {proof.ObservedUtc.ToLocalTime():G}\nSHA-256 {proof.Sha256}";
-            return new(row.Item, label, detail);
-        }
+        static DuplicateReadDisplay Format(AnalysisDuplicateReadRow row, LocalizedText label) => new(row.Item, label, row.Proof is not { } proof
+            ? ExactDuplicatePath(row.Item)
+            : Fmt.Lines(ExactDuplicatePath(row.Item), DiskUsageWindowMsg.StablePrimaryReadText(proof.BytesRead, proof.ObservedUtc.LocalDateTime),
+                DiskUsageWindowMsg.Sha256DigestText(proof.Sha256)));
     }
 
-    private static string ShortDuplicatePath(AnalysisPrimaryReadItem item) =>
-        AnalysisNames.Display(item.RelativePath, 800, escapeTrailing: true) + " · " + AnalysisNames.Display(item.Root.Label, 120);
+    private static LocalizedText ShortDuplicatePath(AnalysisPrimaryReadItem item) =>
+        Fmt.Parts(LocalizedText.Of(MessageArg.Path(PathValue.Shown(item.RelativePath), 800)), LocalizedText.Of(MessageArg.Name(item.Root.Label, 120)));
 
-    private static string ExactDuplicatePath(AnalysisPrimaryReadItem item) =>
-        AnalysisRecipeDialog.LocationLabel(item.Root) + "\n" + AnalysisNames.Display(item.RelativePath, 8192, escapeTrailing: true);
+    private static LocalizedText ExactDuplicatePath(AnalysisPrimaryReadItem item) =>
+        Fmt.Lines(AnalysisRecipeDialog.LocationLabel(item.Root), DialogText.ShownPath(item.RelativePath));
 
     private static TextBlock DuplicateText(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
 

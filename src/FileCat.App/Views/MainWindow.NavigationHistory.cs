@@ -7,9 +7,11 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -24,7 +26,11 @@ public partial class MainWindow
 
     private RichTip HistoryToolbarTip(string id, string title) => new(title,
         _vm.Services.Keymap.GetGestureText(id),
-        (_vm.Services.Commands.Get(id)?.Description ?? "") + " Right-click or press Shift+F10 for history.");
+        Fmt.Sentences(_vm.Services.Commands.Get(id)?.Description, MainWindowMsg.HistoryHintText()));
+
+    /// <summary>The name of the small button beside "Back" or "Forward", and of the menu it opens.</summary>
+    [DisplayText]
+    private static string HistoryName(bool forward) => forward ? MainWindowMsg.ForwardHistory : MainWindowMsg.BackHistory;
 
     private StackPanel BuildHistoryToolbarGroup(Button primary, Border primaryWrapper, string id)
     {
@@ -85,7 +91,7 @@ public partial class MainWindow
             return item;
         }).ToArray();
         menu.ItemsSource = items;
-        AutomationProperties.SetName(menu, forward ? "Forward history" : "Back history");
+        AutomationProperties.SetName(menu, HistoryName(forward));
         _historyMenu = menu;
         void NavigationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {

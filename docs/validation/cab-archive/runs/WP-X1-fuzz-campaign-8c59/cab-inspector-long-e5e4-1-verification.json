@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "cab-inspector-long-e5e4-1",
+  "target": "cab-inspector",
+  "family": "cab-read",
+  "cpu_seconds": 12140.610079,
+  "executions": 66259851,
+  "accepted": 53905572,
+  "refused": 12354279,
+  "oracle_skipped": 0,
+  "methods": 82,
+  "seeds": 18,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "c813207538326137790470832f3796222d43f177182501f4b5a3830d9cda4cfb"
+}

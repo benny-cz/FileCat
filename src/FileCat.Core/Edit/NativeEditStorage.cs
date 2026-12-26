@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Evidence = FileCat.Core.Archives.ArchiveRouteEvidence;
 
 namespace FileCat.Core.Edit;
@@ -14,7 +16,7 @@ namespace FileCat.Core.Edit;
 /// </summary>
 internal static class NativeEditStorage
 {
-    internal sealed record Route(string RuntimeIdentifier, string FileSystem, string EvidenceId);
+    internal sealed record Route([Technical] string RuntimeIdentifier, [Technical] string FileSystem, string EvidenceId);
 
     /// <summary>
     /// The owner's route decision of 12 November 2026, listed on 13 November after native edit storage qualified as the
@@ -58,7 +60,7 @@ internal static class NativeEditStorage
         string legacy = Path.TrimEndingDirectorySeparator(Path.GetFullPath(legacyRoot));
         string native = Path.TrimEndingDirectorySeparator(Path.GetFullPath(nativeRoot));
         if (string.Equals(legacy, native, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-            throw new ArgumentException("Native edit storage needs a root of its own, beside the legacy edit folder.", nameof(nativeRoot));
+            throw Fault.Attach(new ArgumentException(EditMsg.NativeEditStorageNeedsRootIts, nameof(nativeRoot)), EditMsg.NativeEditStorageNeedsRootItsText);
         // Nothing is probed unless this runtime is listed at all, so an unqualified startup does what it always did. The
         // native root may not exist yet (the store creates it privately on first use): its parent's filesystem will hold it.
         bool listed = routes.Any(route => string.Equals(route.RuntimeIdentifier, runtimeIdentifier, StringComparison.Ordinal));
@@ -97,5 +99,20 @@ internal static class NativeEditStorage
                 "following links, privately, or by this process (" + error.GetType().Name + ").");
         }
         return false;
+    }
+}
+
+public sealed partial class EditSessionStore
+{
+    /// <summary>The desktop and terminal use the same qualified Unix edit-storage route and private directory leases.</summary>
+    public static EditSessionStore OpenProductionUnix(string legacyRoot, string nativeRoot, IFileSystemOperations files)
+    {
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
+            throw Fault.New<PlatformNotSupportedException>(EditMsg.UnixEditStorageRequiresLinuxMacOSText);
+        return NativeEditStorage.Compose(NativeEditStorage.Qualified,
+            FileCat.Core.Archives.ArchiveHostRouteFacts.RuntimeIdentifier(), legacyRoot, nativeRoot, files,
+            FileCat.Core.Archives.ArchiveHostRouteFacts.FileSystemOf,
+            (path, requirePrivate, ct) => UnixEditDirectoryLease.OpenRoot(path, requirePrivate, ct),
+            FileCat.Core.Archives.Unix.UnixEditSaveCopyDestination.Open);
     }
 }

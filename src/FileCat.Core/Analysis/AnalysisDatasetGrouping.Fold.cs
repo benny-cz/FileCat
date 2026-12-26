@@ -145,7 +145,7 @@ public sealed partial class AnalysisDatasetGrouping
                         bool missing = field == AnalysisTableSort.FileSize ? item.Logical.UnknownFiles != 0 && value == 0 : field == AnalysisTableSort.ActiveMetric ?
                             (!item.Totals.CompatibleBasis || value == 0 && (item.Totals.Missing.Count != 0 || Metric == AnalysisMetric.UniqueFileSize && item.Totals.IdentityUnverified != 0)) :
                             field == AnalysisTableSort.MeasurementState && item.Totals.Missing.Count != 0;
-                        yield return new(new(OrderKey([(byte)field], hash, item.Definition.Label, id, field, value, missing, item.Totals.Missing.Count == 0 ? MeasurementState.Known : item.Totals.Missing.Keys.Max()), id), checked(bytes.Length * 3 + 1024));
+                        yield return new(new(OrderKey([(byte)field], hash, field == AnalysisTableSort.Name ? item.Definition.Label.ToString() : "", id, field, value, missing, item.Totals.Missing.Count == 0 ? MeasurementState.Known : item.Totals.Missing.Keys.Max()), id), checked(bytes.Length * 3 + 1024));
                     }
                     continue;
                 }

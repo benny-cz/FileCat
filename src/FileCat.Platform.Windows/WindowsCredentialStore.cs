@@ -1,6 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -22,7 +25,7 @@ internal sealed unsafe partial class WindowsCredentialStore : ISecretStore
         {
             int error = Marshal.GetLastPInvokeError();
             if (error == ERROR_NOT_FOUND) return null;
-            throw new IOException("Windows Credential Manager could not read the saved secret: " + new System.ComponentModel.Win32Exception(error).Message);
+            throw Fault.New<IOException>(WindowsMsg.WindowsCredentialManagerCouldNotReadText(ErrorText.ForPeople(new System.ComponentModel.Win32Exception(error))));
         }
         try
         {
@@ -40,6 +43,7 @@ internal sealed unsafe partial class WindowsCredentialStore : ISecretStore
         var blob = Encoding.Unicode.GetBytes(secret);
         label = label is { Length: > 255 } ? label[..255] : label; // CRED_MAX_STRING_LENGTH
         fixed (char* target = key)
+        // l10n: technical (the program's name as an entry's user in the credential store)
         fixed (char* user = "FileCat")
         fixed (char* comment = label)
         fixed (byte* data = blob)
@@ -57,7 +61,7 @@ internal sealed unsafe partial class WindowsCredentialStore : ISecretStore
             try
             {
                 if (!CredWriteW(&credential, 0))
-                    throw new IOException("Windows Credential Manager could not save the secret: " + new System.ComponentModel.Win32Exception(Marshal.GetLastPInvokeError()).Message);
+                    throw Fault.New<IOException>(WindowsMsg.WindowsCredentialManagerCouldNotSaveText(ErrorText.ForPeople(new System.ComponentModel.Win32Exception(Marshal.GetLastPInvokeError()))));
             }
             finally
             {
@@ -69,7 +73,7 @@ internal sealed unsafe partial class WindowsCredentialStore : ISecretStore
     public void Delete(string key)
     {
         if (!CredDeleteW(key, CRED_TYPE_GENERIC, 0) && Marshal.GetLastPInvokeError() is var error && error != ERROR_NOT_FOUND)
-            throw new IOException("Windows Credential Manager could not remove the saved secret: " + new System.ComponentModel.Win32Exception(error).Message);
+            throw Fault.New<IOException>(WindowsMsg.WindowsCredentialManagerCouldNotRemoveText(ErrorText.ForPeople(new System.ComponentModel.Win32Exception(error))));
     }
 
     // CREDENTIALW

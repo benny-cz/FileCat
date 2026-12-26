@@ -1,7 +1,11 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Inspect;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -12,55 +16,56 @@ internal static class StorageHistoryReport
         var reviewed = status.Current; var h = reviewed.History;
         var text = new StringBuilder();
         void Line(string value = "") => text.AppendLine(value);
-        static string Q(string value) => JsonSerializer.Serialize(value);
-        Line("FileCat storage history review");
-        Line("Summary");
-        Line(status.ReviewPending ? "Result not confirmed; explicit review is pending."
-            : h.EffectUncertain || h.Damaged || h.LimitReached ? "Reviewed; effect remains uncertain." : "This history no longer requires acknowledgment.");
-        Line("History: " + Q(reviewed.JournalLeaf));
-        Line("Exact evidence identity: " + Q(reviewed.Evidence.Identity));
-        Line($"Exact evidence: {reviewed.Evidence.ByteLength:N0} bytes; SHA-256 {reviewed.Evidence.Sha256}");
-        Line("Requested action: " + (h.Action is { } action ? StorageOperationText.Action(action) : "unavailable"));
-        Line("Scope: " + (h.Scope is { } scope ? StorageOperationText.Scope(scope) : "unavailable"));
+        Line(ReportTextMsg.FileCatStorageHistoryReview);
+        if (Fmt.LanguageLine() is { } language) Line(language);
+        Line(ReportTextMsg.Summary);
+        Line(status.ReviewPending ? ReportTextMsg.ResultNotConfirmedReviewPending
+            : h.EffectUncertain || h.Damaged || h.LimitReached ? ReportTextMsg.ReviewedEffectRemainsUncertain : ReportTextMsg.HistoryNoLongerRequiresAcknowledgment);
+        Line(ReportTextMsg.HistoryLine(ReportQuotes.Code(reviewed.JournalLeaf)));
+        Line(ReportTextMsg.ExactEvidenceIdentity(ReportQuotes.Code(reviewed.Evidence.Identity)));
+        Line(ReportTextMsg.ExactEvidence(reviewed.Evidence.ByteLength, reviewed.Evidence.Sha256));
+        Line(Fmt.LabelValue(ReportTextMsg.RequestedActionText, h.Action is { } action ? StorageOperationText.Action(action) : ReportTextMsg.UnavailableText));
+        Line(Fmt.LabelValue(ReportTextMsg.ScopeText, h.Scope is { } scope ? StorageOperationText.Scope(scope) : ReportTextMsg.UnavailableText));
         StorageCallEvidenceText.EfsConsent(h.EfsConsent, value => Line(value));
-        Line("Recorded through sequence: " + h.Prefix.Sequence);
-        if (h.Damaged) Line("Evidence is damaged or has an unknown schema. Missing facts remain unavailable; acknowledgment does not validate them.");
-        if (h.LimitReached) Line("Evidence inspection reached a limit. Additional facts remain unavailable.");
+        Line(Fmt.LabelValue(ReportTextMsg.RecordedThroughSequenceText, ReportValues.Plain(h.Prefix.Sequence)));
+        if (h.Damaged) Line(ReportTextMsg.EvidenceDamagedOrUnknownSchema);
+        if (h.LimitReached) Line(ReportTextMsg.EvidenceInspectionReachedLimit);
         if (h.Result is { } result)
         {
             Line(StorageOperationText.Details(result));
-            if (!h.Ended) Line("Counters are a durable lower bound. Later no-call observations and undiscovered scope may be absent.");
-            foreach (var reason in result.Reasons) Line($"Reason total: {reason.Count:N0} · {Q(reason.Problem.Code)} · {Q(reason.Problem.Message)}");
+            if (!h.Ended) Line(ReportTextMsg.CountersDurableLowerBound);
+            foreach (var reason in result.Reasons)
+                Line(Fmt.LabelValue(ReportTextMsg.ReasonTotalText, Fmt.Parts(ReportValues.Count(reason.Count), Recorded(reason.Problem))));
         }
-        else Line("Summary counters are unavailable. Scope completeness and missing outcomes are unknown.");
+        else Line(ReportTextMsg.SummaryCountersUnavailable);
         foreach (var root in h.Roots)
         {
-            Line($"Selected root [{root.SourceIndex + 1}]: " + Q(root.Path));
-            Line($"Identity: volume {root.Observation.Identity.Volume:X16}; binding {Q(root.Observation.Identity.VolumeBinding ?? "unavailable")}; object {Q(root.Observation.Identity.ObjectId)}");
+            Line(Fmt.LabelValue(ReportTextMsg.SelectedRootNumberText(root.SourceIndex + 1), ReportQuotes.Path(root.Path)));
+            Line(Fmt.LabelValue(ReportTextMsg.IdentityText, StorageOperationText.Identity(root.Observation.Identity)));
             var outcome = h.Result?.Roots.FirstOrDefault(r => r.SourceIndex == root.SourceIndex);
-            Line("Status: " + (outcome is null ? "unavailable; completion is not established" : outcome.Completeness.ToString()));
+            Line(Fmt.LabelValue(ReportTextMsg.StatusText, outcome?.Completeness.DisplayName() ?? ReportTextMsg.UnavailableCompletionNotEstablishedText));
         }
-        if (h.Roots.Length == 0) Line("Selected-root identities are unavailable; no sample substitutes for the missing scope.");
-        Line("Historical paths are evidence. They do not authorize mutation, cleanup or replay, and do not establish present identity continuity.");
+        if (h.Roots.Length == 0) Line(ReportTextMsg.SelectedRootIdentitiesUnavailable);
+        Line(ReportTextMsg.HistoricalPathsAreEvidence);
         if (current is not null) CurrentObservations(h, current, observedUtc, Line);
-        Line(); Line("Call details");
+        Line(); Line(ReportTextMsg.CallDetails);
         if (h.LastCall is { } call)
         {
-            Line("Last retained call fact (other calls remain in the exact evidence):");
+            Line(ReportTextMsg.LastRetainedCallFact);
             Line(JsonSerializer.Serialize(call));
-            if (call.Disposition is null) Line("This intent has no matching durable result. Its historical effect is uncertain.");
+            if (call.Disposition is null) Line(ReportTextMsg.IntentWithoutMatchingResult);
         }
-        else Line("No native-call detail was readable; this does not establish that no call occurred.");
-        Line("Save call details exports the exact retained evidence as UTF-8 JSON records, including every retained intent and result. This summary is not a complete call log.");
-        Line(); Line("Examples");
-        Line("Bounded no-call examples; not a complete per-item log.");
+        else Line(ReportTextMsg.NoNativeCallDetailReadable);
+        Line(ReportTextMsg.SaveCallDetailsExportsEvidence);
+        Line(); Line(ReportTextMsg.Examples);
+        Line(ReportTextMsg.BoundedExamplesNotCompleteLog);
         if (h.Result is { } examples)
         {
             foreach (var example in examples.Examples) Line(JsonSerializer.Serialize(example));
-            Line($"Additional examples omitted: {examples.OmittedExamples:N0}");
+            Line(Fmt.LabelValue(ReportTextMsg.AdditionalExamplesOmittedText, ReportValues.Count(examples.OmittedExamples)));
         }
-        foreach (var issue in status.Issues) Line("Review issue: " + Q(issue));
-        Line(); Line("The reviewed summary will remain. Detailed call records may later be removed under the retention policy.");
+        foreach (var issue in status.Issues) Line(ReportTextMsg.ReviewIssue(ReportQuotes.Text(issue)));
+        Line(); Line(ReportTextMsg.ReviewedSummaryWillRemain);
         return text.ToString();
     }
 
@@ -68,33 +73,37 @@ internal static class StorageHistoryReport
     private static void CurrentObservations(StorageHistorySnapshot h, IReadOnlyList<StorageCurrentObservation> current, DateTime? observedUtc,
         Action<string> line)
     {
-        static string Q(string value) => JsonSerializer.Serialize(value);
-        line(""); line("Current observation");
-        line("Read now without changing anything" + (observedUtc is { } at ? " (UTC " + at.ToString("O") + ")" : "") +
-            ". It describes the items as they are now. It is not evidence of what a recorded call did, and a matching identity " +
-            "after the original pins closed does not establish that it is the same object.");
+        line(""); line(ReportTextMsg.CurrentObservation);
+        line(observedUtc is { } at ? ReportTextMsg.ReadNowWithoutChangingAt(at.ToString("O", CultureInfo.InvariantCulture)) : ReportTextMsg.ReadNowWithoutChanging);
         foreach (var observed in current)
         {
             var recorded = h.Roots.FirstOrDefault(r => r.Path == observed.Path)?.Observation ?? (h.LastCall?.Path == observed.Path ? h.LastCall.Before : null);
-            string role = h.Roots.FirstOrDefault(r => r.Path == observed.Path) is { } root ? $"Selected root [{root.SourceIndex + 1}]" : "Last call object";
-            if (observed.Observation is not { } now)
-            {
-                line($"{role}: {Q(observed.Path)}: unavailable now - {(observed.Problem is { } p ? Q(p.Code) + " · " + Q(p.Message) : "no observation")}");
-                continue;
-            }
-            string compression = now.Compression switch
-            {
-                StorageObservationState.Enabled => now.IsDirectory ? "folder default compresses new items" : "main data compressed",
-                StorageObservationState.Disabled => now.IsDirectory ? "folder default does not compress" : "main data not compressed",
-                StorageObservationState.Unsupported => "compression unsupported here",
-                _ => "compression state unknown",
-            };
-            string efs = now.Efs == StorageObservationState.Enabled ? "EFS encrypted" : now.Efs == StorageObservationState.Disabled ? "not EFS encrypted" : "EFS state unknown";
-            string identity = recorded is null ? "no recorded identity to compare"
-                : recorded.Identity == now.Identity ? "same volume and object ID as recorded (not proof of continuity)"
-                : "a different object or volume from the recorded one";
-            line($"{role}: {Q(observed.Path)}: {compression}; {efs}; {identity}" +
-                (observed.Problem is { } now2 ? "; current exclusion " + Q(now2.Code) : ""));
+            LocalizedText role = h.Roots.FirstOrDefault(r => r.Path == observed.Path) is { } root
+                ? ReportTextMsg.SelectedRootNumberText(root.SourceIndex + 1) : ReportTextMsg.LastCallObjectText;
+            line(Fmt.LabelValue(role, Fmt.LabelValue(ReportQuotes.Path(observed.Path), State(observed, recorded))));
         }
     }
+
+    private static LocalizedText State(StorageCurrentObservation observed, StorageObservation? recorded)
+    {
+        if (observed.Observation is not { } now)
+            return ReportTextMsg.UnavailableNowText(observed.Problem is { } problem ? Recorded(problem) : ReportTextMsg.NoObservationText);
+        LocalizedText compression = now.Compression switch
+        {
+            StorageObservationState.Enabled => now.IsDirectory ? ReportTextMsg.FolderDefaultCompressesNewItemsText : ReportTextMsg.MainDataCompressedText,
+            StorageObservationState.Disabled => now.IsDirectory ? ReportTextMsg.FolderDefaultDoesNotCompressText : ReportTextMsg.MainDataNotCompressedText,
+            StorageObservationState.Unsupported => ReportTextMsg.CompressionUnsupportedHereText,
+            _ => ReportTextMsg.CompressionStateUnknownText,
+        };
+        LocalizedText efs = now.Efs == StorageObservationState.Enabled ? ReportTextMsg.EfsEncryptedText
+            : now.Efs == StorageObservationState.Disabled ? ReportTextMsg.NotEfsEncryptedText : ReportTextMsg.EfsStateUnknownText;
+        LocalizedText identity = recorded is null ? ReportTextMsg.NoRecordedIdentityToCompareText
+            : recorded.Identity == now.Identity ? ReportTextMsg.SameVolumeAndObjectIdText : ReportTextMsg.DifferentObjectOrVolumeText;
+        return Fmt.Clauses(compression, efs, identity,
+            observed.Problem is { } exclusion ? ReportTextMsg.CurrentExclusionText(ReportQuotes.Code(exclusion.Code)) : null);
+    }
+
+    /// <summary>The code of a problem and its sentence as the journal recorded it, each exact between quotation marks.</summary>
+    private static LocalizedText Recorded(StorageProblem problem) =>
+        Fmt.Parts(ReportValues.Code(ReportQuotes.Code(problem.Code)), ReportValues.Code(ReportQuotes.Code(problem.Message)));
 }

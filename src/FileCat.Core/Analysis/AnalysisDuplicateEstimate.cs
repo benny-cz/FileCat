@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Numerics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -9,7 +11,7 @@ internal enum AnalysisDuplicateCandidateState
     Absent, NotRegularFile, ExcludedByPolicy, Cloud, UnknownSize, UnverifiedObject, HardLinkAlias, NoSizePeer, Candidate
 }
 
-internal sealed record AnalysisDuplicateCandidate(ulong PathId, string? RootId, string Name, UInt128? Bytes,
+internal sealed record AnalysisDuplicateCandidate(ulong PathId, string? RootId, LocalizedText Name, UInt128? Bytes,
     AnalysisDuplicateCandidateState State);
 
 /// <summary>Read cost and candidate provenance from one immutable revision. Carries no live source authority.</summary>
@@ -28,11 +30,11 @@ internal sealed class AnalysisDuplicateEstimates
     {
         if (selection.SessionId != identity.SessionId || selection.Epoch != identity.Epoch || selection.Revision != identity.Revision ||
             selection.Kind != AnalysisSelectionKind.ExplicitPaths || selection.NodeIds.IsDefaultOrEmpty)
-            throw new InvalidOperationException("Select marked paths from this captured analysis revision.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.SelectMarkedPathsFromThisCapturedText);
         if (selection.NodeIds.Length > MaximumMarks)
-            throw new InvalidOperationException($"Narrow the marked selection to at most {MaximumMarks:N0} entries for duplicate review.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.NarrowMarkedForDuplicateReviewText(MaximumMarks));
         if (selection.NodeIds.Contains(0) || selection.NodeIds.Distinct().Count() != selection.NodeIds.Length)
-            throw new ArgumentException("Duplicate review requires distinct captured path IDs.", nameof(selection));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.DuplicateReviewRequiresDistinctCapturedPath, nameof(selection)), AnalysisMsg.DuplicateReviewRequiresDistinctCapturedPathText);
         _activeRoots = roots.Where(root => root.Disposition == AnalysisRootDisposition.Active)
             .Select(root => root.Id).ToHashSet(StringComparer.Ordinal);
     }
@@ -40,7 +42,7 @@ internal sealed class AnalysisDuplicateEstimates
     internal void Add(ulong id, AnalysisNode? path, AnalysisObject? observed)
     {
         if (path is not null && path.Id != id || observed is not null && path?.ObjectId != observed.Id)
-            throw new InvalidDataException("The recorded path and object evidence disagree.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.RecordedPathObjectEvidenceDisagreeText);
         var size = observed?.LogicalLength.Value;
         var state = path switch
         {
@@ -57,7 +59,7 @@ internal sealed class AnalysisDuplicateEstimates
         };
         if (state == AnalysisDuplicateCandidateState.Candidate)
             _sizes[size!.Value] = _sizes.GetValueOrDefault(size.Value) + 1;
-        _rows.Add(new(id, path?.RootId, path is null ? "Missing observation" : AnalysisNames.DisplayName(path, 256), size, state));
+        _rows.Add(new(id, path?.RootId, path is null ? AnalysisMsg.MissingObservationText : AnalysisNames.Value(AnalysisNames.DisplayName(path, 256)), size, state));
     }
 
     internal AnalysisDuplicateEstimate Finish(SessionIdentity identity, AnalysisOrigin origin, NamespaceCoverage coverage)

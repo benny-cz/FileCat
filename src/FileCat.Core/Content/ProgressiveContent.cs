@@ -1,10 +1,20 @@
 using System.Buffers;
 using System.Runtime.ExceptionServices;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Content;
+
+/// <summary>Which limit a member went over, where a reader says it in its own way.</summary>
+internal enum MemberLimitProblem
+{
+    None,
+    ExpansionRatio,
+}
 
 /// <summary>
 /// What an archive member may produce (plan §15). Its declared size is untrusted: output is capped a little above it,
@@ -26,18 +36,25 @@ public sealed record MemberLimits(long Declared, long Compressed, long MaxLength
     public void Check(long produced)
     {
         if (produced > MaxLength)
-            throw new InvalidDataException(Declared >= 0 ? "The member expands beyond its declared size; extraction was stopped."
-                : "The member is larger than FileCat extracts in one piece.");
+            throw Fault.New<InvalidDataException>(Declared >= 0 ? ContentMsg.MemberExpandsBeyondItsDeclaredSizeText
+                : ContentMsg.MemberLargerThanFileCatExtractsOneText);
         if (produced > RatioAfter && produced / Compressed > MaxRatio)
-            throw new InvalidDataException("The member exceeds the expansion-ratio limit (possible decompression bomb); extraction was stopped.");
+            throw ExpansionRatioExceeded();
+    }
+
+    internal static InvalidDataException ExpansionRatioExceeded()
+    {
+        var error = Fault.New<InvalidDataException>(ContentMsg.MemberExpandsTooMuchText);
+        Fault.SetReason(error, MemberLimitProblem.ExpansionRatio);
+        return error;
     }
 
     public void CheckEnd(long produced, uint? crc)
     {
         if (Declared >= 0 && produced < Declared)
-            throw new InvalidDataException($"The member ended after {produced:N0} of {Declared:N0} bytes; the archive is damaged.");
+            throw Fault.New<InvalidDataException>(ContentMsg.MemberEndedAfterCountSizeArchiveText(produced, Declared));
         if (Crc is { } expected && crc is { } actual && actual != expected)
-            throw new InvalidDataException("The member is damaged: its checksum does not match its content.");
+            throw Fault.New<InvalidDataException>(ContentMsg.MemberDamagedItsChecksumDoesNotText);
     }
 
     /// <summary>Copies a whole member under these limits and verifies its end; returns the bytes copied.</summary>
@@ -87,6 +104,7 @@ public sealed class ProgressiveContent : IContentSource
     private readonly object _gate;
     private Func<Stream>? _open;
     private Action? _closed;
+    private Action? _interrupt;
     private readonly MemberLimits _limits;
     private Action? _verifySource;
     private Action? _verifyDiskSpool;
@@ -98,7 +116,7 @@ public sealed class ProgressiveContent : IContentSource
     private Stream? _spool;
     private long _produced;
     private bool _decided, _inPlace, _forwardOnly, _ended, _read, _closedOnce;
-    private string? _damage;
+    private LocalizedText? _damage;
     private volatile bool _disposed;
 
     /// <param name="gate">The archive's lock: every use of its reader is serialized on it.</param>
@@ -114,9 +132,9 @@ public sealed class ProgressiveContent : IContentSource
         : this(displayName, gate, open, limits, maxKept, tempDirectory, closed, verifySource, null) { }
 
     internal ProgressiveContent(string displayName, object gate, Func<Stream> open, MemberLimits limits, long maxKept, string tempDirectory,
-        Action? closed, Action? verifySource, Action? verifyDiskSpool)
+        Action? closed, Action? verifySource, Action? verifyDiskSpool, Action? interrupt = null)
     {
-        if (limits.Declared < 0) throw new ArgumentException("Progressive content needs a declared size.", nameof(limits));
+        if (limits.Declared < 0) throw Fault.Attach(new ArgumentException(ContentMsg.ProgressiveContentNeedsDeclaredSize, nameof(limits)), ContentMsg.ProgressiveContentNeedsDeclaredSizeText);
         DisplayName = displayName;
         _gate = gate;
         _open = open;
@@ -124,6 +142,7 @@ public sealed class ProgressiveContent : IContentSource
         _maxKept = ProcessAuthority.IsElevatedOrRoot ? Math.Min(maxKept, 64L * 1024 * 1024) : maxKept;
         _tempDirectory = tempDirectory;
         _closed = closed;
+        _interrupt = interrupt;
         _verifySource = verifySource;
         _verifyDiskSpool = verifyDiskSpool;
     }
@@ -132,6 +151,7 @@ public sealed class ProgressiveContent : IContentSource
     public bool CanSeek => true;
     public string? LocalPath => null;
     public ContentRevision? GetRevision() => null;
+    internal bool IsDisposed => _disposed;
 
     /// <summary>The declared size until the end was reached, then what was produced.</summary>
     public long Length
@@ -187,7 +207,7 @@ public sealed class ProgressiveContent : IContentSource
         if (_inPlace) return ReadInPlace(offset, buffer);
         if (_forwardOnly) return ReadForward(offset, buffer);
         Produce(offset + buffer.Length);
-        if (offset >= _produced) return _damage is null ? 0 : throw new InvalidDataException(_damage);
+        if (offset >= _produced) return _damage is null ? 0 : throw Fault.New<InvalidDataException>(_damage);
         int n = (int)Math.Min(buffer.Length, _produced - offset);
         _spool!.Position = offset;
         _spool.ReadExactly(buffer[..n]);
@@ -258,7 +278,7 @@ public sealed class ProgressiveContent : IContentSource
     /// <summary>Straight from the member's stream into the caller's buffer; reading behind starts the stream over.</summary>
     private int ReadForward(long offset, Span<byte> buffer)
     {
-        if (_ended && offset >= _produced) return _damage is null ? 0 : throw new InvalidDataException(_damage);
+        if (_ended && offset >= _produced) return _damage is null ? 0 : throw Fault.New<InvalidDataException>(_damage);
         var source = Source();
         if (offset < _sourceAt)
         {
@@ -309,11 +329,11 @@ public sealed class ProgressiveContent : IContentSource
         {
             _limits.Check(total);
             if (!_forwardOnly && total > _maxKept)
-                throw new InvalidDataException($"The member is larger than FileCat keeps for viewing ({_maxKept / (1024 * 1024)} MiB); extract it with F5 to read all of it.");
+                throw Fault.New<InvalidDataException>(ContentMsg.MemberLargerThanFileCatKeepsViewingText(_maxKept));
         }
         catch (InvalidDataException ex)
         {
-            Damaged(ex.Message);
+            Damaged(ErrorText.ForPeople(ex));
         }
         if (_limits.Crc is not null) _crc = Jobs.Crc32.Append(_crc, fresh);
         if (!_forwardOnly)
@@ -342,7 +362,7 @@ public sealed class ProgressiveContent : IContentSource
     /// </summary>
     private void End()
     {
-        if (_sourceAt < _produced) Damaged("The member could not be read again: its data ended early.");
+        if (_sourceAt < _produced) Damaged(ContentMsg.MemberCouldNotReadAgainItsText);
         _ended = true;
         try
         {
@@ -350,24 +370,25 @@ public sealed class ProgressiveContent : IContentSource
         }
         catch (InvalidDataException ex)
         {
-            Damaged(ex.Message);
+            Damaged(ErrorText.ForPeople(ex));
         }
         CloseSource();
     }
 
     [System.Diagnostics.CodeAnalysis.DoesNotReturn]
-    private void Damaged(string message)
+    private void Damaged(LocalizedText message)
     {
         _damage = message;
         _ended = true;
         try { CloseSource(); }
         catch (Exception ex) { AppLog.Warn("Archive member close failed after damage was detected", ex); }
-        throw new InvalidDataException(message);
+        throw Fault.New<InvalidDataException>(message);
     }
 
     public void Dispose()
     {
         _disposed = true;
+        Interlocked.Exchange(ref _interrupt, null)?.Invoke();
         lock (_gate)
         {
             if (_closedOnce) return;

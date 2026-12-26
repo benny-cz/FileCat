@@ -1,0 +1,40 @@
+{
+  "suites": {
+    "FileCat.Core.Tests": {
+      "total": 13370,
+      "passed": 12782,
+      "skipped": 588,
+      "failed": 0,
+      "counters_total": 13370
+    },
+    "FileCat.App.Tests": {
+      "total": 4316,
+      "passed": 3846,
+      "skipped": 470,
+      "failed": 0,
+      "counters_total": 4316
+    },
+    "FileCat.Remote.Tests": {
+      "total": 2820,
+      "passed": 2746,
+      "skipped": 74,
+      "failed": 0,
+      "counters_total": 2820
+    },
+    "FileCat.Rendering.Tests": {
+      "total": 1000,
+      "passed": 990,
+      "skipped": 10,
+      "failed": 0,
+      "counters_total": 1000
+    }
+  },
+  "failed": [],
+  "ok": true,
+  "exit_codes": {
+    "FileCat.Core.Tests": 0,
+    "FileCat.App.Tests": 0,
+    "FileCat.Remote.Tests": 0,
+    "FileCat.Rendering.Tests": 0
+  }
+}

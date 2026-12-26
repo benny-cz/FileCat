@@ -1,0 +1,90 @@
+{
+  "passes": [
+    "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz"
+  ],
+  "targets": 10,
+  "skipped": [
+    "publication-races"
+  ],
+  "cpu_hours": 4.229,
+  "calls": 823784056,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "capture-record",
+      "calls": 91032360,
+      "cpu_seconds": 1557.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "journal-record",
+      "calls": 185392907,
+      "cpu_seconds": 1562.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "journal-state",
+      "calls": 151843198,
+      "cpu_seconds": 1620.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "manifest-member",
+      "calls": 165743781,
+      "cpu_seconds": 1617.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "repeated-cancel",
+      "calls": 45601,
+      "cpu_seconds": 537.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "save-copy-intent",
+      "calls": 63434469,
+      "cpu_seconds": 1634.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "save-copy-receipt",
+      "calls": 83163337,
+      "cpu_seconds": 1595.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "session-record",
+      "calls": 75549945,
+      "cpu_seconds": 1595.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "stream-faults",
+      "calls": 570391,
+      "cpu_seconds": 1798,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-shared-structured-win-60be-1-evidence.tar.gz",
+      "target": "worker-frames",
+      "calls": 7008067,
+      "cpu_seconds": 1704.7,
+      "oracle_skipped": 0
+    }
+  ]
+}

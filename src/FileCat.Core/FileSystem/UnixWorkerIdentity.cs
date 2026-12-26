@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.FileSystem;
 
@@ -13,7 +14,7 @@ namespace FileCat.Core.FileSystem;
 public static partial class UnixWorkerIdentity
 {
     /// <summary>What a drop attempt found and did. <paramref name="Refusal"/> is set only when root could not be given up.</summary>
-    public readonly record struct Result(uint UserBefore, uint GroupBefore, uint UserAfter, uint GroupAfter, bool RegainRefused, string? Refusal,
+    public readonly record struct Result(uint UserBefore, uint GroupBefore, uint UserAfter, uint GroupAfter, bool RegainRefused, [Technical] string? Refusal,
         uint EffectiveUserBefore = uint.MaxValue, uint EffectiveGroupBefore = uint.MaxValue,
         uint EffectiveUserAfter = uint.MaxValue, uint EffectiveGroupAfter = uint.MaxValue)
     {
@@ -127,6 +128,7 @@ public static partial class UnixWorkerIdentity
     /// </summary>
     internal static bool CapabilitiesClear(string status)
     {
+        // l10n: technical (labels of the kernel's status file)
         string[] names = ["CapInh:", "CapPrm:", "CapEff:", "CapAmb:"];
         int seen = 0;
         foreach (string line in status.Split('\n'))
@@ -146,7 +148,7 @@ public static partial class UnixWorkerIdentity
         return seen == 15;
     }
 
-    private static Result Failed(uint user, uint group, uint effectiveUser, uint effectiveGroup, string what) =>
+    private static Result Failed(uint user, uint group, uint effectiveUser, uint effectiveGroup, [Technical] string what) =>
         new(user, group, GetUid(), GetGid(), RegainRefused: false,
             Refusal: $"FileCat worker has elevated rights and {what} ({Marshal.GetLastPInvokeError()}), so this picture was not decoded.",
             effectiveUser, effectiveGroup, GetEuid(), GetEgid());

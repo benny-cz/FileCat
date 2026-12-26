@@ -1,6 +1,8 @@
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -20,12 +22,14 @@ internal static class DocumentRole
 /// </summary>
 internal sealed class TextViewerAutomationPeer(TextViewer owner) : ControlAutomationPeer(owner), IValueProvider
 {
-    private string? _announced = owner.SemanticValue, _status = owner.SemanticStatus;
+    private string? _announced = owner.SemanticValue;
+    private LocalizedText _status = owner.SemanticStatus;
     protected override AutomationControlType GetAutomationControlTypeCore() => DocumentRole.ControlType;
 
+    [return: Technical]
     protected override string GetClassNameCore() => "TextViewer";
 
-    protected override string? GetNameCore() => AutomationProperties.GetName(owner) is { Length: > 0 } name ? name : "Text viewer";
+    protected override string? GetNameCore() => AutomationProperties.GetName(owner) is { Length: > 0 } name ? name : ControlsMsg.TextViewerName;
 
     protected override bool IsKeyboardFocusableCore() => true;
 
@@ -35,7 +39,7 @@ internal sealed class TextViewerAutomationPeer(TextViewer owner) : ControlAutoma
     protected override string? GetHelpTextCore() => owner.SemanticStatus;
     protected override string? GetItemStatusCore() => owner.SemanticStatus;
 
-    public void SetValue(string? value) => throw new InvalidOperationException("The viewer is read-only.");
+    public void SetValue(string? value) => throw Fault.New<InvalidOperationException>(ControlsMsg.ViewerReadOnlyText);
 
     public void AnnounceContent()
     {
@@ -48,9 +52,9 @@ internal sealed class TextViewerAutomationPeer(TextViewer owner) : ControlAutoma
         if (Value != value || owner.SemanticStatus != status) return;
         if (status != previousStatus)
         {
-            RaisePropertyChangedEvent(AutomationElementIdentifiers.HelpTextProperty, previousStatus, status);
+            RaisePropertyChangedEvent(AutomationElementIdentifiers.HelpTextProperty, previousStatus.ToString(), status.ToString());
             if (Value != value || owner.SemanticStatus != status) return;
-            RaisePropertyChangedEvent(AutomationElementIdentifiers.ItemStatusProperty, previousStatus, status);
+            RaisePropertyChangedEvent(AutomationElementIdentifiers.ItemStatusProperty, previousStatus.ToString(), status.ToString());
         }
     }
 }
@@ -58,13 +62,15 @@ internal sealed class TextViewerAutomationPeer(TextViewer owner) : ControlAutoma
 /// <summary>The hex view as a read-only document whose value describes the cursor byte and its row.</summary>
 internal sealed class HexViewAutomationPeer(HexView owner) : ControlAutomationPeer(owner), IValueProvider
 {
-    private string? _announced = owner.DescribeCursor(), _status = owner.SemanticStatus;
+    private string? _announced = owner.DescribeCursor();
+    private LocalizedText _status = owner.SemanticStatus;
 
     protected override AutomationControlType GetAutomationControlTypeCore() => DocumentRole.ControlType;
 
+    [return: Technical]
     protected override string GetClassNameCore() => "HexView";
 
-    protected override string? GetNameCore() => AutomationProperties.GetName(owner) is { Length: > 0 } name ? name : "Hex view";
+    protected override string? GetNameCore() => AutomationProperties.GetName(owner) is { Length: > 0 } name ? name : ControlsMsg.HexViewName;
 
     protected override bool IsKeyboardFocusableCore() => true;
 
@@ -74,7 +80,7 @@ internal sealed class HexViewAutomationPeer(HexView owner) : ControlAutomationPe
     protected override string? GetHelpTextCore() => owner.SemanticStatus;
     protected override string? GetItemStatusCore() => owner.SemanticStatus;
 
-    public void SetValue(string? value) => throw new InvalidOperationException("The hex view is read-only.");
+    public void SetValue(string? value) => throw Fault.New<InvalidOperationException>(ControlsMsg.HexViewReadOnlyText);
 
     public void AnnounceCursor()
     {
@@ -87,9 +93,9 @@ internal sealed class HexViewAutomationPeer(HexView owner) : ControlAutomationPe
         if (Value != value || owner.SemanticStatus != status) return;
         if (status != previousStatus)
         {
-            RaisePropertyChangedEvent(AutomationElementIdentifiers.HelpTextProperty, previousStatus, status);
+            RaisePropertyChangedEvent(AutomationElementIdentifiers.HelpTextProperty, previousStatus.ToString(), status.ToString());
             if (Value != value || owner.SemanticStatus != status) return;
-            RaisePropertyChangedEvent(AutomationElementIdentifiers.ItemStatusProperty, previousStatus, status);
+            RaisePropertyChangedEvent(AutomationElementIdentifiers.ItemStatusProperty, previousStatus.ToString(), status.ToString());
         }
     }
 }
@@ -100,12 +106,13 @@ internal sealed class HexCompareViewAutomationPeer(HexCompareView owner) : Contr
     private string? _announced = owner.SemanticValue;
 
     protected override AutomationControlType GetAutomationControlTypeCore() => DocumentRole.ControlType;
+    [return: Technical]
     protected override string GetClassNameCore() => "HexCompareView";
-    protected override string? GetNameCore() => AutomationProperties.GetName(owner) is { Length: > 0 } name ? name : "Bytes of both files";
+    protected override string? GetNameCore() => AutomationProperties.GetName(owner) is { Length: > 0 } name ? name : ControlsMsg.BytesOfBothFiles;
     protected override bool IsKeyboardFocusableCore() => true;
     public bool IsReadOnly => true;
     public string? Value => owner.SemanticValue;
-    public void SetValue(string? value) => throw new InvalidOperationException("The comparison is read-only.");
+    public void SetValue(string? value) => throw Fault.New<InvalidOperationException>(ControlsMsg.ComparisonReadOnlyText);
 
     public void AnnounceSelection()
     {

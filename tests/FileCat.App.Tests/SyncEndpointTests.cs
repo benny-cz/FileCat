@@ -22,7 +22,7 @@ public sealed class SyncEndpointTests
             new TreeDiffEntry("source.txt", TreeDiffKind.LeftOnly, new EntryData { Name = "source.txt", Kind = EntryKind.File }, null),
             new TreeDiffEntry("target.txt", TreeDiffKind.RightOnly, null, new EntryData { Name = "target.txt", Kind = EntryKind.File }),
         ], true, 1);
-        var window = new SyncWindow(result, new SyncContext(left, right, true, true, true, true, false,
+        var window = new SyncWindow(result, new SyncContext(left, right, true, true, true, true,
             (_, direction, _) => { submittedLeft = direction; return false; }));
         try
         {
@@ -41,7 +41,7 @@ public sealed class SyncEndpointTests
                 Assert.Equal(source.Length, Math.Abs(sourceBox.SelectionEnd - sourceBox.SelectionStart));
                 Assert.Equal(target.Length, Math.Abs(targetBox.SelectionEnd - targetBox.SelectionStart));
                 var warning = Assert.Single(window.GetVisualDescendants().OfType<TextBox>(),
-                    t => t.Text?.Contains($"Mirror changes the target \"{target}\"", StringComparison.Ordinal) == true);
+                    t => t.Text?.Contains($"Mirror changes the target “{target}”", StringComparison.Ordinal) == true);
                 Assert.True(warning.IsReadOnly && warning.Focusable);
                 Assert.Equal(TextWrapping.Wrap, warning.TextWrapping);
                 Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(warning));
@@ -63,7 +63,7 @@ public sealed class SyncEndpointTests
     {
         string left = "C:\\" + string.Join('\\', Enumerable.Repeat("long folder", 32)) + "\\Project";
         const string right = "E:\\Backup\\Project";
-        var window = new SyncWindow(new TreeCompareResult([], true, 0), new SyncContext(left, right, true, true, true, true, false, (_, _, _) => false)) { Width = 600 };
+        var window = new SyncWindow(new TreeCompareResult([], true, 0), new SyncContext(left, right, true, true, true, true, (_, _, _) => false)) { Width = 600 };
         try
         {
             window.Show(); Dispatcher.UIThread.RunJobs();

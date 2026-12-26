@@ -1,0 +1,218 @@
+[
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "bzip2-strict-long-e5e4-1",
+    "state": "seal-failed",
+    "cpuSeconds": 1544.994532,
+    "floorCpuSeconds": 11250,
+    "artifacts": [
+      "timeout-1d4eed77cc4c903be8c1a7d82cdfd0046e07bb75"
+    ],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "timeout unit (2-second timeout) in the same second as -2, 17 seconds after the 2c65 fuzz image build began beside the campaign (guest memory short); the replay is clean",
+    "replacedBy": [
+      "bzip2-strict-long-e5e4-3"
+    ]
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "bzip2-strict-long-e5e4-2",
+    "state": "seal-failed",
+    "cpuSeconds": 1528.965014,
+    "floorCpuSeconds": 11250,
+    "artifacts": [
+      "timeout-bac0ce08befba4025e9ff4fb0735be4512fee2a5"
+    ],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "timeout unit in the same second as -1 (see -1); the replay is clean",
+    "replacedBy": [
+      "bzip2-strict-long-e5e4-4"
+    ]
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "cab-host-reader-long-e5e4-2",
+    "state": "seal-failed",
+    "cpuSeconds": 13887.279643,
+    "floorCpuSeconds": 10800,
+    "artifacts": [
+      "timeout-e71b8dae8c2e00f8be641ddc71b38ffe2024722c"
+    ],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "timeout unit written in the same second as three other runs while the host froze the guest (USB storage reconnects); the replay is clean",
+    "replacedBy": [
+      "cab-host-reader-long-e5e4-4"
+    ]
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "cab-host-reader-long-e5e4-3",
+    "state": "seal-failed",
+    "cpuSeconds": 13886.595541,
+    "floorCpuSeconds": 10800,
+    "artifacts": [
+      "timeout-3ceffa1240ad1bc70afc28a4ad7f81faf6656de9"
+    ],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "timeout unit during the same host freeze; the replay is clean",
+    "replacedBy": [
+      "cab-host-reader-long-e5e4-5"
+    ]
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "cab-trust-answer-long-e5e4-1",
+    "state": "seal-failed",
+    "cpuSeconds": 7948.909764,
+    "floorCpuSeconds": 9000,
+    "artifacts": [],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "below its floor: the driver and harness ran on different vCPUs before pairs were pinned (cross-vCPU wakeups)",
+    "replacedBy": [
+      "cab-trust-answer-long-e5e4-2"
+    ]
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "pe-cabinet-locator-long-e5e4-1",
+    "state": "seal-failed",
+    "cpuSeconds": 10233.459351,
+    "floorCpuSeconds": 9600,
+    "artifacts": [
+      "timeout-1d3ca4164035ae77efe56c588b3970c5876fee71"
+    ],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "timeout unit during the same host freeze; the replay is clean",
+    "replacedBy": [
+      "pe-cabinet-locator-long-e5e4-4"
+    ]
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "pe-cabinet-locator-long-e5e4-2",
+    "state": "seal-failed",
+    "cpuSeconds": 7795.07508,
+    "floorCpuSeconds": 9600,
+    "artifacts": [
+      "timeout-65ad25080f75b5bba5664c43d23626db5fec26df"
+    ],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "timeout unit during the same host freeze; the replay is clean",
+    "replacedBy": [
+      "pe-cabinet-locator-long-e5e4-5"
+    ]
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "publication-races-long-e5e4-1",
+    "state": "seal-failed",
+    "cpuSeconds": 7846.075195,
+    "floorCpuSeconds": 7921,
+    "artifacts": [],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "below its floor: the target waits on I/O (73 % CPU even pinned); replaced with a longer wall",
+    "replacedBy": [
+      "publication-races-long-e5e4-2"
+    ]
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "repeated-cancel-long-e5e4-1",
+    "state": "seal-failed",
+    "cpuSeconds": 3884.081958,
+    "floorCpuSeconds": 7921,
+    "artifacts": [],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "below its floor: the target waits on cancellation timers (36 % CPU); replaced with a longer wall",
+    "replacedBy": [
+      "repeated-cancel-long-e5e4-2"
+    ]
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "zip-archives-long-e5e4-1",
+    "state": "seal-failed",
+    "cpuSeconds": 627.329039,
+    "floorCpuSeconds": 15000,
+    "artifacts": [
+      "crash-ffd99fcfd25193c4294ff09ebeef691b8edfb00f"
+    ],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "crash unit: the writer oracle counted fresh verification's refusal of a content-formed second ZIP end record as a writer failure (the finding; oracle fixed in 10174163b)",
+    "replacedBy": []
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "zip-archives-long-e5e4-2",
+    "state": "seal-failed",
+    "cpuSeconds": 1615.75181,
+    "floorCpuSeconds": 15000,
+    "artifacts": [
+      "crash-d83b9b1a83405ddabc33387919e5121069e6ed40"
+    ],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "crash unit: the same oracle finding",
+    "replacedBy": []
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "zip-archives-long-e5e4-3",
+    "state": "seal-failed",
+    "cpuSeconds": 5590.179468,
+    "floorCpuSeconds": 15000,
+    "artifacts": [],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "stopped at 17:22:05 UTC on 4 December: zip-archives cannot qualify on e5e4",
+    "replacedBy": []
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "zip-archives-long-e5e4-4",
+    "state": "seal-failed",
+    "cpuSeconds": 3941.327298,
+    "floorCpuSeconds": 15000,
+    "artifacts": [],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "stopped at 17:22:05 UTC on 4 December: zip-archives cannot qualify on e5e4",
+    "replacedBy": []
+  },
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "zip-archives-long-e5e4-5",
+    "state": "seal-failed",
+    "cpuSeconds": 3820.598563,
+    "floorCpuSeconds": 15000,
+    "artifacts": [],
+    "message": [
+      "ValueError: This fuzz run has not earned the requested clean CPU floor"
+    ],
+    "cause": "stopped at 17:22:05 UTC on 4 December: zip-archives cannot qualify on e5e4",
+    "replacedBy": []
+  }
+]

@@ -5,7 +5,9 @@ using System.Globalization;
 using System.Text.Json;
 using Avalonia.Input;
 using Avalonia.Platform;
+using FileCat.App.Messages;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -17,7 +19,12 @@ namespace FileCat.App.Controls;
 /// </summary>
 internal sealed unsafe class MacPageEngine : IPageEngine
 {
+    [Technical]
     private const string Scheme = "filecat";
+    /// <summary>Avalonia's name for a view of AppKit.</summary>
+    [Technical]
+    private const string ViewKind = "NSView";
+    [Technical]
     private const string Rules = """
         [{"trigger":{"url-filter":".*"},"action":{"type":"block"}},
          {"trigger":{"url-filter":"^filecat:"},"action":{"type":"ignore-previous-rules"}},
@@ -29,7 +36,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
     private static readonly Dictionary<nint, MacPageEngine> ByObject = [];
     private static readonly List<MacPageEngine> AwaitingRules = [];
     private static nint s_rules;
-    private static string? s_rulesFailed;
+    private static LocalizedText? s_rulesFailed;
     private static bool s_rulesCompiling;
     private sealed record FindRequest(MacPageEngine Engine, string Text, bool MatchCase, bool Forward, bool Wrap,
         long Generation, TaskCompletionSource<PageFindResult?> Done)
@@ -45,7 +52,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
     }
     private static readonly Queue<ScrollRequest> ScrollQueue = new();
     private static ScrollRequest? s_activeScroll;
-    private static readonly Lazy<string?> s_missing = new(() => ObjC.Load());
+    private static readonly Lazy<LocalizedText?> s_missing = new(() => ObjC.Load());
 
     private nint _view, _handler, _delegate;
     private HtmlPage? _page;
@@ -58,12 +65,12 @@ internal sealed unsafe class MacPageEngine : IPageEngine
     /// <summary>URL scheme tasks being answered, each with a token: a stopped task is never answered.</summary>
     private readonly Dictionary<nint, object> _tasks = [];
 
-    public static string? Unavailable => s_missing.Value;
+    public static LocalizedText? Unavailable => s_missing.Value;
 
     private MacPageEngine() { }
 
     /// <summary>A page view (main thread only); null with why when WebKit cannot be used.</summary>
-    public static MacPageEngine? Create(string dataFolder, out string? unavailable)
+    public static MacPageEngine? Create(string dataFolder, out LocalizedText? unavailable)
     {
         unavailable = Unavailable;
         if (unavailable is not null) return null;
@@ -72,11 +79,11 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         return engine;
     }
 
-    public IPlatformHandle Handle { get; private set; } = new PlatformHandle(0, "NSView");
+    public IPlatformHandle Handle { get; private set; } = new PlatformHandle(0, ViewKind);
     public string? Title => _title;
     public int BlockedCount => _blocked;
     public event Action? Changed;
-    public event Action<bool, string?>? Loaded;
+    public event Action<bool, LocalizedText?>? Loaded;
     public event Action<HtmlPage, LinkedMarkdownTarget>? LinkedMarkdown;
     public Func<Key, KeyModifiers, bool>? KeyRequested { get; set; }
 
@@ -132,7 +139,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         _view = ObjC.InitWithFrame(ObjC.Alloc(ObjC.ViewClass), configuration);
         ObjC.Release(configuration);
         ByObject[_view] = this;
-        Handle = new PlatformHandle(_view, "NSView");
+        Handle = new PlatformHandle(_view, ViewKind);
         _delegate = ObjC.New(ObjC.DelegateClass);
         ByObject[_delegate] = this;
         ObjC.Send(_view, "setNavigationDelegate:", _delegate);
@@ -179,7 +186,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
     {
         if (_page is not { } page || _view == 0) return;
         _findGeneration++;
-        nint url = ObjC.Send(ObjC.Class("NSURL"), "URLWithString:", ObjC.String($"{Scheme}://page/{Uri.EscapeDataString(page.Name)}"));
+        nint url = ObjC.Send(ObjC.Class("NSURL"), "URLWithString:", ObjC.Name($"{Scheme}://page/{Uri.EscapeDataString(page.Name)}"));
         ObjC.Send(_view, "loadRequest:", ObjC.Send(ObjC.Class("NSURLRequest"), "requestWithURL:", url));
     }
 
@@ -238,7 +245,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             try { ObjC.BeginFind(request.Engine._view, request.Text, request.MatchCase, request.Forward, request.Wrap); }
             catch (Exception ex)
             {
-                Core.Diagnostics.AppLog.Warn("Page find: " + ex.Message);
+                Core.Diagnostics.AppLog.Warn("Page find: " + Fault.English(ex));
                 s_activeFind = null;
                 request.Cancellation.Dispose();
                 request.Done.TrySetResult(null);
@@ -263,7 +270,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             }
             StartNextFind();
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page find: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page find: " + Fault.English(ex)); }
     }
 
     public Task<(double X, double Y)?> CaptureScrollPositionAsync(CancellationToken ct) =>
@@ -279,7 +286,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             $"window.scrollTo({x}, {y}); JSON.stringify([window.scrollX, window.scrollY])", ct), ct);
     }
 
-    private Task<string?> EvaluateScrollScriptAsync(string script, CancellationToken ct)
+    private Task<string?> EvaluateScrollScriptAsync([Technical] string script, CancellationToken ct)
     {
         if (_disposed || _view == 0 || !_hostScriptAvailable) return Task.FromResult<string?>(null);
         if (ct.IsCancellationRequested) return Task.FromCanceled<string?>(ct);
@@ -307,7 +314,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             try { ObjC.BeginScrollScript(request.Engine._view, request.Script); }
             catch (Exception ex)
             {
-                Core.Diagnostics.AppLog.Warn("Page scroll position: " + ex.Message);
+                Core.Diagnostics.AppLog.Warn("Page scroll position: " + Fault.English(ex));
                 s_activeScroll = null;
                 request.Cancellation.Dispose();
                 request.Done.TrySetResult(null);
@@ -333,7 +340,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             }
             StartNextScroll();
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page scroll position: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page scroll position: " + Fault.English(ex)); }
     }
 
     public void Dispose()
@@ -348,7 +355,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         if (_view != 0)
         {
             // The view may outlive this engine (its window holds it): it must not call a released observer.
-            if (_observingTitle) ObjC.Send(_view, "removeObserver:forKeyPath:", _delegate, ObjC.String("title"));
+            if (_observingTitle) ObjC.Send(_view, "removeObserver:forKeyPath:", _delegate, ObjC.Name("title"));
             _observingTitle = false;
             ObjC.Send(_view, "setNavigationDelegate:", 0);
             ObjC.Send(_view, "setUIDelegate:", 0);
@@ -376,7 +383,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         s_rulesCompiling = false;
         if (list == 0)
         {
-            s_rulesFailed = "The page could not be kept off the web" + (error is null ? "." : ": " + error);
+            s_rulesFailed = error is null ? ControlsMsg.PageNotKeptOffWebText : ControlsMsg.PageNotKeptOffWebBecauseText(LocalizedText.Foreign(error));
             foreach (var engine in AwaitingRules.ToList()) if (engine._pageWaits) engine.Loaded?.Invoke(false, s_rulesFailed);
             AwaitingRules.Clear();
             return;
@@ -398,7 +405,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         {
             if (Of(self) is not { } engine || engine._page is not { } page)
             {
-                ObjC.FailTask(task, "Nothing is served here.");
+                ObjC.FailTask(task, ControlsMsg.NothingServedHere);
                 return;
             }
             nint url = ObjC.Send(ObjC.Send(task, "request"), "URL");
@@ -409,7 +416,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             {
                 (byte[] Bytes, string MimeType)? found = null;
                 try { found = page.Resolve(path); }
-                catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page resource: " + ex.Message); }
+                catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Page resource: " + Fault.English(ex)); }
                 ObjC.OnMain(() =>
                 {
                     // Stopped (or the view closed) meanwhile: WebKit wants no answer.
@@ -421,14 +428,14 @@ internal sealed unsafe class MacPageEngine : IPageEngine
                         else
                         {
                             engine.Refused();
-                            ObjC.FailTask(task, "Not served: only the page and the files in its folder are.");
+                            ObjC.FailTask(task, ControlsMsg.OnlyPageFolderServed);
                         }
                     }
                     finally { ObjC.Release(task); }
                 });
             });
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -438,7 +445,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         {
             if (Of(self) is { } engine && engine._tasks.Remove(task)) ObjC.Release(task);
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
     }
 
     /// <summary>Only the page's own address may be navigated to, and never into a new window.</summary>
@@ -463,7 +470,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             }
             else owner?.Refused();
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
         ObjC.InvokeBlock(decisionHandler, policy);
     }
 
@@ -478,7 +485,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             if (ObjC.SendReturnsBool(response, "canShowMIMEType")) policy = Allow;
             else Of(self)?.Refused();
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
         ObjC.InvokeBlock(decisionHandler, policy);
     }
 
@@ -492,7 +499,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             engine.Changed?.Invoke();
             engine.Loaded?.Invoke(true, null);
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
     }
 
     /// <summary>The view's title changed (key-value observing): a title that came after the navigation finished.</summary>
@@ -507,7 +514,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             engine._title = title;
             engine.Changed?.Invoke();
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -515,9 +522,11 @@ internal sealed unsafe class MacPageEngine : IPageEngine
     {
         try
         {
-            Of(self)?.Loaded?.Invoke(false, ObjC.ToString(ObjC.Send(error, "localizedDescription")));
+            // WebKit's own words, or those that FailTask gave it.
+            string? why = ObjC.ToString(ObjC.Send(error, "localizedDescription"));
+            Of(self)?.Loaded?.Invoke(false, why is null ? null : LocalizedText.Foreign(why));
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
     }
 
     /// <summary>No new windows.</summary>
@@ -532,7 +541,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
                 owner.LinkedMarkdown?.Invoke(page, target);
             else owner?.Refused();
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
         return 0;
     }
 
@@ -544,7 +553,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         {
             if (TakeKey(self, keyEvent)) return;
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
         ObjC.SendSuper(self, selector, keyEvent);
     }
 
@@ -559,7 +568,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             if (!HasKeyboard(self)) return 0;
             if (TakeKey(self, keyEvent)) return 1;
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
         return ObjC.SendSuperReturnsBool(self, selector, keyEvent) ? (byte)1 : (byte)0;
     }
 
@@ -572,7 +581,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         {
             if (became) Of(self)?.FocusRequested?.Invoke();
         }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
         return became ? (byte)1 : (byte)0;
     }
 
@@ -614,6 +623,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         return false;
     }
 
+    [return: Technical]
     internal static string? PageEditSelector(Key key, KeyModifiers modifiers) =>
         modifiers == KeyModifiers.Control ? key switch
         {
@@ -629,7 +639,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
     private static void RulesBlock(nint block, nint list, nint error)
     {
         try { RulesCompiled(list, error == 0 ? null : ObjC.ToString(ObjC.Send(error, "localizedDescription"))); }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -637,13 +647,14 @@ internal sealed unsafe class MacPageEngine : IPageEngine
     {
         var handle = GCHandle.FromIntPtr(context);
         try { ((Action)handle.Target!)(); }
-        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + ex.Message); }
+        catch (Exception ex) { Core.Diagnostics.AppLog.Warn("Web page engine: " + Fault.English(ex)); }
         finally { handle.Free(); }
     }
 
     /// <summary>The Objective-C runtime, AppKit, and WebKit, reached at run time.</summary>
     private static class ObjC
     {
+        [Technical]
         private const string LibObjC = "/usr/lib/libobjc.A.dylib";
         private static nint s_msgSend, s_msgSendSuper;
         public static nint HandlerClass, DelegateClass, ViewClass;
@@ -677,28 +688,28 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         }
 
         [DllImport(LibObjC)] private static extern nint objc_getClass(string name);
-        [DllImport(LibObjC)] private static extern nint objc_getProtocol(string name);
-        [DllImport(LibObjC)] private static extern nint sel_registerName(string name);
-        [DllImport(LibObjC)] private static extern nint objc_allocateClassPair(nint superclass, string name, nint extraBytes);
+        [DllImport(LibObjC)] private static extern nint objc_getProtocol([Technical] string name);
+        [DllImport(LibObjC)] private static extern nint sel_registerName([Technical] string name);
+        [DllImport(LibObjC)] private static extern nint objc_allocateClassPair(nint superclass, [Technical] string name, nint extraBytes);
         [DllImport(LibObjC)] private static extern void objc_registerClassPair(nint cls);
         [DllImport(LibObjC)] private static extern byte class_addMethod(nint cls, nint selector, nint implementation, string types);
         [DllImport(LibObjC)] private static extern byte class_addProtocol(nint cls, nint protocol);
         [DllImport(LibObjC)] private static extern nint class_getSuperclass(nint cls);
 
-        public static string? Load()
+        public static LocalizedText? Load()
         {
-            if (!OperatingSystem.IsMacOS()) return "Web pages are drawn by WKWebView on macOS only.";
+            if (!OperatingSystem.IsMacOS()) return ControlsMsg.WebKitOnMacOnlyText;
             try
             {
                 if (!NativeLibrary.TryLoad("/System/Library/Frameworks/WebKit.framework/WebKit", out _) ||
                     !NativeLibrary.TryLoad(LibObjC, out nint objc) || !NativeLibrary.TryLoad("/usr/lib/libSystem.B.dylib", out nint system))
-                    return "WebKit is not available on this Mac.";
+                    return ControlsMsg.WebKitNotAvailableText;
                 s_msgSend = NativeLibrary.GetExport(objc, "objc_msgSend");
                 s_msgSendSuper = NativeLibrary.GetExport(objc, "objc_msgSendSuper");
                 s_mainQueue = NativeLibrary.GetExport(system, "_dispatch_main_q");
                 s_globalBlock = NativeLibrary.GetExport(system, "_NSConcreteGlobalBlock");
                 s_dispatchAsync = (delegate* unmanaged[Cdecl]<nint, nint, delegate* unmanaged[Cdecl]<nint, void>, void>)NativeLibrary.GetExport(system, "dispatch_async_f");
-                if (Class("WKWebView") == 0 || Class("WKContentRuleListStore") == 0) return "This macOS's WebKit is too old for FileCat's page view.";
+                if (Class("WKWebView") == 0 || Class("WKContentRuleListStore") == 0) return ControlsMsg.WebKitTooOldText;
 
                 HandlerClass = objc_allocateClassPair(Class("NSObject"), "FileCatPageSchemeHandler", 0);
                 Add(HandlerClass, "webView:startURLSchemeTask:", (nint)(delegate* unmanaged[Cdecl]<nint, nint, nint, nint, void>)&StartTask, "v@:@@");
@@ -723,18 +734,18 @@ internal sealed unsafe class MacPageEngine : IPageEngine
                 Add(ViewClass, "performKeyEquivalent:", (nint)(delegate* unmanaged[Cdecl]<nint, nint, nint, byte>)&KeyEquivalent, "c@:@");
                 Add(ViewClass, "becomeFirstResponder", (nint)(delegate* unmanaged[Cdecl]<nint, nint, byte>)&BecomeFirstResponder, "c@:");
                 objc_registerClassPair(ViewClass);
-                return HandlerClass == 0 || DelegateClass == 0 || ViewClass == 0 ? "FileCat's page view could not be set up." : null;
+                return HandlerClass == 0 || DelegateClass == 0 || ViewClass == 0 ? ControlsMsg.PageViewNotSetUpText : null;
             }
             catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
             {
-                return "WebKit could not be reached: " + ex.Message;
+                return ControlsMsg.WebKitNotReachedText(LocalizedText.Foreign(ex.Message));
             }
         }
 
         private static void Add(nint cls, string selector, nint implementation, string types) =>
             class_addMethod(cls, sel_registerName(selector), implementation, types);
 
-        public static nint Class(string name) => objc_getClass(name);
+        public static nint Class([Technical] string name) => objc_getClass(name);
 
         public static nint Send(nint receiver, string selector) =>
             ((delegate* unmanaged[Cdecl]<nint, nint, nint>)s_msgSend)(receiver, sel_registerName(selector));
@@ -764,7 +775,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             ((delegate* unmanaged[Cdecl]<nint, nint, nuint>)s_msgSend)(receiver, sel_registerName(selector));
 
         /// <summary>Key-value observing of <paramref name="keyPath"/> (new values; no context).</summary>
-        public static void AddObserver(nint observed, nint observer, string keyPath) =>
+        public static void AddObserver(nint observed, nint observer, [Technical] string keyPath) =>
             ((delegate* unmanaged[Cdecl]<nint, nint, nint, nint, nuint, nint, void>)s_msgSend)(observed,
                 sel_registerName("addObserver:forKeyPath:options:context:"), observer, String(keyPath), 1 /* NSKeyValueObservingOptionNew */, 0);
 
@@ -795,7 +806,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
 
         public static nint Alloc(nint cls) => Send(cls, "alloc");
 
-        public static nint New(string className) => New(Class(className));
+        public static nint New([Technical] string className) => New(Class(className));
 
         public static nint New(nint cls) => Send(Alloc(cls), "init");
 
@@ -816,6 +827,9 @@ internal sealed unsafe class MacPageEngine : IPageEngine
                 return Send(Class("NSString"), "stringWithUTF8String:", (nint)utf8);
         }
 
+        /// <summary>A string of the system that holds a name, a key or an address, and no text for people.</summary>
+        public static nint Name([Technical] string name) => String(name);
+
         public static string? ToString(nint nsString) =>
             nsString == 0 ? null : Marshal.PtrToStringUTF8(Send(nsString, "UTF8String"));
 
@@ -832,11 +846,11 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             Send(task, "didFinish");
         }
 
-        public static void FailTask(nint task, string message)
+        public static void FailTask(nint task, [DisplayText] string message)
         {
-            nint info = Send(Class("NSDictionary"), "dictionaryWithObject:forKey:", String(message), String("NSLocalizedDescription"));
+            nint info = Send(Class("NSDictionary"), "dictionaryWithObject:forKey:", String(message), Name("NSLocalizedDescription"));
             nint error = ((delegate* unmanaged[Cdecl]<nint, nint, nint, long, nint, nint>)s_msgSend)(
-                Class("NSError"), sel_registerName("errorWithDomain:code:userInfo:"), String("filecat-page"), 403, info);
+                Class("NSError"), sel_registerName("errorWithDomain:code:userInfo:"), Name("filecat-page"), 403, info);
             Send(task, "didFailWithError:", error);
         }
 
@@ -851,7 +865,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
         /// <summary>A single app-owned completion block; page searches are serialized across views.</summary>
         public static void BeginFind(nint view, string text, bool matchCase, bool forward, bool wrap)
         {
-            if (Class("WKFindConfiguration") == 0) throw new InvalidOperationException("This WebKit has no page find configuration.");
+            if (Class("WKFindConfiguration") == 0) throw Fault.New<InvalidOperationException>(ControlsMsg.NoPageFindConfigurationText);
             if (s_findBlock == 0)
             {
                 var descriptor = (BlockDescriptor*)NativeMemory.AllocZeroed((nuint)sizeof(BlockDescriptor));
@@ -909,7 +923,7 @@ internal sealed unsafe class MacPageEngine : IPageEngine
             block->Descriptor = (nint)descriptor;
             ((delegate* unmanaged[Cdecl]<nint, nint, nint, nint, nint, void>)s_msgSend)(store,
                 sel_registerName("compileContentRuleListForIdentifier:encodedContentRuleList:completionHandler:"),
-                String("filecat-page-rules"), String(json), (nint)block);
+                Name("filecat-page-rules"), String(json), (nint)block);
         }
 
         public static void ShowInWindow(nint view)

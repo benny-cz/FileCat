@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Analysis;
@@ -489,7 +490,7 @@ public sealed unsafe partial class WindowsEfsPathTests
             using var held = adapter.OpenEfsPathForQualification(pin, Consent(pin, StorageAction.EncryptEfs), Ct, (apiPath, selectedAction) =>
             {
                 using var adversary = NtFile.OpenOrThrow(null, @"\??\" + path, NtFile.WriteAttributes | NtFile.Synchronize,
-                    NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, "Disposable attribute-only junction competitor");
+                    NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Disposable attribute-only junction competitor"));
                 byte[] bytes = Junction(other);
                 fixed (byte* buffer = bytes) Assert.True(Control(adversary, 0x900A4, buffer, (uint)bytes.Length, null, 0, out _, 0), "Native junction conversion must actually be attempted.");
                 redirected = true; bool result = Encrypt(apiPath);
@@ -520,11 +521,11 @@ public sealed unsafe partial class WindowsEfsPathTests
         return result;
     }
     private static SafeFileHandle OpenMetadata(string path) => NtFile.OpenOrThrow(null, @"\??\" + path,
-        NtFile.ReadAttributes | NtFile.Synchronize, NtFile.ShareAll, NtFile.Open, NtFile.OpenReparsePoint, "Inspect disposable stream metadata");
+        NtFile.ReadAttributes | NtFile.Synchronize, NtFile.ShareAll, NtFile.Open, NtFile.OpenReparsePoint, LocalizedText.Rendered("Inspect disposable stream metadata"));
     private static void SetCompression(string path, bool enable)
     {
         using var file = NtFile.OpenOrThrow(null, @"\??\" + path, NtFile.ReadData | NtFile.WriteData | NtFile.ReadAttributes | NtFile.Synchronize,
-            NtFile.ShareAll, NtFile.Open, NtFile.OpenReparsePoint, "Prepare disposable compression fixture");
+            NtFile.ShareAll, NtFile.Open, NtFile.OpenReparsePoint, LocalizedText.Rendered("Prepare disposable compression fixture"));
         ushort format = enable ? (ushort)2 : (ushort)0; Assert.True(Control(file, 0x9C040, &format, 2, null, 0, out _, 0));
     }
     private static byte[] Junction(string target)

@@ -1,5 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 
@@ -37,20 +39,25 @@ public sealed record RecoverableTransferIntent(JobKind Kind, Location Destinatio
     public bool MatchesSources(IReadOnlyList<string> sources) => sources.Count == Roots.Count &&
         sources.Select((path, i) => string.Equals(path, Roots[i].Path, StringComparison.Ordinal)).All(equal => equal);
 
-    internal static JsonObject? Capture(JobRequest request, out string? problem)
+    internal static JsonObject? Capture(JobRequest request, out LocalizedText? problem)
     {
         problem = null;
         if (request.Kind is not (JobKind.Copy or JobKind.Move)) return null;
+        if (request.ExpectedDestinationPath is not null)
+        {
+            problem = JobsMsg.ThisCopyUsedReviewedSourceDestinationText;
+            return null;
+        }
         if (request.Sources.Count is <= 0 or > RootLimit)
-        { problem = "The original source selection exceeds the complete recovery review limit."; return null; }
+        { problem = JobsMsg.OriginalSourceSelectionExceedsCompleteRecoveryText; return null; }
         if (request.Destination is not { IsFileSystem: true } destination || request.Sources.Any(s => s.FileSystemPath is null))
-        { problem = "The original operation includes a provider whose transfer intent cannot be continued here."; return null; }
+        { problem = JobsMsg.OriginalOperationIncludesProviderWhoseTransferText; return null; }
         if (request.OnlyAsCompared || request.ExpectedTarget is not null || request.ExpectedTargetSha256 is not null || request.ExpectedTargets is not null || request.ExpectedContents is not null)
-        { problem = "The original operation has comparison or edit-commit conditions that must be reviewed again."; return null; }
+        { problem = JobsMsg.OriginalOperationHasComparisonEditCommitText; return null; }
 
         var filter = request.Options.Filter?.CaptureSnapshot();
         if (request.Options.Filter is not null && filter is null)
-        { problem = "The original filter exceeds the recovery limits; its complete matching rules are unavailable."; return null; }
+        { problem = JobsMsg.OriginalFilterExceedsRecoveryLimitsItsText; return null; }
 
         var roots = new JsonArray();
         int characters = destination.Serialize().Length + (request.NewName?.Length ?? 0);
@@ -58,7 +65,7 @@ public sealed record RecoverableTransferIntent(JobKind Kind, Location Destinatio
         {
             string path = source.FileSystemPath!;
             if (path.Length + (source.RelativeFolder?.Length ?? 0) > TextLimit - characters)
-            { problem = "The original source mappings exceed the recovery record limit."; return null; }
+            { problem = JobsMsg.OriginalSourceMappingsExceedRecoveryRecordText; return null; }
             characters += path.Length + (source.RelativeFolder?.Length ?? 0);
             roots.Add(new JsonObject { ["path"] = path, ["relativeFolder"] = source.RelativeFolder });
         }
@@ -76,45 +83,45 @@ public sealed record RecoverableTransferIntent(JobKind Kind, Location Destinatio
         return node;
     }
 
-    internal static RecoverableTransferIntent? Read(JsonNode? node, out string? problem)
+    internal static RecoverableTransferIntent? Read(JsonNode? node, out LocalizedText? problem)
     {
-        problem = "The original filter, name mapping, folder layout, and verification choices are not completely recorded. Review a new transfer to choose them again.";
+        problem = JobsMsg.OriginalFilterNameMappingFolderLayoutText;
         if (node is null) return null;
         try
         {
             if (node is not JsonObject obj || obj.Count != 13 || Required<int>(obj, "version") != Version)
-                throw new ArgumentException("The transfer intent version is incomplete or unsupported.");
+                throw Fault.New<ArgumentException>(JobsMsg.TransferIntentVersionIncompleteUnsupportedText);
             if (Encoding.UTF8.GetByteCount(obj.ToJsonString()) > EncodedLimit)
-                throw new ArgumentException("The transfer intent exceeds the recovery record limit.");
+                throw Fault.New<ArgumentException>(JobsMsg.TransferIntentExceedsRecoveryRecordLimitText);
             int characters = 0;
             string? String(JsonObject owner, string key, bool nullable = false)
             {
-                if (!owner.ContainsKey(key)) throw new ArgumentException("A transfer intent field is missing.");
+                if (!owner.ContainsKey(key)) throw Fault.New<ArgumentException>(JobsMsg.TransferIntentFieldMissingText);
                 if (nullable && owner[key] is null) return null;
                 string value = Required<string>(owner, key);
                 if (value.Length > PathLimit || value.Length > TextLimit - characters || value.Contains('\0'))
-                    throw new ArgumentException("A transfer intent field exceeds the recovery limit or contains an invalid character.");
+                    throw Fault.New<ArgumentException>(JobsMsg.TransferIntentFieldExceedsRecoveryLimitText);
                 characters += value.Length;
                 return value;
             }
             var kind = EnumValue<JobKind>(obj, "kind");
-            if (kind is not (JobKind.Copy or JobKind.Move)) throw new ArgumentException("This operation is not a recoverable copy or move.");
+            if (kind is not (JobKind.Copy or JobKind.Move)) throw Fault.New<ArgumentException>(JobsMsg.ThisOperationNotRecoverableCopyMoveText);
             var destination = LocalDestination(String(obj, "destination"));
             if (destination is null)
-                throw new ArgumentException("The original local destination is invalid.");
+                throw Fault.New<ArgumentException>(JobsMsg.OriginalLocalDestinationInvalidText);
             if (obj["roots"] is not JsonArray array || array.Count is <= 0 or > RootLimit)
-                throw new ArgumentException("The original source mapping is incomplete or exceeds the recovery limit.");
+                throw Fault.New<ArgumentException>(JobsMsg.OriginalSourceMappingIncompleteExceedsRecoveryText);
             var roots = new List<TransferRootIntent>(array.Count);
             foreach (var rootNode in array)
             {
-                if (rootNode is not JsonObject root || root.Count != 2) throw new ArgumentException("An original source mapping is incomplete.");
+                if (rootNode is not JsonObject root || root.Count != 2) throw Fault.New<ArgumentException>(JobsMsg.OriginalSourceMappingIncompleteText);
                 string path = String(root, "path")!;
                 string? relative = String(root, "relativeFolder", nullable: true);
-                if (!ValidPath(path)) throw new ArgumentException("An original source path is invalid.");
+                if (!ValidPath(path)) throw Fault.New<ArgumentException>(JobsMsg.OriginalSourcePathInvalidText);
                 if (relative is { Length: > 0 })
                 {
                     if (relative.StartsWith('/') || relative.StartsWith('\\') || Path.IsPathRooted(relative))
-                        throw new ArgumentException("An original relative folder is not relative.");
+                        throw Fault.New<ArgumentException>(JobsMsg.OriginalRelativeFolderNotRelativeText);
                     // Keep the existing executor's traversal/name validation; do not normalize away evidence.
                     _ = RelativeFolders.Resolve(destination.Path, relative);
                 }
@@ -122,16 +129,16 @@ public sealed record RecoverableTransferIntent(JobKind Kind, Location Destinatio
             }
             string? newName = String(obj, "newName", nullable: true);
             if (newName is not null && (roots.Count != 1 || FileSystem.PathUtil.ValidateNewName(newName) is not null))
-                throw new ArgumentException("The original destination name is invalid or ambiguous.");
+                throw Fault.New<ArgumentException>(JobsMsg.OriginalDestinationNameInvalidAmbiguousText);
             var conflicts = EnumValue<ConflictPolicy>(obj, "conflicts");
             var verify = EnumValue<VerifyMode>(obj, "verify");
             var mode = EnumValue<QueueMode>(obj, "mode");
             long rate = Required<long>(obj, "rateLimit");
-            if (rate < 0) throw new ArgumentException("The original speed limit is invalid.");
-            if (!obj.ContainsKey("filter")) throw new ArgumentException("The original filter is not recorded.");
+            if (rate < 0) throw Fault.New<ArgumentException>(JobsMsg.OriginalSpeedLimitInvalidText);
+            if (!obj.ContainsKey("filter")) throw Fault.New<ArgumentException>(JobsMsg.OriginalFilterNotRecordedText);
             Mask? filter = null;
             if (obj["filter"] is { } filterNode && !Mask.TryRestoreSnapshot(filterNode, out filter))
-                throw new ArgumentException("The original matching rules are invalid or exceed the recovery limits.");
+                throw Fault.New<ArgumentException>(JobsMsg.OriginalMatchingRulesInvalidExceedRecoveryText);
             var result = new RecoverableTransferIntent(kind, destination, roots.AsReadOnly(), newName, conflicts, verify,
                 Required<bool>(obj, "flatten"), Required<bool>(obj, "preserveTimestamps"), Required<bool>(obj, "preserveAttributes"), rate, mode, filter);
             problem = null;
@@ -139,7 +146,7 @@ public sealed record RecoverableTransferIntent(JobKind Kind, Location Destinatio
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.Text.Json.JsonException or NotSupportedException or PathTooLongException)
         {
-            problem = "The recorded transfer intent cannot be continued safely. " + ex.Message + " Review a new transfer to choose the missing options again.";
+            problem = JobsMsg.TransferIntentCannotContinueText(ErrorText.ForPeople(ex));
             return null;
         }
     }
@@ -163,9 +170,9 @@ public sealed record RecoverableTransferIntent(JobKind Kind, Location Destinatio
     }
 
     private static T Required<T>(JsonObject obj, string key) => obj[key] is JsonValue value && value.TryGetValue<T>(out var result)
-        ? result : throw new ArgumentException("A transfer intent field is missing or has the wrong type.");
+        ? result : throw Fault.New<ArgumentException>(JobsMsg.TransferIntentFieldMissingHasWrongText);
 
     private static T EnumValue<T>(JsonObject obj, string key) where T : struct, Enum =>
         Enum.TryParse<T>(Required<string>(obj, key), out var value) && Enum.IsDefined(value)
-            ? value : throw new ArgumentException("An original transfer option is unsupported.");
+            ? value : throw Fault.New<ArgumentException>(JobsMsg.OriginalTransferOptionUnsupportedText);
 }

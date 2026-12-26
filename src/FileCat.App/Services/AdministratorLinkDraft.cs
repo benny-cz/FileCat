@@ -1,5 +1,7 @@
 using System.Text.Json;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Elevation;
@@ -23,7 +25,7 @@ internal sealed record AdministratorLinkDraft(string Destination, bool RelativeT
     internal static AdministratorLinkDraft Capture(IEnumerable<ItemRef> items, string destination, bool relative, LinkKind kind)
     {
         Target[] targets = items.Select(item => new Target(item.FileSystemPath ??
-            throw new NotSupportedException("Select local files or folders for administrator link review."), item.IsContainer)).ToArray();
+            throw Fault.New<NotSupportedException>(ServicesMsg.SelectLocalItemsForLinkReviewText), item.IsContainer)).ToArray();
         return new(destination, relative, targets, AdministratorWindow.CaptureVolumes(
             targets.Select(target => target.Path).Prepend(destination))) { Kind = kind };
     }
@@ -36,11 +38,11 @@ internal sealed record AdministratorLinkDraft(string Destination, bool RelativeT
         using var exchange = BrokerExchange.Open(path);
         byte[] bytes = exchange.ReadPlan();
         if (!string.Equals(ElevationPlanCodec.Hash(bytes), hash, StringComparison.Ordinal))
-            throw new InvalidDataException("The symbolic-link draft changed. Open it again from the ordinary window.");
+            throw Fault.New<InvalidDataException>(ServicesMsg.SymbolicLinkDraftChangedText);
         var draft = JsonSerializer.Deserialize<AdministratorLinkDraft>(bytes);
         if (draft is null || !Enum.IsDefined(draft.Kind) || draft.Targets is not { Length: > 0 and <= MaxLinks } || draft.Volumes is null ||
             draft.Targets.Any(target => target is null || string.IsNullOrEmpty(target.Path)) || string.IsNullOrEmpty(draft.Destination))
-            throw new InvalidDataException("The symbolic-link draft is incomplete.");
+            throw Fault.New<InvalidDataException>(ServicesMsg.SymbolicLinkDraftIncompleteText);
 
         AdministratorWindow.VerifyVolumes(draft.Targets.Select(target => target.Path).Prepend(draft.Destination), draft.Volumes);
         return draft;

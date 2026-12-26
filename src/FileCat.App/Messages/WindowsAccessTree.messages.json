@@ -1,0 +1,122 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "WindowsAccessTree",
+  "messages": {
+    "AddRuleTitle": {
+      "text": { "file": "Add access rule to descendant files", "directory": "Add access rule to descendant folders" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Permissions.PermissionObjectKind", "members": ["file", "directory"] } },
+      "select": "kind",
+      "role": "title",
+      "safety": true
+    },
+    "ChooseRule": {
+      "text": {
+        "file": "Choose one explicit access rule for the files under this folder. FileCat will show the captured paths and rule positions for approval.",
+        "directory": "Choose one explicit access rule for the folders under this folder. FileCat will show the captured paths and rule positions for approval."
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Permissions.PermissionObjectKind", "members": ["file", "directory"] } },
+      "select": "kind",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CaptureReview": {
+      "text": { "file": "Capture file review", "directory": "Capture folder review" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Permissions.PermissionObjectKind", "members": ["file", "directory"] } },
+      "select": "kind",
+      "role": "button",
+      "note": "Button: reads the folder tree and shows where the rule would go. The other button is Cancel.",
+      "safety": true
+    },
+    "AlreadyPresent": {
+      "text": "Already present",
+      "role": "label",
+      "note": "After the path of a file: it has the access rule.",
+      "deferred": true,
+      "safety": true
+    },
+    "InsertAtRule": {
+      "text": "Insert at rule {position}",
+      "args": { "position": "number" },
+      "role": "label",
+      "note": "After the path of a file: the place of the new access rule among the others.",
+      "deferred": true,
+      "safety": true
+    },
+    "CapturedTargets": {
+      "text": { "file": "Captured Windows files and rule positions", "directory": "Captured Windows folders and rule positions" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Permissions.PermissionObjectKind", "members": ["file", "directory"] } },
+      "select": "kind",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "AppliesToListedFolders": {
+      "text": "The rule applies to the listed folders. Files, future children and the selected source folder keep their existing rules.",
+      "role": "dialogBody",
+      "deferred": true,
+      "safety": true
+    },
+    "FoldersVisited": {
+      "text": { "one": "FileCat visits {count} folder to locate those files.", "other": "FileCat visits {count} folders to locate those files." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "deferred": true,
+      "safety": true
+    },
+    "RuleAdditions": {
+      "text": { "one": "{count} rule addition.", "other": "{count} rule additions." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "How many files or folders receive the access rule.",
+      "deferred": true,
+      "safety": true
+    },
+    "CapturedObjects": {
+      "text": { "file": "Captured files: {total}.", "directory": "Captured folders: {total}." },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Permissions.PermissionObjectKind", "members": ["file", "directory"] },
+        "total": "number"
+      },
+      "select": "kind",
+      "role": "dialogBody",
+      "note": "How many files or folders the review covers.",
+      "deferred": true,
+      "safety": true
+    },
+    "LaterArrivals": {
+      "text": "Later arrivals are outside this review.",
+      "role": "dialogBody",
+      "note": "Files that appear after the review are not changed.",
+      "deferred": true,
+      "safety": true
+    },
+    "ApplyToCaptured": {
+      "text": { "file": "Apply to captured files", "directory": "Apply to captured folders" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Permissions.PermissionObjectKind", "members": ["file", "directory"] } },
+      "select": "kind",
+      "role": "button",
+      "note": "Button: adds the rule to everything that the review lists. The other button is Cancel.",
+      "safety": true
+    },
+    "ChangesQueued": {
+      "text": {
+        "file": "Captured file access changes queued. Follow progress in Operations.",
+        "directory": "Captured folder access changes queued. Follow progress in Operations."
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Permissions.PermissionObjectKind", "members": ["file", "directory"] } },
+      "select": "kind",
+      "role": "notification",
+      "note": "Operations: the name of a window.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "ReviewUnavailableTitle": {
+      "text": "Windows ACL review unavailable",
+      "role": "title",
+      "safety": true
+    }
+  }
+}

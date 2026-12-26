@@ -1,0 +1,32 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-R3-EFS",
+  "rid": "win-x64",
+  "testedCommit": "1255ae3703e857175f1afbc51a713235933484d5",
+  "testedTree": "f3a72c164b3cddb66be5cd4e3a2a0d36ea9273d8",
+  "sourcePacketSha256": null,
+  "inventorySha256": "7c17afd79e86efe37c28336c7124cec996c3ae3ad1274c939be0e975626401c3",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-r3-efs",
+      "assemblySha256": "22f09592653efcc5b4ca20bb4c4587f5e0de0001a984dfc13e9647635e19ebc8",
+      "trxSha256": "6bfa69ec4107e3c943c11be37274f09be641caec0c60afada000e6bed2679a57",
+      "exitCode": 0,
+      "total": 2,
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABEFS-AN-EFS-PROTECTED-CABINET-READS-FORWARD-AND-REFUSES-EXTRACTION-DRAG-AND-A-DISK-SPOOL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABEFS-AN-EFS-PROTECTED-LATER-CABINET-OF-A-SET-REFUSES-THE-SAME",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

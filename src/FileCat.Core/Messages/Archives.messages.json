@@ -1,0 +1,3890 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Archives",
+  "messages": {
+    "SparseFilesStoredWithoutHoles": {
+      "text": "The archive stores the logical bytes of sparse files without their hole layout. Extracting them may use more disk space than the originals.",
+      "role": "error"
+    },
+    "ArchiveSaved": {
+      "text": "Archive saved.",
+      "role": "error",
+      "note": "In the details of a remark about a finished archive job: what the job changed."
+    },
+    "NothingAdded": {
+      "text": "Nothing was added.",
+      "role": "status",
+      "note": "The result of a job that adds files to an archive. A sentence about the archive and the original files follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingAddedBecause": {
+      "text": "Nothing was added; {counts}.",
+      "args": { "counts": "msg" },
+      "role": "status",
+      "note": "The result of a job that adds files to an archive. {counts}: “3 incoming entries skipped”, “2 unsupported source items excluded”, or both joined by “and”. A sentence about the archive follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "SkippedEntries": {
+      "text": { "one": "{count} incoming entry skipped", "other": "{count} incoming entries skipped" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "What an archive job left out, after a semicolon. An entry is a file or folder that was to be added; its name was in the archive already.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExcludedSourceItems": {
+      "text": { "one": "{count} unsupported source item excluded", "other": "{count} unsupported source items excluded" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "What an archive job left out, after a semicolon: links, special files and the like, which the archive cannot hold.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalsKept": {
+      "text": { "archive": "The archive and originals were kept.", "cabinet": "The cabinet and originals were kept." },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Archives.ArchiveNoun", "members": ["archive", "cabinet"] } },
+      "select": "kind",
+      "role": "status",
+      "note": "The originals: the files that were to be added to the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoArchiveCreated": {
+      "text": { "archive": "No archive was created; the originals were kept.", "cabinet": "No cabinet was created; the originals were kept." },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Archives.ArchiveNoun", "members": ["archive", "cabinet"] } },
+      "select": "kind",
+      "role": "status",
+      "note": "The originals: the files that were to be added to the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "FollowUpStepDidNotFinish": {
+      "text": "The archive was saved, but a follow-up step did not finish. Review the operation details before continuing.",
+      "role": "error",
+      "safety": true
+    },
+    "ForUser": {
+      "text": {
+        "sourceChanged": "The archive changed while this update was being prepared. Your changes were not saved. Refresh and review the update again.",
+        "invalidArchive": "The archive is damaged or inconsistent. FileCat did not save an update.",
+        "budgetExceeded": "This archive needs more memory or expanded data than FileCat currently allows for writing. It remains read-only.",
+        "verificationFailed": "FileCat stopped processing this archive safely. No replacement was published.",
+        "workerUnavailable": "FileCat stopped processing this archive safely. No replacement was published.",
+        "protocolViolation": "FileCat stopped processing this archive safely. No replacement was published."
+      },
+      "args": {
+        "reason": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveWriteReason",
+          "members": ["sourceChanged", "invalidArchive", "budgetExceeded", "verificationFailed", "workerUnavailable", "protocolViolation"]
+        }
+      },
+      "select": "reason",
+      "role": "error",
+      "note": "Why an archive was not changed. “No replacement was published”: the archive on the disk is the one that was there before.",
+      "safety": true
+    },
+    "UnsupportedMetadata": {
+      "text": {
+        "archive": "This archive contains metadata FileCat cannot preserve when saving. It is read-only here. You can still extract supported files with {f5}.",
+        "tar": "This TAR contains metadata FileCat cannot preserve when saving. It is read-only here. You can still extract supported files with {f5}.",
+        "sevenZip": "This 7z archive contains metadata FileCat cannot preserve when saving. It is read-only here. You can still extract supported files with {f5}.",
+        "rar": "This RAR archive contains metadata FileCat cannot preserve when saving. It is read-only here. You can still extract supported files with {f5}.",
+        "zip": "This ZIP contains metadata FileCat cannot preserve when saving. It is read-only here. You can still extract supported files with {f5}.",
+        "compressedFile": "This compressed file contains metadata FileCat cannot preserve when saving. It is read-only here. You can still extract supported files with {f5}.",
+        "cabinet": "This cabinet contains metadata FileCat cannot preserve when saving. It is read-only here. You can still extract supported files with {f5}."
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveNoun",
+          "members": ["archive", "tar", "sevenZip", "rar", "zip", "compressedFile", "cabinet"]
+        },
+        "f5": { "type": "key", "chord": "F5" }
+      },
+      "select": "kind",
+      "role": "error"
+    },
+    "Ambiguous": {
+      "text": "FileCat could not confirm which version is now at the archive path. Both available versions were kept. Review these files before continuing.",
+      "role": "error",
+      "safety": true
+    },
+    "OutOfSpace": {
+      "text": "The drive ran out of space before the archive was saved, so no archive was changed. Free up space or choose another destination, then try again.",
+      "role": "error",
+      "safety": true
+    },
+    "DriveError": {
+      "text": "The drive reported an error before the archive was saved, so no archive was changed. Check the drive, then try again.",
+      "role": "error",
+      "safety": true
+    },
+    "DriveErrorDuringSave": {
+      "text": "The drive reported an error while the archive was being saved. Check the drive, and review the archive before continuing.",
+      "role": "error",
+      "safety": true
+    },
+    "RetainedBindingRequiresSingleLink": {
+      "text": "A retained archive binding requires a single-link regular object: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "A technical message, shown as details. A “single-link regular object” is an ordinary file that has one name only (no other hard link)."
+    },
+    "HardLinked": {
+      "text": "“{name}” has another hard link (a second name for the same file), which FileCat does not archive or update. Nothing was changed.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "NameTaken": {
+      "text": "Another file named “{name}” appeared while the archive was being prepared. That file was kept and the new archive was not saved. Choose another name, then try again.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "DestinationFolderRefusedNewFile": {
+      "text": "The destination folder refused a new file: {path}",
+      "args": { "path": "path" },
+      "role": "error"
+    },
+    "DriveIsReadOnlyNow": {
+      "text": "“{name}” is on a drive that is read-only now. Nothing was changed. Choose another folder, or check the drive and make it writable first.",
+      "args": { "name": "name" },
+      "role": "error",
+      "note": "{name}: a folder.",
+      "safety": true
+    },
+    "NotAllowedToCreateFiles": {
+      "text": "FileCat is not allowed to create files in “{name}”. Nothing was changed. Choose another folder, or change this folder's permissions first.",
+      "args": { "name": "name" },
+      "role": "error",
+      "note": "{name}: a folder.",
+      "safety": true
+    },
+    "NotEnoughSpace": {
+      "text": "Saving this archive needs up to {needed} of additional space. About {available} is available. Choose another destination or free space first.",
+      "args": { "needed": { "type": "size", "style": "binary" }, "available": { "type": "size", "style": "binary" } },
+      "role": "error"
+    },
+    "CharactersOfShortenedName": {
+      "text": { "one": "({count} characters; preview shortened)", "other": "({count} characters; preview shortened)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Follows a long name in a list of names: how long the whole name is. It is always more than 256."
+    },
+    "AdditionalNamesOmitted": {
+      "text": "… additional names omitted from this preview.",
+      "role": "dialogBody",
+      "note": "The last line of a list of names that is too long to be shown whole."
+    },
+    "SourcesCannotBeTestedHere": {
+      "text": "These sources cannot be tested as archives in this location.",
+      "role": "error"
+    },
+    "ArchiveCreatedWith": {
+      "text": "Archive created: {results}.",
+      "args": { "results": "msg" },
+      "role": "status",
+      "note": "{results}: what the job did, for example “12 entries verified and saved; 1 unsupported source item excluded”.",
+      "deferred": true
+    },
+    "ArchiveUpdatedWith": {
+      "text": "Archive updated: {results}.",
+      "args": { "results": "msg" },
+      "role": "status",
+      "note": "{results}: what the job did, for example “3 requested changes; 12 entries verified and saved; 1 unsupported source item excluded”.",
+      "deferred": true
+    },
+    "EntriesSaved": {
+      "text": { "one": "{count} entry verified and saved", "other": "{count} entries verified and saved" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a finished job's result, after “Archive created: ” or “Archive updated: ”. An entry is a file or folder in the archive.",
+      "deferred": true
+    },
+    "RequestedChanges": {
+      "text": { "one": "{count} requested change", "other": "{count} requested changes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The first part of a finished job's result, after “Archive updated: ”: how many changes of the archive were asked for.",
+      "deferred": true
+    },
+    "SkippedEntriesKeptMembers": {
+      "text": {
+        "one": "{count} incoming entry skipped; existing members kept.",
+        "other": "{count} incoming entries skipped; existing members kept."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Members are the files and folders in an archive; an incoming entry is one that was to be added.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveCreated": {
+      "text": "Archive created.",
+      "role": "error",
+      "note": "What a finished job did. Sometimes a sentence about something that remains to be done follows."
+    },
+    "ArchiveUpdated": {
+      "text": "Archive updated.",
+      "role": "error",
+      "note": "What a finished job did. Sometimes a sentence about something that remains to be done follows."
+    },
+    "ArchiveWasCreated": {
+      "text": "The archive was created.",
+      "role": "error",
+      "note": "A sentence about files that the job could not remove follows."
+    },
+    "ArchiveWasUpdated": {
+      "text": "The archive was updated.",
+      "role": "error",
+      "note": "A sentence about files that the job could not remove follows."
+    },
+    "TransactionFileKept": {
+      "text": "A transaction file could not be safely removed and was kept here for review.",
+      "role": "error",
+      "note": "A transaction file is a temporary file of FileCat's that belongs to one archive job. Here: at the path shown with the message.",
+      "safety": true
+    },
+    "TransactionFilesKept": {
+      "text": {
+        "one": "{count} transaction files could not be safely removed and were kept for review; the first is here.",
+        "other": "{count} transaction files could not be safely removed and were kept for review; the first is here."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "{count} is always 2 or more. Transaction files are temporary files of FileCat's that belong to one archive job. Here: at the path shown with the message.",
+      "safety": true
+    },
+    "OnlyTransactionFilesRemain": {
+      "text": "The archive is saved. Only the kept transaction files remain; recovery offers their reviewed cleanup.",
+      "role": "error",
+      "safety": true
+    },
+    "CleanupOutcomesRecorded": {
+      "text": "Cleanup outcomes are recorded, but the final archive review is incomplete. Recovery remains open.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveCreatedBeforeCancellation": {
+      "text": "Archive created before cancellation was observed.",
+      "role": "error"
+    },
+    "ArchiveUpdatedBeforeCancellation": {
+      "text": "Archive updated before cancellation was observed.",
+      "role": "error"
+    },
+    "UnfinishedTemporaryFilesKept": {
+      "text": "The archive was not changed. FileCat could not safely remove its unfinished temporary files and kept them for review; Interrupted operations offers their reviewed removal.",
+      "role": "error",
+      "note": "“Interrupted operations” is a window of FileCat.",
+      "safety": true
+    },
+    "ReplaceExistingMembers": {
+      "text": { "one": "Replace {count} existing member", "other": "Replace {count} existing members" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "button",
+      "note": "The button that agrees to replacing files and folders that are in the archive already.",
+      "safety": true
+    },
+    "ReplaceExistingMembersAndContinue": {
+      "text": { "one": "Replace {count} existing member and continue", "other": "Replace {count} existing members and continue" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "button",
+      "note": "The button that agrees to replacing files and folders that are in the archive already, and to the other changes listed above it.",
+      "safety": true
+    },
+    "NamesAlreadyInArchive": {
+      "text": "Names already in the archive",
+      "role": "title",
+      "safety": true
+    },
+    "IncomingNamesCanReplace": {
+      "text": { "one": "{count} incoming name can replace an existing file.", "other": "{count} incoming names can replace one existing file each." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "An incoming name is the name of a file that is to be added to the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "SkippedEitherWay": {
+      "text": "Skipped either way: {names}; skipped originals stay where they are.",
+      "args": { "names": "msg" },
+      "role": "dialogBody",
+      "note": "In a question that offers to replace or to skip files that are in the archive already. {names}: names that cannot replace anything, for example “1 duplicated name and 2 file/folder conflicts”.",
+      "safety": true,
+      "deferred": true
+    },
+    "DuplicatedNames": {
+      "text": { "one": "{count} duplicated name", "other": "{count} duplicated names" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "In a list after “Skipped either way: ”: names that several files in the archive have.",
+      "deferred": true
+    },
+    "FileFolderConflicts": {
+      "text": { "one": "{count} file/folder conflict", "other": "{count} file/folder conflicts" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "In a list after “Skipped either way: ”: a file is to be added where the archive has a folder of that name, or the other way round.",
+      "deferred": true
+    },
+    "ChooseSkipToKeepMembers": {
+      "text": "Choose Skip to keep all existing members.",
+      "role": "dialogBody",
+      "note": "“Skip” is the name of a button in the same window. Members are the files and folders in the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplaceArchiveMembers": {
+      "text": "Replace archive members?",
+      "role": "title",
+      "note": "Members are the files and folders in an archive.",
+      "safety": true
+    },
+    "ReplaceEntriesUnderNames": {
+      "text": {
+        "one": { "one": "Replace {entries} existing entry under {names} name.", "other": "Replace {entries} existing entries under {names} name." },
+        "many": {
+          "one": "Replace {entries} existing entry under {names} names.",
+          "other": "Replace {entries} existing entries under {names} names."
+        }
+      },
+      "args": {
+        "nameForms": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] },
+        "entries": "count",
+        "names": "count"
+      },
+      "plural": "entries",
+      "select": "nameForms",
+      "role": "dialogBody",
+      "note": "An archive can hold several entries (files) under one name; all are replaced. The forms “one” and “many” are for {names}. Where a language needs more forms for that number, write it after a colon in parentheses.",
+      "safety": true,
+      "deferred": true
+    },
+    "LeaveUnsupportedItemsOut": {
+      "text": "Leave unsupported source items out?",
+      "role": "title",
+      "safety": true
+    },
+    "UnsupportedItemsLeftOut": {
+      "text": {
+        "one": "{count} link, special file or unrepresentable name will be left out of the archive. Its original stays where it is.",
+        "other": "{count} links, special files or unrepresentable names will be left out of the archive. Their originals stay where they are."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "An “unrepresentable name” is a file name that the archive's format cannot store.",
+      "safety": true,
+      "deferred": true
+    },
+    "ContinueWithListedExclusions": {
+      "text": "Continue with listed exclusions",
+      "role": "button",
+      "safety": true
+    },
+    "UseSevenZipTimestampPrecision": {
+      "text": "Use 7z timestamp precision?",
+      "role": "title",
+      "note": "7z is a format of archives.",
+      "safety": true
+    },
+    "TimestampsFinerThanSevenZip": {
+      "text": {
+        "one": "{count} added timestamp has finer precision than 7z's 100 ns units. It is stored at the earlier 100 ns instant. The input file retains its exact timestamp.",
+        "other": "{count} added timestamps have finer precision than 7z's 100 ns units. Each is stored at the earlier 100 ns instant. The input files retain their exact timestamps."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "7z is a format of archives; “ns” is the unit nanosecond.",
+      "safety": true,
+      "deferred": true
+    },
+    "UseHundredNanosecondPrecision": {
+      "text": "Use 100 ns precision",
+      "role": "button",
+      "note": "The button that agrees to “Use 7z timestamp precision?”. “ns” is the unit nanosecond.",
+      "safety": true
+    },
+    "ReviewArchiveChange": {
+      "text": "Review this archive change",
+      "role": "title",
+      "note": "The title of a question that lists what a change does to the archive.",
+      "safety": true
+    },
+    "ContinueWithTheseChanges": {
+      "text": "Continue with these changes",
+      "role": "button",
+      "safety": true
+    },
+    "MovesHaveNoAutomaticInverse": {
+      "text": "Archive moves have no automatic inverse; Undo does not remove archive members or recreate originals.",
+      "role": "error",
+      "safety": true
+    },
+    "RemovingOriginals": {
+      "text": "Archive saved; removing originals.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveCanceledAfterSaving": {
+      "text": "Move canceled after the archive was saved; remaining originals were kept.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceRemovalStopped": {
+      "text": "Source removal stopped: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, a sentence of its own or the system's message.",
+      "safety": true
+    },
+    "ArchiveSavedBut": {
+      "text": "Archive saved; {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: what did not work when the original files were to be removed after the archive was saved: a whole sentence of FileCat's, or the system's message.",
+      "safety": true
+    },
+    "FolderHoldsUnmovedItems": {
+      "text": "The source folder contains an excluded item or a child not confirmed moved.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceRemovalNotCompleted": {
+      "text": "Archive saved; source removal was not completed: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, a whole sentence of FileCat's or the system's message.",
+      "safety": true
+    },
+    "MovedToArchive": {
+      "text": "Archive saved; moved: {items}.",
+      "args": { "items": "msg" },
+      "role": "status",
+      "note": "The result of a finished job. {items}: “12 original files and 3 folders”.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalsNotRemoved": {
+      "text": {
+        "one": "Archive saved; removed: {items}; {count} source item was not confirmed removed.",
+        "other": "Archive saved; removed: {items}; {count} source items were not confirmed removed."
+      },
+      "args": { "items": "msg", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The result of a finished job. {items}: what was removed, “12 original files and 3 folders”.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalsNotRemovedMoveCanceled": {
+      "text": {
+        "one": "Archive saved; removed: {items}; {count} source item was not confirmed removed; move canceled.",
+        "other": "Archive saved; removed: {items}; {count} source items were not confirmed removed; move canceled."
+      },
+      "args": { "items": "msg", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The result of a job that the user canceled. {items}: what was removed, “12 original files and 3 folders”.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalFiles": {
+      "text": { "one": "{count} original file", "other": "{count} original files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "In a list of what a job moved into an archive, after a colon.",
+      "deferred": true
+    },
+    "MovedFiles": {
+      "text": { "one": "{count} file", "other": "{count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "In a list of what a job moved into an archive, after a colon.",
+      "deferred": true
+    },
+    "MovedFolders": {
+      "text": { "one": "{count} folder", "other": "{count} folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "In a list of what a job moved into an archive, after a colon.",
+      "deferred": true
+    },
+    "UnreadableMark": {
+      "text": "FileCat cannot read the download mark (Zone.Identifier) on a selected file or on this archive. It keeps such marks on the archives it writes, so it stopped.",
+      "role": "error",
+      "note": "The download mark (“Mark of the Web”) says that a file came from the internet. Zone.Identifier is the name of the file stream that holds it on Windows.",
+      "safety": true
+    },
+    "InspectArchiveBackupAndTemporaryZip": {
+      "text": "Inspect the archive at {archive}, the possible backup at {backup}, and the temporary ZIP at {temporary}.",
+      "args": { "archive": "path", "backup": "path", "temporary": "path" },
+      "role": "error",
+      "note": "Follows sentences that say what went wrong when FileCat replaced a ZIP archive by its changed version.",
+      "safety": true
+    },
+    "OriginalRestoredRebuiltZipKept": {
+      "text": "FileCat restored the original archive. The rebuilt ZIP was kept for review at {temporary}.",
+      "args": { "temporary": "path" },
+      "role": "error",
+      "safety": true
+    },
+    "InspectArchiveSnapshotAndRebuiltZip": {
+      "text": "Inspect {archive}, the possible snapshot at {snapshot} and the rebuilt ZIP at {rebuilt}.",
+      "args": { "archive": "path", "snapshot": "path", "rebuilt": "path" },
+      "role": "error",
+      "note": "Follows sentences that say what went wrong when FileCat replaced a ZIP archive by its changed version. The snapshot is a copy of the archive as it was before.",
+      "safety": true
+    },
+    "ZipUpdatePublished": {
+      "text": "The ZIP update was published.",
+      "role": "error",
+      "note": "The changed archive is in its place. A sentence about what could not be finished follows.",
+      "safety": true
+    },
+    "InspectZipRecoveryPaths": {
+      "text": "Inspect the ZIP recovery paths at {backup} and {temporary}.",
+      "args": { "backup": "path", "temporary": "path" },
+      "role": "error",
+      "note": "Follows a sentence that says what could not be finished after a ZIP archive was changed. At these paths, copies of the archive may remain.",
+      "safety": true
+    },
+    "RebuiltZipPublishedBackupUnconfirmed": {
+      "text": "The rebuilt ZIP was published. FileCat could not confirm cleanup of the original backup. Review {backup}.",
+      "args": { "backup": "path" },
+      "role": "error",
+      "note": "The changed archive is in its place. {backup}: where a copy of the archive as it was before remains. A sentence with the reason follows.",
+      "safety": true
+    },
+    "OriginalBackupKept": {
+      "text": "The original archive backup was kept at {backup}: {reason}",
+      "args": { "backup": "path", "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why the copy of the original archive was not removed; a whole sentence of FileCat's or the system's message.",
+      "safety": true
+    },
+    "ReplacementFailedOriginalReturned": {
+      "text": "The ZIP replacement failed. FileCat returned the original file to {archive}. The rebuilt ZIP remains for review at {rebuilt}.",
+      "args": { "archive": "path", "rebuilt": "path" },
+      "role": "error",
+      "safety": true
+    },
+    "ReplacementFailedMayHaveMovedOriginal": {
+      "text": "The ZIP replacement failed after it may have moved the original. Inspect {archive}, the possible original backup at {backup}, and the rebuilt ZIP at {rebuilt}.",
+      "args": { "archive": "path", "backup": "path", "rebuilt": "path" },
+      "role": "error",
+      "safety": true
+    },
+    "TemporaryZipKeptForReview": {
+      "text": "The temporary ZIP was kept for review at {temporary}.",
+      "args": { "temporary": "path" },
+      "role": "error",
+      "note": "Follows a sentence with the reason why the changed ZIP archive did not replace the original.",
+      "safety": true
+    },
+    "TemporaryZipCleanupUnconfirmed": {
+      "text": "FileCat could not confirm cleanup of the temporary ZIP at {temporary}.",
+      "args": { "temporary": "path" },
+      "role": "error",
+      "note": "A sentence with the reason follows.",
+      "safety": true
+    },
+    "TemporaryZipKept": {
+      "text": "The temporary ZIP was kept at {temporary}: {reason}",
+      "args": { "temporary": "path", "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why the temporary file was not removed; a whole sentence of FileCat's or the system's message.",
+      "safety": true
+    },
+    "NestedArchivesNeedOrdinaryUser": {
+      "text": {
+        "administrator": "Nested archives cannot be opened while FileCat runs as administrator because they require a user-local spool.",
+        "root": "Nested archives cannot be opened while FileCat runs as root because they require a user-local spool."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error",
+      "note": "A nested archive is an archive inside another archive. A “spool” is a temporary copy; “user-local” means in the user's own folder."
+    },
+    "MemberNotInArchive": {
+      "text": "“{member}” is not in the archive.",
+      "args": { "member": "path" },
+      "role": "error",
+      "note": "{member}: the path of a file in an archive."
+    },
+    "FolderNotInArchive": {
+      "text": "“{folder}” does not exist in this archive.",
+      "args": { "folder": "path" },
+      "role": "error",
+      "note": "{folder}: the path of a folder in an archive."
+    },
+    "InnerArchiveUnsafeName": {
+      "text": "The inner archive has an unsafe name: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "An inner archive is an archive inside another archive. {reason}: “absolute path” or “\"..\" path traversal”."
+    },
+    "MemberUnsafeName": {
+      "text": "This member has an unsafe name: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "A member is a file in an archive. {reason}: “absolute path” or “\"..\" path traversal”."
+    },
+    "AbsolutePath": {
+      "text": "absolute path",
+      "role": "label",
+      "note": "After “This member has an unsafe name: ”: the name of a file in an archive starts at a drive or at the root, so it could be written outside the chosen folder.",
+      "deferred": true
+    },
+    "PathTraversal": {
+      "text": "\"..\" path traversal",
+      "role": "label",
+      "note": "After “This member has an unsafe name: ”: the name of a file in an archive contains “..”, so it could be written outside the chosen folder.",
+      "deferred": true
+    },
+    "MembersDoNotGoToRecycleBin": {
+      "text": {
+        "recycleBin": "Archive members do not go to the Recycle Bin; deleting them rewrites the archive.",
+        "macTrash": "Archive members do not go to the Trash; deleting them rewrites the archive.",
+        "trash": "Archive members do not go to the Trash; deleting them rewrites the archive."
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "status",
+      "note": "Why items in an archive cannot be deleted to where the system keeps deleted items. Members are the files and folders in an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyFirstEntriesListed": {
+      "text": {
+        "one": "The archive has more than {limit} entries; only the first ones are listed.",
+        "other": "The archive has more than {limit} entries; only the first ones are listed."
+      },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "status",
+      "note": "An entry is a file or folder in the archive. {limit} is a large fixed number, 1,000,000.",
+      "deferred": true
+    },
+    "UnsupportedProtection": {
+      "text": {
+        "strongEncryption": "This member uses PKWARE strong encryption, which FileCat cannot decrypt.",
+        "encryptedDirectory": "This member uses an encrypted central directory, which FileCat cannot decrypt.",
+        "unknownAes": "This member uses AES without WinZip's parameters, which FileCat cannot decrypt.",
+        "unknownAesKeyLength": "This member uses an unknown AES key length, which FileCat cannot decrypt."
+      },
+      "args": {
+        "protection": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ZipUnsupportedProtection",
+          "members": ["strongEncryption", "encryptedDirectory", "unknownAes", "unknownAesKeyLength"]
+        }
+      },
+      "select": "protection",
+      "role": "error",
+      "note": "A member is a file in an archive. The “central directory” is the table of contents of a ZIP archive. AES is a method of encryption; PKWARE and WinZip are names."
+    },
+    "UnsupportedCompressionUnderEncryption": {
+      "text": "This member uses compression method {method} under encryption, which FileCat cannot decrypt.",
+      "args": { "method": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "A member is a file in an archive. {method}: the number of a compression method, such as 9."
+    },
+    "LandlockTooOld": {
+      "text": "Archive writing requires Landlock ABI {minimum} or later. This kernel provides ABI {abi}.",
+      "args": { "minimum": { "type": "number", "style": "plain" }, "abi": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "Landlock is a security module of the Linux kernel; its ABI is a version number, such as 8."
+    },
+    "LandlockUnavailable": {
+      "text": "Archive writing requires Landlock ABI {minimum} or later. Landlock is unavailable.",
+      "args": { "minimum": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "Landlock is a security module of the Linux kernel; its ABI is a version number, such as 8."
+    },
+    "MissingCgroupDelegation": {
+      "text": "The systemd user session is missing cgroup delegation for {controllers}.",
+      "args": { "controllers": "msg" },
+      "role": "error",
+      "note": "A cgroup is a control group of the Linux kernel. “Delegation” means that systemd lets the user manage it. {controllers}: a list of “CPU”, “memory” and “processes (pids)”."
+    },
+    "CpuController": {
+      "text": "CPU",
+      "role": "label",
+      "note": "In the list of “The systemd user session is missing cgroup delegation for {controllers}.”: the control of processor time.",
+      "deferred": true
+    },
+    "MemoryController": {
+      "text": "memory",
+      "role": "label",
+      "note": "In the list of “The systemd user session is missing cgroup delegation for {controllers}.”: the control of memory.",
+      "deferred": true
+    },
+    "ProcessesController": {
+      "text": "processes (pids)",
+      "role": "label",
+      "note": "In the list of “The systemd user session is missing cgroup delegation for {controllers}.”: the control of the number of processes; “pids” is its name in the kernel.",
+      "deferred": true
+    },
+    "IncompleteControllerMustBeReviewed": {
+      "text": "The incomplete archive controller must be reviewed: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "A “controller” is here a control group (cgroup) of the Linux kernel, which limits what the archive worker may use. {path}: its folder."
+    },
+    "EmptyControllerNotRemoved": {
+      "text": "The empty archive controller could not be removed: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "A “controller” is here a control group (cgroup) of the Linux kernel, which limits what the archive worker may use. {path}: its folder."
+    },
+    "MetadataPartNotSet": {
+      "text": {
+        "permissions": "The stage's permissions could not be set to the reviewed original's value (errno {error}); retain it without publication.",
+        "fileFlags": "The stage's file flags could not be set to the reviewed original's value (errno {error}); retain it without publication.",
+        "selinuxContext": "The stage's SELinux context could not be set to the reviewed original's value (errno {error}); retain it without publication.",
+        "acl": "The stage's ACL could not be set to the reviewed original's value (errno {error}); retain it without publication.",
+        "creationTime": "The stage's creation time could not be set to the reviewed original's value (errno {error}); retain it without publication."
+      },
+      "args": {
+        "part": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.Unix.UnixArchiveMetadataPart",
+          "members": ["permissions", "fileFlags", "selinuxContext", "acl", "creationTime"]
+        },
+        "error": { "type": "number", "style": "plain" }
+      },
+      "select": "part",
+      "role": "error",
+      "note": "The “stage” is the new version of an archive that FileCat prepares in a private folder before it replaces the original. ACL: a list of access rights. errno: the number of an error on Linux and macOS. “Retain it” asks the user to keep that file.",
+      "safety": true
+    },
+    "GroupNotKeptByUser": {
+      "text": "This archive's group cannot be kept by the current user, so it is read-only here. (errno {error})",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "The group is the owner group of a file on Linux and macOS. errno: the number of an error on Linux and macOS."
+    },
+    "SourceFolderNotRemoved": {
+      "text": "The source folder could not be removed (errno {error}); it was kept.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "After a move into an archive. errno: the number of an error on Linux and macOS.",
+      "safety": true
+    },
+    "PrivateTransactionFolderNotRemoved": {
+      "text": "FileCat's private transaction folder could not be removed (errno {error}); retain it for review: {path}",
+      "args": { "error": { "type": "number", "style": "plain" }, "path": "path" },
+      "role": "error",
+      "note": "The folder where FileCat prepares a changed archive. errno: the number of an error on Linux and macOS.",
+      "safety": true
+    },
+    "ReplacingArchiveNotAllowed": {
+      "text": "The file system did not allow replacing this archive (errno {error}), for example because of its permissions or ACL. It was not changed.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "ACL: a list of access rights. errno: the number of an error on Linux and macOS.",
+      "safety": true
+    },
+    "TransactionContentNotRemoved": {
+      "text": "The transaction object's content could not be removed (errno {error}); retain it.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "A transaction object is a private file that FileCat makes while it changes an archive. errno: the number of an error on Linux and macOS. “Retain it” asks the user to keep that file.",
+      "safety": true
+    },
+    "EmptiedTransactionNameNotRemoved": {
+      "text": "The emptied transaction object's name could not be removed (errno {error}); retain it.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "A transaction object is a private file that FileCat makes while it changes an archive; its content is already gone. errno: the number of an error on Linux and macOS.",
+      "safety": true
+    },
+    "ArchiveExchangeUncertain": {
+      "text": "The native archive exchange failed or its outcome is uncertain (errno {error}); retain both held objects and names.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "“Exchange” means that two files swap their names in one step: the new archive and the original. errno: the number of an error on Linux and macOS.",
+      "safety": true
+    },
+    "ArchiveExchangeRefused": {
+      "text": "The file system refused the archive name exchange (errno {error}); both names are unchanged.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "“Exchange” means that two files swap their names in one step: the new archive and the original. errno: the number of an error on Linux and macOS.",
+      "safety": true
+    },
+    "ExclusiveArchiveNameNotClaimed": {
+      "text": "The exclusive archive name could not be claimed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "“Exclusive” means that no file may have the name yet. errno: the number of an error on Linux and macOS."
+    },
+    "OriginalNotSetAside": {
+      "text": "The original could not be set aside for removal (errno {error}); it was kept.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "The original is the file that was moved into an archive. errno: the number of an error on Linux and macOS.",
+      "safety": true
+    },
+    "OriginalNotRemoved": {
+      "text": "The original could not be removed (errno {error}); it was kept.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "The original is the file that was moved into an archive. errno: the number of an error on Linux and macOS.",
+      "safety": true
+    },
+    "OriginalNotRemovedKeptAs": {
+      "text": "The original could not be removed (errno {error}) and is kept as {path}.",
+      "args": { "error": { "type": "number", "style": "plain" }, "path": "path" },
+      "role": "error",
+      "note": "The original is the file that was moved into an archive. errno: the number of an error on Linux and macOS.",
+      "safety": true
+    },
+    "OtherObjectKeptAs": {
+      "text": "Another object replaced the original while it was being removed; that object is kept as {path}.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "The original is the file that was moved into an archive. {path}: where the other object is now.",
+      "safety": true
+    },
+    "FsyncFailed": {
+      "text": "fsync failed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "fsync: a function of Linux and macOS that writes a file's data to the drive. errno: the number of an error there."
+    },
+    "NativeArchiveOpenFailed": {
+      "text": "The native Unix archive open failed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "An archive or its folder could not be opened. errno: the number of an error on Linux and macOS."
+    },
+    "NativeCallFailed": {
+      "text": "The native call failed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "A call to the operating system failed. errno: the number of an error on Linux and macOS."
+    },
+    "ArtifactRequiresReview": {
+      "text": "The created private archive artifact requires review: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "An artifact is a private file that FileCat makes while it changes an archive.",
+      "safety": true
+    },
+    "UnrecordedObjectHasTransactionName": {
+      "text": "An unrecorded object occupies a FileCat transaction name; keep it for review: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "A file that FileCat did not make has the name of one of its private files.",
+      "safety": true
+    },
+    "EveryVersionRetained": {
+      "text": "Every version is retained.",
+      "role": "error",
+      "note": "A sentence after another one that says why FileCat could not finish the recovery of an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewArchiveRequiresReconciliation": {
+      "text": "The new archive left FileCat's private folder but requires reconciliation; retain both folders: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "“Requires reconciliation” means that FileCat could not check the result. {path}: the new archive.",
+      "safety": true
+    },
+    "RenamedArchiveRequiresReconciliation": {
+      "text": "The archive rename occurred but requires reconciliation; retain the held object and both names: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "“Requires reconciliation” means that FileCat could not check the result. {path}: the archive.",
+      "safety": true
+    },
+    "PublishedArchiveReaderLost": {
+      "text": "The published archive no longer has its live native move reader.",
+      "role": "error",
+      "note": "FileCat no longer holds the new archive open, so it does not remove the originals of a move. A sentence with the reason can follow.",
+      "safety": true
+    },
+    "EnterPasswordToOpenArchive": {
+      "text": "Enter the password to open this archive.",
+      "role": "error"
+    },
+    "ArchiveChangedDuringRevisionRead": {
+      "text": "The archive changed while its listing revision was read.",
+      "role": "error",
+      "note": "A listing revision tells whether an archive is still the one whose files the panel shows."
+    },
+    "ArchiveChangedDuringRemoval": {
+      "text": "The published archive changed during source removal; remaining originals were kept.",
+      "role": "error",
+      "note": "After a move into an archive, FileCat removes the originals. “Published” means saved under its name.",
+      "safety": true
+    },
+    "MoveIsNotUndone": {
+      "text": "Archive moves have no automatic inverse; Undo will not remove archive members or recreate originals.",
+      "role": "error",
+      "note": "Members are the files and folders in an archive; the originals are the files that were moved into it.",
+      "safety": true
+    },
+    "MoveSourceChanged": {
+      "text": "The move source changed after it was captured; its original was kept: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "{path}: the file or folder that was being moved into an archive. “Captured” means read and recorded.",
+      "safety": true
+    },
+    "ReviewedSourceNotRemoved": {
+      "text": "The reviewed source was not removed.",
+      "role": "error",
+      "note": "The source is a file that was moved into an archive.",
+      "safety": true
+    },
+    "WorkerDidNotStart": {
+      "text": "The archive worker did not start within its start-up allowance and was stopped. The archive remains unchanged.",
+      "role": "error",
+      "note": "The archive worker is a separate process of FileCat that reads and writes archives; the allowance is a time limit.",
+      "safety": true
+    },
+    "WorkerMadeNoProgress": {
+      "text": "The archive worker made no progress within its idle allowance and was stopped. The archive remains unchanged.",
+      "role": "error",
+      "note": "The archive worker is a separate process of FileCat that reads and writes archives; the allowance is a time limit.",
+      "safety": true
+    },
+    "WorkerRanTooLong": {
+      "text": "The archive worker ran longer than its total time allowance and was stopped. The archive remains unchanged.",
+      "role": "error",
+      "note": "The archive worker is a separate process of FileCat that reads and writes archives; the allowance is a time limit.",
+      "safety": true
+    },
+    "WorkerStopped": {
+      "text": "The archive worker stopped or its boundary could not be monitored. The archive remains unchanged.",
+      "role": "error",
+      "note": "The archive worker is a separate process of FileCat that reads and writes archives; its “boundary” is the limits that the system sets for it.",
+      "safety": true
+    },
+    "Unqualified": {
+      "text": "Writing this archive profile is not available until its worker and safe-save support are qualified. The archive was not changed.",
+      "role": "status",
+      "note": "A profile is a format of archives with its options. “Qualified” means tested and approved for this system.",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkerStoppedWithUnresolvedControl": {
+      "text": "The archive worker stopped with an unresolved native-control failure: {path}",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "The archive worker is a separate process of FileCat that reads and writes archives. {path}: the folder of the control group that limits it on Linux."
+    },
+    "NestedTooDeep": {
+      "text": { "one": "Archives are nested more than {count} level deep.", "other": "Archives are nested more than {count} levels deep." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "An archive inside an archive inside an archive, and so on."
+    },
+    "EnterExistingPasswordToReview": {
+      "text": "Enter the archive's existing password to review this update.",
+      "role": "error"
+    },
+    "PasswordNeededToCheckContents": {
+      "text": "The archive needs its existing password before its complete contents can be checked.",
+      "role": "error"
+    },
+    "WritingNeedsOwnFolder": {
+      "text": "Archive writing needs a folder you own that no other user or shared group can change.",
+      "role": "error"
+    },
+    "WritingNeedsFolderWithoutAccessList": {
+      "text": "Archive writing needs a folder whose access list (ACL) gives no one else access and limits nothing but deleting the folder itself.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidArchiveArtifactReservation": {
+      "text": "Invalid archive artifact reservation.",
+      "role": "error"
+    },
+    "AbsoluteArtifactDirectoryRequired": {
+      "text": "An absolute artifact directory is required.",
+      "role": "error"
+    },
+    "PrivateStageReservationRequiresItsOwn": {
+      "text": "A private stage reservation requires its own folder below the reviewed archive folder.",
+      "role": "error"
+    },
+    "ReservationBelongsToAnotherRetainedDirectory": {
+      "text": "The reservation belongs to another retained directory.",
+      "role": "error"
+    },
+    "ArchiveArtifactReservationCanAttemptedOnly": {
+      "text": "An archive artifact reservation can be attempted only once.",
+      "role": "error"
+    },
+    "SpaceReviewDiffersFromItsReserved": {
+      "text": "The space review differs from its reserved destination or byte estimate.",
+      "role": "error"
+    },
+    "DurableStageReservationDiffersFromIts": {
+      "text": "The durable stage reservation differs from its native creation authority.",
+      "role": "error"
+    },
+    "CreatedStageDiffersFromItsDurable": {
+      "text": "The created stage differs from its durable reservation; retain it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveWorkerRefusedThisAssessmentArchive": {
+      "text": "The archive worker refused this assessment. The archive remains unchanged.",
+      "role": "error",
+      "safety": true
+    },
+    "AssessedSourceLengthInvalid": {
+      "text": "The assessed source length is invalid.",
+      "role": "error"
+    },
+    "ArchiveWorkersAssessmentContractInvalid": {
+      "text": "The archive worker's assessment contract is invalid.",
+      "role": "error"
+    },
+    "ExactReviewedCabFileUnavailable": {
+      "text": "The exact reviewed CAB file is unavailable.",
+      "role": "error"
+    },
+    "FoldersMetadataOriginCouldNotCaptured": {
+      "text": "The folder's metadata or origin could not be captured.",
+      "role": "error"
+    },
+    "DirectoryMergeMustBindOneCaptured": {
+      "text": "A directory merge must bind one captured directory to an unchanged exact source member.",
+      "role": "error"
+    },
+    "ThisCapturedInputCannotGrantReviewed": {
+      "text": "This captured input cannot grant a reviewed subset.",
+      "role": "error"
+    },
+    "CapturedInputSetSealed": {
+      "text": "The captured input set is sealed.",
+      "role": "error"
+    },
+    "SealReviewedInputsBeforeGrantingReads": {
+      "text": "Seal the reviewed inputs before granting reads or constructing a plan.",
+      "role": "error"
+    },
+    "ReviewedArchiveInputSetInvalidIncomplete": {
+      "text": "The reviewed archive input set is invalid or incomplete.",
+      "role": "error"
+    },
+    "CapturedArchiveInputChangedAliasesAnother": {
+      "text": "A captured archive input changed or aliases another selected input.",
+      "role": "error"
+    },
+    "OtherArchiveTasksUsingAvailableInput": {
+      "text": "Other archive tasks are using the available input leases. Retry when one finishes.",
+      "role": "error"
+    },
+    "SelectionContainsNoSupportedFilesFolders": {
+      "text": "The selection contains no supported files or folders. No archive was created.",
+      "role": "error",
+      "safety": true
+    },
+    "NativeRemovalUnavailableTheseCapturedSources": {
+      "text": "Native removal is unavailable for these captured sources.",
+      "role": "error"
+    },
+    "ReviewAcceptExcludedSourceItemsBefore": {
+      "text": "Review and accept the excluded source items before creating this archive.",
+      "role": "error"
+    },
+    "SelectedSourceTreeChangedDuringCapture": {
+      "text": "The selected source tree changed during capture or review.",
+      "role": "error"
+    },
+    "CapturedArchiveSelectionInvalid": {
+      "text": "The captured archive selection is invalid.",
+      "role": "error"
+    },
+    "InvalidContentCleanupArtifactObservation": {
+      "text": "Invalid content-cleanup artifact observation.",
+      "role": "error"
+    },
+    "InvalidStaleInconsistentArchiveArtifactCleanup": {
+      "text": "Invalid, stale or inconsistent archive artifact-cleanup facts.",
+      "role": "error"
+    },
+    "RecoveryTargetJournalCatalogObjectsChanged": {
+      "text": "The recovery target, journal or catalog objects changed; retain them for review.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidStaleInconsistentArchiveRecovery": {
+      "text": "Invalid, stale or inconsistent archive recovery observations.",
+      "role": "error"
+    },
+    "RestoreCommitHasNoDurableSource": {
+      "text": "The restore commit has no durable source-journal intent.",
+      "role": "error"
+    },
+    "FreshRestoreTransactionDidNotRetain": {
+      "text": "The fresh restore transaction did not retain the reviewed current archive.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidRetainedContentRestorationHistory": {
+      "text": "Invalid retained-content restoration history.",
+      "role": "error"
+    },
+    "ThisLiveCleanupCannotResumedFrom": {
+      "text": "This live cleanup cannot be resumed from an uncertain operation.",
+      "role": "error"
+    },
+    "NativeContentUpdateDiffersFromIts": {
+      "text": "The native content update differs from its current preparation or complete captured evidence; retain all artifacts.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidStaleInconsistentNativeArchiveContent": {
+      "text": "Invalid, stale or inconsistent native archive content-update facts.",
+      "role": "error"
+    },
+    "CreationCleanupScopeChanged": {
+      "text": "The creation cleanup scope changed.",
+      "role": "error"
+    },
+    "CreationCleanupNotComplete": {
+      "text": "Creation cleanup is not complete.",
+      "role": "error"
+    },
+    "InvalidInconsistentArchiveCreationCleanupFacts": {
+      "text": "Invalid or inconsistent archive creation cleanup facts.",
+      "role": "error"
+    },
+    "InvalidPrivateCreationWitness": {
+      "text": "Invalid private creation witness.",
+      "role": "error"
+    },
+    "CreationReviewBelongsToAnotherNative": {
+      "text": "The creation review belongs to another native stage.",
+      "role": "error"
+    },
+    "CreationEvidenceDiffersFromItsVerified": {
+      "text": "Creation evidence differs from its verified stage scope.",
+      "role": "error"
+    },
+    "CreationMetadataBelongsToAnotherTransaction": {
+      "text": "The creation metadata belongs to another transaction scope.",
+      "role": "error"
+    },
+    "NativeCreationMetadataEvidenceChanged": {
+      "text": "The native creation metadata evidence changed.",
+      "role": "error"
+    },
+    "CreationMetadataHasTrailingEvidence": {
+      "text": "The creation metadata has trailing evidence.",
+      "role": "error"
+    },
+    "SelectedFilesHaveDifferentOriginMarks": {
+      "text": "The selected files have different origin marks that cannot be combined into one archive mark.",
+      "role": "error"
+    },
+    "NewArchiveOriginPolicyCannotRepresent": {
+      "text": "The new archive origin policy cannot represent this mark.",
+      "role": "error"
+    },
+    "CompleteOriginEvidenceDoesNotMatch": {
+      "text": "The complete origin evidence does not match the captured archive inputs.",
+      "role": "error"
+    },
+    "InvalidInconsistentArchiveDiscardFacts": {
+      "text": "Invalid or inconsistent archive discard facts.",
+      "role": "error"
+    },
+    "InvalidStaleInconsistentArchiveExchangeUpdate": {
+      "text": "Invalid, stale or inconsistent archive exchange-update facts.",
+      "role": "error"
+    },
+    "ArchiveFormatMustHaveOneExplicit": {
+      "text": "An archive format must have one explicit backend.",
+      "role": "error"
+    },
+    "JobPasswordDoesNotMatchRequested": {
+      "text": "The job password does not match the requested archive password mode.",
+      "role": "error"
+    },
+    "PasswordProtectionUnavailableThisArchiveFormat": {
+      "text": "Password protection is unavailable for this archive format.",
+      "role": "error"
+    },
+    "ArchivePasswordInvalidUnicodeExceedsSupported": {
+      "text": "The archive password is invalid Unicode or exceeds the supported encoded length.",
+      "role": "error"
+    },
+    "ArchiveJobPasswordsCannotPersisted": {
+      "text": "Archive job passwords cannot be persisted.",
+      "role": "error"
+    },
+    "FileFolderHaveThisArchiveSpelling": {
+      "text": "A file and a folder have this archive spelling. Select an exact member before changing it.",
+      "role": "error"
+    },
+    "QueuedArchiveChangeInvalidAmbiguous": {
+      "text": "The queued archive change is invalid or ambiguous.",
+      "role": "error"
+    },
+    "QueuedArchiveMemberNoLongerMatches": {
+      "text": "The queued archive member no longer matches its complete reviewed catalog.",
+      "role": "error"
+    },
+    "ThisPreparationRequiresAssessedSourceExpected": {
+      "text": "This preparation requires an assessed-source or expected-output manifest with its exact profile.",
+      "role": "error"
+    },
+    "ObservedManifestDiffersFromVerifiedNative": {
+      "text": "The observed manifest differs from the verified native stage.",
+      "role": "error"
+    },
+    "OriginEvidenceDiffersFromItsDurable": {
+      "text": "Origin evidence differs from its durable transaction scope.",
+      "role": "error"
+    },
+    "OriginEvidenceNotBoundToReviewed": {
+      "text": "Origin evidence is not bound to the reviewed original archive.",
+      "role": "error"
+    },
+    "NativeSidecarCreationDiffersFromIts": {
+      "text": "The native sidecar creation differs from its durable reservation.",
+      "role": "error"
+    },
+    "PrivateArchiveEvidenceIncompleteChangedRetain": {
+      "text": "Private archive evidence is incomplete or changed; retain its transaction artifacts for review.",
+      "role": "error",
+      "safety": true
+    },
+    "PasswordBearingRestorationRequiresFixedProtocol": {
+      "text": "Password-bearing restoration requires fixed protocol-2 worker factories.",
+      "role": "error"
+    },
+    "CurrentArchiveRetainedSnapshotExactRestoration": {
+      "text": "The current archive, retained snapshot or exact restoration preparation differs from its reviewed objects.",
+      "role": "error"
+    },
+    "ReviewedTarCaptureDiffersFromIts": {
+      "text": "The reviewed TAR capture differs from its frozen preparation plan.",
+      "role": "error"
+    },
+    "Changed": {
+      "text": "The archive changed since it was listed. Refresh it and try again.",
+      "role": "error"
+    },
+    "Closed": {
+      "text": "The archive changed or its listing was closed since these members were selected. Refresh it and try again.",
+      "role": "error"
+    },
+    "TooLarge": {
+      "text": "This archive is larger than FileCat changes ({size}), so its members are read-only here. Copy (extract) what you need with {f5}.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "Unreadable": {
+      "text": "The complete archive could not be read for member changes. Refresh it and try again.",
+      "role": "error"
+    },
+    "ArchiveManifestSidecarLengthInvalid": {
+      "text": "The archive manifest sidecar length is invalid.",
+      "role": "error"
+    },
+    "PrivateManifestOutputMustEmptySeekable": {
+      "text": "The private manifest output must be an empty seekable stream.",
+      "role": "error"
+    },
+    "ArchiveManifestTransactionScopeInvalid": {
+      "text": "The archive manifest transaction scope is invalid.",
+      "role": "error"
+    },
+    "ArchiveManifestSidecarIncompleteChanged": {
+      "text": "The archive manifest sidecar is incomplete, changed or unsupported; keep the transaction for review.",
+      "role": "error",
+      "safety": true
+    },
+    "NameUnchanged": {
+      "text": "The name is unchanged.",
+      "role": "error",
+      "deferred": true
+    },
+    "NameTakenChooseAnother": {
+      "text": "A member or folder already has that name. Choose another name.",
+      "role": "error",
+      "deferred": true
+    },
+    "MemberFolderAlreadyHasThatName": {
+      "text": "A member or folder already has that name.",
+      "role": "error",
+      "deferred": true
+    },
+    "FileBlocksThisFolderPath": {
+      "text": "A file blocks this folder path.",
+      "role": "error",
+      "deferred": true
+    },
+    "ArchiveFileAlreadyUsesThisFolder": {
+      "text": "An archive file already uses this folder name.",
+      "role": "error"
+    },
+    "ArchiveFileBlocksThisFolderPath": {
+      "text": "An archive file blocks this folder path.",
+      "role": "error"
+    },
+    "SelectedArchiveMemberNoLongerMatches": {
+      "text": "The selected archive member no longer matches the complete catalog. Refresh the archive and select it again.",
+      "role": "error"
+    },
+    "MoveIntoArchiveRequiresSelectedLocal": {
+      "text": "A move into an archive requires the selected local files and folders.",
+      "role": "error"
+    },
+    "MoveSourceRequired": {
+      "text": "A move source is required.",
+      "role": "error"
+    },
+    "MoveSourcesDifferFromSelectedItems": {
+      "text": "The move sources differ from the selected items.",
+      "role": "error"
+    },
+    "ArchiveCannotMovedIntoItselfInto": {
+      "text": "An archive cannot be moved into itself or into a folder being moved. Choose an archive outside the selected sources.",
+      "role": "error"
+    },
+    "TooManyInputsOneArchiveMove": {
+      "text": "Too many inputs for one archive move; move smaller selections.",
+      "role": "error"
+    },
+    "MoveSourceNoLongerExists": {
+      "text": "The move source no longer exists.",
+      "role": "error"
+    },
+    "OnlyLocalRegularFilesFoldersCan": {
+      "text": "Only local regular files and folders can be moved into an archive; links and special files stay in place.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveItselfLinkToItCannot": {
+      "text": "The archive itself, or a link to it, cannot be a move source.",
+      "role": "error"
+    },
+    "SourceDownloadMarksExceedSupportedArchive": {
+      "text": "The source download marks exceed the supported archive move budget.",
+      "role": "error"
+    },
+    "AliasedMoveSourceChangedBetweenReads": {
+      "text": "An aliased move source changed between reads.",
+      "role": "error"
+    },
+    "PublishedArchiveChangedBeforeSourceRemoval": {
+      "text": "The published archive changed before source removal; the originals stay in place.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedArchiveNoLongerAvailable": {
+      "text": "The published archive is no longer available.",
+      "role": "error"
+    },
+    "SourceIdentityCouldNotConfirmed": {
+      "text": "The source identity could not be confirmed.",
+      "role": "error"
+    },
+    "SourceContentChangedAfterItArchived": {
+      "text": "The source content changed after it was archived.",
+      "role": "error"
+    },
+    "SourceFolderIdentityCouldNotConfirmed": {
+      "text": "The source folder identity could not be confirmed.",
+      "role": "error"
+    },
+    "NotEveryCapturedChildConfirmedMoved": {
+      "text": "Not every captured child was confirmed moved; the source folder stays in place.",
+      "role": "error",
+      "safety": true
+    },
+    "FolderStillContainsSkippedChangedNew": {
+      "text": "The folder still contains skipped, changed or new items.",
+      "role": "error"
+    },
+    "SourceHasAdditionalDataStreamsThat": {
+      "text": "The source has additional data streams that this ZIP does not store.",
+      "role": "error"
+    },
+    "SourceHasAdditionalExtendedDataMetadata": {
+      "text": "The source has additional extended data or metadata that this ZIP does not store.",
+      "role": "error"
+    },
+    "FileGrewDuringMoveVerification": {
+      "text": "A file grew during move verification.",
+      "role": "error"
+    },
+    "FileChangedLengthDuringMoveVerification": {
+      "text": "A file changed length during move verification.",
+      "role": "error"
+    },
+    "NativePublishedArchiveCannotPinnedSource": {
+      "text": "The native published archive cannot be pinned for source removal.",
+      "role": "error"
+    },
+    "SharedContainerProfileRequired": {
+      "text": "A shared container profile is required.",
+      "role": "error"
+    },
+    "NativeSourceRemovalAfterArchivePublication": {
+      "text": "Native source removal after archive publication has not been qualified for this backend.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewArchivesCurrentNativeIdentityMetadata": {
+      "text": "Review the archive's current native identity and metadata before queuing this update.",
+      "role": "status",
+      "deferred": true
+    },
+    "SelectedLocalSourceChangedSinceArchive": {
+      "text": "A selected local source changed since archive review. Refresh it and review the addition again.",
+      "role": "error"
+    },
+    "SelectedSourcesDoNotSupportReviewed": {
+      "text": "The selected sources do not support reviewed native removal.",
+      "role": "error"
+    },
+    "ArchiveItselfCannotSelectedAsSource": {
+      "text": "The archive itself cannot be selected as a source.",
+      "role": "error"
+    },
+    "ArchivesNativeIdentityContentTimestampSecurity": {
+      "text": "The archive's native identity, content, timestamp or security metadata changed after the queued review.",
+      "role": "error"
+    },
+    "NativeMoveRequiresItsFrozenSource": {
+      "text": "A native move requires its frozen source selection.",
+      "role": "error"
+    },
+    "ThisTransactionDoesNotQualifyPrivate": {
+      "text": "This transaction does not qualify for private new-file publication with its required provenance; retain its evidence without replacement.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveOriginEvidenceScopeInvalid": {
+      "text": "The archive origin-evidence scope is invalid.",
+      "role": "error"
+    },
+    "ArchiveOriginSourceKindDirectoryContent": {
+      "text": "The archive origin source kind or directory content version is invalid.",
+      "role": "error"
+    },
+    "ArchiveOriginEvidenceLengthInvalid": {
+      "text": "The archive origin-evidence length is invalid.",
+      "role": "error"
+    },
+    "OriginEvidenceRequiresEmptySeekableOwned": {
+      "text": "Origin evidence requires an empty seekable owned stream.",
+      "role": "error"
+    },
+    "ArchiveOriginEvidenceIncompleteChanged": {
+      "text": "The archive origin evidence is incomplete, changed or unsupported; retain it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidArchiveOriginEvidence": {
+      "text": "Invalid archive origin evidence.",
+      "role": "error"
+    },
+    "UpdateUnavailable": {
+      "text": "FileCat cannot update an EFS-encrypted archive because its temporary update files do not preserve EFS protection.",
+      "role": "error",
+      "safety": true
+    },
+    "UpdateStageUnavailable": {
+      "text": "The rebuilt ZIP is EFS-protected, so FileCat cannot publish the update.",
+      "role": "error",
+      "safety": true
+    },
+    "UpdateOutputUnavailable": {
+      "text": "Windows reported EFS protection on the published ZIP during verification.",
+      "role": "error",
+      "safety": true
+    },
+    "NativeUpdateArtifactUnavailable": {
+      "text": "An archive update artifact is EFS-protected. FileCat stopped the update and kept the files for review.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "NativeUpdateOutputUnavailable": {
+      "text": "Windows reported EFS protection on the published archive during verification.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "EditUnavailable": {
+      "text": "FileCat cannot create an edit session from an EFS-encrypted archive because the working copy would lose EFS protection.",
+      "role": "error",
+      "safety": true
+    },
+    "WorkingCopyUnavailable": {
+      "text": "FileCat cannot capture an EFS-encrypted working file because its temporary copy would lose EFS protection.",
+      "role": "error",
+      "safety": true
+    },
+    "EditTemporaryOutputUnavailable": {
+      "text": "The temporary edit output is EFS-encrypted. FileCat stopped before it could use that output.",
+      "role": "error",
+      "safety": true
+    },
+    "EditSnapshotUnavailable": {
+      "text": "The retained edit snapshot uses Windows EFS. FileCat cannot copy its bytes without losing that protection.",
+      "role": "error",
+      "safety": true
+    },
+    "PackUnavailable": {
+      "text": "FileCat cannot pack this EFS-protected input because this archive route cannot preserve its EFS protection.",
+      "role": "error",
+      "safety": true
+    },
+    "SpoolUnavailable": {
+      "text": "This archive uses Windows EFS. FileCat cannot keep its extracted content in a disk cache that lacks EFS protection.",
+      "role": "error",
+      "safety": true
+    },
+    "SpoolUnknown": {
+      "text": "FileCat cannot verify Windows EFS protection for every archive input, so it cannot use a disk cache for this content.",
+      "role": "error",
+      "safety": true
+    },
+    "ExtractionOutputUnavailable": {
+      "text": "This archive uses Windows EFS. FileCat cannot verify that this extraction will retain EFS protection.",
+      "role": "error",
+      "safety": true
+    },
+    "DragOutputUnavailable": {
+      "text": "This archive uses Windows EFS. FileCat cannot stage its members for dragging without losing that protection. Use a reviewed extraction that preserves EFS.",
+      "role": "error",
+      "safety": true
+    },
+    "UploadOutputUnavailable": {
+      "text": "This archive uses Windows EFS. FileCat cannot upload its members without losing that protection.",
+      "role": "error",
+      "safety": true
+    },
+    "OutputProtectionUnknown": {
+      "text": "FileCat cannot verify Windows EFS protection for every archive input, so it cannot prepare this output.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveChangedWhileItsRevisionBeing": {
+      "text": "The archive changed while its revision was being read.",
+      "role": "error"
+    },
+    "ArchiveNoLongerExists": {
+      "text": "The archive no longer exists.",
+      "role": "error"
+    },
+    "ArchiveSpaceEstimateExceedsItsReviewed": {
+      "text": "The archive space estimate exceeds its reviewed byte bounds.",
+      "role": "error"
+    },
+    "KnownFilesystemCapacityCannotNegative": {
+      "text": "A known filesystem capacity cannot be negative.",
+      "role": "error"
+    },
+    "InputGrantsMustHaveDistinctNonnegative": {
+      "text": "Input grants must have distinct nonnegative IDs and bounded lengths.",
+      "role": "error"
+    },
+    "IoAllowanceMustDeriveFromActual": {
+      "text": "The IO allowance must derive from the actual granted input lengths.",
+      "role": "error"
+    },
+    "ArchiveWorkerRequestedIoOutsideIts": {
+      "text": "The archive worker requested IO outside its granted input or stage.",
+      "role": "error"
+    },
+    "CapturedArchiveInputChangedWhileIt": {
+      "text": "A captured archive input changed while it was being read.",
+      "role": "error"
+    },
+    "ArchiveWorkerConnectionClosed": {
+      "text": "The archive worker connection is closed.",
+      "role": "error"
+    },
+    "StreamGrantInvalid": {
+      "text": "The stream grant is invalid.",
+      "role": "error"
+    },
+    "ArchiveProxyReceivedInvalidResponseStream": {
+      "text": "The archive proxy received an invalid response or stream offset.",
+      "role": "error"
+    },
+    "RarMemberMetadataIncompleteInvalidUnsupported": {
+      "text": "The RAR member metadata is incomplete, invalid or unsupported.",
+      "role": "error"
+    },
+    "PayloadPasswordProtectionRequiresAtLeast": {
+      "text": "Payload password protection requires at least one encrypted file. Use hidden names for an archive containing only folders.",
+      "role": "error"
+    },
+    "ThisEncryptedRarMemberHasNo": {
+      "text": "This encrypted RAR member has no password check or content checksum to establish its password.",
+      "role": "error"
+    },
+    "RarCannotRepresentThisModificationTime": {
+      "text": "RAR cannot represent this modification time exactly with its supported Unix/FILETIME fields.",
+      "role": "error"
+    },
+    "CompleteRar5SourceMetadataPasswordProfile": {
+      "text": "The complete RAR5 source metadata or password profile cannot be preserved by this operation.",
+      "role": "error"
+    },
+    "ExactReviewedRarMemberOccurrenceNo": {
+      "text": "The exact reviewed RAR member occurrence is no longer available.",
+      "role": "error"
+    },
+    "LockedMember": {
+      "text": "This member is protected by a password. Reread the archive ({ctrlR}) to enter it.",
+      "args": { "ctrlR": { "type": "key", "chord": "Ctrl+R" } },
+      "role": "error"
+    },
+    "IncompleteRetainedFileObservation": {
+      "text": "Incomplete retained-file observation.",
+      "role": "error"
+    },
+    "CapturedFileTimeModeCannotRepresented": {
+      "text": "The captured file time or mode cannot be represented exactly by this archive input profile.",
+      "role": "error"
+    },
+    "RetainedArchiveReadExceedsItsReviewed": {
+      "text": "The retained archive read exceeds its reviewed length.",
+      "role": "error"
+    },
+    "RetainedArchiveReadViewNoLonger": {
+      "text": "The retained archive read view is no longer available.",
+      "role": "error"
+    },
+    "PasswordBearingArchivePreparationRequiresFixed": {
+      "text": "Password-bearing archive preparation requires fixed protocol-2 worker factories.",
+      "role": "error"
+    },
+    "RetainedContainerBindingsDoNotMatch": {
+      "text": "The retained container bindings do not match the frozen plan.",
+      "role": "error"
+    },
+    "RetainedArchiveInputStaleAliasedDiffers": {
+      "text": "A retained archive input is stale, aliased or differs from its reviewed plan.",
+      "role": "error"
+    },
+    "SourceSelectionExceedsRetainedNativeParent": {
+      "text": "The source selection exceeds the retained native parent-directory limit.",
+      "role": "error"
+    },
+    "SomeNativeSourceRootsCouldNot": {
+      "text": "Some native source roots could not be released.",
+      "role": "error"
+    },
+    "NativeSourceRootSelectionInvalid": {
+      "text": "The native source-root selection is invalid.",
+      "role": "error"
+    },
+    "This7zEncodedHeaderChainDictionary": {
+      "text": "This 7z encoded-header chain, dictionary or legacy AES parameter set needs a separately qualified preservation encoder.",
+      "role": "error"
+    },
+    "N7zCannotRepresentThisTimestampExactly": {
+      "text": "7z cannot represent this timestamp exactly as a 100 ns FILETIME.",
+      "role": "error"
+    },
+    "TimestampExceedsUnsigned7zFiletimeRange": {
+      "text": "The timestamp exceeds the unsigned 7z FILETIME range.",
+      "role": "error"
+    },
+    "Complete7zSemanticMetadataCoderGraph": {
+      "text": "The complete 7z semantic metadata or coder graph is invalid or unsupported.",
+      "role": "error"
+    },
+    "PayloadPasswordProtectionRequiresNonemptyFile": {
+      "text": "Payload password protection requires nonempty file data. Use hidden names for an archive containing only empty files or folders.",
+      "role": "error"
+    },
+    "Complete7zSourceMetadataEncodedHeader": {
+      "text": "The complete 7z source metadata, encoded header or password mode cannot be preserved by this operation.",
+      "role": "error"
+    },
+    "ExactReviewed7zMemberOccurrenceNo": {
+      "text": "The exact reviewed 7z member occurrence is no longer available.",
+      "role": "error"
+    },
+    "InvalidArchiveSidecarRoleByteBound": {
+      "text": "Invalid archive sidecar role or byte bound.",
+      "role": "error"
+    },
+    "SidecarVersionDiffersFromItsReserved": {
+      "text": "The sidecar version differs from its reserved object or byte bound.",
+      "role": "error"
+    },
+    "SidecarSourceCountDiffersFromIts": {
+      "text": "The sidecar source count differs from its role.",
+      "role": "error"
+    },
+    "SidecarIdentityAlreadyRecorded": {
+      "text": "The sidecar identity was already recorded.",
+      "role": "error"
+    },
+    "SidecarNotAwaitingItsSealedVersion": {
+      "text": "The sidecar is not awaiting its sealed version.",
+      "role": "error"
+    },
+    "ArchiveSidecarReservationChangedLostEvidence": {
+      "text": "An archive sidecar reservation changed or lost evidence.",
+      "role": "error"
+    },
+    "NotStandaloneCompressedFileProfile": {
+      "text": "Not a standalone compressed-file profile.",
+      "role": "error"
+    },
+    "CompressedFilesWrapperOutsideItsAdmitted": {
+      "text": "The compressed file's wrapper is outside its admitted profile.",
+      "role": "error"
+    },
+    "CompressedFileHoldsExactlyOneFile": {
+      "text": "A compressed file holds exactly one file. Choose a TAR-based archive (for example TAR + gzip) for several items.",
+      "role": "error"
+    },
+    "MemberChangesUnavailable": {
+      "text": "A compressed file holds exactly one file: it has no folders, and its contents cannot be renamed or deleted inside it. Rename or delete the compressed file itself from its folder, or copy one file onto it with {f5} to replace its contents.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "ThisCompressedFileProfileNotOffered": {
+      "text": "This compressed-file profile is not offered.",
+      "role": "error"
+    },
+    "CompressedFilesAssessmentDoesNotDescribe": {
+      "text": "The compressed file's assessment does not describe one payload.",
+      "role": "error"
+    },
+    "TarDialectCompressionWrapperCannotPreserved": {
+      "text": "The TAR dialect or compression wrapper cannot be preserved by this profile.",
+      "role": "error"
+    },
+    "TarProfileMetadataRequestedChangesCannot": {
+      "text": "The TAR profile, metadata or requested changes cannot be represented by this writer.",
+      "role": "error"
+    },
+    "ExactReviewedTarMemberOccurrenceNo": {
+      "text": "The exact reviewed TAR member occurrence is no longer available.",
+      "role": "error"
+    },
+    "ArchiveReviewDoesNotDescribeRequested": {
+      "text": "The archive review does not describe the requested native target.",
+      "role": "error"
+    },
+    "TooManyChangesToReviewedArchive": {
+      "text": "Too many changes to the reviewed archive.",
+      "role": "error"
+    },
+    "MemberOnlyReviewCannotCaptureLocal": {
+      "text": "Member-only review cannot capture local inputs.",
+      "role": "error"
+    },
+    "AbsoluteArchiveTargetRequired": {
+      "text": "An absolute archive target is required.",
+      "role": "error"
+    },
+    "ArchiveChangedSinceTheseMembersListed": {
+      "text": "The archive changed since these members were listed. Refresh it and select them again.",
+      "role": "error"
+    },
+    "WorkerReportedProtectionMismatchWithoutDifferent": {
+      "text": "The worker reported a protection mismatch without a different mode.",
+      "role": "error"
+    },
+    "ArchiveTimestampOutsideSupportedUtcNanosecond": {
+      "text": "The archive timestamp is outside the supported UTC nanosecond range.",
+      "role": "error"
+    },
+    "ArchiveTimestampCannotRepresentedExactly": {
+      "text": "The archive timestamp cannot be represented exactly in nanoseconds.",
+      "role": "error"
+    },
+    "ExactArchiveTimestampFinerThanDateTimeOffset": {
+      "text": "The exact archive timestamp is finer than DateTimeOffset ticks.",
+      "role": "error"
+    },
+    "DiscardNotComplete": {
+      "text": "The discard is not complete.",
+      "role": "error"
+    },
+    "ArchiveObjectLengthOutsideSupportedRange": {
+      "text": "An archive object length is outside the supported range.",
+      "role": "error"
+    },
+    "UnsupportedArchiveTransactionSchema": {
+      "text": "Unsupported archive transaction schema.",
+      "role": "error"
+    },
+    "ThisArchivePhaseNotPartRecorded": {
+      "text": "This archive phase is not part of the recorded schema.",
+      "role": "error"
+    },
+    "ArchiveTransactionPhaseSequenceInvalid": {
+      "text": "The archive transaction phase or sequence is invalid.",
+      "role": "error"
+    },
+    "StageExceedsItsReservedPhysicalBound": {
+      "text": "The stage exceeds its reserved physical bound.",
+      "role": "error"
+    },
+    "StageWithoutRecordedIdentityMustRemain": {
+      "text": "A stage without recorded identity must remain reserved or require review.",
+      "role": "error"
+    },
+    "StageCannotArchive": {
+      "text": "The stage cannot be the archive.",
+      "role": "error"
+    },
+    "StageCannotAliasOriginalObject": {
+      "text": "The stage cannot alias the original object.",
+      "role": "error"
+    },
+    "VerifiedStageDifferentObject": {
+      "text": "The verified stage is a different object.",
+      "role": "error"
+    },
+    "FinalizedStageDiffersFromItsReserved": {
+      "text": "The finalized stage differs from its reserved or verified object and bytes.",
+      "role": "error"
+    },
+    "RetainedNameNotDistinct": {
+      "text": "The retained name is not distinct.",
+      "role": "error"
+    },
+    "ManifestEvidenceIncomplete": {
+      "text": "Manifest evidence is incomplete.",
+      "role": "error"
+    },
+    "ManifestEvidenceInvalid": {
+      "text": "Manifest evidence is invalid.",
+      "role": "error"
+    },
+    "ManifestCannotAliasArchiveObject": {
+      "text": "The manifest cannot alias an archive object.",
+      "role": "error"
+    },
+    "OriginEvidenceReservationIncomplete": {
+      "text": "Origin evidence reservation is incomplete.",
+      "role": "error"
+    },
+    "OriginEvidenceReservationAliasesArchiveArtifact": {
+      "text": "Origin evidence reservation aliases an archive artifact or exceeds its scope.",
+      "role": "error"
+    },
+    "FinalizedOriginEvidenceDifferentUnsupported": {
+      "text": "Finalized origin evidence is a different or unsupported object.",
+      "role": "error"
+    },
+    "PublicationRequiresCompleteVerifiedStageManifest": {
+      "text": "Publication requires complete verified stage, manifest, origin evidence, security and retention facts.",
+      "role": "error"
+    },
+    "CommittedArchiveRequiresActualPublicationRetired": {
+      "text": "A committed archive requires actual publication and retired-object facts.",
+      "role": "error"
+    },
+    "PublicationNotVerifiedStageObjectBytes": {
+      "text": "The publication is not the verified stage object and bytes.",
+      "role": "error"
+    },
+    "CreationCannotRetireOriginal": {
+      "text": "A creation cannot retire an original.",
+      "role": "error"
+    },
+    "PublicationObservationsCannotPrecedePublication": {
+      "text": "Publication observations cannot precede publication.",
+      "role": "error"
+    },
+    "CommittedUpdateMustReconcileExactOriginal": {
+      "text": "A committed update must reconcile the exact original object and bytes.",
+      "role": "error"
+    },
+    "RollbackRequiresActualRetiredOriginalEvidence": {
+      "text": "Rollback requires actual retired-original evidence.",
+      "role": "error"
+    },
+    "TooManyUnresolvedArchiveArtifacts": {
+      "text": "Too many unresolved archive artifacts.",
+      "role": "error"
+    },
+    "DuplicateUnresolvedArchiveArtifact": {
+      "text": "Duplicate unresolved archive artifact.",
+      "role": "error"
+    },
+    "ResolvedTransactionCannotHaveUnresolvedArtifacts": {
+      "text": "A resolved transaction cannot have unresolved artifacts.",
+      "role": "error"
+    },
+    "CleanupWarningMustNameItsRetained": {
+      "text": "A cleanup warning must name its retained artifacts.",
+      "role": "error"
+    },
+    "TooManyUnsupportedArchiveSidecars": {
+      "text": "Too many or unsupported archive sidecars.",
+      "role": "error"
+    },
+    "ArchiveSidecarReservationMissing": {
+      "text": "An archive sidecar reservation is missing.",
+      "role": "error"
+    },
+    "ThisSidecarRoleNotPartRecorded": {
+      "text": "This sidecar role is not part of the recorded schema.",
+      "role": "error"
+    },
+    "CreationMetadataCannotCreatedBeforeFresh": {
+      "text": "Creation metadata cannot be created before fresh stage verification.",
+      "role": "error"
+    },
+    "ArchiveSidecarsHaveDuplicateRolesAlias": {
+      "text": "Archive sidecars have duplicate roles or alias another transaction object.",
+      "role": "error"
+    },
+    "SidecarLacksOriginalArchivesProvenanceScope": {
+      "text": "The sidecar lacks the original archive's provenance scope.",
+      "role": "error"
+    },
+    "TransactionCannotAdvanceBeforeItsRequired": {
+      "text": "A transaction cannot advance before its required sidecars are sealed.",
+      "role": "error"
+    },
+    "UnknownSidecarMustRemainAvailableReview": {
+      "text": "An unknown sidecar must remain available for review.",
+      "role": "error"
+    },
+    "CreationMetadataCannotAuthorizeUpdate": {
+      "text": "Creation metadata cannot authorize an update.",
+      "role": "error"
+    },
+    "NewFilePublicationRequiresSealedReserved": {
+      "text": "New-file publication requires the sealed reserved creation-metadata evidence.",
+      "role": "error"
+    },
+    "FreshVerificationRequiresRecordedFinalizedNative": {
+      "text": "Fresh verification requires a recorded finalized native stage version.",
+      "role": "error"
+    },
+    "VerifiedStageEvidenceRequiresItsReserved": {
+      "text": "Verified stage evidence requires its reserved observed manifest.",
+      "role": "error"
+    },
+    "FinalManifestEvidenceDiffersFromIts": {
+      "text": "Final manifest evidence differs from its reserved sidecar.",
+      "role": "error"
+    },
+    "ProvenanceEvidenceDiffersFromItsReserved": {
+      "text": "Provenance evidence differs from its reserved sidecar.",
+      "role": "error"
+    },
+    "ArchiveTransactionFieldEmptyTooLong": {
+      "text": "An archive transaction field is empty or too long.",
+      "role": "error"
+    },
+    "ArchiveTransactionFieldNotExactUtf": {
+      "text": "An archive transaction field is not exact UTF-8.",
+      "role": "error"
+    },
+    "ArchiveTransactionPathMustAbsolute": {
+      "text": "An archive transaction path must be absolute.",
+      "role": "error"
+    },
+    "ArchiveTransactionMustStartWithReservation": {
+      "text": "An archive transaction must start with reservation.",
+      "role": "error"
+    },
+    "InitialSidecarReservationSetImmutable": {
+      "text": "The initial sidecar reservation set is immutable.",
+      "role": "error"
+    },
+    "ArtifactIdentityVersionEvidenceMustRecorded": {
+      "text": "Artifact identity/version evidence must be recorded before changing preparation phase.",
+      "role": "error"
+    },
+    "FinalizedVerifiedStageEvidenceRecordedWrong": {
+      "text": "Finalized or verified stage evidence was recorded in the wrong preparation transition.",
+      "role": "error"
+    },
+    "ArchiveTransactionEvidenceChangedTransition": {
+      "text": "Archive transaction evidence changed or a transition is missing.",
+      "role": "error"
+    },
+    "ArchiveTransactionTransitionInvalid": {
+      "text": "The archive transaction transition is invalid.",
+      "role": "error"
+    },
+    "OnlyFreshStageReservationCanRecord": {
+      "text": "Only a fresh stage reservation can record its created identity.",
+      "role": "error"
+    },
+    "TransactionNotReservingSidecars": {
+      "text": "The transaction is not reserving sidecars.",
+      "role": "error"
+    },
+    "SingleReservedSidecarAdvanceRequired": {
+      "text": "A single reserved sidecar advance is required.",
+      "role": "error"
+    },
+    "TransactionNotAdvancingArchivePreparation": {
+      "text": "The transaction is not advancing archive preparation.",
+      "role": "error"
+    },
+    "TransactionNotAdvancingNewFilePublication": {
+      "text": "The transaction is not advancing new-file publication.",
+      "role": "error"
+    },
+    "UnsupportedIncompleteArchiveTransactionFacts": {
+      "text": "Unsupported or incomplete archive transaction facts.",
+      "role": "error"
+    },
+    "InvalidArtifactPath": {
+      "text": "Invalid artifact path.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. An artifact is a file that FileCat made for the change."
+    },
+    "InvalidStageBound": {
+      "text": "Invalid stage bound.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. The stage is the new archive before it gets its name; its bound is the largest size it may have."
+    },
+    "InvalidSidecarReservationSet": {
+      "text": "Invalid sidecar reservation set.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. A sidecar is a small file of evidence beside the stage; a reservation is the record that FileCat is about to create it."
+    },
+    "InvalidSidecarReservation": {
+      "text": "Invalid sidecar reservation.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. A sidecar is a small file of evidence beside the stage; a reservation is the record that FileCat is about to create it."
+    },
+    "InvalidSidecarBound": {
+      "text": "Invalid sidecar bound.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. A sidecar is a small file of evidence beside the stage; its bound is the largest size it may have."
+    },
+    "InvalidObjectVersion": {
+      "text": "Invalid object version.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. An object is a file; its version is the record of its identity, size and digest."
+    },
+    "InvalidObjectLength": {
+      "text": "Invalid object length.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. An object is a file; its length is its size in bytes."
+    },
+    "MissingTransactionField": {
+      "text": "Missing transaction field.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. A transaction is one such change; a field is one value of the record."
+    },
+    "InvalidTransactionText": {
+      "text": "Invalid transaction text.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. A transaction is one such change; the text is one value of the record."
+    },
+    "InvalidTransactionNumber": {
+      "text": "Invalid transaction number.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. A transaction is one such change; the number is one value of the record."
+    },
+    "UnsupportedTransactionFields": {
+      "text": "Unsupported transaction fields.",
+      "role": "error",
+      "note": "A technical message about FileCat's record (the journal) of a change to an archive, shown as details. A transaction is one such change; the fields are the values of the record."
+    },
+    "ThisLegacyArchiveJournalLacksComplete": {
+      "text": "This legacy archive journal lacks complete provenance evidence; retain its recorded artifacts for archive-specific review.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "ArchiveTransactionJournalContainsDamaged": {
+      "text": "The archive transaction journal contains damaged or incomplete records.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveTransactionJournalNotWritable": {
+      "text": "The archive transaction journal is not writable.",
+      "role": "error"
+    },
+    "ContentUpdateRecipeHasFrozenThis": {
+      "text": "A content-update recipe has frozen this preparation.",
+      "role": "error"
+    },
+    "ExchangeUpdateRecipeHasFrozenThis": {
+      "text": "An exchange-update recipe has frozen this preparation.",
+      "role": "error"
+    },
+    "DiscardHasFrozenThisUnpublishedPreparation": {
+      "text": "A discard has frozen this unpublished preparation.",
+      "role": "error"
+    },
+    "CreationCleanupHasFrozenThisPublication": {
+      "text": "Creation cleanup has frozen this publication until all sidecars are reconciled.",
+      "role": "error"
+    },
+    "TooManyArchiveTransactions": {
+      "text": "Too many archive transactions.",
+      "role": "error"
+    },
+    "RecoveryHasFrozenOriginalContentUpdate": {
+      "text": "Recovery has frozen the original content-update history.",
+      "role": "error"
+    },
+    "AnotherPublicationRecipeAlreadyOwnsThis": {
+      "text": "Another publication recipe already owns this preparation.",
+      "role": "error"
+    },
+    "SuppliedExchangeUpdateFactsNotCurrent": {
+      "text": "The supplied exchange-update facts are not the current durable facts.",
+      "role": "error"
+    },
+    "SuppliedContentUpdateFactsNotCurrent": {
+      "text": "The supplied content-update facts are not the current durable parent facts.",
+      "role": "error"
+    },
+    "RecoveryHasFrozenOriginalCleanupHistory": {
+      "text": "Recovery has frozen the original cleanup history.",
+      "role": "error"
+    },
+    "CleanupRequiresExistingContentTransaction": {
+      "text": "Cleanup requires an existing content transaction.",
+      "role": "error"
+    },
+    "CreationCleanupJournalNotWritable": {
+      "text": "The creation cleanup journal is not writable.",
+      "role": "error"
+    },
+    "OnlyUnpublishedPreparationWithoutAnotherRecipe": {
+      "text": "Only an unpublished preparation without another recipe can be discarded.",
+      "role": "error"
+    },
+    "SuppliedDiscardFactsNotCurrentDurable": {
+      "text": "The supplied discard facts are not the current durable facts.",
+      "role": "error"
+    },
+    "SuppliedCreationCleanupFactsNotCurrent": {
+      "text": "The supplied creation cleanup facts are not current durable facts.",
+      "role": "error"
+    },
+    "SuppliedCleanupFactsNotCurrentDurable": {
+      "text": "The supplied cleanup facts are not the current durable parent facts.",
+      "role": "error"
+    },
+    "RecoveryRequiresRecordedContentSealedArtifact": {
+      "text": "Recovery requires the recorded content and sealed artifact catalog.",
+      "role": "error"
+    },
+    "SuppliedRecoveryFactsNotCurrentDurable": {
+      "text": "The supplied recovery facts are not the current durable parent facts.",
+      "role": "error"
+    },
+    "CleanupReconciliationHasFrozenArchiveRestoration": {
+      "text": "Cleanup reconciliation has frozen archive restoration history.",
+      "role": "error"
+    },
+    "RestorationRequiresRecordedContentSealedArtifact": {
+      "text": "Restoration requires the recorded content and sealed artifact catalog.",
+      "role": "error"
+    },
+    "SuppliedArchiveFactsNotCurrentDurable": {
+      "text": "The supplied archive facts are not the current durable parent facts.",
+      "role": "error"
+    },
+    "ArchiveTransactionHasNoDurableParent": {
+      "text": "The archive transaction has no durable parent facts.",
+      "role": "error"
+    },
+    "ArchiveExchangeUpdateHasNoDurable": {
+      "text": "The archive exchange update has no durable facts.",
+      "role": "error"
+    },
+    "ArchiveContentUpdateHasNoDurable": {
+      "text": "The archive content update has no durable parent facts.",
+      "role": "error"
+    },
+    "ThisArchiveJournalVersionUnsupportedRetain": {
+      "text": "This archive journal version is unsupported; retain all related artifacts for review.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "DiscardHeaderUnsupported": {
+      "text": "The discard header is unsupported.",
+      "role": "error"
+    },
+    "CreationCleanupHeaderUnsupported": {
+      "text": "The creation cleanup header is unsupported.",
+      "role": "error"
+    },
+    "RestorationHeaderUnsupported": {
+      "text": "The restoration header is unsupported.",
+      "role": "error"
+    },
+    "RecoveryHeaderUnsupported": {
+      "text": "The recovery header is unsupported.",
+      "role": "error"
+    },
+    "CleanupHeaderUnsupported": {
+      "text": "The cleanup header is unsupported.",
+      "role": "error"
+    },
+    "ExchangeUpdateHeaderUnsupported": {
+      "text": "The exchange-update header is unsupported.",
+      "role": "error"
+    },
+    "ContentUpdateHeaderUnsupported": {
+      "text": "The content-update header is unsupported.",
+      "role": "error"
+    },
+    "ArchiveFactSchemaDiffersFromIts": {
+      "text": "Archive fact schema differs from its durable header.",
+      "role": "error"
+    },
+    "ArchiveTransactionFactsUnsupportedIncomplete": {
+      "text": "Archive transaction facts are unsupported, incomplete or inconsistent; retain all related artifacts for review.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "CompleteTransformExceedsItsAggregateWorker": {
+      "text": "The complete transform exceeds its aggregate worker IO budget.",
+      "role": "error"
+    },
+    "ArchiveWorkerRefusedThisTransformationArchive": {
+      "text": "The archive worker refused this transformation. The archive remains unchanged.",
+      "role": "error",
+      "safety": true
+    },
+    "TransformReceiptDiffersFromCompleteParent": {
+      "text": "The transform receipt differs from the complete parent expectation. The stage remains unpublished.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveWorkersTransformConversationInvalid": {
+      "text": "The archive worker's transform conversation is invalid.",
+      "role": "error"
+    },
+    "ArchiveWorkersTransformContractInvalid": {
+      "text": "The archive worker's transform contract is invalid.",
+      "role": "error"
+    },
+    "NativeAttributeMissing": {
+      "text": "A native attribute is missing.",
+      "role": "error"
+    },
+    "NativeExtendedAttributeNameInventoryUnsupported": {
+      "text": "The native extended-attribute name inventory is unsupported or ambiguous.",
+      "role": "error"
+    },
+    "NativeExtendedAttributeInventoryValuesChanged": {
+      "text": "The native extended-attribute inventory or values changed during capture.",
+      "role": "error"
+    },
+    "NativeExtendedAttributeInventoryExceedsIts": {
+      "text": "The native extended-attribute inventory exceeds its metadata bound.",
+      "role": "error"
+    },
+    "NativeExtendedAttributesCouldNotFully": {
+      "text": "The native extended attributes could not be fully read; absence must not be assumed.",
+      "role": "error"
+    },
+    "ArchiveOriginCannotPreservedPrivateEdit": {
+      "text": "The archive origin cannot be preserved on the private edit copy.",
+      "role": "error"
+    },
+    "NewWorkingFileAlreadyHasDifferent": {
+      "text": "The new working file already has different or unreadable origin data.",
+      "role": "error"
+    },
+    "OwnedRegularEditFileRequired": {
+      "text": "An owned regular edit file is required.",
+      "role": "error"
+    },
+    "PrivateEditOriginCouldNotCreated": {
+      "text": "The private edit origin could not be created without replacement.",
+      "role": "error"
+    },
+    "PrivateEditOriginDidNotSurvive": {
+      "text": "The private edit origin did not survive exact readback.",
+      "role": "error"
+    },
+    "NativeUnixOriginAttributeRequired": {
+      "text": "A native Unix origin attribute is required.",
+      "role": "error"
+    },
+    "LiveHeldUnixFileRequired": {
+      "text": "A live held Unix file is required.",
+      "role": "error"
+    },
+    "IncompleteUnixArchiveOuterMetadata": {
+      "text": "Incomplete Unix archive outer metadata.",
+      "role": "error"
+    },
+    "NativeOriginExtendedAttributeInventoryDisagree": {
+      "text": "The native origin and extended-attribute inventory disagree.",
+      "role": "error"
+    },
+    "NativeAclExtendedAttributeInventoryDisagree": {
+      "text": "The native ACL and extended-attribute inventory disagree.",
+      "role": "error"
+    },
+    "ArchiveMetadataRequiresQualifiedNativeStructure": {
+      "text": "Archive metadata requires a qualified native structure layout.",
+      "role": "error"
+    },
+    "LiveHeldUnixObjectRequired": {
+      "text": "A live held Unix object is required.",
+      "role": "error"
+    },
+    "ThisArchiveCarriesExtendedAttributesSuch": {
+      "text": "This archive carries extended attributes (such as download details a browser added, or tags) that FileCat does not reproduce when saving, so it is read-only here.",
+      "role": "error"
+    },
+    "HeldUnixArchiveExceedsItsPhysical": {
+      "text": "The held Unix archive exceeds its physical byte bound.",
+      "role": "error"
+    },
+    "UnixArchivesOuterPermissionsAclFlags": {
+      "text": "The Unix archive's outer permissions, ACL, flags or origin mark could not be captured; retain it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "UnixArchiveOuterMetadataChangedWhile": {
+      "text": "The Unix archive outer metadata changed while being captured.",
+      "role": "error"
+    },
+    "ThisArchiveBelongsToAnotherUser": {
+      "text": "This archive belongs to another user. FileCat cannot keep its owner when saving, so it is read-only here.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisArchiveHasSetuidSetgidSticky": {
+      "text": "This archive has setuid, setgid or sticky permission bits that FileCat does not reproduce when saving.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisArchiveHasOtherHardLinks": {
+      "text": "This archive has other hard links. Saving would detach them, so it is read-only here.",
+      "role": "error"
+    },
+    "ThisArchiveHasFileFlagsSuch": {
+      "text": "This archive has file flags (such as immutable, append-only or compressed) that FileCat does not reproduce when saving.",
+      "role": "error"
+    },
+    "ThisArchiveHasFileAttributesSuch": {
+      "text": "This archive has file attributes (such as encryption, verity or a mount root) that FileCat does not reproduce when saving.",
+      "role": "error"
+    },
+    "ReplacementArchivesOwnerGroupPermissionsAcl": {
+      "text": "The replacement archive's owner, group, permissions, ACL, flags or marks differ from the reviewed original; nothing was published.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchivesExtendedAttributesNotCaptured": {
+      "text": "The archive's extended attributes were not captured.",
+      "role": "error"
+    },
+    "ExistingArchiveSelectedFilesHaveDifferent": {
+      "text": "The existing archive and selected files have different Unix origin marks that cannot be combined.",
+      "role": "error"
+    },
+    "CompleteUpdateOriginEvidenceDoesNot": {
+      "text": "The complete update origin evidence does not match the retained original and captured inputs.",
+      "role": "error"
+    },
+    "ThisArchiveVerificationProfileHasNot": {
+      "text": "This archive verification profile has not been implemented.",
+      "role": "error"
+    },
+    "CompressedFilesExpectationMustDescribeExactly": {
+      "text": "A compressed file's expectation must describe exactly one payload.",
+      "role": "error"
+    },
+    "CabPhysicalProofFieldsValidOnly": {
+      "text": "CAB physical proof fields are valid only for a CAB verification.",
+      "role": "error"
+    },
+    "FreshArchiveVerifierDidNotMatch": {
+      "text": "The fresh archive verifier did not match the complete expected member order, content and metadata. The archive remains unpublished.",
+      "role": "error",
+      "safety": true
+    },
+    "CabFolderVerificationMapIncompleteInconsistent": {
+      "text": "The CAB folder verification map is incomplete or inconsistent.",
+      "role": "error"
+    },
+    "SourceOriginMarkCouldNotRead": {
+      "text": "The source origin mark could not be read; it cannot be treated as unmarked.",
+      "role": "error"
+    },
+    "AbsentMarkHasNoDeclarationTo": {
+      "text": "An absent mark has no declaration to raise.",
+      "role": "error"
+    },
+    "OnlyDeclaredWindowsZonesZeroThrough": {
+      "text": "Only declared Windows zones zero through four are supported.",
+      "role": "error"
+    },
+    "WindowsOriginMarkAmbiguousUsesUnsupported": {
+      "text": "The Windows origin mark is ambiguous or uses unsupported text/zone features; keep it for review instead of treating it as unmarked.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidArchiveCancellationHandle": {
+      "text": "Invalid archive cancellation handle.",
+      "role": "error"
+    },
+    "TaskNonceRequired": {
+      "text": "A task nonce is required.",
+      "role": "error"
+    },
+    "ArchiveWorkerSentInvalidOverBudget": {
+      "text": "The archive worker sent an invalid or over-budget message.",
+      "role": "error"
+    },
+    "EmptyParentOwnedSeekableStageRequired": {
+      "text": "An empty parent-owned seekable stage is required.",
+      "role": "error"
+    },
+    "ArchiveWorkerExceededItsGrantedStage": {
+      "text": "The archive worker exceeded its granted stage or IO allowance.",
+      "role": "error"
+    },
+    "EightArchiveTasksAlreadyWaitingTry": {
+      "text": "Eight archive tasks are already waiting. Try again when one finishes.",
+      "role": "error"
+    },
+    "ArchiveWorkersBoundedRecordInvalid": {
+      "text": "The archive worker's bounded record is invalid.",
+      "role": "error"
+    },
+    "ArchivePasswordCannotRepresentedExactlyExceeds": {
+      "text": "The archive password cannot be represented exactly or exceeds the secret grant limit.",
+      "role": "error"
+    },
+    "ArchiveWorkerSecretsCannotSerializedPersisted": {
+      "text": "Archive worker secrets cannot be serialized or persisted.",
+      "role": "error"
+    },
+    "PasswordGrantDoesNotMatchRequested": {
+      "text": "The password grant does not match the requested archive password mode.",
+      "role": "error"
+    },
+    "ThisPasswordBearingJobRequiresFixed": {
+      "text": "This password-bearing job requires the fixed protocol-2 worker endpoint.",
+      "role": "error"
+    },
+    "ArchiveWorkerSecretContractInvalid": {
+      "text": "The archive worker secret contract is invalid.",
+      "role": "error"
+    },
+    "ArchiveWorkerExceededItsCpuAllowance": {
+      "text": "The archive worker exceeded its CPU allowance.",
+      "role": "error"
+    },
+    "ArchiveWorkerExceededItsMemoryAllowance": {
+      "text": "The archive worker exceeded its memory allowance.",
+      "role": "error"
+    },
+    "ArchiveWorkerExceededItsCpuMemory": {
+      "text": "The archive worker exceeded its CPU, memory or output allowance.",
+      "role": "error"
+    },
+    "ArchiveInputReturnedInvalidByteCount": {
+      "text": "Archive input returned an invalid byte count.",
+      "role": "error"
+    },
+    "ArchiveOutputStopped": {
+      "text": "Archive output stopped.",
+      "role": "error",
+      "note": "A technical message, shown as details: the process that writes an archive gave no more output."
+    },
+    "RecursiveArchiveOperationInvalid": {
+      "text": "The recursive archive operation is invalid.",
+      "role": "error"
+    },
+    "FileCannotSelectedAsRecursiveArchive": {
+      "text": "A file cannot be selected as a recursive archive folder.",
+      "role": "error"
+    },
+    "ArchiveAdditionMissing": {
+      "text": "An archive addition is missing.",
+      "role": "error"
+    },
+    "ArchiveAdditionMustUseSealedCaptured": {
+      "text": "An archive addition must use a sealed captured input.",
+      "role": "error"
+    },
+    "IncomingDirectoryBelongsToDifferentCaptured": {
+      "text": "The incoming directory belongs to a different captured selection.",
+      "role": "error"
+    },
+    "TwoIncomingArchiveMembersHaveSame": {
+      "text": "Two incoming archive members have the same name.",
+      "role": "error"
+    },
+    "ExistingArchiveGroupMissing": {
+      "text": "An existing archive group is missing.",
+      "role": "error"
+    },
+    "FileFolderUseSameArchiveName": {
+      "text": "A file and a folder use the same archive name. Choose a different name.",
+      "role": "error"
+    },
+    "MemberCannotEditedReplacedMergedSame": {
+      "text": "A member cannot be edited and replaced or merged in the same reviewed operation.",
+      "role": "error"
+    },
+    "OverlappingArchiveSelectionsTargetSamePhysical": {
+      "text": "Overlapping archive selections target the same physical member more than once.",
+      "role": "error"
+    },
+    "ReviewSkippedArchiveTypeConflictsBefore": {
+      "text": "Review skipped archive type conflicts before continuing.",
+      "role": "error"
+    },
+    "ReviewAcceptListedArchiveReplacementsBefore": {
+      "text": "Review and accept the listed archive replacements before continuing.",
+      "role": "error"
+    },
+    "ReviewAcceptExcludedSourceItemsBeforeContinuing": {
+      "text": "Review and accept excluded source items before continuing.",
+      "role": "error"
+    },
+    "N7zStoresAddedTimestampsTo100": {
+      "text": "7z stores added timestamps to 100 ns precision. Review that format conversion before continuing.",
+      "role": "error"
+    },
+    "ReviewExcludedSourceItemsBeforeContinuing": {
+      "text": "Review excluded source items before continuing.",
+      "role": "error"
+    },
+    "Review7zTimestampPrecisionBeforeContinuing": {
+      "text": "Review 7z timestamp precision before continuing.",
+      "role": "error"
+    },
+    "ExactMemberRecursiveFolderScopeNo": {
+      "text": "An exact member or recursive folder scope no longer belongs to the reviewed archive catalog.",
+      "role": "error"
+    },
+    "ObservedArchiveProtectionDiffersFromRequested": {
+      "text": "The observed archive protection differs from the requested profile.",
+      "role": "error"
+    },
+    "ThisArchiveWritingProfileNotSupported": {
+      "text": "This archive writing profile is not supported.",
+      "role": "error"
+    },
+    "TheseCompressionOptionsNotSupportedThis": {
+      "text": "These compression options are not supported for this format.",
+      "role": "error"
+    },
+    "ArchiveMemberIdentityInvalid": {
+      "text": "The archive member identity is invalid.",
+      "role": "error"
+    },
+    "ArchiveRevisionDigestInvalid": {
+      "text": "An archive revision digest is invalid.",
+      "role": "error"
+    },
+    "ArchiveMemberNameEmptyTooLong": {
+      "text": "An archive member name is empty or too long.",
+      "role": "error"
+    },
+    "ArchiveNameContainsControlCharacterEnds": {
+      "text": "An archive name contains a control character or ends with a dot or space.",
+      "role": "error"
+    },
+    "ArchiveNameUsesReservedDeviceName": {
+      "text": "An archive name uses a reserved device name.",
+      "role": "error"
+    },
+    "ArchiveNameCannotRepresentedExactlyAs": {
+      "text": "An archive name cannot be represented exactly as UTF-8.",
+      "role": "error"
+    },
+    "ThisArchiveExceedsCurrentWritingResource": {
+      "text": "This archive exceeds the current writing resource limits. It can still be browsed or extracted.",
+      "role": "error"
+    },
+    "ArchiveManifestInvalid": {
+      "text": "The archive manifest is invalid.",
+      "role": "error"
+    },
+    "TheseArchiveOptionsInvalidUnsupportedHave": {
+      "text": "These archive options are invalid, unsupported or have no effect in the selected profile.",
+      "role": "error"
+    },
+    "ThisArchiveFormatNotSupported": {
+      "text": "This archive format is not supported.",
+      "role": "error"
+    },
+    "InvalidArchiveProfileVersion": {
+      "text": "Invalid archive profile version.",
+      "role": "error"
+    },
+    "IncompleteUnknownArchiveProfileFields": {
+      "text": "Incomplete or unknown archive profile fields.",
+      "role": "error"
+    },
+    "InvalidArchiveProfileOption": {
+      "text": "Invalid archive profile option.",
+      "role": "error"
+    },
+    "FormatNotWrittenInThisVersion": {
+      "text": "Writing this archive format is not available in this version: its worker and safe-save support are not qualified yet.",
+      "role": "status",
+      "deferred": true
+    },
+    "FormatNotWrittenOnThisSystem": {
+      "text": "Writing this archive format is not available on this system yet: its worker and safe-save support are not qualified here.",
+      "role": "status",
+      "deferred": true
+    },
+    "FormatNotWrittenOnThisDrive": {
+      "text": "Writing this archive format is not available on this drive: safe saving is not qualified for its filesystem.",
+      "role": "status",
+      "deferred": true
+    },
+    "ZipCannotRecordThisModificationTime": {
+      "text": "ZIP cannot record this modification time exactly: its extended timestamp covers December 1901 to January 2038.",
+      "role": "error"
+    },
+    "ZipMembersMetadataOutsideWhatThis": {
+      "text": "The ZIP member's metadata is outside what this profile can preserve.",
+      "role": "error"
+    },
+    "ZipProfileMetadataRequestedChangesCannot": {
+      "text": "The ZIP profile, metadata or requested changes cannot be represented by this writer.",
+      "role": "error"
+    },
+    "ExactReviewedZipMemberOccurrenceNo": {
+      "text": "The exact reviewed ZIP member occurrence is no longer available.",
+      "role": "error"
+    },
+    "ZipArchiveStoresNamesAtMost": {
+      "text": "A ZIP archive stores names of at most {size}. Choose a shorter name or another format.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "error"
+    },
+    "NoPreparedArchiveDigest": {
+      "text": "No prepared archive digest.",
+      "role": "error"
+    },
+    "NewArchiveProfileCannotUseLegacy": {
+      "text": "A new archive profile cannot use the legacy ZIP publication protocol.",
+      "role": "error"
+    },
+    "AnotherFileNowHasRebuiltZIPs": {
+      "text": "Another file now has the rebuilt ZIP's temporary name; the original archive was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidZipSourceCapturePhase": {
+      "text": "Invalid ZIP source capture phase.",
+      "role": "error"
+    },
+    "ArchiveChangedAfterItOpenedSo": {
+      "text": "The archive changed after it was opened, so this change was not applied. Open it again and repeat the change.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidZipPublicationPreparationPhase": {
+      "text": "Invalid ZIP publication preparation phase.",
+      "role": "error"
+    },
+    "ArchiveChangedWhileItBeingRebuilt": {
+      "text": "The archive changed while it was being rebuilt; the original was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "RebuiltArchiveCouldNotKeepIts": {
+      "text": "The rebuilt archive could not keep its downloaded-from-the-internet mark; the original was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidZipPublicationPhase": {
+      "text": "Invalid ZIP publication phase.",
+      "role": "error"
+    },
+    "RebuiltZipChangedAfterVerificationOriginal": {
+      "text": "The rebuilt ZIP changed after verification; the original archive was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "DifferentFileNowHasArchiveName": {
+      "text": "A different file now has the archive name. The ZIP update was stopped before replacement.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedArchivePathnameChangedImmediatelyAfter": {
+      "text": "The published archive pathname changed immediately after replacement.",
+      "role": "error"
+    },
+    "RetainedZipDifferentFileFromArchive": {
+      "text": "The retained ZIP is a different file from the archive reviewed for update.",
+      "role": "error"
+    },
+    "RetainedZIPsNameChangedBeforeIts": {
+      "text": "The retained ZIP's name changed before its bytes were verified.",
+      "role": "error"
+    },
+    "ArchiveSourceChangedDuringUpdate": {
+      "text": "The archive source changed during the update.",
+      "role": "error"
+    },
+    "OriginalArchivesDownloadMarkChangedDuring": {
+      "text": "The original archive's download mark changed during the update.",
+      "role": "error",
+      "safety": true
+    },
+    "ReplacementArchiveLostItsDownloadedFrom": {
+      "text": "The replacement archive lost its downloaded-from-the-internet mark.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedArchivePathnameChangedBeforeOutput": {
+      "text": "The published archive pathname changed before the output was verified.",
+      "role": "error"
+    },
+    "PublishedZipDiffersFromVerifiedRebuild": {
+      "text": "The published ZIP differs from the verified rebuild.",
+      "role": "error"
+    },
+    "AutomaticRestorationWouldRemoveZipObserved": {
+      "text": "Automatic restoration would remove a ZIP observed with EFS protection.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveChangedRestorationCouldNotVerified": {
+      "text": "The archive changed and restoration could not be verified.",
+      "role": "error",
+      "safety": true
+    },
+    "OriginalArchiveBecameEfsEncryptedDuring": {
+      "text": "The original archive became EFS-encrypted during the update. FileCat restored the encrypted original.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveSourceDownloadMarkChangedOriginal": {
+      "text": "The archive source or download mark changed; the original was restored.",
+      "role": "error",
+      "safety": true
+    },
+    "ZipPublicationReturnedNoOutcome": {
+      "text": "The ZIP publication returned no outcome.",
+      "role": "error"
+    },
+    "ExactWindowsZipPublicationOriginalBackup": {
+      "text": "The exact Windows ZIP publication and original backup could not both be verified.",
+      "role": "error",
+      "safety": true
+    },
+    "WindowsCouldNotReturnReviewedOriginal": {
+      "text": "Windows could not return the reviewed original ZIP to its name.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedArchivePathnameChangedBeforeRestoration": {
+      "text": "The published archive pathname changed before restoration.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedArchivesDownloadMarkChangedBefore": {
+      "text": "The published archive's download mark changed before restoration.",
+      "role": "error",
+      "safety": true
+    },
+    "BackupNotVerifiedBeforeRestoration": {
+      "text": "The original archive backup could not be verified before restoration.",
+      "role": "error",
+      "safety": true
+    },
+    "BackupPathnameChangedBeforeRestoration": {
+      "text": "The original archive backup pathname changed before restoration.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchivesBytesProtectionCouldNotVerified": {
+      "text": "The archive's bytes or protection could not be verified after restoration.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedZipOriginalBackupCouldNot": {
+      "text": "The published ZIP and the original backup could not both be bound to reviewed files.",
+      "role": "error",
+      "safety": true
+    },
+    "BackupPathnameChangedBeforeCleanup": {
+      "text": "The original archive backup pathname changed before cleanup.",
+      "role": "error",
+      "safety": true
+    },
+    "BackupBytesChangedBeforeCleanup": {
+      "text": "The original archive backup bytes or download mark changed before cleanup.",
+      "role": "error",
+      "safety": true
+    },
+    "BackupPathnameChangedDuringCleanup": {
+      "text": "The original archive backup pathname changed during cleanup.",
+      "role": "error",
+      "safety": true
+    },
+    "BackupBytesChangedDuringCleanup": {
+      "text": "The original archive backup bytes or download mark changed during cleanup.",
+      "role": "error",
+      "safety": true
+    },
+    "OriginalTemporaryZipIdentityUnavailable": {
+      "text": "The original temporary ZIP identity is unavailable.",
+      "role": "status",
+      "deferred": true
+    },
+    "TemporaryFileCouldNotSafelyRemoved": {
+      "text": "The temporary file could not be safely removed.",
+      "role": "error"
+    },
+    "NativeArchiveControllerIdentityUnavailable": {
+      "text": "The native archive controller identity is unavailable.",
+      "role": "error"
+    },
+    "FileCatCouldNotVerifyCgroupV2": {
+      "text": "FileCat could not verify cgroup v2 delegation for CPU, memory and processes in the systemd user session.",
+      "role": "status",
+      "deferred": true
+    },
+    "DelegatedArchiveControllerNotPrivatelyWritable": {
+      "text": "The delegated archive controller is not privately writable by this user.",
+      "role": "error"
+    },
+    "ThisLoginOutsideDelegatedSystemdUser": {
+      "text": "This login is outside the delegated systemd user service; the archive worker cannot enter its cgroup. Start FileCat in a user-service PTY (for example with systemd-run --user --pty).",
+      "role": "status",
+      "deferred": true
+    },
+    "ExclusiveArchiveControllerCouldNotCreated": {
+      "text": "An exclusive archive controller could not be created; no existing group is reused.",
+      "role": "error"
+    },
+    "ArchiveKernelControlNotAppliedExactly": {
+      "text": "The archive kernel control was not applied exactly.",
+      "role": "error"
+    },
+    "ArchiveWorkersHardKernelControlsChanged": {
+      "text": "The archive worker's hard kernel controls changed or are unavailable.",
+      "role": "error"
+    },
+    "UnsupportedArchiveObservation": {
+      "text": "Unsupported archive observation.",
+      "role": "error",
+      "note": "A technical message, shown as details. An observation is what the system's control group counted for the archive worker (processor time, memory)."
+    },
+    "ArchiveControllerDifferentKernelObjectRetain": {
+      "text": "The archive controller is a different kernel object; retain it for review.",
+      "role": "error"
+    },
+    "ArchiveControllerStillPopulatedStopReap": {
+      "text": "The archive controller is still populated; stop/reap its owned worker before cleanup.",
+      "role": "error"
+    },
+    "StartupNonceRequired": {
+      "text": "A startup nonce is required.",
+      "role": "error"
+    },
+    "LinuxArchiveExecutableMustExactLocal": {
+      "text": "The Linux archive executable must be an exact local package path.",
+      "role": "error"
+    },
+    "ArchiveWritingNotAvailableFromAppImage": {
+      "text": "Archive writing is not available from the AppImage: its mounted image is not a qualified place for the confined archive worker. Install FileCat's package, or extract the AppImage (--appimage-extract) into a folder on a local ext4 or Btrfs drive.",
+      "role": "error"
+    },
+    "ArchiveWritingNotAvailableFromThis": {
+      "text": "Archive writing is not available from this copy of FileCat: it is installed on a filesystem that has not been qualified for the confined archive worker. Install FileCat on a local ext4 or Btrfs drive.",
+      "role": "error"
+    },
+    "ThisLinuxArchiveRouteRequiresSeparately": {
+      "text": "This Linux archive route requires a separately qualified self-contained worker bundle.",
+      "role": "error"
+    },
+    "LinuxArchiveBundleExceedsItsInventory": {
+      "text": "The Linux archive bundle exceeds its inventory limit.",
+      "role": "error"
+    },
+    "LinuxArchiveBundleCannotInspected": {
+      "text": "The Linux archive bundle cannot be inspected.",
+      "role": "error"
+    },
+    "LinuxArchiveBundleHasLinkedExternally": {
+      "text": "The Linux archive bundle has linked or externally writable assets.",
+      "role": "error"
+    },
+    "LinuxArchiveBundleHasTooMany": {
+      "text": "The Linux archive bundle has too many assets.",
+      "role": "error"
+    },
+    "LinuxArchiveBundleExceedsItsRead": {
+      "text": "The Linux archive bundle exceeds its read-only mapping budget.",
+      "role": "error"
+    },
+    "AbsoluteApplicationWorkerRequired": {
+      "text": "An absolute application worker is required.",
+      "role": "error"
+    },
+    "ThisArchiveWorkerRouteRequiresLinux": {
+      "text": "This archive-worker route requires Linux x64 or ARM64.",
+      "role": "error"
+    },
+    "ArchiveProcessHasRetainedUnknownLinux": {
+      "text": "The archive process has retained or unknown Linux capabilities.",
+      "role": "error"
+    },
+    "LinuxProcessIdentityAmbiguous": {
+      "text": "The Linux process identity is ambiguous.",
+      "role": "error"
+    },
+    "NewArchiveWorkersRequireOrdinaryUnchanged": {
+      "text": "New archive workers require an ordinary, unchanged Linux identity.",
+      "role": "error"
+    },
+    "LinuxSupplementaryGroupsAmbiguous": {
+      "text": "The Linux supplementary groups are ambiguous.",
+      "role": "error"
+    },
+    "NewArchiveWorkersCannotRetainRoot": {
+      "text": "New archive workers cannot retain root-group authority.",
+      "role": "error"
+    },
+    "LinuxArchiveProcessIdentityCouldNot": {
+      "text": "The Linux archive process identity could not be verified.",
+      "role": "error"
+    },
+    "ArchiveControlDirectoryCouldNotOpened": {
+      "text": "The archive control directory could not be opened without following a link.",
+      "role": "error"
+    },
+    "ArchiveControlObjectNotDirectory": {
+      "text": "The archive control object is not a directory.",
+      "role": "error"
+    },
+    "SingleControlNameRequired": {
+      "text": "A single control name is required.",
+      "role": "error"
+    },
+    "RequiredArchiveControlCouldNotOpened": {
+      "text": "The required archive control could not be opened.",
+      "role": "error"
+    },
+    "ArchiveMemoryControlsNotNativeCgroup": {
+      "text": "The archive memory controls are not on the native cgroup-v2 filesystem.",
+      "role": "error"
+    },
+    "ArchiveControlFilesystemCouldNotIdentified": {
+      "text": "The archive control filesystem could not be identified.",
+      "role": "error"
+    },
+    "BoundedNumericKernelControlRequired": {
+      "text": "A bounded numeric kernel control is required.",
+      "role": "error"
+    },
+    "ArchiveKernelControlResponseExceedsIts": {
+      "text": "The archive kernel-control response exceeds its limit.",
+      "role": "error"
+    },
+    "ArchiveKernelControlResponseNotExact": {
+      "text": "The archive kernel-control response is not exact text.",
+      "role": "error"
+    },
+    "FixedBoundedLinuxArchiveLaunchRequired": {
+      "text": "A fixed bounded Linux archive launch is required.",
+      "role": "error"
+    },
+    "LinuxArchiveLauncherDidNotStart": {
+      "text": "The Linux archive launcher did not start.",
+      "role": "error"
+    },
+    "LinuxArchiveWorkerCouldNotBound": {
+      "text": "The Linux archive worker could not be bound to a native process descriptor.",
+      "role": "error"
+    },
+    "ArchiveWorkerCouldNotStoppedThrough": {
+      "text": "The archive worker could not be stopped through its process descriptor.",
+      "role": "error"
+    },
+    "ArchiveWorkersNativeCpuAccountingUnavailable": {
+      "text": "The archive worker's native CPU accounting is unavailable.",
+      "role": "error"
+    },
+    "FixedBoundedMacOSArchiveLaunchRequired": {
+      "text": "A fixed bounded macOS archive launch is required.",
+      "role": "error"
+    },
+    "ArchiveWorkersNotStartedFromAdministrator": {
+      "text": "Archive workers are not started from an administrator process.",
+      "role": "error"
+    },
+    "MacOSArchiveWorkerDidNotStart": {
+      "text": "The macOS archive worker did not start.",
+      "role": "error"
+    },
+    "MacOSArchiveExecutableMustExactLocal": {
+      "text": "The macOS archive executable must be an exact local application path.",
+      "role": "error"
+    },
+    "MacOSArchiveWorkerRunsOnlyFileCats": {
+      "text": "The macOS archive worker runs only in FileCat's own executable.",
+      "role": "error"
+    },
+    "MacOSArchiveWorkerLauncherMissingFrom": {
+      "text": "The macOS archive worker launcher is missing from this application.",
+      "role": "error"
+    },
+    "MacOSArchiveWorkerLauncherNotPrivate": {
+      "text": "The macOS archive worker launcher is not a private part of this application.",
+      "role": "error"
+    },
+    "MacOSArchiveWorkerCouldNotStopped": {
+      "text": "The macOS archive worker could not be stopped.",
+      "role": "error"
+    },
+    "JournalLacksCompleteCurrentCreationCleanup": {
+      "text": "The journal lacks a complete current creation cleanup scope; retain its files.",
+      "role": "error",
+      "safety": true
+    },
+    "TheseRetainedSidecarsNotFileCatsPrivate": {
+      "text": "These retained sidecars are not in FileCat's private stage folder; keep them for review.",
+      "role": "error",
+      "safety": true
+    },
+    "CreatedArchiveRecordedPrivateSidecarChanged": {
+      "text": "The created archive or a recorded private sidecar changed; keep it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "SelectedFolderNowIdentifiesDifferentObject": {
+      "text": "The selected folder now identifies a different object.",
+      "role": "error"
+    },
+    "CleanupReopeningLimitedToPrivateStage": {
+      "text": "Cleanup reopening is limited to a private stage directory.",
+      "role": "error"
+    },
+    "RecordedTransactionNameBindsDifferentObject": {
+      "text": "The recorded transaction name binds a different object; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "RecordedTransactionObjectExceedsItsRecorded": {
+      "text": "The recorded transaction object exceeds its recorded size; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceFolderReplacedItKept": {
+      "text": "The source folder was replaced; it was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceFolderStillContainsItemsThat": {
+      "text": "The source folder still contains items that were not moved; it was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "OnlyPrivateStageDirectoryCanRemoved": {
+      "text": "Only a private stage directory can be removed.",
+      "role": "error"
+    },
+    "CloseEveryObjectPrivateDirectoryFirst": {
+      "text": "Close every object in the private directory first.",
+      "role": "error"
+    },
+    "OnlyRecordedPrivateStageFolderReviewed": {
+      "text": "Only a recorded private stage folder of a reviewed archive folder can be reopened.",
+      "role": "error"
+    },
+    "RecordedPrivateStageFolderReplacedRetain": {
+      "text": "The recorded private stage folder was replaced; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "FreshStageDirectoryNonceRequired": {
+      "text": "A fresh stage-directory nonce is required.",
+      "role": "error"
+    },
+    "InvalidUnixArchiveArtifactScope": {
+      "text": "Invalid Unix archive artifact scope.",
+      "role": "error"
+    },
+    "InvalidArtifactKind": {
+      "text": "Invalid artifact kind.",
+      "role": "error",
+      "note": "A technical message, shown as details. An artifact is a file that FileCat made for a change to an archive; its kind is its purpose."
+    },
+    "UnixArchiveFileExceedsItsPhysical": {
+      "text": "The Unix archive file exceeds its physical bound.",
+      "role": "error"
+    },
+    "ArchiveDestinationDirectoryChangedRetainIts": {
+      "text": "The archive destination directory changed; retain its artifacts.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveNameIdentifiesDifferentObjectRetain": {
+      "text": "The archive name identifies a different object; retain both objects.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivateStageDirectoryNotChildThis": {
+      "text": "The private stage directory is not a child of this reviewed archive destination.",
+      "role": "error"
+    },
+    "PrivateArchiveStageDirectoryChangedRetain": {
+      "text": "The private archive stage directory changed; retain both namespaces.",
+      "role": "error",
+      "safety": true
+    },
+    "TooManyUnixArchiveFileLeases": {
+      "text": "Too many Unix archive file leases are open in this directory.",
+      "role": "error"
+    },
+    "TransactionNotBoundToThisPrivate": {
+      "text": "The transaction is not bound to this private stage folder; keep its files.",
+      "role": "error",
+      "safety": true
+    },
+    "TheseFilesNotUnpublishedTransactionFileCats": {
+      "text": "These files are not an unpublished transaction in FileCat's private stage folder; keep them for review.",
+      "role": "error",
+      "safety": true
+    },
+    "RecordedTransactionObjectItsPrivateFolder": {
+      "text": "A recorded transaction object or its private folder changed; keep it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "JournalLacksOneCompleteUnpublishedTransaction": {
+      "text": "The journal lacks one complete unpublished transaction; keep its files for review.",
+      "role": "error",
+      "safety": true
+    },
+    "JournalLacksCompleteMatchingUnixExchange": {
+      "text": "The journal lacks a complete matching Unix exchange record; retain every artifact.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisArchiveUpdateRecordedAsNeeding": {
+      "text": "This archive update was recorded as needing review; its files are retained.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveFolderNoLongerRecordedFolder": {
+      "text": "The archive folder is no longer the recorded folder.",
+      "role": "error"
+    },
+    "PrivateStageFolderMissingBeforeIts": {
+      "text": "The private stage folder is missing before its recorded cleanup finished.",
+      "role": "error"
+    },
+    "ArchiveNamePrivateStageNameDo": {
+      "text": "The archive name and the private stage name do not match either recorded side of the exchange.",
+      "role": "error"
+    },
+    "RecordedPrivateObjectReplacedRetainIt": {
+      "text": "A recorded private object was replaced; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedArchiveDiffersFromVerifiedStage": {
+      "text": "The published archive differs from the verified stage.",
+      "role": "error"
+    },
+    "PublishedArchivesOwnerPermissionsAclMarks": {
+      "text": "The published archive's owner, permissions, ACL or marks differ from the reviewed original.",
+      "role": "error",
+      "safety": true
+    },
+    "RetainedOriginalDiffersFromItsReviewed": {
+      "text": "The retained original differs from its reviewed version.",
+      "role": "error"
+    },
+    "OnlyResolvedExchangeRecoveryCanClose": {
+      "text": "Only a resolved exchange recovery can close its journal.",
+      "role": "error"
+    },
+    "OnlyReconciledExchangeUpdateCanCleaned": {
+      "text": "Only a reconciled exchange update can be cleaned.",
+      "role": "error"
+    },
+    "UnixArchiveUpdateDiffersFromIts": {
+      "text": "The Unix archive update differs from its current preparation or complete captured evidence; retain all artifacts.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveItsUpdateStageChangedBefore": {
+      "text": "The archive or its update stage changed before publication could be confirmed; retain both versions for review.",
+      "role": "error",
+      "safety": true
+    },
+    "OnlyThisTransactionsRecordedPrivateObjects": {
+      "text": "Only this transaction's recorded private objects can be cleaned.",
+      "role": "error"
+    },
+    "RecordedTransactionObjectHasAnotherIdentity": {
+      "text": "The recorded transaction object has another identity, owner or link; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "RecordedTransactionObjectChangedSizeRetain": {
+      "text": "The recorded transaction object changed size; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "RecordedTransactionObjectChangedAfterIt": {
+      "text": "The recorded transaction object changed after it was reconciled; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "OnlyRecordedObjectFileCatsPrivateStage": {
+      "text": "Only a recorded object in FileCat's private stage folder can be discarded as scratch.",
+      "role": "error"
+    },
+    "RecordedTransactionObjectHasAnotherOwner": {
+      "text": "The recorded transaction object has another owner or link; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "TransactionObjectRewrittenDuringCleanupRetain": {
+      "text": "The transaction object was rewritten during cleanup; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "AnotherObjectReplacedFileCatsPrivateTransaction": {
+      "text": "Another object replaced FileCat's private transaction name during cleanup and was removed; the emptied object remains linked elsewhere.",
+      "role": "error",
+      "safety": true
+    },
+    "SavedCopyMetadataRequiresThisCreator": {
+      "text": "Saved-copy metadata requires this creator-owned sealed private stage and an exact timestamp.",
+      "role": "error"
+    },
+    "PrivateSavedCopyMetadataDidNot": {
+      "text": "The private saved-copy metadata did not survive exact native review.",
+      "role": "error"
+    },
+    "SavedCopysNativeNameBytesMetadata": {
+      "text": "The saved copy's native name, bytes or metadata changed; retain its files and receipts for review.",
+      "role": "error",
+      "safety": true
+    },
+    "CrossDirectoryExchangeRequiresDistinctHeld": {
+      "text": "Cross-directory exchange requires distinct held objects and parents.",
+      "role": "error"
+    },
+    "CrossDirectoryExchangeRequiresOneSealed": {
+      "text": "Cross-directory exchange requires one sealed stage carrying the original's reviewed metadata and one unchanged held original.",
+      "role": "error"
+    },
+    "CrossDirectoryArchiveExchangeRequiresSingle": {
+      "text": "Cross-directory archive exchange requires single-link objects.",
+      "role": "error"
+    },
+    "CrossDirectoryExchangeMayHaveChanged": {
+      "text": "The cross-directory exchange may have changed both names; retain the held objects and journal for reconciliation.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveExchangeRequiresTwoDistinctHeld": {
+      "text": "Archive exchange requires two distinct held objects in one native directory.",
+      "role": "error"
+    },
+    "ArchiveExchangeRequiresOneSealedPrivate": {
+      "text": "Archive exchange requires one sealed private stage and one unchanged held original.",
+      "role": "error"
+    },
+    "ArchiveExchangeRequiresSingleLinkRegular": {
+      "text": "Archive exchange requires single-link regular objects.",
+      "role": "error"
+    },
+    "ArchiveExchangeMayHaveChangedBoth": {
+      "text": "The archive exchange may have changed both names; retain the held stage, original and journal for reconciliation.",
+      "role": "error",
+      "safety": true
+    },
+    "OriginCopyingRequiresThisTransactionsSealed": {
+      "text": "Origin copying requires this transaction's sealed new private artifact before publication.",
+      "role": "error"
+    },
+    "RequiredUnixArchiveOriginCannotRepresented": {
+      "text": "The required Unix archive origin cannot be represented or read.",
+      "role": "error"
+    },
+    "UnixArchiveOriginCouldNotCreated": {
+      "text": "The Unix archive origin could not be created; retain the artifact without publication.",
+      "role": "error",
+      "safety": true
+    },
+    "UnixArchiveArtifactsNameOriginOther": {
+      "text": "The Unix archive artifact's name, origin or other evidence changed; retain it without replacing or erasing any mark.",
+      "role": "error",
+      "safety": true
+    },
+    "ExactUnixCleanupLimitedToFileCats": {
+      "text": "Exact Unix cleanup is limited to FileCat's private stage folder.",
+      "role": "error"
+    },
+    "RecordedSidecarNotThisTransactionsPrivate": {
+      "text": "The recorded sidecar is not this transaction's private object; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "RecordedSidecarChangedAfterItSealed": {
+      "text": "The recorded sidecar changed after it was sealed; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "OnlyStageMovedOutItsPrivate": {
+      "text": "Only a stage moved out of its private folder can remove that folder.",
+      "role": "error"
+    },
+    "RequiredUnixOriginFormatDiffersFrom": {
+      "text": "The required Unix origin format differs from this platform.",
+      "role": "error"
+    },
+    "CreationOriginRequiresSealedRebuiltStage": {
+      "text": "Creation origin requires the sealed rebuilt stage.",
+      "role": "error"
+    },
+    "OnlyThisTransactionsSealedRebuiltPrivate": {
+      "text": "Only this transaction's sealed rebuilt private stage can create a new archive.",
+      "role": "error"
+    },
+    "FreshStageDiffersFromItsReserved": {
+      "text": "The fresh stage differs from its reserved native creation scope.",
+      "role": "error"
+    },
+    "ManifestProvenanceArtifactRequired": {
+      "text": "A manifest or provenance artifact is required.",
+      "role": "error"
+    },
+    "NativeArtifactNotClaimedEvidenceWriting": {
+      "text": "The native artifact was not claimed for evidence writing.",
+      "role": "error"
+    },
+    "FreshEmptyStageWithExactReviewed": {
+      "text": "A fresh empty stage with the exact reviewed output bound is required.",
+      "role": "error"
+    },
+    "NativeStageNotClaimedRebuilding": {
+      "text": "The native stage was not claimed for rebuilding.",
+      "role": "error"
+    },
+    "SourceRemovalRequiresReviewedCapturedSource": {
+      "text": "Source removal requires a reviewed captured source.",
+      "role": "error"
+    },
+    "OriginalHasOtherHardLinksSo": {
+      "text": "The original has other hard links, so removing this name would not move its content; it was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "OriginalReplacedWhileItBeingRemoved": {
+      "text": "The original was replaced while it was being removed; it was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "AnotherObjectTookFileCatsTemporaryRemoval": {
+      "text": "Another object took FileCat's temporary removal name; the original remains linked elsewhere.",
+      "role": "error",
+      "safety": true
+    },
+    "GroupNotKept": {
+      "text": "This archive's group cannot be kept by the current user, so it is read-only here.",
+      "role": "error"
+    },
+    "MacDenyAcl": {
+      "text": "This archive has a macOS access-control entry that denies some access. FileCat cannot replace it safely, so it is read-only here.",
+      "role": "error"
+    },
+    "ArchivesMacOSAclCouldNotRead": {
+      "text": "The archive's macOS ACL could not be read; retain it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "UpdateMetadataRequiresStagePrivateStage": {
+      "text": "Update metadata requires a stage in the private stage directory.",
+      "role": "error"
+    },
+    "UpdateMetadataRequiresSealedVerifiedStage": {
+      "text": "Update metadata requires the sealed verified stage and the unchanged held original.",
+      "role": "error"
+    },
+    "StagesOriginOwnerDiffersFromReviewed": {
+      "text": "The stage's origin or owner differs from the reviewed update; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "StagesOuterMetadataCouldNotCompleted": {
+      "text": "The stage's outer metadata could not be completed; retain it without publication.",
+      "role": "error",
+      "safety": true
+    },
+    "StageHasSELinuxContextAbsentFrom": {
+      "text": "The stage has an SELinux context absent from the reviewed original; retain it without publication.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivateStageUnexpectedlyCarriesExtendedAcl": {
+      "text": "The private stage unexpectedly carries an extended ACL; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "SealPrivateArtifactBeforeReviewingMetadata": {
+      "text": "Seal the private artifact before reviewing metadata.",
+      "role": "error"
+    },
+    "SealPrivateArtifactBeforeReviewingIts": {
+      "text": "Seal the private artifact before reviewing its version.",
+      "role": "error"
+    },
+    "OnlySealedPrivateArtifactHasNamespace": {
+      "text": "Only a sealed private artifact has namespace authority.",
+      "role": "error"
+    },
+    "DistinctPublicationNameRequired": {
+      "text": "A distinct publication name is required.",
+      "role": "error"
+    },
+    "NoQualifiedExactObjectUnixUnlink": {
+      "text": "No qualified exact-object Unix unlink primitive is available; retain this artifact for review.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisHeldArchiveParticipatedCrossDirectory": {
+      "text": "This held archive participated in a cross-directory exchange; reconcile both names before reopening either binding.",
+      "role": "error"
+    },
+    "ThisTransactionObjectsNameRemovedIt": {
+      "text": "This transaction object's name was removed; it cannot be used again.",
+      "role": "error"
+    },
+    "HeldUnixArchiveReadOnly": {
+      "text": "The held Unix archive is read-only.",
+      "role": "error"
+    },
+    "UnixArchiveRequestExceedsItsPhysical": {
+      "text": "The Unix archive request exceeds its physical byte bound.",
+      "role": "error"
+    },
+    "HeldUnixArchiveContentMetadataChanged": {
+      "text": "The held Unix archive content or metadata changed; retain it for review.",
+      "role": "error",
+      "safety": true
+    },
+    "Unavailable": {
+      "text": "Archive writing is not available in this folder: FileCat could not hold it the way it holds a folder it writes in.",
+      "role": "status",
+      "deferred": true
+    },
+    "LinkedArchive": {
+      "text": "This archive is a symbolic link or not an ordinary file, which FileCat does not change.",
+      "role": "status",
+      "deferred": true
+    },
+    "NotOrdinaryUser": {
+      "text": "Archive writing needs FileCat running as an ordinary user, not as root.",
+      "role": "status",
+      "deferred": true
+    },
+    "TargetDirectoryRequired": {
+      "text": "A target directory is required.",
+      "role": "error"
+    },
+    "OneArchiveScopePreparesOneTransaction": {
+      "text": "One archive scope prepares one transaction.",
+      "role": "error"
+    },
+    "TransactionHasNoPrivateStageFolder": {
+      "text": "The transaction has no private stage folder.",
+      "role": "error"
+    },
+    "AnotherObjectNowHasArchiveName": {
+      "text": "Another object now has the archive name.",
+      "role": "error"
+    },
+    "NewEditRecordNameCouldNot": {
+      "text": "The new edit record name could not be claimed without replacement.",
+      "role": "error"
+    },
+    "NativeEditStorageGateCouldNot": {
+      "text": "The native edit storage gate could not be locked.",
+      "role": "error"
+    },
+    "NativeEditCreationFolderCouldNot": {
+      "text": "The native edit creation folder could not be locked.",
+      "role": "error"
+    },
+    "NativeUnixArchiveStorageRequiresX64": {
+      "text": "Native Unix archive storage requires x64 or ARM64.",
+      "role": "error"
+    },
+    "NewArchiveStorageRequiresOrdinaryUnchanged": {
+      "text": "New archive storage requires an ordinary unchanged Unix identity.",
+      "role": "error"
+    },
+    "SingleUnambiguousUnixArchiveNameRequired": {
+      "text": "A single unambiguous Unix archive name is required.",
+      "role": "error"
+    },
+    "UnixArchiveFilenameTooLong": {
+      "text": "The Unix archive filename is too long.",
+      "role": "error"
+    },
+    "UnixArchiveFilenameHasInvalidUnicode": {
+      "text": "The Unix archive filename has invalid Unicode.",
+      "role": "error"
+    },
+    "AbsoluteCanonicalUnixArchiveDirectoryRequired": {
+      "text": "An absolute canonical Unix archive directory is required.",
+      "role": "error"
+    },
+    "FolderStorageNotVerified": {
+      "text": "FileCat could not verify the folder's storage and permissions as archive writing requires, so it left the files there as they are.",
+      "role": "error",
+      "safety": true
+    },
+    "AbsoluteRecoveryJournalRequired": {
+      "text": "An absolute recovery journal is required.",
+      "role": "error"
+    },
+    "JournalFolderRequired": {
+      "text": "A journal folder is required.",
+      "role": "error"
+    },
+    "ArchiveJournalStillUseRetainIt": {
+      "text": "The archive journal is still in use; retain it.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveJournalFolderChangedDuringRecovery": {
+      "text": "The archive journal folder changed during recovery.",
+      "role": "error"
+    },
+    "RetainedRecoveryJournalNoLongerReviewed": {
+      "text": "The retained recovery journal is no longer the reviewed single-link regular object.",
+      "role": "error"
+    },
+    "ArchiveJournalExceedsItsReviewBound": {
+      "text": "The archive journal exceeds its review bound.",
+      "role": "error"
+    },
+    "RetainedArchiveJournalChangedDuringReview": {
+      "text": "The retained archive journal changed during review.",
+      "role": "error"
+    },
+    "NativeUnixArchiveRecoveryNeedsLinux": {
+      "text": "Native Unix archive recovery needs Linux or macOS.",
+      "role": "error"
+    },
+    "ThisArchiveJournalLiveClosedChanged": {
+      "text": "This archive journal is live, closed or changed; keep its files for review.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisArchiveTransactionHasNoQualified": {
+      "text": "This archive transaction has no qualified Unix cleanup protocol; keep its files.",
+      "role": "error",
+      "safety": true
+    },
+    "JournalRecordsVerifiedCreationItsPublic": {
+      "text": "The journal records a verified creation. Its public archive and private files are checked again before cleanup.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "RecordedUpdatePublicNativeRecoveryWill": {
+      "text": "The recorded update is public. Native recovery will verify both versions before removing the retained previous one.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "PreparedUpdatePublicItsRetainedPrevious": {
+      "text": "The prepared update is public. Its retained previous version is already absent; only remaining private files need cleanup.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "OriginalArchiveRemainsPublicNativeRecovery": {
+      "text": "The original archive remains public. Native recovery will verify it before removing the unpublished update.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "OriginalArchiveRemainsPublicItsUnpublished": {
+      "text": "The original archive remains public. Its unpublished stage is already absent; only remaining private files need cleanup.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "ThisNewArchiveNeverSavedOnly": {
+      "text": "This new archive was never saved. Only its unfinished private files will be removed.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "ThisArchiveChangeNeverSavedArchive": {
+      "text": "This archive change was never saved. The archive stays unchanged; only unfinished private files will be removed.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "NativeDiscardDidNotResolveRetain": {
+      "text": "The native discard did not resolve; retain its journal and private files.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisArchiveCleanupAlreadyExecuted": {
+      "text": "This archive cleanup was already executed.",
+      "role": "error"
+    },
+    "ArchiveCleanupMustExecuteOnceBefore": {
+      "text": "Archive cleanup must execute once before closure.",
+      "role": "error"
+    },
+    "ChooseArchiveDestinationOutsideSelectedSource": {
+      "text": "Choose an archive destination outside the selected source folders.",
+      "role": "error"
+    },
+    "FileCatReadsThisArchivesDirectoryDifferently": {
+      "text": "FileCat reads this archive's directory differently from its listing, so it does not decrypt its members.",
+      "role": "error"
+    },
+    "ArchivesCentralDirectoryTruncated": {
+      "text": "The archive's central directory is truncated.",
+      "role": "error"
+    },
+    "ProtectedMemberShorterThanItsEncryption": {
+      "text": "A protected member is shorter than its encryption header.",
+      "role": "error"
+    },
+    "ProtectedMemberShorterThanItsAes": {
+      "text": "A protected member is shorter than its AES header and authentication code.",
+      "role": "error"
+    },
+    "ProtectedMembersLocalHeaderOutsideArchive": {
+      "text": "A protected member's local header is outside the archive.",
+      "role": "error"
+    },
+    "ProtectedMembersLocalHeaderDamaged": {
+      "text": "A protected member's local header is damaged.",
+      "role": "error"
+    },
+    "ProtectedMemberRunsPastEndArchive": {
+      "text": "A protected member runs past the end of the archive.",
+      "role": "error"
+    },
+    "ArchiveTruncated": {
+      "text": "The archive is truncated.",
+      "role": "error"
+    },
+    "ArchiveEndsInsideProtectedMember": {
+      "text": "The archive ends inside a protected member.",
+      "role": "error"
+    },
+    "ProtectedMembersAuthenticationCodeMissing": {
+      "text": "A protected member's authentication code is missing.",
+      "role": "error"
+    },
+    "ProtectedMemberDoesNotAuthenticatePassword": {
+      "text": "A protected member does not authenticate: the password is wrong or the member is damaged.",
+      "role": "error"
+    },
+    "PasswordNote": {
+      "text": "Protected members open with the archive's password: Reread ({ctrlR}) to enter it.",
+      "args": { "ctrlR": { "type": "key", "chord": "Ctrl+R" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveClosedOpenItAgain": {
+      "text": "The archive was closed; open it again.",
+      "role": "error"
+    },
+    "ThisLocationCannotRetainStablePassword": {
+      "text": "This location cannot retain a stable password session. Extract the archive to a local folder and open it there.",
+      "role": "error"
+    },
+    "ProtectedMemberMissingFromArchivesDirectory": {
+      "text": "A protected member is missing from the archive's directory.",
+      "role": "error"
+    },
+    "ArchivesPasswordDoesNotOpenThis": {
+      "text": "The archive's password does not open this member; it may have a password of its own.",
+      "role": "error"
+    },
+    "ThisArchiveHasNoProtectedFile": {
+      "text": "This archive has no protected file to check a password on.",
+      "role": "error"
+    },
+    "PasswordDidNotOpenProtectedMember": {
+      "text": "The password did not open a protected member.",
+      "role": "error"
+    },
+    "NestedEditUnavailable": {
+      "text": "Archives inside archives are read-only. Extract the inner archive with {f5} to change it.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "ZipLocationWithoutItsArchive": {
+      "text": "ZIP location without its archive.",
+      "role": "error"
+    },
+    "ThisArchiveInsideLocationFileCatCannot": {
+      "text": "This archive is inside a location FileCat cannot read archives from.",
+      "role": "error"
+    },
+    "SeveralMembersShareThisNameExtract": {
+      "text": "Several members share this name; extract the one you want with {f5}, then open it.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "ArchiveFileReadOnlyClearIts": {
+      "text": "The archive file is read-only; clear its read-only attribute to change it.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveHasEncryptedMembersWhichFileCat": {
+      "text": "The archive has encrypted members, which FileCat cannot re-create, so it cannot be changed here. Extract what you need with {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "NewEmptyFilesCannotCreatedInside": {
+      "text": "New empty files cannot be created inside an archive; create the file in a folder and copy it in with {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "MovingOutArchiveNotSupportedCopy": {
+      "text": "Moving out of an archive is not supported: copy (extract) with {f5}, then delete the members with {f8}. Rename a member with {f2}.",
+      "args": { "f5": { "type": "key", "chord": "F5" }, "f8": { "type": "key", "chord": "F8" }, "f2": { "type": "key", "chord": "F2" } },
+      "role": "error"
+    },
+    "EditNeedsMemberReviewedOuterArchive": {
+      "text": "An edit needs a member of the reviewed outer archive.",
+      "role": "error"
+    },
+    "ThisArchiveEntryNotRegularMember": {
+      "text": "This archive entry is not a regular member that can be edited directly.",
+      "role": "error"
+    },
+    "DirectEditingNeedsOneExactRegular": {
+      "text": "Direct editing needs one exact regular member. Extract the selected occurrence with {f5} instead.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "ArchiveMemberReaderDoesNotMatch": {
+      "text": "The archive member reader does not match the complete native edit assessment. Refresh and try again.",
+      "role": "error"
+    },
+    "ArchiveChangedSinceItListed": {
+      "text": "The archive changed since it was listed.",
+      "role": "error"
+    },
+    "ArchiveSourceChangedWhileItBeing": {
+      "text": "The archive source changed while it was being read.",
+      "role": "error"
+    },
+    "ArchiveSourceChangedSinceItsListing": {
+      "text": "The archive source changed since its listing was built.",
+      "role": "error"
+    },
+    "ThisLocationCannotIdentifyStableArchive": {
+      "text": "This location cannot identify a stable archive listing for member changes.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisListingIncompleteCannotSafelyIdentify": {
+      "text": "This listing is incomplete and cannot safely identify members for changes.",
+      "role": "status",
+      "deferred": true
+    },
+    "ZIPsGeneratedDirectoryPathsExceedFileCats": {
+      "text": "The ZIP's generated directory paths exceed FileCat's index budget.",
+      "role": "error"
+    },
+    "ArchivesMemberNamesExceedWhatFileCat": {
+      "text": "The archive's member names exceed what FileCat lists; only the first entries are listed.",
+      "role": "error"
+    },
+    "ZipMemberHasTooManyPath": {
+      "text": "A ZIP member has too many path components to index safely.",
+      "role": "error"
+    },
+    "ArchiveContainsDuplicateNamesEachCopy": {
+      "text": "The archive contains duplicate names; each copy is listed separately.",
+      "role": "error"
+    },
+    "InnerArchiveLargerThanFileCatOpens": {
+      "text": "The inner archive is larger than FileCat opens in place; extract it with {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "CleanedUpAfterCreation": {
+      "text": "User approved exact cleanup of the verified created archive's private files.",
+      "role": "status",
+      "note": "How the record of an interrupted operation was closed. Private files: temporary files that FileCat wrote beside the archive.",
+      "deferred": true
+    },
+    "CleanedUpAfterReview": {
+      "text": "User approved keeping the reviewed archive and removing its exact private files.",
+      "role": "status",
+      "note": "How the record of an interrupted operation was closed. Private files: temporary files that FileCat wrote beside the archive.",
+      "deferred": true
+    },
+    "DiscardedUnpublishedChange": {
+      "text": "User approved removing the unfinished files of an unpublished archive change.",
+      "role": "status",
+      "note": "How the record of an interrupted operation was closed.",
+      "deferred": true
+    },
+    "SpokenExample": {
+      "text": "Example: {example}",
+      "args": { "example": { "type": "msg", "example": "\"docs/a.txt\"" } },
+      "role": "accessibleHelp",
+      "note": "Read by a screen reader after a question about several members of an archive: the first of their names.",
+      "deferred": true
+    }
+  }
+}

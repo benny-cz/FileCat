@@ -1,0 +1,16 @@
+{
+  "schema": "filecat-cab-current-selections/1",
+  "rid": "win-x64",
+  "testedProductAndTestCommit": "142e2eecb2c3461eefbc6c793ac5b467deb03d00",
+  "project": "FileCat.Core.Tests",
+  "selection": "full",
+  "testAssemblySha256": "b2b249e3e11cee3b2847e988de1972fc5916f7cf167aa2df565b3ed1b2cd2f8f",
+  "passed": 11856,
+  "skipped": 1493,
+  "failed": 0,
+  "trxSha256": "73404e946931e242bfb9bec723a4951af5b9a59f59236855b7b936e576472efc",
+  "logSha256": "96094250784c5db0026b55f17f2e323285800621b22958236e1010edb4373beb",
+  "retainedTrx": "{repo}/.tmp/cab-15c-win-full/core-full-142-win.trx",
+  "retainedLog": "{repo}/.tmp/cab-15c-win-full/core-full-142-win.log",
+  "temporaryDirectory": "{windows-home}/AppData/Local/Temp"
+}

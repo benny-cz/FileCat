@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
 using FileCat.Tests;
@@ -45,7 +46,7 @@ public sealed partial class ArchiveAppContainerTests
                     .AssessAsync(new(profile, baseline.Version.Length, baseline.Version.Sha256), () => ((IArchiveRetainedFile)original).OpenReadView(baseline, ct), ct);
                 var plan = captured.CreatePlan(profile, assessment, [], [captured.DirectoryAddition("tree/", 1), new("tree/file.bin", ArchiveMemberType.File, 2)], ct);
                 using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                    Archive = new(path, null, [], Profile: profile) }, "owned directory content update", "owned", [], []));
+                    Archive = new(path, null, [], Profile: profile) }, LocalizedText.Rendered("owned directory content update"), "owned", [], []));
                 using var prepared = await ArchiveJournaledContainerPreparation.PrepareAsync(journal, path, plan, new(original, baseline), captured.Bindings,
                     (nonce, kind, maximum) => directory.ReserveArtifact(nonce, (WindowsArchiveArtifactKind)kind, maximum), directory.CreateArtifact,
                     new((nonce, cpu) => Launch(nonce, cpu, "archive-transform")), new((nonce, cpu) => Launch(nonce, cpu, "archive-verify")), ct);
@@ -99,7 +100,7 @@ public sealed partial class ArchiveAppContainerTests
             var profile = new ArchiveWriteProfile(format); var plan = captured.CreatePlan(profile, null, [],
                 [captured.DirectoryAddition("tree/", 1), captured.DirectoryAddition("empty/", 2), new("tree/file.bin", ArchiveMemberType.File, 3)], ct);
             using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, "owned directory workflow", "owned", [], []));
+                Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, LocalizedText.Rendered("owned directory workflow"), "owned", [], []));
             var workers = new List<ArchiveAppContainer>();
             try
             {

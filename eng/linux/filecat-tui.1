@@ -1,0 +1,414 @@
+.TH FILECAT-TUI 1 "December 2026" "FileCat" "User Commands"
+.SH NAME
+filecat-tui \- FileCat two-panel file manager for the terminal
+.SH SYNOPSIS
+.B filecat-tui
+.RB [ \-\-ui\-language
+.IR ID ]
+.RB [ \-\-left
+.IR DIR ]
+.RB [ \-\-right
+.IR DIR ]
+.RB [ \-\-profile
+.IR NAME ]
+.RB [ \-\-data
+.IR PRIVATE_DIR ]
+.RB [ \-\-theme
+.IR NAME ]
+.RB [ \-\-colors
+.IR DEPTH ]
+.RB [ \-\-choosedir
+.IR FILE ]
+.RB [ \-\-charset
+.IR CHARSET ]
+.br
+.B filecat-tui-admin
+.RB [ \-\-ui\-language
+.IR ID ]
+.RB [ \-\-left
+.IR DIR ]
+.RB [ \-\-right
+.IR DIR ]
+.br
+.B filecat-tui
+.RB \-\-help " | " \-\-version
+.SH DESCRIPTION
+.B filecat-tui
+is the terminal frontend of FileCat. It shows two local panels and runs in any
+interactive terminal, over SSH and inside tmux, without a graphical session.
+Copies, moves, renames, Trash and permanent deletion are reviewed before they run.
+Each one becomes a job in Operations, with a journal for recovery and, where
+supported, Undo.
+.PP
+The installed command shares FileCat's machine launch guard with the desktop app.
+The guard consists of two root-owned lock files in
+.IR /run/lock .
+The package creates them at install time and on every boot.
+.B filecat-tui
+refuses to start if the guard is missing, if a FileCat scan holds it, or if it
+finds another FileCat process that does not take the guard (an older FileCat,
+for example).
+.PP
+Root starts through the separately installed native
+.BR filecat-tui-admin ,
+which checks the root-owned payload and clears the inherited .NET runtime
+environment before starting the managed command with its explicit elevated flag.
+The managed apphost refuses a direct root start.
+That mode takes the machine guard exclusively, keeps private session state under
+.IR /tmp ,
+and admits only local-folder browsing and F3 read-only file inspection. It does
+not load an ordinary profile or run changes, workers, shells, editors, openers
+or update checks. No ordinary requester is inferred from sudo environment values.
+.SH OPTIONS
+.TP
+.BI \-\-ui\-language " ID"
+Start in this interface language.
+.B en
+is always available. This option comes before every other one.
+.TP
+.BI \-\-left " DIR"
+Folder for the left panel. Default: the current folder.
+.TP
+.BI \-\-right " DIR"
+Folder for the right panel. Default: your home folder.
+.TP
+.BI \-\-profile " NAME"
+Use a separate named FileCat profile.
+.TP
+.BI \-\-data " PRIVATE_DIR"
+Keep FileCat's state in this folder instead of the usual per-account folders.
+It must already exist, be owned by you and have mode 0700.
+.TP
+.BI \-\-theme " NAME"
+Draw with this theme for this session:
+.B ANSI
+(the default: your terminal's own colors),
+.BR Classic ", " ClassicDark ", " HighContrast ", " Cyberpunk ", " Psychedelic ,
+.BR Steampunk ", " DosCommander ", " Terminal ,
+.B System
+or a user theme from
+.IR terminal-theme.json .
+Names match without case; an unknown name is reported and ANSI is used.
+Painted themes need truecolor; at 16 or 256 colors every theme uses the ANSI
+colors of your terminal's background.
+.TP
+.BI \-\-colors " DEPTH"
+Override the detected color depth:
+.BR none ", " 16 ", " 256 " or " truecolor .
+.TP
+.BI \-\-choosedir " FILE"
+When FileCat exits, write the active panel's local folder to
+.I FILE
+(the path alone, UTF-8, with no line end; nothing when the panel shows no local folder),
+so that a shell function can change to it:
+.B f=$(mktemp); filecat\-tui \-\-choosedir "$f"; cd \-\- "$(cat "$f")"; rm \-f "$f"
+.TP
+.BI \-\-charset " CHARSET"
+.BR utf\-8 " or " ascii :
+the terminal's character set, over the locale. Containers,
+.B sudo \-i
+and minimal SSH sessions often set no locale at all; with
+.B utf\-8
+names show their characters as themselves there.
+.TP
+.B \-\-elevated
+Reserved for the native administrator launcher. It requires root and starts the
+read-only, session-only inspection mode. This mode
+refuses
+.BR \-\-profile ,
+.BR \-\-data ,
+.BR \-\-choosedir
+and
+.BR \-\-theme .
+Its right panel defaults to the current folder rather than a profile home.
+.TP
+.BR \-\-help ", " \-h
+Print usage and exit.
+.TP
+.B \-\-version
+Print the version and exit.
+.SH KEYS
+Press
+.B F1
+for the complete key list, and
+.B F1
+then
+.B K
+for key capture, which shows what each key delivers through SSH and tmux and
+which command it would run. The most common keys:
+.TP
+.B Tab
+Switch the active and target panel.
+.TP
+.BR Enter ", " Backspace
+Open a folder; go to its parent.
+.TP
+.B ~
+Go to your home folder.
+.TP
+.BR Space ", " Insert ", " Ctrl+A
+Mark a row; mark all visible rows.
+.TP
+.BR F3 ", " F4
+View a file (text or hex); edit it in
+.B $VISUAL
+or
+.BR $EDITOR .
+In the read-only text viewer,
+.B S
+toggles syntax colors for C#, JSON, XML, Markdown, shell, Python and PowerShell.
+It starts off. Hex, monochrome and lines whose lexical state cannot be established within the viewer's limits stay plain.
+.TP
+.BR F5 ", " F6 ", " F2
+Review a copy, a move, a rename. In a review,
+.B Enter
+or
+.B F8
+starts it and
+.B Esc
+cancels it; its path field edits like a shell line.
+.TP
+.B Ctrl+R
+Repaint the whole screen and reread the active folder.
+.TP
+.BR F7 ", " F8 ", " Shift+F8
+New folder; review moving items to the Trash; review a permanent deletion
+(you must type
+.BR delete ).
+.TP
+.BR F12 ", " Ctrl+Z
+Operations (progress, pause, cancel, details, interrupted jobs); review an Undo.
+.TP
+.B Ctrl+O
+Open your shell in the active folder. Type
+.B exit
+to return.
+.TP
+.BR ";" ", " !
+Open the command field in the active local folder. Enter runs a line entered with
+.BR ";" .
+With
+.BR ! ,
+Enter reviews the working folder, visible marks and expanded line, and R runs it.
+F2 opens field Actions, including Insert focused name at the caret. Esc returns
+to the panels. The command shell is
+.BR "/bin/sh \-c" .
+.B %f
+inserts the focused item as one argument,
+.B %s
+inserts the visible marks as separate arguments, and
+.B %%
+stands for one percent. The one-shot command waits for a key by default.
+After
+.BR ";" ,
+.B cd
+moves the active panel to the folder instead of running.
+.IP
+With
+.B commandLineAlwaysOpen
+set (see
+.IR terminal-commands.json ),
+the command line stays open under the panels. What you type goes there, Enter
+runs it in the active folder and FileCat waits for a key, Esc clears it, and
+.B Ctrl+P
+and
+.B Ctrl+N
+bring back earlier commands, which are never saved. The panels' letter commands
+are in the Actions menu:
+.BR Ctrl+G ,
+the letter, Enter. While nothing is typed,
+.B :
+opens that menu and Space, +, \-, *, ? and ! act as they always do.
+.TP
+.B Q
+Quick view: the focused item where the target panel was (a file's first lines or
+bytes in hex, a folder's counts and names), following the focus;
+.B Q
+again or
+.B Esc
+closes it.
+.TP
+.B Alt+F6
+Review symbolic or hard links in the target folder to the marked or focused items.
+.TP
+.B F10
+Quit.
+.PP
+The mouse can focus and mark rows and scroll. In Operations, Find results, disk
+usage, the hotlist and the Actions menu a click chooses a row and a double click
+opens it. Its Back and Forward buttons, where the terminal reports them, do what
+.B Alt+Left
+and
+.B Alt+Right
+do; Windows Terminal does not report them. It never approves a review.
+Pasted text is treated only as text.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+If set to a non-empty value, draw without color: attributes only.
+.B \-\-colors
+or
+.B FILECAT_COLORS
+override it.
+.TP
+.BR FILECAT_THEME ", " FILECAT_COLORS
+The same as
+.B \-\-theme
+and
+.BR \-\-colors ;
+the options win.
+.TP
+.BR LC_ALL ", " LC_CTYPE ", " LANG
+A locale that is not UTF-8 (such as C) gets ASCII symbols, and names show their other characters as escapes, unless
+.B \-\-charset
+or
+.B FILECAT_CHARSET
+says
+.BR utf\-8 .
+.TP
+.BR COLORTERM ", " TERM ", " COLORFGBG
+The color depth comes from
+.B COLORTERM
+.RB ( truecolor " or " 24bit ,
+not inside tmux or screen), terminfo
+.BR RGB " or " Tc
+(inside tmux, its client features), a
+.B \-direct
+or
+.B \-256color
+.BR TERM ;
+Key capture
+.RB ( F1 ", then " K )
+shows the depth and what decided it. The terminal's own answer to a background
+query, then
+.BR COLORFGBG ,
+decides between the light and dark ANSI colors.
+.TP
+.BR LS_COLORS ", " CLICOLOR ", " LSCOLORS
+Name colors as your
+.B ls
+shows them, in the ANSI theme; backgrounds are dropped, and a color the
+terminal cannot show readably gives way to FileCat's own.
+.B \(dqlsColors\(dq: \(dqoff\(dq
+in
+.I terminal-theme.json
+turns this off.
+.TP
+.B FILECAT_CHARSET
+The same as
+.BR \-\-charset ;
+the option wins.
+.TP
+.B FILECAT_GLYPHS
+.BR full ", " safe ", " narrow " or " ascii :
+which box-drawing and block glyphs FileCat draws.
+.TP
+.B FILECAT_ICONS
+.B nerd
+puts a Nerd Font icon before each name in the panels; other fonts show boxes, so
+they are off by default.
+.TP
+.B FILECAT_CURSOR
+Where the cursor rests at the start of the focused row:
+.B visible
+shows the terminal's own cursor shape there,
+.B hidden
+hides it in the corner; the default is a steady underline, which screen readers and magnifiers follow.
+.TP
+.B FILECAT_OSC52
+.B 1
+lets Copy path, Copy name and Copy hash reach your terminal's clipboard with OSC 52 where no local clipboard
+program can, as over SSH; FileCat never reads the clipboard. In tmux also
+.BR "set \-g set\-clipboard on" .
+.TP
+.B FILECAT_TITLE
+.B 1
+shows the active local folder in the terminal's title; the terminal's own title comes back at exit.
+.TP
+.BR VISUAL ", " EDITOR ", " SHELL
+The editor for F4 (falling back to sensible-editor, editor, nano and vi) and
+the shell for Ctrl+O; when the shell exits, the active panel follows the folder it was last in.
+.TP
+.B TERM
+Must name an interactive terminal; over SSH, allocate a PTY with
+.BR "ssh \-t" .
+.SH FILES
+.TP
+.I ~/.config/FileCat/
+Settings and workspaces, shared with the desktop app.
+.B $XDG_CONFIG_HOME
+moves it.
+.TP
+.I ~/.local/share/FileCat/
+Journals, recovery records, caches and logs, shared with the desktop app.
+.B $XDG_DATA_HOME
+moves it.
+.TP
+.I terminal-keys.json
+Key overrides in the settings folder: a JSON object mapping command ids to key
+chords, for example
+.BR "{ \(dqfile.copy\(dq: [\(dqF5\(dq, \(dqAlt+C\(dq] }" .
+.TP
+.I terminal-theme.json
+The terminal's theme, beside
+.IR terminal-keys.json :
+.BR \(dqtheme\(dq ,
+.B \(dqfollowDesktop\(dq
+(use the desktop app's theme),
+.B \(dqlsColors\(dq
+and user themes under
+.BR \(dqthemes\(dq ,
+which the theme picker lists before System. The theme picker
+.RB ( F1 ", then " T )
+saves it; FileCat never changes the desktop's settings.
+.TP
+.I terminal-commands.json
+Optional settings beside
+.IR terminal-keys.json .
+Set
+.B commandLineAlwaysOpen
+to true to keep a command line open under the panels; the Actions menu's
+"Command line: always open" sets it too, and changes only that value in the
+file. Set
+.B waitAfterCommand
+to false to skip the wait after a one-shot command and after one from the line
+that stays open. To review an opener when Enter is pressed
+on a file, set
+.B enterToOpen
+to true and provide an
+.B openers
+array of objects with
+.BR extension ,
+an absolute
+.BR program ,
+and optional structured
+.BR arguments .
+FileCat appends the file path as its own argument. O confirms the reviewed
+program, file and working folder. Folder navigation still uses Enter.
+.TP
+.I /run/lock/filecat-launch-v1.admission
+.TQ
+.I /run/lock/filecat-launch-v1.active
+The machine launch guard. Never delete them while FileCat may be running.
+.SH EXIT STATUS
+.TP
+.B 0
+Normal exit.
+.TP
+.B 2
+Invalid arguments, or no interactive terminal.
+.TP
+.B 65
+Startup was refused before FileCat wrote anything (launch guard, another
+FileCat, or an unusable state folder). The message says which.
+.TP
+.BR 129 ", " 143
+The terminal went away (SIGHUP, or its window or SSH connection closed), or
+FileCat was asked to stop (SIGTERM). Running jobs were cancelled, their
+journals record it, and the next session names them.
+.SH SEE ALSO
+.BR ssh (1),
+.BR tmux (1),
+.BR tmpfiles.d (5)
+.PP
+https://www.filecat.eu/

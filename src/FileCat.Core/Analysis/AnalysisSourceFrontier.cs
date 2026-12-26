@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -13,8 +15,16 @@ internal sealed class AnalysisFrontierDirectory(object owner, ulong record, Anal
     internal int Depth { get; } = depth;
 }
 internal sealed record AnalysisFrontierChild(AnalysisEntry Entry, ulong Path);
-internal sealed class AnalysisFrontierScopeException(ulong path) : IOException("The live traversal witness exceeds its bounded payload.")
-{ internal ulong Path { get; } = path; }
+internal sealed class AnalysisFrontierScopeException : IOException
+{
+    internal AnalysisFrontierScopeException(ulong path) : this(AnalysisMsg.TraversalWitnessTooLargeText, path) { }
+    private AnalysisFrontierScopeException(LocalizedText text, ulong path) : base(text.ToString())
+    {
+        Path = path;
+        Fault.Attach(this, text);
+    }
+    internal ulong Path { get; }
+}
 
 /// <summary>
 /// A private queue for one currently held source, not an observation/inventory format. The root's
@@ -49,9 +59,9 @@ internal sealed class AnalysisSourceFrontier : IAsyncDisposable
         long bytes = 0;
         foreach (var child in children)
         {
-            if (child?.Entry is not { } entry) throw new ArgumentException("A frontier child is missing.", nameof(children));
+            if (child?.Entry is not { } entry) throw Fault.Attach(new ArgumentException(AnalysisMsg.FrontierChildMissing, nameof(children)), AnalysisMsg.FrontierChildMissingText);
             bytes = checked(bytes + 512L + entry.RelativeName.Length + entry.RawName.Length + (entry.Identity?.Length ?? 0) * 2L + entry.Version.Length * 2L);
-            if (bytes > AnalysisLimits.BatchBytes) throw new IOException("The queued traversal batch exceeds its payload bound.");
+            if (bytes > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.QueuedTraversalBatchExceedsItsPayloadText);
         }
         return _owned.RunAsync((state, token) => { state.Push(parent, children, token); return true; }, cancellation);
     }
@@ -100,7 +110,7 @@ internal sealed class AnalysisSourceFrontier : IAsyncDisposable
         }
         private void Validate(AnalysisFrontierDirectory directory, CancellationToken token)
         {
-            if (!ReferenceEquals(directory.Owner, _owner)) throw new InvalidOperationException("The directory belongs to another live traversal.");
+            if (!ReferenceEquals(directory.Owner, _owner)) throw Fault.New<InvalidOperationException>(AnalysisMsg.DirectoryBelongsToAnotherLiveTraversalText);
             if (directory.Record == 0)
             { if (directory.Path != _rootPath || directory.Depth != 0 || !ReferenceEquals(directory.Entry, _root)) throw new AnalysisSourceChangedException(); return; }
             var row = Read(directory.Record, token); var entry = directory.Entry;
@@ -193,13 +203,14 @@ internal sealed class AnalysisSourceFrontier : IAsyncDisposable
         try
         {
             if (reader.ReadInt32() != 0x31465341) throw Invalid(); ulong parent = reader.ReadUInt64(), next = reader.ReadUInt64(), path = reader.ReadUInt64(); int depth = reader.ReadInt32();
+            // l10n: technical (names of raw name encodings)
             string encoding = reader.ReadByte() switch { 1 => "utf16le", 2 => "unix-bytes", 3 => "utf8", _ => throw Invalid() };
             int count = reader.ReadInt32(); if (count is < 1 or > AnalysisLimits.RawNameBytes) throw Invalid(); byte[] raw = reader.ReadBytes(count); if (raw.Length != count) throw Invalid();
             string identity = Text(reader), version = Text(reader); if (memory.Position != memory.Length) throw Invalid();
             if (!AnalysisNames.IsObservedChild(AnalysisRawNames.Decode(encoding, raw), encoding == "utf16le", raw.Length)) throw Invalid();
             return new(parent, next, path, depth, encoding, raw, identity, version);
         }
-        catch (Exception error) when (error is EndOfStreamException or DecoderFallbackException or EncoderFallbackException) { throw new InvalidDataException("Invalid live traversal record.", error); }
+        catch (Exception error) when (error is EndOfStreamException or DecoderFallbackException or EncoderFallbackException) { throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidLiveTraversalRecordText, error); }
     }
     private static void Text(BinaryWriter writer, string value)
     {
@@ -212,5 +223,5 @@ internal sealed class AnalysisSourceFrontier : IAsyncDisposable
         string value = Utf8.GetString(bytes); if (value.Contains('\0')) throw Invalid(); return value;
     }
     private static long Cost(Row row) => 512L + row.Raw.Length + row.Identity.Length * 2L + row.Version.Length * 2L;
-    private static InvalidDataException Invalid() => new("Invalid live traversal record.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidLiveTraversalRecordText);
 }

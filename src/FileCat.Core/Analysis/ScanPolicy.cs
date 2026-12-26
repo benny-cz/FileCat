@@ -2,18 +2,24 @@ using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Analysis;
 
 public sealed record ScanPolicy
 {
     public int SchemaVersion { get; init; } = 1;
+    [Technical]
     public string AnalysisMode { get; init; } = "disk";
+    [Technical]
     public string ComponentPreset { get; init; } = "standard";
     public ImmutableArray<string> BasisIds { get; init; } = [];
     public ImmutableArray<string> Exclusions { get; init; } = [];
+    [Technical]
     public string MountPolicy { get; init; } = "stay-on-source";
+    [Technical]
     public string PackagePolicy { get; init; } = "opaque";
+    [Technical]
     public string CloudPolicy { get; init; } = "metadata-only";
     public ImmutableSortedDictionary<string, ulong> Limits { get; init; } = ImmutableSortedDictionary.Create<string, ulong>(StringComparer.Ordinal);
     public int ClassificationVersion { get; init; } = 1;

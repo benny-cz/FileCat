@@ -1,0 +1,59 @@
+{
+  "schema": "filecat-cab-full-suites-run/1",
+  "rid": "osx-arm64",
+  "testedCommit": "535a8957e7d89854d4fe4667b03e0ec75a425e46",
+  "testedTree": "3613f268b3191d32276a09dd89f6595e03f36cf0",
+  "sourcePacketSha256": "e2690fa381c224830a434da3b9e87949a429ceaa593cab6c070e52d906e81009",
+  "dotnetSdk": "10.0.101",
+  "retainedRoot": "{repo}/.tmp/cab-535a-mac-results",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "assemblySha256": "bd30cc3235fb139a7944762ba90669cdb4edf101dff0498db667f33f5f987d1e",
+      "trx": "core-full-macos.trx",
+      "trxSha256": "774a9cb462053c20e5391613b9eed876a01d4cc1433c0f7989fb30c35302b541",
+      "log": "core-full-macos.log",
+      "logSha256": "5141ff39575368e56257bcaf152b999f36e34e3df390ec664fe3ca7dfe22a991",
+      "total": 13313,
+      "passed": 12696,
+      "skipped": 617,
+      "failed": 0
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "assemblySha256": "0fc29a39772cbd4fa620fa73be4ab44315528fd3295d6d3c0c853fa8f588280f",
+      "trx": "app-full-macos.trx",
+      "trxSha256": "3a438c4318cdfbe4b1a3a59638f04d2f5021384364d144fd4bb9e147260b723b",
+      "log": "app-full-macos.log",
+      "logSha256": "bb98eb896f8eb79f80c5231ee42968786e6a31394daf31403f9839bf331ee367",
+      "total": 4280,
+      "passed": 3798,
+      "skipped": 482,
+      "failed": 0
+    },
+    {
+      "project": "FileCat.Remote.Tests",
+      "assemblySha256": "16aeabfbc3e8939691648ff81dced231996ffb1cbe6de1a35a7802ad148101f9",
+      "trx": "remote-full-macos.trx",
+      "trxSha256": "52369df07e12e09b72b150c77f33ffa30b3eed80bc6c04665f668a10d597b90c",
+      "log": "remote-full-macos.log",
+      "logSha256": "ad94a974907590b43e5a2e0b6f39b7282055163e4975f10192bb303be56678b0",
+      "total": 2820,
+      "passed": 2744,
+      "skipped": 76,
+      "failed": 0
+    },
+    {
+      "project": "FileCat.Rendering.Tests",
+      "assemblySha256": "f68b1c6ffdca05d22ebbba9a4d4e8e062b5d12a45f966fbad3859a68a334f76f",
+      "trx": "rendering-full-macos.trx",
+      "trxSha256": "f3e87b6497b98403fc4a6b6749e3e2287084e4d3f6a638a8046f66aaf0b62c5a",
+      "log": "rendering-full-macos.log",
+      "logSha256": "09e0f8fc69d89e4d8815164da42049494ac7f9ce8e6bb54269007c2fe42c1358",
+      "total": 998,
+      "passed": 988,
+      "skipped": 10,
+      "failed": 0
+    }
+  ]
+}

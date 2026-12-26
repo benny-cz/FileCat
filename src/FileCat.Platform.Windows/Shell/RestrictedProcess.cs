@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Shell;
@@ -59,10 +61,12 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
     internal void RequestCancellation() => Interlocked.Exchange(ref _cancellation, null)?.Dispose();
 
     public static RestrictedProcess Start(string executable, string arguments, bool lowIntegrity, long memoryLimitBytes,
-        bool inheritParentEnvironment = true, nint appContainerSid = 0, long cpuTimeTicks = 0)
+        bool inheritParentEnvironment = true, nint appContainerSid = 0, long cpuTimeTicks = 0, bool requireLowIntegrity = false)
     {
+        if (requireLowIntegrity && !lowIntegrity)
+            throw Fault.New<ArgumentException>(ShellMsg.StrictlyLowIntegrityHelperMustRequestText);
         if (appContainerSid != 0 && (!lowIntegrity || inheritParentEnvironment))
-            throw new ArgumentException("An archive AppContainer requires a restricted token and a clean environment.");
+            throw Fault.New<ArgumentException>(ShellMsg.ArchiveAppContainerRequiresRestrictedTokenCleanText);
         nint job = CreateJob(memoryLimitBytes, cpuTimeTicks);
         nint childIn = 0, parentIn = 0, parentOut = 0, childOut = 0, parentError = 0, childError = 0, childCancel = 0, parentCancel = 0;
         nint process = 0, thread = 0;
@@ -71,17 +75,17 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
         {
             var inherit = new SECURITY_ATTRIBUTES { nLength = sizeof(SECURITY_ATTRIBUTES), bInheritHandle = 1 };
             if (!CreatePipe(out childIn, out parentIn, &inherit, 0) || !CreatePipe(out parentOut, out childOut, &inherit, 0))
-                throw new Win32Exception(Marshal.GetLastPInvokeError(), "The Shell helper's pipes could not be created.");
+                throw Fault.Attach(new Win32Exception(Marshal.GetLastPInvokeError(), ShellMsg.ShellHelpersPipesCouldNotCreated), ShellMsg.ShellHelpersPipesCouldNotCreatedText);
             if (appContainerSid != 0 && !CreatePipe(out parentError, out childError, &inherit, 0))
-                throw new Win32Exception(Marshal.GetLastPInvokeError(), "The archive worker's error pipe could not be created.");
+                throw Fault.Attach(new Win32Exception(Marshal.GetLastPInvokeError(), ShellMsg.ArchiveWorkersErrorPipeCouldNot), ShellMsg.ArchiveWorkersErrorPipeCouldNotText);
             if (appContainerSid != 0 && !CreatePipe(out childCancel, out parentCancel, &inherit, 0))
-                throw new Win32Exception(Marshal.GetLastPInvokeError(), "The archive worker's cancellation pipe could not be created.");
+                throw Fault.Attach(new Win32Exception(Marshal.GetLastPInvokeError(), ShellMsg.ArchiveWorkersCancellationPipeCouldNot), ShellMsg.ArchiveWorkersCancellationPipeCouldNotText);
             // FileCat's own ends are never inherited.
             if (!SetHandleInformation(parentIn, HANDLE_FLAG_INHERIT, 0) ||
                 !SetHandleInformation(parentOut, HANDLE_FLAG_INHERIT, 0) ||
                 (parentError != 0 && !SetHandleInformation(parentError, HANDLE_FLAG_INHERIT, 0)) ||
                 (parentCancel != 0 && !SetHandleInformation(parentCancel, HANDLE_FLAG_INHERIT, 0)))
-                throw new Win32Exception(Marshal.GetLastPInvokeError(), "The parent's worker pipe ends could not be protected.");
+                throw Fault.Attach(new Win32Exception(Marshal.GetLastPInvokeError(), ShellMsg.ParentsWorkerPipeEndsCouldNot), ShellMsg.ParentsWorkerPipeEndsCouldNotText);
 
             if (childCancel != 0) arguments += " " + FileCat.Core.Archives.ArchiveWorkerCancellation.Argument + " " +
                 childCancel.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -90,36 +94,37 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
                 appContainerSid, childError, childCancel) : null;
             if (pi is null)
             {
+                if (requireLowIntegrity)
+                    throw Fault.New<Win32Exception>(ShellMsg.TrustHelperCouldNotStartAtText);
                 if (appContainerSid != 0)
                 {
                     int error = Marshal.GetLastPInvokeError();
-                    throw new Win32Exception(error, $"The archive AppContainer could not be started (Windows error {error}). No unrestricted worker was started.");
+                    throw Fault.Attach(new Win32Exception(error, ShellMsg.AppContainerNotStarted(error)), ShellMsg.AppContainerNotStartedText(error));
                 }
                 // CreateProcessW inherits this process's token; an elevated FileCat must never turn a
                 // failed low-integrity start into an administrator parser/handler. Unknown also refuses.
                 if (lowIntegrity && !OrdinaryFallbackAllowed())
-                    throw new Win32Exception("The Shell helper could not start on a low-integrity token that holds no " +
-                        "administrative group or privilege, so it was not started with administrator rights instead.");
+                    throw Fault.New<Win32Exception>(ShellMsg.ShellHelperNeedsLowIntegrityText);
                 low = false;
                 pi = TryCreate(executable, arguments, childIn, childOut, lowToken: false, inheritParentEnvironment)
-                     ?? throw new Win32Exception(Marshal.GetLastPInvokeError(), "The Shell helper could not be started.");
+                     ?? throw Fault.Attach(new Win32Exception(Marshal.GetLastPInvokeError(), ShellMsg.ShellHelperNotStarted), ShellMsg.ShellHelperNotStartedText);
             }
             var info = pi.Value;
             process = info.hProcess;
             thread = info.hThread;
-            if (appContainerSid != 0 && !VerifyArchiveContainerToken(info.hProcess, appContainerSid, out string tokenRefusal))
+            if (appContainerSid != 0 && !VerifyArchiveContainerToken(info.hProcess, appContainerSid, out var tokenRefusal))
             {
-                throw new Win32Exception($"The suspended archive worker's boundary could not be verified: {tokenRefusal}");
+                throw Fault.New<Win32Exception>(ShellMsg.WorkerBoundaryNotVerifiedText(tokenRefusal));
             }
             if (!AssignProcessToJobObject(job, info.hProcess))
             {
                 int error = Marshal.GetLastPInvokeError();
-                throw new Win32Exception(error, "The Shell helper could not be restricted, so it was not started.");
+                throw Fault.Attach(new Win32Exception(error, ShellMsg.ShellHelperCouldNotRestrictedSo), ShellMsg.ShellHelperCouldNotRestrictedSoText);
             }
             if (ResumeThread(info.hThread) == uint.MaxValue)
             {
                 int error = Marshal.GetLastPInvokeError();
-                throw new Win32Exception(error, "The restricted worker could not be resumed.");
+                throw Fault.Attach(new Win32Exception(error, ShellMsg.RestrictedWorkerCouldNotResumed), ShellMsg.RestrictedWorkerCouldNotResumedText);
             }
             CloseHandle(info.hThread);
             thread = 0;
@@ -188,7 +193,7 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
     private static nint CreateJob(long memoryLimitBytes, long cpuTimeTicks = 0)
     {
         nint job = CreateJobObjectW(0, 0);
-        if (job == 0) throw new Win32Exception(Marshal.GetLastPInvokeError(), "The Shell helper's job object could not be created.");
+        if (job == 0) throw Fault.Attach(new Win32Exception(Marshal.GetLastPInvokeError(), ShellMsg.ShellHelpersJobObjectCouldNot), ShellMsg.ShellHelpersJobObjectCouldNotText);
         var limits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION
         {
             BasicLimitInformation = new JOBOBJECT_BASIC_LIMIT_INFORMATION
@@ -215,7 +220,7 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
         {
             int error = Marshal.GetLastPInvokeError();
             CloseHandle(job);
-            throw new Win32Exception(error, "The Shell helper's limits could not be set.");
+            throw Fault.Attach(new Win32Exception(error, ShellMsg.ShellHelpersLimitsCouldNotSet), ShellMsg.ShellHelpersLimitsCouldNotSetText);
         }
         return job;
     }
@@ -234,7 +239,7 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
         {
             if (lowToken && (token = appContainerSid != 0 ? CreateWorkerToken(appContainerBase: true) : LowIntegrityToken()) == 0)
             {
-                if (appContainerSid != 0) throw new Win32Exception(Marshal.GetLastPInvokeError(), "The archive AppContainer base token could not be prepared.");
+                if (appContainerSid != 0) throw Fault.Attach(new Win32Exception(Marshal.GetLastPInvokeError(), ShellMsg.ArchiveAppContainerBaseTokenCouldNot), ShellMsg.ArchiveAppContainerBaseTokenCouldNotText);
                 return null;
             }
             nint size = 0;
@@ -280,7 +285,7 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
                 if (!ok && appContainerSid != 0)
                 {
                     int error = Marshal.GetLastPInvokeError();
-                    throw new Win32Exception(error, $"CreateProcessAsUser refused the archive AppContainer (Windows error {error}).");
+                    throw Fault.Attach(new Win32Exception(error, ShellMsg.AppContainerRefusedByWindows(error)), ShellMsg.AppContainerRefusedByWindowsText(error));
                 }
                 return ok ? pi : null;
             }
@@ -430,9 +435,9 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
     private static bool VerifyNoAdministratorAuthority(nint token, uint maximumIntegrity) =>
         VerifyNoAdministratorAuthority(token, maximumIntegrity, out _);
 
-    private static bool VerifyNoAdministratorAuthority(nint token, uint maximumIntegrity, out string refusal, long? permittedNotifyPrivilege = null)
+    private static bool VerifyNoAdministratorAuthority(nint token, uint maximumIntegrity, out LocalizedText refusal, long? permittedNotifyPrivilege = null)
     {
-        refusal = "The token integrity could not be read.";
+        refusal = ShellMsg.TokenIntegrityCouldNotReadText;
         if (!TokenInformation(token, TokenIntegrityLevel, out nint level, out _)) return false;
         try
         {
@@ -440,11 +445,11 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
             byte count = Marshal.ReadByte(GetSidSubAuthorityCount(sid));
             if (count == 0) return false;
             uint integrity = unchecked((uint)Marshal.ReadInt32(GetSidSubAuthority(sid, (uint)(count - 1))));
-            if (integrity > maximumIntegrity) { refusal = $"The token integrity is {integrity}, above {maximumIntegrity}."; return false; }
+            if (integrity > maximumIntegrity) { refusal = ShellMsg.TokenIntegrityTooHighText(integrity, maximumIntegrity); return false; }
         }
         finally { Marshal.FreeHGlobal(level); }
 
-        refusal = "The token groups could not be read.";
+        refusal = ShellMsg.TokenGroupsCouldNotReadText;
         if (!TokenInformation(token, TokenGroups, out nint groups, out _)) return false;
         try
         {
@@ -453,13 +458,13 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
             {
                 nint entry = groups + sizeof(nint) + i * (2 * sizeof(nint));
                 if ((Marshal.ReadInt32(entry, sizeof(nint)) & SE_GROUP_ENABLED) != 0 && IsPrivilegedGroup(Marshal.ReadIntPtr(entry)))
-                { refusal = "The token retained an enabled administrative group."; return false; }
+                { refusal = ShellMsg.TokenRetainedEnabledAdministrativeGroupText; return false; }
             }
         }
         finally { Marshal.FreeHGlobal(groups); }
 
         long notify = 0;
-        refusal = "The token privileges could not be read.";
+        refusal = ShellMsg.TokenPrivilegesCouldNotReadText;
         if (!TokenInformation(token, TokenPrivileges, out nint privileges, out uint privilegeBytes)) return false;
         try
         {
@@ -468,8 +473,8 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
             if (count < 0 || count > (privilegeBytes - sizeof(int)) / 12) return false;
             // A real AppContainer can have no privileges and cannot resolve LSA privilege names. Its empty
             // list already proves this condition; no privileged lookup is needed to verify an empty set.
-            if (count == 0) { refusal = ""; return true; }
-            refusal = "The worker's one permitted privilege could not be resolved.";
+            if (count == 0) { refusal = LocalizedText.Empty; return true; }
+            refusal = ShellMsg.WorkersOnePermittedPrivilegeCouldNotText;
             if (permittedNotifyPrivilege is { } known) notify = known;
             else if (!LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out notify)) return false;
             for (int i = 0; i < count; i++)
@@ -477,39 +482,39 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
                 // DWORD PrivilegeCount, then LUID_AND_ATTRIBUTES: two DWORDs of LUID and one of attributes.
                 nint entry = privileges + sizeof(int) + i * 12;
                 long luid = (uint)Marshal.ReadInt32(entry) | ((long)Marshal.ReadInt32(entry, 4) << 32);
-                if (luid != notify) { refusal = $"The token retained an unexpected privilege (LUID {luid})."; return false; }
+                if (luid != notify) { refusal = ShellMsg.TokenRetainedPrivilegeText(luid); return false; }
             }
-            refusal = "";
+            refusal = LocalizedText.Empty;
             return true;
         }
         finally { Marshal.FreeHGlobal(privileges); }
     }
 
-    internal static bool VerifyArchiveContainerToken(nint process, nint expectedSid, out string refusal, long? permittedNotifyPrivilege = null)
+    internal static bool VerifyArchiveContainerToken(nint process, nint expectedSid, out LocalizedText refusal, long? permittedNotifyPrivilege = null)
     {
-        refusal = "The suspended process token could not be opened.";
+        refusal = ShellMsg.SuspendedProcessTokenCouldNotOpenedText;
         if (!OpenProcessToken(process, TOKEN_QUERY | TOKEN_DUPLICATE, out nint token)) return false;
         try
         {
             int appContainer = 0;
-            refusal = "The process is not a verified AppContainer.";
+            refusal = ShellMsg.ProcessNotVerifiedAppContainerText;
             if (!GetTokenInformation(token, 29, (nint)(&appContainer), sizeof(int), out uint size) ||
                 size != sizeof(int) || appContainer != 1) return false;
-            refusal = "The process AppContainer identity does not match the archive profile.";
+            refusal = ShellMsg.ProcessAppContainerIdentityDoesNotMatchText;
             if (!TokenInformation(token, 31, out nint container, out uint identityBytes)) return false;
             try { if (identityBytes < sizeof(nint) || !EqualSid(Marshal.ReadIntPtr(container), expectedSid)) return false; }
             finally { Marshal.FreeHGlobal(container); }
-            refusal = "The process capabilities could not be read.";
+            refusal = ShellMsg.ProcessCapabilitiesCouldNotReadText;
             if (!TokenInformation(token, 30, out nint capabilities, out uint bytes)) return false;
             try
             {
                 if (bytes < sizeof(uint)) return false;
                 int count = Marshal.ReadInt32(capabilities);
-                if (count != 0) { refusal = $"The process has {count} unexpected capabilities."; return false; }
+                if (count != 0) { refusal = ShellMsg.UnexpectedCapabilitiesText(count); return false; }
             }
             finally { Marshal.FreeHGlobal(capabilities); }
             uint mandatoryPolicy = 0;
-            refusal = "The archive worker does not enforce mandatory no-write-up policy.";
+            refusal = ShellMsg.ArchiveWorkerDoesNotEnforceMandatoryText;
             if (!GetTokenInformation(token, 27, (nint)(&mandatoryPolicy), sizeof(uint), out size) ||
                 size != sizeof(uint) || (mandatoryPolicy & 1) == 0) return false;
             return VerifyNoAdministratorAuthority(token, LowIntegrityLevel, out refusal, permittedNotifyPrivilege) &&
@@ -835,7 +840,7 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
 
     [LibraryImport("advapi32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool LookupPrivilegeValueW(string? systemName, string name, out long luid);
+    private static partial bool LookupPrivilegeValueW(string? systemName, [Technical] string name, out long luid);
 
     [LibraryImport("advapi32.dll")]
     private static partial nint GetSidSubAuthority(nint sid, uint index);

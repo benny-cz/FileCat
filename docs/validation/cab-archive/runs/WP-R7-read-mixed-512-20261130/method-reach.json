@@ -1,0 +1,18 @@
+{
+  "testedCommit": "5175ee12762a1aebce0d70a70c4d953827612a05",
+  "candidateCommit": "512b7780adad7534ccceb6f7e9e0acc97e449ce1",
+  "rows": [
+    {
+      "target": "cab-set",
+      "run": "cab-set-long-5175-1",
+      "instrumentedMethodCount": 287,
+      "changedTypeNameMatches": []
+    },
+    {
+      "target": "cab-lzx-tokens",
+      "run": "cab-lzx-tokens-long-5175-1",
+      "instrumentedMethodCount": 30,
+      "changedTypeNameMatches": []
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 using FileCat.Core.Compare;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -52,7 +53,7 @@ public sealed class SyncTests : IDisposable
 
     private static TreeCompareResult Compare(ProviderRegistry providers, string left, string right) =>
         TreeCompare.Compare(providers, Location.FileSystem(left), Location.FileSystem(right), CompareCriteria.Size | CompareCriteria.Time,
-            TimeSpan.FromSeconds(2), OperatingSystem.IsWindows(), TestContext.Current.CancellationToken);
+            TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
     private static Dictionary<string, SyncItem> ByPath(List<SyncItem> items) => items.ToDictionary(i => i.Entry.RelativePath);
 
@@ -64,7 +65,7 @@ public sealed class SyncTests : IDisposable
         {
             while (!job.State.IsFinished()) await Task.Delay(10, TestContext.Current.CancellationToken);
             if (allowUnboundTree && job.Request.OnlyAsCompared && job.State == JobState.CompletedWithIssues)
-                Assert.Contains(job.Issues, i => i.Message.Contains("cannot delete a bound, fully reviewed tree", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains("cannot delete a bound, fully reviewed tree", StringComparison.Ordinal));
             else
                 Assert.True(job.State == JobState.Completed, $"{job.Title}: {job.State} {string.Join("; ", job.Issues.Select(i => i.Message))}");
         }
@@ -78,7 +79,7 @@ public sealed class SyncTests : IDisposable
         Put("P/a.txt", "a", Old);
         Put("P/backup/a.txt", "a", Old);
         string parent = Path.Combine(_dir.Path, "P"), inner = Path.Combine(parent, "backup");
-        var plan = SyncPlanner.Propose(Compare(Providers(), parent, inner), sourceIsLeft: false, SyncMode.Mirror, targetIgnoresCase: OperatingSystem.IsWindows());
+        var plan = SyncPlanner.Propose(Compare(Providers(), parent, inner), sourceIsLeft: false, SyncMode.Mirror);
         var removal = Assert.Single(plan, i => i.Entry.RelativePath == "backup");
         Assert.Equal(SyncAction.Remove, removal.Action); // what would have happened
 
@@ -91,11 +92,35 @@ public sealed class SyncTests : IDisposable
     }
 
     [Fact]
+    public void A_folder_under_another_path_overlaps_by_identity()
+    {
+        // A bind mount shows P again as M: neither paths nor final paths tell, only the folders' identities.
+        string parent = Directory.CreateDirectory(Path.Combine(_dir.Path, "P", "inner")).Parent!.FullName;
+        string mount = Directory.CreateDirectory(Path.Combine(_dir.Path, "M", "inner")).Parent!.FullName;
+        string? Identity(string path)
+        {
+            string full = Path.GetFullPath(path);
+            if (full.StartsWith(mount, StringComparison.Ordinal)) full = parent + full[mount.Length..];
+            return Directory.Exists(full) ? "id:" + full : null;
+        }
+        string inner = Path.Combine(mount, "inner");
+        Assert.Null(SyncPlanner.Overlap(parent, inner, p => p));
+        Assert.StartsWith("The two folders overlap: one lies inside the other under another path, such as a bind mount.",
+            SyncPlanner.Overlap(parent, inner, p => p, Identity));
+        Assert.NotNull(SyncPlanner.Overlap(inner, parent, p => p, Identity));
+        Assert.NotNull(SyncPlanner.Overlap(parent, mount, p => p, Identity));
+        // Folders apart stay apart, also when an identity is unknown.
+        string apart = Directory.CreateDirectory(Path.Combine(_dir.Path, "Q")).FullName;
+        Assert.Null(SyncPlanner.Overlap(parent, apart, p => p, Identity));
+        Assert.Null(SyncPlanner.Overlap(parent, inner, p => p, _ => null));
+    }
+
+    [Fact]
     public async Task Mirror_copies_and_replaces_but_refuses_unbound_tree_removal()
     {
         var (left, right) = Trees();
         var providers = Providers();
-        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: OperatingSystem.IsWindows());
+        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Mirror);
         var by = ByPath(plan);
         Assert.NotNull(by["x.txt"].Entry.RemovalReview);
         Assert.Equal((SyncAction.Copy, true), (by["a.txt"].Action, by["a.txt"].Include));
@@ -132,7 +157,7 @@ public sealed class SyncTests : IDisposable
         // file edited while the plan was reviewed was deleted, here permanently.
         var (left, right) = Trees();
         var providers = Providers();
-        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: OperatingSystem.IsWindows());
+        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Mirror);
         var by = ByPath(plan);
         Assert.Equal((SyncAction.Remove, true), (by["x.txt"].Action, by["x.txt"].Include));
         Assert.Equal((SyncAction.Remove, true), (by["olddir"].Action, by["olddir"].Include));
@@ -144,8 +169,8 @@ public sealed class SyncTests : IDisposable
         while (!job.State.IsFinished()) await Task.Delay(10, TestContext.Current.CancellationToken);
         Assert.Equal("x, edited after the comparison", File.ReadAllText(Path.Combine(right, "x.txt")));
         Assert.True(File.Exists(Path.Combine(right, "olddir", "z.txt")));
-        Assert.Contains(job.Issues, i => i.Message.StartsWith("Not removed: it changed after the comparison", StringComparison.Ordinal));
-        Assert.Contains(job.Issues, i => i.Message.StartsWith("Not removed: what it holds changed after the comparison that planned this (1 file, 1 byte then, 2 files, 27 bytes now)", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().StartsWith("Not removed: it changed after the comparison", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().StartsWith("Not removed: what it holds changed after the comparison that planned this (1 file, 1 byte then, 2 files, 27 bytes now)", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -156,7 +181,7 @@ public sealed class SyncTests : IDisposable
         string right = Path.GetDirectoryName(original)!;
         var providers = Providers();
         var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true,
-            SyncMode.Mirror, targetIgnoresCase: OperatingSystem.IsWindows());
+            SyncMode.Mirror);
         Assert.Equal(SyncAction.Remove, Assert.Single(plan).Action);
         string retired = Path.Combine(_dir.Path, "retired-A.txt");
         File.Move(original, retired);
@@ -219,7 +244,7 @@ public sealed class SyncTests : IDisposable
         var left = Path.Combine(_dir.Path, "L");
         var right = Path.Combine(_dir.Path, "R");
         var providers = Providers();
-        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: OperatingSystem.IsWindows());
+        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Mirror);
         var by = ByPath(plan);
         Assert.Equal("Only in the target: Mirror removes it with all it holds (1 file and 1 folder, 7 bytes)", by["old"].Reason);
         Assert.Equal("Only in the target: Mirror removes it with all it holds (1 file, 1 byte)", by["gone"].Reason);
@@ -232,7 +257,7 @@ public sealed class SyncTests : IDisposable
         var job = manager.Submit(Assert.Single(requests));
         while (!job.State.IsFinished()) await Task.Delay(10, TestContext.Current.CancellationToken);
         Assert.Equal("WRITTEN", File.ReadAllText(Path.Combine(right, "old", "deep", "w.txt")));
-        Assert.Contains(job.Issues, i => i.Message.StartsWith("Not removed: what it holds changed after the comparison", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().StartsWith("Not removed: what it holds changed after the comparison", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -241,7 +266,7 @@ public sealed class SyncTests : IDisposable
         // Release plan DPI P10: a replacement overwrote a target file edited while the plan was reviewed.
         var (left, right) = Trees();
         var providers = Providers();
-        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: OperatingSystem.IsWindows());
+        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Mirror);
         var by = ByPath(plan);
         Assert.Equal((SyncAction.Replace, true), (by["d.txt"].Action, by["d.txt"].Include));
         File.WriteAllText(Path.Combine(right, "d.txt"), "right d, edited after the comparison");
@@ -250,7 +275,7 @@ public sealed class SyncTests : IDisposable
         var job = manager.Submit(Assert.Single(requests));
         while (!job.State.IsFinished()) await Task.Delay(10, TestContext.Current.CancellationToken);
         Assert.Equal("right d, edited after the comparison", File.ReadAllText(Path.Combine(right, "d.txt")));
-        Assert.Contains(job.Issues, i => i.Message.StartsWith("Not replaced: the file here changed after the comparison", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().StartsWith("Not replaced: the file here changed after the comparison", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -262,12 +287,12 @@ public sealed class SyncTests : IDisposable
         var comparison = Compare(Providers(), left, right);
         foreach (var mode in new[] { SyncMode.Update, SyncMode.Mirror })
         {
-            var by = ByPath(SyncPlanner.Propose(comparison, sourceIsLeft: true, mode, targetIgnoresCase: OperatingSystem.IsWindows(),
+            var by = ByPath(SyncPlanner.Propose(comparison, sourceIsLeft: true, mode,
                 targetReplaces: false));
             foreach (string kept in new[] { "b.txt", "d.txt", "g.txt" })
             {
                 Assert.False(by[kept].CanInclude, kept);
-                Assert.Contains("not replaced", by[kept].Reason, StringComparison.Ordinal);
+                Assert.Contains("kept: not replaced because Synchronize only replaces files on a local Windows drive", by[kept].Reason, StringComparison.Ordinal);
             }
             Assert.Equal(SyncAction.Copy, by["a.txt"].Action);
         }
@@ -278,7 +303,7 @@ public sealed class SyncTests : IDisposable
     {
         var (left, right) = Trees();
         var providers = Providers();
-        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Update, targetIgnoresCase: OperatingSystem.IsWindows());
+        var plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: true, SyncMode.Update);
         var by = ByPath(plan);
         Assert.Equal((SyncAction.None, false), (by["x.txt"].Action, by["x.txt"].Include));
         Assert.Equal((SyncAction.Replace, false), (by["d.txt"].Action, by["d.txt"].Include));
@@ -290,7 +315,7 @@ public sealed class SyncTests : IDisposable
         Assert.True(File.Exists(Path.Combine(right, "x.txt")) && File.Exists(Path.Combine(right, "olddir", "y.txt")));
 
         // Right to left: the left receives what only the right has, and g, newer on the right.
-        plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: false, SyncMode.Update, targetIgnoresCase: OperatingSystem.IsWindows());
+        plan = SyncPlanner.Propose(Compare(providers, left, right), sourceIsLeft: false, SyncMode.Update);
         by = ByPath(plan);
         Assert.Equal(SyncAction.ReplaceOlder, by["g.txt"].Action);
         Assert.Equal(SyncAction.Copy, by["x.txt"].Action);
@@ -300,28 +325,27 @@ public sealed class SyncTests : IDisposable
     }
 
     [Fact]
-    public void Letter_case_collisions_and_unsafe_names_are_never_synchronized()
+    public void Names_held_back_by_name_equivalence_and_unsafe_names_are_never_synchronized()
     {
+        // Which names collide is decided per target folder when the trees are compared (C-02, NameEquivalenceTests); the
+        // plan keeps out what the direction it plans holds back, and only that.
         var folder = Location.FileSystem(_dir.Path);
         EntryData File(string name) => new(name, EntryKind.File, 1, Old.Ticks);
+        var collides = new NameVerdict(NameVerdictKind.Collides, LocalizedText.Rendered("May collide in the target with ‹notes.txt›; not synchronized"));
         var comparison = new TreeCompareResult(
         [
-            new TreeDiffEntry("Readme.md", TreeDiffKind.LeftOnly, File("Readme.md"), null) { LeftFolder = folder, RightFolder = folder },
-            new TreeDiffEntry("README.md", TreeDiffKind.RightOnly, null, File("README.md")) { LeftFolder = folder, RightFolder = folder },
-            new TreeDiffEntry("notes.txt", TreeDiffKind.Same, File("notes.txt"), File("notes.txt")) { LeftFolder = folder, RightFolder = folder },
-            new TreeDiffEntry("Notes.txt", TreeDiffKind.LeftOnly, File("Notes.txt"), null) { LeftFolder = folder, RightFolder = folder },
+            new TreeDiffEntry("notes.txt", TreeDiffKind.LeftNewer, File("notes.txt"), File("notes.txt")) { LeftFolder = folder, RightFolder = folder, IntoRight = collides },
+            new TreeDiffEntry("Notes.txt", TreeDiffKind.LeftOnly, File("Notes.txt"), null) { LeftFolder = folder, RightFolder = folder, IntoRight = collides },
             new TreeDiffEntry(@"..\evil/x.txt", TreeDiffKind.LeftOnly, File("x.txt"), null) { LeftFolder = folder, RightFolder = folder },
             new TreeDiffEntry("ok.txt", TreeDiffKind.LeftOnly, File("ok.txt"), null) { LeftFolder = folder, RightFolder = folder },
         ], true, 1);
-        var by = ByPath(SyncPlanner.Propose(comparison, sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: true));
-        Assert.All(new[] { "Readme.md", "README.md", "Notes.txt", @"..\evil/x.txt" }, p => Assert.False(by[p].CanInclude, p));
+        var by = ByPath(SyncPlanner.Propose(comparison, sourceIsLeft: true, SyncMode.Mirror));
+        Assert.All(new[] { "notes.txt", "Notes.txt" }, p => Assert.Equal((SyncAction.None, false, collides.Reason), (by[p].Action, by[p].CanInclude, by[p].Reason)));
+        Assert.False(by[@"..\evil/x.txt"].CanInclude);
         Assert.True(by["ok.txt"].Include);
-        // A case-sensitive target keeps them apart.
-        by = ByPath(SyncPlanner.Propose(comparison, sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: false));
-        // This synthetic comparison has no content review for the target-only README. Its name no longer collides,
-        // but Mirror still cannot remove it without the new deletion review.
-        Assert.True(by["Readme.md"].Include && by["Notes.txt"].Include);
-        Assert.False(by["README.md"].CanInclude);
+        // The other direction is decided on its own: what holds an entry back into the right does not into the left.
+        by = ByPath(SyncPlanner.Propose(comparison, sourceIsLeft: false, SyncMode.Mirror));
+        Assert.DoesNotContain(by.Values, item => item.Reason == collides.Reason);
         Assert.False(by[@"..\evil/x.txt"].CanInclude);
     }
 

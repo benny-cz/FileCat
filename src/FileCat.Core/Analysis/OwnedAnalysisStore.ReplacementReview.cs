@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -6,10 +8,15 @@ public sealed record OwnedAnalysisPreparedInventory(Guid InventoryId, long Bytes
     DateTimeOffset StartedUtc, DateTimeOffset ObservedUtc, string Sha256);
 public enum OwnedAnalysisReplacementState { Kept, Replaced, ReplacedPreviousKept, RecoveryRequired, Uncertain }
 public sealed record OwnedAnalysisReplacementOutcome(OwnedAnalysisReplacementState State, Guid PreviousId, Guid IncomingId,
-    string Name, Guid? PendingOperationId, AnalysisInventoryReceipt? Receipt, string Detail);
-public sealed class OwnedAnalysisReplacementException(OwnedAnalysisReplacementOutcome outcome, Exception inner) : IOException(outcome.Detail, inner)
+    string Name, Guid? PendingOperationId, AnalysisInventoryReceipt? Receipt, LocalizedText Detail);
+public sealed class OwnedAnalysisReplacementException : IOException
 {
-    public OwnedAnalysisReplacementOutcome Outcome { get; } = outcome;
+    public OwnedAnalysisReplacementException(OwnedAnalysisReplacementOutcome outcome, Exception inner) : base(outcome.Detail.ToString(), inner)
+    {
+        Outcome = outcome;
+        Fault.Attach(this, outcome.Detail);
+    }
+    public OwnedAnalysisReplacementOutcome Outcome { get; }
 }
 
 /// <summary>A one-use decision over complete immutable bytes. Dispose keeps the existing analysis and awaits actual cleanup.</summary>
@@ -26,8 +33,8 @@ public sealed class OwnedAnalysisReplacementReview : IAsyncDisposable
     public OwnedAnalysisPreparedInventory Incoming { get; }
     internal Task<OwnedAnalysisReplacementOutcome> Choose(OwnedAnalysisStore owner, bool replace, CancellationToken cancellation)
     {
-        if (!ReferenceEquals(owner, Owner)) throw new ArgumentException("This prepared review belongs to another private store.");
-        if (!_decision.TrySetResult(new(replace, cancellation))) throw new InvalidOperationException("This prepared replacement was already decided.");
+        if (!ReferenceEquals(owner, Owner)) throw Fault.New<ArgumentException>(Analysis2Msg.ThisPreparedReviewBelongsToAnotherText);
+        if (!_decision.TrySetResult(new(replace, cancellation))) throw Fault.New<InvalidOperationException>(Analysis2Msg.ThisPreparedReplacementAlreadyDecidedText);
         return Completion;
     }
     public ValueTask DisposeAsync()
@@ -82,7 +89,7 @@ public sealed partial class OwnedAnalysisStore
         try
         {
             var old = await PrepareDeleteAsync(previousId, cancellation).ConfigureAwait(false);
-            if (old.IsRecovery) throw new InvalidOperationException("Finish pending maintenance before replacing this analysis.");
+            if (old.IsRecovery) throw Fault.New<InvalidOperationException>(Analysis2Msg.FinishPendingMaintenanceBeforeReplacingThisText);
             lifetime = _owned.UseAsync(async data =>
             {
                 AnalysisPrivateInventoryStore.DatasetWrite? output = null;
@@ -92,14 +99,14 @@ public sealed partial class OwnedAnalysisStore
                     string name = AnalysisPrivateNames.ReplacementIncoming(incoming, operation);
                     output = await prepare(data.Store!.BorrowDirectory, name, incoming, cancellation).ConfigureAwait(false);
                     var inspected = await AnalysisInventoryFormat.InspectContainerAsync(output.PreparedStream, output.Verify, _io, devices, cancellation).ConfigureAwait(false);
-                    if (inspected.Id != incoming || inspected.Bytes != output.Bytes) throw new InvalidDataException("The prepared inventory does not match its complete encoded bytes.");
+                    if (inspected.Id != incoming || inspected.Bytes != output.Bytes) throw Fault.New<InvalidDataException>(Analysis2Msg.PreparedInventoryDoesNotMatchItsText);
                     await AnalysisIo.Run(_io, devices, token =>
                     {
                         var current = Select(data, previousId, token);
-                        if (current.Catalog != old.CatalogId || current.Entry != old.Entry) throw new InvalidDataException("The saved analysis changed during preparation. Review it again.");
+                        if (current.Catalog != old.CatalogId || current.Entry != old.Entry) throw Fault.New<InvalidDataException>(Analysis2Msg.SavedAnalysisChangedDuringPreparationReviewText);
                         using var directory = data.Store.BorrowDirectory();
                         var probe = directory.OpenReplacementFile(old.Entry.Name); using var close = new AnalysisWorkerClose(probe);
-                        if (probe.Identity != old.PayloadIdentity) throw new InvalidDataException("The previous saved file changed during preparation.");
+                        if (probe.Identity != old.PayloadIdentity) throw Fault.New<InvalidDataException>(Analysis2Msg.PreviousSavedFileChangedDuringPreparationText);
                         new AnalysisSavedCatalog(data.Store).ValidateReplacementBudget(old.Entry, incoming, inspected.Bytes, inspected.Coverage, inspected.Taint, view, token);
                         return true;
                     }, cancellation).ConfigureAwait(false);
@@ -111,7 +118,7 @@ public sealed partial class OwnedAnalysisStore
                     ready.TrySetResult(new(this, previous, prepared, decision, completed.Task));
                     var choice = await decision.Task.ConfigureAwait(false);
                     if (!choice.Replace) return Complete(new OwnedAnalysisReplacementOutcome(OwnedAnalysisReplacementState.Kept, previousId, incoming, old.Entry.Name,
-                        null, null, "The existing saved analysis was kept. The prepared inventory was discarded."));
+                        null, null, Analysis2Msg.ExistingKeptPreparedDiscardedText));
                     var consumed = output; output = null;
                     return Complete(await ExecuteReplacementAsync(data, old, incoming, operation, view, inspected, consumed, devices, choice.Cancellation).ConfigureAwait(false));
                 }
@@ -152,8 +159,8 @@ public sealed partial class OwnedAnalysisStore
                     {
                         State = OwnedAnalysisReplacementState.Uncertain,
                         Detail = known.Receipt is not null
-                            ? "The new named analysis was saved, but private cleanup could not be confirmed. Keep these observations and inspect the saved name before retrying."
-                            : "Private replacement cleanup could not be confirmed. Keep remaining files and inspect the saved name before retrying."
+                            ? Analysis2Msg.NewNamedAnalysisSavedCleanupUnconfirmedText
+                            : Analysis2Msg.ReplacementCleanupUnconfirmedText
                     }, failure);
                 ready.TrySetException(failure); completed.TrySetException(failure);
             }

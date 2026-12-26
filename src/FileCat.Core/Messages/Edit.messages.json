@@ -1,0 +1,2331 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Edit",
+  "messages": {
+    "QuotedName": {
+      "text": "“{name}”",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "The name of a file in quotation marks, an item of a list inside a sentence (“a.txt”, “b.txt”, and 2 more).",
+      "deferred": true
+    },
+    "RemovalInUse": {
+      "text": {
+        "file": "Another program has “{name}” open; close it, then try again.",
+        "temporaryCopy": "Another program has FileCat's temporary copy “{name}” open; close it, then try again.",
+        "oldWorkingCopy": "Another program has the old working copy open; close it, then try again.",
+        "oldEditRecord": "Another program has the old edit record open; close it, then try again."
+      },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.Core.Edit.RemovalKind", "members": ["file", "temporaryCopy", "oldWorkingCopy", "oldEditRecord"] },
+        "name": "name"
+      },
+      "select": "subject",
+      "role": "error"
+    },
+    "RemovalNotChecked": {
+      "text": {
+        "file": "FileCat could not check whether another program has “{name}” open (errno {number}).",
+        "temporaryCopy": "FileCat could not check whether another program has FileCat's temporary copy “{name}” open (errno {number}).",
+        "oldWorkingCopy": "FileCat could not check whether another program has the old working copy open (errno {number}).",
+        "oldEditRecord": "FileCat could not check whether another program has the old edit record open (errno {number})."
+      },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.Core.Edit.RemovalKind", "members": ["file", "temporaryCopy", "oldWorkingCopy", "oldEditRecord"] },
+        "name": "name",
+        "number": { "type": "number", "style": "plain" }
+      },
+      "select": "subject",
+      "role": "error"
+    },
+    "RemovalOpenedMeanwhile": {
+      "text": {
+        "file": "Another program opened “{name}” while it was checked.",
+        "temporaryCopy": "Another program opened FileCat's temporary copy “{name}” while it was checked.",
+        "oldWorkingCopy": "Another program opened the old working copy while it was checked.",
+        "oldEditRecord": "Another program opened the old edit record while it was checked."
+      },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.Core.Edit.RemovalKind", "members": ["file", "temporaryCopy", "oldWorkingCopy", "oldEditRecord"] },
+        "name": "name"
+      },
+      "select": "subject",
+      "role": "error"
+    },
+    "RemovalReplaced": {
+      "text": {
+        "file": "“{name}” was replaced.",
+        "temporaryCopy": "FileCat's temporary copy “{name}” was replaced.",
+        "oldWorkingCopy": "The old working copy was replaced.",
+        "oldEditRecord": "The old edit record was replaced.",
+        "reviewedEditFolder": "The reviewed edit folder was replaced.",
+        "oldWorkingFolder": "The old working folder was replaced.",
+        "oldEditFolder": "The empty old edit folder was replaced.",
+        "listingScratch": "The listing scratch was replaced."
+      },
+      "args": {
+        "subject": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.RemovalKind",
+          "members": [
+            "file",
+            "temporaryCopy",
+            "oldWorkingCopy",
+            "oldEditRecord",
+            "reviewedEditFolder",
+            "oldWorkingFolder",
+            "oldEditFolder",
+            "listingScratch"
+          ]
+        },
+        "name": "name"
+      },
+      "select": "subject",
+      "role": "error",
+      "note": "Another file or folder now has the name of the one that FileCat was about to remove. “Listing scratch”: a temporary folder of FileCat's."
+    },
+    "RemovalNotSetAside": {
+      "text": {
+        "file": "“{name}” could not be set aside for removal (errno {number}).",
+        "temporaryCopy": "FileCat's temporary copy “{name}” could not be set aside for removal (errno {number}).",
+        "oldWorkingCopy": "The old working copy could not be set aside for removal (errno {number}).",
+        "oldEditRecord": "The old edit record could not be set aside for removal (errno {number})."
+      },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.Core.Edit.RemovalKind", "members": ["file", "temporaryCopy", "oldWorkingCopy", "oldEditRecord"] },
+        "name": "name",
+        "number": { "type": "number", "style": "plain" }
+      },
+      "select": "subject",
+      "role": "error",
+      "note": "FileCat gives a file another name before it removes it (“set aside”); that failed. {number}: the system's error number."
+    },
+    "RemovalChanged": {
+      "text": {
+        "file": "“{name}” changed during its removal and is kept.",
+        "temporaryCopy": "FileCat's temporary copy “{name}” changed during its removal and is kept.",
+        "oldWorkingCopy": "The old working copy changed during its removal and is kept.",
+        "oldEditRecord": "The old edit record changed during its removal and is kept."
+      },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.Core.Edit.RemovalKind", "members": ["file", "temporaryCopy", "oldWorkingCopy", "oldEditRecord"] },
+        "name": "name"
+      },
+      "select": "subject",
+      "role": "error",
+      "safety": true
+    },
+    "RemovalChangedKeptAs": {
+      "text": {
+        "file": "“{name}” changed during its removal and is kept as {aside}.",
+        "temporaryCopy": "FileCat's temporary copy “{name}” changed during its removal and is kept as {aside}.",
+        "oldWorkingCopy": "The old working copy changed during its removal and is kept as {aside}.",
+        "oldEditRecord": "The old edit record changed during its removal and is kept as {aside}."
+      },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.Core.Edit.RemovalKind", "members": ["file", "temporaryCopy", "oldWorkingCopy", "oldEditRecord"] },
+        "name": "name",
+        "aside": "name"
+      },
+      "select": "subject",
+      "role": "error",
+      "safety": true
+    },
+    "RemovalFailedKeptAs": {
+      "text": {
+        "file": "“{name}” could not be removed (errno {number}); it is kept as {aside}.",
+        "temporaryCopy": "FileCat's temporary copy “{name}” could not be removed (errno {number}); it is kept as {aside}.",
+        "oldWorkingCopy": "The old working copy could not be removed (errno {number}); it is kept as {aside}.",
+        "oldEditRecord": "The old edit record could not be removed (errno {number}); it is kept as {aside}."
+      },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.Core.Edit.RemovalKind", "members": ["file", "temporaryCopy", "oldWorkingCopy", "oldEditRecord"] },
+        "name": "name",
+        "number": { "type": "number", "style": "plain" },
+        "aside": "name"
+      },
+      "select": "subject",
+      "role": "error",
+      "safety": true
+    },
+    "RemovalHasAnotherLink": {
+      "text": {
+        "file": "“{name}” has another link, which is kept.",
+        "temporaryCopy": "FileCat's temporary copy “{name}” has another link, which is kept.",
+        "oldWorkingCopy": "The old working copy has another link, which is kept.",
+        "oldEditRecord": "The old edit record has another link, which is kept."
+      },
+      "args": {
+        "subject": { "type": "enum", "of": "FileCat.Core.Edit.RemovalKind", "members": ["file", "temporaryCopy", "oldWorkingCopy", "oldEditRecord"] },
+        "name": "name"
+      },
+      "select": "subject",
+      "role": "error",
+      "note": "The file was removed, but a second name (hard link) of the same file remains.",
+      "safety": true
+    },
+    "FolderNotRemoved": {
+      "text": {
+        "reviewedEditFolder": "The reviewed edit folder could not be removed (errno {number}).",
+        "oldWorkingFolder": "The old working folder could not be removed (errno {number}).",
+        "oldEditFolder": "The empty old edit folder could not be removed (errno {number}).",
+        "listingScratch": "The listing scratch could not be removed (errno {number})."
+      },
+      "args": {
+        "subject": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.RemovalKind",
+          "members": ["reviewedEditFolder", "oldWorkingFolder", "oldEditFolder", "listingScratch"]
+        },
+        "number": { "type": "number", "style": "plain" }
+      },
+      "select": "subject",
+      "role": "error",
+      "note": "{number}: the system's error number. “Listing scratch”: a temporary folder of FileCat's.",
+      "safety": true
+    },
+    "FolderStillPresent": {
+      "text": {
+        "reviewedEditFolder": "The reviewed edit folder is still present.",
+        "oldWorkingFolder": "The old working folder is still present.",
+        "oldEditFolder": "The empty old edit folder is still present.",
+        "listingScratch": "The listing scratch is still present."
+      },
+      "args": {
+        "subject": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.RemovalKind",
+          "members": ["reviewedEditFolder", "oldWorkingFolder", "oldEditFolder", "listingScratch"]
+        }
+      },
+      "select": "subject",
+      "role": "error",
+      "note": "After FileCat removed a folder, a folder with its name is still there. “Listing scratch”: a temporary folder of FileCat's.",
+      "safety": true
+    },
+    "InspectFolder": {
+      "text": "Inspect {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "note": "Follows a sentence that says why FileCat could not remove its temporary folder: the person should look at it.",
+      "safety": true
+    },
+    "ItsFilesAreKept": {
+      "text": "Its files are kept.",
+      "role": "error",
+      "note": "Follows a sentence that says why FileCat did not remove or review an edit. “Its”: the edit's, or its folder's.",
+      "safety": true
+    },
+    "KeptForCleanupReview": {
+      "text": "It is kept for cleanup review at {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "note": "Follows a sentence that says why FileCat did not remove its temporary copy. “It”: that copy.",
+      "safety": true
+    },
+    "OldEditRootReplaced": {
+      "text": "The old edit root was replaced.",
+      "role": "error"
+    },
+    "AnotherFolderHasOldEditName": {
+      "text": "Another folder now has the old edit's name.",
+      "role": "error"
+    },
+    "OldEditFolderNotPrivate": {
+      "text": "The old edit folder is not private to you.",
+      "role": "error"
+    },
+    "OldWorkingFolderHoldsOtherFiles": {
+      "text": "The old working folder holds other files.",
+      "role": "error"
+    },
+    "OldEditFolderHoldsOtherFiles": {
+      "text": "The old edit folder holds other files.",
+      "role": "error"
+    },
+    "OldEditParentChangeable": {
+      "text": "The folder that holds it can be changed by other users, so its name cannot be bound for removal.",
+      "role": "error",
+      "note": "Why FileCat keeps an old edit folder. “It” and “its”: that folder."
+    },
+    "OldWorkingCopyDiffers": {
+      "text": {
+        "replaced": "The old working copy was replaced; it is kept so no change is lost.",
+        "hasAnotherLink": "The old working copy has another link; it is kept so no change is lost.",
+        "linkedOrNotRegular": "The old working copy has another link or is no longer a regular file; it is kept so no change is lost.",
+        "changedSinceCopy": "The old working copy changed after it was copied; it is kept so no change is lost."
+      },
+      "args": {
+        "change": { "type": "enum", "of": "FileCat.Core.Edit.OldFileChange", "members": ["replaced", "hasAnotherLink", "linkedOrNotRegular", "changedSinceCopy"] }
+      },
+      "select": "change",
+      "role": "error",
+      "safety": true
+    },
+    "OldEditRecordDiffers": {
+      "text": {
+        "replaced": "The old edit record was replaced.",
+        "hasAnotherLink": "The old edit record has another link.",
+        "linkedOrNotRegular": "The old edit record has another link or is no longer a regular file.",
+        "changedSinceCopy": "The old edit record changed after it was copied."
+      },
+      "args": {
+        "change": { "type": "enum", "of": "FileCat.Core.Edit.OldFileChange", "members": ["replaced", "hasAnotherLink", "linkedOrNotRegular", "changedSinceCopy"] }
+      },
+      "select": "change",
+      "role": "error"
+    },
+    "OldEditFolderKeptAt": {
+      "text": "The old edit folder was kept at {folder}: {reason}",
+      "args": { "folder": { "type": "path", "max": 4096 }, "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence.",
+      "safety": true
+    },
+    "OldEditFolderKept": {
+      "text": "The old edit folder was kept: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence.",
+      "safety": true
+    },
+    "OldEditFolderNotChecked": {
+      "text": "The old edit folder cannot be checked for removal: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence."
+    },
+    "BothAreKept": {
+      "text": "Both are kept.",
+      "role": "error",
+      "note": "Follows a sentence that says why an old edit folder was not removed. “Both”: that folder and FileCat's copy of it.",
+      "safety": true
+    },
+    "OldEditFolderRemovedNotRecorded": {
+      "text": "The old edit folder was removed, but FileCat could not record that yet: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence.",
+      "safety": true
+    },
+    "ChooseFinishRetiringAgain": {
+      "text": "Choose “Finish retiring original” again.",
+      "role": "error",
+      "note": "“Finish retiring original” is a button in the window of an edit that FileCat took over from an older version. Use the words of that button.",
+      "quotes": ["App.EditSessions.FinishRetiring"]
+    },
+    "TemporaryFileKept": {
+      "text": "FileCat kept its temporary edit file {path}.",
+      "args": { "path": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "TemporaryFileKeptReason": {
+      "text": "FileCat kept its temporary edit file {path}: {reason}",
+      "args": { "path": { "type": "path", "max": 4096 }, "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence.",
+      "safety": true
+    },
+    "CleanupProtectionNotHeld": {
+      "text": "Its clear protection state or exact identity could not be held for cleanup.",
+      "role": "error",
+      "note": "Why FileCat kept its temporary file. “Its”: the file's. “Clear protection state”: the file is not encrypted."
+    },
+    "CleanupNoBoundDeletion": {
+      "text": "No handle-bound deletion is available here.",
+      "role": "error",
+      "note": "Why FileCat kept its temporary file: it cannot delete exactly the file that it holds open."
+    },
+    "CleanupIdentityNotRecorded": {
+      "text": "Its identity was never recorded.",
+      "role": "error",
+      "note": "Why FileCat kept its temporary file. “Its”: the file's."
+    },
+    "CleanupOutsidePrivateFolder": {
+      "text": "It is outside a folder only FileCat can change.",
+      "role": "error",
+      "note": "Why FileCat kept its temporary file. “It”: the file."
+    },
+    "CleanupNameTaken": {
+      "text": "Another object now has its name.",
+      "role": "error",
+      "note": "Why FileCat kept its temporary file. “Its”: the file's. “Object”: a file or a folder."
+    },
+    "CleanupFolderNotPrivate": {
+      "text": "It is not a folder only FileCat can change.",
+      "role": "error",
+      "note": "Why FileCat kept its temporary folder. “It”: the folder."
+    },
+    "CopyFolderMaybeKept": {
+      "text": "FileCat may have kept a folder for the unfinished copy of “{name}” at {folder}: it could not hold that folder, nor check whether it was made.",
+      "args": { "name": "name", "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "CopyFolderKept": {
+      "text": "FileCat kept a folder for the unfinished copy of “{name}” at {folder}: it could not hold that folder.",
+      "args": { "name": "name", "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "EditKeptWithRecord": {
+      "text": "FileCat could not complete the edit of “{name}” and could not remove its record, so the edit is kept at {folder}: {reason}",
+      "args": { "name": "name", "folder": { "type": "path", "max": 4096 }, "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence.",
+      "safety": true
+    },
+    "CopyRemovedFolderKept": {
+      "text": "FileCat removed the copy it had made of “{name}” but kept its folder at {folder}: {reason}",
+      "args": { "name": "name", "folder": { "type": "path", "max": 4096 }, "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence.",
+      "safety": true
+    },
+    "WholeCopyKept": {
+      "text": "FileCat could not complete the edit of “{name}” and could not remove the copy it had made, so that copy is kept at {folder}: {reason}",
+      "args": { "name": "name", "folder": { "type": "path", "max": 4096 }, "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence.",
+      "safety": true
+    },
+    "StartedFolderKept": {
+      "text": "FileCat kept the folder it had started for the copy of “{name}” at {folder}: {reason}",
+      "args": { "name": "name", "folder": { "type": "path", "max": 4096 }, "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence.",
+      "safety": true
+    },
+    "UnfinishedCopyKept": {
+      "text": "FileCat kept the unfinished copy of “{name}” at {folder}: {reason}",
+      "args": { "name": "name", "folder": { "type": "path", "max": 4096 }, "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in a whole sentence.",
+      "safety": true
+    },
+    "KeptCopyWay": {
+      "text": {
+        "maybeListed": "If it was, it is listed in File → Edit sessions for review.",
+        "listed": "It is listed in File → Edit sessions for review.",
+        "review": "Review it in File → Edit sessions.",
+        "copy": "FileCat lists it in File → Edit sessions and keeps it; open its folder from there to see the copy, which is yours to delete once you no longer need it."
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Edit.RetainedCreationKind", "members": ["maybeListed", "listed", "review", "copy"] } },
+      "select": "kind",
+      "role": "error",
+      "note": "Follows a sentence that says which copy of an edited file FileCat kept, and where. “It”: that copy or its folder. “If it was”: if the folder was made. File → Edit sessions: the menu File and its command Edit sessions.",
+      "quotes": ["App.MainMenu.File", "Core.CommandTitles.EditSessions"],
+      "safety": true
+    },
+    "RecordNotIdentified": {
+      "text": "The record “{name}” could not be identified when FileCat made it, so it is kept.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "DiscardStopped": {
+      "text": "Discard stopped after attempting to remove reviewed data. Remaining files are kept at {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "EditNotDiscarded": {
+      "text": "The edit could not be discarded safely. Its files are kept at {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "RetainedCopyRemovalStopped": {
+      "text": "Removing the retained copy stopped part way. Its remaining files are kept at {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "RetainedCopyNotRemoved": {
+      "text": "The retained copy could not be removed safely. Its files are kept at {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "InterruptedCopyRemovalStopped": {
+      "text": "Removing the interrupted copy stopped part way. Its remaining files are kept at {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "InterruptedCopyNotRemoved": {
+      "text": "The interrupted copy could not be removed safely. Its files are kept at {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "FolderHoldsDesktopFiles": {
+      "text": {
+        "thisFolder": "This folder also holds {names}, which the desktop wrote when the folder was opened, and FileCat removes only what it made.",
+        "unfinishedCopyFiles": "The unfinished copy's working folder also holds {names}, which the desktop wrote when the folder was opened, and FileCat removes only what it made.",
+        "editFolder": "This edit's folder also holds {names}, which the desktop wrote when the folder was opened, and FileCat removes only what it made.",
+        "workingFolder": "This edit's working folder also holds {names}, which the desktop wrote when the folder was opened, and FileCat removes only what it made.",
+        "retainedCopy": "This retained copy also holds {names}, which the desktop wrote when the folder was opened, and FileCat removes only what it made.",
+        "retainedCopyFiles": "The “files” folder of this retained copy also holds {names}, which the desktop wrote when the folder was opened, and FileCat removes only what it made.",
+        "namedCopyFiles": "The “files” folder of the retained copy “{name}” also holds {names}, which the desktop wrote when the folder was opened, and FileCat removes only what it made.",
+        "namedFolder": "The folder “{name}” also holds {names}, which the desktop wrote when the folder was opened, and FileCat removes only what it made."
+      },
+      "args": {
+        "folder": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.EditFolderKind",
+          "members": [
+            "thisFolder",
+            "unfinishedCopyFiles",
+            "editFolder",
+            "workingFolder",
+            "retainedCopy",
+            "retainedCopyFiles",
+            "namedCopyFiles",
+            "namedFolder"
+          ]
+        },
+        "name": "name",
+        "names": "msg"
+      },
+      "select": "folder",
+      "role": "error",
+      "note": "{names}: names of files in quotation marks, such as “.DS_Store”. “The desktop”: the Finder of macOS. “files” is the name of a folder and stays.",
+      "safety": true
+    },
+    "DeleteDesktopFiles": {
+      "text": {
+        "one": "Delete that file in the Finder ({keys} shows hidden files), then try again. Its files are kept.",
+        "many": "Delete those files in the Finder ({keys} shows hidden files), then try again. Its files are kept."
+      },
+      "args": {
+        "amount": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] },
+        "keys": { "type": "key", "chord": "Shift+Meta+OemPeriod" }
+      },
+      "select": "amount",
+      "role": "error",
+      "note": "Follows a sentence that names the files which the Finder of macOS wrote into a folder of an edit. “Its files”: the files of that edit.",
+      "safety": true
+    },
+    "FolderHoldsForeignFiles": {
+      "text": {
+        "editFolder": "This edit's folder also holds {names}, which FileCat did not make.",
+        "workingFolder": "This edit's working folder also holds {names}, which FileCat did not make.",
+        "retainedCopy": "This retained copy also holds {names}, which FileCat did not make.",
+        "retainedCopyFiles": "The “files” folder of this retained copy also holds {names}, which FileCat did not make.",
+        "namedCopyFiles": "The “files” folder of the retained copy “{name}” also holds {names}, which FileCat did not make.",
+        "namedFolder": "The folder “{name}” also holds {names}, which FileCat did not make."
+      },
+      "args": {
+        "folder": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.EditFolderKind",
+          "members": ["editFolder", "workingFolder", "retainedCopy", "retainedCopyFiles", "namedCopyFiles", "namedFolder"]
+        },
+        "name": "name",
+        "names": "msg"
+      },
+      "select": "folder",
+      "role": "error",
+      "note": "{names}: one or more names of files in quotation marks. “files” is the name of a folder and stays.",
+      "safety": true
+    },
+    "FolderHoldsLeftovers": {
+      "text": {
+        "editFolder": "This edit's folder also holds {names}, named the way FileCat names what it leaves behind when work on an edit is interrupted.",
+        "workingFolder": "This edit's working folder also holds {names}, named the way FileCat names what it leaves behind when work on an edit is interrupted.",
+        "namedCopyFiles": "The “files” folder of the retained copy “{name}” also holds {names}, named the way FileCat names what it leaves behind when work on an edit is interrupted.",
+        "namedFolder": "The folder “{name}” also holds {names}, named the way FileCat names what it leaves behind when work on an edit is interrupted."
+      },
+      "args": {
+        "folder": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.EditFolderKind",
+          "members": ["editFolder", "workingFolder", "namedCopyFiles", "namedFolder"]
+        },
+        "name": "name",
+        "names": "msg"
+      },
+      "select": "folder",
+      "role": "error",
+      "note": "{names}: one or more names of files in quotation marks. “files” is the name of a folder and stays.",
+      "safety": true
+    },
+    "FolderHoldsForeignAndLeftovers": {
+      "text": {
+        "editFolder": "This edit's folder also holds {foreign}, which FileCat did not make, and {leftovers}, named the way FileCat names what it leaves behind when work on an edit is interrupted.",
+        "workingFolder": "This edit's working folder also holds {foreign}, which FileCat did not make, and {leftovers}, named the way FileCat names what it leaves behind when work on an edit is interrupted.",
+        "namedCopyFiles": "The “files” folder of the retained copy “{name}” also holds {foreign}, which FileCat did not make, and {leftovers}, named the way FileCat names what it leaves behind when work on an edit is interrupted.",
+        "namedFolder": "The folder “{name}” also holds {foreign}, which FileCat did not make, and {leftovers}, named the way FileCat names what it leaves behind when work on an edit is interrupted."
+      },
+      "args": {
+        "folder": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.EditFolderKind",
+          "members": ["editFolder", "workingFolder", "namedCopyFiles", "namedFolder"]
+        },
+        "name": "name",
+        "foreign": "msg",
+        "leftovers": "msg"
+      },
+      "select": "folder",
+      "role": "error",
+      "note": "{foreign} and {leftovers}: one or more names of files in quotation marks. “files” is the name of a folder and stays.",
+      "safety": true
+    },
+    "RemoveYourself": {
+      "text": {
+        "one": "Its files are kept: remove it yourself if not needed, then try again.",
+        "many": "Its files are kept: remove them yourself if not needed, then try again."
+      },
+      "args": { "amount": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] } },
+      "select": "amount",
+      "role": "error",
+      "note": "Follows a sentence that names one file (“it”) or several (“them”) in the folder of an edit. “Its files”: the files of that edit.",
+      "safety": true
+    },
+    "FolderLacksFiles": {
+      "text": {
+        "editFolder": "This edit's folder no longer holds {names}, so FileCat cannot review what is left of it. Its files are kept.",
+        "workingFolder": "This edit's working folder no longer holds {names}, so FileCat cannot review what is left of it. Its files are kept.",
+        "namedCopyFiles": "The “files” folder of the retained copy “{name}” no longer holds {names}, so FileCat cannot review what is left of it. Its files are kept.",
+        "namedFolder": "The folder “{name}” no longer holds {names}, so FileCat cannot review what is left of it. Its files are kept."
+      },
+      "args": {
+        "folder": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.EditFolderKind",
+          "members": ["editFolder", "workingFolder", "namedCopyFiles", "namedFolder"]
+        },
+        "name": "name",
+        "names": "msg"
+      },
+      "select": "folder",
+      "role": "error",
+      "note": "{names}: one or more names of files in quotation marks. “files” is the name of a folder and stays.",
+      "safety": true
+    },
+    "FolderHoldsNotPartOfCopy": {
+      "text": {
+        "one": "This folder also holds {names}, which is not part of the unfinished copy: remove it yourself if not needed, then try again. Its files are kept.",
+        "many": "This folder also holds {names}, which are not part of the unfinished copy: remove them yourself if not needed, then try again. Its files are kept."
+      },
+      "args": { "amount": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] }, "names": "msg" },
+      "select": "amount",
+      "role": "error",
+      "note": "{names}: one name (“one”) or more names (“many”) of files in quotation marks.",
+      "safety": true
+    },
+    "UnfinishedCopyFolderHoldsOthers": {
+      "text": {
+        "one": "The unfinished copy's working folder also holds {names}: remove it yourself if not needed, then try again. Its files are kept.",
+        "many": "The unfinished copy's working folder also holds {names}: remove them yourself if not needed, then try again. Its files are kept."
+      },
+      "args": { "amount": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] }, "names": "msg" },
+      "select": "amount",
+      "role": "error",
+      "note": "{names}: one name (“one”) or more names (“many”) of files in quotation marks.",
+      "safety": true
+    },
+    "TooManyLeftovers": {
+      "text": {
+        "editFolder": {
+          "one": "This edit's folder holds {count} file FileCat left behind unfinished, and one discard reviews at most {limit}. Nothing is removed and all of its files are kept.",
+          "other": "This edit's folder holds {count} files FileCat left behind unfinished, and one discard reviews at most {limit}. Nothing is removed and all of its files are kept."
+        },
+        "workingFolder": {
+          "one": "This edit's working folder holds {count} file an interrupted removal set aside, and one discard reviews at most {limit}. Nothing is removed and all of its files are kept.",
+          "other": "This edit's working folder holds {count} files an interrupted removal set aside, and one discard reviews at most {limit}. Nothing is removed and all of its files are kept."
+        },
+        "retainedCopy": {
+          "one": "This retained copy's folder holds {count} file FileCat left behind unfinished, and one discard reviews at most {limit}. Nothing is removed and all of its files are kept.",
+          "other": "This retained copy's folder holds {count} files FileCat left behind unfinished, and one discard reviews at most {limit}. Nothing is removed and all of its files are kept."
+        },
+        "namedCopyFiles": {
+          "one": "The “files” folder of the retained copy “{name}” holds {count} file an interrupted removal set aside, and one discard reviews at most {limit}. Nothing is removed and all of its files are kept.",
+          "other": "The “files” folder of the retained copy “{name}” holds {count} files an interrupted removal set aside, and one discard reviews at most {limit}. Nothing is removed and all of its files are kept."
+        }
+      },
+      "args": {
+        "folder": {
+          "type": "enum",
+          "of": "FileCat.Core.Edit.EditFolderKind",
+          "members": ["editFolder", "workingFolder", "retainedCopy", "namedCopyFiles"]
+        },
+        "count": "count",
+        "limit": "number",
+        "name": "name"
+      },
+      "plural": "count",
+      "select": "folder",
+      "role": "error",
+      "note": "“files” is the name of a folder and stays. {limit}: how many such files FileCat looks at in one go.",
+      "safety": true
+    },
+    "EditsNotUsedWhileElevated": {
+      "text": {
+        "administrator": "FileCat does not read or write user-profile edit sessions while running as administrator. Reopen it without elevation.",
+        "root": "FileCat does not read or write user-profile edit sessions while running as root. Start it as your usual user."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error",
+      "note": "“Edit sessions”: files from an archive or a server that are open for editing. “Elevation” is the word of Windows for administrator rights.",
+      "safety": true
+    },
+    "TemporaryCopyKeptForReview": {
+      "text": "The temporary edit copy is kept for cleanup review at {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "TemporaryFolderUnexpectedEntries": {
+      "text": "The temporary edit folder contains unexpected entries. Its files are kept at {folder}.",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "CommitSnapshotKept": {
+      "text": "The private commit snapshot is kept for native cleanup review: {folder}",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "EditDirectoryKept": {
+      "text": "The private edit directory is kept for cleanup review: {folder}",
+      "args": { "folder": { "type": "path", "max": 4096 } },
+      "role": "error",
+      "safety": true
+    },
+    "MemberInArchive": {
+      "text": "{member} in {archive}",
+      "args": { "member": { "type": "path", "max": 4096 }, "archive": { "type": "path", "max": 4096 } },
+      "role": "label",
+      "note": "Where an edited file lives: a file in an archive. {archive}: the archive's path.",
+      "deferred": true
+    },
+    "RecoveryFolderKept": {
+      "text": "Its recovery folder is kept.",
+      "role": "error",
+      "note": "Follows a sentence that says what changed in an old edit. “Its”: the edit's.",
+      "safety": true
+    },
+    "AnotherObjectHasName": {
+      "text": "Another object has the name “{name}”.",
+      "args": { "name": "name" },
+      "role": "error",
+      "note": "“Object”: a file or a folder."
+    },
+    "CommitItemToServer": {
+      "text": "Commit “{name}” to {server}",
+      "args": { "name": "name", "server": "name" },
+      "role": "title",
+      "note": "The title of an operation: the changed working copy of a file goes back to the server it came from.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveNoLongerContainsThisMember": {
+      "text": "The archive no longer contains this member.",
+      "role": "error"
+    },
+    "SeveralMembersHaveThisNameExtract": {
+      "text": "Several members have this name. Extract the selected copy to edit it; direct commit is unavailable for duplicate names.",
+      "role": "error"
+    },
+    "DirectEditingNeedsRegularArchiveMember": {
+      "text": "Direct editing needs a regular archive member. Extract the selected copy with {f5} instead.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "FilesOverSizeNotEditedThrough": {
+      "text": "Files over {size} are not edited through sessions; extract this member with {f5} instead.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "FileCatCannotSafelyDiscardThisEdit": {
+      "text": "FileCat cannot safely discard this edit on this system. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "FileCatCannotSafelyRemoveThisFile": {
+      "text": "FileCat cannot safely remove this file. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditNamespaceExceedsItsReviewBudget": {
+      "text": "The edit namespace exceeds its review budget.",
+      "role": "error"
+    },
+    "NativeStorageAccountingUnavailable": {
+      "text": "Native storage accounting is unavailable.",
+      "role": "error"
+    },
+    "NativeStorageAdmissionUnavailable": {
+      "text": "Native storage admission is unavailable.",
+      "role": "error"
+    },
+    "PrivateDirectoryStillHasRetainedChild": {
+      "text": "The private directory still has retained child owners.",
+      "role": "error"
+    },
+    "EditFilenameTooLong": {
+      "text": "The edit filename is too long.",
+      "role": "error"
+    },
+    "EditFilenameHasInvalidUnicode": {
+      "text": "The edit filename has invalid Unicode.",
+      "role": "error"
+    },
+    "EditArtifactExceedsItsByteBudget": {
+      "text": "The edit artifact exceeds its byte budget.",
+      "role": "error"
+    },
+    "EditArtifactEndedDuringCompleteInspection": {
+      "text": "The edit artifact ended during complete inspection.",
+      "role": "error"
+    },
+    "HeldEditArtifactChangedDuringInspection": {
+      "text": "The held edit artifact changed during inspection.",
+      "role": "error"
+    },
+    "NativeCommitSnapshotChangedDuringComplete": {
+      "text": "The native commit snapshot changed during complete review.",
+      "role": "error"
+    },
+    "RetainedCaptureRecordChangedItsFiles": {
+      "text": "The retained capture record changed; its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "SavedCopyDestinationRecordCannotReviewed": {
+      "text": "The saved-copy destination record cannot be reviewed. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "SavedCopyDestinationRecordHasInvalid": {
+      "text": "The saved-copy destination record has an invalid or mismatched scope. All copies are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "SingleUnambiguousSavedCopyFilenameRequired": {
+      "text": "A single unambiguous saved-copy filename is required.",
+      "role": "error"
+    },
+    "SavedCopyFilenameExceedsUnixByte": {
+      "text": "The saved-copy filename exceeds the Unix byte limit.",
+      "role": "error"
+    },
+    "SavedCopyFilenameHasInvalidUnicode": {
+      "text": "The saved-copy filename has invalid Unicode.",
+      "role": "error"
+    },
+    "SavedCopyPreparationAlreadyHasPublication": {
+      "text": "The saved-copy preparation already has a publication owner.",
+      "role": "error"
+    },
+    "SavedEditNeedsCompleteBoundedRetained": {
+      "text": "The saved edit needs complete bounded retained bytes, metadata and a distinct exact-size private stage.",
+      "role": "error"
+    },
+    "SavedCopyPreparationRequiresUnusedCreator": {
+      "text": "Saved-copy preparation requires an unused creator-owned private stage.",
+      "role": "error"
+    },
+    "PrivateSavedCopyBytesNativeOwnership": {
+      "text": "The private saved-copy bytes or native ownership changed; retain the unpublished output for review.",
+      "role": "error",
+      "safety": true
+    },
+    "SavedCopyNameReviewBelongsTo": {
+      "text": "The saved-copy name review belongs to another native stage.",
+      "role": "error"
+    },
+    "NativeSavedCopyPublicationUnavailable": {
+      "text": "Native saved-copy publication is unavailable.",
+      "role": "error"
+    },
+    "ChoosePublicFilenameDistinctFromPrivate": {
+      "text": "Choose a public filename distinct from the private stage.",
+      "role": "error"
+    },
+    "SavedCopyAttemptNeedsNonemptyOperation": {
+      "text": "The saved-copy attempt needs a nonempty operation nonce.",
+      "role": "error"
+    },
+    "SavedCopyPublicationScopeChangedKeep": {
+      "text": "The saved-copy publication scope changed; keep the private edit and destination evidence for review.",
+      "role": "error",
+      "safety": true
+    },
+    "ExactSavedCopyTimestampMissing": {
+      "text": "The exact saved-copy timestamp is missing.",
+      "role": "error"
+    },
+    "SavedCopyOutcomeAlreadyExists": {
+      "text": "The saved-copy outcome already exists.",
+      "role": "error"
+    },
+    "SavedCopyReceiptExceedsItsBound": {
+      "text": "The saved-copy receipt exceeds its bound.",
+      "role": "error"
+    },
+    "InvalidSavedCopyReceipt": {
+      "text": "Invalid saved-copy receipt.",
+      "role": "error"
+    },
+    "DuplicateSavedCopyReceiptField": {
+      "text": "Duplicate saved-copy receipt field.",
+      "role": "error"
+    },
+    "IncompleteSavedCopyReceipt": {
+      "text": "Incomplete saved-copy receipt.",
+      "role": "error"
+    },
+    "MissingSavedCopyReceipt": {
+      "text": "Missing saved-copy receipt.",
+      "role": "error"
+    },
+    "SavedCopyReceiptCannotInterpretedRetain": {
+      "text": "The saved-copy receipt cannot be interpreted; retain it without mutation authority.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidUnsupportedSavedCopyReceiptScope": {
+      "text": "Invalid or unsupported saved-copy receipt scope.",
+      "role": "error"
+    },
+    "InvalidSavedCopyIdentity": {
+      "text": "Invalid saved-copy identity.",
+      "role": "error"
+    },
+    "MissingSavedCopyFilename": {
+      "text": "Missing saved-copy filename.",
+      "role": "error"
+    },
+    "MissingSavedCopyDigest": {
+      "text": "Missing saved-copy digest.",
+      "role": "error"
+    },
+    "SavedCopyReceiptHasInexactTimestamp": {
+      "text": "The saved-copy receipt has an inexact timestamp.",
+      "role": "error"
+    },
+    "SavedCopyReceiptNeedsNativeFlush": {
+      "text": "The saved-copy receipt needs native flush/namespace support.",
+      "role": "error"
+    },
+    "SavedCopyReceiptNeedsDistinctFresh": {
+      "text": "The saved-copy receipt needs a distinct fresh native object.",
+      "role": "error"
+    },
+    "NativeSavedCopyReceiptChanged": {
+      "text": "The native saved-copy receipt changed.",
+      "role": "error"
+    },
+    "SavedCopyReceiptFailedCompleteReadback": {
+      "text": "The saved-copy receipt failed complete readback.",
+      "role": "error"
+    },
+    "ChooseNewFileNameEditedCopy": {
+      "text": "Choose a new file name for the edited copy. FileCat needs a destination it can create without replacing another file.",
+      "role": "error",
+      "ref": "CAB-RV-18"
+    },
+    "ThisLocationCannotSaveEditedCopy": {
+      "text": "This location cannot save the edited copy without risking replacement of an existing file. Choose a different location.",
+      "role": "error",
+      "safety": true,
+      "ref": "CAB-RV-19"
+    },
+    "EditMemberDoesNotBelongTo": {
+      "text": "The edit member does not belong to its complete archive assessment.",
+      "role": "error"
+    },
+    "ArchiveMemberCannotOpenedEditing": {
+      "text": "The archive member cannot be opened for editing.",
+      "role": "error"
+    },
+    "PrivateEditFileCannotIdentifiedSafely": {
+      "text": "The private edit file cannot be identified safely.",
+      "role": "error"
+    },
+    "ExtractedMemberDoesNotMatchIts": {
+      "text": "The extracted member does not match its complete assessed bytes; no edit session was created.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivateEditCopyItsDirectoryChanged": {
+      "text": "The private edit copy or its directory changed before its record could be published.",
+      "role": "error"
+    },
+    "ThisSessionDoesNotDescribeThis": {
+      "text": "This session does not describe this archive edit profile.",
+      "role": "error"
+    },
+    "ArchiveEditNeedsFreshExplicitConflict": {
+      "text": "The archive edit needs a fresh explicit conflict/rebase decision. Your working copy is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedArchiveNoLongerMatchesThis": {
+      "text": "The published archive no longer matches this completed edit. The previous session baseline is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ActualPublishedMemberDoesNotMatch": {
+      "text": "The actual published member does not match the authorized commit copy.",
+      "role": "error"
+    },
+    "PublishedMemberCannotReadBack": {
+      "text": "The published member cannot be read back.",
+      "role": "error"
+    },
+    "PublishedMemberLengthChangedBefore": {
+      "text": "The published member length changed before acknowledgement.",
+      "role": "error"
+    },
+    "PublishedMemberRevisionHasDifferentLength": {
+      "text": "The published member revision has a different length.",
+      "role": "error"
+    },
+    "PublishedMemberChangedDuringReadback": {
+      "text": "The published member changed during readback.",
+      "role": "error"
+    },
+    "PublishedMemberEndedBeforeCompleteReadback": {
+      "text": "The published member ended before complete readback.",
+      "role": "error"
+    },
+    "PublishedMemberChangedDuringCompleteReadback": {
+      "text": "The published member changed during complete readback.",
+      "role": "error"
+    },
+    "PublishedMemberReadbackDoesNotMatch": {
+      "text": "The published member readback does not match the commit copy.",
+      "role": "error"
+    },
+    "InterruptedReason": {
+      "text": "This copy was interrupted before verification. Its files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "PayloadGoneReason": {
+      "text": "This copy's captured payload has already been removed, and what is left is FileCat's own. Its files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordGoneReason": {
+      "text": "This copy's own record is gone, so nothing can be recovered from it, and what is left is FileCat's. Its files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedCopyReason": {
+      "text": "A saved copy refers to this retained copy and needs its own review first. Its files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisEditDoesNotHaveNative": {
+      "text": "This edit does not have native capture recovery support. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditRecordCannotReviewedItsCaptured": {
+      "text": "The edit record cannot be reviewed. Its captured files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditRecordChangedReloadItBefore": {
+      "text": "The edit record changed. Reload it before reviewing its captured files.",
+      "role": "error"
+    },
+    "ThisEditHasTooManyRetained": {
+      "text": "This edit has too many retained copies to review at once. All files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisCapturedFolderHasUnknownName": {
+      "text": "This captured folder has an unknown name. Its files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisRetainedCopyUseChangedCannot": {
+      "text": "This retained copy is in use, changed, or cannot be read completely. Its files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "EditChangedDuringCaptureRecoveryReview": {
+      "text": "The edit changed during capture recovery review. Reload it before continuing.",
+      "role": "error"
+    },
+    "ThisRetainedCopyHoldsMoreFiles": {
+      "text": "This retained copy holds more files FileCat left behind unfinished than one review reads.",
+      "role": "error"
+    },
+    "InterruptedCopyChangedDuringReview": {
+      "text": "The interrupted copy changed during review.",
+      "role": "error"
+    },
+    "CaptureDoesNotMatchReviewedEdit": {
+      "text": "The capture does not match a reviewed edit state.",
+      "role": "error"
+    },
+    "ThisRetainedCopysPayloadFolderHolds": {
+      "text": "This retained copy's payload folder holds more files FileCat left behind unfinished than one review reads.",
+      "role": "error"
+    },
+    "CaptureRecordsDoNotAgree": {
+      "text": "The capture records do not agree.",
+      "role": "error"
+    },
+    "ThisCopyNeedsSeparateReviewBecause": {
+      "text": "This copy needs a separate review because the byte limit for this batch has been reached. Its files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CaptureNoLongerMatchesItsComplete": {
+      "text": "The capture no longer matches its complete receipt.",
+      "role": "error"
+    },
+    "RetainedCopyChangedDuringReview": {
+      "text": "The retained copy changed during review.",
+      "role": "error"
+    },
+    "CompleteRetainedCopyMatchesItsVerification": {
+      "text": "The complete retained copy matches its verification record. Its files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "FileCatAlsoLeftUnfinishedWorkIts": {
+      "text": "FileCat also left unfinished work of its own beside it, which goes with it when it is removed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CaptureBelongsToDifferentEditState": {
+      "text": "The capture belongs to a different edit or state.",
+      "role": "error"
+    },
+    "UnknownCaptureRecord": {
+      "text": "Unknown capture record.",
+      "role": "error",
+      "note": "The record of a kept working copy has a form that FileCat does not know."
+    },
+    "InvalidCapturedText": {
+      "text": "Invalid captured text.",
+      "role": "error",
+      "note": "The record of a kept working copy is damaged: a text in it cannot be right."
+    },
+    "InvalidCapturedDigest": {
+      "text": "Invalid captured digest.",
+      "role": "error",
+      "note": "The record of a kept working copy is damaged: a checksum in it cannot be right."
+    },
+    "InvalidCapturedLength": {
+      "text": "Invalid captured length.",
+      "role": "error",
+      "note": "The record of a kept working copy is damaged: a length in it cannot be right."
+    },
+    "CaptureRecordExceedsItsReviewBudget": {
+      "text": "The capture record exceeds its review budget.",
+      "role": "error"
+    },
+    "CaptureRecordGrewDuringReview": {
+      "text": "The capture record grew during review.",
+      "role": "error"
+    },
+    "CaptureRecordChangedDuringReview": {
+      "text": "The capture record changed during review.",
+      "role": "error"
+    },
+    "NewEditsFolderCouldNotHeld": {
+      "text": "The new edit's folder could not be held.",
+      "role": "error"
+    },
+    "NativeWorkingDirectoryUnavailable": {
+      "text": "The native working directory is unavailable.",
+      "role": "error"
+    },
+    "NativeWorkingFileNotCreated": {
+      "text": "The native working file was not created.",
+      "role": "error"
+    },
+    "EditRecordExceedsItsMetadataBudget": {
+      "text": "The edit record exceeds its metadata budget.",
+      "role": "error"
+    },
+    "NativeSessionFolderUnavailable": {
+      "text": "The native session folder is unavailable.",
+      "role": "error"
+    },
+    "UnsupportedEditSessionDirectoriesKeptRecovery": {
+      "text": "Unsupported edit-session directories are kept for recovery.",
+      "role": "error",
+      "safety": true
+    },
+    "AdoptedEditItsOldRecoveryFolder": {
+      "text": "An adopted edit and its old recovery folder need separate exact-object retirement review. Both are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "OldEditRecordChangedReloadIt": {
+      "text": "The old edit record changed. Reload it before discarding; its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "WorkingCopyChangedAfterDiscardReview": {
+      "text": "The working copy changed after discard review. Review it again; its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "FileCatCannotSafelyDiscardThisEditCurrent": {
+      "text": "FileCat cannot safely discard this edit in the current session. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditBeingCommittedDiscardIt": {
+      "text": "This edit is being committed. Discard it after that operation finishes. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewCompleteWorkingCopyBeforeDiscarding": {
+      "text": "Review the complete working copy before discarding this edit. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditHasNoNativeRetained": {
+      "text": "This edit has no native retained copies that FileCat can remove. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisFolderNotRetainedCopyThis": {
+      "text": "This folder is not a retained copy of this edit. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditBeingCommittedRemoveIts": {
+      "text": "This edit is being committed. Remove its retained copies after that operation finishes. Their files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditStoreReplacedItsFilesKept": {
+      "text": "The edit store was replaced. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "RetainedCopiesExceedDiscardReviewBudget": {
+      "text": "The retained copies exceed the discard review budget.",
+      "role": "error"
+    },
+    "UnknownCapturedFolderKeptReview": {
+      "text": "An unknown captured folder is kept for review.",
+      "role": "error",
+      "safety": true
+    },
+    "WorkingDirectoryReplaced": {
+      "text": "The working directory was replaced.",
+      "role": "error"
+    },
+    "WorkingCopyCreatedAgainWhileThis": {
+      "text": "The working copy was created again while this discard was reviewed. Review the edit again; its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "WorkingCopyChangedWhileDiscardReviewed": {
+      "text": "The working copy changed while discard was reviewed.",
+      "role": "error"
+    },
+    "InitialEditRecordCannotReviewed": {
+      "text": "The initial edit record cannot be reviewed.",
+      "role": "error"
+    },
+    "EditHistoryExceedsDiscardReviewBudget": {
+      "text": "The edit history exceeds the discard review budget.",
+      "role": "error"
+    },
+    "EditHistoryChangedBeforeDiscard": {
+      "text": "The edit history changed before discard.",
+      "role": "error"
+    },
+    "EditStateChangedReloadItBefore": {
+      "text": "The edit state changed. Reload it before discarding.",
+      "role": "error"
+    },
+    "RetainedCopyNoLongerThisEdits": {
+      "text": "The retained copy is no longer in this edit's folder.",
+      "role": "error"
+    },
+    "EditRecordChangedReloadItBeforeRemoving": {
+      "text": "The edit record changed. Reload it before removing its retained copies.",
+      "role": "error"
+    },
+    "SavedCopyRefersToThisRetained": {
+      "text": "A saved copy refers to this retained copy and needs its own review first.",
+      "role": "error"
+    },
+    "CapturedCopyBelongsToUnknownEdit": {
+      "text": "A captured copy belongs to an unknown edit state.",
+      "role": "error"
+    },
+    "CapturedFileDirectoryReplaced": {
+      "text": "The captured file directory was replaced.",
+      "role": "error"
+    },
+    "RetainedCopyDiffersFromItsComplete": {
+      "text": "The retained copy differs from its complete capture record.",
+      "role": "error"
+    },
+    "EditRecordDoesNotIdentifyThis": {
+      "text": "The edit record does not identify this native working namespace.",
+      "role": "error"
+    },
+    "InitialNativeCreationMarkerCannotReviewed": {
+      "text": "The initial native creation marker cannot be reviewed.",
+      "role": "error"
+    },
+    "EditNamespaceExceedsDiscardEntryBudget": {
+      "text": "The edit namespace exceeds the discard entry budget.",
+      "role": "error"
+    },
+    "StoredEditExceedsDiscardByteBudget": {
+      "text": "The stored edit exceeds the discard byte budget.",
+      "role": "error"
+    },
+    "EditMetadataRecordHasUnexpectedOrigin": {
+      "text": "An edit metadata record has unexpected origin data. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditRecordChangedDuringReview": {
+      "text": "An edit record changed during review.",
+      "role": "error"
+    },
+    "ReviewedEditFolderReplaced": {
+      "text": "The reviewed edit folder was replaced.",
+      "role": "error"
+    },
+    "ReviewedEditFolderChangedUnreviewedEntries": {
+      "text": "The reviewed edit folder changed. Unreviewed entries are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditNotInterruptedCopyFileCat": {
+      "text": "This edit is not an interrupted copy FileCat can remove. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisCopyStillBeingMadeIts": {
+      "text": "This copy is still being made. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "FileCatCannotSafelyRemoveThisCopy": {
+      "text": "FileCat cannot safely remove this copy on this system. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditsFolderUseAnotherFileCat": {
+      "text": "This edit's folder is in use (another FileCat window may still be copying it). Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "AnotherFileCatWindowStillCopyingThis": {
+      "text": "Another FileCat window is still copying this edit.",
+      "role": "error"
+    },
+    "InterruptedCopysFolderNotOneIts": {
+      "text": "The interrupted copy's folder is not the one its creation made.",
+      "role": "error"
+    },
+    "ThisCopyMayCompleteItsRecord": {
+      "text": "This copy may be complete, and its record does not say how long it was made to be, so FileCat cannot tell it from an edit of yours: its files are kept. Open the working folder to review them.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisCopyAlreadyAsLongAs": {
+      "text": "This copy is already as long as the file it was made from, so FileCat cannot tell it from an edit of yours: its files are kept. Open the working folder to review them.",
+      "role": "error",
+      "safety": true
+    },
+    "InterruptedCopysFolderChangedWhileIt": {
+      "text": "The interrupted copy's folder changed while it was reviewed. Try again.",
+      "role": "error"
+    },
+    "InterruptedCopysMarkerExceedsItsBudget": {
+      "text": "An interrupted copy's marker exceeds its budget.",
+      "role": "error"
+    },
+    "InterruptedCopysMarkerChangedDuringReview": {
+      "text": "An interrupted copy's marker changed during review.",
+      "role": "error"
+    },
+    "InterruptedCopysCreationMarkerCannotReviewed": {
+      "text": "The interrupted copy's creation marker cannot be reviewed.",
+      "role": "error"
+    },
+    "LegacyAdoptionNeedsSeparatePrivateNative": {
+      "text": "Legacy adoption needs separate private native storage.",
+      "role": "error"
+    },
+    "OldEditSourceBelongsToDifferent": {
+      "text": "The old edit source belongs to a different configured root.",
+      "role": "error"
+    },
+    "OnlyCompleteSupportedOldEditCan": {
+      "text": "Only a complete supported old edit can be copied for native adoption.",
+      "role": "error"
+    },
+    "OldEditRelationshipExceedsItsEvidence": {
+      "text": "The old edit relationship exceeds its evidence bounds.",
+      "role": "error"
+    },
+    "NativeEditOutputUnavailable": {
+      "text": "Native edit output is unavailable.",
+      "role": "error"
+    },
+    "AdoptedEditOriginChangedBeforeRecord": {
+      "text": "The adopted edit origin changed before record publication.",
+      "role": "error"
+    },
+    "AdoptedCopyLengthDiffersFromIts": {
+      "text": "The adopted copy length differs from its held old source.",
+      "role": "error"
+    },
+    "AdoptedNativeCopyEndedDuringFull": {
+      "text": "The adopted native copy ended during full review.",
+      "role": "error"
+    },
+    "AdoptedNativeCopyChangedDuringFull": {
+      "text": "The adopted native copy changed during full review.",
+      "role": "error"
+    },
+    "AdoptedCopyDiffersFromHeldOld": {
+      "text": "The adopted copy differs from the held old edit.",
+      "role": "error"
+    },
+    "PendingAdoptionRecordDiffersFromIts": {
+      "text": "The pending adoption record differs from its copied source.",
+      "role": "error"
+    },
+    "PendingNativeEditCopyOriginDiffers": {
+      "text": "The pending native edit copy or origin differs from the held old source.",
+      "role": "error"
+    },
+    "AdoptionHasMissingAmbiguousOriginalBoth": {
+      "text": "The adoption has a missing or ambiguous original. Both copies are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "AdoptionTargetDiffersFromItsOld": {
+      "text": "The adoption target differs from its old edit. Both copies are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OldEditNoLongerMatchesAdoption": {
+      "text": "The old edit no longer matches the adoption evidence.",
+      "role": "error"
+    },
+    "NativeCopyNoLongerMatchesIts": {
+      "text": "The native copy no longer matches its adoption evidence. Both copies are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OldEditRemainsActiveItsLinked": {
+      "text": "The old edit remains active; its linked native copy is retained for review.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OldEditCannotMatchedToIts": {
+      "text": "The old edit cannot be matched to its native copy. Both copies are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "RetiringOldEditFolderNeedsSeparate": {
+      "text": "Retiring an old edit folder needs separate private native storage.",
+      "role": "error"
+    },
+    "OnlyReadyAdoptedCopyCanRetire": {
+      "text": "Only a ready adopted copy can retire its old folder. Both are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditBeingCommittedRetireIts": {
+      "text": "This edit is being committed. Retire its old folder after that operation finishes.",
+      "role": "error"
+    },
+    "AdoptedEditChangedReloadItBefore": {
+      "text": "The adopted edit changed. Reload it before retiring its old folder. Both are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "OldEditCannotMatchedToItsNative": {
+      "text": "The old edit cannot be matched to its native copy. Both are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "RetiringOldEditFolderStoppedCopy": {
+      "text": "Retiring the old edit folder stopped. The copy is the edit; finish retiring the old folder later.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyRetiringAdoptedCopyCanReturn": {
+      "text": "Only a retiring adopted copy can return to its old edit.",
+      "role": "error"
+    },
+    "AdoptedEditChangedReloadItFirst": {
+      "text": "The adopted edit changed. Reload it first.",
+      "role": "error"
+    },
+    "OldEditItsWorkingCopyAlready": {
+      "text": "The old edit or its working copy is already gone, so the retirement can only be finished.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditCannotSaveRecoveredNative": {
+      "text": "This edit cannot save a recovered native copy. All retained files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisRetainedCopyIncompleteHasPrior": {
+      "text": "This retained copy is incomplete or has a prior attempt. All files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ChooseSavedCopyDestinationOutsidePrivate": {
+      "text": "Choose a saved-copy destination outside the private edit-session store.",
+      "role": "error"
+    },
+    "RetainedEditCaptureItsNativeOwnership": {
+      "text": "The retained edit capture or its native ownership changed. All files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "NativeSavedCopyDestinationSupportUnavailable": {
+      "text": "Native saved-copy destination support is unavailable. The edit is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "NativeSavedCopyDirectoryDiffersFrom": {
+      "text": "The native saved-copy directory differs from the selected destination.",
+      "role": "error"
+    },
+    "SavedCopyReservationsBelongToAnother": {
+      "text": "The saved-copy reservations belong to another native destination.",
+      "role": "error"
+    },
+    "SavedCopyTimeUnavailable": {
+      "text": "The saved-copy time is unavailable.",
+      "role": "error"
+    },
+    "NativeDestinationCannotPrepareOrdinarySaved": {
+      "text": "The native destination cannot prepare an ordinary saved file.",
+      "role": "error"
+    },
+    "SavedCopyReceiptBelongsToAnother": {
+      "text": "The saved-copy receipt belongs to another operation.",
+      "role": "error"
+    },
+    "NativeDestinationReaderUnavailableAllFiles": {
+      "text": "The native destination reader is unavailable. All files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NoVerifiedSavedCopyReceiptPublic": {
+      "text": "No verified saved-copy receipt or public destination is present. Retained files still need review.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CurrentDestinationMatchesRecordedSavedCopy": {
+      "text": "The current destination matches the recorded saved copy. Retained source and receipt files remain for cleanup review.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedCopyOutcomeUnconfirmedAllCaptured": {
+      "text": "The saved-copy outcome is unconfirmed. All captured, private and destination files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedCopyDestinationReceiptsNativeOwnership": {
+      "text": "The saved-copy destination, receipts or native ownership changed or cannot be reviewed completely. All files are kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedCopyRecoveryFactsDoNot": {
+      "text": "The saved-copy recovery facts do not match the current native files. All copies are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "WorkingCopyHasNoNativeVersion": {
+      "text": "The working copy has no native version.",
+      "role": "error"
+    },
+    "WorkingFileChangedDuringStorageAdmission": {
+      "text": "The working file changed during storage admission.",
+      "role": "error"
+    },
+    "SnapshotExceedsItsStorageReservation": {
+      "text": "The snapshot exceeds its storage reservation.",
+      "role": "error"
+    },
+    "WorkingFilePrivateSnapshotChangedDuring": {
+      "text": "The working file or private snapshot changed during complete capture.",
+      "role": "error"
+    },
+    "TooManyCommitCopiesBeingMade": {
+      "text": "Too many commit copies are being made at once. Retry when one finishes; your working files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisCommitCopyAlreadyBeingMade": {
+      "text": "This commit copy is already being made. Your working files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "CapturedEditBelongsToAnotherNative": {
+      "text": "The captured edit belongs to another native store. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "NativeEditStorageUnavailable": {
+      "text": "Native edit storage is unavailable.",
+      "role": "error"
+    },
+    "NativeEditRootDiffersFromConfigured": {
+      "text": "The native edit root differs from the configured store.",
+      "role": "error"
+    },
+    "NativeEditParentDiffersFromConfigured": {
+      "text": "The native edit parent differs from the configured store.",
+      "role": "error"
+    },
+    "CreatedNativeEditRootDiffersFrom": {
+      "text": "The created native edit root differs from the configured store.",
+      "role": "error"
+    },
+    "WorkingFileRequestedMoreThanOnce": {
+      "text": "The working file was requested more than once.",
+      "role": "error"
+    },
+    "CreatedEditRecordIncompleteItsPrivate": {
+      "text": "The created edit record is incomplete; its private working folder is retained.",
+      "role": "error",
+      "safety": true
+    },
+    "EditRecordChangedDuringItsBounded": {
+      "text": "The edit record changed during its bounded read.",
+      "role": "error"
+    },
+    "ThisEditNeedsNativeStorageSupport": {
+      "text": "This edit needs native storage support. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "InitialEditRecordChangedWhileIts": {
+      "text": "The initial edit record changed while its native namespace was reviewed.",
+      "role": "error"
+    },
+    "ThisCopiedOldEditAwaitingDurable": {
+      "text": "This copied old edit is awaiting durable adoption review. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditNamespaceNoLongerMatchesIts": {
+      "text": "The edit namespace no longer matches its saved native identities.",
+      "role": "error"
+    },
+    "EditWorkingPathOutsideItsOwned": {
+      "text": "The edit working path is outside its owned namespace.",
+      "role": "error"
+    },
+    "ThisEditHasUnknownStateRecord": {
+      "text": "This edit has an unknown state-record name. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditsInitialStateRecordHas": {
+      "text": "This edit's initial state record has an invalid revision. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditsRevisionHistoryExceedsReview": {
+      "text": "This edit's revision history exceeds the review budget. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditsStateRecordHasBroken": {
+      "text": "This edit's state record has a broken revision link. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "InitialEditRecordNoLongerSupported": {
+      "text": "The initial edit record is no longer supported; the working copy is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditRecordChangedSinceIt": {
+      "text": "This edit record changed since it was reviewed. Reload it before saving a new state.",
+      "role": "error"
+    },
+    "NativeEditStorageAccountingUnavailable": {
+      "text": "Native edit storage accounting is unavailable.",
+      "role": "error"
+    },
+    "StorageReaderReturnedAnotherNativeEdit": {
+      "text": "The storage reader returned another native edit store.",
+      "role": "error"
+    },
+    "InvalidStoredEditSize": {
+      "text": "Invalid stored edit size.",
+      "role": "error"
+    },
+    "StoredEditNameCannotReviewedSafely": {
+      "text": "A stored edit name cannot be reviewed safely. All files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditNamespaceChangedDuringStorageReview": {
+      "text": "The edit namespace changed during storage review. All files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "RetainedEditStorageExceedsThisReview": {
+      "text": "Retained edit storage exceeds this review budget. Review retained files before creating another copy.",
+      "role": "error"
+    },
+    "EditStoreContainsUnrecognizedNamespaceIts": {
+      "text": "The edit store contains an unrecognized namespace. Its files are kept for review.",
+      "role": "error",
+      "safety": true
+    },
+    "WorkingCopyCannotReadCompletely": {
+      "text": "The working copy cannot be read completely.",
+      "role": "error"
+    },
+    "WorkingCopysDownloadMarkCannotRead": {
+      "text": "The working copy's download mark cannot be read, so no copy is saved without it.",
+      "role": "error",
+      "safety": true
+    },
+    "WorkingCopysDownloadMarkNotValid": {
+      "text": "The working copy's download mark is not valid UTF-8.",
+      "role": "error"
+    },
+    "ThisEditsWorkingFolderKeptRecovery": {
+      "text": "This edit's working folder is kept for recovery.",
+      "role": "error",
+      "safety": true
+    },
+    "InitialEditRecordNeedsRecoveryReview": {
+      "text": "The initial edit record needs recovery review.",
+      "role": "error"
+    },
+    "EditRecordChangedBeforeItsWorking": {
+      "text": "The edit record changed before its working file was reviewed. Reload the session.",
+      "role": "error"
+    },
+    "TemporaryEditCopyReplacedBeforeIts": {
+      "text": "The temporary edit copy was replaced before its protection was held.",
+      "role": "error"
+    },
+    "TemporaryEditCopyChangedBeforeIts": {
+      "text": "The temporary edit copy changed before its protection was held.",
+      "role": "error"
+    },
+    "TemporaryEditCopyEndedDuringVerification": {
+      "text": "The temporary edit copy ended during verification.",
+      "role": "error"
+    },
+    "SeparateNativeEditRootRequiresNative": {
+      "text": "A separate native edit root requires native storage support.",
+      "role": "error"
+    },
+    "ThisEditRecordCannotReadCompletely": {
+      "text": "This edit record cannot be read completely. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditRecordLargerThanSupported": {
+      "text": "This edit record is larger than the supported metadata budget. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditRecordChangedWhileIt": {
+      "text": "This edit record changed while it was read. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditRecordBelongsToDifferent": {
+      "text": "This edit record belongs to a different storage root. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisInterruptedEditsRecoveryRecordCannot": {
+      "text": "This interrupted edit's recovery record cannot be read. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "UnsupportedVersionReason": {
+      "text": "This edit-session version or archive profile is not supported. Its working files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "InterruptedCreationReason": {
+      "text": "This edit is incomplete: it was interrupted while FileCat was making or removing it. What is left of it is kept for review.",
+      "role": "error",
+      "safety": true
+    },
+    "CopyingElsewhereReason": {
+      "text": "This edit's folder is in use right now (another FileCat window may still be copying it, or another program may have it open). Look again in a moment.",
+      "role": "error"
+    },
+    "UncheckedReason": {
+      "text": "This edit could not be checked just now (the edit storage or its folder was busy or could not be read). Its files are kept; look again in a moment.",
+      "role": "error",
+      "safety": true
+    },
+    "IncompleteEditReason": {
+      "text": "This edit's folder holds files of an edit but not the record that speaks for it, so FileCat cannot tell what they are. They are kept: open the working folder to review them.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditRecordExceedsMetadataBudget": {
+      "text": "This edit record exceeds the metadata budget. Its working folder is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditRecordDoesNotIdentify": {
+      "text": "This edit record does not identify its working folder. The folder is kept for recovery.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditRecordMalformedTooDeeply": {
+      "text": "This edit record is malformed or too deeply nested. Its working folder is kept for recovery.",
+      "role": "error",
+      "safety": true
+    },
+    "FilesRevisionUnavailableChangedBeforeIts": {
+      "text": "The file's revision is unavailable or changed before its edit could be copied.",
+      "role": "error"
+    },
+    "ThisItemHasNoContentTo": {
+      "text": "This item has no content to edit.",
+      "role": "error"
+    },
+    "FilesRevisionUnavailableCopyItWith": {
+      "text": "The file's revision is unavailable; copy it with {f5} instead.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "DownloadMarkCouldNotKeptPrivate": {
+      "text": "The download mark could not be kept on the private edit copy.",
+      "role": "error",
+      "safety": true
+    },
+    "FilesCompleteLengthUnavailableCopyIt": {
+      "text": "The file's complete length is unavailable; copy it with {f5} instead of starting an edit session.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "FilesOverSizeNotEditedThroughSessions": {
+      "text": "Files over {size} are not edited through sessions; copy the file with {f5} instead.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "ThisSourceContainsLostUncertainBytes": {
+      "text": "This source contains lost or uncertain bytes and cannot be used as an edit-session baseline.",
+      "role": "error"
+    },
+    "FileChangedBeforeItsEditCould": {
+      "text": "The file changed before its edit could be copied.",
+      "role": "error"
+    },
+    "EditSourceReturnedInvalidByteCount": {
+      "text": "The edit source returned an invalid byte count.",
+      "role": "error"
+    },
+    "FileEndedBeforeItsCompleteEdit": {
+      "text": "The file ended before its complete edit could be copied.",
+      "role": "error"
+    },
+    "FileGrewBeyondItsDeclaredEdit": {
+      "text": "The file grew beyond its declared edit-session length.",
+      "role": "error"
+    },
+    "FilesLengthRevisionChangedWhileIts": {
+      "text": "The file's length or revision changed while its edit was copied.",
+      "role": "error"
+    },
+    "EditSessionsWorkMembersArchivesFolders": {
+      "text": "Edit sessions work on members of archives in folders.",
+      "role": "error"
+    },
+    "ArchivesHeldIdentityCouldNotRead": {
+      "text": "The archive's held identity could not be read.",
+      "role": "error"
+    },
+    "TooManyArchiveMembersToPrepare": {
+      "text": "Too many archive members to prepare an edit.",
+      "role": "error"
+    },
+    "ThisNameAppearsMoreThanOnce": {
+      "text": "This name appears more than once in the archive; extract the copy you want with {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "ArchiveMemberNoLongerExists": {
+      "text": "The archive member no longer exists.",
+      "role": "error"
+    },
+    "ArchiveChangedWhileItsEditBeing": {
+      "text": "The archive changed while its edit was being prepared.",
+      "role": "error"
+    },
+    "ThisMemberEncryptedCannotEditedHere": {
+      "text": "This member is encrypted and cannot be edited here.",
+      "role": "error"
+    },
+    "ArchiveMemberChangedDamagedNoEdit": {
+      "text": "The archive member changed or is damaged; no edit session was created.",
+      "role": "error",
+      "safety": true
+    },
+    "EditReaderOpenedDifferentArchiveFrom": {
+      "text": "The edit reader opened a different archive from the held source.",
+      "role": "error"
+    },
+    "UnsupportedEditSessionRecordsKeptWithout": {
+      "text": "Unsupported edit-session records are kept without rewriting them.",
+      "role": "error",
+      "safety": true
+    },
+    "EditRecordCouldNotPublished": {
+      "text": "The edit record could not be published.",
+      "role": "error"
+    },
+    "TooManyArchiveMembersToReview": {
+      "text": "Too many archive members to review an edit commit.",
+      "role": "error"
+    },
+    "ArchiveChangedWhileItsEditCommit": {
+      "text": "The archive changed while its edit commit was reviewed.",
+      "role": "error"
+    },
+    "TemporaryEditCopysIdentityCouldNot": {
+      "text": "The temporary edit copy's identity could not be recorded.",
+      "role": "error"
+    },
+    "WorkingCopyNotRead": {
+      "text": "The working copy was not read.",
+      "role": "error"
+    },
+    "WorkingCopysOpenedIdentityChangedBefore": {
+      "text": "The working copy's opened identity changed before it could be captured.",
+      "role": "error"
+    },
+    "PrivateEditSnapshotKeptUntilNative": {
+      "text": "The private edit snapshot is kept until native save-copy destination publication is qualified.",
+      "role": "error",
+      "safety": true
+    },
+    "DownloadMarkNotKept": {
+      "text": "Its download mark was not kept: the destination cannot store it, so the system may not warn when the copy is opened.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedCopysLengthDoesNotMatch": {
+      "text": "The saved copy's length does not match the complete edit.",
+      "role": "error"
+    },
+    "SavedCopyChangedWhileItVerified": {
+      "text": "The saved copy changed while it was verified.",
+      "role": "error"
+    },
+    "SavedCopyEndedBeforeCompleteEdit": {
+      "text": "The saved copy ended before the complete edit.",
+      "role": "error"
+    },
+    "SavedCopyDoesNotMatchComplete": {
+      "text": "The saved copy does not match the complete edit.",
+      "role": "error"
+    },
+    "ThisEditDoesNotBelongTo": {
+      "text": "This edit does not belong to a server file.",
+      "role": "error"
+    },
+    "ThisRetainedEditNotOrdinarySupported": {
+      "text": "This retained edit is not an ordinary supported server file.",
+      "role": "error"
+    },
+    "EditTargetReviewedDecisionChangedReview": {
+      "text": "The edit target or reviewed decision changed; review its session again.",
+      "role": "error"
+    },
+    "ReviewedArchiveUnavailable": {
+      "text": "The reviewed archive is unavailable.",
+      "role": "error"
+    },
+    "TooManyArchiveMembersToConfirm": {
+      "text": "Too many archive members to confirm an edit commit.",
+      "role": "error"
+    },
+    "CommittedArchiveMemberMissingAmbiguousPrevious": {
+      "text": "The committed archive member is missing or ambiguous; the previous edit baseline is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchiveChangedAfterCommitPreviousEdit": {
+      "text": "The archive changed after the commit; the previous edit baseline is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "UnsupportedEditSessionDirectoriesKeptManual": {
+      "text": "Unsupported edit-session directories are kept for manual recovery.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEditNeedsNativeCleanupOwnership": {
+      "text": "This edit needs native cleanup ownership before it can be discarded. Its working files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditSessionDoesNotNameOwned": {
+      "text": "The edit session does not name an owned session directory.",
+      "role": "error"
+    },
+    "PrivateEditCopyHasInvalidSize": {
+      "text": "The private edit copy has an invalid size reservation.",
+      "role": "error"
+    },
+    "EditCopyReservationCannotTransferred": {
+      "text": "The edit-copy reservation cannot be transferred.",
+      "role": "error"
+    },
+    "TooManyEditsWaitingToCommit": {
+      "text": "Too many edits are waiting to commit. Finish or cancel a pending edit, then retry. Your working file is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditStorageAdmissionGateChangedAll": {
+      "text": "The edit storage admission gate changed. All files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "NativeEditStorageGateMetadataChanged": {
+      "text": "The native edit storage gate metadata changed. All files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidNativeEditStorageAllocation": {
+      "text": "Invalid native edit storage allocation.",
+      "role": "error"
+    },
+    "RetainedEditStorageHasNoRoom": {
+      "text": "Retained edit storage has no room to record this edit's new state. Review retained copies, or discard an edit you no longer need, before trying again. Your working files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "RetainedEditStorageHasNoRoomThis": {
+      "text": "Retained edit storage has no room for this copy. Review retained copies, or discard an edit you no longer need, before trying again. Your working files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditStorageVolumeDoesNotHave": {
+      "text": "The edit storage volume does not have enough available space to record this edit's new state. Your working files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditStorageVolumeDoesNotHaveEnough": {
+      "text": "The edit storage volume does not have enough available space for this copy. Your working files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "AnotherEditPreparingStorageRetryWhen": {
+      "text": "Another edit is preparing storage. Retry when it finishes; existing working files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisCapturedEditAlreadyHasSaved": {
+      "text": "This captured edit already has a saved-copy attempt.",
+      "role": "error"
+    },
+    "RetainedEditCopyAuthorizesOnlyReviewed": {
+      "text": "The retained edit copy authorizes only the reviewed server replacement or an explicit missing-name recreation.",
+      "role": "error"
+    },
+    "RetainedEditSnapshotAuthorizesOneExact": {
+      "text": "The retained edit snapshot authorizes one exact native member replacement.",
+      "role": "error"
+    },
+    "RetainedCopyBelongsToDifferentZip": {
+      "text": "The retained copy belongs to a different ZIP edit.",
+      "role": "error"
+    },
+    "RetainedCopyBelongsToDifferentNative": {
+      "text": "The retained copy belongs to a different native archive edit.",
+      "role": "error"
+    },
+    "NativeArchiveReviewMissing": {
+      "text": "The native archive review is missing.",
+      "role": "error"
+    },
+    "RetainedEditSnapshotNoLongerReviewed": {
+      "text": "The retained edit snapshot is no longer the reviewed source.",
+      "role": "error"
+    },
+    "NativeEditStorageNeedsRootIts": {
+      "text": "Native edit storage needs a root of its own, beside the legacy edit folder.",
+      "role": "error"
+    },
+    "UnixEditStorageRequiresLinuxMacOS": {
+      "text": "Unix edit storage requires Linux or macOS.",
+      "role": "error"
+    },
+    "EditAdmissionNeedsPrivateRoot": {
+      "text": "Edit admission needs a private root.",
+      "role": "error"
+    },
+    "NativeEditStorageGateNotEmpty": {
+      "text": "The native edit storage gate is not empty. Its contents are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditRootChanged": {
+      "text": "The edit root changed.",
+      "role": "error"
+    },
+    "DiscardRequiresPrivateNativeEditNamespace": {
+      "text": "Discard requires a private native edit namespace.",
+      "role": "error"
+    },
+    "ReviewedEditFolderReplacedItsFiles": {
+      "text": "The reviewed edit folder was replaced. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "DiscardRequiresReviewedPrivateNativeEdit": {
+      "text": "Discard requires a reviewed private native edit namespace.",
+      "role": "error"
+    },
+    "ReviewedEditFileNotOrdinaryFile": {
+      "text": "The reviewed edit file is not an ordinary file of this user. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedEditFileReplacedItsFiles": {
+      "text": "The reviewed edit file was replaced. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedEditFileHasAnotherLink": {
+      "text": "The reviewed edit file has another link. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedEditFileChangedItsFiles": {
+      "text": "The reviewed edit file changed. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "EditStoresOwnFolderNeverRemoved": {
+      "text": "The edit store's own folder is never removed.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivateEditFolderNotEmptyIts": {
+      "text": "The private edit folder is not empty. Its files are kept.",
+      "role": "error",
+      "safety": true
+    },
+    "StoredEditNotCreatorOwnedOrdinary": {
+      "text": "The stored edit is not a creator-owned ordinary file.",
+      "role": "error"
+    },
+    "StoredEditChangedDuringSizeReview": {
+      "text": "The stored edit changed during size review.",
+      "role": "error"
+    },
+    "StoredEditDirectoryChangedDuringSize": {
+      "text": "The stored edit directory changed during size review.",
+      "role": "error"
+    },
+    "StoredEditAttributesCannotAccountedCompletely": {
+      "text": "The stored edit attributes cannot be accounted completely.",
+      "role": "error"
+    },
+    "WorkingBytesNeedPrivateEditDirectory": {
+      "text": "Working bytes need a private edit directory.",
+      "role": "error"
+    },
+    "WorkingCopyMissing": {
+      "text": "The working copy is missing.",
+      "role": "error"
+    },
+    "WorkingFileNotOrdinaryCreatorOwned": {
+      "text": "The working file is not an ordinary creator-owned file in its private directory.",
+      "role": "error"
+    },
+    "WorkingFileLinkedExceedsItsByte": {
+      "text": "The working file is linked or exceeds its byte budget.",
+      "role": "error"
+    },
+    "EditorReplacedWorkingFileDuringIts": {
+      "text": "The editor replaced the working file during its review.",
+      "role": "error"
+    },
+    "EditorsModificationTimeOutsideSupportedRange": {
+      "text": "The editor's modification time is outside the supported range.",
+      "role": "error"
+    },
+    "EditNamespaceExceedsItsEntryBudget": {
+      "text": "The edit namespace exceeds its entry budget.",
+      "role": "error"
+    },
+    "NewEditRecordDoesNotMatch": {
+      "text": "The new edit record does not match its owned artifact.",
+      "role": "error"
+    },
+    "EditRecordsSourceNameChanged": {
+      "text": "The edit record's source name changed.",
+      "role": "error"
+    },
+    "PublishedEditRecordNeedsReview": {
+      "text": "The published edit record needs review.",
+      "role": "error"
+    },
+    "PublishedEditRecordBytesChanged": {
+      "text": "The published edit record bytes changed.",
+      "role": "error"
+    },
+    "UnixLegacyRetirementNeedsUnixSystem": {
+      "text": "Unix legacy retirement needs a Unix system.",
+      "role": "error"
+    },
+    "OldEditFolderHoldsTooMany": {
+      "text": "The old edit folder holds too many entries.",
+      "role": "error"
+    },
+    "OldEditObjectUnavailable": {
+      "text": "An old edit object is unavailable.",
+      "role": "error"
+    },
+    "LegacyEditRecordChangedBeforeAdmission": {
+      "text": "The legacy edit record changed before admission.",
+      "role": "error"
+    },
+    "UnixLegacyEditAdmissionNeedsUnix": {
+      "text": "Unix legacy edit admission needs a Unix guest.",
+      "role": "error"
+    },
+    "OnlyExactSupportedOldEditRecord": {
+      "text": "Only an exact supported old edit record can enter read-only admission.",
+      "role": "error"
+    },
+    "OldWorkingFileDoesNotBelong": {
+      "text": "The old working file does not belong to the configured legacy root.",
+      "role": "error"
+    },
+    "OldEditDirectoriesChanged": {
+      "text": "The old edit directories changed.",
+      "role": "error"
+    },
+    "OldSessionNameReplaced": {
+      "text": "The old session name was replaced.",
+      "role": "error"
+    },
+    "OldFilesDirectoryReplaced": {
+      "text": "The old files directory was replaced.",
+      "role": "error"
+    },
+    "OldRecordNameReplaced": {
+      "text": "The old record name was replaced.",
+      "role": "error"
+    },
+    "OldWorkingFileNameReplaced": {
+      "text": "The old working-file name was replaced.",
+      "role": "error"
+    },
+    "OldEditBytesMetadataChangedDuring": {
+      "text": "The old edit bytes or metadata changed during review.",
+      "role": "error"
+    },
+    "AdoptionDestinationMustWritable": {
+      "text": "The adoption destination must be writable.",
+      "role": "error"
+    },
+    "OldWorkingFileEndedDuringIts": {
+      "text": "The old working file ended during its copy.",
+      "role": "error"
+    },
+    "OldWorkingBytesChangedDuringCopy": {
+      "text": "The old working bytes changed during copy.",
+      "role": "error"
+    },
+    "OldEditRecordExceedsItsByte": {
+      "text": "The old edit record exceeds its byte budget.",
+      "role": "error"
+    },
+    "OldEditRecordEndedDuringIts": {
+      "text": "The old edit record ended during its read.",
+      "role": "error"
+    },
+    "OldEditRecordChangedDuringIts": {
+      "text": "The old edit record changed during its read.",
+      "role": "error"
+    },
+    "OldEditFileLinkedExposedExceeds": {
+      "text": "The old edit file is linked, exposed or exceeds its byte budget.",
+      "role": "error"
+    },
+    "HeldOldEditObjectUnavailable": {
+      "text": "A held old edit object is unavailable.",
+      "role": "error"
+    },
+    "OldEditRootNotCreatorOwned": {
+      "text": "The old edit root is not a creator-owned directory.",
+      "role": "error"
+    },
+    "OldWorkingDirectoryNotCreatorOwned": {
+      "text": "The old working directory is not creator-owned.",
+      "role": "error"
+    },
+    "OldEditRootHasGroupWritable": {
+      "text": "The old edit root has a group-writable name outside a private parent.",
+      "role": "error"
+    },
+    "OldWorkingFileEndedDuringComplete": {
+      "text": "The old working file ended during complete inspection.",
+      "role": "error"
+    },
+    "OldWorkingFileLengthChanged": {
+      "text": "The old working-file length changed.",
+      "role": "error"
+    },
+    "WorkingCopysDownloadMarkHasUnknownForm": {
+      "text": "The working copy's download mark has an unknown form, so no copy is saved without it.",
+      "role": "error",
+      "safety": true
+    }
+  }
+}

@@ -1,6 +1,8 @@
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -11,7 +13,7 @@ internal static class WindowsArchiveCreationCleanupRecovery
     {
         try { return new Lease(path, nonce, ct); }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException)
-        { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The journal lacks a complete current creation cleanup scope; retain its files.", error); }
+        { throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.JournalLacksCompleteCurrentCreationCleanup, error), ArchivesMsg.JournalLacksCompleteCurrentCreationCleanupText); }
     }
 
     private sealed class Lease : IArchiveCreationCleanupLease
@@ -82,6 +84,6 @@ internal static class WindowsArchiveCreationCleanupRecovery
             finally { journal.Dispose(); }
         }
         private static FileIdentity Identity(string value) => WindowsArchiveRecoveryIdentity.Parse(value);
-        private static ArchiveWriteException Changed() => new(ArchiveWriteReason.NeedsReview, "The creation target or retained sidecar changed; keep it for review.");
+        private static ArchiveWriteException Changed() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.CreationTargetRetainedSidecarChangedKeep), ArchivesMsg.CreationTargetRetainedSidecarChangedKeepText);
     }
 }

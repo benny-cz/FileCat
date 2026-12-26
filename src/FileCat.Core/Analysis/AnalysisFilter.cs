@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -63,18 +65,18 @@ public sealed class AnalysisFilter
             "MIB" => 1_048_576,
             "GIB" => 1_073_741_824,
             "TIB" => 1_099_511_627_776,
-            _ => throw new FormatException("Unknown byte suffix.")
+            _ => throw Fault.New<FormatException>(AnalysisMsg.UnknownByteSuffixText)
         };
         var parts = number.Split('.');
         if (parts.Length > 2 || parts[0].Length == 0 || parts.Length == 2 && parts[1].Length is < 1 or > 3 ||
-            parts.Any(p => p.Any(c => !char.IsAsciiDigit(c)))) throw new FormatException("Invalid byte threshold.");
+            parts.Any(p => p.Any(c => !char.IsAsciiDigit(c)))) throw Fault.New<FormatException>(AnalysisMsg.InvalidByteThresholdText);
         UInt128 whole = UInt128.Parse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture);
         UInt128 result = checked(whole * multiplier);
         if (parts.Length == 2)
         {
             uint divisor = parts[1].Length switch { 1 => 10u, 2 => 100u, _ => 1000u };
             UInt128 fraction = checked(UInt128.Parse(parts[1], CultureInfo.InvariantCulture) * multiplier);
-            if (fraction % divisor != 0) throw new FormatException("Threshold must resolve to whole bytes.");
+            if (fraction % divisor != 0) throw Fault.New<FormatException>(AnalysisMsg.ThresholdMustResolveToWholeBytesText);
             result = checked(result + fraction / divisor);
         }
         return result;
@@ -97,7 +99,7 @@ public sealed class AnalysisFilter
         public Parser(string text, TimeZoneInfo zone, bool sensitive, bool comparison, IReadOnlyList<RootBinding>? roots, AnalysisRootScopeIndex? rootScopes, bool allowDateOnly,
             IReadOnlyDictionary<string, string>? rootDisplayIds)
         {
-            if (Encoding.UTF8.GetByteCount(text) > AnalysisLimits.QueryBytes) throw new FormatException("Filter exceeds 8 KiB.");
+            if (Encoding.UTF8.GetByteCount(text) > AnalysisLimits.QueryBytes) throw Fault.New<FormatException>(AnalysisMsg.FilterExceedsSizeText(AnalysisLimits.QueryBytes));
             _zone = zone; _case = sensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase; _comparison = comparison; _roots = roots;
             _rootScopes = rootScopes;
             if (rootDisplayIds is not null)
@@ -106,7 +108,7 @@ public sealed class AnalysisFilter
                     roots.Any(root => !rootDisplayIds.TryGetValue(root.Id, out string? id) || string.IsNullOrEmpty(id) ||
                         Encoding.UTF8.GetByteCount(id) > 256 || !AnalysisPrivateInventoryStore.WellFormedText(id)) ||
                     rootDisplayIds.Values.Distinct(StringComparer.Ordinal).Count() != rootDisplayIds.Count)
-                    throw new FormatException("Invalid captured root identifiers.");
+                    throw Fault.New<FormatException>(AnalysisMsg.InvalidCapturedRootIdentifiersText);
                 _rootDisplayIds = rootDisplayIds.ToImmutableDictionary(StringComparer.Ordinal);
             }
             _allowDateOnly = allowDateOnly;
@@ -124,12 +126,12 @@ public sealed class AnalysisFilter
                         if (c == '"') { closed = true; break; }
                         if (c == '\\')
                         {
-                            if (i >= text.Length || text[i] is not ('"' or '\\')) throw new FormatException("Only quote and backslash can be escaped.");
+                            if (i >= text.Length || text[i] is not ('"' or '\\')) throw Fault.New<FormatException>(AnalysisMsg.OnlyQuoteBackslashCanEscapedText);
                             c = text[i++];
                         }
                         b.Append(c);
                     }
-                    if (!closed) throw new FormatException("Unclosed quoted text.");
+                    if (!closed) throw Fault.New<FormatException>(AnalysisMsg.UnclosedQuotedTextText);
                     _tokens.Add(new(b.ToString(), true)); continue;
                 }
                 if ("():=<>!".Contains(c))
@@ -143,14 +145,14 @@ public sealed class AnalysisFilter
                 _tokens.Add(new(text[start..i]));
             }
         }
-        private bool Is(string t) => _at < _tokens.Count && !_tokens[_at].Quoted && _tokens[_at].Value == t;
-        private Token Take() => _at < _tokens.Count ? _tokens[_at++] : throw new FormatException("Incomplete filter.");
-        private bool Consume(string t) { if (!Is(t)) return false; _at++; return true; }
+        private bool Is([Technical] string t) => _at < _tokens.Count && !_tokens[_at].Quoted && _tokens[_at].Value == t;
+        private Token Take() => _at < _tokens.Count ? _tokens[_at++] : throw Fault.New<FormatException>(AnalysisMsg.IncompleteFilterText);
+        private bool Consume([Technical] string t) { if (!Is(t)) return false; _at++; return true; }
         public Func<AnalysisFilterItem, AnalysisTruth> Parse()
         {
             if (_tokens.Count == 0) return _ => AnalysisTruth.True;
             var expression = Expression(0);
-            if (_at != _tokens.Count) throw new FormatException("Unexpected filter token.");
+            if (_at != _tokens.Count) throw Fault.New<FormatException>(AnalysisMsg.UnexpectedFilterTokenText);
             return expression;
         }
         private Func<AnalysisFilterItem, AnalysisTruth> Expression(int depth)
@@ -170,19 +172,19 @@ public sealed class AnalysisFilter
         }
         private Func<AnalysisFilterItem, AnalysisTruth> Unary(int depth)
         {
-            if (depth > AnalysisLimits.QueryDepth) throw new FormatException("Filter grouping is too deep.");
+            if (depth > AnalysisLimits.QueryDepth) throw Fault.New<FormatException>(AnalysisMsg.FilterGroupingTooDeepText);
             bool not = Consume("NOT");
             Func<AnalysisFilterItem, AnalysisTruth> p;
-            if (Consume("(")) { p = Expression(depth + 1); if (!Consume(")")) throw new FormatException("Unclosed filter group."); }
+            if (Consume("(")) { p = Expression(depth + 1); if (!Consume(")")) throw Fault.New<FormatException>(AnalysisMsg.UnclosedFilterGroupText); }
             else
             {
-                if (++_terms > AnalysisLimits.QueryTerms) throw new FormatException("Too many filter terms.");
+                if (++_terms > AnalysisLimits.QueryTerms) throw Fault.New<FormatException>(AnalysisMsg.TooManyFilterTermsText);
                 var t = Take();
-                if (!t.Quoted && (t.Value is "AND" or "OR" or "NOT" or ")" || "=:<>!".Contains(t.Value))) throw new FormatException("Expected a filter term.");
+                if (!t.Quoted && (t.Value is "AND" or "OR" or "NOT" or ")" || "=:<>!".Contains(t.Value))) throw Fault.New<FormatException>(AnalysisMsg.ExpectedFilterTermText);
                 if (_at < _tokens.Count && !_tokens[_at].Quoted && _tokens[_at].Value is ":" or "=" or "!=" or "<" or "<=" or ">" or ">=")
                 {
                     string op = Take().Value; var value = Take();
-                    if (!value.Quoted && value.Value is "(" or ")" or "AND" or "OR" or "NOT" or ":" or "=" or "<" or ">" or "!") throw new FormatException("Expected a field value.");
+                    if (!value.Quoted && value.Value is "(" or ")" or "AND" or "OR" or "NOT" or ":" or "=" or "<" or ">" or "!") throw Fault.New<FormatException>(AnalysisMsg.ExpectedFieldValueText);
                     // Offset timestamps contain colons. Consume only contiguous timestamp-like fragments.
                     string v = value.Value;
                     if (t.Value is "modified" or "modified-before" && !value.Quoted)
@@ -207,13 +209,13 @@ public sealed class AnalysisFilter
             };
             if (field is "size" or "allocated" or "delta")
             {
-                if (op == ":") throw new FormatException("Byte fields require a comparison operator.");
+                if (op == ":") throw Fault.New<FormatException>(AnalysisMsg.ByteFieldsRequireComparisonOperatorText);
                 bool negative = value.StartsWith('-');
-                if (negative && field != "delta") throw new FormatException("A byte length cannot be negative.");
+                if (negative && field != "delta") throw Fault.New<FormatException>(AnalysisMsg.ByteLengthCannotNegativeText);
                 UInt128 bytes = ParseBytes(negative ? value[1..] : value.StartsWith('+') && field == "delta" ? value[1..] : value);
                 if (field == "delta")
                 {
-                    if (!_comparison) throw new FormatException("Delta requires a comparison.");
+                    if (!_comparison) throw Fault.New<FormatException>(AnalysisMsg.DeltaRequiresComparisonText);
                     var limit = new AnalysisDelta(negative, bytes);
                     return i =>
                     {
@@ -230,49 +232,49 @@ public sealed class AnalysisFilter
             }
             if (field is "modified" or "modified-before")
             {
-                if (field == "modified-before") { if (op is not (":" or "=")) throw new FormatException("modified-before uses colon or equals."); op = "<"; }
-                if (op == ":") throw new FormatException("Dates require a comparison operator.");
+                if (field == "modified-before") { if (op is not (":" or "=")) throw Fault.New<FormatException>(AnalysisMsg.ModifiedBeforeUsesColonEqualsText); op = "<"; }
+                if (op == ":") throw Fault.New<FormatException>(AnalysisMsg.DatesRequireComparisonOperatorText);
                 bool dateOnly = DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date);
                 DateTimeOffset instant;
                 if (dateOnly)
                 {
-                    if (!_allowDateOnly) throw new FormatException("The captured timezone is unavailable here. Use a timestamp with an explicit offset.");
+                    if (!_allowDateOnly) throw Fault.New<FormatException>(AnalysisMsg.CapturedTimezoneUnavailableHereUseTimestampText);
                     var local = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
                     if (op is ">" or "<=") local = local.AddDays(1);
-                    if (_zone.IsAmbiguousTime(local) || _zone.IsInvalidTime(local)) throw new FormatException("Date boundary needs an explicit offset.");
+                    if (_zone.IsAmbiguousTime(local) || _zone.IsInvalidTime(local)) throw Fault.New<FormatException>(AnalysisMsg.DateBoundaryNeedsExplicitOffsetText);
                     instant = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, _zone));
                 }
                 else
                 {
                     int t = value.IndexOf('T');
                     if (t < 0 || !(value.EndsWith('Z') || value[(t + 1)..].Contains('+') || value[(t + 1)..].Contains('-')) ||
-                        !DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out instant)) throw new FormatException("Use an ISO date or timestamp with an explicit offset.");
+                        !DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out instant)) throw Fault.New<FormatException>(AnalysisMsg.UseIsoDateTimestampWithExplicitText);
                 }
                 string comparisonOp = dateOnly ? op switch { ">" => ">=", "<=" => "<", _ => op } : op;
                 DateTimeOffset? end = null;
                 if (dateOnly && op is "=" or "!=")
                 {
                     var localEnd = date.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-                    if (_zone.IsAmbiguousTime(localEnd) || _zone.IsInvalidTime(localEnd)) throw new FormatException("Date boundary needs an explicit offset.");
+                    if (_zone.IsAmbiguousTime(localEnd) || _zone.IsInvalidTime(localEnd)) throw Fault.New<FormatException>(AnalysisMsg.DateBoundaryNeedsExplicitOffsetText);
                     end = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localEnd, _zone));
                 }
                 return i => DateInterval(i.Object, comparisonOp, instant.UtcTicks, end?.UtcTicks);
             }
             if (field is "sparse" or "compressed" or "cloud")
             {
-                if (op is not (":" or "=") || !bool.TryParse(value, out bool wanted)) throw new FormatException("Boolean fields use :true or :false.");
+                if (op is not (":" or "=") || !bool.TryParse(value, out bool wanted)) throw Fault.New<FormatException>(AnalysisMsg.BooleanFieldsUseTrueFalseText);
                 return i => (field switch { "sparse" => i.Node.Sparse, "compressed" => i.Node.Compressed, _ => i.Node.Cloud }) is { } flag
                     ? Truth(flag == wanted) : AnalysisTruth.Unknown;
             }
             if (field == "change")
             {
-                if (!_comparison || value is not ("added" or "removed" or "growing" or "shrinking" or "moved" or "attribution" or "unknown" or "replaced" or "metadata-changed" or "unchanged" or "previously-unknown")) throw new FormatException("Invalid comparison change.");
+                if (!_comparison || value is not ("added" or "removed" or "growing" or "shrinking" or "moved" or "attribution" or "unknown" or "replaced" or "metadata-changed" or "unchanged" or "previously-unknown")) throw Fault.New<FormatException>(AnalysisMsg.InvalidComparisonChangeText);
                 EnumOperator(op); return i => i.Change is null ? AnalysisTruth.Unknown : Truth(i.Change == value || value == "unknown" && i.Change == "previously-unknown");
             }
             if (field == "state")
             {
                 EnumOperator(op);
-                if (value is not ("known" or "unknown" or "pending" or "failed" or "excluded" or "stale" or "unreadable")) throw new FormatException("Unknown measurement state.");
+                if (value is not ("known" or "unknown" or "pending" or "failed" or "excluded" or "stale" or "unreadable")) throw Fault.New<FormatException>(AnalysisMsg.UnknownMeasurementStateText);
                 return i =>
                 {
                     var state = i.ActiveState ?? i.Object?.LogicalLength.State ?? MeasurementState.Unsupported;
@@ -288,13 +290,13 @@ public sealed class AnalysisFilter
                     });
                 };
             }
-            if (field is not ("name" or "path" or "ext" or "type" or "root")) throw new FormatException("Unknown filter field.");
-            if (op is not (":" or "=" or "!=")) throw new FormatException("Text fields use colon, equals or not-equals.");
+            if (field is not ("name" or "path" or "ext" or "type" or "root")) throw Fault.New<FormatException>(AnalysisMsg.UnknownFilterFieldText);
+            if (op is not (":" or "=" or "!=")) throw Fault.New<FormatException>(AnalysisMsg.TextFieldsUseColonEqualsNotText);
             if (field == "ext") value = value.StartsWith('.') ? value[1..] : value;
             if (field == "root" && _roots is not null)
             {
                 var matches = _roots.Where(r => (_rootDisplayIds?.GetValueOrDefault(r.Id) ?? r.Id).Equals(value, StringComparison.Ordinal) || r.Label.Equals(value, _case)).DistinctBy(r => r.Id).Take(2).ToArray();
-                if (matches.Length != 1) throw new FormatException("Choose an unambiguous root ID or label.");
+                if (matches.Length != 1) throw Fault.New<FormatException>(AnalysisMsg.ChooseUnambiguousRootIdLabelText);
                 value = matches[0].Id;
                 var binding = matches[0]; string rootId = value;
                 return item =>
@@ -338,10 +340,10 @@ public sealed class AnalysisFilter
                 "<=" => end <= threshold + 1 ? AnalysisTruth.True : start > threshold ? AnalysisTruth.False : AnalysisTruth.Unknown,
                 "=" => start == threshold && end == start + 1 ? AnalysisTruth.True : threshold < start || threshold >= end ? AnalysisTruth.False : AnalysisTruth.Unknown,
                 "!=" => Not(DateInterval(obj, "=", threshold, null)),
-                _ => throw new FormatException("Unsupported date comparison.")
+                _ => throw Fault.New<FormatException>(AnalysisMsg.UnsupportedDateComparisonText)
             };
         }
-        private static void EnumOperator(string op) { if (op is not (":" or "=")) throw new FormatException("Enum fields use colon or equals."); }
+        private static void EnumOperator(string op) { if (op is not (":" or "=")) throw Fault.New<FormatException>(AnalysisMsg.EnumFieldsUseColonEqualsText); }
         private static bool Compare(int order, string op) => op switch
         {
             "=" => order == 0,
@@ -350,7 +352,7 @@ public sealed class AnalysisFilter
             "<=" => order <= 0,
             ">" => order > 0,
             ">=" => order >= 0,
-            _ => throw new FormatException("Unsupported comparison operator.")
+            _ => throw Fault.New<FormatException>(AnalysisMsg.UnsupportedComparisonOperatorText)
         };
     }
     private static AnalysisTruth Truth(bool value) => value ? AnalysisTruth.True : AnalysisTruth.False;
@@ -358,16 +360,18 @@ public sealed class AnalysisFilter
 
 public static class AnalysisClassification
 {
+    [Technical]
     public static readonly ImmutableArray<string> Families = ["text", "code", "image", "audio", "video", "archive", "executable", "document", "other", "unknown"];
     private static readonly Dictionary<string, string> Extensions = Build();
+    // l10n: technical (the key of a file-type family)
     public static string Family(string name) => Extensions.GetValueOrDefault(AnalysisNames.Extension(name), "other");
     private static Dictionary<string, string> Build()
     {
         var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        void Add(string family, string extensions) { foreach (string e in extensions.Split(' ')) d.Add(e, family); }
+        void Add([Technical] string family, string extensions) { foreach (string e in extensions.Split(' ')) d.Add(e, family); }
         Add("text", "txt md log csv tsv rst"); Add("code", "cs fs vb cpp c h hpp py js ts tsx jsx java go rs rb sh ps1 json xml yaml yml toml css html sql");
         Add("image", "png jpg jpeg gif webp bmp tiff tif heic avif svg ico"); Add("audio", "mp3 wav flac ogg m4a aac opus");
-        Add("video", "mp4 mkv mov avi webm m4v"); Add("archive", "zip 7z rar tar gz bz2 xz zst iso dmg");
+        Add("video", "mp4 mkv mov avi webm m4v"); Add("archive", "zip 7z rar tar gz bz2 xz zst iso dmg cab");
         Add("executable", "exe dll msi msix appx deb rpm pkg appimage"); Add("document", "pdf doc docx xls xlsx ppt pptx odt ods odp rtf epub");
         return d;
     }

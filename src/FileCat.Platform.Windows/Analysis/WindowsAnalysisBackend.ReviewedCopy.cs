@@ -3,7 +3,9 @@ using System.Collections.Immutable;
 using System.Security.Cryptography;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Analysis;
 
@@ -25,12 +27,12 @@ public sealed unsafe partial class WindowsAnalysisBackend
         string canonical = Root.CanonicalLocator;
         if (!canonical.StartsWith(@"\\?\", StringComparison.Ordinal) || canonical.Length < 7 || canonical[5] != ':' || canonical[6] != '\\' ||
             GetDriveType(canonical[4..7]) is not (2 or 3))
-            throw new NotSupportedException("Reviewed copy requires a directly accessible local drive.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.ReviewedCopyRequiresDirectlyAccessibleLocalText);
         var parts = canonical[7..].Split('\\', StringSplitOptions.RemoveEmptyEntries);
         int directoryCount = parts.Length - (target.RootDirectory is null ? 1 : 0);
         if (directoryCount < 0 || directoryCount + target.Parents.Length > 32 ||
             parts.Any(name => !AnalysisNames.IsOrdinaryChild(name, windows: true)))
-            throw new NotSupportedException("The source ancestry exceeds the supported reviewed copy depth or spelling.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.SourceAncestryExceedsSupportedReviewedCopyText);
         var reservation = AnalysisNativeHandles.Acquire();
         try
         {
@@ -59,7 +61,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
             if (directory.IsInvalid || Volume(directory) != _volume ||
                 Observe(directory, [], [], _namespace, _nativeTimePrecisionTicks) is not
                     { Kind: AnalysisKind.Directory, Cloud: false, Identity: not null })
-                throw new NotSupportedException("A source ancestor is unavailable or is a link, cloud directory, or mounted volume.");
+                throw Fault.New<NotSupportedException>(AnalysisMsg.SourceAncestorUnavailableLinkCloudDirectoryText);
         }
     }
 
@@ -100,7 +102,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
                     if (stream.NativeName != "::$DATA") named.Add(source.OpenCopyStream(handles[^1].Value, stream.NativeName, writing: false));
                 }
                 if (AnalysisNativeHandles.Count > AnalysisLimits.NativeHandles - 8)
-                    throw new NotSupportedException("Review fewer files to leave enough native handles to verify each copy.");
+                    throw Fault.New<NotSupportedException>(AnalysisMsg.ReviewFewerFilesToLeaveEnoughText);
                 var review = new ReviewedNtfsCopy(source, target, ancestors, handles, named, streams);
                 review.VerifySourceProtection(protectedDirectories);
                 source.RequirePrimaryBinding(target, handles, cancellation);
@@ -118,7 +120,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
             ObjectDisposedException.ThrowIf(_disposed, this);
             foreach (var parent in _ancestors.Concat(_handles.Take(_handles.Count - 1)))
                 if (CaptureDirectoryIdentity(parent.Value) is not { } id || protectedDirectories.Contains(id))
-                    throw new IOException("The reviewed source is within protected FileCat artifacts.");
+                    throw Fault.New<IOException>(AnalysisMsg.ReviewedSourceWithinProtectedFileCatArtifactsText);
         }
 
         internal NtfsCopyReceipt CopyTo(WindowsAnalysisPrivateDirectory.ReviewedOutputFolder destination, string leaf,
@@ -129,7 +131,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
             VerifySourceProtection(protectedDirectories);
             destination.VerifyProtection(protectedDirectories);
             if ((NtFile.GetBasic(destination.Parent).FileAttributes & (uint)(FileAttributes.Encrypted | FileAttributes.Compressed)) != 0)
-                throw new NotSupportedException("Reviewed copy requires a destination without inherited encryption or compression.");
+                throw Fault.New<NotSupportedException>(AnalysisMsg.ReviewedCopyRequiresDestinationWithoutInheritedText);
             destination.RequireNewCopyName(leaf);
             RequireCopySpace(destination, TotalBytes);
             bool published = false;
@@ -163,13 +165,13 @@ public sealed unsafe partial class WindowsAnalysisBackend
                 finally { ArrayPool<byte>.Shared.Return(buffer, clearArray: true); }
 
                 var stagedStreams = ReadStreamLengths(output.File, cancellation);
-                if (!stagedStreams.SequenceEqual(streams)) throw new IOException("The private copy has a different stream inventory.");
+                if (!stagedStreams.SequenceEqual(streams)) throw Fault.New<IOException>(AnalysisMsg.PrivateCopyHasDifferentStreamInventoryText);
                 attributes.ChangeTime = 0;
                 NtFile.SetBasic(output.File, attributes);
                 var observed = NtFile.GetBasic(output.File);
                 if (observed.FileAttributes != attributes.FileAttributes || observed.CreationTime != attributes.CreationTime ||
                     observed.LastWriteTime != attributes.LastWriteTime)
-                    throw new IOException("The private copy could not preserve the reviewed file attributes and times.");
+                    throw Fault.New<IOException>(AnalysisMsg.PrivateCopyCouldNotPreserveReviewedText);
 
                 output.FlushDurable();
                 if (!_source.ReadCopyStreams(source, Target, cancellation).SequenceEqual(streams))
@@ -199,12 +201,12 @@ public sealed unsafe partial class WindowsAnalysisBackend
     {
         RequirePrimaryContent(file, target);
         if (Observe(file, [], [], _namespace, _nativeTimePrecisionTicks).Links.Value != 1)
-            throw new NotSupportedException("Reviewed copy requires one verified file name. Other names may refer to a protected entry.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.ReviewedCopyRequiresOneVerifiedFileText);
         RequireOrdinaryCopyStorage(file, cancellation);
         if (ExtendedAttributeBytes(file) != 0)
-            throw new NotSupportedException("Reviewed copy cannot preserve this file's extended attributes.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.ReviewedCopyCannotPreserveThisFilesText);
         var streams = ReadStreamLengths(file, cancellation);
-        if (streams.Length > 16) throw new NotSupportedException("Reviewed copy supports up to 16 primary and named data streams per file.");
+        if (streams.Length > 16) throw Fault.New<NotSupportedException>(AnalysisMsg.ReviewedCopyStreamLimitText);
         if (streams.Single(stream => stream.NativeName == "::$DATA").Bytes != target.Bytes)
             throw new AnalysisSourceChangedException();
         long total = 0;
@@ -212,7 +214,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
         {
             cancellation.ThrowIfCancellationRequested();
             if (stream.Bytes > MaximumReviewedCopyBytes - total)
-                throw new NotSupportedException("Reviewed copy supports up to 8 GiB of combined file and stream data per file.");
+                throw Fault.New<NotSupportedException>(AnalysisMsg.ReviewedCopySizeLimitText(8L << 30));
             total += stream.Bytes;
             if (stream.NativeName == "::$DATA") continue;
             using var held = OpenCopyStream(file, stream.NativeName, writing: false);
@@ -239,7 +241,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
                 writing ? NtFile.Create : NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint | NtOpenNoRecall,
                 out var opened, caseSensitive: true);
             using var file = opened;
-            if (status < 0) throw NtFile.Error(status, "Open a stream on the held file");
+            if (status < 0) throw NtFile.Error(status, AnalysisMsg.OpenStreamHeldFileText);
             using var original = primary.BorrowFile();
             if (ProtectedHexFile.Identity(file) != ProtectedHexFile.Identity(original.View))
                 throw new AnalysisSourceChangedException();
@@ -252,11 +254,11 @@ public sealed unsafe partial class WindowsAnalysisBackend
     {
         var basic = NtFile.GetBasic(handle);
         if ((basic.FileAttributes & ~CopyableFileAttributes) != 0)
-            throw new NotSupportedException("Reviewed copy cannot preserve this file's encryption, sparse data, compression, or special attributes.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.ReviewedCopyCannotPreserveThisFilesEncryptionText);
         using var file = handle.BorrowFile();
         if (WindowsStorageBacking.Query(file.View, cancellation).External != false ||
             WindowsCompression.Query(file.View).State != StorageObservationState.Disabled)
-            throw new NotSupportedException("The file has unsupported or unverified backing or compression.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.FileHasUnsupportedUnverifiedBackingCompressionText);
     }
 
     private static uint ExtendedAttributeBytes(AnalysisNativeHandle file)
@@ -265,7 +267,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
         StreamQueryStatus io = default;
         uint size = 0;
         if (QueryNamedStreamMetadata(file, &io, (byte*)&size, sizeof(uint), 7 /* FileEaInformation */) != 0 || io.Information != sizeof(uint))
-            throw new NotSupportedException("The held file's extended-attribute inventory cannot be verified.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.HeldFilesExtendedAttributeInventoryCannotText);
         return size;
     }
 
@@ -274,7 +276,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
         if (bytes is < 0 or > MaximumReviewedCopyBytes) throw new ArgumentOutOfRangeException(nameof(bytes));
         var space = destination.Space();
         if (space.Available < AnalysisPrivateInventoryStore.RequiredReserve(space.Capacity) + (ulong)bytes)
-            throw new IOException("The reviewed destination has insufficient free space above the analysis reserve.");
+            throw Fault.New<IOException>(AnalysisMsg.ReviewedDestinationHasInsufficientFreeSpaceText);
     }
 
     private static void CopyStream(AnalysisNativeHandle input, AnalysisNativeHandle output, long length, byte[] buffer, CancellationToken cancellation)
@@ -286,10 +288,10 @@ public sealed unsafe partial class WindowsAnalysisBackend
         Transfer(from.View, to.View, length);
         RandomAccess.FlushToDisk(to.View);
         byte[] expected = hash.GetHashAndReset();
-        if (RandomAccess.GetLength(to.View) != length) throw new IOException("The staged stream has a different length.");
+        if (RandomAccess.GetLength(to.View) != length) throw Fault.New<IOException>(AnalysisMsg.StagedStreamHasDifferentLengthText);
         Transfer(to.View, null, length);
         if (!CryptographicOperations.FixedTimeEquals(expected, hash.GetHashAndReset()))
-            throw new IOException("The staged stream failed read-back verification.");
+            throw Fault.New<IOException>(AnalysisMsg.StagedStreamFailedReadBackVerificationText);
 
         void Transfer(Microsoft.Win32.SafeHandles.SafeFileHandle source, Microsoft.Win32.SafeHandles.SafeFileHandle? target, long bytes)
         {
@@ -298,7 +300,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
                 cancellation.ThrowIfCancellationRequested();
                 int wanted = (int)Math.Min(bytes - offset, AnalysisLimits.BatchBytes);
                 int read = RandomAccess.Read(source, buffer.AsSpan(0, wanted), offset);
-                if (read <= 0) throw new IOException("The reviewed stream ended before its captured length.");
+                if (read <= 0) throw Fault.New<IOException>(AnalysisMsg.ReviewedStreamEndedBeforeItsCapturedText);
                 var block = buffer.AsSpan(0, read);
                 if (target is not null) RandomAccess.Write(target, block, offset);
                 hash.AppendData(block);

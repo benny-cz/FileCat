@@ -1,0 +1,18 @@
+{
+  "image": "cab-fuzz-913",
+  "run": "cab-set-long-913-1",
+  "target": "cab-set",
+  "family": "cab-read",
+  "cpu_seconds": 9794.566326,
+  "executions": 42842702,
+  "accepted": 8915193,
+  "refused": 33927509,
+  "oracle_skipped": 0,
+  "methods": 286,
+  "seeds": 5,
+  "slow_units": 0,
+  "reach": {
+    "set-split-joined": 24401
+  },
+  "transport_sha256": "6d52d47b6dd0a7762f3489aaae7cd85371bd1cf8226f42044af8ed6a2420a400"
+}

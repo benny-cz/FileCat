@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -14,7 +16,7 @@ public sealed record AnalysisDatasetDescriptor(SessionIdentity Identity, Immutab
 // Related issues and aliases have their own paged queries; a base metadata row does not masquerade as
 // a fully materialized AnalysisNode/AnalysisObject with an empty related-record list.
 public sealed record AnalysisPathMetadata(ulong Id, string RootId, ulong ParentId, string Name, AnalysisKind Kind, string? ObjectId,
-    bool? Sparse, bool? Compressed, bool? Cloud, MeasurementState MetadataState, bool IncludedByPolicy, string NameEncoding,
+    bool? Sparse, bool? Compressed, bool? Cloud, MeasurementState MetadataState, bool IncludedByPolicy, [Technical] string NameEncoding,
     ImmutableArray<byte> RawName, AnalysisObservationTimes? Times, string? ObservedIdentity)
 {
     internal static AnalysisPathMetadata From(AnalysisNode n) => new(n.Id, n.RootId, n.ParentId, n.Name, n.Kind, n.ObjectId, n.Sparse, n.Compressed, n.Cloud,
@@ -46,7 +48,7 @@ public sealed class AnalysisDataset : IAsyncDisposable
         var h = revision.Header; _io = io; _device = device;
         Descriptor = new(h.Identity, h.Roots, h.Policy, h.Phase, h.Coverage, h.Freshness, h.Origin, h.Taint, h.Persistence,
             revision.Count(AnalysisIndexedGraph.Paths), revision.Count(AnalysisIndexedGraph.Objects), revision.Count(AnalysisIndexedGraph.Facts), revision.Count(AnalysisIndexedGraph.Issues), h.IssueTotals, h.BoundaryTotals,
-            h.CoverageDetails ?? throw new InvalidDataException("Indexed coverage was not validated."));
+            h.CoverageDetails ?? throw Fault.New<InvalidDataException>(AnalysisMsg.IndexedCoverageNotValidatedText));
         _owned = new(revision, io, device); _scratchReservations = revision.ScratchReservations;
     }
     public Task<AnalysisDatasetLease> AcquireAsync(CancellationToken cancellation = default) =>
@@ -79,7 +81,7 @@ public sealed partial class AnalysisDatasetLease : IAsyncDisposable
         {
             if (reader.FindPathRow(id, token) is not { } row) return null;
             var path = reader.ReadPathRow(row, token);
-            if (path.Id != id) throw new InvalidDataException("The recorded path index points to a different entry.");
+            if (path.Id != id) throw Fault.New<InvalidDataException>(AnalysisMsg.RecordedPathIndexPointsToDifferentText);
             return AnalysisPathMetadata.From(path);
         }, cancellation);
     public Task<AnalysisDatasetPage<AnalysisObjectMetadata>> ReadObjectsAsync(ulong offset, int maximum = 256, CancellationToken cancellation = default) =>
@@ -90,7 +92,7 @@ public sealed partial class AnalysisDatasetLease : IAsyncDisposable
         {
             var range = reader.Find(AnalysisIndexedGraphRevision.ObjectIds, AnalysisGraphKeys.Text(objectId), cancellation: token);
             if (range.Count == 0) return null;
-            if (range.Count != 1) throw new InvalidDataException("The object index is ambiguous.");
+            if (range.Count != 1) throw Fault.New<InvalidDataException>(AnalysisMsg.ObjectIndexAmbiguousText);
             return AnalysisObjectMetadata.From(reader.ReadObject(reader.ReadIndex(AnalysisIndexedGraphRevision.ObjectIds, range.First, token).Value, token));
         }, cancellation);
     public Task<AnalysisDatasetPage<StorageFact>> ReadFactsAsync(ulong offset, int maximum = 256, CancellationToken cancellation = default) =>
@@ -139,7 +141,7 @@ public sealed partial class AnalysisDatasetLease : IAsyncDisposable
         while (offset + (ulong)rows.Count < total && rows.Count < maximum)
         {
             cancellation.ThrowIfCancellationRequested(); T row = read(offset + (ulong)rows.Count); long next = cost(row);
-            if (next is < 0 or > AnalysisLimits.BatchBytes) throw new InvalidDataException("The dataset row exceeds the bounded page payload.");
+            if (next is < 0 or > AnalysisLimits.BatchBytes) throw Fault.New<InvalidDataException>(AnalysisMsg.DatasetRowExceedsBoundedPagePayloadText);
             if (next > AnalysisLimits.BatchBytes - bytes) break;
             rows.Add(row); bytes += next;
         }
@@ -170,7 +172,7 @@ internal sealed class AnalysisOwnedDatasetIo<T>(T resource, DeviceIoScheduler io
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_active >= AnalysisLimits.IoRequests) throw new InvalidOperationException("This dataset already has eight queued or running requests.");
+            if (_active >= AnalysisLimits.IoRequests) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisDatasetAlreadyHasEightQueuedText);
             _active++; captured = _resource!;
         }
         return Execute();

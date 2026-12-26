@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -21,7 +22,7 @@ internal sealed partial class UnixArchiveFile
         ArgumentNullException.ThrowIfNull(expectedOriginal);
         if (ReferenceEquals(this, original) || ReferenceEquals(parent, original.parent))
             throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,
-                "Cross-directory exchange requires distinct held objects and parents.");
+                ArchivesMsg.CrossDirectoryExchangeRequiresDistinctHeldText);
         // No caller may enter this operation while holding either parent Gate. Normal child operations only
         // acquire one Gate. A single pair gate makes the public-then-private lock order deterministic.
         lock (CrossDirectoryExchangeGate)
@@ -33,7 +34,7 @@ internal sealed partial class UnixArchiveFile
                 !verificationSealed || !updateMetadataApplied || evidenceClaimed || writable || namespaceChanged ||
                 original.artifact || original.writable || original.namespaceChanged)
                 throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,
-                    "Cross-directory exchange requires one sealed stage carrying the original's reviewed metadata and one unchanged held original.");
+                    ArchivesMsg.CrossDirectoryExchangeRequiresOneSealedText);
             parent.RequirePrivateStageOf(original.parent);
             original.parent.CheckCreationNamespace();
             parent.CheckCreationNamespace();
@@ -49,7 +50,7 @@ internal sealed partial class UnixArchiveFile
             originalMetadata.RequireSupportedExtendedAttributes();
             if (stageMetadata.Native.LinkCount != 1 || originalMetadata.Native.LinkCount != 1)
                 throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
-                    "Cross-directory archive exchange requires single-link objects.");
+                    ArchivesMsg.CrossDirectoryArchiveExchangeRequiresSingleText);
             UnixArchiveNative.SyncFile(held);
             UnixArchiveNative.SyncDirectory(parent.Handle);
             ct.ThrowIfCancellationRequested();
@@ -95,7 +96,7 @@ internal sealed partial class UnixArchiveFile
             catch (Exception ex) when (attempted && ex is IOException or UnauthorizedAccessException or ArchiveWriteException)
             {
                 throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                    "The cross-directory exchange may have changed both names; retain the held objects and journal for reconciliation.");
+                    ArchivesMsg.CrossDirectoryExchangeMayHaveChangedText);
             }
             finally
             {
@@ -120,7 +121,7 @@ internal sealed partial class UnixArchiveFile
         ArgumentNullException.ThrowIfNull(expectedStage);
         ArgumentNullException.ThrowIfNull(expectedOriginal);
         if (ReferenceEquals(this, original) || !ReferenceEquals(parent, original.parent))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Archive exchange requires two distinct held objects in one native directory.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ArchiveExchangeRequiresTwoDistinctHeldText);
 
         lock (parent.Gate)
         {
@@ -128,7 +129,7 @@ internal sealed partial class UnixArchiveFile
             if (!artifact || !createdWritable || createdKind != UnixArchiveArtifactKind.Stage || !rebuildClaimed || !verificationSealed ||
                 evidenceClaimed || writable || namespaceChanged || original.artifact || original.writable || original.namespaceChanged ||
                 KnownName == original.KnownName)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Archive exchange requires one sealed private stage and one unchanged held original.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ArchiveExchangeRequiresOneSealedPrivateText);
 
             parent.VerifyNamespace(); parent.CheckCreationNamespace();
             parent.RequireName(KnownName, Identity); parent.RequireName(original.KnownName, original.Identity);
@@ -140,7 +141,7 @@ internal sealed partial class UnixArchiveFile
             stageMetadata.RequireSupportedExtendedAttributes();
             originalMetadata.RequireSupportedExtendedAttributes();
             if (stageMetadata.Native.LinkCount != 1 || originalMetadata.Native.LinkCount != 1)
-                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "Archive exchange requires single-link regular objects.");
+                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ArchiveExchangeRequiresSingleLinkRegularText);
             UnixArchiveNative.SyncFile(held);
             ct.ThrowIfCancellationRequested();
 
@@ -151,7 +152,7 @@ internal sealed partial class UnixArchiveFile
                 : RenameLinux(descriptor, stageName, descriptor, targetName, 2 /* RENAME_EXCHANGE */);
             if (result != 0)
                 throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                    "The native archive exchange failed or its outcome is uncertain (errno " + Marshal.GetLastPInvokeError() + "); retain both held objects and names.");
+                    ArchivesMsg.ArchiveExchangeUncertainText(Marshal.GetLastPInvokeError()));
 
             // From this point cancellation cannot hide the public effect. Keep each held inode and its new expected
             // name even if a concurrent same-user namespace change makes either postcheck fail.
@@ -176,7 +177,7 @@ internal sealed partial class UnixArchiveFile
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArchiveWriteException)
             {
                 throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                    "The archive exchange may have changed both names; retain the held stage, original and journal for reconciliation.");
+                    ArchivesMsg.ArchiveExchangeMayHaveChangedBothText);
             }
         }
     }

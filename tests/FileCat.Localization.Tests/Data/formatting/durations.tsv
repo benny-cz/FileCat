@@ -1,0 +1,200 @@
+# FORMATTING.md §6.1: the style, language, regional format, seconds, text.
+default	en	en-US	45	45 s
+default	en	en-US	120	2 min
+default	en	en-US	150	2 min 30 s
+default	en	en-US	7200	2 h
+default	en	en-US	3900	1 h 5 min
+padded	en	en-US	187200	2 d 04 h
+padded	en	en-US	11050	3 h 05 min
+default	cs	cs-CZ	45	45{00A0}s
+default	cs	cs-CZ	120	2{00A0}min
+default	cs	cs-CZ	150	2{00A0}min 30{00A0}s
+default	cs	cs-CZ	7200	2{00A0}h
+default	cs	cs-CZ	3900	1{00A0}h 5{00A0}min
+padded	cs	cs-CZ	187200	2{00A0}d 04{00A0}h
+padded	cs	cs-CZ	11050	3{00A0}h 05{00A0}min
+default	de	de-DE	45	45 s
+default	de	de-DE	120	2 min
+default	de	de-DE	150	2 min 30 s
+default	de	de-DE	7200	2 h
+default	de	de-DE	3900	1 h 5 min
+padded	de	de-DE	187200	2 T 04 h
+padded	de	de-DE	11050	3 h 05 min
+default	es	es-ES	45	45 s
+default	es	es-ES	120	2 min
+default	es	es-ES	150	2 min 30 s
+default	es	es-ES	7200	2 h
+default	es	es-ES	3900	1 h 5 min
+padded	es	es-ES	187200	2 d 04 h
+padded	es	es-ES	11050	3 h 05 min
+default	fr	fr-FR	45	45 s
+default	fr	fr-FR	120	2 min
+default	fr	fr-FR	150	2 min 30 s
+default	fr	fr-FR	7200	2 h
+default	fr	fr-FR	3900	1 h 5 min
+padded	fr	fr-FR	187200	2 j 04 h
+padded	fr	fr-FR	11050	3 h 05 min
+default	pl	pl-PL	45	45{00A0}s
+default	pl	pl-PL	120	2{00A0}min
+default	pl	pl-PL	150	2{00A0}min 30{00A0}s
+default	pl	pl-PL	7200	2{00A0}godz.
+default	pl	pl-PL	3900	1{00A0}godz. 5{00A0}min
+padded	pl	pl-PL	187200	2{00A0}d 04{00A0}godz.
+padded	pl	pl-PL	11050	3{00A0}godz. 05{00A0}min
+default	pt-BR	pt-BR	45	45 s
+default	pt-BR	pt-BR	120	2 min
+default	pt-BR	pt-BR	150	2 min 30 s
+default	pt-BR	pt-BR	7200	2 h
+default	pt-BR	pt-BR	3900	1 h 5 min
+padded	pt-BR	pt-BR	187200	2 d 04 h
+padded	pt-BR	pt-BR	11050	3 h 05 min
+default	sk	sk-SK	45	45{00A0}s
+default	sk	sk-SK	120	2{00A0}min
+default	sk	sk-SK	150	2{00A0}min 30{00A0}s
+default	sk	sk-SK	7200	2{00A0}h
+default	sk	sk-SK	3900	1{00A0}h 5{00A0}min
+padded	sk	sk-SK	187200	2{00A0}d 04{00A0}h
+padded	sk	sk-SK	11050	3{00A0}h 05{00A0}min
+default	ru	ru-RU	45	45 с
+default	ru	ru-RU	120	2 мин
+default	ru	ru-RU	150	2 мин 30 с
+default	ru	ru-RU	7200	2 ч
+default	ru	ru-RU	3900	1 ч 5 мин
+padded	ru	ru-RU	187200	2 дн. 04 ч
+padded	ru	ru-RU	11050	3 ч 05 мин
+default	uk	uk-UA	45	45 с
+default	uk	uk-UA	120	2 хв
+default	uk	uk-UA	150	2 хв 30 с
+default	uk	uk-UA	7200	2 год
+default	uk	uk-UA	3900	1 год 5 хв
+padded	uk	uk-UA	187200	2 дн. 04 год
+padded	uk	uk-UA	11050	3 год 05 хв
+default	he	he-IL	45	45 שנ׳
+default	he	he-IL	120	2 דק׳
+default	he	he-IL	150	2 דק׳ 30 שנ׳
+default	he	he-IL	7200	2 שע׳
+default	he	he-IL	3900	1 שע׳ 5 דק׳
+padded	he	he-IL	187200	2 ימ׳ 04 שע׳
+padded	he	he-IL	11050	3 שע׳ 05 דק׳
+default	zh-Hans	zh-CN	45	45 秒
+default	zh-Hans	zh-CN	120	2 分钟
+default	zh-Hans	zh-CN	150	2 分钟 30 秒
+default	zh-Hans	zh-CN	7200	2 小时
+default	zh-Hans	zh-CN	3900	1 小时 5 分钟
+padded	zh-Hans	zh-CN	187200	2 天 04 小时
+padded	zh-Hans	zh-CN	11050	3 小时 05 分钟
+default	en	en-US	0	0 s
+default	en	en-US	0.4	0 s
+default	en	en-US	0.5	1 s
+default	en	en-US	59.4	59 s
+default	en	en-US	59.5	1 min
+default	en	en-US	3599.5	1 h
+default	en	en-US	3600	1 h
+default	en	en-US	3659	1 h
+default	en	en-US	360000	100 h
+default	en	en-US	-5	-5 s
+padded	en	en-US	-5	0 s
+padded	en	en-US	0	0 s
+padded	en	en-US	0.2	1 s
+padded	en	en-US	59.2	60 s
+padded	en	en-US	60	1 min
+padded	en	en-US	61	2 min
+padded	en	en-US	3540.5	1 h 00 min
+padded	en	en-US	3600	1 h 00 min
+padded	en	en-US	172799	2 d 00 h
+padded	en	en-US	172800	2 d 00 h
+padded	en	en-US	176401	2 d 02 h
+long	en	en-US	1	1 second
+long	en	en-US	3	3 seconds
+long	en	en-US	45	45 seconds
+long	en	en-US	120	2 minutes
+long	en	en-US	1260	21 minutes
+long	en	en-US	7500	2 hours, 5 minutes
+long	en	en-US	435600	5 days, 1 hour
+long	cs	cs-CZ	1	1{00A0}sekunda
+long	cs	cs-CZ	3	3{00A0}sekundy
+long	cs	cs-CZ	45	45{00A0}sekund
+long	cs	cs-CZ	120	2{00A0}minuty
+long	cs	cs-CZ	1260	21{00A0}minut
+long	cs	cs-CZ	7500	2{00A0}hodiny, 5{00A0}minut
+long	cs	cs-CZ	435600	5{00A0}dní, 1{00A0}hodina
+long	de	de-DE	1	1 Sekunde
+long	de	de-DE	3	3 Sekunden
+long	de	de-DE	45	45 Sekunden
+long	de	de-DE	120	2 Minuten
+long	de	de-DE	1260	21 Minuten
+long	de	de-DE	7500	2 Stunden, 5 Minuten
+long	de	de-DE	435600	5 Tage, 1 Stunde
+long	es	es-ES	1	1 segundo
+long	es	es-ES	3	3 segundos
+long	es	es-ES	45	45 segundos
+long	es	es-ES	120	2 minutos
+long	es	es-ES	1260	21 minutos
+long	es	es-ES	7500	2 horas, 5 minutos
+long	es	es-ES	435600	5 días, 1 hora
+long	fr	fr-FR	1	1 seconde
+long	fr	fr-FR	3	3 secondes
+long	fr	fr-FR	45	45 secondes
+long	fr	fr-FR	120	2 minutes
+long	fr	fr-FR	1260	21 minutes
+long	fr	fr-FR	7500	2 heures, 5 minutes
+long	fr	fr-FR	435600	5 jours, 1 heure
+long	pl	pl-PL	1	1{00A0}sekunda
+long	pl	pl-PL	3	3{00A0}sekundy
+long	pl	pl-PL	45	45{00A0}sekund
+long	pl	pl-PL	120	2{00A0}minuty
+long	pl	pl-PL	1260	21{00A0}minut
+long	pl	pl-PL	7500	2{00A0}godziny, 5{00A0}minut
+long	pl	pl-PL	435600	5{00A0}dni, 1{00A0}godzina
+long	pt-BR	pt-BR	1	1 segundo
+long	pt-BR	pt-BR	3	3 segundos
+long	pt-BR	pt-BR	45	45 segundos
+long	pt-BR	pt-BR	120	2 minutos
+long	pt-BR	pt-BR	1260	21 minutos
+long	pt-BR	pt-BR	7500	2 horas, 5 minutos
+long	pt-BR	pt-BR	435600	5 dias, 1 hora
+long	sk	sk-SK	1	1{00A0}sekunda
+long	sk	sk-SK	3	3{00A0}sekundy
+long	sk	sk-SK	45	45{00A0}sekúnd
+long	sk	sk-SK	120	2{00A0}minúty
+long	sk	sk-SK	1260	21{00A0}minút
+long	sk	sk-SK	7500	2{00A0}hodiny, 5{00A0}minút
+long	sk	sk-SK	435600	5{00A0}dní, 1{00A0}hodina
+long	ru	ru-RU	1	1 секунда
+long	ru	ru-RU	3	3 секунды
+long	ru	ru-RU	45	45 секунд
+long	ru	ru-RU	120	2 минуты
+long	ru	ru-RU	1260	21 минута
+long	ru	ru-RU	7500	2 часа, 5 минут
+long	ru	ru-RU	435600	5 дней, 1 час
+long	uk	uk-UA	1	1 секунда
+long	uk	uk-UA	3	3 секунди
+long	uk	uk-UA	45	45 секунд
+long	uk	uk-UA	120	2 хвилини
+long	uk	uk-UA	1260	21 хвилина
+long	uk	uk-UA	7500	2 години, 5 хвилин
+long	uk	uk-UA	435600	5 днів, 1 година
+long	he	he-IL	1	שנייה אחת
+long	he	he-IL	3	3 שניות
+long	he	he-IL	45	45 שניות
+long	he	he-IL	120	שתי דקות
+long	he	he-IL	1260	21 דקות
+long	he	he-IL	7500	שעתיים, 5 דקות
+long	he	he-IL	435600	5 ימים, שעה אחת
+long	zh-Hans	zh-CN	1	1 秒
+long	zh-Hans	zh-CN	3	3 秒
+long	zh-Hans	zh-CN	45	45 秒
+long	zh-Hans	zh-CN	120	2 分钟
+long	zh-Hans	zh-CN	1260	21 分钟
+long	zh-Hans	zh-CN	7500	2 小时、5 分钟
+long	zh-Hans	zh-CN	435600	5 天、1 小时
+long	en	en-US	0	0 seconds
+long	en	en-US	59.5	1 minute
+long	en	en-US	90	1 minute, 30 seconds
+long	en	en-US	3640	1 hour, 40 seconds
+long	en	en-US	5429	1 hour, 30 minutes
+long	en	en-US	5430	1 hour, 31 minutes
+long	en	en-US	86399	1 day
+long	en	en-US	95400	1 day, 3 hours
+long	en	en-US	95399	1 day, 2 hours
+long	en	en-US	172800	2 days

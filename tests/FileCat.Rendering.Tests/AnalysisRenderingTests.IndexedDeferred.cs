@@ -9,6 +9,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 
 namespace FileCat.Rendering.Tests;
@@ -295,7 +296,7 @@ public sealed partial class AnalysisRenderingTests
     {
         OrdinaryPreparation(); await using var source = await IndexedFixture.CreateAsync(); var token = TestContext.Current.CancellationToken;
         var dataset = source.Lease!; var captured = await AnalysisDeferredIndexedMatches.CaptureAsync(dataset, dataset.Descriptor.Identity, AnalysisSavedView.Default, token);
-        var work = new AnalysisViewWork(); using var review = new AnalysisDeferredIndexedReview(Guid.NewGuid(), captured, AnalysisSavedView.Default, "Captured analysis",
+        var work = new AnalysisViewWork(); using var review = new AnalysisDeferredIndexedReview(Guid.NewGuid(), captured, AnalysisSavedView.Default, LocalizedText.Rendered("Captured analysis"),
             await dataset.RetainAsync(token), work);
         using var modal = review.Retain();
         try

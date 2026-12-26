@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -150,7 +152,7 @@ public sealed partial class AnalysisDatasetGrouping : IAsyncDisposable
     private static void ValidatePage(ulong offset, int maximum, ulong total)
     { if (offset > total) throw new ArgumentOutOfRangeException(nameof(offset)); if (maximum is < 1 or > AnalysisLimits.BatchRecords) throw new ArgumentOutOfRangeException(nameof(maximum)); }
     private static bool Fits(long cost, ref long bytes)
-    { if (cost > AnalysisLimits.BatchBytes) throw new IOException("The captured grouping row exceeds its page budget."); if (cost > AnalysisLimits.BatchBytes - bytes) return false; bytes += cost; return true; }
+    { if (cost > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.CapturedGroupingRowExceedsItsPageText); if (cost > AnalysisLimits.BatchBytes - bytes) return false; bytes += cost; return true; }
     private static byte[] Hash(string key)
     {
         if (key is null || key.Length != 72 || !key.StartsWith("group:1:", StringComparison.Ordinal) || key[8..].Any(c => c is not (>= '0' and <= '9' or >= 'a' and <= 'f'))) throw Invalid();
@@ -159,5 +161,5 @@ public sealed partial class AnalysisDatasetGrouping : IAsyncDisposable
     private static byte[] Number(ulong value) { byte[] bytes = new byte[8]; BinaryPrimitives.WriteUInt64BigEndian(bytes, value); return bytes; }
     private static byte[] Join(params byte[][] parts)
     { var result = new byte[parts.Sum(p => p.Length)]; int at = 0; foreach (var part in parts) { part.CopyTo(result, at); at += part.Length; } return result; }
-    private static InvalidDataException Invalid() => new("Invalid captured grouping data.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidCapturedGroupingDataText);
 }

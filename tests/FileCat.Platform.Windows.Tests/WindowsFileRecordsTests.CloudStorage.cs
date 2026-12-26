@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -11,7 +12,10 @@ namespace FileCat.Platform.Windows.Tests;
 /// N-ID.C cloud breadth: a temporary Cloud Files sync root of this test's own provider (which serves no data and counts
 /// every request) beside an ordinary sibling. Storage changes refuse the selected root and its pinned placeholder,
 /// skip the root in a recursive job over the parent, and never cause a data request.
+/// These tests run storage jobs, so the whole class joins the storage job collection: a teardown here that deletes its
+/// journal folder while another test's job is admitted refused that job (CI, 19 December 2026).
 /// </summary>
+[Collection("Windows storage job evidence")]
 public sealed partial class WindowsFileRecordsTests
 {
     [Fact]
@@ -109,8 +113,8 @@ public sealed partial class WindowsFileRecordsTests
             Assert.Equal((FileAttributes)0, File.GetAttributes(root) & FileAttributes.Compressed);
             using (var handle = CreateFile(file, 0x0010_0080, 7, 0, 3, 0x0220_0000, 0))
             {
-                var problems = new List<string>();
-                var after = WindowsFileRecords.PlaceholderInfo(handle, problems, out string? failed);
+                var problems = new List<LocalizedText>();
+                var after = WindowsFileRecords.PlaceholderInfo(handle, problems, out var failed);
                 Assert.True(after is not null, failed);
                 Assert.Equal((0L, 1), (after.OnDiskDataSize, after.PinState));
             }

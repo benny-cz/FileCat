@@ -1,0 +1,121 @@
+# FORMATTING.md §8.2: the function, language, parts, text. A part between two bars is empty and is left out.
+Sentences	en	A.|B.|C.	A. B. C.
+Lines	en	a|b|c	a{000A}b{000A}c
+Parts	en	a|b|c	a · b · c
+Clauses	en	a|b|c	a; b; c
+Gap	en	a|b	a  b
+LabelValue	en	a|b	a: b
+Bullets	en	a|b	• a{000A}• b
+Route	en	a|b	a → b
+Range	en	3|7	3–7
+Sentences	cs	A.|B.|C.	A. B. C.
+Lines	cs	a|b|c	a{000A}b{000A}c
+Parts	cs	a|b|c	a · b · c
+Clauses	cs	a|b|c	a; b; c
+Gap	cs	a|b	a  b
+LabelValue	cs	a|b	a: b
+Bullets	cs	a|b	• a{000A}• b
+Route	cs	a|b	a → b
+Range	cs	3|7	3–7
+Sentences	de	A.|B.|C.	A. B. C.
+Lines	de	a|b|c	a{000A}b{000A}c
+Parts	de	a|b|c	a · b · c
+Clauses	de	a|b|c	a; b; c
+Gap	de	a|b	a  b
+LabelValue	de	a|b	a: b
+Bullets	de	a|b	• a{000A}• b
+Route	de	a|b	a → b
+Range	de	3|7	3–7
+Sentences	es	A.|B.|C.	A. B. C.
+Lines	es	a|b|c	a{000A}b{000A}c
+Parts	es	a|b|c	a · b · c
+Clauses	es	a|b|c	a; b; c
+Gap	es	a|b	a  b
+LabelValue	es	a|b	a: b
+Bullets	es	a|b	• a{000A}• b
+Route	es	a|b	a → b
+Range	es	3|7	3–7
+Sentences	fr	A.|B.|C.	A. B. C.
+Lines	fr	a|b|c	a{000A}b{000A}c
+Parts	fr	a|b|c	a · b · c
+Clauses	fr	a|b|c	a{00A0}; b{00A0}; c
+Gap	fr	a|b	a  b
+LabelValue	fr	a|b	a{00A0}: b
+Bullets	fr	a|b	• a{000A}• b
+Route	fr	a|b	a → b
+Range	fr	3|7	3–7
+Sentences	pl	A.|B.|C.	A. B. C.
+Lines	pl	a|b|c	a{000A}b{000A}c
+Parts	pl	a|b|c	a · b · c
+Clauses	pl	a|b|c	a; b; c
+Gap	pl	a|b	a  b
+LabelValue	pl	a|b	a: b
+Bullets	pl	a|b	• a{000A}• b
+Route	pl	a|b	a → b
+Range	pl	3|7	3–7
+Sentences	pt-BR	A.|B.|C.	A. B. C.
+Lines	pt-BR	a|b|c	a{000A}b{000A}c
+Parts	pt-BR	a|b|c	a · b · c
+Clauses	pt-BR	a|b|c	a; b; c
+Gap	pt-BR	a|b	a  b
+LabelValue	pt-BR	a|b	a: b
+Bullets	pt-BR	a|b	• a{000A}• b
+Route	pt-BR	a|b	a → b
+Range	pt-BR	3|7	3–7
+Sentences	sk	A.|B.|C.	A. B. C.
+Lines	sk	a|b|c	a{000A}b{000A}c
+Parts	sk	a|b|c	a · b · c
+Clauses	sk	a|b|c	a; b; c
+Gap	sk	a|b	a  b
+LabelValue	sk	a|b	a: b
+Bullets	sk	a|b	• a{000A}• b
+Route	sk	a|b	a → b
+Range	sk	3|7	3 – 7
+Sentences	ru	A.|B.|C.	A. B. C.
+Lines	ru	a|b|c	a{000A}b{000A}c
+Parts	ru	a|b|c	a · b · c
+Clauses	ru	a|b|c	a; b; c
+Gap	ru	a|b	a  b
+LabelValue	ru	a|b	a: b
+Bullets	ru	a|b	• a{000A}• b
+Route	ru	a|b	a → b
+Range	ru	3|7	3–7
+Sentences	uk	A.|B.|C.	A. B. C.
+Lines	uk	a|b|c	a{000A}b{000A}c
+Parts	uk	a|b|c	a · b · c
+Clauses	uk	a|b|c	a; b; c
+Gap	uk	a|b	a  b
+LabelValue	uk	a|b	a: b
+Bullets	uk	a|b	• a{000A}• b
+Route	uk	a|b	a → b
+Range	uk	3|7	3–7
+Sentences	he	A.|B.|C.	A. B. C.
+Lines	he	a|b|c	a{000A}b{000A}c
+Parts	he	a|b|c	a · b · c
+Clauses	he	a|b|c	a; b; c
+Gap	he	a|b	a  b
+LabelValue	he	a|b	a: b
+Bullets	he	a|b	• a{000A}• b
+Route	he	a|b	a ← b
+Range	he	3|7	3–7
+Sentences	zh-Hans	A.|B.|C.	A.B.C.
+Lines	zh-Hans	a|b|c	a{000A}b{000A}c
+Parts	zh-Hans	a|b|c	a · b · c
+Clauses	zh-Hans	a|b|c	a；b；c
+Gap	zh-Hans	a|b	a  b
+LabelValue	zh-Hans	a|b	a：b
+Bullets	zh-Hans	a|b	• a{000A}• b
+Route	zh-Hans	a|b	a → b
+Range	zh-Hans	3|7	3–7
+Sentences	en		
+Sentences	en	|	
+Sentences	en	|A.|	A.
+Sentences	en	A.||B.	A. B.
+Parts	en	a	a
+Clauses	en	a	a
+Lines	en	|b	b
+Gap	en	a|	a
+LabelValue	en	|b	b
+Bullets	en		
+Bullets	en	a	• a
+Bullets	en	|a||b	• a{000A}• b

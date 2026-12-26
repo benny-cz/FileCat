@@ -1,4 +1,5 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -18,7 +19,7 @@ public sealed class ReplacementRecoveryJournalTests
             Sources = [ItemRef.ForFileSystemPath(source, EntryKind.File)],
             Destination = Location.FileSystem(Path.GetDirectoryName(target)!),
         };
-        var job = new Job(request, "Owned replacement", "device", [source], [target]);
+        var job = new Job(request, LocalizedText.Rendered("Owned replacement"), "device", [source], [target]);
         string journals = root.Dir("journals");
         using (var writer = JobJournal.Create(journals, job))
         {

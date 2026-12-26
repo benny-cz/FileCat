@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Remote.Sftp;
 
@@ -32,6 +33,14 @@ internal sealed class FakeSftpServer
     public int? ShownListingLimit { get; set; }
     /// <summary>How often each folder was listed.</summary>
     public System.Collections.Concurrent.ConcurrentDictionary<string, int> Listings { get; } = new(StringComparer.Ordinal);
+    /// <summary>False: a server not known to answer an exact path (SFTP's LSTAT) as it lists it; this one looks through links.</summary>
+    public bool LooksUpLinksThemselves { get; set; } = true;
+    /// <summary>A server on Windows: in an exact path, a backslash separates folders too. Its listings show plain names.</summary>
+    public bool BackslashSeparates { get; set; }
+    /// <summary>The paths asked for exactly, in order.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> Lookups { get; } = new();
+    /// <summary>Folders the user may pass through but not list, such as /home with mode 0711 on a shared server.</summary>
+    public HashSet<string> Unlistable { get; } = new(StringComparer.Ordinal);
     public int Connects;
     public int ActiveChannels;
     /// <summary>When set, every channel operation fails as if the connection dropped.</summary>
@@ -167,7 +176,8 @@ internal sealed class FakeConnector(FakeSftpServer server) : ISftpConnector
 {
     public ISftpChannel Connect(RemoteProfile profile, ConnectContext context, CancellationToken ct)
     {
-        if (server.Down) throw new IOException("Could not reach the server.");
+        // A refusal with a sentence of FileCat's own, as SshNetConnector makes it.
+        if (server.Down) throw Fault.New<IOException>(LocalizedText.Rendered("Could not reach the server."));
         if (!context.ApproveHostKey(server.HostKey)) throw new IOException("Key exchange negotiation failed.");
         if (profile.Auth == RemoteAuth.Password && context.GetSecret(false) != server.Password)
             throw new RemoteAuthenticationException("Permission denied.");
@@ -178,11 +188,11 @@ internal sealed class FakeConnector(FakeSftpServer server) : ISftpConnector
         }
         Interlocked.Increment(ref server.Connects);
         Interlocked.Increment(ref server.ActiveChannels);
-        return new FakeChannel(server);
+        return new FakeChannel(server, profile.IsFtp);
     }
 }
 
-internal sealed class FakeChannel(FakeSftpServer server) : ISftpChannel
+internal sealed class FakeChannel(FakeSftpServer server, bool ftp = false) : ISftpChannel
 {
     public FakeSftpServer Server => server;
 
@@ -214,6 +224,7 @@ internal sealed class FakeChannel(FakeSftpServer server) : ISftpChannel
         {
             var dir = server.Lookup(path, followFinal: true) ?? throw new FileNotFoundException("No such folder: " + path);
             if (!dir.IsDirectory) throw new IOException("Not a folder: " + path);
+            if (server.Unlistable.Contains(path)) throw new UnauthorizedAccessException("The server denied permission: " + path);
             return dir.Children.Values.Select(n => (IRemoteEntry)new Entry(this, server, n, RemotePath.Combine(path, n.Name))).ToList();
         }
     }
@@ -229,6 +240,37 @@ internal sealed class FakeChannel(FakeSftpServer server) : ISftpChannel
             if (node is null) return null;
             return new RemoteStat(node.IsDirectory, node.LinkTarget is not null, node.Data.Length, node.Modified);
         }
+    }
+
+    /// <summary>
+    /// SFTP's LSTAT: links in the folders above are followed, the item itself is not. A server answers for "." and ".." too,
+    /// though it lists neither. FTP has no such request.
+    /// </summary>
+    public bool LooksUpLinksThemselves => !ftp && server.LooksUpLinksThemselves;
+
+    public RemoteStat? LookupExact(string path, CancellationToken ct)
+    {
+        if (ftp) return Stat(path);
+        Check();
+        ct.ThrowIfCancellationRequested();
+        server.Lookups.Enqueue(path);
+        lock (server.Lock)
+        {
+            string asked = WithoutDots(server.BackslashSeparates ? path.Replace('\\', '/') : path);
+            return server.Lookup(asked, followFinal: !server.LooksUpLinksThemselves) is { } node
+                ? new RemoteStat(node.IsDirectory, node.LinkTarget is not null, node.Data.Length, node.Modified) : null;
+        }
+    }
+
+    private static string WithoutDots(string path)
+    {
+        var parts = new List<string>();
+        foreach (string part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part == "..") parts.RemoveRange(Math.Max(0, parts.Count - 1), Math.Min(1, parts.Count));
+            else if (part != ".") parts.Add(part);
+        }
+        return "/" + string.Join('/', parts);
     }
 
     public Stream OpenRead(string path)
@@ -263,7 +305,7 @@ internal sealed class FakeChannel(FakeSftpServer server) : ISftpChannel
         lock (server.Lock)
         {
             var node = server.Lookup(path, followFinal: false) ?? throw new FileNotFoundException("No such file: " + path);
-            if (!server.ContinuesUploads) throw new NotSupportedException(server.ContinueRefusal);
+            if (!server.ContinuesUploads) throw Fault.New<NotSupportedException>(LocalizedText.Rendered(server.ContinueRefusal));
             server.WritesAt.Add(offset);
             var stream = new CommitStream(this, node);
             stream.Write(node.Data.AsSpan(0, (int)Math.Min(offset, node.Data.Length)));
@@ -429,17 +471,19 @@ internal sealed class FakeChannel(FakeSftpServer server) : ISftpChannel
 internal sealed class ScriptedInteraction : IRemoteInteraction
 {
     public HostKeyDecision HostKeyAnswer { get; set; } = HostKeyDecision.AcceptAndRemember;
+    public Action<HostKeyCheck>? BeforeHostKeyAnswer { get; set; }
     public Queue<string?> Secrets { get; } = new();
     public bool SaveSecret { get; set; }
     public List<HostKeyCheck> HostKeyQuestions { get; } = [];
     public List<SecretRequest> SecretQuestions { get; } = [];
     public List<string> Informed { get; } = [];
 
-    public void Inform(RemoteProfile profile, string message) => Informed.Add(message);
+    public void Inform(RemoteProfile profile, LocalizedText message) => Informed.Add(message);
 
     public HostKeyDecision DecideHostKey(RemoteProfile profile, HostKeyCheck check)
     {
         HostKeyQuestions.Add(check);
+        BeforeHostKeyAnswer?.Invoke(check);
         return HostKeyAnswer;
     }
 

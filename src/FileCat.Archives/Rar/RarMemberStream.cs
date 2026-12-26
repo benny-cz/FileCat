@@ -1,5 +1,6 @@
 using FileCat.Core.Jobs;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Rar;
 
@@ -93,7 +94,7 @@ internal sealed class RarMemberStream : Stream
         if (member.UnpackedSize >= 0 && (member.Encryption is null ? member.UnpackedSize != member.PackedSize :
             member.PackedSize < member.UnpackedSize || member.PackedSize - member.UnpackedSize > 15))
         {
-            packed.Dispose(); throw RarData.Corrupt("stored member sizes differ");
+            packed.Dispose(); throw RarData.Corrupt(RarMsg.StoredMemberSizesDifferText);
         }
         return new RarMemberStream(member, packed, null, null, ct);
     }
@@ -102,7 +103,7 @@ internal sealed class RarMemberStream : Stream
     public static RarMemberStream Decoded(RarMember member, RarDecoder decoder, RarWindow window, CancellationToken ct,
         Rar5MemberDecryption? encryption = null)
     {
-        if (window.Read != window.Written || window.HasFilteredOutput) throw new InvalidOperationException("The window still holds an earlier member's output.");
+        if (window.Read != window.Written || window.HasFilteredOutput) throw Fault.New<InvalidOperationException>(RarMsg.WindowStillHoldsEarlierMembersOutputText);
         return new RarMemberStream(member, null, decoder, window, ct, encryption: encryption);
     }
 
@@ -112,7 +113,7 @@ internal sealed class RarMemberStream : Stream
     /// </summary>
     public static RarMemberStream External(RarMember member, RarExternalDecoder read, CancellationToken ct)
     {
-        if (member.UnpackedSize < 0) throw RarData.Unsupported("a member whose size the archive does not record");
+        if (member.UnpackedSize < 0) throw RarData.Unsupported(RarMsg.MemberWithoutRecordedSizeText);
         return new RarMemberStream(member, null, null, null, ct, read);
     }
 
@@ -196,6 +197,7 @@ internal sealed class RarMemberStream : Stream
         if (left <= 0) return 0;
         int n;
         try { n = _external!(buffer[..(int)Math.Min(buffer.Length, left)]); }
+        catch (InvalidDataException ex) when (Rar15Errors.IsUnworded(ex)) { Broken = true; throw Rar15Errors.Word(ex); }
         catch { Broken = true; throw; }
         if (n > 0) return n;
         // The decoder ended before the member's size: the exact-size check must not pass silently.
@@ -224,13 +226,13 @@ internal sealed class RarMemberStream : Stream
                 if (_end != long.MaxValue) throw RarData.Truncated();
                 return 0;
             }
-            if (stoppedWithoutOutput) throw RarData.Corrupt("a filter block the window cannot complete");
+            if (stoppedWithoutOutput) throw RarData.Corrupt(RarMsg.FilterBlockWindowCannotCompleteText);
             try { _decoderDone = _decoder!.Decode(window); }
             catch { Broken = true; throw; }
             if (_decoderDone)
             {
-                if (window.Written > _end) throw RarData.Corrupt("more data than the member's size");
-                if (window.FilterStraddles(window.Written)) throw RarData.Corrupt("filter block past the end of the member");
+                if (window.Written > _end) throw RarData.Corrupt(RarMsg.MoreDataThanMembersSizeText);
+                if (window.FilterStraddles(window.Written)) throw RarData.Corrupt(WritingMsg.FilterBlockPastEndMemberText);
             }
             else
             {
@@ -249,8 +251,8 @@ internal sealed class RarMemberStream : Stream
     private void ReadEndMarker(RarWindow window)
     {
         _decoderDone = _decoder!.Decode(window);
-        if (!_decoderDone || window.Written > _end) throw RarData.Corrupt("more data than the member's size");
-        if (window.FilterStraddles(window.Written)) throw RarData.Corrupt("filter block past the end of the member");
+        if (!_decoderDone || window.Written > _end) throw RarData.Corrupt(RarMsg.MoreDataThanMembersSizeText);
+        if (window.FilterStraddles(window.Written)) throw RarData.Corrupt(WritingMsg.FilterBlockPastEndMemberText);
     }
 
     private void Finish()
@@ -258,13 +260,13 @@ internal sealed class RarMemberStream : Stream
         if (_finished) return;
         if (_member.UnpackedSize >= 0 && _produced != _member.UnpackedSize) throw RarData.Truncated();
         if (_member.Crc32 is { } expected && (_encryption?.ProtectCrc(_crc) ?? _crc) != expected)
-            throw RarData.ChecksumMismatch("The member's checksum does not match its data: the archive is damaged.");
+            throw RarData.ChecksumMismatch(RarMsg.MembersChecksumDoesNotMatchItsDataText);
         if (_blake is not null)
         {
             byte[] hash = _blake.Finish();
             byte[] final = _encryption?.ProtectHash(hash) ?? hash;
             if (!final.AsSpan().SequenceEqual(_member.Blake2sp))
-                throw RarData.ChecksumMismatch("The member's BLAKE2sp hash does not match its data: the archive is damaged.");
+                throw RarData.ChecksumMismatch(RarMsg.MembersBlake2spHashDoesNotMatchText);
         }
         _finished = true;
         _encryption?.Dispose();

@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -140,7 +141,7 @@ public sealed class PrincipalNamesTests
     [Fact]
     public async Task Lru_and_all_retained_text_are_bounded_and_oversize_answers_are_not_kept()
     {
-        var source = new FakeOwnership { Lookup = p => new(NameStatus.Resolved, p.Id == "99" ? new string('x', 1025) : new string('n', 20), "User", "Reason.") };
+        var source = new FakeOwnership { Lookup = p => new(NameStatus.Resolved, p.Id == "99" ? new string('x', 1025) : new string('n', 20), LocalizedText.Rendered("User"), LocalizedText.Rendered("Reason.")) };
         using var names = new PrincipalNames(source, () => 0, maxEntries: 4, maxChars: 160);
         for (uint i = 0; i < 20; i++)
         {

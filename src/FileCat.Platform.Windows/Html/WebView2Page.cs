@@ -3,6 +3,9 @@ using System.Globalization;
 using System.Text.Json;
 using FileCat.Core.Content;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Web.WebView2.Core;
 
 namespace FileCat.Platform.Windows.Html;
@@ -22,7 +25,7 @@ public sealed class WebView2Page : IDisposable
     private (int Width, int Height) _size = (1, 1);
     private bool _disposed;
     private bool _starting;
-    private string? _startupError;
+    private LocalizedText? _startupError;
     private bool _focusPending;
     private bool _nativeHasFocus;
     private long _navigationGeneration;
@@ -87,7 +90,7 @@ public sealed class WebView2Page : IDisposable
     public event Action<string>? Blocked;
 
     /// <summary>The page finished loading (true), or could not be shown (false, with why).</summary>
-    public event Action<bool, string?>? Loaded;
+    public event Action<bool, LocalizedText?>? Loaded;
 
     /// <summary>A contained Markdown link clicked in this page; the host opens it in another viewer.</summary>
     public event Action<HtmlPage, LinkedMarkdownTarget>? LinkedMarkdown;
@@ -112,6 +115,7 @@ public sealed class WebView2Page : IDisposable
 
     public string? Title => _controller?.CoreWebView2.DocumentTitle;
 
+    [Technical]
     internal string LoadDiagnostics => $"Environment created: {_environment is not null}. Controller created: {_controller is not null}. " +
         $"Accepted navigations: {_navigationGeneration}. Canceled navigations: {_canceledNavigations}. " +
         $"Page requests started: {_ownRequestsStarted}. Browser process failure: {_lastProcessFailure?.ToString() ?? "none"}.\n" +
@@ -123,6 +127,7 @@ public sealed class WebView2Page : IDisposable
     /// <summary>Tests (I648): WebView2's navigation completion reports are dropped, as the engine sometimes never sends one.</summary>
     internal bool WithholdNavigationCompletedForTests { get; set; }
 
+    [return: Technical]
     private static string Describe(Exception ex) => $"{ex.GetType().Name} 0x{ex.HResult:X8}";
 
     /// <summary>HRESULT_FROM_WIN32(ERROR_BUSY): the folder's browser process is still busy, typically still exiting.</summary>
@@ -146,7 +151,7 @@ public sealed class WebView2Page : IDisposable
             {
                 await WaitForExitingBrowserAsync();
                 if (_disposed || await StartOnceAsync(attempt, deadline)) return;
-                StartupFailed($"WebView2 did not start within {StartupLimit.TotalSeconds:0} seconds", $"no controller after {attempt} starts");
+                StartupFailed(HtmlMsg.WebViewDidNotStartText((long)StartupLimit.TotalSeconds), $"no controller after {attempt} starts");
                 return;
             }
             catch (COMException ex) when (ex.HResult == ErrorBusy &&
@@ -157,7 +162,7 @@ public sealed class WebView2Page : IDisposable
             }
             catch (Exception ex) when (ex is COMException or WebView2RuntimeNotFoundException or UnauthorizedAccessException or IOException or InvalidOperationException or ArgumentException)
             {
-                StartupFailed(ex.Message, Describe(ex));
+                StartupFailed(ErrorText.ForPeople(ex), Describe(ex));
                 return;
             }
             await Task.Delay(RetryPause);
@@ -165,7 +170,7 @@ public sealed class WebView2Page : IDisposable
         }
     }
 
-    private void StartupFailed(string message, string detail)
+    private void StartupFailed(LocalizedText message, [Technical] string detail)
     {
         _timeline.Add("startup failed: " + detail);
         _watch.Stop();
@@ -174,7 +179,7 @@ public sealed class WebView2Page : IDisposable
     }
 
     /// <summary>The page's outcome, to the viewer; for a page the viewer had said was slow, to the log as well (I648).</summary>
-    private void ReportLoaded(bool ok, string? why)
+    private void ReportLoaded(bool ok, LocalizedText? why)
     {
         if (_slowSaidAt != 0)
         {
@@ -223,6 +228,7 @@ public sealed class WebView2Page : IDisposable
     {
         if (_disposed) return;
         var shownFor = System.Diagnostics.Stopwatch.GetElapsedTime(_shownAt);
+        // l10n: technical (for the diagnostics log)
         string what = string.Create(CultureInfo.InvariantCulture,
             $"the page has not finished loading {sinceAsked.TotalSeconds:0.0} s after it was asked for ({shownFor.TotalSeconds:0.0} s after the view was given it)") +
             (WaitsForPreviousBrowser ? ", while the view waits for its folder's previous browser process to exit" : "");
@@ -237,6 +243,7 @@ public sealed class WebView2Page : IDisposable
     private async Task<bool> StartOnceAsync(int attempt, long deadline)
     {
         Directory.CreateDirectory(DataFolder);
+        // l10n: technical (command-line options of the browser)
         var options = new CoreWebView2EnvironmentOptions
         {
             // Nothing reaches the network: a proxy that refuses, and no background fetching (belt and braces: every
@@ -252,6 +259,7 @@ public sealed class WebView2Page : IDisposable
         UseEnvironment(environment);
         var controllerOptions = environment.CreateCoreWebView2ControllerOptions();
         controllerOptions.IsInPrivateModeEnabled = true;
+        // l10n: technical (the name of the view's own profile)
         controllerOptions.ProfileName = "FileCatPage";
         _timeline.Add("controller starting");
         // One controller asked for at a time: on a busy machine, asking again only made more of them, which all came
@@ -413,7 +421,7 @@ public sealed class WebView2Page : IDisposable
                     _timeline.Add($"navigation {e.NavigationId} completion not passed on: the page already counts as drawn");
                     return;
             }
-            ReportLoaded(e.IsSuccess, e.IsSuccess ? null : e.WebErrorStatus.ToString());
+            ReportLoaded(e.IsSuccess, e.IsSuccess ? null : LocalizedText.Of(MessageArg.Code(e.WebErrorStatus.ToString())));
         };
         _controller.AcceleratorKeyPressed += OnAcceleratorKey;
         _controller.GotFocus += (_, _) =>
@@ -444,7 +452,7 @@ public sealed class WebView2Page : IDisposable
 
     /// <summary>Test-only host action: activate the first rendered link without enabling page-authored scripts.</summary>
     internal Task ClickLinkForTestsAsync(int index) =>
-        _controller?.CoreWebView2.ExecuteScriptAsync($"document.querySelectorAll('a')[{index}]?.click()") ?? Task.CompletedTask;
+        _controller is { } controller ? RunScriptAsync(controller, $"document.querySelectorAll('a')[{index}]?.click()") : Task.CompletedTask;
 
     /// <summary>Shows a page (at once, or once the view is ready).</summary>
     public void Show(HtmlPage page)
@@ -466,7 +474,7 @@ public sealed class WebView2Page : IDisposable
             {
                 _timeline.Add("navigate failed: " + Describe(ex));
                 _watch.Stop();
-                Loaded?.Invoke(false, "WebView2 could not load the page: " + ex.Message);
+                Loaded?.Invoke(false, HtmlMsg.PageNotLoadedText(ErrorText.ForPeople(ex)));
             }
         }
         else if (!_starting)
@@ -530,13 +538,13 @@ public sealed class WebView2Page : IDisposable
                 {
                     _timeline.Add("navigating once more failed: " + Describe(ex));
                     _watch.Stop();
-                    ReportLoaded(false, "WebView2 could not load the page again: " + ex.Message);
+                    ReportLoaded(false, HtmlMsg.PageNotLoadedAgainText(ErrorText.ForPeople(ex)));
                     return;
                 }
                 break;
             case PageCompletionWatch.Decision.Fail:
                 Note("the page's process ended again: it could not be shown");
-                ReportLoaded(false, $"WebView2's page process ended ({_lastProcessFailure?.ToString() ?? "unknown"})");
+                ReportLoaded(false, _lastProcessFailure is { } failed ? HtmlMsg.PageProcessEndedText(failed.ToString()) : HtmlMsg.PageProcessEndedUnknownText);
                 break;
             case PageCompletionWatch.Decision.GiveUp:
                 Note("navigating once more did not help: the page waits, and Refresh stays available");
@@ -562,7 +570,7 @@ public sealed class WebView2Page : IDisposable
     }
 
     /// <summary>What the watch decided, in the timeline and in the diagnostics log (addresses hashed there).</summary>
-    private void Note(string decision)
+    private void Note([Technical] string decision)
     {
         _timeline.Add("watch: " + decision);
         AppLog.Warn($"Page view (I648): {decision}. WebView2 {_environment?.BrowserVersionString ?? "not started"}; " +
@@ -602,8 +610,7 @@ public sealed class WebView2Page : IDisposable
         if (_disposed || _controller is not { } controller || direction is not (-1 or 1)) return false;
         try
         {
-            await controller.CoreWebView2.ExecuteScriptAsync(
-                $"window.scrollBy(0, {direction} * Math.max(1, window.innerHeight - 32))");
+            await RunScriptAsync(controller, $"window.scrollBy(0, {direction} * Math.max(1, window.innerHeight - 32))");
             return true;
         }
         catch (Exception ex) when (ex is COMException or InvalidOperationException or ObjectDisposedException) { return false; }
@@ -617,7 +624,7 @@ public sealed class WebView2Page : IDisposable
         ct.ThrowIfCancellationRequested();
         try
         {
-            string result = await controller.CoreWebView2.ExecuteScriptAsync("[window.scrollX, window.scrollY]");
+            string result = await RunScriptAsync(controller, "[window.scrollX, window.scrollY]");
             ct.ThrowIfCancellationRequested();
             if (_disposed || navigation != _navigationGeneration) return null;
             double[]? coordinates = JsonSerializer.Deserialize<double[]>(result);
@@ -644,7 +651,7 @@ public sealed class WebView2Page : IDisposable
         {
             string x = position.X.ToString("R", CultureInfo.InvariantCulture);
             string y = position.Y.ToString("R", CultureInfo.InvariantCulture);
-            await controller.CoreWebView2.ExecuteScriptAsync($"window.scrollTo({x}, {y})");
+            await RunScriptAsync(controller, $"window.scrollTo({x}, {y})");
             ct.ThrowIfCancellationRequested();
             return !_disposed && navigation == _navigationGeneration;
         }
@@ -663,10 +670,13 @@ public sealed class WebView2Page : IDisposable
         if (_disposed || _controller is not { } controller) return null;
         long navigation = _navigationGeneration;
         ct.ThrowIfCancellationRequested();
-        // JSON encoding keeps even quotes, backslashes and line breaks inside one string literal.
-        string script = $"window.find({JsonSerializer.Serialize(text)}, {JsonSerializer.Serialize(matchCase)}, {JsonSerializer.Serialize(!forward)}, {JsonSerializer.Serialize(wrap)}, false, false, false)";
         string result;
-        try { result = await controller.CoreWebView2.ExecuteScriptAsync(script); }
+        try
+        {
+            // JSON encoding keeps even quotes, backslashes and line breaks inside one string literal.
+            result = await RunScriptAsync(controller,
+                $"window.find({JsonSerializer.Serialize(text)}, {JsonSerializer.Serialize(matchCase)}, {JsonSerializer.Serialize(!forward)}, {JsonSerializer.Serialize(wrap)}, false, false, false)");
+        }
         catch (Exception ex) when (ex is COMException or InvalidOperationException or ObjectDisposedException) { return null; }
         ct.ThrowIfCancellationRequested();
         if (_disposed || navigation != _navigationGeneration) return null;
@@ -681,9 +691,12 @@ public sealed class WebView2Page : IDisposable
 
     private static async Task ClearFindAsync(CoreWebView2Controller controller)
     {
-        try { await controller.CoreWebView2.ExecuteScriptAsync("window.getSelection().removeAllRanges()"); }
+        try { await RunScriptAsync(controller, "window.getSelection().removeAllRanges()"); }
         catch (Exception ex) when (ex is COMException or InvalidOperationException or ObjectDisposedException) { }
     }
+
+    private static Task<string> RunScriptAsync(CoreWebView2Controller controller, [Technical] string script) =>
+        controller.CoreWebView2.ExecuteScriptAsync(script);
 
     private bool OurAddress(string uri) =>
         Uri.TryCreate(uri, UriKind.Absolute, out var parsed) && parsed.Scheme == Uri.UriSchemeHttps && string.Equals(parsed.Host, HtmlPage.Host, StringComparison.OrdinalIgnoreCase);
@@ -703,6 +716,7 @@ public sealed class WebView2Page : IDisposable
         {
             _timeline.Add($"request refused ({e.ResourceContext})", uri);
             Refuse(uri);
+            // l10n: technical (the answer to a request of the page)
             e.Response = environment.CreateWebResourceResponse(null, 403, "Refused by FileCat", "");
             Progressed();
             return;
@@ -713,7 +727,7 @@ public sealed class WebView2Page : IDisposable
         _timeline.Add($"request {request} started ({e.ResourceContext})", path);
         _watch.RequestStarted();
         ArmWatch();
-        string step = "resolving";
+        string step = "resolving"; // l10n: technical (for the diagnostics log)
         try
         {
             var found = await Task.Run(() => page.Resolve(path));
@@ -724,7 +738,8 @@ public sealed class WebView2Page : IDisposable
             }
             _timeline.Add($"request {request} resolved: {(found is { } resolved ? resolved.Bytes.Length + " bytes" : "not found")}");
             Served?.Invoke(path, found is not null);
-            step = "answering";
+            step = "answering"; // l10n: technical (for the diagnostics log)
+            // l10n: technical (the answer to a request of the page)
             e.Response = found is { } content
                 ? environment.CreateWebResourceResponse(new MemoryStream(content.Bytes, writable: false), 200, "OK", $"Content-Type: {content.MimeType}\r\nCache-Control: no-store")
                 : environment.CreateWebResourceResponse(null, 404, "Not found", "");
@@ -815,6 +830,7 @@ public sealed class WebView2Page : IDisposable
     private static class Native
     {
         private const uint WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, WS_CLIPCHILDREN = 0x02000000, WS_CLIPSIBLINGS = 0x04000000;
+        [Technical] private const string WindowClass = "FileCatPageHost";
         private static ushort s_class;
 
         /// <summary>A plain child window for the view (its window procedure is the system's default).</summary>
@@ -828,12 +844,12 @@ public sealed class WebView2Page : IDisposable
                     cbSize = (uint)Marshal.SizeOf<WNDCLASSEXW>(),
                     lpfnWndProc = NativeLibrary.GetExport(NativeLibrary.Load("user32.dll"), "DefWindowProcW"),
                     hInstance = instance,
-                    lpszClassName = "FileCatPageHost",
+                    lpszClassName = WindowClass,
                 };
                 s_class = RegisterClassExW(ref wc);
             }
-            var hwnd = CreateWindowExW(0, "FileCatPageHost", "", WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0, 1, 1, parent, 0, instance, 0);
-            if (hwnd == 0) throw new InvalidOperationException("The page view's window could not be made: error " + Marshal.GetLastPInvokeError());
+            var hwnd = CreateWindowExW(0, WindowClass, "", WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0, 1, 1, parent, 0, instance, 0);
+            if (hwnd == 0) throw Fault.New<InvalidOperationException>(HtmlMsg.PageWindowNotMadeText(Marshal.GetLastPInvokeError()));
             return hwnd;
         }
 

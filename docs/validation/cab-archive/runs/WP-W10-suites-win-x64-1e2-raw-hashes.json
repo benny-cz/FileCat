@@ -1,0 +1,31 @@
+{
+  "sourcePacket": "d26c25a0a80aafc4bf64be0682748821e150df74871dbf707e512fb05b24deb0",
+  "invocation": "e914a82d42b019e8eec3a2984a43791234ff385216f94696f876ab56010381bb",
+  "appRetryInvocation": "8475d6e67f92c7791a1e3a1eb8cd3ba90adc3d8c6b55a4315f8d03fd7b6b2b62",
+  "renderingRetryInvocation": "cf2ad621c6037d66e1c51b53f9d410ca28a48a51c2a99af07c0a622d1ec41ff5",
+  "files": {
+    "FileCat.Core.Tests-full-1e2.trx": "255a7e69732915746ca2917a70ec3d67204e433697d4279d53d4847295c3a54c",
+    "FileCat.Core.Tests-full-1e2.log": "253a5b3072a87cb7547b85a2d911dda8436dec1d11f636fd26c739388e2edcaf",
+    "FileCat.Core.Tests.dll": "b0a5a7b870aeace38a1a5b320ad6e9a0f53012b3b9821739564f4bd748fdafdc",
+    "FileCat.App.Tests-full-1e2.trx": "3794d7c109e184f73aaf1221db9b3b378966394f11badfe4d34ab943ad63ec46",
+    "FileCat.App.Tests-full-1e2.log": "cd4a96e996615cc519296eb499c2a6d2afdad9edcc8dea914a1e82cfac1af1b4",
+    "FileCat.App.Tests.dll": "d1bb18f354a21c05ede852f7ee8b3757aac04ea1e28922e4ceae5fa80a69e065",
+    "FileCat.Platform.Windows.Tests-full-1e2.trx": "22403278cbbd3a6a7437caf63e8ad6e8e57688a360162328ab02b6d6efc393d9",
+    "FileCat.Platform.Windows.Tests-full-1e2.log": "9668105da7687b6f5881345f28e6f6bff79eec5ffbe6440869dd820dc30c1faa",
+    "FileCat.Platform.Windows.Tests.dll": "e4472846d87598c5276a9cb20ac18163c191401d01ac585f47490b6074ec393d",
+    "FileCat.Remote.Tests-full-1e2.trx": "2fa4633f46a69127c4c96f7f8d1c39c62542297c9595177f3eeed6df93639430",
+    "FileCat.Remote.Tests-full-1e2.log": "2a20f424598b252ea192caeafae3300d363cbbded08db8460f82c1b7ec9d5db7",
+    "FileCat.Remote.Tests.dll": "401f6ce3892be90535d6789d477435cca1a4a9e851f923449b59a416a7bf9a89",
+    "FileCat.Rendering.Tests-full-1e2.trx": "6354a8ce9b446a3d7e38549100e36a9e30a14b17e21fd176170489cb05c679cf",
+    "FileCat.Rendering.Tests-full-1e2.log": "c62f27369a8a8882aacc104020b2dbf254e7e93cf5282142b89a030ea79781cd",
+    "FileCat.Rendering.Tests.dll": "ed9e6f180068b4ccef238278e1c9c175ef1e95501142ad9cb28dacf7cc04001b"
+  },
+  "firstFailedAttempts": {
+    "FileCat.App.Tests-full-1e2.trx": "a77b083193f258ad60c53e0bb994b483f7abd4256a7fd800f97e9f8c2d8a353d",
+    "FileCat.App.Tests-full-1e2.log": "337e311d12d6e752eaddd9ce31fbf4b6526372184f0b04c4cc5a07a4ac90b49b",
+    "FileCat.Rendering.Tests-full-1e2.trx": "5e0b3ef03faa0a5bd598af7efc10692b76da838dd2e6297fa5fd2a6265e56767",
+    "FileCat.Rendering.Tests-full-1e2.log": "7940991201520d7ac81d8b6ad74e2537ac6142fdc41af314c9c29e132a1d2c26",
+    "second-attempt/FileCat.App.Tests-full-1e2.trx": "39f7aa0c35eeb69c510a1f5f818f56e01506ef01fd5d7a86c7c04475f089d636",
+    "second-attempt/FileCat.App.Tests-full-1e2.log": "c7983056c76a59030fade7eae674ae8ba865821236bc84ed37bdd0a190bfa5eb"
+  }
+}

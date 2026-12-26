@@ -126,7 +126,7 @@ def run(app_path: Path, report: Path, helper: Path):
         chunks_before_preview = relay.delayed_chunks
         press(helper, sudo_password, "ctrl+q", process.pid)
         result["stage"] = "delayed Loading and Cancel"
-        result["loading"] = wait_for(lambda: shown(app, 'Loading preview of "a-first.txt"'),
+        result["loading"] = wait_for(lambda: shown(app, "Loading preview of “a-first.txt”"),
                                      "selection-owned loading state", seconds=15)
         cancel = wait_for(lambda: find(app, "button", "Cancel quick preview"), "Cancel preview")
         action(cancel, "cancel delayed preview")
@@ -143,7 +143,7 @@ def run(app_path: Path, report: Path, helper: Path):
         result["stage"] = "rapid selection ownership"
         relay.delay_seconds = 0.35
         select(app, "b-second.txt")
-        result["secondLoading"] = wait_for(lambda: shown(app, 'Loading preview of "b-second.txt"'),
+        result["secondLoading"] = wait_for(lambda: shown(app, "Loading preview of “b-second.txt”"),
                                            "second-file Loading", seconds=15)
         select(app, "a-first.txt")
         relay.delay_seconds = 0.005

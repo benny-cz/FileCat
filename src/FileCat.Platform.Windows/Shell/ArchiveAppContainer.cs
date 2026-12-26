@@ -4,6 +4,8 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Shell;
 
@@ -14,7 +16,11 @@ namespace FileCat.Platform.Windows.Shell;
 /// </summary>
 public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
 {
+    [Technical]
     private const string ProfileName = "FileCat.ArchiveWriter.v1";
+    // The console ZIP shares account state with desktop, so it cannot use FileCat.portable (which moves that state).
+    [Technical]
+    public const string TerminalWorkerMarker = "FileCat.terminal-worker";
     private readonly RestrictedProcess _process;
     private readonly Task<string> _errorDrain;
     private readonly object _lifetimeGate = new();
@@ -41,18 +47,18 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
     /// <summary>Worker-side boot check before input. This checks launch controls, not release/package qualification.</summary>
     public static bool IsCurrentProcessConfined() => TryVerifyCurrentProcess(out _);
 
-    public static bool TryVerifyCurrentProcess(out string refusal, long? permittedNotifyPrivilege = null)
+    public static bool TryVerifyCurrentProcess(out LocalizedText refusal, long? permittedNotifyPrivilege = null)
     {
-        refusal = "The archive worker's Windows boundary is unavailable.";
+        refusal = ShellMsg.ArchiveWorkersWindowsBoundaryUnavailableText;
         if (!OperatingSystem.IsWindows()) return false;
         int hr = DeriveAppContainerSidFromAppContainerName(ProfileName, out nint sid);
         if (hr < 0 || sid == 0) return false;
         try
         {
             if (!RestrictedProcess.VerifyArchiveContainerToken(new nint(-1), sid, out refusal, permittedNotifyPrivilege)) return false;
-            refusal = "The archive worker's immediate job limits could not be verified.";
+            refusal = ShellMsg.ArchiveWorkersImmediateJobLimitsCouldText;
             if (!RestrictedProcess.VerifyCurrentArchiveJob()) return false;
-            refusal = ""; return true;
+            refusal = LocalizedText.Empty; return true;
         }
         finally { FreeSid(sid); }
     }
@@ -71,13 +77,14 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
     public static ArchiveAppContainer StartTransform(string executable, Guid nonce, TimeSpan cpuLimit, ushort protocolVersion = ArchiveWorkerProtocol.Version)
         => StartContract(executable, nonce, cpuLimit, RoleArgument("--archive-transform-worker", protocolVersion));
 
-    private static string RoleArgument(string role, ushort version) => version switch
+    [return: Technical]
+    private static string RoleArgument([Technical] string role, ushort version) => version switch
     { ArchiveWorkerProtocol.Version => role, ArchiveWorkerProtocol.SecretVersion => role + "-v2", _ => throw new ArgumentOutOfRangeException(nameof(version)) };
 
     private static ArchiveAppContainer StartContract(string executable, Guid nonce, TimeSpan cpuLimit, string roleArgument)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        if (nonce == Guid.Empty) throw new ArgumentException("A task nonce is required.", nameof(nonce));
+        if (nonce == Guid.Empty) throw Fault.Attach(new ArgumentException(ShellMsg.TaskNonceRequired, nameof(nonce)), ShellMsg.TaskNonceRequiredText);
         EnsureRuntimeReadAccess(executable);
         string privilege = unchecked((ulong)RestrictedProcess.NotifyPrivilege()).ToString("X16", System.Globalization.CultureInfo.InvariantCulture);
         return Start(executable, $"{roleArgument} {nonce:D} {privilege}", cpuLimit);
@@ -85,9 +92,9 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
 
     public static ArchiveAppContainer Start(string executable, string arguments, TimeSpan cpuLimit)
     {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("The archive AppContainer requires Windows.");
+        if (!OperatingSystem.IsWindows()) throw Fault.New<PlatformNotSupportedException>(ShellMsg.ArchiveAppContainerRequiresWindowsText);
         if (!Path.IsPathFullyQualified(executable) || cpuLimit < TimeSpan.FromSeconds(1) || cpuLimit > TimeSpan.FromHours(2))
-            throw new ArgumentException("A fixed worker executable and finite CPU allowance are required.");
+            throw Fault.New<ArgumentException>(ShellMsg.FixedWorkerExecutableFiniteCpuAllowanceText);
         using var setup = new ProfileSetup();
         using var profile = Profile.Open();
         profile.DenyProfileWrites();
@@ -115,7 +122,7 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
             if (!owned)
             {
                 mutex.Dispose();
-                throw new IOException("Another FileCat process did not finish preparing the archive worker profile.");
+                throw Fault.New<IOException>(ShellMsg.AnotherFileCatProcessDidNotFinishText);
             }
         }
         public void Dispose() { try { if (owned) mutex.ReleaseMutex(); } finally { mutex.Dispose(); } }
@@ -129,15 +136,15 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
     /// state (its Data folder) and, unpacked into Downloads say, the user's own files. Anywhere else writing is unavailable,
     /// with this reason.
     /// </summary>
-    public static string? RuntimeAccessProblem(string executable)
+    public static LocalizedText? RuntimeAccessProblem(string executable)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         string full = Path.GetFullPath(executable), folder = Path.GetDirectoryName(full)!;
         // The framework-dependent build loads the shared .NET runtime, which its confined worker is not granted.
         if (!File.Exists(Path.Combine(folder, "coreclr.dll")))
-            return "Archive writing needs the self-contained FileCat (its installer or portable copy); this framework-dependent copy cannot confine its archive workers.";
+            return ShellMsg.ArchiveWritingNeedsSelfContainedFileCatText;
         if (RuntimeReadable(full) || PortableOwned(folder)) return null;
-        return "The archive worker cannot read FileCat's own files in " + folder + ". Install FileCat, or run a portable copy from a folder you own.";
+        return ShellMsg.ArchiveWorkerCannotReadFileCatsOwnText(PathValue.Local(folder));
     }
 
     /// <summary>
@@ -152,11 +159,19 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
         // A copy an earlier build prepared by granting its whole folder (inherited by Data and anything beside the copy) is
         // prepared again, which withdraws that grant, although the worker could already read it (review of 12 November).
         if (RuntimeReadable(full) && !(owned && FolderGrantInherits(folder))) return;
-        if (!owned) throw new ArchiveWriteException(ArchiveWriteReason.WorkerUnavailable, RuntimeAccessProblem(full)!);
+        if (!owned) throw WorkerUnavailable(full);
         ProvisionRuntimeReadAccess(folder, Path.GetFileName(full));
         FileCat.Core.Diagnostics.AppLog.Info("Granted FileCat's archive worker identity read access to this portable copy's runtime files " +
             "(not its Data folder or anything else beside them): " + FileCat.Core.Diagnostics.AppLog.P(folder));
-        if (!RuntimeReadable(full)) throw new ArchiveWriteException(ArchiveWriteReason.WorkerUnavailable, RuntimeAccessProblem(full)!);
+        if (!RuntimeReadable(full)) throw WorkerUnavailable(full);
+    }
+
+    private static ArchiveWriteException WorkerUnavailable(string executable)
+    {
+        // A copy its user owns has no problem before the attempt; one that stayed unreadable (a deny rule) has this one.
+        var problem = RuntimeAccessProblem(executable) ??
+            ShellMsg.ArchiveWorkerCannotReadFileCatsOwnText(PathValue.Local(Path.GetDirectoryName(executable)!));
+        return Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.WorkerUnavailable, problem.ToString()), problem);
     }
 
     // Runtimes found readable stay so for this process; availability is asked on keypresses.
@@ -255,7 +270,8 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
     {
         try
         {
-            if (!File.Exists(Path.Combine(folder, FileCat.Core.State.AppPaths.PortableMarker))) return false;
+            if (!File.Exists(Path.Combine(folder, FileCat.Core.State.AppPaths.PortableMarker)) &&
+                !File.Exists(Path.Combine(folder, TerminalWorkerMarker))) return false;
             if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) return false;
             var owner = new DirectoryInfo(folder).GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier));
             using var current = WindowsIdentity.GetCurrent();
@@ -278,15 +294,21 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
         if (inventories.TryGetValue(Path.Combine(root, image), out var known)) return known;
         string stem = Path.GetFileNameWithoutExtension(image);
         if (!SimpleName(image) || stem.Length == 0 || !string.Equals(Path.GetExtension(image), ".exe", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("The worker image must be an executable file name.", nameof(image));
-        var files = new SortedSet<string>(StringComparer.OrdinalIgnoreCase) { image, stem + ".deps.json", stem + ".runtimeconfig.json" };
-        var deps = new FileInfo(Path.Combine(root, stem + ".deps.json"));
-        if (!deps.Exists || deps.Length > 16L << 20) throw new IOException("FileCat's runtime manifest is missing or unexpectedly large.");
+            throw Fault.Attach(new ArgumentException(ShellMsg.WorkerImageMustExecutableFileName, nameof(image)), ShellMsg.WorkerImageMustExecutableFileNameText);
+        // The two terminal apphosts are renamed for their roles, but both bind FileCat.dll and its manifests.
+        // l10n: technical (the names of the program's files)
+        string managedStem = image.Equals("filecat-tui.exe", StringComparison.OrdinalIgnoreCase) ||
+            image.Equals("filecat-archive-worker.exe", StringComparison.OrdinalIgnoreCase) ? "FileCat" : stem;
+        // l10n: technical (the names of the program's files)
+        var files = new SortedSet<string>(StringComparer.OrdinalIgnoreCase) { image, managedStem + ".deps.json", managedStem + ".runtimeconfig.json" };
+        var deps = new FileInfo(Path.Combine(root, managedStem + ".deps.json"));
+        if (!deps.Exists || deps.Length > 16L << 20) throw Fault.New<IOException>(ShellMsg.FileCatsRuntimeManifestMissingUnexpectedlyLargeText);
         using (var document = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(deps.FullName), new System.Text.Json.JsonDocumentOptions { MaxDepth = 16 }))
         {
             var manifest = document.RootElement;
-            string target = manifest.GetProperty("runtimeTarget").GetProperty("name").GetString() ?? throw new IOException("FileCat's runtime manifest names no target.");
+            string target = manifest.GetProperty("runtimeTarget").GetProperty("name").GetString() ?? throw Fault.New<IOException>(ShellMsg.FileCatsRuntimeManifestNamesNoTargetText);
             foreach (var library in manifest.GetProperty("targets").GetProperty(target).EnumerateObject())
+                // l10n: technical (names of the groups in the runtime's manifest)
                 foreach (string kind in new[] { "runtime", "native", "resources" })
                 {
                     if (!library.Value.TryGetProperty(kind, out var assets) || assets.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
@@ -295,7 +317,7 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
                         string name = asset.Name[(asset.Name.LastIndexOf('/') + 1)..];
                         string? culture = kind == "resources" && asset.Value.TryGetProperty("locale", out var locale) ? locale.GetString() : null;
                         if (!SimpleName(name) || culture is not null && !SimpleName(culture))
-                            throw new IOException("FileCat's runtime manifest names a file outside its folder.");
+                            throw Fault.New<IOException>(ShellMsg.FileCatsRuntimeManifestNamesFileOutsideText);
                         string published = culture is null ? name : Path.Combine(culture, name);
                         // A published copy places assets flat (resources by culture); a layout that kept the asset's own path is
                         // accepted too, provided it stays inside the folder.
@@ -304,17 +326,17 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
                     }
                 }
         }
-        if (files.Count > 10_000) throw new IOException("FileCat's runtime manifest names unexpectedly many files.");
+        if (files.Count > 10_000) throw Fault.New<IOException>(ShellMsg.FileCatsRuntimeManifestNamesUnexpectedlyManyText);
         foreach (string relative in files)
         {
             string path = Path.Combine(root, relative);
-            if (!Inside(root, relative)) throw new IOException("FileCat's runtime manifest names a file outside its folder.");
+            if (!Inside(root, relative)) throw Fault.New<IOException>(ShellMsg.FileCatsRuntimeManifestNamesFileOutsideText);
             for (string? parent = Path.GetDirectoryName(relative); !string.IsNullOrEmpty(parent); parent = Path.GetDirectoryName(parent))
                 if ((File.GetAttributes(Path.Combine(root, parent)) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException("FileCat's runtime folder contains a link.");
-            if (!File.Exists(path)) throw new IOException("FileCat's runtime is incomplete: " + relative + " is missing.");
+                    throw Fault.New<IOException>(ShellMsg.FileCatsRuntimeFolderContainsLinkText);
+            if (!File.Exists(path)) throw Fault.New<IOException>(ShellMsg.RuntimeFileMissingText(PathValue.Local(relative)));
             if ((File.GetAttributes(path) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
-                throw new IOException("FileCat's runtime contains a link: " + relative + ".");
+                throw Fault.New<IOException>(ShellMsg.RuntimeContainsLinkText(PathValue.Local(relative)));
         }
         return inventories.GetOrAdd(Path.Combine(root, image), files.ToArray());
     }
@@ -336,14 +358,14 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
     /// alter ACLs to make a failed worker start succeed. Installation must still pin and audit this trusted bundle; this is
     /// not a package signature proof.
     /// </summary>
-    public static void ProvisionRuntimeReadAccess(string workerAssetDirectory, string image = "FileCat.exe")
+    public static void ProvisionRuntimeReadAccess(string workerAssetDirectory, [Technical] string image = "FileCat.exe")
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         string assets = Path.GetFullPath(workerAssetDirectory);
         if (!Path.IsPathFullyQualified(workerAssetDirectory) || !Directory.Exists(assets) ||
             (File.GetAttributes(assets) & FileAttributes.ReparsePoint) != 0 || !File.Exists(Path.Combine(assets, "coreclr.dll")) ||
             !File.Exists(Path.Combine(assets, "FileCat.Core.dll")))
-            throw new ArgumentException("A real self-contained worker asset directory is required.");
+            throw Fault.New<ArgumentException>(ShellMsg.RealSelfContainedWorkerAssetDirectoryText);
         var inventory = RuntimeInventory(assets, image);
         var folders = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string relative in inventory)
@@ -417,7 +439,7 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
             int hr = CreateAppContainerProfile(ProfileName, "FileCat archive worker", "Stream-only archive transformation", 0, 0, out nint sid);
             if (hr == unchecked((int)0x800700b7)) hr = DeriveAppContainerSidFromAppContainerName(ProfileName, out sid);
             if (hr < 0) Marshal.ThrowExceptionForHR(hr);
-            if (sid == 0) throw new IOException("The archive AppContainer profile has no identity.");
+            if (sid == 0) throw Fault.New<IOException>(ShellMsg.ArchiveAppContainerProfileHasNoIdentityText);
             return new Profile(sid);
         }
 
@@ -426,7 +448,7 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
         public void GrantFolderTraverse(string path, bool withdrawInherited)
         {
             var directory = new DirectoryInfo(path);
-            if ((directory.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("Runtime grants cannot follow a directory link.");
+            if ((directory.Attributes & FileAttributes.ReparsePoint) != 0) throw Fault.New<IOException>(ShellMsg.RuntimeGrantsCannotFollowDirectoryLinkText);
             var acl = directory.GetAccessControl(AccessControlSections.Access);
             if (withdrawInherited)
                 foreach (FileSystemAccessRule rule in acl.GetAccessRules(true, false, typeof(SecurityIdentifier)))
@@ -440,7 +462,7 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
         public void GrantFileRead(string path)
         {
             var file = new FileInfo(path);
-            if ((file.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0) throw new IOException("Runtime grants apply only to regular files.");
+            if ((file.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0) throw Fault.New<IOException>(ShellMsg.RuntimeGrantsApplyOnlyToRegularText);
             var acl = file.GetAccessControl(AccessControlSections.Access);
             acl.AddAccessRule(new FileSystemAccessRule(Identity, FileSystemRights.ReadAndExecute, InheritanceFlags.None, PropagationFlags.None, AccessControlType.Allow));
             file.SetAccessControl(acl);
@@ -452,16 +474,16 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
             if (hr < 0) Marshal.ThrowExceptionForHR(hr);
             try
             {
-                string path = Marshal.PtrToStringUni(value) ?? throw new IOException("The archive worker profile path is unavailable.");
+                string path = Marshal.PtrToStringUni(value) ?? throw Fault.New<IOException>(ShellMsg.ArchiveWorkerProfilePathUnavailableText);
                 string prefix = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages") + Path.DirectorySeparatorChar;
                 string package = Path.Combine(prefix, ProfileName);
                 string full = Path.GetFullPath(path);
                 if (!full.Equals(package, StringComparison.OrdinalIgnoreCase) &&
                     !full.Equals(Path.Combine(package, "AC"), StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("The archive AppContainer profile is outside its expected per-user directory.");
+                    throw Fault.New<IOException>(ShellMsg.ArchiveAppContainerProfileOutsideItsExpectedText);
                 if ((File.GetAttributes(package) & FileAttributes.ReparsePoint) != 0 ||
                     (File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException("The archive profile directory is a link.");
+                    throw Fault.New<IOException>(ShellMsg.ArchiveProfileDirectoryLinkText);
                 // The API may return the AC subdirectory. LocalState/TempState/LocalCache are siblings and must
                 // be protected too; protecting only AC does not establish a stream-only worker.
                 return package;
@@ -496,20 +518,20 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
         pending.Enqueue((root, 0));
         while (pending.TryDequeue(out var item))
         {
-            if (paths.Count >= maximum || item.Depth > 16) throw new IOException("The archive worker tree is unexpectedly large.");
-            if ((File.GetAttributes(item.Path) & FileAttributes.ReparsePoint) != 0) throw new IOException("The archive worker tree contains a link.");
+            if (paths.Count >= maximum || item.Depth > 16) throw Fault.New<IOException>(ShellMsg.ArchiveWorkerTreeUnexpectedlyLargeText);
+            if ((File.GetAttributes(item.Path) & FileAttributes.ReparsePoint) != 0) throw Fault.New<IOException>(ShellMsg.ArchiveWorkerTreeContainsLinkText);
             paths.Add(item.Path);
             foreach (string child in Directory.EnumerateFileSystemEntries(item.Path))
             {
                 var attributes = File.GetAttributes(child);
-                if ((attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("The archive worker tree contains a link.");
+                if ((attributes & FileAttributes.ReparsePoint) != 0) throw Fault.New<IOException>(ShellMsg.ArchiveWorkerTreeContainsLinkText);
                 if ((attributes & FileAttributes.Directory) != 0) pending.Enqueue((child, item.Depth + 1));
                 else
                 {
-                    if (paths.Count >= maximum) throw new IOException("The archive worker tree is unexpectedly large.");
+                    if (paths.Count >= maximum) throw Fault.New<IOException>(ShellMsg.ArchiveWorkerTreeUnexpectedlyLargeText);
                     paths.Add(child);
                 }
-                if (pending.Count + paths.Count > maximum) throw new IOException("The archive worker tree is unexpectedly large.");
+                if (pending.Count + paths.Count > maximum) throw Fault.New<IOException>(ShellMsg.ArchiveWorkerTreeUnexpectedlyLargeText);
             }
         }
         return paths;
@@ -517,6 +539,7 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
 
     private static unsafe void SetProfileIntegrity(string path)
     {
+        // l10n: technical (a security descriptor in its text form)
         var label = new RawSecurityDescriptor("S:(ML;OICI;NW;;;ME)").SystemAcl!;
         byte[] bytes = new byte[label.BinaryLength];
         label.GetBinaryForm(bytes, 0);
@@ -524,12 +547,12 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
         {
             uint error = SetNamedSecurityInfoW(path, 1 /* SE_FILE_OBJECT */, 0x10 /* LABEL_SECURITY_INFORMATION */,
                 0, 0, 0, (nint)sacl);
-            if (error != 0) throw new Win32Exception((int)error, "The archive profile could not be protected from low-integrity writes.");
+            if (error != 0) throw Fault.Attach(new Win32Exception((int)error, ShellMsg.ArchiveProfileCouldNotProtectedFrom), ShellMsg.ArchiveProfileCouldNotProtectedFromText);
         }
     }
 
     [LibraryImport("userenv.dll", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int CreateAppContainerProfile(string name, string displayName, string description, nint capabilities, uint count, out nint sid);
+    private static partial int CreateAppContainerProfile([Technical] string name, [Technical] string displayName, [Technical] string description, nint capabilities, uint count, out nint sid);
     [LibraryImport("userenv.dll", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int DeriveAppContainerSidFromAppContainerName(string name, out nint sid);
     [LibraryImport("userenv.dll", StringMarshalling = StringMarshalling.Utf16)]

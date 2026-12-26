@@ -1,0 +1,105 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "native-ten-formats",
+  "rid": "linux-x64",
+  "testedCommit": "1e2ee6931d7314a8bdc4a80a62b36a68013a2b4c",
+  "testedTree": "a73f7269bf7589ee0211d42f5fa18e6affd3ca91",
+  "sourcePacketSha256": "d26c25a0a80aafc4bf64be0682748821e150df74871dbf707e512fb05b24deb0",
+  "result": "passed",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "shared-contract-regressions",
+      "passed": 51,
+      "skipped": 0
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "native-ten-formats",
+      "passed": 46,
+      "skipped": 46
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "installed-or-packaged-route",
+      "passed": 13,
+      "skipped": 0
+    }
+  ],
+  "formats": [
+    {
+      "format": "Zip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Tar",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: Tar, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "TarGzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: TarGzip, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "TarBzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: TarBzip2, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "TarZstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: TarZstd, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "SevenZip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: SevenZip, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Gzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Unix_workers_compress_replace_and_commit_one_file(format: Gzip)",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Bzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Unix_workers_compress_replace_and_commit_one_file(format: Bzip2)",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Zstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Unix_workers_compress_replace_and_commit_one_file(format: Zstd)",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Rar5",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: Rar5, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-1e2.trx"
+    }
+  ],
+  "sources": [
+    {
+      "file": "linux-x64-core-ten-formats-1e2.trx",
+      "sha256": "142247e9fb94cfbd8b460b5f446a79705b7ca88a069f172c941746c019091aa4"
+    },
+    {
+      "file": "linux-x64-app-ten-formats-1e2.trx",
+      "sha256": "b719e431a7d5da474c0264161cfb6275dbda8585460a50f7439c0bb66255f34e"
+    },
+    {
+      "file": "linux-x64-linux-package-route-1e2.trx",
+      "sha256": "bf10b855388ea78ba712afbc4add33b53de464672a9d5e9948396bae9101287d"
+    }
+  ]
+}

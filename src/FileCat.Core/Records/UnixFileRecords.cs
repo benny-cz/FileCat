@@ -5,8 +5,99 @@ using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
+
+/// <summary>What statx says about an item (linux/stat.h, STATX_ATTR_…).</summary>
+internal enum StatxAttribute : uint
+{
+    Compressed = 0x4,
+    Immutable = 0x10,
+    AppendOnly = 0x20,
+    NoDump = 0x40,
+    Encrypted = 0x800,
+    Automount = 0x1000,
+    MountRoot = 0x2000,
+    Verity = 0x10_0000,
+    Dax = 0x20_0000,
+    WriteAtomic = 0x40_0000,
+}
+
+/// <summary>What FIEMAP says about one extent of a file (linux/fiemap.h, FIEMAP_EXTENT_…), the mark of the last one left out.</summary>
+internal enum ExtentFlag : uint
+{
+    Unknown = 0x2,
+    DelayedAllocation = 0x4,
+    Encoded = 0x8,
+    Encrypted = 0x80,
+    NotAligned = 0x100,
+    Inline = 0x200,
+    TailPacked = 0x400,
+    Unwritten = 0x800,
+    Merged = 0x1000,
+    Shared = 0x2000,
+}
+
+/// <summary>What APFS keeps about an item beside its BSD flags (sys/stat.h, EF_…).</summary>
+internal enum ApfsFlag : uint
+{
+    MayShareBlocks = 0x1,
+    NoExtendedAttributes = 0x2,
+    SyncRoot = 0x4,
+    Purgeable = 0x8,
+    Sparse = 0x10,
+    Synthetic = 0x20,
+    SharesAllBlocks = 0x40,
+}
+
+/// <summary>The inode flags that lsattr shows (linux/fs.h, FS_…_FL).</summary>
+internal enum InodeFlag : uint
+{
+    SecureDeletion = 0x1,
+    Undelete = 0x2,
+    Compression = 0x4,
+    Synchronous = 0x8,
+    Immutable = 0x10,
+    AppendOnly = 0x20,
+    NoDump = 0x40,
+    NoAccessTime = 0x80,
+    NoCompression = 0x400,
+    Encryption = 0x800,
+    IndexedFolder = 0x1000,
+    JournalData = 0x4000,
+    NoTailMerging = 0x8000,
+    SynchronousFolder = 0x1_0000,
+    TopOfHierarchy = 0x2_0000,
+    Extents = 0x8_0000,
+    Verity = 0x10_0000,
+    NoCopyOnWrite = 0x80_0000,
+    Dax = 0x200_0000,
+    InlineData = 0x1000_0000,
+    ProjectInherit = 0x2000_0000,
+    CaseInsensitive = 0x4000_0000,
+}
+
+/// <summary>The BSD file flags of macOS (sys/stat.h, UF_… and SF_…).</summary>
+internal enum BsdFlag : uint
+{
+    NoDump = 0x1,
+    UserImmutable = 0x2,
+    UserAppend = 0x4,
+    Opaque = 0x8,
+    Compressed = 0x20,
+    Tracked = 0x40,
+    DataVault = 0x80,
+    Hidden = 0x8000,
+    Archived = 0x1_0000,
+    SystemImmutable = 0x2_0000,
+    SystemAppend = 0x4_0000,
+    Restricted = 0x8_0000,
+    SystemNoUnlink = 0x10_0000,
+    Firmlink = 0x80_0000,
+    Dataless = 0x4000_0000,
+}
 
 /// <summary>
 /// What Linux and macOS file systems record about a file or folder (D-56), read without changing it. Linux: statx
@@ -22,7 +113,7 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
 
     public InspectionReport Read(string path, CancellationToken ct)
     {
-        if (!IsSupported) throw new NotSupportedException("File-system records are read on Linux and macOS here.");
+        if (!IsSupported) throw Fault.New<NotSupportedException>(RecordsMsg.RecordsReadOnLinuxAndMacOsText);
         string full = Path.GetFullPath(path);
         if (full.Length > 1) full = full.TrimEnd('/');
         return new Reader(full, ct).Run();
@@ -35,7 +126,7 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
     private sealed class Reader(string path, CancellationToken ct)
     {
         private readonly List<InspectionSection> _sections = [];
-        private readonly List<string> _warnings = [];
+        private readonly List<LocalizedText> _warnings = [];
         private int _mode;
         private uint _uid, _gid;
         private bool IsFolder => (_mode & TypeMask) == 0x4000;
@@ -43,7 +134,7 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
 
         public InspectionReport Run()
         {
-            string format = OperatingSystem.IsLinux() ? Linux() : Mac();
+            var format = OperatingSystem.IsLinux() ? Linux() : Mac();
             ct.ThrowIfCancellationRequested();
             if (HiddenData.HiddenDataSection.Of(new HiddenData.UnixHiddenData(), path) is { } hidden) _sections.Add(hidden);
             _sections.Add(Permissions());
@@ -52,7 +143,7 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
 
         // ---- Linux ------------------------------------------------------------------------------------------
 
-        private string Linux()
+        private LocalizedText Linux()
         {
             const uint Mask = 0x7FF | 0x800 /* btime */ | 0x1000 /* mount ID */ | 0x2000 /* direct I/O alignment */;
             byte* b = stackalloc byte[256];
@@ -71,39 +162,39 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
             ulong mountId = (got & 0x1000) != 0 ? *(ulong*)(b + 144) : 0;
             var mount = mountId != 0 ? Mount(mountId) : null;
 
-            var item = new List<(string, string)>
+            var item = new List<InspectionField>
             {
-                ("Path", path),
-                ("Kind", Kind(_mode, (*(uint*)(b + 128), *(uint*)(b + 132)))),
+                (RecordsMsg.PathText, ReportValues.LocalPath(path)),
+                (RecordsMsg.KindText, Kind(_mode, (*(uint*)(b + 128), *(uint*)(b + 132)))),
             };
             if (mount is { } m)
             {
-                item.Add(("Volume", $"{m.MountPoint} · {m.Type} · {m.Source}"));
-                if (LinuxSourceRoot(m, IsLinuxMountRoot(attributes, known, path, m)) is { } root) item.Add(("Source root", RecordText.Visible(root)));
+                item.Add((RecordsMsg.VolumeText, Fmt.Parts(ReportValues.LocalPath(m.MountPoint), ReportValues.Code(m.Type), ReportValues.Outside(m.Source))));
+                if (LinuxSourceRoot(m, IsLinuxMountRoot(attributes, known, path, m)) is { } root) item.Add((RecordsMsg.SourceRootText, RecordText.Shown(root)));
             }
-            item.Add(("Device", $"{devMajor}:{devMinor}"));
-            item.Add(("Inode", inode.ToString("N0", CultureInfo.CurrentCulture)));
-            item.Add(("Hard links", (*(uint*)(b + 16)).ToString(CultureInfo.CurrentCulture)));
-            if ((_mode & TypeMask) == 0xA000 && Target() is { } target) item.Add(("Link to", target));
-            var flags = Words(attributes & known, StatxAttributes);
-            if (flags.Length > 0) item.Add(("Attributes", flags));
-            var lines = new List<string>();
+            item.Add((RecordsMsg.DeviceText, ReportValues.Code($"{devMajor}:{devMinor}")));
+            item.Add((RecordsMsg.InodeText, ReportValues.Count(inode)));
+            item.Add((RecordsMsg.HardLinksText, ReportValues.Count(*(uint*)(b + 16))));
+            if ((_mode & TypeMask) == 0xA000 && Target() is { } target) item.Add((RecordsMsg.LinkToText, ReportValues.LocalPath(target)));
+            var flags = Words<StatxAttribute>(attributes & known, RecordsMsg.StatxAttributeNameText);
+            if (!flags.IsEmpty) item.Add((RecordsMsg.AttributesText, flags));
+            var lines = new List<LocalizedText>();
             var inodeFlags = IsRegular || IsFolder ? InodeFlags(inode, mount?.Type) : null;
             if (inodeFlags is { } f)
             {
-                item.Add(("Inode flags", f.Text));
-                if (f.Generation is { } generation) item.Add(("Generation", generation.ToString(CultureInfo.CurrentCulture)));
-                if (f.Project is { } project) item.Add(("Project ID", project.ToString(CultureInfo.CurrentCulture)));
+                item.Add((RecordsMsg.InodeFlagsText, f.Text));
+                if (f.Generation is { } generation) item.Add((RecordsMsg.GenerationText, ReportValues.Plain(generation)));
+                if (f.Project is { } project) item.Add((RecordsMsg.ProjectIdText, ReportValues.Plain(project)));
                 if (f.Problem is { } problem) lines.Add(problem);
             }
-            _sections.Add(new InspectionSection("Item", item) { Lines = lines });
-            _sections.Add(TimesSection(times, "Linux keeps four times to the nanosecond. Programs can set the access and modification times; the status change time moves to the present whenever anything about the item changes, and nothing can set it. Birth is when the inode was made (not every file system keeps it)."));
+            _sections.Add(new InspectionSection(RecordsMsg.ItemText, item) { Lines = lines });
+            _sections.Add(TimesSection(times, RecordsMsg.LinuxKeepsFourTimesText));
             _sections.Add(ChecksSection(times));
             _sections.Add(LayoutSection(size, blocks * 512, (int)*(uint*)(b + 4), inodeFlags?.Extents));
             if (mount is { } fat && FatKind(fat.Type) is { } typed && FatSection(fat, sniff: !typed) is { } entry) _sections.Add(entry);
             if (mount is { Type: "ext4" or "ext3" or "ext2" } ext) _sections.Add(Ext4Section(ext.Type, ext.Source, path, inode, devMajor, devMinor, _warnings));
             if (mount is { } volume) _sections.Add(VolumeSection(volume));
-            return $"File-system record · {mount?.Type ?? "Linux"}";
+            return RecordsMsg.FileSystemRecordOfText(mount?.Type ?? "Linux");
         }
 
         /// <summary>
@@ -127,9 +218,9 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
             string relative = Path.GetRelativePath(mount.MountPoint, path);
             if (relative == ".") return null;
             if (GetEuid() != 0)
-                return sniff ? null : new InspectionSection("Directory entry", []) { Lines = RecordText.Wrap($"Its raw directory entry (the 8.3 name and case bits, every time as FAT keeps it, its first cluster) is read from {mount.Source}, which needs root.") };
+                return sniff ? null : new InspectionSection(RecordsMsg.DirectoryEntryText, []) { Lines = RecordText.Wrap(RecordsMsg.RawDirectoryEntryNeedsRootText(PathValue.Local(mount.Source))) };
             int fd = Open(mount.Source, 0x80000 /* O_RDONLY | O_CLOEXEC */);
-            if (fd < 0) return sniff ? null : new InspectionSection("Directory entry", []) { Lines = RecordText.Wrap($"{mount.Source} could not be opened: {Marshal.GetPInvokeErrorMessage(Marshal.GetLastPInvokeError())}") };
+            if (fd < 0) return sniff ? null : new InspectionSection(RecordsMsg.DirectoryEntryText, []) { Lines = RecordText.Wrap(RecordsMsg.DeviceCouldNotBeOpenedErrorText(PathValue.Local(mount.Source), SystemMessage(Marshal.GetLastPInvokeError()))) };
             try
             {
                 byte[] Read(long offset, int count)
@@ -140,7 +231,7 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
                     return got <= 0 ? [] : buffer.AsSpan(0, (int)got).ToArray();
                 }
                 if (sniff && !FatEntries.IsFatBootSector(Read(0, 512))) return null;
-                return FatEntries.Describe(Read, relative, out string? problem) ?? new InspectionSection("Directory entry", []) { Lines = RecordText.Wrap(problem ?? "It was not found.") };
+                return FatEntries.Describe(Read, relative, out LocalizedText? problem) ?? new InspectionSection(RecordsMsg.DirectoryEntryText, []) { Lines = RecordText.Wrap(problem ?? RecordsMsg.EntryNotFoundText) };
             }
             finally { Close(fd); }
         }
@@ -160,7 +251,7 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
             return null;
         }
 
-        private sealed record InodeInfo(string Text, uint? Generation, uint? Project, string? Problem, List<(long Logical, long Physical, long Length, uint Flags)>? Extents);
+        private sealed record InodeInfo(LocalizedText Text, uint? Generation, uint? Project, LocalizedText? Problem, List<(long Logical, long Physical, long Length, uint Flags)>? Extents);
 
         /// <summary>The flags lsattr shows, the generation, the project ID, and the extents, through a descriptor opened only to read.</summary>
         private InodeInfo? InodeFlags(ulong inode, string? fileSystem)
@@ -171,14 +262,14 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
             if (fd < 0)
             {
                 int errno = Marshal.GetLastPInvokeError();
-                return new InodeInfo(errno == 13 ? "not shown: they need permission to read the item (its extents too)" : $"not read: {Marshal.GetPInvokeErrorMessage(errno)}", null, null, null, null);
+                return new InodeInfo(errno == 13 ? RecordsMsg.InodeFlagsNeedPermissionText : RecordsMsg.InodeFlagsNotReadText(SystemMessage(errno)), null, null, null, null);
             }
             try
             {
                 // The same inode that statx described, not something put in its place since.
                 byte* check = stackalloc byte[256];
                 if (Statx(fd, "", 0x1000 /* AT_EMPTY_PATH */, 0x100, check) != 0 || *(ulong*)(check + 32) != inode) return null;
-                string text = "not kept by this file system";
+                var text = RecordsMsg.InodeFlagsNotKeptText;
                 int flagsValue = 0;
                 if (Ioctl(fd, LinuxGetInodeFlags64, &flagsValue) == 0) text = LsattrText((uint)flagsValue, fileSystem);
                 uint generation = 0;
@@ -234,27 +325,29 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
             string? device = BlockDeviceName(mount.DeviceNumber);
             if (device is not null && mount.Type is "ext4" or "ext3")
             {
+                // l10n: technical (a folder of the kernel's own)
                 string sys = $"/sys/fs/ext4/{device}";
-                string? Value(string name)
+                string? Value([Technical] string name)
                 {
                     try { return File.Exists(Path.Combine(sys, name)) ? File.ReadAllText(Path.Combine(sys, name)).Trim() : null; }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
                 }
-                if (Value("lifetime_write_kbytes") is { } written && long.TryParse(written, out long kib)) fields.Add(("Written in its life", RecordText.Short(kib * 1024)));
-                if (Value("errors_count") is { } errors) fields.Add(("Errors recorded", errors));
+                if (Value("lifetime_write_kbytes") is { } written && long.TryParse(written, out long kib)) fields.Add((RecordsMsg.WrittenInItsLifeText, RecordText.Short(kib * 1024)));
+                if (Value("errors_count") is { } errors) fields.Add((RecordsMsg.ErrorsRecordedText, ReportValues.Outside(errors)));
                 if (Value("first_error_time") is { } first && first != "0" && long.TryParse(first, out long firstAt))
-                    fields.Add(("First error", RecordText.Time(DateTime.UnixEpoch.AddSeconds(firstAt))));
+                    fields.Add((RecordsMsg.FirstErrorText, RecordText.Time(DateTime.UnixEpoch.AddSeconds(firstAt))));
                 if (Value("last_error_time") is { } lastError && lastError != "0" && long.TryParse(lastError, out long lastAt))
-                    fields.Add(("Last error", RecordText.Time(DateTime.UnixEpoch.AddSeconds(lastAt))));
+                    fields.Add((RecordsMsg.LastErrorText, RecordText.Time(DateTime.UnixEpoch.AddSeconds(lastAt))));
+                // l10n: technical (a file of the kernel's own)
                 string journal = $"/proc/fs/jbd2/{device}-8/info";
                 try
                 {
                     if (File.Exists(journal))
-                        children.Add(new InspectionSection("Journal (jbd2)", []) { Lines = [.. File.ReadAllLines(journal).Where(l => l.Length > 0).Select(l => l.Trim())] });
+                        children.Add(new InspectionSection(RecordsMsg.JournalJbd2Text, []) { Lines = [.. File.ReadAllLines(journal).Where(l => l.Length > 0).Select(l => ReportValues.Outside(l.Trim()))] });
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
-            return new InspectionSection("Volume", fields) { Children = children };
+            return new InspectionSection(RecordsMsg.VolumeText, fields) { Children = children };
         }
 
         /// <summary>The kernel's name of a block device ("sda1", "dm-0", "nvme0n1p2") from its major:minor.</summary>
@@ -270,44 +363,44 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
 
         // ---- macOS ------------------------------------------------------------------------------------------
 
-        private string Mac()
+        private LocalizedText Mac()
         {
-            var st = UnixPermissions.Stat(path) ?? throw new FileNotFoundException($"{path} does not exist.", path);
+            var st = UnixPermissions.Stat(path) ?? throw Missing(path);
             _mode = (int)st.Mode | TypeOf(path);
             _uid = st.Uid;
             _gid = st.Gid;
-            var attrs = MacAttributes.Read(path, IsFolder, IsRegular) ?? throw new IOException($"{path}: its attributes could not be read.");
+            var attrs = MacAttributes.Read(path, IsFolder, IsRegular) ?? throw Fault.New<IOException>(RecordsMsg.AttributesCouldNotBeReadText(PathValue.Local(path)));
             if (attrs.Mode is { } fullMode && (fullMode & TypeMask) != 0) _mode = (int)fullMode;
-            var item = new List<(string, string)> { ("Path", path), ("Kind", Kind(_mode, (0, 0))) };
+            var item = new List<InspectionField> { (RecordsMsg.PathText, ReportValues.LocalPath(path)), (RecordsMsg.KindText, Kind(_mode, (0, 0))) };
             var mount = UnixFiles.MountOf(path);
-            if (mount is not null) item.Add(("Volume", $"{mount.Name} · {mount.DriveFormat}"));
-            if (attrs.FileId is { } id) item.Add(("File ID (inode)", id.ToString("N0", CultureInfo.CurrentCulture)));
-            if (attrs.ParentId is { } parent) item.Add(("Parent ID", parent.ToString("N0", CultureInfo.CurrentCulture)));
-            if (attrs.LinkCount is { } links) item.Add(("Hard links", links.ToString(CultureInfo.CurrentCulture)));
-            if ((_mode & TypeMask) == 0xA000 && Target() is { } target) item.Add(("Link to", target));
-            if (attrs.Flags is { } bsd) item.Add(("Flags", ChflagsText(bsd)));
-            if (attrs.ExtendedFlags is { } ext && ext != 0) item.Add(("APFS", Words(ext, ExtendedFlagNames)));
-            if (attrs.CloneId is { } clone && clone != 0) item.Add(("Clone ID", $"0x{clone:X16}"));
-            if (attrs.Generation is { } generation && generation != 0) item.Add(("Generation count", generation.ToString(CultureInfo.CurrentCulture)));
-            if (attrs.DocumentId is { } document && document != 0) item.Add(("Document ID", document.ToString(CultureInfo.CurrentCulture)));
-            if (attrs.EntryCount is { } entries) item.Add(("Entries", entries.ToString("N0", CultureInfo.CurrentCulture)));
-            _sections.Add(new InspectionSection("Item", item));
+            if (mount is not null) item.Add((RecordsMsg.VolumeText, Fmt.Parts(ReportValues.LocalPath(mount.Name), ReportValues.Code(mount.DriveFormat))));
+            if (attrs.FileId is { } id) item.Add((RecordsMsg.FileIdInodeText, ReportValues.Count(id)));
+            if (attrs.ParentId is { } parent) item.Add((RecordsMsg.ParentIdText, ReportValues.Count(parent)));
+            if (attrs.LinkCount is { } links) item.Add((RecordsMsg.HardLinksText, ReportValues.Count(links)));
+            if ((_mode & TypeMask) == 0xA000 && Target() is { } target) item.Add((RecordsMsg.LinkToText, ReportValues.LocalPath(target)));
+            if (attrs.Flags is { } bsd) item.Add((RecordsMsg.FlagsText, ChflagsText(bsd)));
+            if (attrs.ExtendedFlags is { } ext && ext != 0) item.Add((ReportValues.Code("APFS"), Words<ApfsFlag>(ext, RecordsMsg.ApfsFlagNameText)));
+            if (attrs.CloneId is { } clone && clone != 0) item.Add((RecordsMsg.CloneIdText, ReportValues.Code($"0x{clone:X16}")));
+            if (attrs.Generation is { } generation && generation != 0) item.Add((RecordsMsg.GenerationCountText, ReportValues.Plain(generation)));
+            if (attrs.DocumentId is { } document && document != 0) item.Add((RecordsMsg.DocumentIdText, ReportValues.Plain(document)));
+            if (attrs.EntryCount is { } entries) item.Add((RecordsMsg.EntriesText, ReportValues.Count(entries)));
+            _sections.Add(new InspectionSection(RecordsMsg.ItemText, item));
             var times = new Times(attrs.Created, attrs.Modified ?? default, attrs.Changed ?? default, attrs.Accessed ?? default);
-            var timeSection = TimesSection(times, "macOS keeps its times to the nanosecond. Programs can set the birth, modification, and access times; the status change time moves to the present whenever anything about the item changes. Added is when it came into its folder (moved, copied, or downloaded there).");
-            var extra = new List<(string, string)>(timeSection.Fields);
-            if (attrs.Added is { } added) extra.Add(("Added", added.ToString()));
-            if (attrs.Backup is { Seconds: not 0 } backup) extra.Add(("Backed up", backup.ToString()));
+            var timeSection = TimesSection(times, RecordsMsg.MacKeepsTimesText);
+            var extra = new List<InspectionField>(timeSection.Fields);
+            if (attrs.Added is { } added) extra.Add((RecordsMsg.AddedTimeText, added.Shown));
+            if (attrs.Backup is { Seconds: not 0 } backup) extra.Add((RecordsMsg.BackedUpTimeText, backup.Shown));
             _sections.Add(timeSection with { Fields = extra });
             _sections.Add(ChecksSection(times));
             var layout = LayoutSection(attrs.TotalSize ?? -1, attrs.AllocatedSize ?? -1, 0, null);
-            var layoutFields = new List<(string, string)>(layout.Fields);
-            if (attrs.ResourceLength is > 0) layoutFields.Add(("Resource fork", RecordText.Bytes(attrs.ResourceLength.Value)));
-            if (attrs.PrivateSize is { } own && attrs.CloneId is not (null or 0)) layoutFields.Add(("Its own blocks", RecordText.Bytes(own) + " (not shared with its clones)"));
+            var layoutFields = new List<InspectionField>(layout.Fields);
+            if (attrs.ResourceLength is > 0) layoutFields.Add((RecordsMsg.ResourceForkText, RecordText.Bytes(attrs.ResourceLength.Value)));
+            if (attrs.PrivateSize is { } own && attrs.CloneId is not (null or 0)) layoutFields.Add((RecordsMsg.ItsOwnBlocksText, RecordsMsg.NotSharedWithClonesText(RecordText.Bytes(own))));
             _sections.Add(layout with { Fields = layoutFields });
             var volume = MacMountOf((_mode & TypeMask) == 0xA000 ? Path.GetDirectoryName(path) ?? path : path);
             if (volume is { Type: "msdos" or "exfat" } && MacFatSection(volume, path) is { } entry) _sections.Add(entry);
             if (volume is not null) _sections.Add(MacVolumeSection(volume));
-            return $"File-system record · {mount?.DriveFormat ?? "macOS"}";
+            return RecordsMsg.FileSystemRecordOfText(mount?.DriveFormat ?? "macOS");
         }
 
         private static int TypeOf(string path)
@@ -325,50 +418,50 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
         }
 
-        private static InspectionSection TimesSection(Times times, string note)
+        private static InspectionSection TimesSection(Times times, LocalizedText note)
         {
-            var fields = new List<(string, string)>();
-            if (times.Birth is { } birth) fields.Add(("Birth", birth.ToString()));
-            fields.Add(("Modified", times.Modified.ToString()));
-            fields.Add(("Status changed", times.Changed.ToString()));
-            fields.Add(("Accessed", times.Accessed.ToString()));
+            var fields = new List<InspectionField>();
+            if (times.Birth is { } birth) fields.Add((RecordsMsg.BirthText, birth.Shown));
+            fields.Add((RecordsMsg.ModifiedTimeText, times.Modified.Shown));
+            fields.Add((RecordsMsg.StatusChangedText, times.Changed.Shown));
+            fields.Add((RecordsMsg.AccessedTimeText, times.Accessed.Shown));
             var offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now);
-            string zone = $"UTC{(offset < TimeSpan.Zero ? "−" : "+")}{offset:hh\\:mm}";
-            return new InspectionSection("Times", fields) { Lines = RecordText.Wrap($"UTC; this computer is {zone}. {note}") };
+            var zone = RecordsMsg.TimesInUtcText($"UTC{(offset < TimeSpan.Zero ? "−" : "+")}{offset:hh\\:mm}");
+            return new InspectionSection(RecordsMsg.TimesText, fields) { Lines = RecordText.Wrap(Fmt.Sentences(zone, note)) };
         }
 
         private static InspectionSection ChecksSection(Times times)
         {
             var findings = TimestampChecks.CheckUnix(times.Birth?.Utc, times.Modified.Utc, times.Changed.Utc, times.Accessed.Utc,
                 times.Modified.Nanoseconds == 0, times.Changed.Nanoseconds == 0, DateTime.UtcNow);
-            var lines = new List<string>();
+            var lines = new List<LocalizedText>();
             foreach (var finding in findings) lines.AddRange(RecordText.Wrap(finding.Text, 110, finding.Strong ? "⚠ " : "• "));
-            if (findings.Count == 0) lines.Add("Nothing unusual in what can be compared here.");
-            return new InspectionSection("Timestamp checks", []) { Lines = lines };
+            if (findings.Count == 0) lines.Add(RecordsMsg.NothingUnusualInTimesText);
+            return new InspectionSection(RecordsMsg.TimestampChecksText, []) { Lines = lines };
         }
 
         private InspectionSection LayoutSection(long size, long allocated, int blockSize, List<(long Logical, long Physical, long Length, uint Flags)>? extents)
         {
-            var fields = new List<(string, string)>();
-            if (!IsFolder) fields.Add(("Size", RecordText.Bytes(size)));
-            if (allocated >= 0) fields.Add(("Allocated", RecordText.Bytes(allocated)));
-            if (blockSize > 0) fields.Add(("I/O block size", RecordText.Bytes(blockSize)));
+            var fields = new List<InspectionField>();
+            if (!IsFolder) fields.Add((RecordsMsg.SizeText, RecordText.Bytes(size)));
+            if (allocated >= 0) fields.Add((RecordsMsg.AllocatedText, RecordText.Bytes(allocated)));
+            if (blockSize > 0) fields.Add((RecordsMsg.IoBlockSizeText, RecordText.Bytes(blockSize)));
             InspectionTable? table = null;
             if (extents is { Count: > 0 })
             {
                 int shared = extents.Count(e => (e.Flags & 0x2000) != 0);
-                fields.Add(("Returned extent records", $"{extents.Count:N0}; completeness not established" + (shared > 0 ? $", {shared:N0} report sharing (reflinks or snapshots)" : "")));
-                table = new InspectionTable(["Offset in file", "On the device", "Length", "Flags"], extents.Take(200).Select(e => new[]
+                fields.Add((RecordsMsg.ReturnedExtentRecordsText, shared > 0 ? RecordsMsg.ExtentRecordsSharedText(extents.Count, shared) : RecordsMsg.ExtentRecordsText(extents.Count)));
+                table = new InspectionTable([RecordsMsg.OffsetInFileText, RecordsMsg.OnTheDeviceText, RecordsMsg.LengthText, RecordsMsg.FlagsText], extents.Take(200).Select(e => new[]
                 {
-                    e.Logical.ToString("N0", CultureInfo.CurrentCulture), (e.Flags & (0x2u | 0x4u | 0x8u | 0x80u | 0x100u | 0x200u | 0x400u)) != 0 ? "Physical location unavailable" : e.Physical.ToString("N0", CultureInfo.CurrentCulture),
-                    e.Length.ToString("N0", CultureInfo.CurrentCulture), Words(e.Flags & ~1u, ExtentFlagNames),
+                    ReportValues.Count(e.Logical), (e.Flags & (0x2u | 0x4u | 0x8u | 0x80u | 0x100u | 0x200u | 0x400u)) != 0 ? RecordsMsg.PhysicalLocationUnavailableText : ReportValues.Count(e.Physical),
+                    ReportValues.Count(e.Length), Words<ExtentFlag>(e.Flags & ~1u, RecordsMsg.ExtentFlagNameText),
                 }).ToList())
                 {
-                    More = extents.Count > 200 ? $"{extents.Count - 200:N0} more extents are not listed." : null,
+                    More = extents.Count > 200 ? RecordsMsg.MoreExtentsText(extents.Count - 200) : null,
                 };
             }
-            else if (extents is { Count: 0 } && size > 0) fields.Add(("Returned extent records", "none returned; storage representation not established"));
-            return new InspectionSection("Layout on disk", fields) { Table = table };
+            else if (extents is { Count: 0 } && size > 0) fields.Add((RecordsMsg.ReturnedExtentRecordsText, RecordsMsg.NoExtentRecordsText));
+            return new InspectionSection(RecordsMsg.LayoutOnDiskText, fields) { Table = table };
         }
 
         /// <summary>Mode, owner, group, ACLs, labels, and capabilities, with the weak permissions stated.</summary>
@@ -376,11 +469,11 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
         {
             var mode = (UnixFileMode)(_mode & 0xFFF);
             char type = (_mode & TypeMask) switch { 0x4000 => 'd', 0xA000 => 'l', 0x1000 => 'p', 0x2000 => 'c', 0x6000 => 'b', 0xC000 => 's', _ => '-' };
-            var fields = new List<(string, string)>
+            var fields = new List<InspectionField>
             {
-                ("Mode", $"{type}{UnixPermissions.Format(mode)} ({UnixPermissions.Octal(mode)})"),
-                ("Owner", $"{UnixPermissions.UserName(_uid)} ({_uid})"),
-                ("Group", $"{UnixPermissions.GroupName(_gid)} ({_gid})"),
+                (RecordsMsg.ModeText, ReportValues.Code($"{type}{UnixPermissions.Format(mode)} ({UnixPermissions.Octal(mode)})")),
+                (RecordsMsg.OwnerText, RecordsMsg.AccountAndNumberText(UnixPermissions.UserName(_uid), _uid)),
+                (RecordsMsg.GroupText, RecordsMsg.AccountAndNumberText(UnixPermissions.GroupName(_gid), _gid)),
             };
             var children = new List<InspectionSection>();
             var findings = new List<RecordFinding>();
@@ -388,35 +481,39 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
             IReadOnlyList<HiddenItem> attributes = [];
             try { attributes = hidden.List(path); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            byte[]? Value(string name) => attributes.FirstOrDefault(a => a.Name == name) is { } a ? Try(() => hidden.Read(path, a, 64 * 1024)) : null;
+            byte[]? Value([Technical] string name) => attributes.FirstOrDefault(a => a.Name == name) is { } a ? Try(() => hidden.Read(path, a, 64 * 1024)) : null;
             if (OperatingSystem.IsLinux())
             {
-                var rows = new List<string[]>();
-                if (Value("system.posix_acl_access") is { } access) rows.AddRange(PosixAclRows(access, "this item"));
-                if (IsFolder && Value("system.posix_acl_default") is { } defaults) rows.AddRange(PosixAclRows(defaults, "new items in it"));
-                if (rows.Count > 0) children.Add(new InspectionSection("ACL (POSIX)", []) { Table = new InspectionTable(["Entry", "Who", "Rights", "For"], rows) });
-                if (Value("security.selinux") is { } label) fields.Add(("SELinux", Encoding.UTF8.GetString(label).TrimEnd('\0')));
-                if (Value("security.apparmor") is { } profile) fields.Add(("AppArmor", Encoding.UTF8.GetString(profile).TrimEnd('\0')));
+                var rows = new List<LocalizedText[]>();
+                if (Value("system.posix_acl_access") is { } access) rows.AddRange(PosixAclRows(access, RecordsMsg.AclForThisItemText));
+                if (IsFolder && Value("system.posix_acl_default") is { } defaults) rows.AddRange(PosixAclRows(defaults, RecordsMsg.AclForNewItemsText));
+                if (rows.Count > 0) children.Add(new InspectionSection(RecordsMsg.AclPosixText, []) { Table = new InspectionTable([RecordsMsg.AclEntryText, RecordsMsg.AclWhoText, RecordsMsg.AclRightsText, RecordsMsg.AclForText], rows) });
+                if (Value("security.selinux") is { } label) fields.Add((ReportValues.Code("SELinux"), ReportValues.Outside(Encoding.UTF8.GetString(label).TrimEnd('\0'))));
+                if (Value("security.apparmor") is { } profile) fields.Add((ReportValues.Code("AppArmor"), ReportValues.Outside(Encoding.UTF8.GetString(profile).TrimEnd('\0'))));
                 if (Value("security.capability") is { } caps && HiddenDataDecoder.Capabilities(caps) is { } decoded)
                 {
-                    fields.Add(("Capabilities", decoded.Item1["Capabilities: ".Length..]));
-                    findings.Add(new(false, $"Recorded execution capabilities: {decoded.Item1["Capabilities: ".Length..]}. Execution policy, nosuid and no_new_privs can suppress privilege changes."));
+                    fields.Add((RecordsMsg.CapabilitiesText, decoded));
+                    findings.Add(new(false, RecordsMsg.RecordedExecutionCapabilitiesText(decoded)));
                 }
             }
             else if (MacAcl(path) is { Count: > 0 } acl)
             {
-                children.Add(new InspectionSection("ACL", []) { Table = new InspectionTable(["Type", "Who", "Rights", "Flags"], acl.Select(e => new[] { e.Type, e.Who, e.Rights, e.Flags }).ToList()) });
+                children.Add(new InspectionSection(RecordsMsg.AclText, [])
+                {
+                    Table = new InspectionTable([RecordsMsg.AclTypeText, RecordsMsg.AclWhoText, RecordsMsg.AclRightsText, RecordsMsg.FlagsText],
+                        acl.Select(e => new[] { ReportValues.Code(e.Type), ReportValues.Outside(e.Who), ReportValues.Code(e.Rights), ReportValues.Code(e.Flags) }).ToList()),
+                });
                 foreach (var e in acl.Where(e => e.Type == "allow" && e.Who is "everyone" or "group:everyone" && e.Rights.Contains("write", StringComparison.Ordinal)))
-                    findings.Add(new(true, $"Recorded allow ACL entry for everyone: {e.Rights}. Other entries and policy affect effective access."));
+                    findings.Add(new(true, RecordsMsg.AllowEntryForEveryoneText(e.Rights)));
             }
             Weak(findings, mode);
-            var lines = new List<string>();
+            var lines = new List<LocalizedText>();
             foreach (var finding in findings)
             {
                 lines.AddRange(RecordText.Wrap(finding.Text, 110, finding.Strong ? "⚠ " : "• "));
-                if (finding.Strong) _warnings.Add("Permissions: " + finding.Text);
+                if (finding.Strong) _warnings.Add(Fmt.LabelValue(RecordsMsg.PermissionsText, finding.Text));
             }
-            return new InspectionSection("Security", fields) { Lines = lines, Children = children };
+            return new InspectionSection(RecordsMsg.SecurityText, fields) { Lines = lines, Children = children };
         }
 
         /// <summary>World-writable items, and programs that run with their owner's or group's rights.</summary>
@@ -425,22 +522,23 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
             bool otherWrite = (mode & UnixFileMode.OtherWrite) != 0;
             if (IsFolder && otherWrite)
                 findings.Add((mode & UnixFileMode.StickyBit) != 0
-                    ? new(false, "Other-user write bit is set. " + UnixPermissions.StickyDirectoryRestriction)
-                    : new(true, "Other-user write bit is set on a directory without the sticky bit. ACLs, search rights, mount options and policy still affect effective access."));
+                    ? new(false, Fmt.Sentences(RecordsMsg.OtherUserWriteBitSetText, UnixPermissions.StickyDirectoryRestriction))
+                    : new(true, RecordsMsg.OtherUserWriteWithoutStickyText));
             else if (IsRegular && otherWrite)
-                findings.Add(new(true, "Other-user write bit is set. ACLs, mount options, identity and policy still affect effective access."));
+                findings.Add(new(true, RecordsMsg.OtherUserWriteOnFileText));
             else if ((_mode & TypeMask) == 0x6000 && (mode & (UnixFileMode.OtherRead | UnixFileMode.OtherWrite)) != 0)
-                findings.Add(new(true, "Other-user read/write permission bits are recorded on a block device; effective access depends on other checks."));
+                findings.Add(new(true, RecordsMsg.OtherUserAccessOnBlockDeviceText));
             else if ((_mode & TypeMask) is 0x1000 or 0xC000 && otherWrite)
-                findings.Add(new(false, "Other-user write bit is set; effective access depends on other checks."));
+                findings.Add(new(false, RecordsMsg.OtherUserWriteOnPipeOrSocketText));
             if (IsRegular && (mode & UnixFileMode.SetUser) != 0)
             {
                 bool othersWrite = (mode & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0;
-                string runs = $"Recorded set-user-ID execution attribute for {UnixPermissions.UserName(_uid)}. {UnixPermissions.SetIdSuppression}";
-                findings.Add(new RecordFinding(othersWrite, runs + (othersWrite ? " Group/other write bits are also set." : "")));
+                findings.Add(new RecordFinding(othersWrite, Fmt.Sentences(RecordsMsg.SetUserIdAttributeForText(UnixPermissions.UserName(_uid)),
+                    UnixPermissions.SetIdSuppression, othersWrite ? RecordsMsg.GroupOrOtherWriteBitsSetText : null)));
             }
             if (IsRegular && (mode & UnixFileMode.SetGroup) != 0)
-                findings.Add(new(false, $"Recorded set-group-ID execution attribute for {UnixPermissions.GroupName(_gid)}. {UnixPermissions.SetIdSuppression}"));
+                findings.Add(new(false, Fmt.Sentences(RecordsMsg.SetGroupIdAttributeForText(UnixPermissions.GroupName(_gid)),
+                    UnixPermissions.SetIdSuppression)));
         }
 
         private static T? Try<T>(Func<T> read) where T : class
@@ -450,7 +548,7 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
         }
 
         /// <summary>A POSIX ACL (system.posix_acl_*: version 2, then tag, permissions, and ID per entry) as table rows.</summary>
-        private static IEnumerable<string[]> PosixAclRows(byte[] value, string target)
+        private static IEnumerable<LocalizedText[]> PosixAclRows(byte[] value, LocalizedText target)
         {
             if (value.Length < 4 || BinaryPrimitives.ReadUInt32LittleEndian(value) != 2) yield break;
             for (int at = 4; at + 8 <= value.Length; at += 8)
@@ -460,19 +558,19 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
                 uint id = BinaryPrimitives.ReadUInt32LittleEndian(value.AsSpan(at + 4));
                 var (entry, who) = tag switch
                 {
-                    0x01 => ("user", "its owner"),
-                    0x02 => ("user", UnixPermissions.UserName(id)),
-                    0x04 => ("group", "its group"),
-                    0x08 => ("group", UnixPermissions.GroupName(id)),
-                    0x10 => ("mask", "most any named entry or group gets"),
-                    0x20 => ("other", "everyone else"),
-                    _ => ($"tag {tag}", id.ToString(CultureInfo.InvariantCulture)),
+                    0x01 => (ReportValues.Code("user"), RecordsMsg.AclItsOwnerText),
+                    0x02 => (ReportValues.Code("user"), ReportValues.Outside(UnixPermissions.UserName(id))),
+                    0x04 => (ReportValues.Code("group"), RecordsMsg.AclItsGroupText),
+                    0x08 => (ReportValues.Code("group"), ReportValues.Outside(UnixPermissions.GroupName(id))),
+                    0x10 => (ReportValues.Code("mask"), RecordsMsg.AclMaskText),
+                    0x20 => (ReportValues.Code("other"), RecordsMsg.AclEveryoneElseText),
+                    _ => (RecordsMsg.AclUnknownTagText(tag), ReportValues.Plain(id)),
                 };
-                var rights = new List<string>();
-                if ((perm & 4) != 0) rights.Add("read");
-                if ((perm & 2) != 0) rights.Add("write");
-                if ((perm & 1) != 0) rights.Add("execute");
-                yield return [entry, who, rights.Count > 0 ? string.Join(", ", rights) : "none", target];
+                var rights = new List<LocalizedText>();
+                if ((perm & 4) != 0) rights.Add(RecordsMsg.AclReadText);
+                if ((perm & 2) != 0) rights.Add(RecordsMsg.AclWriteText);
+                if ((perm & 1) != 0) rights.Add(RecordsMsg.AclExecuteText);
+                yield return [entry, who, rights.Count > 0 ? Fmt.List(rights, ListKind.Plain) : InspectMsg.NoneText, target];
             }
         }
     }
@@ -483,83 +581,75 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
         public DateTime? Utc => Seconds is > -62_135_596_800 and < 253_402_300_799
             ? DateTime.UnixEpoch.AddSeconds(Seconds).AddTicks(Nanoseconds / 100) : null;
 
-        public override string ToString() => Utc is { } utc
-            ? utc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + "." + Nanoseconds.ToString("D9", CultureInfo.InvariantCulture) + " UTC"
-            : $"invalid ({Seconds} s)";
+        /// <summary>The time with all nine decimals. It is written the same in every language.</summary>
+        public LocalizedText Shown => Utc is { } utc
+            ? ReportValues.Code(utc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + "." + Nanoseconds.ToString("D9", CultureInfo.InvariantCulture) + " UTC")
+            : RecordsMsg.InvalidTimeSecondsText(Seconds);
     }
 
-    private static string Kind(int mode, (uint Major, uint Minor) device) => (mode & TypeMask) switch
+    private static LocalizedText Kind(int mode, (uint Major, uint Minor) device) => (mode & TypeMask) switch
     {
-        0x8000 => "file",
-        0x4000 => "folder",
-        0xA000 => "symbolic link",
-        0x1000 => "FIFO (named pipe)",
-        0xC000 => "socket",
-        0x2000 => $"character device {device.Major}:{device.Minor}",
-        0x6000 => $"block device {device.Major}:{device.Minor}",
-        _ => $"type 0x{mode & TypeMask:X}",
+        0x8000 => RecordsMsg.KindFileText,
+        0x4000 => RecordsMsg.KindFolderText,
+        0xA000 => RecordsMsg.SymbolicLinkText,
+        0x1000 => RecordsMsg.KindFifoText,
+        0xC000 => RecordsMsg.KindSocketText,
+        0x2000 => RecordsMsg.KindCharacterDeviceText($"{device.Major}:{device.Minor}"),
+        0x6000 => RecordsMsg.KindBlockDeviceText($"{device.Major}:{device.Minor}"),
+        _ => RecordsMsg.KindUnknownText($"0x{mode & TypeMask:X}"),
     };
 
-    private static readonly (ulong Flag, string Text)[] StatxAttributes =
-    [
-        (0x4, "compressed"), (0x10, "immutable"), (0x20, "append only"), (0x40, "not dumped"), (0x800, "encrypted"),
-        (0x1000, "automount trigger"), (0x2000, "mount root"), (0x10_0000, "fs-verity protected"), (0x20_0000, "DAX"), (0x40_0000, "atomic writes"),
-    ];
-
-    private static readonly (ulong Flag, string Text)[] ExtentFlagNames =
-    [
-        (0x2, "location unknown"), (0x4, "delayed allocation"), (0x8, "encoded"), (0x80, "encrypted"), (0x100, "not aligned"),
-        (0x200, "inline"), (0x400, "tail packed"), (0x800, "unwritten (preallocated)"), (0x1000, "merged"), (0x2000, "shared"),
-    ];
-
-    private static readonly (ulong Flag, string Text)[] ExtendedFlagNames =
-    [
-        (0x1, "may share blocks (a clone)"), (0x2, "no extended attributes"), (0x4, "sync root"), (0x8, "purgeable"),
-        (0x10, "sparse"), (0x20, "synthetic"), (0x40, "shares all its blocks"),
-    ];
-
-    private static string Words(ulong value, (ulong Flag, string Text)[] names)
+    /// <summary>The flags that <paramref name="value"/> has, in words, and what no flag of <typeparamref name="TFlag"/> names as a number; empty when it has none.</summary>
+    private static LocalizedText Words<TFlag>(ulong value, Func<TFlag, LocalizedText> name) where TFlag : struct, Enum
     {
-        var parts = names.Where(n => (value & n.Flag) != 0).Select(n => n.Text).ToList();
-        ulong known = names.Aggregate(0UL, (all, n) => all | n.Flag);
-        if ((value & ~known) != 0) parts.Add($"0x{value & ~known:X}");
-        return string.Join(", ", parts);
+        var parts = new List<LocalizedText>();
+        ulong known = 0;
+        foreach (var flag in Enum.GetValues<TFlag>())
+        {
+            ulong bit = Convert.ToUInt64(flag, CultureInfo.InvariantCulture);
+            known |= bit;
+            if ((value & bit) != 0) parts.Add(name(flag));
+        }
+        if ((value & ~known) != 0) parts.Add(ReportValues.Hex(value & ~known));
+        return Fmt.List(parts, ListKind.Plain);
     }
+
+    /// <summary>The letter that lsattr prints for each flag, in lsattr's order.</summary>
+    private static readonly (InodeFlag Flag, char Letter)[] LsattrLetters =
+    [
+        (InodeFlag.SecureDeletion, 's'), (InodeFlag.Undelete, 'u'), (InodeFlag.Synchronous, 'S'), (InodeFlag.SynchronousFolder, 'D'),
+        (InodeFlag.Immutable, 'i'), (InodeFlag.AppendOnly, 'a'), (InodeFlag.NoDump, 'd'), (InodeFlag.NoAccessTime, 'A'),
+        (InodeFlag.Compression, 'c'), (InodeFlag.Encryption, 'E'), (InodeFlag.JournalData, 'j'), (InodeFlag.IndexedFolder, 'I'),
+        (InodeFlag.NoTailMerging, 't'), (InodeFlag.TopOfHierarchy, 'T'), (InodeFlag.Extents, 'e'), (InodeFlag.NoCopyOnWrite, 'C'),
+        (InodeFlag.Dax, 'x'), (InodeFlag.CaseInsensitive, 'F'), (InodeFlag.InlineData, 'N'), (InodeFlag.ProjectInherit, 'P'),
+        (InodeFlag.Verity, 'V'), (InodeFlag.NoCompression, 'm'),
+    ];
 
     /// <summary>The flags as lsattr prints them ("----i---------e-----"), then in words.</summary>
-    internal static string LsattrText(uint flags, string? fileSystem = null)
+    internal static LocalizedText LsattrText(uint flags, string? fileSystem = null)
     {
-        (uint Flag, char Letter, string Word)[] all =
-        [
-            (0x1, 's', "recorded s flag"), (0x2, 'u', "recorded u flag"), (0x8, 'S', "synchronous updates"), (0x10000, 'D', "synchronous folder updates"),
-            (0x10, 'i', "immutable"), (0x20, 'a', "append only"), (0x40, 'd', "no dump"), (0x80, 'A', "no access time"),
-            (0x4, 'c', "recorded c flag"), (0x800, 'E', "file encryption flag"), (0x4000, 'j', "data journaling"), (0x1000, 'I', "indexed folder"),
-            (0x8000, 't', "no tail merging"), (0x20000, 'T', "top of a hierarchy"), (0x80000, 'e', "extents"), (0x800000, 'C', "no copy on write"),
-            (0x2000000, 'x', "DAX"), (0x40000000, 'F', "case-insensitive"), (0x10000000, 'N', "inline data"), (0x20000000, 'P', "project inherit"),
-            (0x100000, 'V', "fs-verity"), (0x400, 'm', "no compression"),
-        ];
-        string letters = new(all.Select(a => (flags & a.Flag) != 0 ? a.Letter : '-').ToArray());
-        var words = all.Where(a => (flags & a.Flag) != 0).Select(a => a.Word).ToList();
-        if ((flags & 7) != 0) words.Add(fileSystem is "ext2" or "ext3" or "ext4"
-            ? "Recorded flag; behavior not implemented by this filesystem" : "Behavior not qualified");
-        return words.Count > 0 ? $"{letters} · {string.Join(", ", words)}" : letters + " · none";
+        string letters = new([.. LsattrLetters.Select(a => (flags & (uint)a.Flag) != 0 ? a.Letter : '-')]);
+        var words = LsattrLetters.Where(a => (flags & (uint)a.Flag) != 0).Select(a => RecordsMsg.InodeFlagNameText(a.Flag)).ToList();
+        if ((flags & 7) != 0) words.Add(fileSystem is "ext2" or "ext3" or "ext4" ? RecordsMsg.FlagNotImplementedText : RecordsMsg.BehaviorNotQualifiedText);
+        return Fmt.Parts(ReportValues.Code(letters), words.Count > 0 ? Fmt.List(words, ListKind.Plain) : InspectMsg.NoneText);
     }
 
+    /// <summary>What chflags calls each flag.</summary>
+    [FormatIdentifiers]
+    private static readonly (BsdFlag Flag, string Name)[] ChflagsNames =
+    [
+        (BsdFlag.NoDump, "nodump"), (BsdFlag.UserImmutable, "uchg"), (BsdFlag.UserAppend, "uappnd"), (BsdFlag.Opaque, "opaque"),
+        (BsdFlag.Compressed, "compressed"), (BsdFlag.Tracked, "tracked"), (BsdFlag.DataVault, "datavault"), (BsdFlag.Hidden, "hidden"),
+        (BsdFlag.Archived, "arch"), (BsdFlag.SystemImmutable, "schg"), (BsdFlag.SystemAppend, "sappnd"), (BsdFlag.Restricted, "restricted"),
+        (BsdFlag.SystemNoUnlink, "sunlnk"), (BsdFlag.Firmlink, "firmlink"), (BsdFlag.Dataless, "dataless"),
+    ];
+
     /// <summary>BSD file flags as chflags names them, then in words.</summary>
-    internal static string ChflagsText(uint flags)
+    internal static LocalizedText ChflagsText(uint flags)
     {
-        (uint Flag, string Name, string Word)[] all =
-        [
-            (0x1, "nodump", "not dumped"), (0x2, "uchg", "immutable"), (0x4, "uappnd", "append only"), (0x8, "opaque", "opaque in a union mount"),
-            (0x20, "compressed", "compressed representation flag"), (0x40, "tracked", "tracked for document IDs"), (0x80, "datavault", "data vault"),
-            (0x8000, "hidden", "hidden in the Finder"), (0x10000, "arch", "archived"), (0x20000, "schg", "system immutable"),
-            (0x40000, "sappnd", "system append only"), (0x80000, "restricted", "protected by System Integrity Protection"),
-            (0x100000, "sunlnk", "unlink restriction flag"), (0x800000, "firmlink", "a firmlink"), (0x40000000, "dataless", "provider-managed/dataless; local content not established"),
-        ];
-        var set = all.Where(a => (flags & a.Flag) != 0).ToList();
-        uint known = all.Aggregate(0u, (acc, a) => acc | a.Flag);
-        string extra = (flags & ~known) != 0 ? $", 0x{flags & ~known:X}" : "";
-        return set.Count == 0 && extra.Length == 0 ? "none" : string.Join(",", set.Select(a => a.Name)) + " · " + string.Join(", ", set.Select(a => a.Word)) + extra;
+        if (flags == 0) return InspectMsg.NoneText;
+        string names = string.Join(",", ChflagsNames.Where(a => (flags & (uint)a.Flag) != 0).Select(a => a.Name));
+        return Fmt.Parts(ReportValues.Code(names), Words<BsdFlag>(flags, RecordsMsg.BsdFlagNameText));
     }
 
     /// <summary>
@@ -606,19 +696,19 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
             catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException) { return null; }
             if (result != 0) return null;
             uint reported = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
-            if (reported < 24 || reported > buffer.Length) throw new InvalidDataException("Invalid getattrlist result length.");
+            if (reported < 24 || reported > buffer.Length) throw Fault.New<InvalidDataException>(RecordsMsg.GetattrlistLengthInvalidText);
             int length = (int)reported;
             int at = 4;
             uint U32()
             {
-                if (at > length - 4) throw new InvalidDataException("Truncated getattrlist scalar slot.");
+                if (at > length - 4) throw Fault.New<InvalidDataException>(RecordsMsg.GetattrlistSlotTruncatedText);
                 uint v = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(at));
                 at += 4;
                 return v;
             }
             ulong U64()
             {
-                if (at > length - 8) throw new InvalidDataException("Truncated getattrlist scalar slot.");
+                if (at > length - 8) throw Fault.New<InvalidDataException>(RecordsMsg.GetattrlistSlotTruncatedText);
                 ulong v = BinaryPrimitives.ReadUInt64LittleEndian(buffer.AsSpan(at));
                 at += 8;
                 return v;
@@ -707,7 +797,9 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
                         var f = line.Split(':');
                         if (f.Length < 6 || f[0] is not ("user" or "group")) continue;
                         var kind = f[4].Split(',');
+                        // l10n: technical (names as acl_to_text writes them)
                         string who = f[2].Length > 0 ? (f[0] == "group" ? "group:" : "") + f[2] : f[1];
+                        // l10n: technical (names as acl_to_text writes them)
                         entries.Add(new MacAclEntry(kind[0], who == "group:everyone" ? "everyone" : who, f[5].Replace(",", ", ", StringComparison.Ordinal), string.Join(", ", kind.Skip(1))));
                     }
                     return entries;
@@ -723,13 +815,23 @@ public sealed unsafe partial class UnixFileRecords : IFileRecords
     {
         int errno = Marshal.GetLastPInvokeError();
         string message = Marshal.GetPInvokeErrorMessage(errno);
+        // l10n: technical (the system's own message)
         return errno switch
         {
-            2 or 20 => new FileNotFoundException($"{path} does not exist.", path),
+            2 or 20 => Missing(path),
             1 or 13 => new UnauthorizedAccessException($"{path}: {message}"),
             _ => new IOException($"{path}: {message}", errno),
         };
     }
+
+    private static FileNotFoundException Missing(string path)
+    {
+        var text = RecordsMsg.DoesNotExistText(PathValue.Local(path));
+        return Fault.Attach(new FileNotFoundException(text.ToString(), path), text);
+    }
+
+    /// <summary>What the system says about an error number, in the language of the system.</summary>
+    private static LocalizedText SystemMessage(int errno) => ReportValues.Outside(Marshal.GetPInvokeErrorMessage(errno));
 
     [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     private static partial int Statx(int directory, string path, int flags, uint mask, byte* buffer);

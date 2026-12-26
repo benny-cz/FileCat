@@ -105,7 +105,7 @@ public sealed class ArchiveTargetReviewTests
         }
     }
 
-    private static ArchiveWriteManifest Manifest(ArchiveWriteProfile profile)
+    internal static ArchiveWriteManifest Manifest(ArchiveWriteProfile profile)
     {
         ArchiveTransformInput[] inputs = [new(1, 1, new string('B', 64), new ArchiveTimestamp(1700000000, 100))];
         ArchiveTransformAddition[] added = [new("folder/", new ArchiveTransformDirectoryMetadata(new(1700000000, 100))), new("folder/kept", ArchiveMemberType.File, 1)];
@@ -118,7 +118,7 @@ public sealed class ArchiveTargetReviewTests
         }).Expected;
     }
 
-    private static byte[] Script(Guid nonce, ArchiveWriteManifest manifest, ArchiveWriteReason? refusal = null)
+    internal static byte[] Script(Guid nonce, ArchiveWriteManifest manifest, ArchiveWriteReason? refusal = null)
     {
         using var stream = new MemoryStream();
         var wire = new ArchiveWorkerProtocol(nonce, 1 << 20, ArchiveWorkerProtocol.SecretVersion);
@@ -135,7 +135,7 @@ public sealed class ArchiveTargetReviewTests
         return stream.ToArray();
     }
 
-    private sealed class Lease(string leaf, Func<bool> reaped) : IArchiveTargetReadLease, IArchiveRetainedFile
+    internal sealed class Lease(string leaf, Func<bool> reaped) : IArchiveTargetReadLease, IArchiveRetainedFile
     {
         internal bool Disposed, Changed; internal int Reviews;
         public IArchiveRetainedFile File => this;

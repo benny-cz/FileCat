@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 
 namespace FileCat.Core.Tests;
@@ -121,7 +122,7 @@ public sealed class HfsJournalTests
         Assert.StartsWith($"{RecordText.Bytes(8704)} of transactions, from byte {17408:N0} to byte {26112:N0} of the journal: not yet marked as written in place", Field(section, "To replay"), StringComparison.Ordinal);
         Assert.Equal(9_834_395.ToString("N0", CultureInfo.CurrentCulture), Field(section, "Sequence number"));
         Assert.Equal("0x094092BB, correct", Field(section, "Checksum"));
-        Assert.DoesNotContain(section.Lines, l => l.StartsWith('⚠'));
+        Assert.DoesNotContain(section.Lines, l => l.ToString().StartsWith('⚠'));
 
         var empty = HfsJournal.Describe(Reader(Volume(NewfsHeader)));
         Assert.Equal($"nothing: the journal is empty (its start and end are both byte {17408:N0})", Field(empty, "To replay"));
@@ -215,7 +216,7 @@ public sealed class HfsJournalTests
         Assert.Contains("lies outside the journal", Problem(Volume(Header(true, JournalSize + 512, 17408, 1))), StringComparison.Ordinal);
         Assert.Contains("lies outside the journal", Problem(Volume(Header(false, 17408, 0, 1))), StringComparison.Ordinal);
         Assert.Contains("is not a sector size", Problem(Volume(Header(false, 17408, 17408, 1, headerSize: 0))), StringComparison.Ordinal);
-        Assert.Contains($"block list header size ({-1:N0} bytes) does not fit", Problem(Volume(Header(true, 17408, 17408, 1, blockList: uint.MaxValue))), StringComparison.Ordinal);
+        Assert.Contains($"block list header size ({-1:N0} byte) does not fit", Problem(Volume(Header(true, 17408, 17408, 1, blockList: uint.MaxValue))), StringComparison.Ordinal);
         Assert.Contains($"gives the journal {1_048_576:N0} bytes", Problem(Volume(Header(false, 17408, 17408, 1, size: 1_048_576))), StringComparison.Ordinal);
 
         // A header changed after its checksum was made: the checksum says so (the system only logs it).
@@ -243,7 +244,7 @@ public sealed class HfsJournalTests
         }
         Assert.Empty(HfsJournal.Read(Reader(image[..(JournalOffset + 48)])).Problems);
         var failing = HfsJournal.Read((_, _) => throw new IOException("Input/output error"));
-        Assert.Equal("The volume could not be read: Input/output error", Assert.Single(failing.Problems));
+        Assert.Equal("The volume could not be read: The operation failed. System message: “Input/output error” (IOException).", Assert.Single(failing.Problems));
     }
 
     [Fact]
@@ -317,7 +318,7 @@ public sealed class HfsJournalTests
         }
         foreach (string item in new[] { "keep.txt", "fill/zeros.bin" })
         {
-            var whole = FatEntries.Describe((offset, count) => UnixFileRecords.ReadCovering(Sectors, 4096, offset, count), item, out string? problem);
+            var whole = FatEntries.Describe((offset, count) => UnixFileRecords.ReadCovering(Sectors, 4096, offset, count), item, out LocalizedText? problem);
             Assert.Null(problem);
             var direct = FatEntries.Describe(Reader(bytes), item, out _);
             Assert.Equal(title, whole!.Title);

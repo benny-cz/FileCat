@@ -4,6 +4,8 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Xml;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Network;
 
@@ -12,10 +14,24 @@ namespace FileCat.Core.Network;
 /// <param name="Server">The name to reach its shares by (a computer name, "name.local", or an address).</param>
 /// <param name="Address">Where it answered from.</param>
 /// <param name="Source">How it was found: "WS-Discovery", "Bonjour", or "known".</param>
-public sealed record NetworkHost(string Name, string Server, IPAddress? Address, string Source)
+public sealed record NetworkHost(string Name, string Server, IPAddress? Address, [Technical] string Source)
 {
     /// <summary>A workgroup or domain it named, or a device model; null when it said nothing more.</summary>
     public string? Detail { get; init; }
+
+    /// <summary>What the list of the network calls it: a Windows computer, a file server, or a server of an unknown kind.</summary>
+    internal string KindText => Source switch
+    {
+        "WS-Discovery" => NetworkMsg.Computer,
+        "Bonjour" => NetworkMsg.FileServer,
+        _ => NetworkMsg.Server,
+    };
+
+    /// <summary>What the list says beside it: what it told about itself, its address, and how FileCat knows it.</summary>
+    internal LocalizedText DetailsText => Fmt.Parts(
+        Detail is { Length: > 0 } detail ? LocalizedText.Foreign(detail) : null,
+        Address is { } address ? LocalizedText.Of(MessageArg.Code(address.ToString())) : null,
+        Source == "known" ? NetworkMsg.ReachedBeforeText : NetworkMsg.AnnouncedByText(Source));
 }
 
 /// <summary>
@@ -31,6 +47,9 @@ public static class NetworkDiscovery
     private static readonly IPEndPoint MulticastDns = new(IPAddress.Parse("224.0.0.251"), 5353);
     private const int MaxDatagram = 65_507;
     internal const int MaxHostsPerProbe = 256;
+
+    /// <summary>The name of the place that lists the computers of the local network.</summary>
+    internal static LocalizedText PlaceName => NetworkMsg.NetworkText;
 
     /// <summary>
     /// Probes for <paramref name="wait"/> and reports each host once as it answers (a WS-Discovery answer after its
@@ -182,11 +201,13 @@ public static class NetworkDiscovery
         return ParseComputer(await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false));
     }
 
+    [return: Technical]
     internal static string ProbeMessage(Guid id) => $"""
         <?xml version="1.0" encoding="utf-8"?>
         <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:wsa="http://schemas.xmlsoap.org/ws/2004/08/addressing" xmlns:wsd="http://schemas.xmlsoap.org/ws/2005/04/discovery" xmlns:wsdp="http://schemas.xmlsoap.org/ws/2006/02/devprof" xmlns:pub="http://schemas.microsoft.com/windows/pub/2005/07"><soap:Header><wsa:To>urn:schemas-xmlsoap-org:ws:2005:04:discovery</wsa:To><wsa:Action>http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</wsa:Action><wsa:MessageID>urn:uuid:{id}</wsa:MessageID></soap:Header><soap:Body><wsd:Probe><wsd:Types>wsdp:Device pub:Computer</wsd:Types></wsd:Probe></soap:Body></soap:Envelope>
         """;
 
+    [return: Technical]
     internal static string GetMessage(string endpoint, Guid id) => $"""
         <?xml version="1.0" encoding="utf-8"?>
         <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:wsa="http://schemas.xmlsoap.org/ws/2004/08/addressing"><soap:Header><wsa:To>{System.Security.SecurityElement.Escape(endpoint)}</wsa:To><wsa:Action>http://schemas.xmlsoap.org/ws/2004/09/transfer/Get</wsa:Action><wsa:MessageID>urn:uuid:{id}</wsa:MessageID><wsa:ReplyTo><wsa:Address>http://schemas.xmlsoap.org/ws/2004/08/addressing/role/anonymous</wsa:Address></wsa:ReplyTo></soap:Header><soap:Body/></soap:Envelope>
@@ -292,7 +313,7 @@ public static class NetworkDiscovery
     }
 
     /// <summary>A query for the PTR records of <paramref name="service"/>, asking for unicast answers.</summary>
-    internal static byte[] MdnsQuery(string service)
+    internal static byte[] MdnsQuery([Technical] string service)
     {
         var bytes = new List<byte> { 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 }; // id 0, flags 0, one question
         foreach (string label in service.Split('.'))
@@ -358,6 +379,7 @@ public static class NetworkDiscovery
         foreach (string instance in instances)
         {
             string name = instance.EndsWith("._smb._tcp.local", StringComparison.OrdinalIgnoreCase) ? instance[..^"._smb._tcp.local".Length] : instance;
+            // l10n: technical (a server's own name in Bonjour)
             string server = targets.TryGetValue(instance, out var target) ? target.TrimEnd('.') : name + ".local";
             if (!IsHostName(server)) continue;
             var address = addresses.TryGetValue(server, out var a) ? a : from;
@@ -383,7 +405,7 @@ public static class NetworkDiscovery
             }
             if ((length & 0xC0) == 0xC0)
             {
-                if (++jumps > 16) throw new IndexOutOfRangeException("Too many name pointers.");
+                if (++jumps > 16) throw Fault.New<IndexOutOfRangeException>(NetworkMsg.TooManyNamePointersText);
                 int pointer = ((length & 0x3F) << 8) | message[position + 1];
                 if (!jumped) at = position + 2;
                 jumped = true;
@@ -396,7 +418,7 @@ public static class NetworkDiscovery
             const int LabelString = 32;
             if ((length & 0xC0) != 0 || length > 63 || length + 1 > 255 - nameBytes ||
                 length + LabelString > 1024 * 1024 - decodedNameBytes)
-                throw new InvalidDataException("The mDNS name exceeds its parsing budget.");
+                throw Fault.New<InvalidDataException>(NetworkMsg.MDNSNameExceedsItsParsingBudgetText);
             nameBytes += length + 1;
             decodedNameBytes += length + LabelString;
             labels.Add(Encoding.UTF8.GetString(message.Slice(position + 1, length)));

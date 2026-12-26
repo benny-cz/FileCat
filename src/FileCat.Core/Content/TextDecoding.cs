@@ -1,10 +1,36 @@
 using System.Globalization;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Content;
 
-/// <summary>Result of looking at a bounded prefix: an encoding choice with the evidence behind it (plan §13.1).</summary>
-public sealed record EncodingGuess(Encoding Encoding, int PreambleLength, string Evidence, bool LooksBinary);
+/// <summary>What an <see cref="EncodingGuess"/> rests on.</summary>
+public enum EncodingGuessKind
+{
+    /// <summary>The bytes were not examined.</summary>
+    Unknown,
+    Utf8Mark,
+    Utf16LittleEndianMark,
+    Utf16BigEndianMark,
+    ZerosAtOddPositions,
+    ZerosAtEvenPositions,
+    ZeroOrControlBytes,
+    PlainAscii,
+    ValidUtf8,
+
+    /// <summary>The bytes are no UTF-8: they are read in the system's code page, or as a single-byte Western text where there is none.</summary>
+    SystemCodePage,
+}
+
+/// <summary>
+/// Result of looking at a bounded prefix: an encoding choice with the evidence behind it (plan §13.1), in words and as
+/// <see cref="Kind"/>.
+/// </summary>
+public sealed record EncodingGuess(Encoding Encoding, int PreambleLength, LocalizedText Evidence, bool LooksBinary)
+{
+    public EncodingGuessKind Kind { get; init; }
+}
 
 public static class TextDecoding
 {
@@ -39,6 +65,7 @@ public static class TextDecoding
     }
 
     /// <summary>Encodings offered in the viewer's cycle (F8), in order.</summary>
+    [FormatIdentifiers]
     public static IReadOnlyList<(string Name, Func<Encoding> Get)> Choices { get; } =
     [
         ("UTF-8", () => new UTF8Encoding(false)),
@@ -52,11 +79,11 @@ public static class TextDecoding
     public static EncodingGuess Detect(ReadOnlySpan<byte> prefix)
     {
         if (prefix.Length >= 3 && prefix[0] == 0xEF && prefix[1] == 0xBB && prefix[2] == 0xBF)
-            return new EncodingGuess(new UTF8Encoding(false), 3, "UTF-8 byte-order mark", false);
+            return new EncodingGuess(new UTF8Encoding(false), 3, ContentMsg.Utf8ByteOrderMarkText, false) { Kind = EncodingGuessKind.Utf8Mark };
         if (prefix.Length >= 2 && prefix[0] == 0xFF && prefix[1] == 0xFE)
-            return new EncodingGuess(new UnicodeEncoding(false, false), 2, "UTF-16 LE byte-order mark", false);
+            return new EncodingGuess(new UnicodeEncoding(false, false), 2, ContentMsg.Utf16LeByteOrderMarkText, false) { Kind = EncodingGuessKind.Utf16LittleEndianMark };
         if (prefix.Length >= 2 && prefix[0] == 0xFE && prefix[1] == 0xFF)
-            return new EncodingGuess(new UnicodeEncoding(true, false), 2, "UTF-16 BE byte-order mark", false);
+            return new EncodingGuess(new UnicodeEncoding(true, false), 2, ContentMsg.Utf16ByteOrderMarkText, false) { Kind = EncodingGuessKind.Utf16BigEndianMark };
 
         int zerosEven = 0, zerosOdd = 0, control = 0, nonAscii = 0;
         for (int i = 0; i < prefix.Length; i++)
@@ -71,13 +98,16 @@ public static class TextDecoding
             else if (b >= 0x80) nonAscii++;
         }
         int n = Math.Max(1, prefix.Length);
-        if (zerosOdd > n / 4 && zerosEven < n / 50) return new EncodingGuess(new UnicodeEncoding(false, false), 0, "zero bytes at odd positions suggest UTF-16 LE", false);
-        if (zerosEven > n / 4 && zerosOdd < n / 50) return new EncodingGuess(new UnicodeEncoding(true, false), 0, "zero bytes at even positions suggest UTF-16 BE", false);
+        if (zerosOdd > n / 4 && zerosEven < n / 50)
+            return new EncodingGuess(new UnicodeEncoding(false, false), 0, ContentMsg.ZeroBytesAtOddPositionsSuggestText, false) { Kind = EncodingGuessKind.ZerosAtOddPositions };
+        if (zerosEven > n / 4 && zerosOdd < n / 50)
+            return new EncodingGuess(new UnicodeEncoding(true, false), 0, ContentMsg.ZeroBytesAtEvenPositionsSuggestText, false) { Kind = EncodingGuessKind.ZerosAtEvenPositions };
         bool binary = zerosEven + zerosOdd > 0 || control > n / 20;
-        if (binary) return new EncodingGuess(Encoding.Latin1, 0, "zero or control bytes: probably binary", true);
-        if (nonAscii == 0) return new EncodingGuess(new UTF8Encoding(false), 0, "plain ASCII", false);
-        if (IsValidUtf8(prefix)) return new EncodingGuess(new UTF8Encoding(false), 0, "valid UTF-8 sequences", false);
-        return new EncodingGuess(SystemAnsi, 0, $"not valid UTF-8; assuming the system code page ({SystemAnsi.WebName})", false);
+        if (binary) return new EncodingGuess(Encoding.Latin1, 0, ContentMsg.ZeroControlBytesProbablyBinaryText, true) { Kind = EncodingGuessKind.ZeroOrControlBytes };
+        if (nonAscii == 0) return new EncodingGuess(new UTF8Encoding(false), 0, ContentMsg.PlainAsciiText, false) { Kind = EncodingGuessKind.PlainAscii };
+        if (IsValidUtf8(prefix)) return new EncodingGuess(new UTF8Encoding(false), 0, ContentMsg.ValidUtf8SequencesText, false) { Kind = EncodingGuessKind.ValidUtf8 };
+        // Linux and macOS have no system code page: there the fallback is named for what it is (the third review).
+        return new EncodingGuess(SystemAnsi, 0, ContentMsg.NotValidUtf8AssumingSystemText(Loc.Host, SystemAnsi.WebName), false) { Kind = EncodingGuessKind.SystemCodePage };
     }
 
     /// <summary>Strict UTF-8 validation that tolerates a sequence cut at the end of the prefix.</summary>

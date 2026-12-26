@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C06",
+  "messages": {
+    "PassedTotalFilesPassedTest": {
+      "text": { "one": "{passed} of {total} file passed the test.", "other": "{passed} of {total} files passed the test." },
+      "args": { "passed": "count", "total": "count" },
+      "plural": "total",
+      "role": "label"
+    },
+    "ThisItemCannotRecycled": {
+      "text": { "one": "This item cannot be recycled.", "many": "These items cannot be recycled." },
+      "args": { "howMany": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] } },
+      "select": "howMany",
+      "role": "label"
+    }
+  }
+}

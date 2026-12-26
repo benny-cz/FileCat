@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -11,7 +12,7 @@ public sealed class UndoSafetyTests : IDisposable
     public void Dispose() => _dir.Dispose();
     private async Task<UndoReport> Run(UndoStep step, IFileSystemOperations? fs = null)
     {
-        var original = new Job(new JobRequest { Kind = JobKind.CreateLink }, "Owned guard fixture", "fixture", [], []);
+        var original = new Job(new JobRequest { Kind = JobKind.CreateLink }, LocalizedText.Rendered("Owned guard fixture"), "fixture", [], []);
         original.AddUndo(step); original.SetState(JobState.Completed);
         using var claim = Assert.IsType<UndoReservation>(original.TryReserveUndo());
         var providers = new ProviderRegistry(); providers.Register(new LocalFileSystemProvider());
@@ -115,10 +116,10 @@ public sealed class UndoSafetyTests : IDisposable
     {
         string created = Path.Combine(_dir.Path, "created-link"), target = Path.Combine(_dir.Path, "target");
         var step = new UndoStep(UndoKind.RemoveCreatedLink, created, target, 0, 0);
-        Assert.Equal($"Remove created link: \"{created}\" (target retained: \"{target}\")", UndoActions.Describe(step));
-        string result = UndoReport.Describe(new UndoOutcome(step.Kind, created, target, UndoOutcomeKind.Removed, "removed"));
-        Assert.StartsWith($"Removed the created link \"{created}\"", result);
-        Assert.Contains($"target \"{target}\" was not removed", result);
+        Assert.Equal($"Remove created link: “{created}” (target retained: “{target}”)", UndoActions.Describe(step));
+        string result = UndoReport.Describe(new UndoOutcome(step.Kind, created, target, UndoOutcomeKind.Removed, LocalizedText.Rendered("removed")));
+        Assert.StartsWith($"Removed the created link “{created}”", result);
+        Assert.Contains($"target “{target}” was not removed", result);
     }
 
     // Portable real hard links plus controlled identity responses exercise the admission rule on all platforms.
@@ -131,7 +132,7 @@ public sealed class UndoSafetyTests : IDisposable
     private sealed class RefusedRecycleFiles : PortableFileOperations
     {
         public int Attempts;
-        public override bool TryRestoreRecycled(string recycledId, string originalPath, out string? error)
-        { Attempts++; error = "The original name is occupied; the recycled item was kept."; return false; }
+        public override bool TryRestoreRecycled(string recycledId, string originalPath, out LocalizedText? error)
+        { Attempts++; error = LocalizedText.Rendered("The original name is occupied; the recycled item was kept."); return false; }
     }
 }

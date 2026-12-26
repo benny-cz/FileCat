@@ -1,0 +1,1329 @@
+{
+  "schema": "filecat-cab-retained-record/1",
+  "record": "AWQ-manifest/final",
+  "candidateCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+  "manifestSha256": "b1023b05539096339a0e957bb1104910b1e4f1fc3082fd0f5b90237fa52409ae",
+  "citedByDigest": [
+    {
+      "id": "AWQ-win-x64-NTFS/edit",
+      "file": "edit-r35-win-evidence.zip",
+      "bytes": 527944,
+      "sha256": "363e3c1a3bd24ca6fc644351d1f67e4a3f6dfc3d732b2a1520915bb16958807e"
+    },
+    {
+      "id": "AWQ-linux-x64-ext4/edit",
+      "file": "edit-r35-ubuntu-evidence.tar.gz",
+      "bytes": 412149,
+      "sha256": "cd290a16d915b6f4ee75034efcd9f5e7b7c047149bf8e3db0dc36d7b452e60a3"
+    },
+    {
+      "id": "AWQ-osx-arm64-apfs/edit",
+      "file": "edit-r35-mac-evidence.tar.gz",
+      "bytes": 416351,
+      "sha256": "8f45e1167acd383e859f6db8e7cfdb9160fda48f7c03328106de80b80c19bff4"
+    },
+    {
+      "id": "package win-x64:portable",
+      "file": "FileCat-1.0.0-dev-win-x64-portable.zip",
+      "bytes": 117599424,
+      "sha256": "46210f767fce98b80a04065f513611356201d4b369b8fba1a1f832e78999dea1"
+    },
+    {
+      "id": "package win-x64:installed",
+      "file": "FileCat-1.0.0-win-x64-setup.exe",
+      "bytes": 84303073,
+      "sha256": "e68019168dcbd918049b1a9596ad1f9cb6d04ff46d6d81005c2e304e65a21704"
+    },
+    {
+      "id": "package linux-x64:deb",
+      "file": "filecat_1.0.0-dev_amd64.deb",
+      "bytes": 69568334,
+      "sha256": "e7311b1db7f9765978f9ae2204b2a1338bd6b6b67b2ee9e55025c83b3ec61408"
+    },
+    {
+      "id": "package linux-x64:appimage",
+      "file": "FileCat-1.0.0-dev-x86_64.AppImage",
+      "bytes": 78486008,
+      "sha256": "bcfc92c208ecc6f34235cdd2b09c545ca7293479597108d4d1bbc9c5559e34dd"
+    },
+    {
+      "id": "package osx-arm64:app",
+      "file": "FileCat-1.0.0-dev-osx-arm64.zip",
+      "bytes": 82480904,
+      "sha256": "dee27a5d2367a077a6a723f97e6fb2ed5525271a7b9c550f020d6e717b748393"
+    }
+  ],
+  "receiptSourcesCitedByDigest": [
+    {
+      "rid": "linux-x64",
+      "file": "FileCat",
+      "bytes": 78192,
+      "sha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+      "reason": "build output"
+    },
+    {
+      "rid": "linux-x64",
+      "file": "FileCat-1.0.0-dev-x86_64.AppImage",
+      "bytes": 78486008,
+      "sha256": "bcfc92c208ecc6f34235cdd2b09c545ca7293479597108d4d1bbc9c5559e34dd",
+      "reason": "build output"
+    },
+    {
+      "rid": "linux-x64",
+      "file": "FileCat.CabCompositionProbe.dll",
+      "bytes": 16384,
+      "sha256": "473946e1b5d1025c611bac10fee48e166977909b6fcdc3168d5f5a56b58e0fcf",
+      "reason": "build output"
+    },
+    {
+      "rid": "linux-x64",
+      "file": "FileCat.dll",
+      "bytes": 15525376,
+      "sha256": "e6c3912814113d0a299056c82ff3cefe67f76c716aff77e1b79ec94462387d0e",
+      "reason": "build output"
+    },
+    {
+      "rid": "linux-x64",
+      "file": "filecat_1.0.0-dev_amd64.deb",
+      "bytes": 69568334,
+      "sha256": "e7311b1db7f9765978f9ae2204b2a1338bd6b6b67b2ee9e55025c83b3ec61408",
+      "reason": "build output"
+    },
+    {
+      "rid": "linux-x64",
+      "file": "sbom-1.0.0-dev-linux-x64-appimage.spdx.json",
+      "bytes": 338236,
+      "sha256": "e678ad6aff0c657d5ddb606dfa7c7138a5de3813ca2555c0704dced5bddc1ce6",
+      "reason": "carries a host name, account path or the author line"
+    },
+    {
+      "rid": "linux-x64",
+      "file": "sbom-1.0.0-dev-linux-x64-deb.spdx.json",
+      "bytes": 328700,
+      "sha256": "1a552e4e4cb2d609260cb0e9b3ce336b661694e2966d3ed86dbedaad86695d36",
+      "reason": "carries a host name, account path or the author line"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "FileCat-1.0.0-dev-osx-arm64.zip",
+      "bytes": 82480904,
+      "sha256": "dee27a5d2367a077a6a723f97e6fb2ed5525271a7b9c550f020d6e717b748393",
+      "reason": "build output"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "FileCat.CabCompositionProbe.dll",
+      "bytes": 16384,
+      "sha256": "9db8fa60a5279ed841a85f5397143da8a39aeed0211465938da44d83632b580f",
+      "reason": "build output"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "FileCat.dll",
+      "bytes": 17082880,
+      "sha256": "f4505525c07e8de8c968e3fe4c18441fb7dc115d92d79c8d1d15d87eb590c597",
+      "reason": "build output"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "FileCatArchiveWorker",
+      "bytes": 35312,
+      "sha256": "3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83",
+      "reason": "build output"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "compressed-evidence.tar.gz",
+      "bytes": 16184,
+      "sha256": "708ca62c0dcc7c384ec1fcb3c5cc6fc9a4e7c2b1bbebb71a072827c499e3dd9d",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-osx-arm64-8c59"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "mac-package-launcher-347b.trx",
+      "bytes": 50813,
+      "sha256": "b97413b1b9e0a3701295bc7ee641e93aa7f0ebe6d048f26ed70b9a97b6ed255e",
+      "reason": "carries a host name, account path or the author line"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "mac-package-route-347b.trx",
+      "bytes": 22408,
+      "sha256": "1d1c7d4c57789f4984b16700ed26c3b1dca330f74c02faf0755cfb8acce79ae6",
+      "reason": "carries a host name, account path or the author line"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "rar5-evidence.tar.gz",
+      "bytes": 14189,
+      "sha256": "c0799562986ee689529bd0e14138e47314baa2f5ce457706d15c8f53e33ee62b",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-osx-arm64-8c59"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "run_mac_structured_8c59.sh",
+      "bytes": 3061,
+      "sha256": "94eca09db9a971574ab9ba730f89d203ff3c989d5493d4c68fabaa87d0adf8da",
+      "reason": "runner script"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "sbom-1.0.0-dev-osx-arm64-macos-app.spdx.json",
+      "bytes": 322945,
+      "sha256": "626f1fb6e32dc60bfaeef154dbc09e7f5be5b9fb882aa37e72c633a83a7b2a63",
+      "reason": "carries a host name, account path or the author line"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "sevenzip-evidence.tar.gz",
+      "bytes": 15252,
+      "sha256": "52a26ac06a5ae2c6f6c6038f453f36c1f90c62536fa7b9a605962cdd6be38329",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-osx-arm64-8c59"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "shared-evidence.tar.gz",
+      "bytes": 44102,
+      "sha256": "084d3dd12acd2a98dde09a1afb9336ea1fa02d1ae6369f28d57b0e41e9447331",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-osx-arm64-8c59"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "tar-evidence.tar.gz",
+      "bytes": 19637,
+      "sha256": "bfb645e0e6ffcbfba110368441d90c2853c658711f0d9ecc5b7656b74671506d",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-osx-arm64-8c59"
+    },
+    {
+      "rid": "osx-arm64",
+      "file": "zip-evidence.tar.gz",
+      "bytes": 5326,
+      "sha256": "9e5cf01efc9a6388adb1cd2b4a1ff5e1c779561257f5ac00cefb107105dd30c2",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-osx-arm64-8c59"
+    },
+    {
+      "rid": "win-x64",
+      "file": "FileCat-1.0.0-dev-win-x64-portable.zip",
+      "bytes": 117599424,
+      "sha256": "46210f767fce98b80a04065f513611356201d4b369b8fba1a1f832e78999dea1",
+      "reason": "build output"
+    },
+    {
+      "rid": "win-x64",
+      "file": "FileCat-1.0.0-win-x64-setup.exe",
+      "bytes": 84303073,
+      "sha256": "e68019168dcbd918049b1a9596ad1f9cb6d04ff46d6d81005c2e304e65a21704",
+      "reason": "build output"
+    },
+    {
+      "rid": "win-x64",
+      "file": "FileCat.CabCompositionProbe.dll",
+      "bytes": 16384,
+      "sha256": "b200ce6f39c556345338349b0884874c94aae3c2fe7ec938000d2022cdf7e51b",
+      "reason": "build output"
+    },
+    {
+      "rid": "win-x64",
+      "file": "FileCat.dll",
+      "bytes": 15347712,
+      "sha256": "42fc62a89e28ac31f92032a0251f55daf13b845c22834309fc53f676d13360f5",
+      "reason": "build output"
+    },
+    {
+      "rid": "win-x64",
+      "file": "FileCat.exe",
+      "bytes": 278016,
+      "sha256": "04bbc80fc795397995e608befb9ef94c18ac62440f67f3ce4afc9c840f1cd1df",
+      "reason": "build output"
+    },
+    {
+      "rid": "win-x64",
+      "file": "compressed-evidence.tar.gz",
+      "bytes": 18414,
+      "sha256": "9cb521f5bb1dd2d74a4592f2a5b4e1c32f5fb3dd02727e67a9557bf0e6fc988c",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-win-x64-8c59"
+    },
+    {
+      "rid": "win-x64",
+      "file": "rar5-evidence.tar.gz",
+      "bytes": 15376,
+      "sha256": "089c9da5cb196baf0171875f82a046192446dd2b47dc4a4bb3e5c545422da416",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-win-x64-8c59"
+    },
+    {
+      "rid": "win-x64",
+      "file": "run_windows_structured_8c59.ps1",
+      "bytes": 6114,
+      "sha256": "722ec135296ebf427dacf39eb8a99dc55112559c668d69415d486230d5b20cfb",
+      "reason": "runner script"
+    },
+    {
+      "rid": "win-x64",
+      "file": "run_windows_structured_pass2_8c59.ps1",
+      "bytes": 4696,
+      "sha256": "1c41b82667504892a38730ab88757b626035979f9da7eb9cc07604d55798c9a0",
+      "reason": "runner script"
+    },
+    {
+      "rid": "win-x64",
+      "file": "sbom-1.0.0-dev-win-x64-portable.spdx.json",
+      "bytes": 334079,
+      "sha256": "9f7fc2aa4dfe302e3673a092df671c3a36d16a98f60a07c5cd92c81c2ef08a33",
+      "reason": "carries a host name, account path or the author line"
+    },
+    {
+      "rid": "win-x64",
+      "file": "sbom-1.0.0-dev-win-x64-setup-payload.spdx.json",
+      "bytes": 338757,
+      "sha256": "6bb53c48d84601b9eb681068319762df51a55f8b2da1a8df1ca7c6b12eed9b83",
+      "reason": "carries a host name, account path or the author line"
+    },
+    {
+      "rid": "win-x64",
+      "file": "sevenzip-evidence.tar.gz",
+      "bytes": 15686,
+      "sha256": "79b3e5391a6822d6a357fe2476afec854050db8028b99ba2d2958de5d3d8de2a",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-win-x64-8c59"
+    },
+    {
+      "rid": "win-x64",
+      "file": "shared-evidence.tar.gz",
+      "bytes": 33963,
+      "sha256": "f89f4e5a743b84f8158107a05f60cd1d367f419b8235d13cdc77813704d4f9a5",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-win-x64-8c59"
+    },
+    {
+      "rid": "win-x64",
+      "file": "shared-pass2-evidence.tar.gz",
+      "bytes": 32757,
+      "sha256": "69b623e5ba3a25d6b28c9ebf747f60a985474db177ff6595d88de698e9cf9a84",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-win-x64-8c59"
+    },
+    {
+      "rid": "win-x64",
+      "file": "tar-evidence.tar.gz",
+      "bytes": 20772,
+      "sha256": "811e052492cdbebdf04f0236139e8d52445a3e2cb04b0110a49aa5595da7b0ea",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-win-x64-8c59"
+    },
+    {
+      "rid": "win-x64",
+      "file": "zip-evidence.tar.gz",
+      "bytes": 5867,
+      "sha256": "fd227fc4490c93ee81346e018cc2afc2a56f3450fbb2568b048d410513784639",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-win-x64-8c59"
+    },
+    {
+      "rid": "win-x64",
+      "file": "zip-pass2-evidence.tar.gz",
+      "bytes": 5804,
+      "sha256": "7019cdfa19c5ab4593b2ec35e75600618771d9702f3bcb8514dac16e41262f31",
+      "reason": "raw structured lane evidence; its role-only repack is in WP-X1-structured-win-x64-8c59"
+    }
+  ],
+  "payloadsListedInManifest": [
+    {
+      "rid": "win-x64",
+      "fileCount": 401,
+      "bytes": 303216269,
+      "packetFolder": "payload/win-x64/"
+    },
+    {
+      "rid": "linux-x64",
+      "fileCount": 391,
+      "bytes": 193343926,
+      "packetFolder": "payload/linux-x64/"
+    },
+    {
+      "rid": "osx-arm64",
+      "fileCount": 245,
+      "bytes": 209466681,
+      "packetFolder": "payload/osx-arm64/"
+    }
+  ],
+  "files": [
+    {
+      "file": "AWQ-manifest-final-347b.json",
+      "bytes": 226525,
+      "sha256": "b1023b05539096339a0e957bb1104910b1e4f1fc3082fd0f5b90237fa52409ae",
+      "sameBytesAs": []
+    },
+    {
+      "file": "fuzz-input-equivalence-review.md",
+      "bytes": 129731,
+      "sha256": "f13983c508f6a022c64686e302f96470956e9ddb9d92340550a28dd351e7ba96",
+      "sameBytesAs": []
+    },
+    {
+      "file": "edit-check-347b-win.txt",
+      "bytes": 1141,
+      "sha256": "fb6fce1bee4f70238c41d17da41fe1c35df792197ea4256b7f7f59cb1462a866",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-final-3480/edit-check-3480-win.txt",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/edit-check-8c59-win.txt"
+      ]
+    },
+    {
+      "file": "edit-check-347b-ubuntu.txt",
+      "bytes": 944,
+      "sha256": "90ed57eab911bb76e19594b380d9239c4624f5febe3336948254ce3e6d048348",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-final-3480/edit-check-3480-ubuntu.txt",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/edit-check-8c59-ubuntu.txt"
+      ]
+    },
+    {
+      "file": "edit-check-347b-mac.txt",
+      "bytes": 941,
+      "sha256": "5e125724c89a4782c52dafb3dd7aa8a4cd0ad1ca7b44c4f2a5c19646e9e4abf9",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-final-3480/edit-check-3480-mac.txt",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/edit-check-8c59-mac.txt"
+      ]
+    },
+    {
+      "file": "win-x64/route-r2-bundle.json",
+      "bytes": 2192,
+      "sha256": "88b7b83d233f8cc9996b172f18a106fdaf2aaaaa5fa33af2952b7ea2555d3135",
+      "sameBytesAs": []
+    },
+    {
+      "file": "win-x64/xunit-full.json",
+      "bytes": 185111,
+      "sha256": "db276330b51cc450897fea1f3bf089948d028b4c5e4c008604c5f680589c968d",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-suites-win-x64-347b.json"
+      ]
+    },
+    {
+      "file": "win-x64/native-ten-formats.json",
+      "bytes": 4604,
+      "sha256": "8180316cd7165103c5db4b4e58c49b458989ff930be41cecf16f094b8e1bb549",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/win-x64-native-ten-formats-347b.json"
+      ]
+    },
+    {
+      "file": "win-x64/win-x64-core-ten-formats-347b.trx",
+      "bytes": 82149,
+      "sha256": "7dae91ff026b54f9e571ed5c849f2760c8387129b2d483423fd88371edf68946",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/win-x64-core-ten-formats-347b.trx"
+      ]
+    },
+    {
+      "file": "win-x64/win-x64-app-ten-formats-347b.trx",
+      "bytes": 168148,
+      "sha256": "c8f8a7a2618e96b4f889ea6f996ad9fe8565a8b881ebff9e64aec6145959e437",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/win-x64-app-ten-formats-347b.trx"
+      ]
+    },
+    {
+      "file": "win-x64/win-x64-portable-package-route-347b.trx",
+      "bytes": 21539,
+      "sha256": "5c31bff2b652b258d3ee7f2c1814c5c4dacdd5ceb692a5a2063ad29780533476",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/windows-portable-package-route-347b.trx",
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/win-x64-portable-package-route-347b.trx"
+      ]
+    },
+    {
+      "file": "win-x64/fuzz-shared.json",
+      "bytes": 3873,
+      "sha256": "e8031241c325b7706d45b683a851501777b0a73ca6b4d724140f6bfb99e886d1",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-shared.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-shared.json"
+      ]
+    },
+    {
+      "file": "win-x64/input-equivalence-fuzz-shared-8c59e7765.json",
+      "bytes": 68254,
+      "sha256": "676ba676566fc3876c4e8a0047883814165e538c5cb2bd04546feef2892ac0a8",
+      "sameBytesAs": []
+    },
+    {
+      "file": "win-x64/fuzz-8c59-campaign-verification.json",
+      "bytes": 1359311,
+      "sha256": "aee617003b0d5c4d5a0eb55bb23ee166679c3bcd6714e41f84d405946e5f1f30",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-8c59-campaign-verification.json"
+      ]
+    },
+    {
+      "file": "win-x64/fuzz-8c59-campaign-list.json",
+      "bytes": 356294,
+      "sha256": "88a8f12eb4b175e7a88cdb33f85ec232ef702e67dc29a22ad4d8f161ca4efd8a",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-8c59-campaign-list.json"
+      ]
+    },
+    {
+      "file": "win-x64/fuzz-8c59-independent-review.md",
+      "bytes": 27854,
+      "sha256": "fbb99bd3430a0ed20db268b4bd7596d16de48cefa5b72fd7b1f095967eb4d5d3",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-fuzz-campaign-8c59/independent-review-2c65.md",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-8c59-independent-review.md"
+      ]
+    },
+    {
+      "file": "win-x64/shared-verification.json",
+      "bytes": 3955,
+      "sha256": "031a88ac61de4abe9aa01c1ac1d18ea4e5e2369e3db559d5341901ba0e801877",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/shared-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/shared-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/shared-verification.json"
+      ]
+    },
+    {
+      "file": "win-x64/structured-stages.json",
+      "bytes": 2598,
+      "sha256": "2d827cd560d0e2ab576dd5ad654954bf9a2e48da755dc9d95cd449edcb9d2957",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/structured-stages.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/structured-stages.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/structured-stages.json"
+      ]
+    },
+    {
+      "file": "win-x64/raw-sha256.json",
+      "bytes": 2062,
+      "sha256": "bcde1d6dec769d7675bda2bc3afa3e0fefa3463b55dd0862b31e8a2e9b4dd625",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/raw-sha256.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/raw-sha256.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/raw-sha256.json"
+      ]
+    },
+    {
+      "file": "win-x64/shared-verification-pass1-only.json",
+      "bytes": 486,
+      "sha256": "7911a7f823829222e541b4024241a56e902b84d32bc3fb0c57bb0ea1a9b8fe19",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/shared-verification-pass1-only.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/shared-verification-pass1-only.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/shared-verification-pass1-only.json"
+      ]
+    },
+    {
+      "file": "win-x64/fuzz-affected.json",
+      "bytes": 8088,
+      "sha256": "032ebecb1cf5d9de5454ffedea349fd24c9f198025f066568c364fdff5a36d03",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-affected.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-affected.json"
+      ]
+    },
+    {
+      "file": "win-x64/input-equivalence-fuzz-affected-8c59e7765.json",
+      "bytes": 68256,
+      "sha256": "2ddf441243a9674313e19a7d40a62df33bcf2e94c1068d97e663cc328272459b",
+      "sameBytesAs": []
+    },
+    {
+      "file": "win-x64/tar-verification.json",
+      "bytes": 1114,
+      "sha256": "a9c5448358b810c1ebf431835d771ddd563b401ede1bc179013b696beec3164e",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/tar-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/tar-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/tar-verification.json"
+      ]
+    },
+    {
+      "file": "win-x64/compressed-verification.json",
+      "bytes": 987,
+      "sha256": "a88dc2243b263dce442d6cc30ffabc7af4a6decbcb202c1959724df0b4df2a00",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/compressed-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/compressed-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/compressed-verification.json"
+      ]
+    },
+    {
+      "file": "win-x64/sevenzip-verification.json",
+      "bytes": 810,
+      "sha256": "ddb68a3f9300f0e16ff3f315b887f939ab2f0e17e3990da1a99dfe26cb24f0c7",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/sevenzip-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/sevenzip-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/sevenzip-verification.json"
+      ]
+    },
+    {
+      "file": "win-x64/rar5-verification.json",
+      "bytes": 778,
+      "sha256": "0db7946ca40be78874ce85f2d99be3fc79d736282a567d5389a206b1f4b69b37",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/rar5-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/rar5-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/rar5-verification.json"
+      ]
+    },
+    {
+      "file": "win-x64/zip-verification.json",
+      "bytes": 731,
+      "sha256": "16312aacee695362ab1dd472e01d6a5703017f501ad0158918725806592ddfa9",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/zip-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/zip-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/zip-verification.json"
+      ]
+    },
+    {
+      "file": "win-x64/zip-verification-pass1-only.json",
+      "bytes": 484,
+      "sha256": "c75347aab96c56cbf0e43bfc2cbe7eb739d7968e0bca6774b5cc4178c72e39f6",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-win-x64-8c59/zip-verification-pass1-only.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/zip-verification-pass1-only.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/zip-verification-pass1-only.json"
+      ]
+    },
+    {
+      "file": "win-x64/package-portable.json",
+      "bytes": 1938,
+      "sha256": "4ffd0b049b57245ee14b3946eab554e3ad482ad6c57529a9bf03b9ca65076ce7",
+      "sameBytesAs": []
+    },
+    {
+      "file": "win-x64/windows-portable-package-route-347b.trx",
+      "bytes": 21539,
+      "sha256": "5c31bff2b652b258d3ee7f2c1814c5c4dacdd5ceb692a5a2063ad29780533476",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/windows-portable-package-route-347b.trx",
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/win-x64-portable-package-route-347b.trx"
+      ]
+    },
+    {
+      "file": "win-x64/windows-portable-package-route-347b.json",
+      "bytes": 1151,
+      "sha256": "91bfa554ee6be762b722cba072404df3b83915d4b43abe3bf8cba8fcc28db4a0",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/windows-portable-package-route-347b.json"
+      ]
+    },
+    {
+      "file": "win-x64/package-installed.json",
+      "bytes": 2479,
+      "sha256": "e677dd4c560bdb19fcd131bf2273df0d60171003fcbc19b55ec0f17c410f8f79",
+      "sameBytesAs": []
+    },
+    {
+      "file": "win-x64/windows-installer-package-route-347b.json",
+      "bytes": 2295,
+      "sha256": "88b3985b1eed38cbff579c8c13d1e1a7a78771440557c7e8b45d6f8dc4349fc6",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/windows-installer-package-route-347b.json"
+      ]
+    },
+    {
+      "file": "win-x64/windows-installer-package-route-347b.trx",
+      "bytes": 20826,
+      "sha256": "bc944740ad8a6dd317de67c4cae9fbe89032d1bf4a542b4929fca964acbdc917",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/windows-installer-package-route-347b.trx"
+      ]
+    },
+    {
+      "file": "win-x64/windows-installer-environment-347b.json",
+      "bytes": 548,
+      "sha256": "5ff76ff019a185ac199314ae037631c46244ce0c557326939660e4a1c99f2453",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/windows-installer-environment-347b.json"
+      ]
+    },
+    {
+      "file": "win-x64/compiler-347b.json",
+      "bytes": 20256,
+      "sha256": "343c7e3d34d28778776a2e0aac6ec8ffd367f6a44a3658154503e8c9b755a392",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/compiler-347b.json"
+      ]
+    },
+    {
+      "file": "win-x64/installer-win-x64-347b.json",
+      "bytes": 101852,
+      "sha256": "9bf9497e901100fe7bc0ed6681491cd6060ab2e7dca967cf0ab66229639be78f",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/installer-win-x64-347b.json"
+      ]
+    },
+    {
+      "file": "win-x64/route-cab-bundle.json",
+      "bytes": 2601,
+      "sha256": "96f7cedec506d6ef46bef4695c7652944f9d98ae706a25b38df8136acbe1ecbd",
+      "sameBytesAs": []
+    },
+    {
+      "file": "win-x64/xunit-scale.json",
+      "bytes": 1279,
+      "sha256": "54e17ca7a6c1914add5583dc7b790863726ff73b1c59034f57bca21dd5bd55dd",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-scale-win-x64-347b.json"
+      ]
+    },
+    {
+      "file": "win-x64/xunit-budgets.json",
+      "bytes": 3895,
+      "sha256": "bcba31c8b1003079d5437797086da00e16c8b5efac0ec7b822787ac86bc93edb",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-budgets-win-x64-347b.json"
+      ]
+    },
+    {
+      "file": "win-x64/native-jobs.json",
+      "bytes": 784,
+      "sha256": "2718f8422331ddd7fefa981b12b4cfca61a29c1c5f55b80038d7eb6aa9ce3fb3",
+      "sameBytesAs": []
+    },
+    {
+      "file": "win-x64/win-x64-native-cab-jobs-347b.trx",
+      "bytes": 24439,
+      "sha256": "fb0e0d4dda086f15bfaf49bdcd978c9a1d98b0d277f726ace25b0e130c73c760",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-native-jobs-347b/win-x64-native-cab-jobs-347b.trx"
+      ]
+    },
+    {
+      "file": "win-x64/windows-write.json",
+      "bytes": 265600,
+      "sha256": "340ad2175684ec02c9f257d7e28a71752542939329cb4f2c0a19e39409bfc7c8",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/windows-write.json"
+      ]
+    },
+    {
+      "file": "win-x64/cabw-interop.json",
+      "bytes": 28756,
+      "sha256": "00554b41986f1be525dd3e4fc17a898fb7e971057f19d8816832d53dce4b0c83",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/cabw-interop.json"
+      ]
+    },
+    {
+      "file": "win-x64/linux-write.json",
+      "bytes": 172806,
+      "sha256": "8b29bd4d915a95a8fecf5291101c5ab58dd6f0503000d674916551d124e85cec",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/linux-write.json"
+      ]
+    },
+    {
+      "file": "win-x64/macos-write.json",
+      "bytes": 173317,
+      "sha256": "e58703130ac794562e2a849589e26cd63561d7f27c5acc2f95a3a36a2a556666",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/macos-write.json"
+      ]
+    },
+    {
+      "file": "win-x64/windows-cross-linux.json",
+      "bytes": 251459,
+      "sha256": "29b35e6d13c153a35515b3fb86fce143f871f53bfbb2da6f2f23f10332181a39",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/windows-cross-linux.json"
+      ]
+    },
+    {
+      "file": "win-x64/windows-cross-macos.json",
+      "bytes": 250065,
+      "sha256": "47cdd377de26a0fbc8952b22520d0c9c696fea710c54574d804a543cee5d3396",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/windows-cross-macos.json"
+      ]
+    },
+    {
+      "file": "win-x64/production-composition.json",
+      "bytes": 890,
+      "sha256": "361645d9d1062c88494dd380190e5e81c5c3fe57d47e32453e612a59b23a347e",
+      "sameBytesAs": []
+    },
+    {
+      "file": "win-x64/composition-probe.json",
+      "bytes": 669,
+      "sha256": "3416dba881fd75dfcbe2c7e06978b85a428b063fdaf3e9fd376a1db28a92b1b9",
+      "sameBytesAs": []
+    },
+    {
+      "file": "linux-x64/route-r2-bundle.json",
+      "bytes": 2200,
+      "sha256": "04f143d129d8f689a99e144efa381af2b838edc259303862bc35ce90b792061b",
+      "sameBytesAs": []
+    },
+    {
+      "file": "linux-x64/xunit-full.json",
+      "bytes": 168620,
+      "sha256": "ecce6a379e2c124ae387bddf274d8aa25b6d1f16308a8256b5045cb2cbf309a7",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-suites-linux-x64-347b.json"
+      ]
+    },
+    {
+      "file": "linux-x64/native-ten-formats.json",
+      "bytes": 4473,
+      "sha256": "422e854aec1bd26479c1148af59ba0dcdadb88b1217fd46ecef073a9cd5de827",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/linux-x64-native-ten-formats-347b.json"
+      ]
+    },
+    {
+      "file": "linux-x64/linux-x64-core-ten-formats-347b.trx",
+      "bytes": 85028,
+      "sha256": "f8f4e6d8b1c9aa4006fba0414d7799fc7ae5d9c3816b975748dc9082b0f95df4",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/linux-x64-core-ten-formats-347b.trx"
+      ]
+    },
+    {
+      "file": "linux-x64/linux-x64-app-ten-formats-347b.trx",
+      "bytes": 190954,
+      "sha256": "d4dfbeb2b3903a3392001ab3a0786f9dde3268a62fafe951ff0891569af03e6b",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/linux-x64-app-ten-formats-347b.trx"
+      ]
+    },
+    {
+      "file": "linux-x64/linux-x64-linux-package-route-347b.trx",
+      "bytes": 22255,
+      "sha256": "956ebb67a8f74388a686bb06f1d491f1bebf49b6fe2a2ec6cf42c8bb0e1c9fd2",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/linux-package-route-347b.trx",
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/linux-x64-linux-package-route-347b.trx"
+      ]
+    },
+    {
+      "file": "linux-x64/fuzz-shared.json",
+      "bytes": 2580,
+      "sha256": "6d5bb96b255632dfa14c8f05837a7c256827f1cfe791e4143be5f566f8164276",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-shared.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-shared.json"
+      ]
+    },
+    {
+      "file": "linux-x64/input-equivalence-fuzz-shared-8c59e7765.json",
+      "bytes": 68254,
+      "sha256": "676ba676566fc3876c4e8a0047883814165e538c5cb2bd04546feef2892ac0a8",
+      "sameBytesAs": []
+    },
+    {
+      "file": "linux-x64/fuzz-8c59-campaign-verification.json",
+      "bytes": 1359311,
+      "sha256": "aee617003b0d5c4d5a0eb55bb23ee166679c3bcd6714e41f84d405946e5f1f30",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-8c59-campaign-verification.json"
+      ]
+    },
+    {
+      "file": "linux-x64/fuzz-8c59-campaign-list.json",
+      "bytes": 356294,
+      "sha256": "88a8f12eb4b175e7a88cdb33f85ec232ef702e67dc29a22ad4d8f161ca4efd8a",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-8c59-campaign-list.json"
+      ]
+    },
+    {
+      "file": "linux-x64/fuzz-8c59-independent-review.md",
+      "bytes": 27854,
+      "sha256": "fbb99bd3430a0ed20db268b4bd7596d16de48cefa5b72fd7b1f095967eb4d5d3",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-fuzz-campaign-8c59/independent-review-2c65.md",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-8c59-independent-review.md"
+      ]
+    },
+    {
+      "file": "linux-x64/fuzz-affected.json",
+      "bytes": 5027,
+      "sha256": "6df1c5fe6f636738712b535e544c6bbdedb0683798c62b49b2561a2502599125",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-affected.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-affected.json"
+      ]
+    },
+    {
+      "file": "linux-x64/input-equivalence-fuzz-affected-8c59e7765.json",
+      "bytes": 68256,
+      "sha256": "2ddf441243a9674313e19a7d40a62df33bcf2e94c1068d97e663cc328272459b",
+      "sameBytesAs": []
+    },
+    {
+      "file": "linux-x64/package-deb.json",
+      "bytes": 2163,
+      "sha256": "06056284015fc4e17205ac0c4f7b99f998e5d983fa7df9c3905ee9337088cb92",
+      "sameBytesAs": []
+    },
+    {
+      "file": "linux-x64/linux-package-route-347b.trx",
+      "bytes": 22255,
+      "sha256": "956ebb67a8f74388a686bb06f1d491f1bebf49b6fe2a2ec6cf42c8bb0e1c9fd2",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/linux-package-route-347b.trx",
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/linux-x64-linux-package-route-347b.trx"
+      ]
+    },
+    {
+      "file": "linux-x64/linux-deb-location-347b.trx",
+      "bytes": 3033,
+      "sha256": "48bc2f2a194e17202f915ae55d9bdf31d184551937ba5450dcf374528bf5d3e6",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/linux-deb-location-347b.trx"
+      ]
+    },
+    {
+      "file": "linux-x64/linux-package-route-347b.json",
+      "bytes": 2027,
+      "sha256": "bd6e63c0a86d500badf60907528479415097edc2b80e7137ec641e6da222eda5",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/linux-package-route-347b.json"
+      ]
+    },
+    {
+      "file": "linux-x64/package-appimage-refusal.json",
+      "bytes": 2115,
+      "sha256": "bff711e10010499b56f75b096b4388e8f9908b8088331821a91e64ce789f708b",
+      "sameBytesAs": []
+    },
+    {
+      "file": "linux-x64/linux-appimage-refusal-347b.trx",
+      "bytes": 3114,
+      "sha256": "8a93ba65476048ccd0850f37f7f2f8061cf46d5e3287911cb89eaa124dd70d12",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-package-347b/linux-appimage-refusal-347b.trx"
+      ]
+    },
+    {
+      "file": "linux-x64/route-cab-bundle.json",
+      "bytes": 2607,
+      "sha256": "dc624e6707f0d36574056d55ae64516241178aa5e41a6f5cf28a839a7bba2364",
+      "sameBytesAs": []
+    },
+    {
+      "file": "linux-x64/xunit-scale.json",
+      "bytes": 1281,
+      "sha256": "42a194de035a3af9cb5b87e63a989aa962ddb75bababfdbc5a8f3a612b0a6b60",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-scale-linux-x64-347b.json"
+      ]
+    },
+    {
+      "file": "linux-x64/xunit-budgets.json",
+      "bytes": 3897,
+      "sha256": "b0983ffdd9d8bee9f4c65e8fa34f78ff107a7c1e3338ece2a261fdc9c1077550",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-budgets-linux-x64-347b.json"
+      ]
+    },
+    {
+      "file": "linux-x64/native-jobs.json",
+      "bytes": 788,
+      "sha256": "070381b5b8f4fbec783e5807b32b0dbaecfc3f33821449f39c47d82db2ee7956",
+      "sameBytesAs": []
+    },
+    {
+      "file": "linux-x64/linux-x64-native-cab-jobs-347b.trx",
+      "bytes": 77089,
+      "sha256": "1ad002aae6de3f86814695826784195dc18a86109ccb32a3f22c20dce0d45f74",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-native-jobs-347b/linux-x64-native-cab-jobs-347b.trx"
+      ]
+    },
+    {
+      "file": "linux-x64/linux-write.json",
+      "bytes": 172806,
+      "sha256": "8b29bd4d915a95a8fecf5291101c5ab58dd6f0503000d674916551d124e85cec",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/linux-write.json"
+      ]
+    },
+    {
+      "file": "linux-x64/cabw-interop.json",
+      "bytes": 28756,
+      "sha256": "00554b41986f1be525dd3e4fc17a898fb7e971057f19d8816832d53dce4b0c83",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/cabw-interop.json"
+      ]
+    },
+    {
+      "file": "linux-x64/windows-write.json",
+      "bytes": 265600,
+      "sha256": "340ad2175684ec02c9f257d7e28a71752542939329cb4f2c0a19e39409bfc7c8",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/windows-write.json"
+      ]
+    },
+    {
+      "file": "linux-x64/macos-write.json",
+      "bytes": 173317,
+      "sha256": "e58703130ac794562e2a849589e26cd63561d7f27c5acc2f95a3a36a2a556666",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/macos-write.json"
+      ]
+    },
+    {
+      "file": "linux-x64/windows-cross-linux.json",
+      "bytes": 251459,
+      "sha256": "29b35e6d13c153a35515b3fb86fce143f871f53bfbb2da6f2f23f10332181a39",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/windows-cross-linux.json"
+      ]
+    },
+    {
+      "file": "linux-x64/windows-cross-macos.json",
+      "bytes": 250065,
+      "sha256": "47cdd377de26a0fbc8952b22520d0c9c696fea710c54574d804a543cee5d3396",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/windows-cross-macos.json"
+      ]
+    },
+    {
+      "file": "linux-x64/production-composition.json",
+      "bytes": 888,
+      "sha256": "b5acba7b4ec42302ab0274109542d72c0b809e964a71c9af6b10609eda074cbc",
+      "sameBytesAs": []
+    },
+    {
+      "file": "linux-x64/composition-probe.json",
+      "bytes": 671,
+      "sha256": "10b7eeb3c920bd694464d2a5245166b9d7c390ded2e692fc0c93dbe4b86d6be2",
+      "sameBytesAs": []
+    },
+    {
+      "file": "osx-arm64/route-r2-bundle.json",
+      "bytes": 2184,
+      "sha256": "8698e08a909d53e41951bd518b9592193c822201648118adc59bde720e63a704",
+      "sameBytesAs": []
+    },
+    {
+      "file": "osx-arm64/xunit-full.json",
+      "bytes": 168625,
+      "sha256": "8789e9cda67c454759f136c2565bfa19e0de3d4d72201138497dd02968d34c56",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-suites-osx-arm64-347b.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/native-ten-formats.json",
+      "bytes": 4133,
+      "sha256": "b4e0b371556169749099c8a4e6e217c4d7c3c7da739eb95e667a2bdba84cfe44",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/osx-arm64-native-ten-formats-347b.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/osx-arm64-core-ten-formats-347b.trx",
+      "bytes": 85300,
+      "sha256": "3d0541b03acfe62990ca33283fe932ec759a018aac6e9c6636c219dd0b671058",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/osx-arm64-core-ten-formats-347b.trx"
+      ]
+    },
+    {
+      "file": "osx-arm64/osx-arm64-app-ten-formats-347b.trx",
+      "bytes": 201026,
+      "sha256": "82a9dd23896df37d0ad8f4ecd8cdc74f8a30db6f258fcdb45c2e16967b718871",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/osx-arm64-app-ten-formats-347b.trx"
+      ]
+    },
+    {
+      "file": "osx-arm64/osx-arm64-macos-package-route-347b.trx",
+      "bytes": 22236,
+      "sha256": "0a8940fb24037ba1c2bb0127ec791b6a102f699e424c434e749d04ce7f0062d8",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-native-347b/osx-arm64-macos-package-route-347b.trx"
+      ]
+    },
+    {
+      "file": "osx-arm64/fuzz-shared.json",
+      "bytes": 3416,
+      "sha256": "cc1a8a3664da70f8628b895a3e323037174241f53a8c6c85fffb8a574e09b68e",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-shared.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-shared.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/input-equivalence-fuzz-shared-8c59e7765.json",
+      "bytes": 68254,
+      "sha256": "676ba676566fc3876c4e8a0047883814165e538c5cb2bd04546feef2892ac0a8",
+      "sameBytesAs": []
+    },
+    {
+      "file": "osx-arm64/fuzz-8c59-campaign-verification.json",
+      "bytes": 1359311,
+      "sha256": "aee617003b0d5c4d5a0eb55bb23ee166679c3bcd6714e41f84d405946e5f1f30",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-8c59-campaign-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-8c59-campaign-verification.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/fuzz-8c59-campaign-list.json",
+      "bytes": 356294,
+      "sha256": "88a8f12eb4b175e7a88cdb33f85ec232ef702e67dc29a22ad4d8f161ca4efd8a",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-8c59-campaign-list.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-8c59-campaign-list.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/fuzz-8c59-independent-review.md",
+      "bytes": 27854,
+      "sha256": "fbb99bd3430a0ed20db268b4bd7596d16de48cefa5b72fd7b1f095967eb4d5d3",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-fuzz-campaign-8c59/independent-review-2c65.md",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/linux-x64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/win-x64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/linux-x64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-8c59-independent-review.md",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/win-x64/fuzz-8c59-independent-review.md"
+      ]
+    },
+    {
+      "file": "osx-arm64/shared-verification.json",
+      "bytes": 2303,
+      "sha256": "b850ab486cee47fc1d9593c1f4fc4e7fc9190f84ae14be0bac04adea0fa0430f",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-osx-arm64-8c59/shared-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/shared-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/shared-verification.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/structured-stages.json",
+      "bytes": 711,
+      "sha256": "82cb87e0ff7e6cc306a216d14dc8c0160d46485290491da8449f1789bd4709de",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-osx-arm64-8c59/structured-stages.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/structured-stages.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/structured-stages.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/raw-sha256.json",
+      "bytes": 1577,
+      "sha256": "376bdc300f206114b31b0422ca4f15bf6cfc1115a452bd58882d855aabfd39e5",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-osx-arm64-8c59/raw-sha256.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/raw-sha256.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/raw-sha256.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/fuzz-affected.json",
+      "bytes": 7641,
+      "sha256": "a7fee939d95adcb3bff3413469bf143faa11c9f425c53be0836d0c274404d53b",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/fuzz-affected.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/fuzz-affected.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/input-equivalence-fuzz-affected-8c59e7765.json",
+      "bytes": 68256,
+      "sha256": "2ddf441243a9674313e19a7d40a62df33bcf2e94c1068d97e663cc328272459b",
+      "sameBytesAs": []
+    },
+    {
+      "file": "osx-arm64/tar-verification.json",
+      "bytes": 1228,
+      "sha256": "d1110924f2ae569a894e110c538a5e6d876077b9cf07347ae8af39a2303d18fa",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-osx-arm64-8c59/tar-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/tar-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/tar-verification.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/compressed-verification.json",
+      "bytes": 1097,
+      "sha256": "5015a3a21ebdbb3bfc9bbab55bcdbbc0ebdc39ba63ad64dc8773fb651b65fa3a",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-osx-arm64-8c59/compressed-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/compressed-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/compressed-verification.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/sevenzip-verification.json",
+      "bytes": 918,
+      "sha256": "623c520b99e30279d8dc5ee63aad59aeefcddb80a76fe2c2c703b14f410efeaa",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-osx-arm64-8c59/sevenzip-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/sevenzip-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/sevenzip-verification.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/rar5-verification.json",
+      "bytes": 887,
+      "sha256": "f377bf19c9e7cd10ccf31ac4e07f620064f72f7b5007fa1fcb1787de96229528",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-osx-arm64-8c59/rar5-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/rar5-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/rar5-verification.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/zip-verification.json",
+      "bytes": 551,
+      "sha256": "a7d25e9fa9652f3d36307422b37d491ae7c0a83be3b2f3cb6fe0349efb7158dd",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-X1-structured-osx-arm64-8c59/zip-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-r2-8c59/osx-arm64/zip-verification.json",
+        "docs/validation/cab-archive/runs/AWQ-final-3480/osx-arm64/zip-verification.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/package-app.json",
+      "bytes": 1847,
+      "sha256": "52edfcd1834fd9954b65f0c1ecb59b592910d822df6106f11b12e5ac1ea18800",
+      "sameBytesAs": []
+    },
+    {
+      "file": "osx-arm64/package-launcher.json",
+      "bytes": 1856,
+      "sha256": "cf02a179f924fa16fb313240be82893faac39fa26eaacab48c624d1862fef273",
+      "sameBytesAs": []
+    },
+    {
+      "file": "osx-arm64/route-cab-bundle.json",
+      "bytes": 2591,
+      "sha256": "7c48bc99eb577f00a57591dadf134f26163ef8602f2deddd1e68c0aa93836d2d",
+      "sameBytesAs": []
+    },
+    {
+      "file": "osx-arm64/xunit-scale.json",
+      "bytes": 1281,
+      "sha256": "5860abbe4b962acce385add50492bd87d765244cb0620c53b12cc9b9e446a735",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-scale-osx-arm64-347b.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/xunit-budgets.json",
+      "bytes": 3897,
+      "sha256": "f53eb0a876660c22ec6e8bbfa70be744172a49c17fa39d66638b39a4c4e4328d",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-budgets-osx-arm64-347b.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/native-jobs.json",
+      "bytes": 788,
+      "sha256": "5e8aba226bc818e27f6bfba5908584a3e41e128de19d8ba38fea5cc77f5d0373",
+      "sameBytesAs": []
+    },
+    {
+      "file": "osx-arm64/osx-arm64-native-cab-jobs-347b.trx",
+      "bytes": 76703,
+      "sha256": "2274381389a19a74519689c7790c6093b9295bd4958c95fd595e6fcb707779b4",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-native-jobs-347b/osx-arm64-native-cab-jobs-347b.trx"
+      ]
+    },
+    {
+      "file": "osx-arm64/macos-write.json",
+      "bytes": 173317,
+      "sha256": "e58703130ac794562e2a849589e26cd63561d7f27c5acc2f95a3a36a2a556666",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/macos-write.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/cabw-interop.json",
+      "bytes": 28756,
+      "sha256": "00554b41986f1be525dd3e4fc17a898fb7e971057f19d8816832d53dce4b0c83",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/cabw-interop.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/windows-write.json",
+      "bytes": 265600,
+      "sha256": "340ad2175684ec02c9f257d7e28a71752542939329cb4f2c0a19e39409bfc7c8",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/windows-write.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/linux-write.json",
+      "bytes": 172806,
+      "sha256": "8b29bd4d915a95a8fecf5291101c5ab58dd6f0503000d674916551d124e85cec",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/linux-write.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/windows-cross-linux.json",
+      "bytes": 251459,
+      "sha256": "29b35e6d13c153a35515b3fb86fce143f871f53bfbb2da6f2f23f10332181a39",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/windows-cross-linux.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/windows-cross-macos.json",
+      "bytes": 250065,
+      "sha256": "47cdd377de26a0fbc8952b22520d0c9c696fea710c54574d804a543cee5d3396",
+      "sameBytesAs": [
+        "docs/validation/cab-archive/runs/WP-W10-interop-347b/windows-cross-macos.json"
+      ]
+    },
+    {
+      "file": "osx-arm64/production-composition.json",
+      "bytes": 901,
+      "sha256": "286f35a093d291a65a0e7499bc4ed569ce2910f019f6aa5e63a99f2eca491dfc",
+      "sameBytesAs": []
+    },
+    {
+      "file": "osx-arm64/composition-probe.json",
+      "bytes": 671,
+      "sha256": "d0f8eacf54c262cadb1a9f1b0c5f404067489cbac32f2f80395ecaa468d98597",
+      "sameBytesAs": []
+    }
+  ]
+}

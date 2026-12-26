@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -56,6 +57,7 @@ public sealed partial class UnixArchiveStorageTests
         {
             var inspection = inspecting.Inspect(ct);
             Assert.Equal(swapped, inspection.Published);
+            Assert.Equal(point != "before:Completed", inspection.PrivateDirectoryPresent);
             Assert.Equal(facts.CleanupCount - facts.CleanedCount, inspection.Present.Count + inspection.Absent.Count);
             Assert.Equal(point.StartsWith("before:Cleaned:", StringComparison.Ordinal) ? 1 : 0, inspection.Absent.Count);
             Assert.All(inspection.Present, path => Assert.True(File.Exists(path), path));
@@ -67,7 +69,7 @@ public sealed partial class UnixArchiveStorageTests
             var resolved = recovery.Resume(ct);
             Assert.Equal(ArchiveExchangeUpdatePhase.Completed, resolved.Phase);
             Assert.Equal(swapped, resolved.WasPublished);
-            recovery.Finish("The interrupted Unix exchange update was reconciled and cleaned exactly.");
+            recovery.Finish(LocalizedText.Rendered("The interrupted Unix exchange update was reconciled and cleaned exactly."));
         }
 
         Assert.False(JournalRecovery.ReadArchiveTransactions(job.JournalPath).RequiresReview);
@@ -91,13 +93,8 @@ public sealed partial class UnixArchiveStorageTests
 
     private static async Task KillExchangeProcess(string root, string point, CancellationToken ct)
     {
-        var checkout = new DirectoryInfo(AppContext.BaseDirectory);
-        while (checkout is not null && !File.Exists(Path.Combine(checkout.FullName, "FileCat.slnx"))) checkout = checkout.Parent;
-        Assert.NotNull(checkout);
-        string configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
-        string harness = Path.Combine(checkout.FullName, "tests", "FileCat.CoreCrashHarness", "bin", configuration, "net10.0", "FileCat.CoreCrashHarness.dll");
-        string probe = Path.Combine(checkout.FullName, "tests", "FileCat.WorkerProbe", "bin", configuration, "net10.0", "FileCat.WorkerProbe.dll");
-        Assert.True(File.Exists(harness), harness); Assert.True(File.Exists(probe), probe);
+        string harness = ProjectOutput.CrashHarness;
+        string probe = ProjectOutput.WorkerProbe;
         string runtime = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory()).Parent!.Parent!.Parent!.FullName;
         var start = new ProcessStartInfo(Path.Combine(runtime, "dotnet"))
         { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };

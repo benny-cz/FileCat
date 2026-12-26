@@ -1,3 +1,4 @@
+// l10n-file: technical (lines for the log of the system service)
 #define _GNU_SOURCE
 #include "broker.h"
 

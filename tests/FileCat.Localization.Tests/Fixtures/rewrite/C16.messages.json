@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C16",
+  "messages": {
+    "SizeEachFolderShown": {
+      "text": "The size of each folder is shown.",
+      "role": "label"
+    },
+    "NumberEachFolderShown": {
+      "text": "The number of each folder is shown.",
+      "role": "label"
+    }
+  }
+}

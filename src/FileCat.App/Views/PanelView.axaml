@@ -2,10 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FileCat.App.ViewModels"
              xmlns:ctl="using:FileCat.App.Controls"
+             xmlns:m="using:FileCat.App.Messages"
              x:Class="FileCat.App.Views.PanelView"
              x:DataType="vm:PanelViewModel">
-  <Border Classes="panel" Classes.active="{Binding IsActive}" Classes.target="{Binding IsTarget}" CornerRadius="4" BorderThickness="{Binding IsActive, Converter={x:Static vm:Converters.ActiveBorder}}">
-    <DockPanel>
+  <Panel>
+    <Border Classes="panel" Classes.active="{Binding IsActive}" Classes.target="{Binding IsTarget}" />
+    <!-- Reserve space for the thickest frame so switching panels never moves the content. -->
+    <DockPanel Margin="2">
       <!-- Tabs -->
       <Grid x:Name="TabHeader" DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" Background="{DynamicResource FcHeader}">
         <ScrollViewer x:Name="TabScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
@@ -31,12 +34,12 @@
         </ScrollViewer>
         <!-- Shown only when the tabs do not all fit: every tab, including the hidden ones. -->
         <Button x:Name="TabOverflow" Grid.Column="1" Classes="flat" Content="⋯" Click="OnTabOverflowClick" IsVisible="False"
-                ToolTip.Tip="All tabs (Ctrl+Shift+L)" AutomationProperties.Name="All tabs" />
-        <Button x:Name="SortButton" Grid.Column="2" Classes="flat" Content="Sort ▾" Click="OnSortClick"
+                AutomationProperties.Name="{x:Static m:MainWindowMsg.AllTabsName}" />
+        <Button x:Name="SortButton" Grid.Column="2" Classes="flat" Content="{x:Static m:MainWindowMsg.SortButton}" Click="OnSortClick"
                 ToolTip.Tip="{Binding ActiveTab.SortDescription}"
                 AutomationProperties.Name="{Binding ActiveTab.SortDescription}"
-                AutomationProperties.HelpText="Choose a visible column to sort by. Choosing the current column reverses its order." />
-        <Button Grid.Column="3" Classes="flat" Content="+" Click="OnNewTabClick" ToolTip.Tip="New tab (Ctrl+T)" />
+                AutomationProperties.HelpText="{x:Static m:MainWindowMsg.SortHelp}" />
+        <Button x:Name="NewTabButton" Grid.Column="3" Classes="flat" Content="+" Click="OnNewTabClick" />
       </Grid>
 
       <!-- Place buttons: every place of the location menu with one click (D-52, D-53), as Total Commander's drive bar.
@@ -51,16 +54,15 @@
         <!-- The panel's number is also its handle: drag it onto another panel to move this one (ADR-18). Its colors come
              from the panelNumber style's theme resources, so they follow a theme change (I663). The number's own transparent
              background makes the whole handle take presses, whatever the style paints behind it. -->
-        <Border x:Name="NumberBadge" Classes="panelNumber" Classes.active="{Binding IsActive}" Margin="4,2,0,2" CornerRadius="3"
-                VerticalAlignment="Center" Cursor="SizeAll"
-                ToolTip.Tip="Panel number · drag onto another panel: an edge puts this panel beside it, the middle swaps them (Alt+Shift+arrows move it)">
+        <Border x:Name="NumberBadge" Classes="panelNumber" Classes.active="{Binding IsActive}" Margin="4,2,0,2"
+                VerticalAlignment="Center" Cursor="SizeAll">
           <TextBlock Text="{Binding Number}" FontWeight="Bold" FontSize="11" Padding="5,0" Background="Transparent" />
         </Border>
-        <Button Grid.Column="1" Classes="flat" Content="▾" Click="OnLocationMenuClick" ToolTip.Tip="Change location (Alt+F1 / Alt+F2)" />
+        <Button x:Name="LocationMenuButton" Grid.Column="1" Classes="flat" Content="▾" Click="OnLocationMenuClick" />
         <!-- The path: its folders are links (PathLine) until it is edited in the box beneath (a click on its last part). -->
         <Panel x:Name="PathCell" Grid.Column="2">
           <ctl:PanelAddressTextBox x:Name="PathBox" Classes="path linked" Text="{Binding ActiveTab.DisplayPath, Mode=OneWay}"
-                   AutomationProperties.Name="Location" />
+                   AutomationProperties.Name="{x:Static m:MainWindowMsg.PathBoxName}" />
           <ctl:PathLine x:Name="PathLinks" Margin="6,0" />
         </Panel>
         <!-- This belongs to the displayed file-system volume; archives and virtual locations do not show stale space. -->
@@ -69,19 +71,18 @@
                    ToolTip.Tip="{Binding ActiveTab.FreeSpaceText}" />
         <!-- Which items show: a mask such as *.txt;*.log, applied on Enter ("*.*" or "*" shows everything). -->
         <ctl:PanelAddressTextBox x:Name="FilterBox" Grid.Column="4" Classes="path filter" Width="96"
-                 AutomationProperties.Name="Filter"
-                 AutomationProperties.HelpText="{Binding ActiveTab.FilterValidationError}"
-                 ToolTip.Tip="Ctrl+Shift+F focuses this field. Show only matching items: *.txt;*.log; after |, exclude matches (*.*|*.tmp). Enter applies, Esc restores. Folders always show." />
+                 AutomationProperties.Name="{x:Static m:MainWindowMsg.FilterName}"
+                 AutomationProperties.HelpText="{Binding ActiveTab.FilterValidationError}" />
         <TextBlock x:Name="FilterError" Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="4"
                    HorizontalAlignment="Right" MaxWidth="400" Margin="4,0,4,3"
                    Classes="small warning" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2"
-                   AutomationProperties.Name="Filter validation"
+                   AutomationProperties.Name="{x:Static m:MainWindowMsg.FilterProblemName}"
                    Text="{Binding ActiveTab.FilterValidationError}"
                    ToolTip.Tip="{Binding ActiveTab.FilterValidationError}"
                    IsVisible="{Binding ActiveTab.FilterValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <!-- The visible error can disappear. Keep its announcement on a stable, nonempty AX node. -->
         <TextBlock x:Name="FilterAnnouncement" Grid.Column="4" Width="1" Height="1" Opacity="0"
-                   IsHitTestVisible="False" Text="Filter ready" AutomationProperties.LiveSetting="Assertive" />
+                   IsHitTestVisible="False" Text="{x:Static m:MainWindowMsg.FilterReady}" AutomationProperties.LiveSetting="Assertive" />
         <!-- TARGET, "Set as target" on the other panels, or the active panel's own target (plan §4.2). -->
         <Button x:Name="RoleButton" Grid.Column="5" Classes="role" Classes.target="{Binding IsTarget}" Classes.offer="{Binding OffersTarget}"
                 ToolTip.Tip="{Binding RoleTip}" AutomationProperties.Name="{Binding RoleTip}" Click="OnRoleClick"
@@ -105,9 +106,8 @@
                        ToolTip.Tip="{Binding ActiveTab.StatusMarked}" />
             <Button x:Name="CountSizesButton" DockPanel.Dock="Left" Classes="statuslink" Click="OnCountFolderSizes"
                     IsVisible="{Binding ActiveTab.CanCountMarked}"
-                    ToolTip.Tip="Counts the sizes of the marked folders in the background (Esc stops it)"
-                    AutomationProperties.Name="Count the marked folders' sizes">
-              <TextBlock Classes="small" Text="Count" TextDecorations="Underline" />
+                    AutomationProperties.Name="{x:Static m:MainWindowMsg.CountSizesName}">
+              <TextBlock Classes="small" Text="{x:Static m:MainWindowMsg.CountSizes}" TextDecorations="Underline" />
             </Button>
             <TextBlock Text="{Binding ActiveTab.StatusLeft}" Classes="small" TextTrimming="CharacterEllipsis"
                        ToolTip.Tip="{Binding ActiveTab.StatusLeft}"
@@ -119,12 +119,18 @@
           <!-- Typing in the list searches it (plan §4.3). The search shows here, over the status, so it never hides the
                item it found at the bottom of the list. -->
           <Border Grid.ColumnSpan="2" Classes="quicksearch" Classes.nomatch="{Binding ActiveTab.ShownQuickSearchNoMatch}"
-                  IsVisible="{Binding ActiveTab.IsQuickSearchActive}">
+                  IsVisible="{Binding ActiveTab.IsQuickSearchShown}">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Classes="small" Text="Quick search: " />
+              <TextBlock x:Name="QuickSearchLead" Classes="small" />
               <TextBlock Classes="small" Text="{Binding ActiveTab.ShownQuickSearch}" FontWeight="Bold" />
-              <TextBlock Classes="small" Text="  · searching…" IsVisible="{Binding ActiveTab.IsQuickSearchPending}" />
-              <TextBlock Classes="small warning" Text="  · no name matches" IsVisible="{Binding ActiveTab.ShownQuickSearchNoMatch}" />
+              <TextBlock x:Name="ComposedSearchText" Classes="small" Text="{Binding ActiveTab.QuickSearchPreedit}" FontWeight="Bold" TextDecorations="Underline" />
+              <TextBlock x:Name="QuickSearchTail" Classes="small" />
+              <StackPanel Orientation="Horizontal" IsVisible="{Binding ActiveTab.IsQuickSearchPending}">
+                <TextBlock Classes="small" Text="  · " />
+                <TextBlock Classes="small" Text="{x:Static m:MainWindowMsg.Searching}" />
+              </StackPanel>
+              <TextBlock Classes="small" Text="{Binding ActiveTab.QuickSearchFilterSummary}" />
+              <TextBlock Classes="small warning" Text="{Binding ActiveTab.QuickSearchNoMatchText}" IsVisible="{Binding ActiveTab.ShownQuickSearchNoMatch}" />
             </StackPanel>
           </Border>
         </Grid>
@@ -133,11 +139,11 @@
       <!-- Comparison / issue banners -->
       <Border DockPanel.Dock="Top" Classes="banner"
               IsVisible="{Binding ActiveTab.DeniedFolderVolume, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <Button Content="Reopen folder as administrator…" HorizontalAlignment="Left" Click="OnReopenDeniedFolder"
-                AutomationProperties.HelpText="Windows asks for approval and opens this folder in a separate FileCat window." />
+        <Button Content="{x:Static m:MainWindowMsg.ReopenFolderElevated}" HorizontalAlignment="Left" Click="OnReopenDeniedFolder"
+                AutomationProperties.HelpText="{x:Static m:MainWindowMsg.ReopenFolderElevatedHelp}" />
       </Border>
       <Border DockPanel.Dock="Top" Classes="banner" IsVisible="{Binding ActiveTab.CanReopenDeniedRegistry}">
-        <Button Content="Reopen Registry key as administrator…" HorizontalAlignment="Left" Click="OnReopenDeniedRegistry" />
+        <Button Content="{x:Static m:MainWindowMsg.ReopenKeyElevated}" HorizontalAlignment="Left" Click="OnReopenDeniedRegistry" />
       </Border>
       <Border DockPanel.Dock="Top" Classes="banner" IsVisible="{Binding ActiveTab.AnalysisStatus, Converter={x:Static ObjectConverters.IsNotNull}}">
         <TextBlock Classes="small" Text="{Binding ActiveTab.AnalysisStatus}" />
@@ -148,23 +154,23 @@
       <Border DockPanel.Dock="Top" Classes="banner" IsVisible="{Binding ActiveTab.Banner, Converter={x:Static ObjectConverters.IsNotNull}}">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Classes="small warning" Text="{Binding ActiveTab.Banner}" TextWrapping="Wrap" />
-          <Button Grid.Column="1" Classes="flat" Content="✕" Click="OnDismissBanner" ToolTip.Tip="Dismiss" />
+          <Button Grid.Column="1" Classes="flat" Content="✕" Click="OnDismissBanner" ToolTip.Tip="{x:Static m:MainWindowMsg.DismissBannerTip}" />
         </Grid>
       </Border>
 
       <Border DockPanel.Dock="Top" Classes="banner" IsVisible="{Binding ActiveTab.IsSupplementaryData}">
         <StackPanel Spacing="4">
           <TextBlock Classes="small" Text="{Binding ActiveTab.SupplementaryInventoryText}" TextWrapping="Wrap"
-                     AutomationProperties.Name="Supplementary data inventory" />
+                     AutomationProperties.Name="{x:Static m:MainWindowMsg.InventoryName}" />
           <WrapPanel ItemSpacing="8" LineSpacing="4">
-            <Button Content="Read extended attributes…" HorizontalAlignment="Left"
+            <Button Content="{x:Static m:MainWindowMsg.ReadEas}" HorizontalAlignment="Left"
                     IsVisible="{Binding ActiveTab.CanReadSupplementaryEas}" Click="OnReadSupplementaryEas"
-                    AutomationProperties.Name="Read extended attributes"
-                    AutomationProperties.HelpText="Windows returns extended attribute names and values together. Review before issuing that query." />
-            <Button Content="Report selected value…" HorizontalAlignment="Left"
+                    AutomationProperties.Name="{x:Static m:MainWindowMsg.ReadEasName}"
+                    AutomationProperties.HelpText="{x:Static m:MainWindowMsg.ReadEasHelp}" />
+            <Button Content="{x:Static m:MainWindowMsg.ReportValue}" HorizontalAlignment="Left"
                     IsVisible="{Binding ActiveTab.SupportsSupplementaryReports}" IsEnabled="{Binding ActiveTab.CanReadSupplementaryReport}"
-                    Click="OnReadSupplementaryReport" AutomationProperties.Name="Report selected value"
-                    AutomationProperties.HelpText="Reads a bounded preview of the focused supplementary value from the reviewed file." />
+                    Click="OnReadSupplementaryReport" AutomationProperties.Name="{x:Static m:MainWindowMsg.ReportValueName}"
+                    AutomationProperties.HelpText="{x:Static m:MainWindowMsg.ReportValueHelp}" />
           </WrapPanel>
         </StackPanel>
       </Border>
@@ -176,9 +182,9 @@
                              PictureMode="{Binding ActiveTab.PictureView}"
                              FontSize="{Binding $parent[Window].((vm:MainViewModel)DataContext).ListFontSize, FallbackValue=13}"
                              ComfortableRows="{Binding $parent[Window].((vm:MainViewModel)DataContext).ComfortableDensity, FallbackValue=False}"
-                             AutomationProperties.Name="File list" />
+                             AutomationProperties.Name="{x:Static m:MainWindowMsg.FileListName}" />
         <Canvas x:Name="RenameOverlay" ZIndex="2" IsVisible="False" />
       </Panel>
     </DockPanel>
-  </Border>
+  </Panel>
 </UserControl>

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "converted": [
+    "src/**",
+    "eng/installer/**",
+    "scanned"
+  ],
+  "projects": {
+    "FileCat.App": { "findings": 0, "exemptions": 473 },
+    "FileCat.Application": { "findings": 0, "exemptions": 48 },
+    "FileCat.ArchiveWorker": { "findings": 0, "exemptions": 0 },
+    "FileCat.Archives": { "findings": 0, "exemptions": 37 },
+    "FileCat.Archives.Rar15": { "findings": 0, "exemptions": 3 },
+    "FileCat.Core": { "findings": 0, "exemptions": 769 },
+    "FileCat.Native": { "findings": 0, "exemptions": 4 },
+    "FileCat.Platform.Windows": { "findings": 0, "exemptions": 221 },
+    "FileCat.PrivilegedHost": { "findings": 0, "exemptions": 3 },
+    "FileCat.Recovery": { "findings": 0, "exemptions": 47 },
+    "FileCat.Remote": { "findings": 0, "exemptions": 24 },
+    "FileCat.Setup": { "findings": 0, "exemptions": 23 },
+    "FileCat.ShellHost": { "findings": 0, "exemptions": 8 },
+    "FileCat.System": { "findings": 0, "exemptions": 0 },
+    "FileCat.Terminal": { "findings": 0, "exemptions": 195 },
+    "FileCat.Terminal.CompatHost": { "findings": 0, "exemptions": 0 },
+    "FileCat.Terminal.PrivateHost": { "findings": 0, "exemptions": 0 },
+    "FileCat.Terminal.WindowsHost": { "findings": 0, "exemptions": 1 }
+  }
+}

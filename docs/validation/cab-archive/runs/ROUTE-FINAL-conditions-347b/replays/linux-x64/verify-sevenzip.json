@@ -1,0 +1,34 @@
+{
+  "replay": "replay-347b-linux-x64-sevenzip.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 3,
+  "skipped": [],
+  "files": 9740,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "sevenzip-password",
+      "files": 177,
+      "accepted": 21,
+      "refused": 156,
+      "rid": "linux-x64",
+      "cpu_seconds": 2.2
+    },
+    {
+      "target": "sevenzip-strict",
+      "files": 167,
+      "accepted": 7,
+      "refused": 160,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "sevenzip-writer",
+      "files": 9396,
+      "accepted": 8552,
+      "refused": 844,
+      "rid": "linux-x64",
+      "cpu_seconds": 1249.8
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+Test run for {mac-home}/FileCatValidation/cab-9139963/source/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (arm64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: {mac-home}/FileCatValidation/cab-9139963/results/host-reader-focused-913-macos.trx
+
+Passed!  - Failed:     0, Passed:    42, Skipped:     0, Total:    42, Duration: 338 ms - FileCat.Core.Tests.dll (net10.0)

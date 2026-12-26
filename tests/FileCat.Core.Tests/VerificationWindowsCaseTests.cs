@@ -29,11 +29,13 @@ public sealed class VerificationWindowsCaseTests
         _ = await stderr;
         if (process.ExitCode != 0)
             Assert.Skip("The owned Windows directory could not enable case sensitivity (requires supported NTFS and an authorized token).");
-        Assert.Same(StringComparer.Ordinal, WindowsCaseSensitivity.NamesIn(root.Path));
 
         string lower = root.File("item.bin", "lower-owned-payload");
         string upper = root.File("ITEM.bin", "UPPER-OWNED-PAYLOAD");
-        Assert.NotEqual(File.ReadAllText(lower), File.ReadAllText(upper));
+        // fsutil can report access denied while returning zero. Prove the directory admits both names.
+        if (File.ReadAllText(lower) == File.ReadAllText(upper))
+            Assert.Skip("The owned Windows directory did not enable case sensitivity.");
+        Assert.Same(StringComparer.Ordinal, WindowsCaseSensitivity.NamesIn(root.Path));
         root.File("item.bin.sha256", Hash("lower-owned-payload") + "\n");
         root.File("ITEM.bin.sha256", Hash("UPPER-OWNED-PAYLOAD") + "\n");
         var old = DateTime.UtcNow.AddMinutes(-2);

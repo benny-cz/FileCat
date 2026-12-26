@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using System.Text;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using Microsoft.VisualBasic.FileIO;
 
 namespace FileCat.Core.Tests;
@@ -80,7 +81,7 @@ public sealed class AnalysisHumanReportTests
             "rows" => fixture.Header with { Rows = AnalysisLimits.Observations + 1UL },
             "human-detail" => fixture.Header with { Rows = AnalysisLimits.ChartLeaves + 1UL },
             "partial-csv" => fixture.Header with { DetailLimited = true },
-            _ => fixture.Header with { ScopeLabel = new string('x', AnalysisLimits.LocatorBytes + 1) }
+            _ => fixture.Header with { ScopeLabel = LocalizedText.Rendered(new string('x', AnalysisLimits.LocatorBytes + 1)) }
         };
         using var stream = new MemoryStream();
         await Assert.ThrowsAsync<InvalidDataException>(() => AnalysisHumanReport.WriteAsync(stream, header, Rows([]),
@@ -133,7 +134,7 @@ public sealed class AnalysisHumanReportTests
             MeasurementState.Known, true, "unix-bytes", [.. Encoding.UTF8.GetBytes(name)], null, "IDENTITYCANARY");
         return (new(AnalysisMetric.OnDisk, AnalysisReportScope.EntireResult, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch,
             NamespaceCoverage.Partial, AnalysisFreshness.PossiblyStale, AnalysisTaint.OrdinarySensitive | AnalysisTaint.ImportedUnverified,
-            totals, logical, "PRIVATESCOPE", 1), new(path, "PRIVATELOCATION/" + name, totals, logical, true, true));
+            totals, logical, LocalizedText.Rendered("PRIVATESCOPE"), 1), new(path, "PRIVATELOCATION/" + name, totals, logical, true, true));
     }
     private static async Task<string> Write(AnalysisReportHeader header, AnalysisReportRow[] rows, AnalysisReportFormat format, bool redacted)
     {

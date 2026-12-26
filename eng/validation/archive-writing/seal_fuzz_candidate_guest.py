@@ -66,6 +66,15 @@ def main():
             int(final["MemoryPeak"]) > 1073741824 or report["Target"] != args.target or \
             report["Calls"] != report["Accepted"] + report["Refused"] or report["Calls"] <= 0:
         raise ValueError("This fuzz run has not earned the requested clean CPU floor")
+    reach = result.get("reach")
+    # Embedded targets visit up to 64 cabinets or streams in one fuzz input. Their
+    # per-member reach counters can therefore exceed the number of input calls.
+    reach_per_call = 64 if args.target in ("pe-cabinet-locator", "cfb-msi", "cab-host-reader") else 1
+    if reach != report.get("reach") or not isinstance(reach, dict) or any(
+            not isinstance(name, str) or type(count) is not int or count < 0 or
+            count > report["Calls"] * reach_per_call
+            for name, count in reach.items()):
+        raise ValueError("The fuzz run's reach counters are missing or inconsistent")
     clean = prep["images"]["clean"]
     if any(result["sha256"][key] != clean[name]["sha256"] for key, name in
            (("core", "FileCat.Core.dll"), ("harness", "FileCat.ArchiveFuzzHarness.dll"),
@@ -101,6 +110,7 @@ def main():
     index = json.dumps({"image": args.image, "run": args.run, "target": args.target,
                         "minimum_cpu_seconds": args.minimum_cpu_seconds, "qualification_runs": list(qualifications),
                         "candidate": prep["candidate"], "sealer_sha256": sha(Path(__file__).resolve()),
+                        "reach": reach,
                         "slow_units": sorted(path.name for run in runs[:1] + runs[3:] for path in (run / "crashes").iterdir()),
                         "files": rows}, indent=2).encode()
     with tarfile.open(output, "x:gz", compresslevel=1) as archive:

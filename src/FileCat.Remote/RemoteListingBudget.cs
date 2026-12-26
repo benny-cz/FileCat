@@ -1,4 +1,6 @@
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Remote.Messages;
 
 namespace FileCat.Remote;
 
@@ -36,8 +38,13 @@ internal sealed class RemoteListingBudget(bool job = false)
     internal RemoteListingLimitException Exceeded() => new(Job);
 }
 
-internal sealed class RemoteListingLimitException(bool job = false) : IOException(job
-    ? $"This remote folder holds more than FileCat lists for a job ({RemoteListingBudget.MaxJobEntries:N0} entries or " +
-      $"{RemoteListingBudget.MaxJobNameBytes >> 20} MiB of names). Nothing was done on the strength of the incomplete listing."
-    : $"This remote folder exceeds FileCat's listing limit of {RemoteListingBudget.MaxEntries:N0} entries or " +
-      $"{RemoteListingBudget.MaxNameBytes >> 20} MiB of names. Nothing from the incomplete listing was shown.");
+internal sealed class RemoteListingLimitException : IOException
+{
+    public RemoteListingLimitException(bool job = false) : this(job
+        ? RemoteMsg.JobListingLimitExceededText(RemoteListingBudget.MaxJobEntries, RemoteListingBudget.MaxJobNameBytes)
+        : RemoteMsg.ListingLimitExceededText(RemoteListingBudget.MaxEntries, RemoteListingBudget.MaxNameBytes))
+    {
+    }
+
+    private RemoteListingLimitException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+}

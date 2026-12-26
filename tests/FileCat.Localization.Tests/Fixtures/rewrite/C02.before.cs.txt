@@ -1,0 +1,18 @@
+using System;
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C02
+{
+    internal static string TooManyFiles(long count) =>
+        FormattableString.Invariant($"A cabinet can hold at most 65,535 files. This change would make {count:N0}.");
+
+    static void Show(TextBlock block, int row, string name)
+    {
+        block.Text = $"The name “{name}” is used in row {row}.";
+        block.Text = string.Format("Row {0} is empty.", row);
+        block.Text = "Windows 10 version 1607 or later is needed.";
+        block.Text = $"Row {row} is not {{file}}.";
+    }
+}

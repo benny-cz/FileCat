@@ -1,0 +1,18 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "stream-faults-long-e5e4-1",
+  "target": "stream-faults",
+  "family": "shared",
+  "cpu_seconds": 10697.080058,
+  "executions": 6382502,
+  "accepted": 2270867,
+  "refused": 4111635,
+  "oracle_skipped": 0,
+  "methods": 472,
+  "seeds": 12,
+  "slow_units": 0,
+  "reach": {
+    "input-schema-4-attributes": 1270957
+  },
+  "transport_sha256": "f5c6978f1a67badb6432b9dc230476607cf6f88b31c1d75e30801f403be1cbf2"
+}

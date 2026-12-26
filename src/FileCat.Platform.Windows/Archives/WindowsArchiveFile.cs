@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Archives;
@@ -21,7 +23,7 @@ internal sealed partial class WindowsArchiveFile : Stream, IArchiveCreatePublica
     private readonly WindowsArchiveArtifactKind? createdKind;
     private bool rebuildClaimed, evidenceClaimed;
     private bool writable, disposed, removed, namespaceChanged;
-    private string? protectedSourceRefusal;
+    private LocalizedText? protectedSourceRefusal;
     private IDisposable? packingProtection;
     private long position;
     public FileIdentity Identity { get; }
@@ -109,7 +111,7 @@ internal sealed partial class WindowsArchiveFile : Stream, IArchiveCreatePublica
         lock (parent.Gate)
         {
             EnsureLive(); Validate(); CheckSourceProtection(handle);
-            if (writable) throw new InvalidOperationException("Seal the private archive file before reviewing its version.");
+            if (writable) throw Fault.New<InvalidOperationException>(ArchivesMsg.SealPrivateArchiveFileBeforeReviewingText);
             long length = RandomAccess.GetLength(handle);
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             byte[] buffer = new byte[1 << 20]; long offset = 0;
@@ -117,11 +119,11 @@ internal sealed partial class WindowsArchiveFile : Stream, IArchiveCreatePublica
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 int read = ReadHeldPayload(handle, buffer.AsSpan(0, (int)Math.Min(buffer.Length, length - offset)), offset);
-                if (read == 0) throw new IOException("The archive file changed while being reviewed.");
+                if (read == 0) throw Fault.New<IOException>(ArchivesMsg.ArchiveFileChangedWhileBeingReviewedText);
                 hash.AppendData(buffer.AsSpan(0, read)); offset += read;
             }
             cancellationToken.ThrowIfCancellationRequested(); Validate(); CheckSourceProtection(handle);
-            if (RandomAccess.GetLength(handle) != length) throw new IOException("The archive file changed while being reviewed.");
+            if (RandomAccess.GetLength(handle) != length) throw Fault.New<IOException>(ArchivesMsg.ArchiveFileChangedWhileBeingReviewedText);
             return new(Identity.ToString(), length, Convert.ToHexString(hash.GetHashAndReset()));
         }
     }
@@ -149,7 +151,7 @@ internal sealed partial class WindowsArchiveFile : Stream, IArchiveCreatePublica
         }
     }
 
-    private void BindClearSource(string refusal)
+    private void BindClearSource(LocalizedText refusal)
     {
         lock (parent.Gate)
         {
@@ -214,12 +216,12 @@ internal sealed partial class WindowsArchiveFile : Stream, IArchiveCreatePublica
         {
             EnsureLive(); ct.ThrowIfCancellationRequested();
             if (artifact || createdWritable || writable || !mayRename || namespaceChanged || rebuildClaimed || evidenceClaimed)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Source removal requires a newly opened native source deletion lease.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.SourceRemovalRequiresNewlyOpenedNative), ArchivesMsg.SourceRemovalRequiresNewlyOpenedNativeText);
             ((IArchiveRetainedFile)this).Review(expected, ct);
             // An archive stores the primary data and aggregates its origin; other streams must remain at source.
             WindowsArchiveNative.RequireCreationStreams(handle, expected.Version.Length, expected.Origin);
             var metadata = CaptureOuterMetadata(ct);
-            if (metadata.Digest != expected.MetadataDigest) throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The source metadata changed after it was archived.");
+            if (metadata.Digest != expected.MetadataDigest) throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.SourceMetadataChangedAfterItArchived), ArchivesMsg.SourceMetadataChangedAfterItArchivedText);
             DeleteReviewed(expected.Version, metadata, ct);
         }
     }
@@ -227,31 +229,31 @@ internal sealed partial class WindowsArchiveFile : Stream, IArchiveCreatePublica
     private void ReviewForMutation(ArchiveObjectVersion expected, WindowsArchiveOuterMetadata expectedMetadata, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(expected); ArgumentNullException.ThrowIfNull(expectedMetadata); EnsureLive();
-        if (!mayRename || writable) throw new InvalidOperationException("This archive lease has no reviewed namespace authority.");
+        if (!mayRename || writable) throw Fault.New<InvalidOperationException>(ArchivesMsg.ThisArchiveLeaseHasNoReviewedText);
         if (expected.Identity != Identity.ToString() || expectedMetadata.Identity != Identity)
-            throw new IOException("A different archive object was reviewed; retain this object.");
+            throw Fault.New<IOException>(ArchivesMsg.DifferentArchiveObjectReviewedRetainThisText);
         Validate(); // Preserve the specific read-only/type/physical-limit refusal before generic metadata capture.
         if (artifact) parent.CheckPrivate(handle);
         RequireMetadata();
-        if (CaptureVersion(cancellationToken) != expected) throw new IOException("The archive object changed; retain it for review.");
+        if (CaptureVersion(cancellationToken) != expected) throw Fault.New<IOException>(ArchivesMsg.ArchiveObjectChangedRetainItReviewText);
         RequireMetadata();
         cancellationToken.ThrowIfCancellationRequested();
         void RequireMetadata()
         {
             if (CaptureOuterMetadata(cancellationToken).Digest != expectedMetadata.Digest)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                    "The archive object's outer metadata or origin mark changed; retain it without renaming or deletion.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
+                    ArchivesMsg.ArchiveObjectsOuterMetadataOriginMark), ArchivesMsg.ArchiveObjectsOuterMetadataOriginMarkText);
         }
     }
 
     private uint Validate() => WindowsArchiveNative.Regular(handle, maximumLength, artifact, mayRename);
     private void EnsureLive()
-    { ObjectDisposedException.ThrowIf(disposed, this); if (removed) throw new IOException("The archive object's held name was removed."); }
+    { ObjectDisposedException.ThrowIf(disposed, this); if (removed) throw Fault.New<IOException>(ArchivesMsg.ArchiveObjectsHeldNameRemovedText); }
     private void EnsureWritable()
-    { EnsureLive(); if (!writable) throw new NotSupportedException("This archive file lease is read-only."); }
+    { EnsureLive(); if (!writable) throw Fault.New<NotSupportedException>(ArchivesMsg.ThisArchiveFileLeaseReadOnlyText); }
     private void CheckRange(long offset, int count)
     { if (offset < 0 || count < 0 || offset > maximumLength || count > maximumLength - offset) throw Limit(); }
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The archive file request exceeds its physical byte limit.");
+    private static ArchiveWriteException Limit() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, ArchivesMsg.ArchiveFileRequestExceedsItsPhysical), ArchivesMsg.ArchiveFileRequestExceedsItsPhysicalText);
 
     protected override void Dispose(bool disposing)
     {

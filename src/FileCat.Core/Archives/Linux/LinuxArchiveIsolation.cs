@@ -3,6 +3,9 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Linux;
@@ -10,8 +13,10 @@ namespace FileCat.Core.Archives.Linux;
 /// <summary>Unregistered, stream-only Linux bootstrap. No archive byte is consumed by the launcher or policy setup.</summary>
 internal static unsafe partial class LinuxArchiveIsolation
 {
+    [Technical]
     internal const string LauncherArgument = "--archive-linux-launch", WorkerArgument = "--archive-linux-worker";
     internal const long ReadableAssetMaximum = 256L << 20;
+    private const int MinimumLandlockAbi = 8;
     internal readonly record struct Startup(Guid Nonce, int Parent, int CpuSeconds, int CancellationDescriptor);
     [StructLayout(LayoutKind.Sequential)]
     private struct RLimit { internal ulong Current, Maximum; }
@@ -27,9 +32,9 @@ internal static unsafe partial class LinuxArchiveIsolation
             !int.TryParse(args[3], NumberStyles.None, CultureInfo.InvariantCulture, out int cpu) || cpu is < 1 or > 7200 ||
             args[2] != parent.ToString(CultureInfo.InvariantCulture) || args[3] != cpu.ToString(CultureInfo.InvariantCulture) ||
             args.Any(a => a.Length > 4096 || a.IndexOf('\0') >= 0))
-            throw new ArgumentException("Invalid Linux archive startup facts.");
+            throw new ArgumentException("Invalid Linux archive startup facts."); // l10n: technical (diagnostics of the confined worker)
         long cancellation = ArchiveWorkerCancellation.Parse(args[^2], args[^1]);
-        if (cancellation > int.MaxValue) throw new ArgumentException("Invalid Linux archive cancellation descriptor.");
+        if (cancellation > int.MaxValue) throw new ArgumentException("Invalid Linux archive cancellation descriptor."); // l10n: technical (diagnostics of the confined worker)
         return new(nonce, parent, cpu, (int)cancellation);
     }
 
@@ -40,29 +45,29 @@ internal static unsafe partial class LinuxArchiveIsolation
             var startup = Parse(args, LauncherArgument);
             LinuxArchiveNative.RequireOrdinaryIdentity();
             if (GetParentPid() != startup.Parent || LinuxArchiveProcessPolicy.Prctl(1 /* SET_PDEATHSIG */, 9, 0, 0, 0) != 0 ||
-                GetParentPid() != startup.Parent) throw LinuxArchiveNative.Unavailable("The archive parent lifetime could not be established.");
+                GetParentPid() != startup.Parent) throw LinuxArchiveNative.WorkerRefusal("The archive parent lifetime could not be established.");
             Span<byte> authorization = stackalloc byte[32];
             using (var input = Console.OpenStandardInput()) input.ReadExactly(authorization);
             if (!authorization.SequenceEqual(Authorization(startup.Nonce)))
-                throw LinuxArchiveNative.Unavailable("The archive launcher did not receive its fixed startup authorization.");
-            string executable = Environment.ProcessPath ?? throw LinuxArchiveNative.Unavailable("The archive worker executable is unavailable.");
+                throw LinuxArchiveNative.WorkerRefusal("The archive launcher did not receive its fixed startup authorization.");
+            string executable = Environment.ProcessPath ?? throw LinuxArchiveNative.WorkerRefusal("The archive worker executable is unavailable.");
             ValidateBundle(executable);
             LinuxArchiveCgroup.AttachCurrent(startup.Nonce);
             Trace("launcher attached");
             var limit = new RLimit { Current = (ulong)startup.CpuSeconds, Maximum = (ulong)startup.CpuSeconds };
             if (SetRlimit(0 /* CPU */, &limit) != 0 || LinuxArchiveProcessPolicy.Prctl(38 /* NO_NEW_PRIVS */, 1, 0, 0, 0) != 0)
-                throw LinuxArchiveNative.Unavailable("The archive worker's CPU/privilege controls could not be applied.");
+                throw LinuxArchiveNative.WorkerRefusal("The archive worker's CPU/privilege controls could not be applied.");
             // Preserve only the dedicated, read-only cancellation pipe across exec. Every unrelated inheritable
             // descriptor is closed. A fresh CLR then allocates inside the memory cgroup.
             VerifyCancellationDescriptor(startup.CancellationDescriptor);
             if (LinuxArchiveNative.Syscall(436 /* close_range */, 3, unchecked((nint)uint.MaxValue), 4 /* CLOEXEC */, 0, 0, 0) != 0)
-                throw LinuxArchiveNative.Unavailable("The archive worker could not exclude inherited descriptors.");
+                throw LinuxArchiveNative.WorkerRefusal("The archive worker could not exclude inherited descriptors.");
             if (Fcntl(startup.CancellationDescriptor, 2 /* SETFD */, 0) != 0)
-                throw LinuxArchiveNative.Unavailable("The archive cancellation pipe could not be retained.");
+                throw LinuxArchiveNative.WorkerRefusal("The archive cancellation pipe could not be retained.");
             string[] child = (string[])args.Clone(); child[0] = WorkerArgument;
             Trace("launcher exec");
             Exec(executable, child);
-            throw LinuxArchiveNative.Unavailable("The confined archive runtime could not start.");
+            throw LinuxArchiveNative.WorkerRefusal("The confined archive runtime could not start.");
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or PlatformNotSupportedException or UnauthorizedAccessException)
         { Console.Error.WriteLine(ex.Message); return 65; }
@@ -70,7 +75,7 @@ internal static unsafe partial class LinuxArchiveIsolation
 
     internal static byte[] Authorization(Guid nonce)
     {
-        if (nonce == Guid.Empty) throw new ArgumentException("A startup nonce is required.");
+        if (nonce == Guid.Empty) throw Fault.New<ArgumentException>(ArchivesMsg.StartupNonceRequiredText);
         byte[] bytes = new byte[32]; "FCALNX1\0"u8.CopyTo(bytes);
         nonce.TryWriteBytes(bytes.AsSpan(8, 16), bigEndian: true, out _); return bytes;
     }
@@ -109,15 +114,15 @@ internal static unsafe partial class LinuxArchiveIsolation
         int parentSignal = 0;
         if (GetParentPid() != startup.Parent || LinuxArchiveProcessPolicy.Prctl(2 /* GET_PDEATHSIG */, (nint)(&parentSignal), 0, 0, 0) != 0 ||
             parentSignal != 9 || LinuxArchiveProcessPolicy.Prctl(39 /* GET_NO_NEW_PRIVS */, 0, 0, 0, 0) != 1)
-            throw LinuxArchiveNative.Unavailable("The archive worker's actual parent/privilege controls do not match its startup facts.");
+            throw LinuxArchiveNative.WorkerRefusal("The archive worker's actual parent/privilege controls do not match its startup facts.");
         var limit = new RLimit();
         if (GetRlimit(0, &limit) != 0 || limit.Current != (ulong)startup.CpuSeconds || limit.Maximum != (ulong)startup.CpuSeconds)
-            throw LinuxArchiveNative.Unavailable("The archive worker has no exact finite CPU limit.");
+            throw LinuxArchiveNative.WorkerRefusal("The archive worker has no exact finite CPU limit.");
         string groupPath = LinuxArchiveCgroup.VerifyCurrent(startup.Nonce);
         Trace("worker resource controls verified");
         VerifyDescriptors(startup.CancellationDescriptor);
         Trace("worker descriptor inventory verified");
-        string executable = Environment.ProcessPath ?? throw LinuxArchiveNative.Unavailable("The archive worker executable is unavailable.");
+        string executable = Environment.ProcessPath ?? throw LinuxArchiveNative.WorkerRefusal("The archive worker executable is unavailable.");
         var assets = ValidateBundle(executable);
         // Warm the codec/crypto native libraries before capturing exact OS read leaves. This consumes no hostile data.
         _ = SHA256.HashData([]);
@@ -126,30 +131,40 @@ internal static unsafe partial class LinuxArchiveIsolation
         var reads = ReadLeaves(assets.Root, assets.Bytes, groupPath);
         Trace("worker assets warmed");
         if (LinuxArchiveProcessPolicy.Prctl(4 /* SET_DUMPABLE */, 0, 0, 0, 0) != 0)
-            throw LinuxArchiveNative.Unavailable("The archive worker could not refuse external tracing.");
+            throw LinuxArchiveNative.WorkerRefusal("The archive worker could not refuse external tracing.");
         LinuxArchiveProcessPolicy.Apply();
         Trace("worker syscall policy installed");
         ApplyReadPolicy(reads);
         Trace("worker filesystem policy installed");
-        if (GetParentPid() != startup.Parent) throw LinuxArchiveNative.Unavailable("The archive parent exited during isolation.");
+        if (GetParentPid() != startup.Parent) throw LinuxArchiveNative.WorkerRefusal("The archive parent exited during isolation.");
         return startup;
     }
 
-    private static void Trace(string phase)
-    { if (Environment.GetEnvironmentVariable("FILECAT_ARCHIVE_LINUX_QUAL_DIAGNOSTICS") == "1") Console.Error.WriteLine("Archive qualification: " + phase); }
+    private static void Trace([Technical] string phase)
+    { if (Environment.GetEnvironmentVariable("FILECAT_ARCHIVE_LINUX_QUAL_DIAGNOSTICS") == "1") Console.Error.WriteLine("Archive qualification: " + phase); } // l10n: technical (diagnostics of the confined worker)
 
     // Bundles found valid stay so for this process; availability is asked on keypresses.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string?> bundleProblems = new(StringComparer.Ordinal);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, LocalizedText?> bundleProblems = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Why the confined worker cannot run from the application at <paramref name="executable"/>, or null: the same checks a
-    /// worker start makes (ext4, a self-contained bundle, private assets), answered once per process for availability.
+    /// worker start makes (local ext4 or Btrfs, a self-contained bundle, private assets), answered once per process for availability.
     /// </summary>
-    internal static string? BundleProblem(string executable) => bundleProblems.GetOrAdd(executable, path =>
+    internal static LocalizedText? BundleProblem(string executable) => bundleProblems.GetOrAdd(executable, path =>
     {
         try { ValidateBundle(path); return null; }
-        catch (Exception ex) when (ex is IOException or ArgumentException or PlatformNotSupportedException or UnauthorizedAccessException) { return ex.Message; }
+        catch (Exception ex) when (ex is IOException or ArgumentException or PlatformNotSupportedException or UnauthorizedAccessException) { return ErrorText.ForPeople(ex); }
     });
+
+    internal static LocalizedText? RuntimeProblem() => RuntimeProblem(LinuxArchiveCgroup.DelegationProblem(), LandlockAbi());
+
+    internal static LocalizedText? RuntimeProblem(LocalizedText? delegationProblem, long landlockAbi)
+    {
+        if (landlockAbi >= MinimumLandlockAbi) return delegationProblem;
+
+        return Fmt.Sentences(delegationProblem, landlockAbi > 0 ? ArchivesMsg.LandlockTooOldText(MinimumLandlockAbi, landlockAbi)
+            : ArchivesMsg.LandlockUnavailableText(MinimumLandlockAbi));
+    }
 
     /// <summary>Whether <paramref name="root"/> (the bundle's real folder) lies in the AppImage mount this process runs from.</summary>
     internal static bool InAppImage(string root)
@@ -167,7 +182,7 @@ internal static unsafe partial class LinuxArchiveIsolation
     {
         if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException();
         if (!Path.IsPathFullyQualified(executable) || UnixFiles.RealPath(executable) != executable)
-            throw LinuxArchiveNative.Unavailable("The Linux archive executable must be an exact local package path.");
+            throw LinuxArchiveNative.Unavailable(ArchivesMsg.LinuxArchiveExecutableMustExactLocalText);
         string root = Path.GetDirectoryName(executable)!;
         // The AppImage runtime runs its application from the image it mounts (squashfs over FUSE) at APPDIR, which is not a
         // qualified place for the confined worker. Say so before any filesystem check fails less helpfully. Only a bundle
@@ -175,32 +190,37 @@ internal static unsafe partial class LinuxArchiveIsolation
         // starts, so a FileCat installed from the .deb but started from such a process is not the AppImage (review finding
         // of 12 November 2026).
         if (InAppImage(root))
-            throw LinuxArchiveNative.Unavailable("Archive writing is not available from the AppImage: its mounted image is not a qualified place for " +
-                "the confined archive worker. Install FileCat's .deb package, or extract the AppImage (--appimage-extract) into a folder on an ext4 drive.");
+            throw LinuxArchiveNative.Unavailable(ArchivesMsg.ArchiveWritingNotAvailableFromAppImageText);
+        // The worker only reads and runs the bundle, so a read-only mount (NixOS's store) is as good as a writable one.
         using (var held = LinuxArchiveNative.OpenDirectory(root))
-            if (Unix.UnixArchiveVolume.Observe(held).FileSystem != "ext4")
-                throw LinuxArchiveNative.Unavailable("This Linux archive bundle filesystem has not been qualified.");
+        {
+            string? fileSystem;
+            try { fileSystem = Unix.UnixArchiveVolume.Observe(held, writable: false).FileSystem; }
+            catch (ArchiveWriteException) { fileSystem = null; }
+            if (fileSystem is not ("ext4" or "btrfs"))
+                throw LinuxArchiveNative.Unavailable(ArchivesMsg.ArchiveWritingNotAvailableFromThisText);
+        }
         if (!File.Exists(Path.Combine(root, "libcoreclr.so")) || !File.Exists(Path.Combine(root, "FileCat.Core.dll")) ||
             !File.Exists(Path.Combine(root, "System.Private.CoreLib.dll")))
-            throw LinuxArchiveNative.Unavailable("This Linux archive route requires a separately qualified self-contained worker bundle.");
+            throw LinuxArchiveNative.Unavailable(ArchivesMsg.ThisLinuxArchiveRouteRequiresSeparatelyText);
         uint uid = LinuxArchiveNative.RequireOrdinaryIdentity(); long bytes = 0; int count = 0;
         var pending = new Queue<(string Path, int Depth)>(); pending.Enqueue((root, 0));
         while (pending.TryDequeue(out var entry))
         {
             // Depth 16, as on Windows: the packaged notices nest nine folders deep (licenses/dependencies/upstream/…/<commit>).
-            if (++count > 16_384 || entry.Depth > 16) throw LinuxArchiveNative.Unavailable("The Linux archive bundle exceeds its inventory limit.");
-            var info = UnixFiles.Stat(entry.Path) ?? throw LinuxArchiveNative.Unavailable("The Linux archive bundle cannot be inspected.");
+            if (++count > 16_384 || entry.Depth > 16) throw LinuxArchiveNative.Unavailable(ArchivesMsg.LinuxArchiveBundleExceedsItsInventoryText);
+            var info = UnixFiles.Stat(entry.Path) ?? throw LinuxArchiveNative.Unavailable(ArchivesMsg.LinuxArchiveBundleCannotInspectedText);
             if (info.IsLink || (info.Owner != 0 && info.Owner != uid) || (info.Mode & 0x12) != 0)
-                throw LinuxArchiveNative.Unavailable("The Linux archive bundle has linked or externally writable assets.");
+                throw LinuxArchiveNative.Unavailable(ArchivesMsg.LinuxArchiveBundleHasLinkedExternallyText);
             if (info.IsDirectory)
             {
                 foreach (string path in Directory.EnumerateFileSystemEntries(entry.Path))
-                { if (pending.Count + count >= 16_384) throw LinuxArchiveNative.Unavailable("The Linux archive bundle has too many assets."); pending.Enqueue((path, entry.Depth + 1)); }
+                { if (pending.Count + count >= 16_384) throw LinuxArchiveNative.Unavailable(ArchivesMsg.LinuxArchiveBundleHasTooManyText); pending.Enqueue((path, entry.Depth + 1)); }
             }
             else
             {
                 if (!info.IsRegular || info.Size < 0 || info.Size > ReadableAssetMaximum - bytes)
-                    throw LinuxArchiveNative.Unavailable("The Linux archive bundle exceeds its read-only mapping budget.");
+                    throw LinuxArchiveNative.Unavailable(ArchivesMsg.LinuxArchiveBundleExceedsItsReadText);
                 bytes += info.Size;
             }
         }
@@ -223,57 +243,68 @@ internal static unsafe partial class LinuxArchiveIsolation
             if (fields.Length != 6 || fields[5][0] != '/' || fields[5].StartsWith("/memfd:", StringComparison.Ordinal)) continue;
             string path = fields[5];
             if (path.Contains('\\') || path.EndsWith(" (deleted)", StringComparison.Ordinal))
-                throw LinuxArchiveNative.Unavailable("A mapped runtime asset has an unsupported or deleted name.");
+                throw LinuxArchiveNative.WorkerRefusal("A mapped runtime asset has an unsupported or deleted name.");
             if (path.StartsWith(root + "/", StringComparison.Ordinal)) continue;
-            string resolved = UnixFiles.RealPath(path) ?? throw LinuxArchiveNative.Unavailable("A mapped system asset cannot be resolved.");
-            if (!resolved.StartsWith("/usr/lib/", StringComparison.Ordinal))
-                throw LinuxArchiveNative.Unavailable("The archive runtime mapped an asset outside its package or system libraries.");
+            string resolved = UnixFiles.RealPath(path) ?? throw LinuxArchiveNative.WorkerRefusal("A mapped system asset cannot be resolved.");
+            // Fedora keeps its 64-bit system libraries in /usr/lib64; the exact file still has to pass
+            // AddSystemFile's root-owner, regular-file, permissions and mapping-budget checks below.
+            if (!resolved.StartsWith("/usr/lib/", StringComparison.Ordinal) &&
+                !resolved.StartsWith("/usr/lib64/", StringComparison.Ordinal) &&
+                path is not ("/etc/ld.so.cache" or "/etc/localtime" or "/usr/share/zoneinfo/UTC"))
+            {
+                Trace("unqualified mapped runtime asset: " + resolved);
+                throw LinuxArchiveNative.WorkerRefusal("The archive runtime mapped an asset outside its package or system libraries.");
+            }
             AddSystemFile(resolved);
         }
+        // l10n: technical (files of the system)
         foreach (string path in new[] { "/etc/ld.so.cache", "/etc/localtime", "/usr/share/zoneinfo/UTC" })
-            if (File.Exists(path)) AddSystemFile(UnixFiles.RealPath(path) ?? throw LinuxArchiveNative.Unavailable("A runtime system read cannot be resolved."));
+            if (File.Exists(path)) AddSystemFile(UnixFiles.RealPath(path) ?? throw LinuxArchiveNative.WorkerRefusal("A runtime system read cannot be resolved."));
+        // l10n: technical (files of the system)
         foreach (string path in new[] { "/dev/null", "/dev/urandom", "/dev/random" }) result[path] = false;
         return result.Select(p => (p.Key, p.Value)).ToArray();
 
         void AddSystemFile(string path)
         {
             if (result.ContainsKey(path)) return;
-            var info = UnixFiles.Stat(path) ?? throw LinuxArchiveNative.Unavailable("The archive runtime's system leaf cannot be inspected.");
+            var info = UnixFiles.Stat(path) ?? throw LinuxArchiveNative.WorkerRefusal("The archive runtime's system leaf cannot be inspected.");
             if (!info.IsRegular || info.IsLink || info.Owner != 0 || (info.Mode & 0x12) != 0 || info.Size < 0 || info.Size > ReadableAssetMaximum - bytes)
-                throw LinuxArchiveNative.Unavailable("The archive runtime's system reads exceed their permission/mapping budget.");
+                throw LinuxArchiveNative.WorkerRefusal("The archive runtime's system reads exceed their permission/mapping budget.");
             bytes += info.Size; result[path] = false;
         }
     }
 
+    private static long LandlockAbi() => LinuxArchiveNative.Syscall(444, 0, 0, 1 /* VERSION */, 0, 0, 0);
+
     private static void ApplyReadPolicy(IReadOnlyList<(string Path, bool Directory)> paths)
     {
-        long abi = LinuxArchiveNative.Syscall(444, 0, 0, 1 /* VERSION */, 0, 0, 0);
-        if (abi < 8) throw LinuxArchiveNative.Unavailable("This archive route requires Landlock ABI 8 all-thread enforcement.");
+        if (LandlockAbi() < MinimumLandlockAbi)
+            throw LinuxArchiveNative.WorkerRefusal($"This archive route requires Landlock ABI {MinimumLandlockAbi} all-thread enforcement.");
         var attributes = new Ruleset { FileSystem = 0xffff, Network = 3, Scoped = 3 };
         long fd = LinuxArchiveNative.Syscall(444, (nint)(&attributes), sizeof(Ruleset), 0, 0, 0, 0);
-        if (fd < 0) throw LinuxArchiveNative.Unavailable("The archive filesystem policy could not be created.");
+        if (fd < 0) throw LinuxArchiveNative.WorkerRefusal("The archive filesystem policy could not be created.");
         using var ruleset = new SafeFileHandle((nint)fd, ownsHandle: true);
         foreach (var (path, directory) in paths)
         {
             int handle = OpenPath(path, 0x200000 /* O_PATH */ | LinuxArchiveNative.CloseOnExec);
-            if (handle < 0) throw LinuxArchiveNative.Unavailable("A required archive runtime read could not be pinned.");
+            if (handle < 0) throw LinuxArchiveNative.WorkerRefusal("A required archive runtime read could not be pinned.");
             using var held = new SafeFileHandle((nint)handle, ownsHandle: true);
             var rule = new PathRule { Access = (1UL << 2) | (directory ? 1UL << 3 : 0), Parent = handle };
             if (LinuxArchiveNative.Syscall(445, (nint)fd, 1 /* PATH_BENEATH */, (nint)(&rule), 0, 0, 0) != 0)
-                throw LinuxArchiveNative.Unavailable("The archive filesystem read rule could not be installed.");
+                throw LinuxArchiveNative.WorkerRefusal("The archive filesystem read rule could not be installed.");
         }
         if (LinuxArchiveNative.Syscall(446, (nint)fd, 1 << 3 /* RESTRICT_SELF_TSYNC, Linux 7.0 UAPI */, 0, 0, 0, 0) != 0)
-            throw LinuxArchiveNative.Unavailable("The archive filesystem policy could not cover every runtime thread.");
+            throw LinuxArchiveNative.WorkerRefusal("The archive filesystem policy could not cover every runtime thread.");
     }
 
     private static void VerifyDescriptors(int cancellation)
     {
         foreach (string path in Directory.GetFileSystemEntries("/proc/self/fd"))
         {
-            if (!int.TryParse(Path.GetFileName(path), out int fd) || fd < 0) throw LinuxArchiveNative.Unavailable("The archive descriptor inventory is invalid.");
+            if (!int.TryParse(Path.GetFileName(path), out int fd) || fd < 0) throw LinuxArchiveNative.WorkerRefusal("The archive descriptor inventory is invalid.");
             int flags = Fcntl(fd, 1 /* GETFD */, 0);
-            if (flags < 0) { if (Marshal.GetLastPInvokeError() == 9) continue; throw LinuxArchiveNative.Unavailable("The archive descriptor flags are unavailable."); }
-            if (fd > 2 && fd != cancellation && (flags & 1) == 0) throw LinuxArchiveNative.Unavailable("The archive runtime inherited an unapproved descriptor.");
+            if (flags < 0) { if (Marshal.GetLastPInvokeError() == 9) continue; throw LinuxArchiveNative.WorkerRefusal("The archive descriptor flags are unavailable."); }
+            if (fd > 2 && fd != cancellation && (flags & 1) == 0) throw LinuxArchiveNative.WorkerRefusal("The archive runtime inherited an unapproved descriptor.");
         }
         byte* facts = stackalloc byte[256]; byte* empty = stackalloc byte[1]; empty[0] = 0;
         long statx = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? 291 : 332;
@@ -281,7 +312,7 @@ internal static unsafe partial class LinuxArchiveIsolation
         {
             long result = LinuxArchiveNative.Syscall(statx, fd, (nint)empty, 0x1000, 1, (nint)facts, 0);
             if (result != 0 || (*(ushort*)(facts + 28) & 0xf000) != 0x1000 /* FIFO */)
-                throw LinuxArchiveNative.Unavailable("Archive standard streams must be parent-owned pipes.");
+                throw LinuxArchiveNative.WorkerRefusal("Archive standard streams must be parent-owned pipes.");
         }
         VerifyCancellationDescriptor(cancellation);
     }
@@ -294,7 +325,7 @@ internal static unsafe partial class LinuxArchiveIsolation
         if (descriptor < 3 || flags < 0 || (flags & 3 /* O_ACCMODE */) != 0 /* O_RDONLY */ ||
             LinuxArchiveNative.Syscall(statx, descriptor, (nint)empty, 0x1000, 1, (nint)facts, 0) != 0 ||
             (*(ushort*)(facts + 28) & 0xf000) != 0x1000 /* FIFO */)
-            throw LinuxArchiveNative.Unavailable("The archive cancellation descriptor must be a read-only parent pipe.");
+            throw LinuxArchiveNative.WorkerRefusal("The archive cancellation descriptor must be a read-only parent pipe.");
     }
 
     private static void VerifyEnvironment()
@@ -304,7 +335,7 @@ internal static unsafe partial class LinuxArchiveIsolation
                 key.StartsWith("CORECLR_", StringComparison.Ordinal) || key.StartsWith("COMPlus_", StringComparison.Ordinal) ||
                 key.StartsWith("DOTNET_STARTUP_", StringComparison.Ordinal) || key.StartsWith("DOTNET_ADDITIONAL_", StringComparison.Ordinal) ||
                 key.StartsWith("DOTNET_SHARED_STORE", StringComparison.Ordinal))
-                throw LinuxArchiveNative.Unavailable("The archive runtime inherited an unsupported loader environment.");
+                throw LinuxArchiveNative.WorkerRefusal("The archive runtime inherited an unsupported loader environment.");
     }
 
     private static void Exec(string executable, IReadOnlyList<string> arguments)

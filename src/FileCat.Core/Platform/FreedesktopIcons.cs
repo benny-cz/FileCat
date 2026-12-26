@@ -1,3 +1,4 @@
+// l10n-file: technical (names that icon themes and the desktop define; its failures stay inside the class)
 using System.Buffers;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -50,7 +51,7 @@ public sealed class FreedesktopIcons
     {
         if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()) return null;
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } dh ? dh : Path.Combine(home, ".local", "share");
+        string dataHome = FlatpakSandbox.DesktopDataHome is { Length: > 0 } dh ? dh : Path.Combine(home, ".local", "share");
         var dataDirs = (Environment.GetEnvironmentVariable("XDG_DATA_DIRS") is { Length: > 0 } dd ? dd : "/usr/local/share:/usr/share").Split(':', StringSplitOptions.RemoveEmptyEntries);
         var bases = new List<string> { Path.Combine(dataHome, "icons"), Path.Combine(home, ".icons") };
         bases.AddRange(dataDirs.Select(d => Path.Combine(d, "icons")));
@@ -71,7 +72,7 @@ public sealed class FreedesktopIcons
         bool Exists(string? name) => name is { Length: > 0 } && bases.Any(b => File.Exists(Path.Combine(b, name, "index.theme")));
         if (Environment.GetEnvironmentVariable("FILECAT_ICON_THEME") is { } forced && Exists(forced)) return forced;
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } ch ? ch : Path.Combine(home, ".config");
+        string config = FlatpakSandbox.DesktopConfigHome is { Length: > 0 } ch ? ch : Path.Combine(home, ".config");
         bool kde = (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("KDE", StringComparison.OrdinalIgnoreCase);
         var candidates = new List<Func<string?>>
         {
@@ -91,15 +92,34 @@ public sealed class FreedesktopIcons
 
     private static string? Gsettings(string schema, string key)
     {
-        string? tool = new[] { "/usr/bin/gsettings", "/bin/gsettings" }.FirstOrDefault(File.Exists);
+        if (OperatingSystem.IsLinux() && FlatpakSandbox.IsActive) return DesktopPortal.ReadSetting(schema, key)?.Trim('\'');
+        string? tool = SystemPrograms.Find("gsettings");
         return tool is null ? null : QueryGsettings(tool, schema, key, 2000);
     }
 
+    /// <summary>
+    /// Stopwatch timestamps of one helper run, for tests: the helper started (its start returned), the wait for its exit
+    /// ended (it exited or the deadline passed), and the call let it go (a helper still running was handed to its stop,
+    /// or it was already gone). Zero: not reached.
+    /// </summary>
+    internal readonly record struct HelperTimes(long Started, long WaitEnded, long Stopped);
+
     internal static string? QueryGsettings(string tool, string schema, string key, int timeoutMilliseconds)
+        => QueryGsettings(tool, schema, key, timeoutMilliseconds, out _, out _);
+
+    /// <param name="stopped">
+    /// Completes once a helper still running at the deadline has been killed with its descendants and reaped; already
+    /// complete when there was none.
+    /// </param>
+    internal static string? QueryGsettings(string tool, string schema, string key, int timeoutMilliseconds,
+        out HelperTimes times, out Task stopped)
     {
+        times = default;
+        stopped = Task.CompletedTask;
+        Process? p = null;
         try
         {
-            using var p = Process.Start(new ProcessStartInfo(tool, ["get", schema, key])
+            p = Process.Start(new ProcessStartInfo(tool, ["get", schema, key])
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -107,6 +127,7 @@ public sealed class FreedesktopIcons
                 RedirectStandardError = true,
             });
             if (p is null) return null;
+            long started = Stopwatch.GetTimestamp(), waitEnded = 0;
             // Begin draining immediately. Waiting for exit before starting the read can leave a
             // normally finished helper's short output queued behind a busy test/UI thread pool.
             using var outputDeadline = new CancellationTokenSource();
@@ -117,7 +138,9 @@ public sealed class FreedesktopIcons
             {
                 // Reading to EOF first makes the advertised exit timeout ineffective when the helper stalls.
                 // A noisy helper can instead fill either pipe: the exit wait still ends at the deadline.
-                if (!p.WaitForExit(timeoutMilliseconds) || p.ExitCode != 0) return null;
+                bool exited = p.WaitForExit(timeoutMilliseconds);
+                waitEnded = Stopwatch.GetTimestamp();
+                if (!exited || p.ExitCode != 0) return null;
                 // An exited helper may have left stdout open in another process. Give an already
                 // running read a bounded finish window even on a heavily loaded desktop.
                 outputDeadline.CancelAfter(TimeSpan.FromSeconds(1));
@@ -128,16 +151,28 @@ public sealed class FreedesktopIcons
                 outputDeadline.Cancel();
                 if (!p.HasExited)
                 {
-                    try { p.Kill(entireProcessTree: true); p.WaitForExit(500); }
-                    catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                    // Finding the helper's descendants reads every process's entries in /proc, which a loaded system
+                    // once held for 9 s (R3-9). App startup waits for this call, so the tree is stopped apart from it.
+                    stopped = StopHelperTree(p);
+                    p = null;
                 }
+                times = new HelperTimes(started, waitEnded, Stopwatch.GetTimestamp());
             }
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException or OperationCanceledException or AggregateException)
         {
             return null;
         }
+        finally { p?.Dispose(); }
     }
+
+    /// <summary>Kills a stalled helper with its descendants and reaps it, on its own thread, then releases it.</summary>
+    private static Task StopHelperTree(Process helper) => Task.Factory.StartNew(() =>
+    {
+        try { helper.Kill(entireProcessTree: true); helper.WaitForExit(500); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        finally { helper.Dispose(); }
+    }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     private static async Task<string> ReadThemeSettingAsync(StreamReader reader, CancellationToken ct)
     {
@@ -250,7 +285,7 @@ public sealed class FreedesktopIcons
     private void ReadUserDirectories(string home)
     {
         _specialFolders[home.TrimEnd('/')] = "user-home";
-        string config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } ch ? ch : Path.Combine(home, ".config");
+        string config = FlatpakSandbox.DesktopConfigHome is { Length: > 0 } ch ? ch : Path.Combine(home, ".config");
         string file = Path.Combine(config, "user-dirs.dirs");
         var icons = new Dictionary<string, string>
         {

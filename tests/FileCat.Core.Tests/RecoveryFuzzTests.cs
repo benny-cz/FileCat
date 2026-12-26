@@ -150,9 +150,9 @@ public sealed class RecoveryFuzzTests
             }
             Assert.NotEmpty(volumes);
             // Parser slips: an exception the parsers did not expect, which the scan could only report as "internal".
-            var slips = volumes.SelectMany(v => v.Warnings).Where(w => w.Contains("(internal:", StringComparison.Ordinal)).ToList();
+            var slips = volumes.SelectMany(v => v.Warnings).Where(w => w.ToString().Contains("(internal:", StringComparison.Ordinal)).ToList();
             Assert.True(slips.Count == 0, $"{_image}, round {round}: {string.Join(" | ", slips)}");
-            string outcome = volumes.Any(v => v.FileSystem == "Unknown") ? "damaged" : All(volumes[0].Root).Count() != _baseline ? "changed" : "same";
+            string outcome = volumes.Any(v => v.FileSystem is null) ? "damaged" : All(volumes[0].Root).Count() != _baseline ? "changed" : "same";
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"{_image}, round {round} took {clock.Elapsed}.");
             // Every item the scan offers can be read without surprises.
             foreach (var volume in volumes)

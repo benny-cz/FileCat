@@ -7,6 +7,9 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Utilities;
+using FileCat.App.Messages;
+using FileCat.Core.Commands;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -17,7 +20,7 @@ namespace FileCat.App.Controls;
 /// copies the path up to there, a middle click opens it in a new tab, and the context menu copies the full path, a part,
 /// or the name. A click on the last part or past the text edits the path. Long paths keep their root and their end.
 /// </summary>
-public sealed class PathLine : Control
+public sealed class PathLine : Control, ILayoutReportText
 {
     /// <summary>Characters [0, <see cref="End"/>) of the text are the path of <see cref="Target"/>.</summary>
     public sealed record Segment(int End, Location Target);
@@ -70,13 +73,15 @@ public sealed class PathLine : Control
         _segments = segments;
         _hot = -1;
         _layout = null;
-        ToolTip.SetTip(this, "Full path: " + Services.Formatters.SafeName(text) + " · Alt+Up browses ancestors · Ctrl+L edits");
+        ToolTip.SetTip(this, Fmt.Parts(FullPath, ControlsMsg.BrowsesAncestorsText(), ControlsMsg.EditsLocationText()).ToString());
         AutomationProperties.SetName(this, string.IsNullOrEmpty(text)
-            ? "Current location unavailable"
-            : $"Current location: {Services.Formatters.SafeName(text)}");
-        AutomationProperties.SetHelpText(this, "Alt+Up opens the keyboard-accessible ancestor menu; Ctrl+L edits the full location.");
+            ? ControlsMsg.CurrentLocationUnavailable
+            : ControlsMsg.CurrentLocation(PathValue.Shown(text)));
+        AutomationProperties.SetHelpText(this, ControlsMsg.PathLineHelp());
         InvalidateVisual();
     }
+
+    private LocalizedText FullPath => Fmt.LabelValue(ControlsMsg.FullPathText, LocalizedText.Of(MessageArg.Path(PathValue.Shown(_text), ushort.MaxValue)));
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -299,6 +304,14 @@ public sealed class PathLine : Control
         return -1;
     }
 
+    IEnumerable<LayoutReportedText> ILayoutReportText.ReportTexts()
+    {
+        if (_text.Length == 0) return [];
+        if (_layout is null) Arrange(Bounds.Width);
+        var at = new Rect(0, (Bounds.Height - _layout!.Height) / 2, _layout.WidthIncludingTrailingWhitespace, _layout.Height);
+        return [new LayoutReportedText(Services.Formatters.SafeName(_text), at, Trimmed: _shown.Length == 0 || _map.Contains(-1), IsData: true)];
+    }
+
     /// <summary>The text as drawn (tests read it).</summary>
     internal string ShownText
     {
@@ -355,10 +368,11 @@ public sealed class PathLine : Control
         _layout = null;
         bool link = hot >= 0 && hot < _segments.Count - 1;
         Cursor = new Cursor(link ? StandardCursorType.Hand : StandardCursorType.Ibeam);
-        string full = "Full path: " + Services.Formatters.SafeName(_text);
-        ToolTip.SetTip(this, hot < 0 ? full + " · click to edit · Alt+Up browses ancestors"
-            : link ? $"Go to {Services.Formatters.SafeName(PathUpTo(hot))} · Ctrl+click copies it · middle click opens it in a new tab · {full}"
-            : full + " · click to edit · Ctrl+click copies it · Alt+Up browses ancestors");
+        var copies = hot < 0 ? null : ControlsMsg.CtrlClickCopiesText(new KeyChord("Ctrl", KeyMods.None));
+        var tip = link
+            ? Fmt.Parts(ControlsMsg.GoToFolderText(PathValue.Shown(PathUpTo(hot))), copies, ControlsMsg.MiddleClickOpensTabText, FullPath)
+            : Fmt.Parts(FullPath, ControlsMsg.ClickToEditText, copies, ControlsMsg.BrowsesAncestorsText());
+        ToolTip.SetTip(this, tip.ToString());
         InvalidateVisual();
     }
 

@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Recovery.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Recovery;
@@ -43,6 +45,33 @@ public interface IDeviceDestinationGuard
     bool? SharesDestinationDisk(string destinationDirectory);
 }
 
+/// <summary>
+/// A device reader whose descriptor holds the operating system's exclusive claim on the device (Linux: O_EXCL on a block
+/// device): no file system on it can be mounted while the reader is open, so nothing writes files to it meanwhile.
+/// </summary>
+public interface IExclusiveDeviceClaim
+{
+    /// <summary>True when the descriptor was opened with the exclusive claim and is still open.</summary>
+    bool HoldsExclusiveClaim { get; }
+}
+
+/// <summary>
+/// The device could not be held exclusively: a file system on it (or on one of its partitions) is mounted, or swap,
+/// device-mapper, RAID or another program uses it. Nothing was read.
+/// </summary>
+public sealed class DeviceInUseException : IOException
+{
+    public DeviceInUseException(string device, Exception? inner = null) : this(RecoveryMsg.DeviceInUseText(device), device, inner) { }
+
+    private DeviceInUseException(LocalizedText text, string device, Exception? inner) : base(text.ToString(), inner)
+    {
+        Device = device;
+        Fault.Attach(this, text);
+    }
+
+    public string Device { get; }
+}
+
 public static class BlockSourceExtensions
 {
     /// <summary>Reads exactly <paramref name="length"/> bytes, or throws <see cref="InvalidDataException"/> past the end.</summary>
@@ -53,7 +82,7 @@ public static class BlockSourceExtensions
         while (done < length)
         {
             int n = source.Read(offset + done, buffer.AsSpan(done));
-            if (n <= 0) throw new InvalidDataException($"The structure at byte {offset:N0} runs past the end of {source.Description}.");
+            if (n <= 0) throw Fault.New<InvalidDataException>(RecoveryMsg.StructureRunsPastEndText(offset, source.Description));
             done += n;
         }
         return buffer;
@@ -96,13 +125,13 @@ public sealed class ImageFileSource : IBlockSource
                 if (RandomAccess.Read(_handle, footer, length - 512) == 512 && footer[..8].SequenceEqual("conectix"u8))
                 {
                     uint type = BinaryPrimitives.ReadUInt32BigEndian(footer[60..]);
-                    if (type != 2) throw new InvalidDataException("Dynamic and differencing VHD images are not supported: convert the image to a fixed VHD or a raw image first.");
+                    if (type != 2) throw Fault.New<InvalidDataException>(RecoveryMsg.DynamicVhdNotSupportedText);
                     Length = length - 512;
                 }
             }
             Span<byte> head = stackalloc byte[8];
             if (length >= 8 && RandomAccess.Read(_handle, head, 0) == 8 && head.SequenceEqual("vhdxfile"u8))
-                throw new InvalidDataException("VHDX images are not supported: convert the image to a raw image first.");
+                throw Fault.New<InvalidDataException>(RecoveryMsg.VhdxNotSupportedText);
         }
         catch
         {
@@ -122,7 +151,7 @@ public sealed class ImageFileSource : IBlockSource
         while (completed < buffer.Length)
         {
             int n = RandomAccess.Read(_handle, buffer[completed..], offset + completed);
-            if (n == 0) throw new IOException("The selected image ended before its reported length.");
+            if (n == 0) throw Fault.New<IOException>(RecoveryMsg.ImageEndedBeforeReportedLengthText);
             completed += n;
         }
         return completed;
@@ -148,7 +177,7 @@ public sealed class WindowSource(IBlockSource inner, long start, long length, st
         {
             int n = inner.Read(Start + offset + completed, buffer[completed..]);
             if (n <= 0 || n > buffer.Length - completed)
-                throw new IOException("The selected volume ended before its reported length.");
+                throw Fault.New<IOException>(RecoveryMsg.VolumeEndedBeforeReportedLengthText);
             completed += n;
         }
         return completed;
@@ -189,7 +218,7 @@ public sealed class CachedSource(IBlockSource inner, int blockSize = 64 * 1024, 
             var data = Block(block);
             int within = (int)(offset + done - block * blockSize);
             int n = Math.Min(buffer.Length - done, data.Length - within);
-            if (n <= 0) throw new IOException("The recovery source ended before its reported length.");
+            if (n <= 0) throw Fault.New<IOException>(RecoveryMsg.SourceEndedBeforeReportedLengthText);
             data.AsSpan(within, n).CopyTo(buffer[done..]);
             done += n;
         }
@@ -243,7 +272,7 @@ public sealed class CachedSource(IBlockSource inner, int blockSize = 64 * 1024, 
         long start = block * blockSize;
         var data = new byte[(int)Math.Min(blockSize, Length - start)];
         if (ReadFully(start, data) != data.Length)
-            throw new IOException("The recovery source ended before its reported length.");
+            throw Fault.New<IOException>(RecoveryMsg.SourceEndedBeforeReportedLengthText);
         return data;
     }
 
@@ -257,7 +286,7 @@ public sealed class CachedSource(IBlockSource inner, int blockSize = 64 * 1024, 
         {
             int n = inner.Read(offset + done, buffer[done..]);
             if (n <= 0 || n > buffer.Length - done)
-                throw new IOException("The recovery source ended before its reported length.");
+                throw Fault.New<IOException>(RecoveryMsg.SourceEndedBeforeReportedLengthText);
             done += n;
         }
         return done;

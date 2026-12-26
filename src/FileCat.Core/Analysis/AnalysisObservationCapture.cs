@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -36,7 +38,7 @@ internal sealed class AnalysisObservationCapture : IAnalysisScratchOwned
     {
         ArgumentNullException.ThrowIfNull(arena); ArgumentNullException.ThrowIfNull(header); header.Validate();
         if (header.IssueTotals.Count != 0 || header.BoundaryTotals.Count != 0)
-            throw new ArgumentException("A new observation capture requires empty issue counters.", nameof(header));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.NewObservationCaptureRequiresEmptyIssue, nameof(header)), AnalysisMsg.NewObservationCaptureRequiresEmptyIssueText);
         _header = header with { Taint = header.Origin == AnalysisOrigin.ImportedInventory ? AnalysisPrivacy.Imported(header.Taint) : AnalysisPrivacy.Join(header.Taint) };
         for (int i = 0; i < header.Roots.Length; i++) _roots.Add(header.Roots[i].Id, i);
         _rootNodes = new ulong[header.Roots.Length]; _observed = header.Identity.StartedUtc;
@@ -51,7 +53,7 @@ internal sealed class AnalysisObservationCapture : IAnalysisScratchOwned
     internal void RequestStop() => RequestStop(null);
     internal void RequestStop(string? issueCode)
     {
-        if (issueCode is { Length: > 256 } || issueCode is not null && (issueCode.Length == 0 || issueCode.Contains('\0'))) throw new ArgumentException("Invalid stop issue.", nameof(issueCode));
+        if (issueCode is { Length: > 256 } || issueCode is not null && (issueCode.Length == 0 || issueCode.Contains('\0'))) throw Fault.Attach(new ArgumentException(AnalysisMsg.InvalidStopIssue, nameof(issueCode)), AnalysisMsg.InvalidStopIssueText);
         while (true)
         {
             var current = Volatile.Read(ref _publication); if (current.Stopped) return;
@@ -71,7 +73,7 @@ internal sealed class AnalysisObservationCapture : IAnalysisScratchOwned
         {
             GuardWriter(); cancellation.ThrowIfCancellationRequested(); value.Validate();
             if (value.Requested > _paths || _enumeration is { } old && (value.Requested < old.Requested || value.Completed < old.Completed || value.Failed < old.Failed))
-                throw new InvalidDataException("Enumeration coverage cannot advance beyond captured paths or move backward.");
+                throw Fault.New<InvalidDataException>(AnalysisMsg.EnumerationCoverageCannotAdvanceBeyondCapturedText);
             _enumeration = value;
         }
     }
@@ -184,7 +186,7 @@ internal sealed class AnalysisObservationCapture : IAnalysisScratchOwned
                     identity.TimeZoneId != start.TimeZoneId || identity.Revision < start.Revision || identity.ObservedUtc < metadata.Observed) throw AnalysisIndexedGraph.Invalid();
                 var final = _header with { Identity = identity, Phase = phase, Coverage = Failed || state.Stopped ? NamespaceCoverage.Partial : coverage,
                     Freshness = freshness, IssueTotals = metadata.Issues, BoundaryTotals = metadata.Boundaries, Enumeration = metadata.Enumeration, StaleEvidence = metadata.Stale };
-                if (_frozen is { } previous && previous != final) throw new InvalidOperationException("The captured prefix cannot be reinterpreted by a retry.");
+                if (_frozen is { } previous && previous != final) throw Fault.New<InvalidOperationException>(AnalysisMsg.CapturedPrefixCannotReinterpretedByRetryText);
                 final.Validate(); _frozen = final;
                 return (Header: final, Data: _raw.Acquire(metadata.Data));
             }
@@ -194,9 +196,9 @@ internal sealed class AnalysisObservationCapture : IAnalysisScratchOwned
     private void GuardWriter()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_sealed) throw new InvalidOperationException("The observation capture is frozen.");
-        if (Volatile.Read(ref _publication).Stopped) throw new OperationCanceledException("The observation capture was stopped.");
-        if (Failed) throw new IOException("Observation storage stopped. Keep the last complete published prefix.");
+        if (_sealed) throw Fault.New<InvalidOperationException>(AnalysisMsg.ObservationCaptureFrozenText);
+        if (Volatile.Read(ref _publication).Stopped) throw Fault.New<OperationCanceledException>(AnalysisMsg.ObservationCaptureStoppedText);
+        if (Failed) throw Fault.New<IOException>(AnalysisMsg.ObservationStorageStoppedKeepLastCompleteText);
     }
     public void Dispose() { lock (_gate) { if (_disposed) return; _disposed = true; _raw.Dispose(); } }
     internal static string Id(char prefix, ulong path) => prefix + path.ToString("D8", CultureInfo.InvariantCulture);

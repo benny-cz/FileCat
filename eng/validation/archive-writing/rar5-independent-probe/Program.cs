@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 if (args is not [var output] || !Path.IsPathFullyQualified(output) || !Directory.Exists(output)) return 64;
@@ -49,5 +50,5 @@ Console.WriteLine("PASS: FileCat lists and decodes all eight independently encod
 internal sealed class Sink(List<EntryData> entries, List<string> issues) : IEnumerationSink
 {
     public void AddBatch(ReadOnlySpan<EntryData> batch) { foreach (var entry in batch) entries.Add(entry); }
-    public void ReportIssue(string message) => issues.Add(message);
+    public void ReportIssue(LocalizedText message) => issues.Add(message);
 }

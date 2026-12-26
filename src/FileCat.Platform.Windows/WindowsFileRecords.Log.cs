@@ -4,10 +4,26 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using FileCat.Core.Inspect;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
+
+/// <summary>A part in which two security descriptors differ.</summary>
+internal enum SecurityDifference
+{
+    Owner, Group,
+    /// <summary>Protected, auto-inherited, and the like.</summary>
+    DaclFlags,
+    DaclEntries,
+    /// <summary>The same entries in another order.</summary>
+    DaclOrder,
+    /// <summary>One of the two could not be parsed.</summary>
+    Descriptor,
+}
 
 /// <summary>
 /// NTFS's transaction log and its store of security descriptors in a file's record (D-56, as administrator):
@@ -21,17 +37,23 @@ public sealed unsafe partial class WindowsFileRecords
     private sealed record SecureCopy(SecureEntry Entry, bool HashMatches, bool? MirrorMatches, string? Sddl, string? LiveSddl,
         SecurityComparison? Comparison, int Descriptors);
 
-    /// <param name="Differences">The parts that differ, in words: "owner", "group", "DACL flags" (protected,
-    /// auto-inherited), "DACL entries", or "DACL order" when only their order does. Empty when none.</param>
+    /// <param name="Differences">The parts that differ. Empty when none.</param>
     /// <param name="MarkedInherited">
     /// Entries Windows reports as inherited that the stored DACL does not mark so. A DACL not marked auto-inherited (set
     /// the pre-Windows 2000 way, as some profile folders are) carries no inheritance marks; GetSecurityInfo works them
     /// out by comparing its entries with the parent folder's inheritable ones, marks those inherited, and lists the
     /// others first. That is Windows' reading of the same DACL, not a difference.
     /// </param>
-    internal sealed record SecurityComparison(IReadOnlyList<string> Differences, int MarkedInherited);
+    internal sealed record SecurityComparison(IReadOnlyList<SecurityDifference> Differences, int MarkedInherited);
 
     private const byte InheritedAce = 0x10; // INHERITED_ACE, in an ACE header's flags (its second byte)
+
+    /// <summary>
+    /// Whether an operation set one of an item's times (<see cref="NtfsLog.Keys"/>) back by more than a minute: a program
+    /// did that, because NTFS moves these times forward.
+    /// </summary>
+    internal static bool SetBack(string key, long before, long after) =>
+        key is NtfsLog.Keys.Created or NtfsLog.Keys.Modified && before > 0 && after > 0 && after < before - TimeSpan.TicksPerMinute;
 
     /// <summary>
     /// Compares a descriptor as NTFS stores it with the one Windows reports for the item, both self-relative: owner,
@@ -47,27 +69,32 @@ public sealed unsafe partial class WindowsFileRecords
         }
         catch (ArgumentException)
         {
-            return new(stored.AsSpan().SequenceEqual(live) ? [] : ["the descriptor (one could not be parsed)"], 0);
+            return new(stored.AsSpan().SequenceEqual(live) ? [] : [SecurityDifference.Descriptor], 0);
         }
-        var parts = new List<string>();
-        if (a.Owner != b.Owner) parts.Add("owner");
-        if (a.Group != b.Group) parts.Add("group");
+        var parts = new List<SecurityDifference>();
+        bool entriesDiffer = false;
+        if (a.Owner != b.Owner) parts.Add(SecurityDifference.Owner);
+        if (a.Group != b.Group) parts.Add(SecurityDifference.Group);
         // Without the auto-inherited flag, Windows' marks and order are its own reading (see MarkedInherited).
         bool unmarked = (a.ControlFlags & ControlFlags.DiscretionaryAclAutoInherited) == 0;
         var daclFlags = ControlFlags.DiscretionaryAclPresent | ControlFlags.DiscretionaryAclProtected
             | ControlFlags.DiscretionaryAclAutoInheritRequired | (unmarked ? 0 : ControlFlags.DiscretionaryAclAutoInherited);
-        if ((a.ControlFlags & daclFlags) != (b.ControlFlags & daclFlags)) parts.Add("DACL flags");
+        if ((a.ControlFlags & daclFlags) != (b.ControlFlags & daclFlags)) parts.Add(SecurityDifference.DaclFlags);
         var first = Entries(a.DiscretionaryAcl);
         var second = Entries(b.DiscretionaryAcl);
         int marked = 0;
         if (unmarked)
         {
             marked = Math.Max(0, second.Count(e => (e[1] & InheritedAce) != 0) - first.Count(e => (e[1] & InheritedAce) != 0));
-            if (!Unmarked(first).Order().SequenceEqual(Unmarked(second).Order())) parts.Add("DACL entries");
+            entriesDiffer = !Unmarked(first).Order().SequenceEqual(Unmarked(second).Order());
+            if (entriesDiffer) parts.Add(SecurityDifference.DaclEntries);
         }
         else if (!first.Select(Convert.ToHexString).SequenceEqual(second.Select(Convert.ToHexString)))
-            parts.Add(first.Select(Convert.ToHexString).Order().SequenceEqual(second.Select(Convert.ToHexString).Order()) ? "DACL order" : "DACL entries");
-        return new(parts, parts.Contains("DACL entries") ? 0 : marked);
+        {
+            entriesDiffer = !first.Select(Convert.ToHexString).Order().SequenceEqual(second.Select(Convert.ToHexString).Order());
+            parts.Add(entriesDiffer ? SecurityDifference.DaclEntries : SecurityDifference.DaclOrder);
+        }
+        return new(parts, entriesDiffer ? 0 : marked);
 
         static List<byte[]> Entries(RawAcl? acl)
         {
@@ -103,27 +130,27 @@ public sealed unsafe partial class WindowsFileRecords
         private NtfsLogRestart? _logRestart;
         private int _logCount;
         private ulong _logFirst, _logLast;
-        private readonly List<(NtfsLogRecord Record, string What)> _logMine = [];
+        private readonly List<(NtfsLogRecord Record, LocalizedText What)> _logMine = [];
         private readonly List<RecordFinding> _logFindings = [];
         /// <summary>The items the record held before this one (records are reused), as far back as the log reaches.</summary>
-        private readonly List<string> _logEarlier = [];
+        private readonly List<LocalizedText> _logEarlier = [];
         private ulong _logMadeAt;
         /// <summary>Why none of the operations on the item's record are shown as its own (release issue I20), or null.</summary>
-        private string? _logUnattributed;
-        private string? _logProblem;
+        private LocalizedText? _logUnattributed;
+        private LocalizedText? _logProblem;
         private long _logBytes;
         private SecureCopy? _secure;
-        private string? _secureProblem;
+        private LocalizedText? _secureProblem;
 
         private void ReadLogAndSecure(SafeFileHandle volume, CancellationToken token)
         {
             if (_record is null || _clusterSize <= 0) return;
             try { ReadLog(volume, token); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _logProblem = "$LogFile could not be read: " + ex.Message; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _logProblem = WindowsMsg.NtfsFileNotReadText("$LogFile", ErrorText.ForPeople(ex)); }
             if (_record.Standard is { HasExtendedFields: true, SecurityId: > 0 } si)
             {
                 try { ReadSecure(volume, si.SecurityId); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _secureProblem = "$Secure could not be read: " + ex.Message; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _secureProblem = WindowsMsg.NtfsFileNotReadText("$Secure", ErrorText.ForPeople(ex)); }
             }
         }
 
@@ -141,7 +168,7 @@ public sealed unsafe partial class WindowsFileRecords
             return _recordSize = size is < 256 or > 65536 ? 1024 : size;
         }
 
-        private static IEnumerable<NtfsRun> RunsOf(NtfsRecord record, uint type, string name) =>
+        private static IEnumerable<NtfsRun> RunsOf(NtfsRecord record, uint type, [Technical] string name) =>
             record.Attributes.Where(a => a.Type == type && a.Name == name && !a.Resident).SelectMany(a => a.Runs).OrderBy(r => r.Vcn);
 
         private void ReadLog(SafeFileHandle volume, CancellationToken token)
@@ -150,7 +177,7 @@ public sealed unsafe partial class WindowsFileRecords
             var pieces = logFile?.Attributes.Where(a => a.Type == NtfsAttributeTypes.Data && a.Name == "" && !a.Resident).ToList();
             if (logFile is null || pieces is not { Count: > 0 })
             {
-                _logProblem = "$LogFile's data was not found in its record.";
+                _logProblem = WindowsMsg.NtfsLogDataNotFoundText("$LogFile");
                 return;
             }
             long size = pieces.Max(a => a.Size);
@@ -167,7 +194,7 @@ public sealed unsafe partial class WindowsFileRecords
                 restart = NtfsLog.ReadRestart(log);
                 if (restart is null)
                 {
-                    _logProblem = "$LogFile's restart area could not be read.";
+                    _logProblem = WindowsMsg.NtfsLogRestartNotReadText("$LogFile");
                     return;
                 }
                 records = NtfsLog.ReadRecords(log, restart, token);
@@ -187,11 +214,11 @@ public sealed unsafe partial class WindowsFileRecords
             var mftRuns = RunsOf(mft, NtfsAttributeTypes.Data, "").ToList();
             int recordSize = RecordSize(volume);
             long mine = _record!.Number;
-            var folders = new Dictionary<long, (string Name, List<NtfsRun> IndexRuns)>();
+            var folders = new Dictionary<long, (LocalizedText Name, List<NtfsRun> IndexRuns)>();
             foreach (var parent in _record.Names.Select(n => n.ParentRecord).Distinct().Take(8))
             {
                 if (MftRecord(volume, parent) is { } folder)
-                    folders[parent] = (folder.Names.FirstOrDefault(n => !n.IsDosAlias)?.Name ?? $"record {parent:N0}", RunsOf(folder, NtfsAttributeTypes.IndexAllocation, "$I30").ToList());
+                    folders[parent] = (folder.Names.FirstOrDefault(n => !n.IsDosAlias) is { } known ? ReportValues.Outside(known.Name) : WindowsMsg.RecordNumberedText(parent), RunsOf(folder, NtfsAttributeTypes.IndexAllocation, "$I30").ToList());
             }
             var own = new List<NtfsLogRecord>();
             foreach (var record in records)
@@ -205,7 +232,7 @@ public sealed unsafe partial class WindowsFileRecords
                     continue;
                 }
                 // Its names in its folder's index: in the folder's record (the index root) or in the index's blocks.
-                string? folderName = null;
+                LocalizedText? folderName = null;
                 bool inIndexRoot = record.RedoOperation is NtfsLog.AddIndexEntryRoot or NtfsLog.DeleteIndexEntryRoot or NtfsLog.UpdateFileNameRoot
                     || record.UndoOperation is NtfsLog.AddIndexEntryRoot or NtfsLog.DeleteIndexEntryRoot;
                 if (target is { } t && inIndexRoot && folders.TryGetValue(t, out var holder)) folderName = holder.Name;
@@ -222,10 +249,9 @@ public sealed unsafe partial class WindowsFileRecords
             _logMadeAt = start ?? 0;
             if (start is null && own.Count > 0)
                 _logUnattributed = reachesLatest
-                    ? "The log shows this item's record freed or made for other items, but not made for this one, so the operations on the record are not taken for this item's."
-                    : $"The log on disk ends at LSN {_logLast:N0}, before the record's latest change (LSN {_record.Lsn:N0}): NTFS has not written its newest operations there yet, so the operations on the record are not taken for this item's (they may be an earlier item's). Read the record again (F5) in a moment.";
+                    ? WindowsMsg.LogRecordNotMadeHereText : WindowsMsg.LogNotWrittenYetText(ReportValues.Within(_logLast), ReportValues.Within(_record.Lsn));
             ulong first = start ?? ulong.MaxValue;
-            string? earlier = null;
+            LocalizedText? earlier = null;
             ulong earlierMade = 0;
             foreach (var record in own)
             {
@@ -236,12 +262,13 @@ public sealed unsafe partial class WindowsFileRecords
                 }
                 if (record.RedoOperation == NtfsLog.InitializeFileRecordSegment)
                 {
-                    earlier = MadeName(record.Redo) ?? "an item";
+                    earlier = MadeName(record.Redo) is { } made ? ReportValues.Outside(made) : WindowsMsg.UnnamedItemText;
                     earlierMade = record.Lsn;
                 }
                 else if (record.RedoOperation == NtfsLog.DeallocateFileRecordSegment)
                 {
-                    _logEarlier.Add(earlier is null ? $"an item made before the log reaches, freed at LSN {record.Lsn:N0}" : $"“{earlier}”, made at LSN {earlierMade:N0} and freed at LSN {record.Lsn:N0}");
+                    long freed = ReportValues.Within(record.Lsn);
+                    _logEarlier.Add(earlier is null ? WindowsMsg.LogEarlierItemUnknownText(freed) : WindowsMsg.LogEarlierItemText(earlier, ReportValues.Within(earlierMade), freed));
                     earlier = null;
                 }
             }
@@ -249,10 +276,14 @@ public sealed unsafe partial class WindowsFileRecords
             foreach (var (record, _) in _logMine)
             {
                 if (record.RedoOperation != NtfsLog.UpdateResidentValue || AttributeAt(record)?.Type != NtfsAttributeTypes.StandardInformation) continue;
-                foreach (var (field, before, after) in NtfsLog.StandardInformationTimes(record))
-                    // Set back by more than a minute: a program set it (NTFS moves times forward).
-                    if (field is "Created" or "Modified" && before > 0 && after > 0 && after < before - TimeSpan.TicksPerMinute)
-                        _logFindings.Add(new RecordFinding(true, $"$LogFile (LSN {record.Lsn:N0}) shows its {field.ToLowerInvariant()} time set back from {RecordText.TimeSeconds(before)} to {RecordText.TimeSeconds(after)}: a program set it, and the log kept the time it had."));
+                foreach (var (key, _, before, after) in NtfsLog.StandardInformationTimes(record))
+                {
+                    if (!SetBack(key, before, after)) continue;
+                    long lsn = ReportValues.Within(record.Lsn);
+                    LocalizedText from = RecordText.TimeSeconds(before), to = RecordText.TimeSeconds(after);
+                    _logFindings.Add(new RecordFinding(true, key == NtfsLog.Keys.Created
+                        ? WindowsMsg.LogCreatedSetBackText("$LogFile", lsn, from, to) : WindowsMsg.LogModifiedSetBackText("$LogFile", lsn, from, to)));
+                }
             }
         }
 
@@ -260,106 +291,110 @@ public sealed unsafe partial class WindowsFileRecords
             _record!.Attributes.FirstOrDefault(a => a.InRecord == _record.Number && a.OffsetInRecord == record.RecordOffset);
 
         /// <summary>What an operation on this item's own MFT record did, in words; changed times are read from its images.</summary>
-        private string OwnChange(NtfsLogRecord record)
+        private LocalizedText OwnChange(NtfsLogRecord record)
         {
             ushort op = record.RedoOperation;
             var attribute = AttributeAt(record);
-            string where = attribute is null ? "" : attribute.TypeName + (attribute.Name.Length > 0 ? ":" + attribute.Name : "");
+            string? where = attribute is null ? null : attribute.TypeName + (attribute.Name.Length > 0 ? ":" + attribute.Name : "");
             switch (op)
             {
                 case 0:
-                    return "nothing to redo; its undo: " + NtfsLog.OperationWords(record.UndoOperation);
+                    return WindowsMsg.LogOnlyUndoText(NtfsLog.OperationWords(record.UndoOperation));
                 case NtfsLog.InitializeFileRecordSegment:
-                    return "the record was made (the item created, or the record reused)" + MadeAs(record.Redo);
+                    var made = MadeAs(record.Redo);
+                    return made.IsEmpty ? WindowsMsg.LogRecordMadeText : Fmt.LabelValue(WindowsMsg.LogRecordMadeText, made);
                 case NtfsLog.DeallocateFileRecordSegment:
-                    return "the record was freed (the item deleted)";
+                    return WindowsMsg.LogRecordFreedText;
                 case NtfsLog.CreateAttribute:
-                    return "added " + AttributeIn(record.Redo);
+                    return WindowsMsg.LogAttributeAddedText(AttributeIn(record.Redo));
                 case NtfsLog.DeleteAttribute:
-                    return "removed " + AttributeIn(record.Undo);
+                    return WindowsMsg.LogAttributeRemovedText(AttributeIn(record.Undo));
                 case NtfsLog.UpdateResidentValue when attribute?.Type == NtfsAttributeTypes.StandardInformation:
                 {
-                    var parts = NtfsLog.StandardInformationTimes(record).Select(t => $"{t.Field} {RecordText.TimeSeconds(t.After)} (was {RecordText.TimeSeconds(t.Before)})").ToList();
+                    var parts = NtfsLog.StandardInformationTimes(record).Select(TimeChange).ToList();
                     parts.AddRange(StandardInformationFields(record));
-                    return "$STANDARD_INFORMATION: " + (parts.Count > 0 ? string.Join("; ", parts) : "rewritten with the same values");
+                    return Fmt.LabelValue(ReportValues.Code("$STANDARD_INFORMATION"), parts.Count > 0 ? Fmt.Clauses([.. parts]) : WindowsMsg.LogRewrittenTheSameText);
                 }
                 case NtfsLog.UpdateResidentValue when attribute is { Type: NtfsAttributeTypes.Data, Resident: true }:
                     return record.Redo.Length == 0
-                        ? "its content (kept in the record) resized"
-                        : $"its content (kept in the record) written: {record.Redo.Length:N0} bytes at offset {Math.Max(0, record.AttributeOffset - 0x18):N0}: {Preview(record.Redo)}";
+                        ? WindowsMsg.LogContentResizedText
+                        : WindowsMsg.LogContentWrittenText(record.Redo.Length, Math.Max(0, record.AttributeOffset - 0x18), Preview(record.Redo));
                 case NtfsLog.UpdateResidentValue when attribute?.Type == NtfsAttributeTypes.FileName:
                 {
                     var times = NtfsLog.FileNameTimes(record);
                     return times.Count > 0
-                        ? "$FILE_NAME: " + string.Join("; ", times.Select(t => $"{t.Field} {RecordText.TimeSeconds(t.After)} (was {RecordText.TimeSeconds(t.Before)})"))
-                        : "$FILE_NAME changed";
+                        ? Fmt.LabelValue(ReportValues.Code("$FILE_NAME"), Fmt.Clauses([.. times.Select(TimeChange)]))
+                        : WindowsMsg.LogAttributeChangedText("$FILE_NAME");
                 }
                 case NtfsLog.SetNewAttributeSizes when record.Redo.Length >= 16:
                 {
                     long dataSize = BinaryPrimitives.ReadInt64LittleEndian(record.Redo.AsSpan(8));
-                    return $"{(where.Length > 0 ? where : "an attribute")}: size set to {RecordText.Bytes(dataSize)}";
+                    return Fmt.LabelValue(where is null ? WindowsMsg.LogUnnamedAttributeText : ReportValues.Code(where), WindowsMsg.LogSizeSetText(RecordText.Bytes(dataSize)));
                 }
                 default:
-                    return NtfsLog.OperationWords(op) + (where.Length > 0 ? " in " + where : "");
+                    var words = NtfsLog.OperationWords(op);
+                    return where is null ? words : WindowsMsg.LogOperationInText(words, where);
             }
+
+            static LocalizedText TimeChange((string Key, LocalizedText Field, long Before, long After) t) =>
+                WindowsMsg.LogTimeChangedText(t.Field, RecordText.TimeSeconds(t.After), RecordText.TimeSeconds(t.Before));
         }
 
         /// <summary>
         /// A change to a folder's index that names this item (its MFT reference, the sequence number included, so the
         /// names of the items the record held before are not taken for its own): a name added or removed.
         /// </summary>
-        private static string? IndexChange(NtfsLogRecord record, long mine, ushort sequence, string folder)
+        private static LocalizedText? IndexChange(NtfsLogRecord record, long mine, ushort sequence, LocalizedText folder)
         {
             bool Mine((long Record, ushort Sequence, string Name)? entry) => entry is { } e && e.Record == mine && e.Sequence == sequence;
             switch (record.RedoOperation)
             {
                 case NtfsLog.AddIndexEntryRoot or NtfsLog.AddIndexEntryAllocation:
-                    return NtfsLog.IndexEntry(record.Redo) is var added && Mine(added) ? $"its name “{added!.Value.Name}” added to the index of “{folder}”" : null;
+                    return NtfsLog.IndexEntry(record.Redo) is var added && Mine(added) ? WindowsMsg.LogNameAddedText(added!.Value.Name, folder) : null;
                 case NtfsLog.DeleteIndexEntryRoot or NtfsLog.DeleteIndexEntryAllocation:
-                    return NtfsLog.IndexEntry(record.Undo) is var removed && Mine(removed) ? $"its name “{removed!.Value.Name}” removed from the index of “{folder}”" : null;
+                    return NtfsLog.IndexEntry(record.Undo) is var removed && Mine(removed) ? WindowsMsg.LogNameRemovedText(removed!.Value.Name, folder) : null;
             }
             return null;
         }
 
         /// <summary>The fields other than times a change to $STANDARD_INFORMATION's value set: attributes, security ID, its latest USN.</summary>
-        private static List<string> StandardInformationFields(NtfsLogRecord record)
+        private static List<LocalizedText> StandardInformationFields(NtfsLogRecord record)
         {
-            var parts = new List<string>();
+            var parts = new List<LocalizedText>();
             int start = record.AttributeOffset - 0x18, end = start + record.Redo.Length;
             bool Covers(int field, int size) => start <= field && end >= field + size;
             if (Covers(0x20, 4))
             {
                 uint after = BinaryPrimitives.ReadUInt32LittleEndian(record.Redo.AsSpan(0x20 - start));
                 uint before = 0x20 - start + 4 <= record.Undo.Length ? BinaryPrimitives.ReadUInt32LittleEndian(record.Undo.AsSpan(0x20 - start)) : after;
-                if (after != before) parts.Add($"attributes {RecordText.Attributes(after)} (were 0x{before:X8})");
+                if (after != before) parts.Add(WindowsMsg.LogAttributesSetText(RecordText.Attributes(after), $"0x{before:X8}"));
             }
             if (Covers(0x34, 4))
             {
                 uint after = BinaryPrimitives.ReadUInt32LittleEndian(record.Redo.AsSpan(0x34 - start));
                 uint before = 0x34 - start + 4 <= record.Undo.Length ? BinaryPrimitives.ReadUInt32LittleEndian(record.Undo.AsSpan(0x34 - start)) : after;
-                if (after != before) parts.Add($"security ID {after} (was {before})");
+                if (after != before) parts.Add(WindowsMsg.LogSecurityIdSetText(after, before));
             }
             if (Covers(0x40, 8))
             {
                 long after = BinaryPrimitives.ReadInt64LittleEndian(record.Redo.AsSpan(0x40 - start));
-                if (after != 0) parts.Add($"latest USN {after:N0}");
+                if (after != 0) parts.Add(WindowsMsg.LogLatestUsnText(after));
             }
             return parts;
         }
 
         /// <summary>Bytes as text when they read as text (line ends shown), else their first bytes in hex.</summary>
-        private static string Preview(byte[] data)
+        private static LocalizedText Preview(byte[] data)
         {
-            if (data.Length == 0) return "nothing";
+            if (data.Length == 0) return WindowsMsg.LogNoBytesText;
             bool text = data.All(b => b is >= 0x20 and < 0x7F or (byte)'\r' or (byte)'\n' or (byte)'\t');
             if (text)
             {
                 string s = System.Text.Encoding.ASCII.GetString(data, 0, Math.Min(data.Length, 80)).Replace("\r\n", "⏎").Replace("\n", "⏎").Replace("\r", "⏎").Replace("\t", "→");
-                return "“" + s + (data.Length > 80 ? "…" : "") + "”";
+                return WindowsMsg.QuotedTextText(s + (data.Length > 80 ? "…" : ""));
             }
-            return Convert.ToHexString(data, 0, Math.Min(data.Length, 24)) + (data.Length > 24 ? "…" : "");
+            return ReportValues.Code(Convert.ToHexString(data, 0, Math.Min(data.Length, 24)) + (data.Length > 24 ? "…" : ""));
         }
-
         private static string? MadeName(byte[] image)
         {
             if (image.Length < 48 || !image.AsSpan(0, 4).SequenceEqual("FILE"u8)) return null;
@@ -372,68 +407,67 @@ public sealed unsafe partial class WindowsFileRecords
             catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or InvalidDataException) { return null; }
         }
 
-        private static string MadeAs(byte[] image)
+        /// <summary>The name and the time that the image of a new record holds; empty where it holds neither.</summary>
+        private static LocalizedText MadeAs(byte[] image)
         {
-            if (image.Length < 48 || !image.AsSpan(0, 4).SequenceEqual("FILE"u8)) return "";
+            if (image.Length < 48 || !image.AsSpan(0, 4).SequenceEqual("FILE"u8)) return LocalizedText.Empty;
             try
             {
                 var padded = new byte[Math.Max(image.Length, 1024)];
                 image.CopyTo(padded, 0);
                 var made = NtfsRecord.Parse(padded, 0, live: true);
                 var name = made.Names.FirstOrDefault(n => !n.IsDosAlias);
-                var parts = new List<string>();
-                if (name is not null) parts.Add($"as “{name.Name}”");
-                if (made.Standard is { } si && si.Created > 0) parts.Add("created " + RecordText.TimeSeconds(si.Created));
-                return parts.Count > 0 ? ": " + string.Join(", ", parts) : "";
+                var parts = new List<LocalizedText>();
+                if (name is not null) parts.Add(WindowsMsg.LogMadeAsNameText(name.Name));
+                if (made.Standard is { } si && si.Created > 0) parts.Add(WindowsMsg.LogMadeCreatedText(RecordText.TimeSeconds(si.Created)));
+                return Fmt.List(parts, ListKind.Plain);
             }
-            catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or InvalidDataException) { return ""; }
+            catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or InvalidDataException) { return LocalizedText.Empty; }
         }
 
-        private static string AttributeIn(byte[] image)
+        private static LocalizedText AttributeIn(byte[] image)
         {
-            if (image.Length < 16) return "an attribute";
+            if (image.Length < 16) return WindowsMsg.LogUnnamedAttributeText;
             uint type = BinaryPrimitives.ReadUInt32LittleEndian(image);
             int nameLength = image[9];
             int nameOffset = BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(10));
             string name = nameLength > 0 && nameOffset + nameLength * 2 <= image.Length ? System.Text.Encoding.Unicode.GetString(image, nameOffset, nameLength * 2) : "";
-            return NtfsAttributeTypes.Name(type) + (name.Length > 0 ? ":" + name : "");
+            return ReportValues.Code(NtfsAttributeTypes.Name(type) + (name.Length > 0 ? ":" + name : ""));
         }
-
         private InspectionSection? LogSection()
         {
             if (!_ntfs || !privileged || _record is null) return null;
-            var lines = new List<string>();
-            if (_logProblem is not null && _logRestart is null) return new InspectionSection("NTFS log ($LogFile)", []) { Lines = Wrap(_logProblem) };
+            var title = WindowsMsg.SectionNtfsLogText("$LogFile");
+            if (_logProblem is not null && _logRestart is null) return new InspectionSection(title, []) { Lines = Wrap(_logProblem) };
             if (_logRestart is not { } restart) return null;
-            var fields = new List<(string, string)>
+            LocalizedText logSize = RecordText.Bytes(_logBytes), pageSize = RecordText.Short(restart.LogPageSize);
+            string version = $"{restart.MajorVersion}.{restart.MinorVersion}";
+            long lastChange = ReportValues.Within(_record.Lsn);
+            var fields = new List<InspectionField>
             {
-                ("Log", $"{RecordText.Bytes(_logBytes)}, Log File Service {restart.MajorVersion}.{restart.MinorVersion}, pages of {RecordText.Short(restart.LogPageSize)}{(restart.Clean ? ", shut down cleanly" : "")}"),
-                ("Holds", _logCount == 0 ? "no operations it can read" : $"{_logCount:N0} operations, LSN {_logFirst:N0} to {_logLast:N0}"),
-                ("Restart from", $"LSN {restart.ClientRestartLsn:N0} (the last checkpoint: what a restart would replay from)"),
-                ("This item", _logMine.Count > 0
-                    ? $"{_logMine.Count:N0} of them touched its record or its names" + (_logMadeAt > 0 ? $", since the record was made for it at LSN {_logMadeAt:N0}" : "")
-                        + (_logUnattributed is not null ? " (only changes to its names: see below)" : "")
-                    : _logUnattributed is not null
-                        ? "none shown (see below)"
-                        // Its record says where its last change is logged: older than the log reaches, the log has moved on.
-                        : _record.Lsn > 0 && _record.Lsn < _logFirst
-                            ? $"none of them: its last change (LSN {_record.Lsn:N0}, from its MFT record) is older than anything the log still holds"
-                            : "none of them touched it"),
+                (WindowsMsg.FieldLogText, restart.Clean ? WindowsMsg.LogFactsCleanText(logSize, version, pageSize) : WindowsMsg.LogFactsText(logSize, version, pageSize)),
+                (WindowsMsg.FieldLogHoldsText, _logCount == 0 ? WindowsMsg.LogHoldsNothingText
+                    : WindowsMsg.LogHoldsText(_logCount, ReportValues.Within(_logFirst), ReportValues.Within(_logLast))),
+                (WindowsMsg.FieldRestartFromText, WindowsMsg.LogRestartLsnText(ReportValues.Within(restart.ClientRestartLsn))),
+                // Its record says where its last change is logged: older than the log reaches, the log has moved on.
+                (WindowsMsg.FieldThisItemText, _logMine.Count > 0
+                    ? _logMadeAt > 0 ? WindowsMsg.LogTouchedSinceText(_logMine.Count, ReportValues.Within(_logMadeAt))
+                        : _logUnattributed is not null ? WindowsMsg.LogTouchedNamesOnlyText(_logMine.Count) : WindowsMsg.LogTouchedText(_logMine.Count)
+                    : _logUnattributed is not null ? WindowsMsg.LogNoneShownText
+                    : _record.Lsn > 0 && _record.Lsn < _logFirst ? WindowsMsg.LogTooOldText(lastChange) : WindowsMsg.LogNoneTouchedText),
             };
             if (_logEarlier.Count > 0)
-                fields.Add(("Before it", string.Join("; ", _logEarlier.TakeLast(4)) + (_logEarlier.Count > 4 ? $"; and {_logEarlier.Count - 4:N0} more" : "") + " (the record's earlier items)"));
-            lines.AddRange(Wrap("NTFS writes every change to its metadata here before making it, with the bytes before and after; the log is circular, so on a busy drive it reaches back minutes to hours. An operation names where it changed a record by offset: the attribute there is named as the record is laid out now."));
+                fields.Add((WindowsMsg.FieldBeforeItText, WindowsMsg.LogEarlierItemsText(Fmt.Clauses(
+                    [.. _logEarlier.TakeLast(4), _logEarlier.Count > 4 ? WindowsMsg.LogAndMoreItemsText(_logEarlier.Count - 4) : null]))));
+            var lines = Wrap(WindowsMsg.LogNoteText);
             if (_logUnattributed is not null) lines.AddRange(Wrap(_logUnattributed));
             InspectionTable? table = null;
             if (_logMine.Count > 0)
-            {
-                var rows = _logMine.OrderByDescending(m => m.Record.Lsn).Take(MaxLogRows)
-                    .Select(m => new[] { m.Record.Lsn.ToString("N0", CultureInfo.CurrentCulture), NtfsLog.OperationName(m.Record.RedoOperation), m.What }).ToList();
-                table = new InspectionTable(["LSN", "Operation", "What it did"], rows) { More = _logMine.Count > MaxLogRows ? $"{_logMine.Count - MaxLogRows:N0} older ones are not listed." : null };
-            }
-            return new InspectionSection("NTFS log ($LogFile)", fields) { Table = table, Lines = lines };
+                table = new InspectionTable([ReportValues.Code("LSN"), WindowsMsg.ColumnOperationText, WindowsMsg.ColumnWhatItDidText],
+                    [.. _logMine.OrderByDescending(m => m.Record.Lsn).Take(MaxLogRows).Select(m => new[] { ReportValues.Count(m.Record.Lsn), NtfsLog.OperationName(m.Record.RedoOperation), m.What })])
+                { More = _logMine.Count > MaxLogRows ? WindowsMsg.LogOlderNotListedText(_logMine.Count - MaxLogRows) : null };
+            return new InspectionSection(title, fields) { Table = table, Lines = lines };
         }
-
         // ---- $Secure ------------------------------------------------------------------------------------------------
 
         private void ReadSecure(SafeFileHandle volume, uint securityId)
@@ -441,7 +475,7 @@ public sealed unsafe partial class WindowsFileRecords
             var secure = MftRecord(volume, 9);
             if (secure is null)
             {
-                _secureProblem = "$Secure's record could not be read.";
+                _secureProblem = WindowsMsg.NtfsFileRecordNotReadText("$Secure");
                 return;
             }
             var entries = new List<SecureEntry>();
@@ -458,13 +492,13 @@ public sealed unsafe partial class WindowsFileRecords
             var entry = entries.FirstOrDefault(e => e.SecurityId == securityId);
             if (entry is null)
             {
-                _secureProblem = $"Security ID {securityId} is not in $Secure's $SII index ({entries.Count:N0} entries read).";
+                _secureProblem = WindowsMsg.SecurityIdNotInIndexText(securityId, entries.Count);
                 return;
             }
             var sds = secure.Attributes.Where(a => a.Type == NtfsAttributeTypes.Data && a.Name == "$SDS" && !a.Resident).ToList();
             if (sds.Count == 0)
             {
-                _secureProblem = "$Secure's $SDS stream was not found.";
+                _secureProblem = WindowsMsg.SecureStreamNotFoundText;
                 return;
             }
             var runs = RunsOf(secure, NtfsAttributeTypes.Data, "$SDS").ToList();
@@ -472,7 +506,7 @@ public sealed unsafe partial class WindowsFileRecords
             byte[]? stored = ReadRange(volume, runs, entry.Offset, (int)entry.Length);
             if (stored is null || NtfsSecure.ReadHeader(stored) is not { } header || header.SecurityId != securityId)
             {
-                _secureProblem = $"$SDS holds no descriptor for ID {securityId} where $SII says (offset {entry.Offset:N0}).";
+                _secureProblem = WindowsMsg.DescriptorNotAtOffsetText(securityId, entry.Offset);
                 return;
             }
             var descriptor = stored.AsSpan(NtfsSecure.HeaderLength).ToArray();
@@ -536,42 +570,45 @@ public sealed unsafe partial class WindowsFileRecords
         private InspectionSection? SecureSection()
         {
             if (!_ntfs || !privileged || _record is null) return null;
-            if (_secure is not { } s) return _secureProblem is null ? null : new InspectionSection("Security descriptor in $Secure", []) { Lines = Wrap(_secureProblem) };
+            var title = WindowsMsg.SectionSecurityDescriptorText("$Secure");
+            if (_secure is not { } s) return _secureProblem is null ? null : new InspectionSection(title, []) { Lines = Wrap(_secureProblem) };
             bool differs = s.Comparison is { Differences.Count: > 0 };
             int marked = s.Comparison?.MarkedInherited ?? 0;
-            var fields = new List<(string, string)>
+            var fields = new List<InspectionField>
             {
-                ("Security ID", s.Entry.SecurityId.ToString(CultureInfo.CurrentCulture)),
-                ("In $SDS", $"at offset {s.Entry.Offset:N0} (0x{s.Entry.Offset:X}), {s.Entry.Length:N0} bytes with its header"),
-                ("Hash", $"0x{s.Entry.Hash:X8}: " + (s.HashMatches ? "matches the descriptor" : "does NOT match the descriptor stored there")),
-                ("Mirror copy", s.MirrorMatches switch { true => "the same (256 KiB further on)", false => "DIFFERS from it (256 KiB further on)", null => "not read" }),
-                ("As Windows reports", s.Comparison switch
+                (WindowsMsg.FieldSecurityIdText, ReportValues.Plain(s.Entry.SecurityId)),
+                (WindowsMsg.FieldInStreamText("$SDS"), WindowsMsg.DescriptorPlaceText(s.Entry.Offset, $"0x{s.Entry.Offset:X}", s.Entry.Length)),
+                (WindowsMsg.FieldHashText, s.HashMatches ? WindowsMsg.DescriptorHashMatchesText($"0x{s.Entry.Hash:X8}") : WindowsMsg.DescriptorHashDiffersText($"0x{s.Entry.Hash:X8}")),
+                (WindowsMsg.FieldMirrorCopyText, s.MirrorMatches switch
                 {
-                    null => "not compared",
-                    { Differences.Count: > 0 } c => "DIFFERENT: " + string.Join(", ", c.Differences) + " (both below)",
-                    _ when marked > 0 => $"the same owner, group, and DACL; Windows reports {marked:N0} of its entries as inherited (see below)",
-                    _ => "the same owner, group, and DACL",
+                    true => WindowsMsg.MirrorSameText(NtfsSecure.MirrorDistance),
+                    false => WindowsMsg.MirrorDiffersText(NtfsSecure.MirrorDistance),
+                    null => WindowsMsg.MirrorNotReadText,
                 }),
-                ("On this volume", $"{s.Descriptors:N0} distinct descriptors, each stored once; files point to them by ID"),
+                (WindowsMsg.FieldAsWindowsReportsText, s.Comparison switch
+                {
+                    null => WindowsMsg.DescriptorNotComparedText,
+                    { Differences.Count: > 0 } c => WindowsMsg.DescriptorDifferentText(Fmt.List(c.Differences.Select(WindowsMsg.SecurityDifferenceNameText), ListKind.Plain)),
+                    _ when marked > 0 => WindowsMsg.DescriptorSameMarkedText(marked),
+                    _ => WindowsMsg.DescriptorSameText,
+                }),
+                (WindowsMsg.FieldOnThisVolumeText, WindowsMsg.DescriptorsOnVolumeText(s.Descriptors)),
             };
             if (!s.HashMatches || s.MirrorMatches == false || differs)
-                _warnings.Add("$Secure: its stored descriptor does not agree with its hash, its mirror, or Windows (see Security descriptor in $Secure).");
-            var lines = new List<string>();
+                _warnings.Add(WindowsMsg.DescriptorDisagreesText(title));
+            var lines = new List<LocalizedText>();
             if (s.Sddl is not null)
             {
-                lines.Add("As stored:");
-                lines.AddRange(AccessText.SddlLines(s.Sddl).Select(l => "  " + l));
+                lines.Add(WindowsMsg.DescriptorAsStoredText);
+                lines.AddRange(AccessText.SddlLines(s.Sddl, indent: 2));
             }
             if (differs && s.LiveSddl is not null)
             {
-                lines.Add("As Windows reports:");
-                lines.AddRange(AccessText.SddlLines(s.LiveSddl).Select(l => "  " + l));
+                lines.Add(WindowsMsg.DescriptorAsWindowsReportsText);
+                lines.AddRange(AccessText.SddlLines(s.LiveSddl, indent: 2));
             }
-            else if (marked > 0)
-                lines.AddRange(Wrap("Its DACL is stored without inheritance marks: it is not marked auto-inherited, the way ACLs "
-                    + "were set before Windows 2000. Windows works out which entries came from the folder by comparing them with the "
-                    + $"folder's inheritable ones, and reports {(marked == 1 ? "1 entry" : $"{marked:N0} entries")} as inherited (see Security).", "• "));
-            return new InspectionSection("Security descriptor in $Secure", fields) { Lines = lines };
+            else if (marked > 0) lines.AddRange(Wrap(WindowsMsg.DescriptorUnmarkedNoteText(marked, WindowsMsg.SectionSecurityText), "• "));
+            return new InspectionSection(title, fields) { Lines = lines };
         }
     }
 }

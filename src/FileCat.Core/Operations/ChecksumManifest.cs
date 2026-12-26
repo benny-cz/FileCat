@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Verification;
 
 namespace FileCat.Core.Operations;
@@ -11,6 +13,7 @@ public enum ChecksumKind { Crc32, Md5, Sha1, Sha256, Sha384, Sha512 }
 
 public static partial class Checksums
 {
+    [FormatIdentifiers]
     public static string Name(ChecksumKind kind) => kind switch
     {
         ChecksumKind.Crc32 => "CRC-32",
@@ -32,6 +35,7 @@ public static partial class Checksums
     };
 
     /// <summary>The usual manifest extension: <c>.sfv</c> for CRC-32, otherwise the algorithm's name.</summary>
+    [return: Technical]
     public static string Extension(ChecksumKind kind) => kind switch
     {
         ChecksumKind.Crc32 => ".sfv",
@@ -128,7 +132,7 @@ public static partial class Checksums
 }
 
 /// <summary>One line of a manifest; entries with a <see cref="Problem"/> are reported and not verified.</summary>
-public sealed record ManifestEntry(int Line, string Name, string? Path, ChecksumKind Kind, string Expected, string? Problem);
+public sealed record ManifestEntry(int Line, string Name, string? Path, ChecksumKind Kind, string Expected, LocalizedText? Problem);
 
 public sealed record ChecksumManifest(string ManifestPath, string Root, IReadOnlyList<ManifestEntry> Entries)
 {
@@ -198,7 +202,7 @@ public static partial class ChecksumManifests
         // Opened as a regular file (a pipe or a device planted under its name would never end), and read once, bounded: a
         // file that grows while it is read must not make the read wait or keep arbitrary input.
         byte[] bytes = VerificationFileReader.ReadAll(manifestPath, maxBytes)
-            ?? throw new InvalidDataException($"It is larger than {Size(maxBytes)}, more than a checksum file holds.");
+            ?? throw Fault.New<InvalidDataException>(OperationsMsg.ItLargerThanSizeMoreThanText(maxBytes));
         content = keep ? bytes : [];
         string text;
         try { text = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes); }
@@ -206,8 +210,6 @@ public static partial class ChecksumManifests
         if (text.Length > 0 && text[0] == '\uFEFF') text = text[1..];
         return ParseCancellable(manifestPath, text, ct);
     }
-
-    private static string Size(long bytes) => bytes >= 1 << 20 ? $"{bytes >> 20} MiB" : $"{bytes:N0} bytes";
 
     public static ChecksumManifest Parse(string manifestPath, string text) => ParseCancellable(manifestPath, text, default);
 
@@ -233,10 +235,10 @@ public static partial class ChecksumManifests
             else if (armor) armor = !line.SequenceEqual("-----END PGP SIGNATURE-----");
             else if (!line.Trim().IsEmpty && line[0] is not ('#' or ';'))
             {
-                if (entries.Count >= MaxEntries) throw new InvalidDataException($"The manifest lists more than {MaxEntries:N0} files.");
+                if (entries.Count >= MaxEntries) throw Fault.New<InvalidDataException>(OperationsMsg.ManifestListsMoreThanLimitFilesText(MaxEntries));
                 if (line.Length > MaxLineChars)
                     entries.Add(new ManifestEntry(lineNumber, line[..120].ToString() + "…", null,
-                        announced ?? ChecksumKind.Sha256, "", "The checksum line is too long."));
+                        announced ?? ChecksumKind.Sha256, "", OperationsMsg.ChecksumLineTooLongText));
                 else
                     entries.Add(ParseLine(root, line.ToString(), lineNumber, announced));
             }
@@ -248,14 +250,14 @@ public static partial class ChecksumManifests
 
     private static ManifestEntry ParseLine(string root, string line, int number, ChecksumKind? announced)
     {
-        ManifestEntry Bad(string problem) => new(number, line.Length > 120 ? line[..120] + "…" : line, null, announced ?? ChecksumKind.Sha256, "", problem);
+        ManifestEntry Bad(LocalizedText problem) => new(number, line.Length > 120 ? line[..120] + "…" : line, null, announced ?? ChecksumKind.Sha256, "", problem);
         string name, hex;
         ChecksumKind? kind;
         bool escapedGnuName = false;
         if (BsdLine().Match(line) is { Success: true } bsd)
         {
             kind = FromTag(bsd.Groups["tag"].Value);
-            if (kind is null) return Bad($"\"{bsd.Groups["tag"].Value}\" is not an algorithm FileCat verifies.");
+            if (kind is null) return Bad(OperationsMsg.TagNotAlgorithmFileCatVerifiesText(bsd.Groups["tag"].Value));
             name = bsd.Groups["name"].Value;
             hex = bsd.Groups["hex"].Value;
         }
@@ -266,7 +268,7 @@ public static partial class ChecksumManifests
             if (line.StartsWith('\\'))
             {
                 escapedGnuName = true;
-                if (Unescape(name) is not { } unescaped) return Bad("The file name has an unknown escape sequence.");
+                if (Unescape(name) is not { } unescaped) return Bad(OperationsMsg.FileNameHasUnknownEscapeSequenceText);
                 name = unescaped;
             }
             kind = announced ?? FromLength(hex.Length);
@@ -277,35 +279,35 @@ public static partial class ChecksumManifests
             hex = sfvHex;
             kind = ChecksumKind.Crc32;
         }
-        else return Bad("This line is not a checksum line.");
-        if (kind is not { } k) return Bad($"A checksum with {hex.Length} digits matches no algorithm FileCat verifies.");
-        if (hex.Length != Checksums.HexLength(k)) return Bad($"The checksum has {hex.Length} digits; {Checksums.Name(k)} has {Checksums.HexLength(k)}.");
-        string? problem = Resolve(root, name, out var full, literalBackslash: escapedGnuName && !OperatingSystem.IsWindows());
+        else return Bad(OperationsMsg.ThisLineNotChecksumLineText);
+        if (kind is not { } k) return Bad(OperationsMsg.ChecksumWithDigitsMatchesNoAlgorithmText(hex.Length));
+        if (hex.Length != Checksums.HexLength(k)) return Bad(OperationsMsg.ChecksumHasDigitsAlgorithmHasExpectedText(hex.Length, Checksums.Name(k), Checksums.HexLength(k)));
+        var problem = Resolve(root, name, out var full, literalBackslash: escapedGnuName && !OperatingSystem.IsWindows());
         return new ManifestEntry(number, name, full, k, hex.ToLowerInvariant(), problem);
     }
 
     /// <summary>Resolves a listed name inside <paramref name="root"/>; absolute names and <c>..</c> are refused.</summary>
-    internal static string? Resolve(string root, string name, out string? full, bool literalBackslash = false)
+    internal static LocalizedText? Resolve(string root, string name, out string? full, bool literalBackslash = false)
     {
         full = null;
         string normalized = literalBackslash ? name : name.Replace('\\', '/');
-        if (normalized.Length == 0) return "The line has no file name.";
+        if (normalized.Length == 0) return OperationsMsg.LineHasNoFileNameText;
         if (normalized.StartsWith('/') || normalized.Length >= 2 && normalized[1] == ':' || System.IO.Path.IsPathRooted(normalized))
-            return "Not verified: absolute paths are refused; a manifest lists files in and below its own folder.";
+            return OperationsMsg.NotVerifiedAbsolutePathsRefusedManifestText;
         var parts = new List<string> { root };
         foreach (var part in normalized.Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
             if (part == ".") continue;
-            if (part == "..") return "Not verified: the path leads out of the manifest's folder (\"..\").";
-            if (PathUtil.ValidateNewName(part) is { } bad) return $"Not verified: {bad}";
+            if (part == "..") return OperationsMsg.NotVerifiedPathLeadsOutManifestsText;
+            if (PathUtil.ValidateNewName(part) is { } bad) return OperationsMsg.NotVerifiedReasonText(bad);
             parts.Add(part);
         }
-        if (parts.Count == 1) return "The line has no file name.";
+        if (parts.Count == 1) return OperationsMsg.LineHasNoFileNameText;
         full = System.IO.Path.GetFullPath(System.IO.Path.Combine([.. parts]));
         if (!PathUtil.IsSameOrUnder(full, root))
         {
             full = null;
-            return "Not verified: the path leads out of the manifest's folder.";
+            return OperationsMsg.NotVerifiedPathLeadsOutManifestsFolderText;
         }
         return null;
     }
@@ -381,6 +383,7 @@ public static partial class ChecksumManifests
 /// already (<see cref="JobRequest.ComparedBeside"/>) are left out; with <see cref="JobRequest.IgnoreMissing"/>, so are
 /// lines for files that are not there.
 /// </summary>
+[Tokens]
 internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs, JobJournal journal) : ExecutorBase(job, fs, journal)
 {
     public const string MismatchCause = "checksum-mismatch";
@@ -392,8 +395,8 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
     {
         int verified = 0, mismatched = 0, missing = 0, unreadable = 0, skipped = 0, planned = 0, unsure = 0, badSignature = 0, leftBeside = 0, absent = 0;
         var compatibilityOnly = new SortedSet<string>(StringComparer.Ordinal);
-        var plan = new List<(ManifestEntry Entry, string Manifest, IReadOnlyList<SignatureCheck> Signatures, string? Unvouched)>();
-        var signed = new List<string>();
+        var plan = new List<(ManifestEntry Entry, string Manifest, IReadOnlyList<SignatureCheck> Signatures, LocalizedText? Unvouched)>();
+        var signed = new List<LocalizedText>();
         string first = Job.Request.Sources.FirstOrDefault()?.FileSystemPath ?? "";
         var report = Job.VerificationReport = new VerificationReport(System.IO.Path.GetDirectoryName(first) ?? "");
         var compared = Job.Request.ComparedBeside;
@@ -404,12 +407,12 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
         string NameOf(ManifestEntry e, ChecksumManifest m) => e.Path is { } p && !string.Equals(m.Root, report.Folder, PathUtil.SafetyComparison)
             ? PathUtil.IsSameOrUnder(p, report.Folder) ? System.IO.Path.GetRelativePath(report.Folder, p) : p
             : e.Name;
-        void Missing(ManifestEntry e, string why, string text)
+        void Missing(ManifestEntry e, LocalizedText why, LocalizedText text, VerificationFindingKind kind)
         {
             missing++;
             Job.ItemFailed();
             Issue(IssueSeverity.Error, e.Path!, why, StepOutcome.Failed, MissingCause);
-            report.Add(new VerifiedFile(e.Path, e.Name, VerifiedOutcome.Missing, text) { Notes = [why] });
+            report.Add(new VerifiedFile(e.Path, e.Name, VerifiedOutcome.Missing, text) { FindingKind = kind, Notes = [why] });
         }
         long bytes = 0;
         bool completed = false;
@@ -422,7 +425,7 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
             {
                 Job.Checkpoint();
                 var source = Job.Request.Sources[i];
-                string manifestPath = source.FileSystemPath ?? throw new NotSupportedException("Checksum manifests are verified only on disk.");
+                string manifestPath = source.FileSystemPath ?? throw Fault.New<NotSupportedException>(OperationsMsg.ChecksumManifestsVerifiedOnlyDiskText);
                 string manifestName = Shown(manifestPath);
                 ChecksumManifest manifest;
                 byte[] content;
@@ -430,10 +433,10 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
                 try { manifest = ChecksumManifests.LoadCancellable(manifestPath, ChecksumManifests.MaxManifestBytes, out content, Job.Token); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
                 {
-                    string why = $"{manifestName} could not be read: {ErrorText.Describe(ex)}";
+                    var why = OperationsMsg.NameCouldNotReadDetailText(manifestName, ErrorText.Describe(ex));
                     Issue(IssueSeverity.Error, manifestPath, why, StepOutcome.Failed);
                     // Listed with the files: a checksum file chosen and not read is a problem, not a footnote.
-                    report.Add(new VerifiedFile(manifestPath, manifestName, VerifiedOutcome.Unreadable, "could not be read") { Notes = [why] });
+                    report.Add(new VerifiedFile(manifestPath, manifestName, VerifiedOutcome.Unreadable, VerificationMsg.CouldNotReadText) { FindingKind = VerificationFindingKind.OutcomeOnly, Notes = [why] });
                     Job.RootFailed(i);
                     continue;
                 }
@@ -441,10 +444,10 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
                 if (manifest.Verifiable == 0 && Bare(manifestPath, content) is { } bare) manifest = manifest with { Entries = [bare] };
                 if (manifest.Entries.Count == 0)
                 {
-                    Issue(IssueSeverity.Error, manifestPath, "No checksum lines were found in this file.", StepOutcome.Failed);
-                    report.Add(new VerifiedFile(manifestPath, manifestName, VerifiedOutcome.NotChecked, "lists no checksums")
+                    Issue(IssueSeverity.Error, manifestPath, OperationsMsg.NoChecksumLinesFoundThisFileText, StepOutcome.Failed);
+                    report.Add(new VerifiedFile(manifestPath, manifestName, VerifiedOutcome.NotChecked, OperationsMsg.ListsNoChecksumsText)
                     {
-                        Notes = [$"{manifestName} has no checksum lines: there is nothing in it to check files against."],
+                        Notes = [OperationsMsg.NameHasNoChecksumLinesThereText(manifestName)],
                     });
                     Job.RootFailed(i);
                     continue;
@@ -461,7 +464,7 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
                 }
                 // A list whose every checksum was compared there had its signatures checked there too, over the same bytes.
                 IReadOnlyList<SignatureCheck> signatures = [];
-                string? unvouched = null;
+                LocalizedText? unvouched = null;
                 if (lines.Any(e => e.Problem is null))
                 {
                     string folder = System.IO.Path.GetDirectoryName(manifestPath) ?? "";
@@ -471,8 +474,7 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
                     signatures = SignaturesOver(manifestPath, manifestName, claims, content, report, signed, scope, out unvouched);
                     if (manifest.ClearSigned)
                     {
-                        string inline = $"{manifestName} carries its own OpenPGP signature (it is clearsigned), which FileCat does not check: what it lists is " +
-                                        $"at most intact, not proven authentic. gpg --verify {manifestName} checks that signature.";
+                        var inline = OperationsMsg.NameCarriesItsOwnOpenPGPSignatureText(manifestName);
                         Issue(IssueSeverity.Info, manifestPath, inline, StepOutcome.Committed);
                         report.Note(inline);
                     }
@@ -484,13 +486,14 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
                     {
                         skipped++;
                         Job.ItemSkipped();
-                        Issue(IssueSeverity.Warning, manifestPath, $"Line {e.Line}: {e.Problem}", StepOutcome.Skipped);
+                        Issue(IssueSeverity.Warning, manifestPath, OperationsMsg.LineLineProblemText(e.Line, e.Problem), StepOutcome.Skipped);
                         // Named by where it is: the line may hold anything (a bare value, a refused path).
-                        report.Add(new VerifiedFile(e.Path, $"{manifestName}, line {e.Line}", VerifiedOutcome.NotChecked, "not checked")
+                        report.Add(new VerifiedFile(e.Path, OperationsMsg.NameLineLine(manifestName, e.Line), VerifiedOutcome.NotChecked, OperationsMsg.NotCheckedText)
                         {
                             IsLine = true,
+                            FindingKind = VerificationFindingKind.OutcomeOnly,
                             // A checksum with a name it may not use, or a line that is no checksum at all.
-                            Notes = [e.Problem, e.Expected.Length > 0 ? $"It names: {VerificationReport.Cut(e.Name, 260)}" : $"It reads: {e.Name}"],
+                            Notes = [e.Problem, e.Expected.Length > 0 ? OperationsMsg.ItNamesNameText(e.Name) : OperationsMsg.ItReadsTextText(e.Name)],
                         });
                         continue;
                     }
@@ -503,8 +506,8 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
                     if (info is null || info.IsDirectory)
                     {
                         var entry = e with { Name = NameOf(e, manifest) };
-                        if (info is null) Missing(entry, $"Missing: {manifestName} lists it (line {e.Line}), but it is not there.", "missing");
-                        else Missing(entry, $"Listed in {manifestName} (line {e.Line}) as a file, but it is a folder.", "a folder, not a file");
+                        if (info is null) Missing(entry, OperationsMsg.MissingNameListsItLineText(manifestName, e.Line), OperationsMsg.MissingText, VerificationFindingKind.OutcomeOnly);
+                        else Missing(entry, OperationsMsg.ListedNameLineLineAsFileText(manifestName, e.Line), OperationsMsg.FolderNotFileText, VerificationFindingKind.FolderNotFile);
                         continue;
                     }
                     if (Checksums.IsCompatibilityOnly(e.Kind)) compatibilityOnly.Add(Checksums.Name(e.Kind));
@@ -514,8 +517,7 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
                 if (notHere > 0)
                 {
                     absent += notHere;
-                    report.Note($"{manifestName} also lists {(notHere == 1 ? "1 file that is not here: it was" : $"{notHere:N0} files that are not here: they were")} " +
-                                "not looked for (the folder was checked, not this checksum file).");
+                    report.Note(OperationsMsg.NameAlsoListsCountFilesThatText(manifestName, notHere));
                 }
             }
             planned = plan.Count;
@@ -542,14 +544,14 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
                     // Gone since it was planned: missing, not unreadable.
                     if (ex is FileNotFoundException or DirectoryNotFoundException || Verification.VerificationService.Stamp(e.Path!) is null)
                     {
-                        Missing(e, $"Missing: it was moved or deleted while the check ran ({manifestName} lists it, line {e.Line}).", "not there any more");
+                        Missing(e, OperationsMsg.MissingItMovedDeletedWhileCheckText(manifestName, e.Line), VerificationMsg.NotThereAnyMoreText, VerificationFindingKind.NotThereAnyMore);
                         continue;
                     }
                     unreadable++;
                     Job.ItemFailed();
-                    string why = "It could not be read: " + ErrorText.Describe(ex);
+                    var why = VerificationMsg.ItCouldNotReadErrorText(ErrorText.Describe(ex));
                     Issue(IssueSeverity.Error, e.Path!, why, StepOutcome.Failed);
-                    report.Add(new VerifiedFile(e.Path, e.Name, VerifiedOutcome.Unreadable, "could not be read") { Notes = [why] });
+                    report.Add(new VerifiedFile(e.Path, e.Name, VerifiedOutcome.Unreadable, VerificationMsg.CouldNotReadText) { FindingKind = VerificationFindingKind.OutcomeOnly, Notes = [why] });
                     continue;
                 }
                 // Judged and worded as the file's row would be: its checksum, and the signatures over the manifest.
@@ -564,14 +566,14 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
                 {
                     mismatched++;
                     Job.ItemFailed();
-                    Issue(IssueSeverity.Error, e.Path!, $"Does not match: its {Checksums.Name(e.Kind)} is {actual}; {manifestName} (line {e.Line}) says {e.Expected}.",
+                    Issue(IssueSeverity.Error, e.Path!, OperationsMsg.DoesNotMatchItsAlgorithmActualText(Checksums.Name(e.Kind), actual, manifestName, e.Line, e.Expected),
                         StepOutcome.Failed, MismatchCause);
                 }
                 else if (entry.Outcome == VerifiedOutcome.Failed)
                 {
                     badSignature++;
                     Job.ItemFailed();
-                    Issue(IssueSeverity.Error, e.Path!, $"Its checksum matches {manifestName} (line {e.Line}), but the signature over {manifestName} is bad: the list may have been changed.",
+                    Issue(IssueSeverity.Error, e.Path!, OperationsMsg.ItsChecksumMatchesNameLineLineText(manifestName, e.Line),
                         StepOutcome.Failed, SignatureCause);
                 }
                 else if (entry.Outcome == VerifiedOutcome.Good && unvouched is null)
@@ -596,49 +598,58 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
             }
             if (compatibilityOnly.Count > 0)
                 Issue(IssueSeverity.Info, Job.Request.Sources[0].FileSystemPath ?? "",
-                    $"{string.Join(" and ", compatibilityOnly)} {(compatibilityOnly.Count == 1 ? "is a compatibility check" : "are compatibility checks")}: a match shows the files are intact, not that they are authentic.",
+                    OperationsMsg.AlgorithmsCompatibilityCheckMatchShowsText(Count.OneOrMany(compatibilityOnly.Count), Verifier.Algorithms(compatibilityOnly, ListKind.And)),
                     StepOutcome.Committed);
             completed = true;
             report.IsComplete = true;
         }
         finally
         {
-            var parts = new List<string>();
+            var parts = new List<LocalizedText>();
             bool ended = completed && !Job.IsCancellationRequested;
             int matched = verified + unsure + badSignature, reached = matched + mismatched + unreadable;
             bool any = matched + mismatched + missing + unreadable > 0;
             // Never "all match" about a check that did not reach every file.
             if (!ended)
             {
-                string how = Job.IsCancellationRequested ? "canceled" : "stopped by an error";
-                parts.Add(planned > 0 ? $"{how} after {reached:N0} of {planned:N0} files" : $"{how} before any file was read");
-                if (matched > 0) parts.Add($"{matched:N0} match");
+                parts.Add((Job.IsCancellationRequested, planned > 0) switch
+                {
+                    (true, true) => VerificationMsg.CanceledAfterDoneTotalFilesText(reached, planned),
+                    (true, false) => OperationsMsg.CanceledBeforeAnyFileReadText,
+                    (false, true) => VerificationMsg.StoppedByErrorAfterDoneTotalText(reached, planned),
+                    (false, false) => OperationsMsg.StoppedByErrorBeforeAnyFileText,
+                });
+                if (matched > 0) parts.Add(OperationsMsg.CountMatchText(matched));
             }
             // "All match" only about files that were compared: a manifest without a usable line verified nothing.
             else if (!any)
             {
                 if (leftBeside > 0)
                 {
-                    parts.Add("the files it lists were checked beside them");
-                    if (skipped > 0) parts.Add($"{skipped:N0} lines not verified");
+                    parts.Add(OperationsMsg.FilesItListsCheckedBesideThemText);
+                    if (skipped > 0) parts.Add(OperationsMsg.CountLinesNotVerifiedText(skipped));
                 }
-                else if (absent > 0) parts.Add("none of the files it lists is here");
-                else parts.Add(skipped > 0 ? $"nothing verified: none of its {skipped:N0} lines is a checksum line" : "nothing verified: the manifest lists no files");
+                else if (absent > 0) parts.Add(OperationsMsg.NoneFilesItListsHereText);
+                else parts.Add(skipped > 0 ? OperationsMsg.NothingVerifiedNoneLinesChecksumLineText(skipped) : OperationsMsg.NothingVerifiedManifestListsNoFilesText);
             }
             // "0 match" says nothing beside what did not.
             else if (matched > 0)
-                parts.Add(mismatched == 0 && missing == 0 && unreadable == 0 && badSignature == 0 ? $"{matched:N0} verified, all match" : $"{matched:N0} match");
-            if (mismatched > 0) parts.Add($"{mismatched:N0} do not match");
-            if (missing > 0) parts.Add($"{missing:N0} missing");
-            if (unreadable > 0) parts.Add($"{unreadable:N0} unreadable");
-            if (skipped > 0 && matched + mismatched + missing + unreadable > 0) parts.Add($"{skipped:N0} lines not verified");
-            if (absent > 0 && any) parts.Add($"{absent:N0} not here, not looked for");
-            if (leftBeside > 0 && any) parts.Add($"{leftBeside:N0} checked beside them");
+                parts.Add(mismatched == 0 && missing == 0 && unreadable == 0 && badSignature == 0 ? OperationsMsg.CountVerifiedAllMatchText(matched) : OperationsMsg.CountMatchText(matched));
+            if (mismatched > 0) parts.Add(OperationsMsg.CountDoNotMatchText(mismatched));
+            if (missing > 0) parts.Add(VerificationMsg.CountMissingText(missing));
+            if (unreadable > 0) parts.Add(OperationsMsg.CountUnreadableText(unreadable));
+            if (skipped > 0 && matched + mismatched + missing + unreadable > 0) parts.Add(OperationsMsg.CountLinesNotVerifiedText(skipped));
+            if (absent > 0 && any) parts.Add(OperationsMsg.CountNotHereNotLookedText(absent));
+            if (leftBeside > 0 && any) parts.Add(OperationsMsg.CountCheckedBesideThemText(leftBeside));
             if (signed.Count <= 3) parts.AddRange(signed);
             else
-                parts.Add($"{_goodSignatures + _badSignatures + _otherSignatures:N0} signatures over checksum files: {_goodSignatures:N0} good"
-                          + (_badSignatures > 0 ? $", {_badSignatures:N0} bad" : "") + (_otherSignatures > 0 ? $", {_otherSignatures:N0} could not vouch" : ""));
-            Job.SetSummary(string.Join(", ", parts));
+            {
+                var results = new List<LocalizedText> { OperationsMsg.CountGoodText(_goodSignatures) };
+                if (_badSignatures > 0) results.Add(OperationsMsg.CountBadText(_badSignatures));
+                if (_otherSignatures > 0) results.Add(OperationsMsg.CountCouldNotVouchText(_otherSignatures));
+                parts.Add(OperationsMsg.CountSignaturesOverChecksumFilesResultsText(_goodSignatures + _badSignatures + _otherSignatures, Fmt.List(results, ListKind.Plain)));
+            }
+            Job.SetSummary(Fmt.List(parts, ListKind.Plain));
             compared?.Release();
         }
     }
@@ -662,39 +673,39 @@ internal sealed class VerifyChecksumsExecutor(Job job, IFileSystemOperations fs,
     /// whether anything signs it could not be found out (its folder could not be listed) or the signatures not checked.
     /// </summary>
     private IReadOnlyList<SignatureCheck> SignaturesOver(string manifestPath, string name, IReadOnlyList<SignatureClaim>? claims, byte[] content,
-        VerificationReport report, List<string> summary, Verification.VerificationService.RequestScope scope, out string? unvouched)
+        VerificationReport report, List<LocalizedText> summary, Verification.VerificationService.RequestScope scope, out LocalizedText? unvouched)
     {
         unvouched = null;
         if (claims is { Count: 0 }) return [];
         if (claims is null || Verification.VerificationService.Current is not { } service)
         {
             unvouched = claims is null
-                ? $"Whether a signature vouches for {name} could not be found out: its folder could not be listed."
-                : $"The signatures over {name} were not checked: checking signatures is not set up here.";
+                ? OperationsMsg.WhetherSignatureVouchesNameCouldNotText(name)
+                : OperationsMsg.SignaturesOverNameNotCheckedCheckingText(name);
             Issue(IssueSeverity.Warning, manifestPath, unvouched, StepOutcome.Committed);
             report.Note(unvouched);
-            summary.Add($"{name}: signatures not checked");
+            summary.Add(OperationsMsg.NameSignaturesNotCheckedText(name));
             return [];
         }
         var checks = service.CheckSignaturesOver(manifestPath, claims, content, Job.Token, scope);
         foreach (var check in checks)
         {
-            string text = $"{System.IO.Path.GetFileName(check.Claim.Signature)} (over {name}): {check.Result.Text}.";
+            var text = VerificationMsg.SignatureOverManifestResultText(System.IO.Path.GetFileName(check.Claim.Signature), name, check.Result.Text);
             report.Note(text);
             switch (check.Result.State)
             {
                 case VerificationState.SignatureGood:
                     _goodSignatures++;
-                    summary.Add($"{name} signed by {check.Result.Signer}");
+                    summary.Add(OperationsMsg.NameSignedBySignerText(name, check.Result.Signer ?? ""));
                     break;
                 case VerificationState.SignatureBad:
                     _badSignatures++;
-                    summary.Add($"{name}: {Verifier.Short(check.Result)}");
+                    summary.Add(Fmt.LabelValue(LocalizedText.Of(MessageArg.Name(name)), Verifier.Short(check.Result)));
                     Issue(IssueSeverity.Error, manifestPath, text, StepOutcome.Failed, SignatureCause);
                     break;
                 default:
                     _otherSignatures++;
-                    summary.Add($"{name}: {Verifier.Short(check.Result)}");
+                    summary.Add(Fmt.LabelValue(LocalizedText.Of(MessageArg.Name(name)), Verifier.Short(check.Result)));
                     Issue(IssueSeverity.Warning, manifestPath, text, StepOutcome.Committed);
                     break;
             }

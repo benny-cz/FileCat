@@ -1,0 +1,60 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-installer",
+  "rid": "win-x64",
+  "testedCommit": "1e2ee6931d7314a8bdc4a80a62b36a68013a2b4c",
+  "testedTree": "a73f7269bf7589ee0211d42f5fa18e6affd3ca91",
+  "sourcePacketSha256": "d26c25a0a80aafc4bf64be0682748821e150df74871dbf707e512fb05b24deb0",
+  "result": "passed",
+  "packageKind": "setup",
+  "portablePackageSha256": "4474dcd8837d2264ce68efd614e469356e1f8ca7e48075f5d5fea70e31a0c6ae",
+  "packageSha256": "24f1f8c95d5de04510839daf05ef76313955e4074f11a1994c61ea227b761da4",
+  "installedWorkerSha256": "993fc64169b87bfbb00c1cbc7916b60439acc4a018f77c3f1001d40135087784",
+  "installedWorkerPath": "C:\\Program Files\\FileCat\\FileCat.exe",
+  "testAssemblySha256": "d1bb18f354a21c05ede852f7ee8b3757aac04ea1e28922e4ceae5fa80a69e065",
+  "testTrxSha256": "875570a6bf5a0048d3a4ed444674da82fcf3d2a50c80ef51319dabcba0731e5a",
+  "testPassedCount": 13,
+  "selectionMatchesPortable": true,
+  "environmentSha256": "5555d76ca0e7d0f41dfe41c7c067e82317531ce1a3f61d73846145d33a3a248b",
+  "attempts": [
+    {
+      "selection": "13 package route cases",
+      "passed": 12,
+      "failed": 1,
+      "reason": "First-run TarZstd UI readiness timeout",
+      "trxSha256": "14b27b9d66720415b6c24d616a46cec6307baeab95f886aee4a93a59a82065f2"
+    },
+    {
+      "selection": "13 package route cases",
+      "passed": 13,
+      "failed": 0,
+      "trxSha256": "875570a6bf5a0048d3a4ed444674da82fcf3d2a50c80ef51319dabcba0731e5a"
+    }
+  ],
+  "sources": [
+    {
+      "file": "compiler.json",
+      "sha256": "a3cbfaeacf70a2c3743437fd4865b4ace996a38a76c38bf0ce0a909592a831a4"
+    },
+    {
+      "file": "installer-win-x64.json",
+      "sha256": "685e3cd93deae3b73c2ae26fb0aee14d1082c2adaa079cc7814ba2f9d3908ce1"
+    },
+    {
+      "file": "windows-installer-initial-1e2.trx",
+      "sha256": "14b27b9d66720415b6c24d616a46cec6307baeab95f886aee4a93a59a82065f2"
+    },
+    {
+      "file": "windows-installer-package-route-1e2.trx",
+      "sha256": "875570a6bf5a0048d3a4ed444674da82fcf3d2a50c80ef51319dabcba0731e5a"
+    },
+    {
+      "file": "windows-portable-package-route-1e2.trx",
+      "sha256": "5d76f1b5736bc08bcad12c54d7bb9893b99a87758ae5d4a45090327e9a2b6ced"
+    },
+    {
+      "file": "windows-installer-environment-1e2.json",
+      "sha256": "5555d76ca0e7d0f41dfe41c7c067e82317531ce1a3f61d73846145d33a3a248b"
+    }
+  ]
+}

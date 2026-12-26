@@ -1,0 +1,391 @@
+{
+  "schema": "filecat-cab-fragments/1",
+  "experiment": "EX-ASTRA-1",
+  "windowsBuild": "10.0.26320",
+  "python": "3.13.13",
+  "source": {
+    "recipe": "random.Random(23245).randbytes(75000)",
+    "length": 75000,
+    "sha256": "0e78cdde542702e10646e9765aa0d7e597a268e8e56756c5974a38fafd5bf0ad",
+    "localModified": "2026-01-15 13:34:58"
+  },
+  "tools": [
+    {
+      "file": "makecab.exe",
+      "sha256": "0580e09a7c12f3144fcef1eea64067b5ba36a2070d31db01b697cac1ca64d369"
+    },
+    {
+      "file": "cabinet.dll",
+      "sha256": "5a40a149fa96a2788ba281e2e964ac983de3c6ea931e9df44b6693f1fae10edf"
+    },
+    {
+      "file": "7z.exe",
+      "sha256": "cf20cf85335562d6d62ba191614393f8da80664d3d6126c9fbaec9c7caadaaa2"
+    }
+  ],
+  "sets": [
+    {
+      "method": "Stored",
+      "typeCompress": 0,
+      "ddf": [
+        ".Set DiskDirectoryTemplate=\"<work>/fixtures/CabFragments/Stored\"",
+        ".Set SourceDir=\"<work>/input\"",
+        ".Set RptFileName=nul",
+        ".Set InfFileName=nul",
+        ".Set Cabinet=ON",
+        ".Set CabinetNameTemplate=p*.cab",
+        ".Set MaxCabinetSize=0",
+        ".Set MaxDiskSize=16384",
+        ".Set Compress=OFF",
+        "\"data.bin\""
+      ],
+      "cabinets": [
+        {
+          "path": "CabFragments/Stored/p1.cab",
+          "length": 16384,
+          "sha256": "0965413c1a97937aee9ad6ba392cd42f08f90ea417723d5805a151ef1da846cc",
+          "setId": 769,
+          "index": 0,
+          "flags": 2,
+          "previous": null,
+          "next": "p2.cab",
+          "folderStart": 83,
+          "blocks": [
+            {
+              "checksum": 761755141,
+              "packed": 16293,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Stored/p2.cab",
+          "length": 16384,
+          "sha256": "9c6befc11f919908cdabb90e61e3b3ad251b981bfe9a1511173e5083aae42804",
+          "setId": 769,
+          "index": 1,
+          "flags": 3,
+          "previous": "p1.cab",
+          "next": "p3.cab",
+          "folderStart": 97,
+          "blocks": [
+            {
+              "checksum": 2737268877,
+              "packed": 16279,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Stored/p3.cab",
+          "length": 16384,
+          "sha256": "3a8a24d351f6b530ea6ea6615a31d0be329c4d61e32a94451b8c2d4be9887d25",
+          "setId": 769,
+          "index": 2,
+          "flags": 3,
+          "previous": "p1.cab",
+          "next": "p4.cab",
+          "folderStart": 97,
+          "blocks": [
+            {
+              "checksum": 3938492040,
+              "packed": 196,
+              "plain": 32768
+            },
+            {
+              "checksum": 361890797,
+              "packed": 16075,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Stored/p4.cab",
+          "length": 16384,
+          "sha256": "316d6133d8f0770906f3336343e8f2eb8b0976b9739afc5389b53f84a24d5400",
+          "setId": 769,
+          "index": 3,
+          "flags": 3,
+          "previous": "p1.cab",
+          "next": "p5.cab",
+          "folderStart": 97,
+          "blocks": [
+            {
+              "checksum": 761294184,
+              "packed": 16279,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Stored/p5.cab",
+          "length": 9977,
+          "sha256": "3dcb809ee71665891511d9fe3434748635e5903fb66a3321c2fa2a860a96f2da",
+          "setId": 769,
+          "index": 4,
+          "flags": 1,
+          "previous": "p1.cab",
+          "next": null,
+          "folderStart": 83,
+          "blocks": [
+            {
+              "checksum": 2705864202,
+              "packed": 414,
+              "plain": 32768
+            },
+            {
+              "checksum": 3459393064,
+              "packed": 9464,
+              "plain": 9464
+            }
+          ]
+        }
+      ],
+      "extractedLength": 75000,
+      "extractedSha256": "0e78cdde542702e10646e9765aa0d7e597a268e8e56756c5974a38fafd5bf0ad"
+    },
+    {
+      "method": "Mszip",
+      "typeCompress": 1,
+      "ddf": [
+        ".Set DiskDirectoryTemplate=\"<work>/fixtures/CabFragments/Mszip\"",
+        ".Set SourceDir=\"<work>/input\"",
+        ".Set RptFileName=nul",
+        ".Set InfFileName=nul",
+        ".Set Cabinet=ON",
+        ".Set CabinetNameTemplate=p*.cab",
+        ".Set MaxCabinetSize=0",
+        ".Set MaxDiskSize=16384",
+        ".Set Compress=ON",
+        ".Set CompressionType=MSZIP",
+        "\"data.bin\""
+      ],
+      "cabinets": [
+        {
+          "path": "CabFragments/Mszip/p1.cab",
+          "length": 16384,
+          "sha256": "af750b2293e0b05a3ddea3db3500c4b92f35fc5276e39d79343ddbcde755172c",
+          "setId": 769,
+          "index": 0,
+          "flags": 2,
+          "previous": null,
+          "next": "p2.cab",
+          "folderStart": 83,
+          "blocks": [
+            {
+              "checksum": 2115749563,
+              "packed": 16293,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Mszip/p2.cab",
+          "length": 16384,
+          "sha256": "c33188f1fdee473599538eed019518ba67ffd590e9e4c3b8e6c22f8b121e236e",
+          "setId": 769,
+          "index": 1,
+          "flags": 3,
+          "previous": "p1.cab",
+          "next": "p3.cab",
+          "folderStart": 97,
+          "blocks": [
+            {
+              "checksum": 2742706400,
+              "packed": 16279,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Mszip/p3.cab",
+          "length": 16384,
+          "sha256": "b622efa3455760707ebe8f7131d9b15f2fc0f6239b1b6af9a1c001e2fbbfe42c",
+          "setId": 769,
+          "index": 2,
+          "flags": 3,
+          "previous": "p1.cab",
+          "next": "p4.cab",
+          "folderStart": 97,
+          "blocks": [
+            {
+              "checksum": 2035578998,
+              "packed": 203,
+              "plain": 32768
+            },
+            {
+              "checksum": 1029302136,
+              "packed": 16068,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Mszip/p4.cab",
+          "length": 16384,
+          "sha256": "04c1476f7c7602b721844393b2e73a655c3870b4a737f97d909366fdcb8749ad",
+          "setId": 769,
+          "index": 3,
+          "flags": 3,
+          "previous": "p1.cab",
+          "next": "p5.cab",
+          "folderStart": 97,
+          "blocks": [
+            {
+              "checksum": 892078298,
+              "packed": 16279,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Mszip/p5.cab",
+          "length": 9998,
+          "sha256": "cedd9e682b3dbb1e410690c9bd14bdd9ff0d70525ab0e74af771de790676bbab",
+          "setId": 769,
+          "index": 4,
+          "flags": 1,
+          "previous": "p1.cab",
+          "next": null,
+          "folderStart": 83,
+          "blocks": [
+            {
+              "checksum": 2620064325,
+              "packed": 428,
+              "plain": 32768
+            },
+            {
+              "checksum": 217162403,
+              "packed": 9471,
+              "plain": 9464
+            }
+          ]
+        }
+      ],
+      "extractedLength": 75000,
+      "extractedSha256": "0e78cdde542702e10646e9765aa0d7e597a268e8e56756c5974a38fafd5bf0ad"
+    },
+    {
+      "method": "Lzx",
+      "typeCompress": 4355,
+      "ddf": [
+        ".Set DiskDirectoryTemplate=\"<work>/fixtures/CabFragments/Lzx\"",
+        ".Set SourceDir=\"<work>/input\"",
+        ".Set RptFileName=nul",
+        ".Set InfFileName=nul",
+        ".Set Cabinet=ON",
+        ".Set CabinetNameTemplate=p*.cab",
+        ".Set MaxCabinetSize=0",
+        ".Set MaxDiskSize=16384",
+        ".Set Compress=ON",
+        ".Set CompressionType=LZX",
+        ".Set CompressionMemory=17",
+        "\"data.bin\""
+      ],
+      "cabinets": [
+        {
+          "path": "CabFragments/Lzx/p1.cab",
+          "length": 16384,
+          "sha256": "dea7bab6a5d4cd1b213d8de6a2f489f0d221de69193466781c8bd518acfa6da8",
+          "setId": 769,
+          "index": 0,
+          "flags": 2,
+          "previous": null,
+          "next": "p2.cab",
+          "folderStart": 83,
+          "blocks": [
+            {
+              "checksum": 2246499496,
+              "packed": 16293,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Lzx/p2.cab",
+          "length": 16384,
+          "sha256": "9163ee603a3c6910aa99b558ac07f074c383bb29d76b11d90ae0b61dd8d4358c",
+          "setId": 769,
+          "index": 1,
+          "flags": 3,
+          "previous": "p1.cab",
+          "next": "p3.cab",
+          "folderStart": 97,
+          "blocks": [
+            {
+              "checksum": 2833710070,
+              "packed": 16279,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Lzx/p3.cab",
+          "length": 16384,
+          "sha256": "bb917c68350114e4fa946ca1963ce6b38b0d2a76e4dc12961679bcbd2655c042",
+          "setId": 769,
+          "index": 2,
+          "flags": 3,
+          "previous": "p1.cab",
+          "next": "p4.cab",
+          "folderStart": 97,
+          "blocks": [
+            {
+              "checksum": 987885210,
+              "packed": 216,
+              "plain": 32768
+            },
+            {
+              "checksum": 778440438,
+              "packed": 16055,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Lzx/p4.cab",
+          "length": 16384,
+          "sha256": "1223496d0fd72a28b7b26051da56f3d98cb2b7900984f2c3e463466c99cb642d",
+          "setId": 769,
+          "index": 3,
+          "flags": 3,
+          "previous": "p1.cab",
+          "next": "p5.cab",
+          "folderStart": 97,
+          "blocks": [
+            {
+              "checksum": 1448928469,
+              "packed": 16279,
+              "plain": 0
+            }
+          ]
+        },
+        {
+          "path": "CabFragments/Lzx/p5.cab",
+          "length": 10015,
+          "sha256": "b99377b03a657799f64ee9891615a4c3034f0adf984163243ab7ca9ecf96df19",
+          "setId": 769,
+          "index": 4,
+          "flags": 1,
+          "previous": "p1.cab",
+          "next": null,
+          "folderStart": 83,
+          "blocks": [
+            {
+              "checksum": 244592283,
+              "packed": 434,
+              "plain": 32768
+            },
+            {
+              "checksum": 596314143,
+              "packed": 9482,
+              "plain": 9464
+            }
+          ]
+        }
+      ],
+      "extractedLength": 75000,
+      "extractedSha256": "0e78cdde542702e10646e9765aa0d7e597a268e8e56756c5974a38fafd5bf0ad"
+    }
+  ]
+}

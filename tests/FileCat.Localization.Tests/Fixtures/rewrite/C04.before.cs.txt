@@ -1,0 +1,15 @@
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C04
+{
+    enum Side { Left, Right }
+
+    static void Show(TextBlock block, Side side, bool isLink, string name)
+    {
+        block.Text = $"Copy the {(isLink ? "link" : "file")} to the other panel.";
+        block.Text = isLink ? "The link was copied." : "The file was copied.";
+        block.Text = $"The {side switch { Side.Left => "left", _ => "right" }} panel shows “{name}”.";
+    }
+}

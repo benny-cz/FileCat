@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>Runs candidate previews against an independently retained in-memory observation revision.</summary>
@@ -117,7 +120,7 @@ public static class AnalysisMemoryRecipes
                 token.ThrowIfCancellationRequested();
                 if (item.ObjectId is not { } owner) continue;
                 if (!facts.TryGetValue(owner, out var components)) facts.Add(owner, components = []);
-                if (components.Count >= AnalysisLimits.Components) throw new InvalidDataException("Too many recorded storage components.");
+                if (components.Count >= AnalysisLimits.Components) throw Fault.New<InvalidDataException>(AnalysisMsg.TooManyRecordedStorageComponentsText);
                 components.Add(item);
             }
         AnalysisNode? ReadPath(ulong id) => byId.GetValueOrDefault(id);
@@ -199,7 +202,7 @@ public static class AnalysisMemoryRecipes
         while (true)
         {
             long current = Volatile.Read(ref s_reserved);
-            if (cost > Budget - current) throw new InvalidOperationException("This candidate preview exceeds the available memory budget. Try an indexed analysis or a smaller captured location.");
+            if (cost > Budget - current) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisCandidatePreviewExceedsAvailableMemoryText);
             if (Interlocked.CompareExchange(ref s_reserved, current + cost, current) == current) return;
         }
     }

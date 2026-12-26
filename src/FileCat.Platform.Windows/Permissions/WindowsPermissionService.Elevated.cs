@@ -1,6 +1,8 @@
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Permissions;
 
@@ -20,11 +22,11 @@ internal sealed partial class WindowsPermissionService
     internal static PermissionInspection InspectElevated(PermissionInspection original, PermissionSections sections,
         CancellationToken cancellation)
     {
-        if (ElevatedInspectionRefusal(original.Snapshot) is { } refusal) throw new NotSupportedException(refusal);
+        if (ElevatedInspectionRefusal(original.Snapshot) is { } refusal) throw Fault.New<NotSupportedException>(refusal);
         if (sections == 0 || (sections & ~(DiscretionarySections | PermissionSections.Audit)) != 0)
-            throw new NotSupportedException("Request only Windows owner, group, access, inheritance or audit sections.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.RequestOnlyWindowsOwnerGroupAccessText);
         var pin = original.TransferLease<WindowsInspectionPin>() ??
-            throw new IOException("The Windows object inspection has ended. Inspect it again.");
+            throw Fault.New<IOException>(PermissionsMsg.WindowsObjectInspectionHasEndedInspectText);
         try
         {
             var snapshot = original.Snapshot;
@@ -40,10 +42,10 @@ internal sealed partial class WindowsPermissionService
         }
     }
 
-    private static string? ElevatedInspectionRefusal(PermissionSnapshot snapshot) =>
+    private static LocalizedText? ElevatedInspectionRefusal(PermissionSnapshot snapshot) =>
         !WindowsTokenAuthority.IsHighIntegrity
-            ? "Only an administrator FileCat window reads Windows security with its own privileges."
+            ? PermissionsMsg.OnlyAdministratorFileCatWindowReadsWindowsText
             : !ElevationBroker.IsNativeFileSecurityHost
-                ? "Reading Windows security in an administrator window is qualified only for native x64 FileCat on Windows 11, not on Windows on Arm or in an emulated process."
-                : !CanBindAuthorizedInspection(snapshot) ? "A bound local Windows object on a fixed NTFS volume is required." : null;
+                ? PermissionsMsg.ReadingWindowsSecurityAdministratorWindowText
+                : !CanBindAuthorizedInspection(snapshot) ? PermissionsMsg.BoundLocalWindowsObjectFixedNtfsText : null;
 }

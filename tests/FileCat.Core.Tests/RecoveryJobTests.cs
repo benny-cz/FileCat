@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using FileCat.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
@@ -35,7 +36,7 @@ public sealed class RecoveryJobTests : IDisposable
         public List<string> Issues { get; } = [];
         public List<string> Progress { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
         public void ReportProgress(string text) => Progress.Add(text);
     }
 
@@ -201,6 +202,93 @@ public sealed class RecoveryJobTests : IDisposable
     }
 
     [Fact]
+    public async Task Row_details_come_with_the_parts_that_a_host_formats_and_escapes_itself()
+    {
+        // The desktop's text is the parts with " · " and the label as read; a terminal words the same parts itself and
+        // escapes the label, the one part that comes from the image.
+        var volume = Assert.Single((await ListAsync(RecoveryProvider.ForImage(RecoveryFixtures.Image("fat12")))).Entries);
+        var tag = Assert.IsType<RecoveryVolumeTag>(volume.Tag);
+        var facts = Assert.IsType<RecoveryVolumeFacts>(tag.Facts);
+        Assert.Equal(tag.Details, facts.Describe());
+        Assert.Equal("FIXTURE · 4.0 MiB · 9 deleted items", tag.DetailsText);
+        Assert.Equal(("FIXTURE", 4L << 20, 9, false), (facts.Label, facts.Length, facts.Count, facts.WholeFileSystem));
+        Assert.Equal((VolumeOrigin.Table, 0L, false), (facts.Origin, facts.Offset, facts.DamagedStart));
+
+        var root = RecoveryProvider.ForImage(RecoveryFixtures.Image("fat32"), 1);
+        var docs = Assert.Single((await ListAsync(root)).Entries, e => e.Name == "docs");
+        var docsTag = Assert.IsType<RecoveryEntryTag>(docs.Tag);
+        Assert.True(docsTag is { Live: true, State: null, DeletedInside: > 0 });
+        Assert.Matches(@"^Holds \d+ deleted items?\.", docsTag.DetailsText);
+        // A review root keeps the row's own details, so a review screen formats them as the listing does.
+        Assert.Same(docs.Tag, _recovery.GetItemRef(root, docs).RecoveryDetails);
+    }
+
+    [Fact]
+    public async Task A_partly_lost_file_names_its_zero_filled_ranges_and_its_folder_counts_it()
+    {
+        // FAT keeps no list of a deleted file's pieces: frag-a.bin's first 16 KiB come back, the other 24 KiB as zeros.
+        var image = RecoveryFixtures.Image("fat12");
+        var volume = Assert.Single((await ListAsync(RecoveryProvider.ForImage(image))).Entries);
+        // frag-a.bin's gap is where FAT's one-run guess met other data: counted as incomplete, not partly lost.
+        Assert.True(Assert.IsType<RecoveryVolumeTag>(volume.Tag).Inside.Incomplete >= 1);
+        var root = RecoveryProvider.ForImage(image, 1);
+        var rows = (await ListAsync(root)).Entries;
+        var frag = Assert.IsType<RecoveryEntryTag>(Assert.Single(rows, e => e.Name == "frag-a.bin").Tag);
+        Assert.Equal(RecoveryState.Partial, frag.State);
+        Assert.Equal(new (long Offset, long Length)[] { (16384, 24576) }, frag.ZeroFilled);
+        var tiny = Assert.IsType<RecoveryEntryTag>(Assert.Single(rows, e => e.Name == "tiny.txt").Tag);
+        Assert.Empty(tiny.ZeroFilled);
+        Assert.Null(tiny.Loss);
+        Assert.Equal("FAT12", _recovery.FileSystemOf(root));
+        // The loss as numbers, for a host's own words and sizes; the sentence says which it is (here: other data uses that
+        // space now, nothing is unreadable), and the notes leave that sentence out.
+        // FAT keeps no list of the pieces, so the run past the first cluster is a guess: what it runs into was not found,
+        // and frag-a.bin's real second piece is intact in free space (the fixture writes it after frag-b and frag-c).
+        Assert.Equal(new RecoveryLoss(24576, 40960, InUse: true, Unreadable: false, Guessed: true), frag.Loss);
+        Assert.True(frag.RunGuessed);
+        const string loss = "24.0 KiB of 40.0 KiB were not found: the one run FileCat reads continues into space other data uses now; " +
+            "those bytes come back as zeros.";
+        Assert.StartsWith(loss, frag.Reasons, StringComparison.Ordinal);
+        Assert.Equal(loss + " " + frag.Notes, frag.Reasons);
+        // A deleted folder counts what it holds, as a folder that still exists does; the desktop's text stays its own notes.
+        var photos = Assert.IsType<RecoveryEntryTag>(Assert.Single(rows, e => e.Name == "photos").Tag);
+        Assert.True(photos.DeletedFolder);
+        Assert.Equal(2, photos.DeletedInside);
+        Assert.DoesNotContain("Holds", photos.DetailsText, StringComparison.Ordinal);
+        // Its one run is where its list of contents starts, in unallocated space.
+        Assert.Equal(ExtentState.Free, Assert.Single(photos.Runs).State);
+        // The display path's parts: the image, no volume for a one-volume image, then the folders inside it.
+        var (source, volumeName, folders) = _recovery.GetDisplayParts(root.WithPath("old"));
+        Assert.EndsWith("fat12.img", source, StringComparison.Ordinal);
+        Assert.Null(volumeName);
+        Assert.Equal(["old"], folders);
+    }
+
+    [Fact]
+    public async Task A_disk_s_volumes_give_their_place_and_its_search_hint_counts_every_gap_it_reads()
+    {
+        var disk = RecoveryProvider.ForImage(RecoveryFixtures.Image("disk-mbr"));
+        var rows = await ListAsync(disk);
+        var facts = rows.Entries.Select(e => Assert.IsType<RecoveryVolumeTag>(e.Tag).Facts!).OrderBy(f => f.Offset).ToArray();
+        Assert.Equal(2, facts.Length);
+        Assert.Equal((1L << 20, 20L << 20, VolumeOrigin.Table, 1), (facts[0].Offset, facts[0].Length, facts[0].Origin, facts[0].Count));
+        Assert.Equal(21L << 20, facts[1].Offset);
+        // A 48 MiB disk with two 20 MiB partitions: the search reads the 1 MiB before the first and the 7 MiB after the last.
+        Assert.Equal(new RecoveryProvider.DiskSearch(8L << 20, false), _recovery.DescribeDiskSearch(disk));
+        Assert.Equal(2, _recovery.ItemCount(disk));
+        Assert.Contains(rows.Issues, issue => issue.StartsWith("8.0 MiB of this disk is in no partition.", StringComparison.Ordinal));
+        // A host words the hint itself; the provider gives it the numbers.
+        var terminal = new RecoveryProvider { SearchHint = hint => LocalizedText.Rendered($"{hint.Kind} {hint.Bytes} {hint.Searched}") };
+        try
+        {
+            var sink = new Sink();
+            await terminal.EnumerateAsync(disk, sink, TestContext.Current.CancellationToken);
+            Assert.Contains($"Disk {8L << 20} False", sink.Issues);
+        }
+        finally { terminal.CloseAll(); }
+    }
+
+    [Fact]
     public async Task Recovered_folders_and_files_arrive_whole_and_partial_ones_say_what_is_lost()
     {
         var root = RecoveryProvider.ForImage(RecoveryFixtures.Image("fat32"), 1);
@@ -230,7 +318,7 @@ public sealed class RecoveryJobTests : IDisposable
         Assert.All(copied[16384..], b => Assert.Equal(0, b));
         var warning = Assert.Single(job.Issues);
         Assert.Equal("frag-a.bin", warning.Path);
-        // "24 KiB of 40 KiB are lost (bytes 16,384–40,959) …", in the user's number format.
+        // "24.0 KiB of 40.0 KiB are lost (bytes 16,384–40,959) …", in the user's number format.
         Assert.StartsWith(PartialContent.Describe([(16384, 24576)], 40960), warning.Message, StringComparison.Ordinal);
     }
 
@@ -253,7 +341,7 @@ public sealed class RecoveryJobTests : IDisposable
         var job = await WaitAsync(_jobs.Submit(new JobRequest { Kind = JobKind.Copy, Sources = [_recovery.GetItemRef(root, row)], Destination = Location.FileSystem(target) }));
         Assert.Equal(JobState.CompletedWithIssues, job.State);
         Assert.Equal(data, File.ReadAllBytes(Path.Combine(target, row.Name)));
-        Assert.StartsWith(RecoveryItem.UncertainStart, Assert.Single(job.Issues).Message, StringComparison.Ordinal);
+        Assert.StartsWith(RecoveryNotes.UncertainStart.ToString(), Assert.Single(job.Issues).Message, StringComparison.Ordinal);
 
         // Dragging would hand the file over without that warning: it goes through F5.
         var (staged, refusal) = FileCat.Core.Operations.DragStaging.Stage([_recovery.GetItemRef(root, row)], _providers, new IdentityAwareTestFiles(), _dir.Dir("drag"), TestContext.Current.CancellationToken);
@@ -277,7 +365,7 @@ public sealed class RecoveryJobTests : IDisposable
         var root = RecoveryProvider.ForImage(path, 1);
 
         var quick = await ListAsync(root);
-        Assert.Contains(quick.Issues, i => i.StartsWith("The lists of contents of 1 deleted folder may go on", StringComparison.Ordinal));
+        Assert.Contains(quick.Issues, i => i.StartsWith("The list of contents of 1 deleted folder may go on", StringComparison.Ordinal));
         Assert.Empty(quick.Progress);
         var offer = _recovery.DescribeFreeSpaceSearch(root)!;
         Assert.Equal((1, false), (offer.OpenListings, offer.Searched));
@@ -285,7 +373,7 @@ public sealed class RecoveryJobTests : IDisposable
 
         _recovery.SearchFreeSpace(root);
         var deep = await ListAsync(root);
-        Assert.DoesNotContain(deep.Issues, i => i.StartsWith("The lists of contents", StringComparison.Ordinal));
+        Assert.DoesNotContain(deep.Issues, i => i.StartsWith("The list", StringComparison.Ordinal));
         Assert.StartsWith("Searching free space: 0%", deep.Progress[0], StringComparison.Ordinal);
         Assert.StartsWith("Searching free space: 100%", deep.Progress[^1], StringComparison.Ordinal);
         Assert.True(_recovery.DescribeFreeSpaceSearch(root)!.Searched);

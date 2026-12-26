@@ -6,6 +6,10 @@ using Microsoft.Win32;
 
 namespace FileCat.Platform.Windows.Tests;
 
+[CollectionDefinition("Registry import budgets", DisableParallelization = true)]
+public sealed class RegistryImportBudgetCollection;
+
+[Collection("Registry import budgets")]
 public sealed class RegistryImportBudgetTests
 {
     private const string Probe = "HKEY_CURRENT_USER\\Software\\FileCatSecurityReviewProbe";
@@ -178,7 +182,7 @@ public sealed class RegistryImportBudgetTests
         Deep(text.Append('['), Probe + "\\Missing" + (headers - 1), depth).Append("\\b]\r\n");
         var run = await PreviewOnOwnThread(text.ToString());
         TestContext.Current.TestOutputHelper?.WriteLine($"Deep deletions: headers={headers}, depth={depth}, elapsed={run.Elapsed}, allocated={run.Allocated:N0} bytes, error={run.Error?.Message}");
-        Assert.Equal($"This file changes a key after deleting its ancestor at line {headers + 2}.", Assert.IsType<FormatException>(run.Error).Message);
+        Assert.Equal($"This file changes a key after deleting its ancestor at line {headers + 2:N0}.", Assert.IsType<FormatException>(run.Error).Message);
         // About 220 MB, mostly parsing the headers' 7.7 million characters; 16 GB before.
         Assert.True(run.Allocated < 512L << 20, $"Preview allocated {run.Allocated:N0} bytes.");
     }

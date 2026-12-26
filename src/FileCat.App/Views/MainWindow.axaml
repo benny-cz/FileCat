@@ -3,9 +3,9 @@
         xmlns:vm="using:FileCat.App.ViewModels"
         xmlns:local="using:FileCat.App.Views"
         xmlns:controls="using:FileCat.App.Controls"
+        xmlns:m="using:FileCat.App.Messages"
         x:Class="FileCat.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="FileCat"
         Width="1280" Height="800" MinWidth="640" MinHeight="420"
         WindowStartupLocation="CenterScreen"
         Icon="/Assets/filecat.ico">
@@ -18,8 +18,8 @@
         <Menu x:Name="MainMenu" />
         <!-- Runs any command without walking the menus (plan §4.4); its width follows the room the menus leave. -->
         <TextBox x:Name="CommandSearchBox" Grid.Column="1" Classes="commandSearch" HorizontalAlignment="Right"
-                 Margin="8,2,6,2" PlaceholderText="Search commands"
-                 AutomationProperties.Name="Search commands" />
+                 Margin="8,2,6,2" PlaceholderText="{x:Static m:MainWindowMsg.SearchCommandsHint}"
+                 AutomationProperties.Name="{x:Static m:MainWindowMsg.SearchCommandsName}" />
       </Grid>
       <!-- Stable primary actions; More retains secondary commands. Classic layout remains an Appearance option. -->
       <Border x:Name="ToolbarRow" Classes="toolbar" IsVisible="{Binding ShowToolbar}">
@@ -27,8 +27,8 @@
           <ScrollViewer x:Name="ToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <WrapPanel x:Name="Toolbar" />
           </ScrollViewer>
-          <Button x:Name="ToolbarMore" Grid.Column="1" Content="More ▾" Margin="4,2,4,2"
-                  AutomationProperties.Name="More toolbar commands" />
+          <Button x:Name="ToolbarMore" Grid.Column="1" Content="{x:Static m:MainWindowMsg.MoreButton}" Margin="4,2,4,2"
+                  AutomationProperties.Name="{x:Static m:MainWindowMsg.MoreCommandsName}" />
         </Grid>
       </Border>
     </StackPanel>
@@ -38,7 +38,7 @@
            blank one while a slow start goes on. The panels replace it. -->
       <StackPanel x:Name="StartupMark" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
         <Image Source="/Assets/filecat.png" Width="72" Height="72" Opacity="0.85" />
-        <TextBlock Text="Starting FileCat…" Classes="muted" HorizontalAlignment="Center" />
+        <TextBlock Text="{x:Static m:MainWindowMsg.Starting}" Classes="muted" HorizontalAlignment="Center" />
       </StackPanel>
     </Grid>
 
@@ -69,11 +69,11 @@
 
     <Border Grid.Row="3" Classes="status" IsVisible="{Binding ShowCommandLine}">
       <Grid ColumnDefinitions="Auto,*">
-        <TextBlock Text="{Binding Workspace.ActiveTab.ShownPath, StringFormat='{}{0}>'}" VerticalAlignment="Center" Classes="muted"
+        <TextBlock x:Name="CommandPrompt" Text="{Binding Workspace.ActiveTab.ShownPath, StringFormat='{}{0}>'}"
+                   VerticalAlignment="Center" Classes="commandPrompt"
                    MaxWidth="520" TextTrimming="{x:Static TextTrimming.LeadingCharacterEllipsis}" />
         <TextBox x:Name="CommandLine" Grid.Column="1" Classes="path" Text="{Binding CommandLineText}"
-                 PlaceholderText="Command line (Ctrl+E) · Ctrl+Enter inserts the focused name"
-                 AutomationProperties.Name="Command line" />
+                 AutomationProperties.Name="{x:Static m:MainWindowMsg.CommandLineName}" />
       </Grid>
     </Border>
 
@@ -85,15 +85,14 @@
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:KeyBarItem">
-          <!-- The label's column takes what the number leaves, so a label too long for its key ends in an ellipsis;
-               the name and tip give the whole command and its key. -->
+          <!-- Dock the legend first so the label measures against the width left in the key. -->
           <Button Classes="fkey" IsEnabled="{Binding IsEnabled}" Tag="{Binding CommandId}" Click="OnKeyBarClick"
                   AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Tip}"
                   ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True">
-            <Grid ColumnDefinitions="Auto,*">
-              <TextBlock Classes="fkeynum" Text="{Binding Number}" />
-              <TextBlock Grid.Column="1" Classes="fkeylabel" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-            </Grid>
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Classes="fkeynum"><Run Text="{DynamicResource FcFunctionKeyPrefix}" /><Run Text="{Binding Number}" /></TextBlock>
+              <TextBlock Classes="fkeylabel" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
           </Button>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
@@ -118,12 +117,33 @@
         <TextBlock Classes="small" Text="{Binding NotificationRepeatText}"
                    IsVisible="{Binding NotificationRepeatText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button x:Name="RestoreWorkspaceNotificationButton" Content="Restore previous workspace"
+          <Button x:Name="RestoreWorkspaceNotificationButton" Content="{x:Static m:MainWindowMsg.RestoreWorkspace}"
                   IsVisible="{Binding NotificationRestoreWorkspace}" Click="OnNotificationRestoreWorkspaceClicked" />
-          <Button x:Name="NotificationCopyButton" Content="Copy text" Click="OnNotificationCopyClicked" AutomationProperties.Name="Copy notification" />
-          <Button x:Name="NotificationHistoryButton" Content="History" Click="OnNotificationHistoryClicked" AutomationProperties.Name="Recent notifications" />
-          <Button x:Name="NotificationCloseButton" Content="Dismiss" Click="OnNotificationCloseClicked" AutomationProperties.Name="Dismiss notification" />
+          <Button x:Name="NotificationCopyButton" Content="{x:Static m:MainWindowMsg.CopyNotification}" Click="OnNotificationCopyClicked" AutomationProperties.Name="{x:Static m:MainWindowMsg.CopyNotificationName}" />
+          <Button x:Name="NotificationHistoryButton" Content="{x:Static m:MainWindowMsg.NotificationHistory}" Click="OnNotificationHistoryClicked" AutomationProperties.Name="{x:Static m:MainWindowMsg.NotificationHistoryName}" />
+          <Button x:Name="NotificationCloseButton" Content="{x:Static m:MainWindowMsg.DismissNotification}" Click="OnNotificationCloseClicked" AutomationProperties.Name="{x:Static m:MainWindowMsg.DismissNotificationName}" />
         </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- The question about a preview language of the system's list. It is no notification: those replace one another, and this
+         one waits for its answer without taking the keyboard. -->
+    <Border x:Name="LanguageOfferCard" Grid.Row="1" Classes="notification"
+            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="24,22,24,0" MaxWidth="640"
+            IsVisible="{Binding LanguageOffer, Converter={x:Static ObjectConverters.IsNotNull}}"
+            AutomationProperties.Name="{Binding LanguageOffer.Announcement, FallbackValue={x:Null}}"
+            AutomationProperties.LiveSetting="Polite" AutomationProperties.ControlTypeOverride="Group"
+            AutomationProperties.AccessibilityView="Content">
+      <StackPanel Spacing="6" DataContext="{Binding LanguageOffer}" x:DataType="vm:LanguageOfferViewModel">
+        <TextBlock Classes="dialogTitle" Text="{Binding Endonym}" />
+        <TextBlock x:Name="LanguageOfferText" Text="{Binding OfferedText}" TextWrapping="Wrap" FlowDirection="{Binding OfferedDirection}" />
+        <TextBlock x:Name="LanguageOfferEnglishText" Classes="small muted" Text="{Binding EnglishText}" TextWrapping="Wrap" FlowDirection="LeftToRight" />
+        <WrapPanel ItemSpacing="8" LineSpacing="6">
+          <Button x:Name="LanguageOfferUseButton" Content="{Binding UseText}" Command="{Binding Use}" FlowDirection="{Binding OfferedDirection}" />
+          <Button x:Name="LanguageOfferKeepEnglishButton" Content="{Binding KeepEnglishText}" Command="{Binding KeepEnglish}" FlowDirection="LeftToRight" />
+          <Button x:Name="LanguageOfferCloseButton" Content="×" Command="{Binding Close}" AutomationProperties.Name="{Binding CloseName}"
+                  ToolTip.Tip="{Binding CloseName}" />
+        </WrapPanel>
       </StackPanel>
     </Border>
 

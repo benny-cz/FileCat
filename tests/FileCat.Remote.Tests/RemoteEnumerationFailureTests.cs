@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Remote.Sftp;
@@ -104,7 +105,7 @@ public sealed class RemoteEnumerationFailureTests(ITestOutputHelper output)
     {
         public List<EntryData> Entries { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private sealed class Rig : IDisposable

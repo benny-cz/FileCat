@@ -43,7 +43,7 @@ public sealed class ViewerFindControlsTests
             viewer.UpdateLayout();
             var border = search.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_BorderElement");
             Assert.Contains("searchPending", search.Classes);
-            Assert.Equal(Application.Current!.FindResource("FcTextMuted")?.ToString(), border.BorderBrush?.ToString());
+            Assert.Equal(Avalonia.Application.Current!.FindResource("FcTextMuted")?.ToString(), border.BorderBrush?.ToString());
 
             search.Text = "al";
             search.Text = "alpha";
@@ -53,20 +53,20 @@ public sealed class ViewerFindControlsTests
             Assert.Equal("Matches found.", AutomationProperties.GetHelpText(search));
             viewer.UpdateLayout();
             Assert.Equal(new Thickness(2), border.BorderThickness);
-            Assert.Equal(Application.Current!.FindResource("FcSuccess")?.ToString(), border.BorderBrush?.ToString());
+            Assert.Equal(Avalonia.Application.Current!.FindResource("FcSuccess")?.ToString(), border.BorderBrush?.ToString());
 
             search.Text = "absent";
             Assert.DoesNotContain("searchFound", search.Classes);
             await Until(() => count.Text == "0 matches" && search.Classes.Contains("searchMissing"));
             Assert.Equal("No matches found.", AutomationProperties.GetHelpText(search));
             Assert.Equal(new Thickness(2), border.BorderThickness);
-            Assert.Equal(Application.Current!.FindResource("FcError")?.ToString(), border.BorderBrush?.ToString());
+            Assert.Equal(Avalonia.Application.Current!.FindResource("FcError")?.ToString(), border.BorderBrush?.ToString());
 
             search.Text = "";
             Assert.Contains("searchPending", search.Classes);
             Assert.DoesNotContain("searchFound", search.Classes);
             Assert.DoesNotContain("searchMissing", search.Classes);
-            Assert.Equal(Application.Current!.FindResource("FcTextMuted")?.ToString(), border.BorderBrush?.ToString());
+            Assert.Equal(Avalonia.Application.Current!.FindResource("FcTextMuted")?.ToString(), border.BorderBrush?.ToString());
         }
         finally { ThemeManager.Apply(previousTheme); }
     }
@@ -96,7 +96,7 @@ public sealed class ViewerFindControlsTests
         await Find(viewer, forward: false);
         Assert.Equal(12, Field<HexView>(viewer, "_hex").Selection.Start);
         Assert.Contains("Wrapped to the end", viewer.StatusText);
-        Assert.Equal("Wrapped to the end. Found \"alpha\".", Field<TextBlock>(viewer, "_wrapNotice").Text);
+        Assert.Equal("Wrapped to the end. Found “alpha”.", Field<TextBlock>(viewer, "_wrapNotice").Text);
         Invoke(viewer, "UpdateStatus");
         Assert.Contains("Wrapped to the end", viewer.StatusText);
         await Find(viewer, forward: true);

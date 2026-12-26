@@ -12,8 +12,8 @@ public sealed class ToolAssociationTests
         string? Resolve(string name) => name == "draft" ? "secret*.txt" : null;
         Assert.True(Mask.TryParse("@draft", Resolve, out var mask, out var error), error);
         Assert.True(mask.IsMatch("secret-file.txt"));
-        var definitions = Associations.Parse("@draft | view | specific.exe | {file}\n*.txt | view | broad.exe | {file}", Resolve, out error);
-        Assert.Null(error);
+        var definitions = Associations.Parse("@draft | view | specific.exe | {file}\n*.txt | view | broad.exe | {file}", Resolve, out var problem);
+        Assert.Null(problem);
         Assert.Equal("specific.exe", Associations.Find(definitions, Associations.View, "secret-file.txt", Resolve)?.Executable);
         Assert.Equal("broad.exe", Associations.Find(definitions, Associations.View, "other.txt", Resolve)?.Executable);
     }

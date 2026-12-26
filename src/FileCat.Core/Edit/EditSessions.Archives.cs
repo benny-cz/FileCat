@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -14,28 +16,28 @@ public sealed partial class EditSessionStore
     {
         ArgumentNullException.ThrowIfNull(source); ct.ThrowIfCancellationRequested();
         var target = source.Target; var member = ArchiveEditEvidence.UniqueMember(target, source.Member.Name);
-        if (!ReferenceEquals(member, source.Member)) throw new IOException("The edit member does not belong to its complete archive assessment.");
+        if (!ReferenceEquals(member, source.Member)) throw Fault.New<IOException>(EditMsg.EditMemberDoesNotBelongToText);
         source.ReviewSource(ct); string workingIdentity = "";
         return CreateSession(displayName, (working,open,files) =>
         {
-            var content = ProgressiveContent.Sequential(source.OpenContent(ct)) ?? throw new IOException("The archive member cannot be opened for editing.");
+            var content = ProgressiveContent.Sequential(source.OpenContent(ct)) ?? throw Fault.New<IOException>(EditMsg.ArchiveMemberCannotOpenedEditingText);
             return ReadOwned(content, () =>
             {
                 var copy = WriteWorkingCopy(content, working, ct, finalize: output =>
                 {
                     workingIdentity = source.WorkingIdentity(output.SafeFileHandle);
-                    if (string.IsNullOrEmpty(workingIdentity)) throw new IOException("The private edit file cannot be identified safely.");
+                    if (string.IsNullOrEmpty(workingIdentity)) throw Fault.New<IOException>(EditMsg.PrivateEditFileCannotIdentifiedSafelyText);
                     source.PreserveOrigin(output, files?.Invoke(), working, ct);
                 },outputFactory:open);
                 if (copy.Length != member.Length || copy.Sha256 != member.Sha256)
-                    throw new IOException("The extracted member does not match its complete assessed bytes; no edit session was created.");
+                    throw Fault.New<IOException>(EditMsg.ExtractedMemberDoesNotMatchItsText);
                 source.ReviewSource(ct); return copy;
             });
         }, (working, copy) =>
         {
             string? directoryIdentity = fs.GetFileIdentity(Path.GetDirectoryName(working)!);
             if (string.IsNullOrEmpty(directoryIdentity) || fs.GetFileIdentity(working) != workingIdentity)
-                throw new IOException("The private edit copy or its directory changed before its record could be published.");
+                throw Fault.New<IOException>(EditMsg.PrivateEditCopyItsDirectoryChangedText);
             source.ReviewSource(ct);
             return NativeRecord(new EditSessionRecord { WorkingPath = working, WorkingIdentity = workingIdentity,
                 WorkingDirectoryIdentity = directoryIdentity }, target, member, copy.Sha256);
@@ -45,7 +47,7 @@ public sealed partial class EditSessionStore
     internal static CommitCheck ReviewArchive(EditSessionRecord record, ArchiveTargetReview target)
     {
         if (!record.IsSupported || !record.IsNativeArchive || record.ArchiveFormat != target.Profile.Format)
-            throw new NotSupportedException("This session does not describe this archive edit profile.");
+            throw Fault.New<NotSupportedException>(EditMsg.ThisSessionDoesNotDescribeThisText);
         ArchiveManifestMember member;
         try { member = ArchiveEditEvidence.UniqueMember(target, record.MemberPath); }
         catch (IOException) { return CommitCheck.MemberChanged; }
@@ -61,9 +63,15 @@ public sealed partial class EditSessionStore
         copy.Native?.RequireSession(record);
         var check = ReviewArchive(record, target);
         if (check == CommitCheck.MemberChanged || check == CommitCheck.ArchiveChanged && !acceptRebase)
-            throw new IOException("The archive edit needs a fresh explicit conflict/rebase decision. Your working copy is kept.");
+            throw Fault.New<IOException>(EditMsg.ArchiveEditNeedsFreshExplicitConflictText);
         var member = ArchiveEditEvidence.UniqueMember(target, record.MemberPath);
-        var plan=target.CreatePlan([new(ArchiveChangeKind.Replace, member.Name, copy.Path, Ordinal: member.Occurrence)]) with{EditInput=copy.Native};
+        var plan=target.CreatePlan([new(ArchiveChangeKind.Replace, member.Name, copy.Path, Ordinal: member.Occurrence)]) with
+        {
+            EditInput = copy.Native,
+            CabEdit = target.Profile.Format == ArchiveWriteFormat.Cab
+                ? new(new(target.Assessment.CatalogRevision, member.Name, member.Type, member.Occurrence), copy.Length, copy.Sha256)
+                : null,
+        };
         copy.Native?.RequireRequest(plan);return plan;
     }
 
@@ -73,31 +81,31 @@ public sealed partial class EditSessionStore
         if (!record.IsSupported || !record.IsNativeArchive || Path.GetFullPath(record.ArchivePath) != publication.Path ||
             actual.Target.Profile != publication.Profile || actual.Target.Assessment.Manifest.Digest != publication.ManifestDigest ||
             !actual.Target.Native.Matches(publication.Native))
-            throw new IOException("The published archive no longer matches this completed edit. The previous session baseline is kept.");
+            throw Fault.New<IOException>(EditMsg.PublishedArchiveNoLongerMatchesThisText);
         var member = ArchiveEditEvidence.UniqueMember(actual.Target, record.MemberPath);
         if (member.Length != copy.Length || member.Sha256 != copy.Sha256)
-            throw new IOException("The actual published member does not match the authorized commit copy.");
-        var content = ProgressiveContent.Sequential(actual.OpenContent(ct)) ?? throw new IOException("The published member cannot be read back.");
+            throw Fault.New<IOException>(EditMsg.ActualPublishedMemberDoesNotMatchText);
+        var content = ProgressiveContent.Sequential(actual.OpenContent(ct)) ?? throw Fault.New<IOException>(EditMsg.PublishedMemberCannotReadBackText);
         ReadOwned(content, () =>
         {
             CheckComplete(content);
-            if (content.Length != copy.Length) throw new IOException("The published member length changed before acknowledgement.");
+            if (content.Length != copy.Length) throw Fault.New<IOException>(EditMsg.PublishedMemberLengthChangedBeforeText);
             var revision = content.GetRevision();
-            if (revision is { } before && before.Length != copy.Length) throw new IOException("The published member revision has a different length.");
+            if (revision is { } before && before.Length != copy.Length) throw Fault.New<IOException>(EditMsg.PublishedMemberRevisionHasDifferentLengthText);
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); byte[] buffer = new byte[1024 * 1024]; long offset = 0;
             while (true)
             {
                 ct.ThrowIfCancellationRequested(); CheckComplete(content); int want = (int)Math.Min(buffer.Length, copy.Length - offset + 1);
                 int read = content.Read(offset, buffer.AsSpan(0, want));
                 ct.ThrowIfCancellationRequested(); CheckComplete(content);
-                if (read < 0 || read > want || read > copy.Length - offset) throw new IOException("The published member changed during readback.");
-                if (read == 0) { if (offset != copy.Length) throw new IOException("The published member ended before complete readback."); break; }
+                if (read < 0 || read > want || read > copy.Length - offset) throw Fault.New<IOException>(EditMsg.PublishedMemberChangedDuringReadbackText);
+                if (read == 0) { if (offset != copy.Length) throw Fault.New<IOException>(EditMsg.PublishedMemberEndedBeforeCompleteReadbackText); break; }
                 hash.AppendData(buffer, 0, read); offset += read;
             }
             if (content.Length != copy.Length || content.GetRevision() != revision)
-                throw new IOException("The published member changed during complete readback.");
+                throw Fault.New<IOException>(EditMsg.PublishedMemberChangedDuringCompleteReadbackText);
             CheckComplete(content);
-            if (Convert.ToHexString(hash.GetHashAndReset()) != copy.Sha256) throw new IOException("The published member readback does not match the commit copy.");
+            if (Convert.ToHexString(hash.GetHashAndReset()) != copy.Sha256) throw Fault.New<IOException>(EditMsg.PublishedMemberReadbackDoesNotMatchText);
             actual.ReviewSource(ct); return new WorkingCopy(copy.Sha256, copy.Crc32, copy.Length);
         });
         // Content close can fail or expose a source change too; no durable acknowledgement precedes it.

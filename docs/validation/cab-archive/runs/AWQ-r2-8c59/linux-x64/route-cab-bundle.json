@@ -1,0 +1,108 @@
+{
+  "schema": "filecat-cab-route/1",
+  "id": "AWQ-linux-x64-ext4/cab",
+  "rid": "linux-x64",
+  "fileSystem": "ext4",
+  "candidateCommit": "30400621de919624a56417e77380641d12847c9a",
+  "receipts": [
+    {
+      "caseId": "xunit-full",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "xunit-full.json",
+      "sha256": "c36ce04075b714e7f0b010887e0d3a95701b1ed53087698c7382ca14e5fb7bcd",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-xunit-full-8c59e7765.json",
+        "sha256": "401f074c937d698c3d6ce880b48d1d74bab3a4c82c357bffccd4702fb1523d99"
+      }
+    },
+    {
+      "caseId": "xunit-scale",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "xunit-scale.json",
+      "sha256": "98dea7678975ac05ec032bd3a9ece9df936b8e8f9c9abbc98bce4ea621d20255",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-xunit-scale-8c59e7765.json",
+        "sha256": "666b9857f5404272d40a9efda3f057f128897b53269e2ce6a0cf88e6665f765d"
+      }
+    },
+    {
+      "caseId": "xunit-budgets",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "xunit-budgets.json",
+      "sha256": "4c2e239f121d1c55e17550d0a39b27e0aac76ac491079d3c904d48c6ea6f2a4d",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-xunit-budgets-8c59e7765.json",
+        "sha256": "82d4f2494f64e14b5f75322d6d7ae2f56b69d869c51b661b8f0a77f5d1a9d07b"
+      }
+    },
+    {
+      "caseId": "native-jobs",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "native-jobs.json",
+      "sha256": "3e9a13cf2694982960bde55d66689e821294fcfef0e24d4d73f7110df782a11d",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-native-jobs-8c59e7765.json",
+        "sha256": "3d3d64e7a96c19758ef34451784ee267893923dfe68fd9cd69668054f80e28dd"
+      }
+    },
+    {
+      "caseId": "interop-write",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "linux-write.json",
+      "sha256": "712a8e5d6fa410e486f741ac7ac225a3c072e22c1d03e17c1037f7ef2550d02d",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-interop-write-8c59e7765.json",
+        "sha256": "690c7c56a40fe6368afb7660167e190f0725f64c1191c2827cd9b046eea0fce3"
+      }
+    },
+    {
+      "caseId": "interop-cross",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "cabw-interop.json",
+      "sha256": "06653433f1b84d1b6cb2f8c80acfa2802486c76617d273114d1b8cfab115adc3",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-interop-cross-8c59e7765.json",
+        "sha256": "3fc7f4a0d01680aa6c04210a74a6d05bbff8416d8d5d25ff9573018cc8fa450b"
+      }
+    },
+    {
+      "caseId": "qualification-composition",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "qualification-composition.json",
+      "sha256": "89cc31beac9fbd5c6c1fe463366a8afef7d36ef45d4cad6bc236e3d7fa4d8645",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-qualification-composition-8c59e7765.json",
+        "sha256": "5227718628e22659e4bafc372b5a028d8d96c662bebd174e9e06bd486fea9236"
+      }
+    },
+    {
+      "caseId": "package-deb",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "package-deb.json",
+      "sha256": "8c33b71560f053e02d93993cac8039daa1e68155a1e16f80f2a79d25fd7b22ed",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-package-deb-8c59e7765.json",
+        "sha256": "b843c645f95e3b216d69208128352efa2ae30dbe01b0d4d0933d3291b6418f79"
+      }
+    },
+    {
+      "caseId": "package-appimage-refusal",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "package-appimage-refusal.json",
+      "sha256": "c4651b627860fe8ff257e138cfda6769efc0c8690b41a1ac77214836f42470e4",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-package-appimage-refusal-8c59e7765.json",
+        "sha256": "95a3a3354330379cb24f4585b7842c2f20f2feca9589bf87e12fc3674a9a7710"
+      }
+    }
+  ]
+}

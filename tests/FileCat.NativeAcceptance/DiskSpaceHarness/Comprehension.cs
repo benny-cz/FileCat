@@ -39,7 +39,7 @@ internal sealed partial class HarnessApp
                 VisibleReadingText(window, text => text.Contains("File size across 2 matching paths", StringComparison.Ordinal)));
             var resultThemes = await CheckResultThemesAsync(window, model, warning: true, "wide-partial");
             await RecipeFrameAsync("comprehension-treemap.png", true, token);
-            var chartMode = window.GetVisualDescendants().OfType<ComboBox>().Single(box => AutomationProperties.GetName(box) == "Chart view");
+            var chartMode = window.GetVisualDescendants().OfType<AnalysisViewSwitch>().Single(view => AutomationProperties.GetName(view) == "Chart view");
             chartMode.SelectedIndex = 1;
             await ReadyAsync(() => window.GetVisualDescendants().OfType<SunburstControl>().Any(chart => chart.IsEffectivelyVisible && chart.Bounds.Height > 0));
             await RecipeFrameAsync("comprehension-sunburst.png", true, token);

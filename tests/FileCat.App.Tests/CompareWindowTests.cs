@@ -175,7 +175,7 @@ public sealed class CompareWindowTests
 
             // Ctrl+C copies the selected bytes as hex.
             window.KeyPress(Avalonia.Input.Key.C, Avalonia.Input.RawInputModifiers.Control, Avalonia.Input.PhysicalKey.C, null);
-            for (int i = 0; i < 100 && !hex.Status.StartsWith("Copied", StringComparison.Ordinal); i++) await Task.Delay(20, ct);
+            for (int i = 0; i < 100 && !hex.Status.ToString().StartsWith("Copied", StringComparison.Ordinal); i++) await Task.Delay(20, ct);
             Assert.Equal("Copied 1 byte as hex.", hex.Status);
             Assert.Equal(b[0x40].ToString("X2"), await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(window.Clipboard!));
         }
@@ -464,7 +464,7 @@ public sealed class CompareWindowTests
             File.SetLastWriteTimeUtc(right, DateTime.UtcNow.AddMinutes(1));
             window.Activate();
             for (int i = 0; i < 250 && window.ChangedNotice is null; i++) await Task.Delay(20, ct);
-            Assert.Contains("\"right.txt\" changed after they were compared", window.ChangedNotice);
+            Assert.Contains("“right.txt” changed after they were compared", window.ChangedNotice);
 
             window.KeyPress(Avalonia.Input.Key.F5, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.F5, null);
             for (int i = 0; i < 250 && (window.IsComparing || !window.Summary.StartsWith("Identical", StringComparison.Ordinal)); i++) await Task.Delay(20, ct);

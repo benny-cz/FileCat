@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Jobs;
@@ -30,9 +32,9 @@ public sealed partial class JobManager
     public InterruptedJob StorageHistoryCandidate(Job job)
     {
         ArgumentNullException.ThrowIfNull(job);
-        if (job.Kind != JobKind.StorageTransform) throw new ArgumentException("Select a storage operation.", nameof(job));
+        if (job.Kind != JobKind.StorageTransform) throw Fault.Attach(new ArgumentException(JobsMsg.SelectStorageOperation, nameof(job)), JobsMsg.SelectStorageOperationText);
         return StorageHistoryCandidate(StorageJournalPolicy.FileName(job.CreatedUtc, job.Id))
-            with { Title = job.Title, CreatedUtc = job.CreatedUtc, SourceCount = job.Request.Sources.Count };
+            .Titled(job.TitleText) with { CreatedUtc = job.CreatedUtc, SourceCount = job.Request.Sources.Count };
     }
 
     public StorageHistoryDiscovery OpenStorageHistory(CancellationToken ct = default) => _storageEvidenceBackend is { } backend
@@ -46,14 +48,14 @@ public sealed partial class JobManager
     public StorageRetainedReviewSnapshot ReadRetainedStorageReview(string acknowledgmentLeaf, CancellationToken ct = default)
     {
         if (!StorageReviewNames.TryParse(acknowledgmentLeaf, out var association, out var kind, out _, out var temporary) || kind != "ack" || temporary)
-            throw new ArgumentException("Select one retained storage acknowledgment from this manager's history.", nameof(acknowledgmentLeaf));
-        var backend = _storageEvidenceBackend ?? throw new NotSupportedException("Private storage review is unavailable on this platform.");
+            throw Fault.Attach(new ArgumentException(JobsMsg.SelectOneRetainedStorageAcknowledgmentFrom, nameof(acknowledgmentLeaf)), JobsMsg.SelectOneRetainedStorageAcknowledgmentFromText);
+        var backend = _storageEvidenceBackend ?? throw Fault.New<NotSupportedException>(JobsMsg.PrivateStorageReviewUnavailableThisPlatformText);
         using var evidence = backend.OpenArtifacts(_journalDirectory, ct);
         var catalog = evidence.Artifacts(association, StorageReviewNames.ArtifactCount, ct);
-        if (catalog.Count > StorageReviewNames.ArtifactCount) throw new IOException("The bounded retained storage inventory was exceeded.");
-        var info = catalog.SingleOrDefault(i => i.Leaf == acknowledgmentLeaf) ?? throw new FileNotFoundException("This retained storage acknowledgment is no longer available.");
+        if (catalog.Count > StorageReviewNames.ArtifactCount) throw Fault.New<IOException>(JobsMsg.BoundedRetainedStorageInventoryExceededText);
+        var info = catalog.SingleOrDefault(i => i.Leaf == acknowledgmentLeaf) ?? throw Fault.New<FileNotFoundException>(JobsMsg.ThisRetainedStorageAcknowledgmentNoLongerText);
         return JournalRecovery.ReadRetainedStorageReview(evidence, info, ct)
-            ?? throw new IOException("The retained storage acknowledgment/report pair could not be verified.");
+            ?? throw Fault.New<IOException>(JobsMsg.RetainedStorageAcknowledgmentReportPairCouldText);
     }
 
     public StorageHistoryAccounting AccountStorageHistory(CancellationToken ct = default) =>
@@ -82,7 +84,7 @@ public sealed partial class JobManager
     public StorageReviewStatus ReadStorageReview(string fileName, CancellationToken ct = default)
     {
         _ = StorageHistoryPath(fileName);
-        var backend = _storageEvidenceBackend ?? throw new NotSupportedException("Private storage review is unavailable on this platform.");
+        var backend = _storageEvidenceBackend ?? throw Fault.New<NotSupportedException>(JobsMsg.PrivateStorageReviewUnavailableThisPlatformText);
         using var owner = backend.OpenJournal(_journalDirectory, fileName, ct);
         return JournalRecovery.ReadStorageReviewStatus(owner, ct);
     }
@@ -91,7 +93,7 @@ public sealed partial class JobManager
         CancellationToken ct = default)
     {
         string path = StorageHistoryPath(fileName);
-        var backend = _storageEvidenceBackend ?? throw new NotSupportedException("Private storage call evidence is unavailable on this platform.");
+        var backend = _storageEvidenceBackend ?? throw Fault.New<NotSupportedException>(JobsMsg.PrivateStorageCallEvidenceUnavailableThisText);
         return JournalRecovery.ReadStorageCalls(path, prefix, afterCall, backend, ct);
     }
 
@@ -99,7 +101,7 @@ public sealed partial class JobManager
     public void CopyStorageCalls(string fileName, StorageJournalPrefix prefix, Func<Stream> createOutput, CancellationToken ct = default)
     {
         string path = StorageHistoryPath(fileName);
-        var backend = _storageEvidenceBackend ?? throw new NotSupportedException("Private storage call evidence is unavailable on this platform.");
+        var backend = _storageEvidenceBackend ?? throw Fault.New<NotSupportedException>(JobsMsg.PrivateStorageCallEvidenceUnavailableThisText);
         JournalRecovery.CopyStorageCalls(path, prefix, createOutput, backend, ct);
     }
 
@@ -107,14 +109,14 @@ public sealed partial class JobManager
     public StorageExportResult ExportStorageCalls(string fileName, StorageJournalPrefix prefix, string destination, CancellationToken ct = default)
     {
         string path = StorageHistoryPath(fileName);
-        var backend = _storageEvidenceBackend ?? throw new NotSupportedException("Private storage call evidence is unavailable on this platform.");
+        var backend = _storageEvidenceBackend ?? throw Fault.New<NotSupportedException>(JobsMsg.PrivateStorageCallEvidenceUnavailableThisText);
         return JournalRecovery.ExportStorageCalls(path, prefix, destination, backend, ct);
     }
 
     public StorageExportResult ExportStorageReview(StorageReviewedJournal reviewed, string destination, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(reviewed); _ = StorageHistoryPath(reviewed.JournalLeaf);
-        var backend = _storageEvidenceBackend ?? throw new NotSupportedException("Private storage review is unavailable on this platform.");
+        var backend = _storageEvidenceBackend ?? throw Fault.New<NotSupportedException>(JobsMsg.PrivateStorageReviewUnavailableThisPlatformText);
         using var owner = backend.OpenJournal(_journalDirectory, reviewed.JournalLeaf, ct);
         return JournalRecovery.ExportStorageReview(owner, reviewed, destination, ct);
     }
@@ -123,7 +125,7 @@ public sealed partial class JobManager
         StorageReviewChoice choice, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(reviewed); _ = StorageHistoryPath(reviewed.JournalLeaf);
-        var backend = _storageEvidenceBackend ?? throw new NotSupportedException("Private storage review is unavailable on this platform.");
+        var backend = _storageEvidenceBackend ?? throw Fault.New<NotSupportedException>(JobsMsg.PrivateStorageReviewUnavailableThisPlatformText);
         using var owner = backend.OpenJournal(_journalDirectory, reviewed.JournalLeaf, ct);
         return JournalRecovery.AcknowledgeStorageReview(owner, reviewed, reviewText, choice, ct);
     }
@@ -132,7 +134,7 @@ public sealed partial class JobManager
     public void CopyStorageReview(StorageReviewedJournal reviewed, Stream destination, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(reviewed); _ = StorageHistoryPath(reviewed.JournalLeaf);
-        var backend = _storageEvidenceBackend ?? throw new NotSupportedException("Private storage review is unavailable on this platform.");
+        var backend = _storageEvidenceBackend ?? throw Fault.New<NotSupportedException>(JobsMsg.PrivateStorageReviewUnavailableThisPlatformText);
         using var owner = backend.OpenJournal(_journalDirectory, reviewed.JournalLeaf, ct);
         JournalRecovery.CopyStorageReview(owner, reviewed, destination, ct);
     }
@@ -140,7 +142,7 @@ public sealed partial class JobManager
     private string StorageHistoryPath(string fileName)
     {
         if (!StoragePaths.IsChildName(fileName) || !StorageJournalPolicy.IsCandidate(fileName))
-            throw new ArgumentException("Select one storage history filename from this manager's journal directory.", nameof(fileName));
+            throw Fault.Attach(new ArgumentException(JobsMsg.SelectOneStorageHistoryFilenameFrom, nameof(fileName)), JobsMsg.SelectOneStorageHistoryFilenameFromText);
         return Path.Join(_journalDirectory, fileName);
     }
 
@@ -159,7 +161,7 @@ public sealed partial class JobManager
     public IReadOnlyList<StorageCurrentObservation> ObserveStorageObjects(IReadOnlyList<(string Path, bool Directory)> objects, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(objects);
-        if (objects.Count > 65) throw new ArgumentException("Observe at most 64 roots and one call object.", nameof(objects));
+        if (objects.Count > 65) throw Fault.Attach(new ArgumentException(JobsMsg.ObserveAtMost64RootsOne, nameof(objects)), JobsMsg.ObserveAtMost64RootsOneText);
         var observed = new List<StorageCurrentObservation>(objects.Count);
         var unavailable = _storageTransforms.Unavailable(StorageAction.Compress);
         foreach (var (path, directory) in objects)
@@ -168,7 +170,7 @@ public sealed partial class JobManager
             if (unavailable is not null) { observed.Add(new(path, null, unavailable)); continue; }
             ItemRef item;
             try { item = ItemRef.ForFileSystemPath(path, directory ? EntryKind.Directory : EntryKind.File); }
-            catch (ArgumentException error) { observed.Add(new(path, null, new(StorageReasonKind.FileCatBoundary, "source-path", error.Message, false))); continue; }
+            catch (ArgumentException error) { observed.Add(new(path, null, new(StorageReasonKind.FileCatBoundary, "source-path", ErrorText.ForPeople(error), false))); continue; }
             if (StoragePaths.SourceProblem(item) is { } lexical) { observed.Add(new(path, null, lexical)); continue; }
             try
             {
@@ -180,19 +182,21 @@ public sealed partial class JobManager
             {
                 var kind = error is UnauthorizedAccessException ? StorageReasonKind.PermissionOrPolicy
                     : error is FileNotFoundException or DirectoryNotFoundException ? StorageReasonKind.IdentityChanged : StorageReasonKind.Unknown;
-                observed.Add(new(path, null, new(kind, "current-observation", error.Message, true)));
+                observed.Add(new(path, null, new(kind, "current-observation", ErrorText.ForPeople(error), true)));
             }
         }
         return observed;
     }
 
     internal StorageProblem? EfsSelectionUnavailable => _storageTransforms is not IStorageEfsJobAdapter
-        ? new(StorageReasonKind.FileCatBoundary, "efs-unavailable", "EFS changes are unavailable in this build.", false)
+        ? NoEfs(JobsMsg.EfsChangesUnavailableThisBuildText)
         : _storageTransforms.Unavailable(StorageAction.DecryptEfs) is null ? null : _storageTransforms.Unavailable(StorageAction.EncryptEfs);
 
     internal StorageProblem? EfsFileBackupUnavailable => _storageTransforms is IStorageEfsFileBackup
-        ? _storageTransforms.Unavailable(StorageAction.DecryptEfs)
-        : new(StorageReasonKind.FileCatBoundary, "efs-backup-unavailable", "Backup of selected EFS keys is unavailable in this build.", false);
+        ? _storageTransforms.Unavailable(StorageAction.DecryptEfs) : NoEfs(JobsMsg.BackupSelectedEfsKeysUnavailableThisText);
+
+    private StorageProblem NoEfs(LocalizedText message) => (_storageTransforms as NoStorageTransforms)?.EfsReason
+        ?? new(StorageReasonKind.FileCatBoundary, StorageProblem.NoEfsCode, message, false);
 
     internal StorageEfsFileBackupReview PrepareEfsFileBackup(IReadOnlyList<ItemRef> sources, CancellationToken ct) =>
         RequireFileBackup().InspectFiles(StoragePaths.Capture(sources), ct);
@@ -223,18 +227,18 @@ public sealed partial class JobManager
     {
         if (request.Kind != JobKind.StorageTransform)
         {
-            if (request.StorageTransform is not null || owner is not null) throw new ArgumentException("Storage approval does not match this operation kind.", nameof(request));
+            if (request.StorageTransform is not null || owner is not null) throw Fault.Attach(new ArgumentException(JobsMsg.StorageApprovalDoesNotMatchThis, nameof(request)), JobsMsg.StorageApprovalDoesNotMatchThisText);
             return;
         }
-        var payload = request.StorageTransform ?? throw new ArgumentException("A storage approval is required.", nameof(request));
+        var payload = request.StorageTransform ?? throw Fault.Attach(new ArgumentException(JobsMsg.StorageApprovalRequired, nameof(request)), JobsMsg.StorageApprovalRequiredText);
         ReviewedStorageRoots.RequireAction(_storageTransforms, payload.Action);
         ReviewedStorageRoots.RequireScope(_storageTransforms, payload.Action, payload.Scope);
         if (payload.ReviewRevision == Guid.Empty || !Enum.IsDefined(request.Mode))
-            throw new ArgumentException("The storage action, scope or review revision is invalid.", nameof(request));
+            throw Fault.Attach(new ArgumentException(JobsMsg.StorageActionScopeReviewRevisionInvalid, nameof(request)), JobsMsg.StorageActionScopeReviewRevisionInvalidText);
         _ = StoragePaths.Capture(request.Sources);
-        if (owner is null || !owner.IsAlive) throw new InvalidOperationException("Submit storage changes through their live reviewed owner.");
+        if (owner is null || !owner.IsAlive) throw Fault.New<InvalidOperationException>(JobsMsg.SubmitStorageChangesThroughTheirLiveText);
         if (payload.Roots.IsDefault || payload.Roots.Length != request.Sources.Count)
-            throw new ArgumentException("The original-root mappings are missing.", nameof(request));
+            throw Fault.Attach(new ArgumentException(JobsMsg.OriginalRootMappingsMissing, nameof(request)), JobsMsg.OriginalRootMappingsMissingText);
         StorageEfsConsent.Require(payload.EfsConsent, payload.ReviewRevision, payload.Action, payload.Scope,
             payload.Roots.Select(r => r.Observation.Identity).ToImmutableArray());
         for (int i = 0; i < payload.Roots.Length; i++)
@@ -242,7 +246,7 @@ public sealed partial class JobManager
             var root = payload.Roots[i];
             if (root.SourceIndex != i || root.PinIndex < 0 || root.PinIndex >= owner.Leases.Length ||
                 root.Observation.Identity != owner.Leases[root.PinIndex].Observation.Identity || root.Observation.Ineligible is not null)
-                throw new ArgumentException("The original-root mapping no longer belongs to its live review.", nameof(request));
+                throw Fault.Attach(new ArgumentException(JobsMsg.OriginalRootMappingNoLongerBelongs, nameof(request)), JobsMsg.OriginalRootMappingNoLongerBelongsText);
         }
     }
 

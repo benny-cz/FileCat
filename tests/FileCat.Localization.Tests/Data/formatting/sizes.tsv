@@ -1,0 +1,388 @@
+# FORMATTING.md §4: the style, language, regional format, bytes, text. boundary and unknown have the style after the regional format.
+compact	en	en-US	0	0
+compact	en	en-US	999999	999,999
+compact	en	en-US	1000000	977 KB
+compact	en	en-US	1500000	1.43 MB
+compact	en	en-US	15000000	14.3 MB
+compact	en	en-US	1500000000	1.4 GB
+compact	en	en-US	1500000000000	1.36 TB
+compact	en	en-US	1500000000000000	1.33 PB
+compact	en	en-US	9223372036854775807	8.0 EB
+unit	en	en-US	1	1 byte
+unit	en	en-US	512	512 bytes
+unit	en	en-US	1536	1.5 KB
+unit	en	en-US	999999	976.6 KB
+unit	en	en-US	1500000	1.43 MB
+exact	en	en-US	0	0 bytes
+exact	en	en-US	1	1 byte
+exact	en	en-US	2	2 bytes
+exact	en	en-US	5	5 bytes
+exact	en	en-US	21	21 bytes
+exact	en	en-US	22	22 bytes
+exact	en	en-US	25	25 bytes
+exact	en	en-US	1234567	1,234,567 bytes
+binary	en	en-US	512	512 B
+binary	en	en-US	1536	1.5 KiB
+binary	en	en-US	153600	150 KiB
+binary	en	en-US	1610612736	1.5 GiB
+binary	en	en-US	9223372036854775807	8.0 EiB
+binaryWhole	en	en-US	32768	32 KiB
+binaryWhole	en	en-US	2097152	2 MiB
+compact	cs	cs-CZ	0	0
+compact	cs	cs-CZ	999999	999{00A0}999
+compact	cs	cs-CZ	1000000	977{00A0}kB
+compact	cs	cs-CZ	1500000	1,43{00A0}MB
+compact	cs	cs-CZ	15000000	14,3{00A0}MB
+compact	cs	cs-CZ	1500000000	1,4{00A0}GB
+compact	cs	cs-CZ	1500000000000	1,36{00A0}TB
+compact	cs	cs-CZ	1500000000000000	1,33{00A0}PB
+compact	cs	cs-CZ	9223372036854775807	8,0{00A0}EB
+unit	cs	cs-CZ	1	1{00A0}bajt
+unit	cs	cs-CZ	512	512{00A0}bajtů
+unit	cs	cs-CZ	1536	1,5{00A0}kB
+unit	cs	cs-CZ	999999	976,6{00A0}kB
+unit	cs	cs-CZ	1500000	1,43{00A0}MB
+exact	cs	cs-CZ	0	0{00A0}bajtů
+exact	cs	cs-CZ	1	1{00A0}bajt
+exact	cs	cs-CZ	2	2{00A0}bajty
+exact	cs	cs-CZ	5	5{00A0}bajtů
+exact	cs	cs-CZ	21	21{00A0}bajtů
+exact	cs	cs-CZ	22	22{00A0}bajtů
+exact	cs	cs-CZ	25	25{00A0}bajtů
+exact	cs	cs-CZ	1234567	1{00A0}234{00A0}567{00A0}bajtů
+binary	cs	cs-CZ	512	512{00A0}B
+binary	cs	cs-CZ	1536	1,5{00A0}KiB
+binary	cs	cs-CZ	153600	150{00A0}KiB
+binary	cs	cs-CZ	1610612736	1,5{00A0}GiB
+binary	cs	cs-CZ	9223372036854775807	8,0{00A0}EiB
+binaryWhole	cs	cs-CZ	32768	32{00A0}KiB
+binaryWhole	cs	cs-CZ	2097152	2{00A0}MiB
+compact	de	de-DE	0	0
+compact	de	de-DE	999999	999.999
+compact	de	de-DE	1000000	977{00A0}KB
+compact	de	de-DE	1500000	1,43{00A0}MB
+compact	de	de-DE	15000000	14,3{00A0}MB
+compact	de	de-DE	1500000000	1,4{00A0}GB
+compact	de	de-DE	1500000000000	1,36{00A0}TB
+compact	de	de-DE	1500000000000000	1,33{00A0}PB
+compact	de	de-DE	9223372036854775807	8,0{00A0}EB
+unit	de	de-DE	1	1{00A0}Byte
+unit	de	de-DE	512	512{00A0}Bytes
+unit	de	de-DE	1536	1,5{00A0}KB
+unit	de	de-DE	999999	976,6{00A0}KB
+unit	de	de-DE	1500000	1,43{00A0}MB
+exact	de	de-DE	0	0{00A0}Bytes
+exact	de	de-DE	1	1{00A0}Byte
+exact	de	de-DE	2	2{00A0}Bytes
+exact	de	de-DE	5	5{00A0}Bytes
+exact	de	de-DE	21	21{00A0}Bytes
+exact	de	de-DE	22	22{00A0}Bytes
+exact	de	de-DE	25	25{00A0}Bytes
+exact	de	de-DE	1234567	1.234.567{00A0}Bytes
+binary	de	de-DE	512	512{00A0}B
+binary	de	de-DE	1536	1,5{00A0}KiB
+binary	de	de-DE	153600	150{00A0}KiB
+binary	de	de-DE	1610612736	1,5{00A0}GiB
+binary	de	de-DE	9223372036854775807	8,0{00A0}EiB
+binaryWhole	de	de-DE	32768	32{00A0}KiB
+binaryWhole	de	de-DE	2097152	2{00A0}MiB
+compact	es	es-ES	0	0
+compact	es	es-ES	999999	999.999
+compact	es	es-ES	1000000	977{00A0}KB
+compact	es	es-ES	1500000	1,43{00A0}MB
+compact	es	es-ES	15000000	14,3{00A0}MB
+compact	es	es-ES	1500000000	1,4{00A0}GB
+compact	es	es-ES	1500000000000	1,36{00A0}TB
+compact	es	es-ES	1500000000000000	1,33{00A0}PB
+compact	es	es-ES	9223372036854775807	8,0{00A0}EB
+unit	es	es-ES	1	1{00A0}byte
+unit	es	es-ES	512	512{00A0}bytes
+unit	es	es-ES	1536	1,5{00A0}KB
+unit	es	es-ES	999999	976,6{00A0}KB
+unit	es	es-ES	1500000	1,43{00A0}MB
+exact	es	es-ES	0	0{00A0}bytes
+exact	es	es-ES	1	1{00A0}byte
+exact	es	es-ES	2	2{00A0}bytes
+exact	es	es-ES	5	5{00A0}bytes
+exact	es	es-ES	21	21{00A0}bytes
+exact	es	es-ES	22	22{00A0}bytes
+exact	es	es-ES	25	25{00A0}bytes
+exact	es	es-ES	1234567	1.234.567{00A0}bytes
+binary	es	es-ES	512	512{00A0}B
+binary	es	es-ES	1536	1,5{00A0}KiB
+binary	es	es-ES	153600	150{00A0}KiB
+binary	es	es-ES	1610612736	1,5{00A0}GiB
+binary	es	es-ES	9223372036854775807	8,0{00A0}EiB
+binaryWhole	es	es-ES	32768	32{00A0}KiB
+binaryWhole	es	es-ES	2097152	2{00A0}MiB
+compact	fr	fr-FR	0	0
+compact	fr	fr-FR	999999	999{202F}999
+compact	fr	fr-FR	1000000	977{00A0}Ko
+compact	fr	fr-FR	1500000	1,43{00A0}Mo
+compact	fr	fr-FR	15000000	14,3{00A0}Mo
+compact	fr	fr-FR	1500000000	1,4{00A0}Go
+compact	fr	fr-FR	1500000000000	1,36{00A0}To
+compact	fr	fr-FR	1500000000000000	1,33{00A0}Po
+compact	fr	fr-FR	9223372036854775807	8,0{00A0}Eo
+unit	fr	fr-FR	1	1{00A0}octet
+unit	fr	fr-FR	512	512{00A0}octets
+unit	fr	fr-FR	1536	1,5{00A0}Ko
+unit	fr	fr-FR	999999	976,6{00A0}Ko
+unit	fr	fr-FR	1500000	1,43{00A0}Mo
+exact	fr	fr-FR	0	0{00A0}octet
+exact	fr	fr-FR	1	1{00A0}octet
+exact	fr	fr-FR	2	2{00A0}octets
+exact	fr	fr-FR	5	5{00A0}octets
+exact	fr	fr-FR	21	21{00A0}octets
+exact	fr	fr-FR	22	22{00A0}octets
+exact	fr	fr-FR	25	25{00A0}octets
+exact	fr	fr-FR	1234567	1{202F}234{202F}567{00A0}octets
+binary	fr	fr-FR	512	512{00A0}o
+binary	fr	fr-FR	1536	1,5{00A0}Kio
+binary	fr	fr-FR	153600	150{00A0}Kio
+binary	fr	fr-FR	1610612736	1,5{00A0}Gio
+binary	fr	fr-FR	9223372036854775807	8,0{00A0}Eio
+binaryWhole	fr	fr-FR	32768	32{00A0}Kio
+binaryWhole	fr	fr-FR	2097152	2{00A0}Mio
+compact	pl	pl-PL	0	0
+compact	pl	pl-PL	999999	999{00A0}999
+compact	pl	pl-PL	1000000	977{00A0}KB
+compact	pl	pl-PL	1500000	1,43{00A0}MB
+compact	pl	pl-PL	15000000	14,3{00A0}MB
+compact	pl	pl-PL	1500000000	1,4{00A0}GB
+compact	pl	pl-PL	1500000000000	1,36{00A0}TB
+compact	pl	pl-PL	1500000000000000	1,33{00A0}PB
+compact	pl	pl-PL	9223372036854775807	8,0{00A0}EB
+unit	pl	pl-PL	1	1{00A0}bajt
+unit	pl	pl-PL	512	512{00A0}bajtów
+unit	pl	pl-PL	1536	1,5{00A0}KB
+unit	pl	pl-PL	999999	976,6{00A0}KB
+unit	pl	pl-PL	1500000	1,43{00A0}MB
+exact	pl	pl-PL	0	0{00A0}bajtów
+exact	pl	pl-PL	1	1{00A0}bajt
+exact	pl	pl-PL	2	2{00A0}bajty
+exact	pl	pl-PL	5	5{00A0}bajtów
+exact	pl	pl-PL	21	21{00A0}bajtów
+exact	pl	pl-PL	22	22{00A0}bajty
+exact	pl	pl-PL	25	25{00A0}bajtów
+exact	pl	pl-PL	1234567	1{00A0}234{00A0}567{00A0}bajtów
+binary	pl	pl-PL	512	512{00A0}B
+binary	pl	pl-PL	1536	1,5{00A0}KiB
+binary	pl	pl-PL	153600	150{00A0}KiB
+binary	pl	pl-PL	1610612736	1,5{00A0}GiB
+binary	pl	pl-PL	9223372036854775807	8,0{00A0}EiB
+binaryWhole	pl	pl-PL	32768	32{00A0}KiB
+binaryWhole	pl	pl-PL	2097152	2{00A0}MiB
+compact	pt-BR	pt-BR	0	0
+compact	pt-BR	pt-BR	999999	999.999
+compact	pt-BR	pt-BR	1000000	977{00A0}KB
+compact	pt-BR	pt-BR	1500000	1,43{00A0}MB
+compact	pt-BR	pt-BR	15000000	14,3{00A0}MB
+compact	pt-BR	pt-BR	1500000000	1,4{00A0}GB
+compact	pt-BR	pt-BR	1500000000000	1,36{00A0}TB
+compact	pt-BR	pt-BR	1500000000000000	1,33{00A0}PB
+compact	pt-BR	pt-BR	9223372036854775807	8,0{00A0}EB
+unit	pt-BR	pt-BR	1	1{00A0}byte
+unit	pt-BR	pt-BR	512	512{00A0}bytes
+unit	pt-BR	pt-BR	1536	1,5{00A0}KB
+unit	pt-BR	pt-BR	999999	976,6{00A0}KB
+unit	pt-BR	pt-BR	1500000	1,43{00A0}MB
+exact	pt-BR	pt-BR	0	0{00A0}byte
+exact	pt-BR	pt-BR	1	1{00A0}byte
+exact	pt-BR	pt-BR	2	2{00A0}bytes
+exact	pt-BR	pt-BR	5	5{00A0}bytes
+exact	pt-BR	pt-BR	21	21{00A0}bytes
+exact	pt-BR	pt-BR	22	22{00A0}bytes
+exact	pt-BR	pt-BR	25	25{00A0}bytes
+exact	pt-BR	pt-BR	1234567	1.234.567{00A0}bytes
+binary	pt-BR	pt-BR	512	512{00A0}B
+binary	pt-BR	pt-BR	1536	1,5{00A0}KiB
+binary	pt-BR	pt-BR	153600	150{00A0}KiB
+binary	pt-BR	pt-BR	1610612736	1,5{00A0}GiB
+binary	pt-BR	pt-BR	9223372036854775807	8,0{00A0}EiB
+binaryWhole	pt-BR	pt-BR	32768	32{00A0}KiB
+binaryWhole	pt-BR	pt-BR	2097152	2{00A0}MiB
+compact	sk	sk-SK	0	0
+compact	sk	sk-SK	999999	999{00A0}999
+compact	sk	sk-SK	1000000	977{00A0}kB
+compact	sk	sk-SK	1500000	1,43{00A0}MB
+compact	sk	sk-SK	15000000	14,3{00A0}MB
+compact	sk	sk-SK	1500000000	1,4{00A0}GB
+compact	sk	sk-SK	1500000000000	1,36{00A0}TB
+compact	sk	sk-SK	1500000000000000	1,33{00A0}PB
+compact	sk	sk-SK	9223372036854775807	8,0{00A0}EB
+unit	sk	sk-SK	1	1{00A0}bajt
+unit	sk	sk-SK	512	512{00A0}bajtov
+unit	sk	sk-SK	1536	1,5{00A0}kB
+unit	sk	sk-SK	999999	976,6{00A0}kB
+unit	sk	sk-SK	1500000	1,43{00A0}MB
+exact	sk	sk-SK	0	0{00A0}bajtov
+exact	sk	sk-SK	1	1{00A0}bajt
+exact	sk	sk-SK	2	2{00A0}bajty
+exact	sk	sk-SK	5	5{00A0}bajtov
+exact	sk	sk-SK	21	21{00A0}bajtov
+exact	sk	sk-SK	22	22{00A0}bajtov
+exact	sk	sk-SK	25	25{00A0}bajtov
+exact	sk	sk-SK	1234567	1{00A0}234{00A0}567{00A0}bajtov
+binary	sk	sk-SK	512	512{00A0}B
+binary	sk	sk-SK	1536	1,5{00A0}KiB
+binary	sk	sk-SK	153600	150{00A0}KiB
+binary	sk	sk-SK	1610612736	1,5{00A0}GiB
+binary	sk	sk-SK	9223372036854775807	8,0{00A0}EiB
+binaryWhole	sk	sk-SK	32768	32{00A0}KiB
+binaryWhole	sk	sk-SK	2097152	2{00A0}MiB
+compact	ru	ru-RU	0	0
+compact	ru	ru-RU	999999	999{00A0}999
+compact	ru	ru-RU	1000000	977{00A0}КБ
+compact	ru	ru-RU	1500000	1,43{00A0}МБ
+compact	ru	ru-RU	15000000	14,3{00A0}МБ
+compact	ru	ru-RU	1500000000	1,4{00A0}ГБ
+compact	ru	ru-RU	1500000000000	1,36{00A0}ТБ
+compact	ru	ru-RU	1500000000000000	1,33{00A0}ПБ
+compact	ru	ru-RU	9223372036854775807	8,0{00A0}ЭБ
+unit	ru	ru-RU	1	1{00A0}байт
+unit	ru	ru-RU	512	512{00A0}байт
+unit	ru	ru-RU	1536	1,5{00A0}КБ
+unit	ru	ru-RU	999999	976,6{00A0}КБ
+unit	ru	ru-RU	1500000	1,43{00A0}МБ
+exact	ru	ru-RU	0	0{00A0}байт
+exact	ru	ru-RU	1	1{00A0}байт
+exact	ru	ru-RU	2	2{00A0}байта
+exact	ru	ru-RU	5	5{00A0}байт
+exact	ru	ru-RU	21	21{00A0}байт
+exact	ru	ru-RU	22	22{00A0}байта
+exact	ru	ru-RU	25	25{00A0}байт
+exact	ru	ru-RU	1234567	1{00A0}234{00A0}567{00A0}байт
+binary	ru	ru-RU	512	512{00A0}Б
+binary	ru	ru-RU	1536	1,5{00A0}КиБ
+binary	ru	ru-RU	153600	150{00A0}КиБ
+binary	ru	ru-RU	1610612736	1,5{00A0}ГиБ
+binary	ru	ru-RU	9223372036854775807	8,0{00A0}ЭиБ
+binaryWhole	ru	ru-RU	32768	32{00A0}КиБ
+binaryWhole	ru	ru-RU	2097152	2{00A0}МиБ
+compact	uk	uk-UA	0	0
+compact	uk	uk-UA	999999	999{00A0}999
+compact	uk	uk-UA	1000000	977{00A0}КБ
+compact	uk	uk-UA	1500000	1,43{00A0}МБ
+compact	uk	uk-UA	15000000	14,3{00A0}МБ
+compact	uk	uk-UA	1500000000	1,4{00A0}ГБ
+compact	uk	uk-UA	1500000000000	1,36{00A0}ТБ
+compact	uk	uk-UA	1500000000000000	1,33{00A0}ПБ
+compact	uk	uk-UA	9223372036854775807	8,0{00A0}ЕБ
+unit	uk	uk-UA	1	1{00A0}байт
+unit	uk	uk-UA	512	512{00A0}байтів
+unit	uk	uk-UA	1536	1,5{00A0}КБ
+unit	uk	uk-UA	999999	976,6{00A0}КБ
+unit	uk	uk-UA	1500000	1,43{00A0}МБ
+exact	uk	uk-UA	0	0{00A0}байтів
+exact	uk	uk-UA	1	1{00A0}байт
+exact	uk	uk-UA	2	2{00A0}байти
+exact	uk	uk-UA	5	5{00A0}байтів
+exact	uk	uk-UA	21	21{00A0}байт
+exact	uk	uk-UA	22	22{00A0}байти
+exact	uk	uk-UA	25	25{00A0}байтів
+exact	uk	uk-UA	1234567	1{00A0}234{00A0}567{00A0}байтів
+binary	uk	uk-UA	512	512{00A0}Б
+binary	uk	uk-UA	1536	1,5{00A0}КіБ
+binary	uk	uk-UA	153600	150{00A0}КіБ
+binary	uk	uk-UA	1610612736	1,5{00A0}ГіБ
+binary	uk	uk-UA	9223372036854775807	8,0{00A0}ЕіБ
+binaryWhole	uk	uk-UA	32768	32{00A0}КіБ
+binaryWhole	uk	uk-UA	2097152	2{00A0}МіБ
+compact	he	he-IL	0	0
+compact	he	he-IL	999999	999,999
+compact	he	he-IL	1000000	977{00A0}KB
+compact	he	he-IL	1500000	1.43{00A0}MB
+compact	he	he-IL	15000000	14.3{00A0}MB
+compact	he	he-IL	1500000000	1.4{00A0}GB
+compact	he	he-IL	1500000000000	1.36{00A0}TB
+compact	he	he-IL	1500000000000000	1.33{00A0}PB
+compact	he	he-IL	9223372036854775807	8.0{00A0}EB
+unit	he	he-IL	1	בייט{00A0}אחד
+unit	he	he-IL	512	512{00A0}בייטים
+unit	he	he-IL	1536	1.5{00A0}KB
+unit	he	he-IL	999999	976.6{00A0}KB
+unit	he	he-IL	1500000	1.43{00A0}MB
+exact	he	he-IL	0	0{00A0}בייטים
+exact	he	he-IL	1	בייט{00A0}אחד
+exact	he	he-IL	2	2{00A0}בייטים
+exact	he	he-IL	5	5{00A0}בייטים
+exact	he	he-IL	21	21{00A0}בייטים
+exact	he	he-IL	22	22{00A0}בייטים
+exact	he	he-IL	25	25{00A0}בייטים
+exact	he	he-IL	1234567	1,234,567{00A0}בייטים
+binary	he	he-IL	512	512{00A0}B
+binary	he	he-IL	1536	1.5{00A0}KiB
+binary	he	he-IL	153600	150{00A0}KiB
+binary	he	he-IL	1610612736	1.5{00A0}GiB
+binary	he	he-IL	9223372036854775807	8.0{00A0}EiB
+binaryWhole	he	he-IL	32768	32{00A0}KiB
+binaryWhole	he	he-IL	2097152	2{00A0}MiB
+compact	zh-Hans	zh-CN	0	0
+compact	zh-Hans	zh-CN	999999	999,999
+compact	zh-Hans	zh-CN	1000000	977{00A0}KB
+compact	zh-Hans	zh-CN	1500000	1.43{00A0}MB
+compact	zh-Hans	zh-CN	15000000	14.3{00A0}MB
+compact	zh-Hans	zh-CN	1500000000	1.4{00A0}GB
+compact	zh-Hans	zh-CN	1500000000000	1.36{00A0}TB
+compact	zh-Hans	zh-CN	1500000000000000	1.33{00A0}PB
+compact	zh-Hans	zh-CN	9223372036854775807	8.0{00A0}EB
+unit	zh-Hans	zh-CN	1	1{00A0}字节
+unit	zh-Hans	zh-CN	512	512{00A0}字节
+unit	zh-Hans	zh-CN	1536	1.5{00A0}KB
+unit	zh-Hans	zh-CN	999999	976.6{00A0}KB
+unit	zh-Hans	zh-CN	1500000	1.43{00A0}MB
+exact	zh-Hans	zh-CN	0	0{00A0}字节
+exact	zh-Hans	zh-CN	1	1{00A0}字节
+exact	zh-Hans	zh-CN	2	2{00A0}字节
+exact	zh-Hans	zh-CN	5	5{00A0}字节
+exact	zh-Hans	zh-CN	21	21{00A0}字节
+exact	zh-Hans	zh-CN	22	22{00A0}字节
+exact	zh-Hans	zh-CN	25	25{00A0}字节
+exact	zh-Hans	zh-CN	1234567	1,234,567{00A0}字节
+binary	zh-Hans	zh-CN	512	512{00A0}B
+binary	zh-Hans	zh-CN	1536	1.5{00A0}KiB
+binary	zh-Hans	zh-CN	153600	150{00A0}KiB
+binary	zh-Hans	zh-CN	1610612736	1.5{00A0}GiB
+binary	zh-Hans	zh-CN	9223372036854775807	8.0{00A0}EiB
+binaryWhole	zh-Hans	zh-CN	32768	32{00A0}KiB
+binaryWhole	zh-Hans	zh-CN	2097152	2{00A0}MiB
+boundary	en	en-US	unit	1023	1,023 bytes
+boundary	en	en-US	unit	1024	1 KB
+boundary	en	en-US	unit	999999	976.6 KB
+boundary	en	en-US	unit	1000000	977 KB
+boundary	en	en-US	unit	9223372036854775807	8.0 EB
+boundary	en	en-US	compact	1023	1,023
+boundary	en	en-US	compact	1024	1,024
+boundary	en	en-US	compact	999999	999,999
+boundary	en	en-US	compact	1000000	977 KB
+boundary	en	en-US	compact	1024000	0.98 MB
+boundary	en	en-US	compact	9223372036854775807	8.0 EB
+boundary	en	en-US	exact	1023	1,023 bytes
+boundary	en	en-US	exact	1024	1,024 bytes
+boundary	en	en-US	exact	9223372036854775807	9,223,372,036,854,775,807 bytes
+boundary	en	en-US	binary	1023	1,023 B
+boundary	en	en-US	binary	1024	1.0 KiB
+boundary	en	en-US	binary	999999	977 KiB
+boundary	en	en-US	binary	1048575	1024 KiB
+boundary	en	en-US	binary	1048576	1.0 MiB
+boundary	en	en-US	binary	9223372036854775807	8.0 EiB
+boundary	en	en-US	binaryWhole	1024	1 KiB
+boundary	en	en-US	binaryWhole	1047552	1023 KiB
+boundary	en	en-US	binaryWhole	1048576	1 MiB
+boundary	en	en-US	binaryWhole	1572864	1.5 MiB
+boundary	en	en-US	binaryWhole	1072693248	1023 MiB
+boundary	en	en-US	binaryWhole	1073741824	1 GiB
+boundary	en	en-US	binaryWhole	1610612736	1536 MiB
+boundary	en	en-US	binaryWhole	8796093022208	8 TiB
+boundary	en	en-US	binaryWhole	1152921504606846976	1 EiB
+boundary	en	en-US	binaryWhole	1536	1.5 KiB
+boundary	en	en-US	binaryWhole	1	1 B
+unknown	en	en-US	unit	-1	unknown size
+unknown	en	en-US	compact	-1	
+unknown	en	en-US	exact	-1	unknown
+unknown	en	en-US	unit	-9223372036854775808	unknown size
+unknown	en	en-US	unit	0	0 bytes
+unknown	en	en-US	compact	0	0
+unknown	en	en-US	exact	0	0 bytes
+unknown	en	en-US	binary	0	0 B

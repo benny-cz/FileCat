@@ -1,8 +1,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Commands;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -36,22 +39,28 @@ public sealed partial class MainViewModel : ObservableObject
     private void AnnounceTab(PanelViewModel? panel)
     {
         if (panel?.ActiveTab is { } tab && panel.Tabs.Count > 1)
-            TabAnnounced?.Invoke($"Tab {panel.Tabs.IndexOf(tab) + 1} of {panel.Tabs.Count}: {tab.TabAccessibleName}");
+            TabAnnounced?.Invoke(MainMsg.TabAnnouncement(panel.Tabs.IndexOf(tab) + 1, panel.Tabs.Count, tab.TabAccessibleText));
     }
 
     /// <summary>Folder counts running, by tab and name, each with what ends it in its tab (status line, Count).</summary>
     private readonly Dictionary<string, (CancellationTokenSource Cts, Action? Ended)> _sizing = new(StringComparer.Ordinal);
 
-    public MainViewModel(AppServices services)
+    public MainViewModel(AppServices services, Func<long>? autosaveClock = null)
     {
         Services = services;
+        _autosaveClock = autosaveClock ?? (() => Environment.TickCount64);
         services.Archives.PreparePasswordNavigation = PrepareArchiveReadNavigationAsync;
+        services.Zip.PreparePasswordNavigation = PrepareZipReadNavigationAsync;
         Workspace = new WorkspaceViewModel(services);
         services.ShowAnalysisPanelFolder = ShowReadOnlyAnalysisFolder;
+        services.ShowAnalysisPanelTarget = ShowAnalysisPanelTarget;
+        services.SelectAnalysisPanelTarget = target => ShowAnalysisPanelLocation(target.Parent, target.Name);
+        services.ActivePanelFolder = ActiveDiskSpaceFolder;
         AttachRemoteInteraction();
         _drives = services.Drives.Listen(change => services.Ui.Post(() => OnDrivesChanged(change)));
         services.Saved += OnStateSaved;
         services.StateSaveFailed += message => services.Ui.Post(() => Notify(message, true));
+        services.Shell.RequestFailed += message => services.Ui.Post(() => Notify(message, true));
         for (int i = 1; i <= 12; i++) KeyBar.Add(new KeyBarItem(i));
         UpdateKeyBar(KeyMods.None);
         Workspace.PropertyChanged += (_, e) =>
@@ -165,8 +174,8 @@ public sealed partial class MainViewModel : ObservableObject
     // Mac's native live-region bridge requires a non-null announcement name even while a
     // notification is being dismissed. Include severity so a same-text error is still distinct.
     public string NotificationAnnouncement => CurrentNotification is { } notice
-        ? (notice.IsError ? "Error: " : "Notice: ") + notice.Message
-        : "FileCat notification";
+        ? notice.IsError ? MainMsg.ErrorAnnouncement(LocalizedText.Rendered(notice.Message)) : MainMsg.NoticeAnnouncement(LocalizedText.Rendered(notice.Message))
+        : MainMsg.NoNotification;
     public bool NotificationIsError => CurrentNotification?.IsError == true;
     public bool NotificationIsInfo => CurrentNotification is { IsError: false };
     public bool NotificationRestoreWorkspace => CurrentNotification?.ActionCommandId == CommandIds.RestorePreviousWorkspace;
@@ -190,7 +199,7 @@ public sealed partial class MainViewModel : ObservableObject
         ShowKeyBar = Services.Settings.ShowFunctionKeyBar;
         ListFontSize = Services.Settings.FontSize;
         ComfortableDensity = ReadabilityPolicy.Comfortable(Services.Settings.RowDensity);
-        ShowCommandLine = Services.Settings.ShowCommandLine;
+        ShowCommandLine = Services.Settings.ShowCommandLine && NotInFlatpak(CommandIds.CommandLineFocus) is null;
         ShowToolbar = Services.Settings.ShowToolbar;
         ShowDriveButtons = Services.Settings.ShowDriveButtons;
         ShowHiddenItems = Services.Settings.ShowHidden;
@@ -198,23 +207,20 @@ public sealed partial class MainViewModel : ObservableObject
         _ = RefreshDriveButtonsAsync();
         Workspace.LoadState(state);
         if (WorkspaceReadOnly)
-            Notify(WorkspaceUnavailable
-                ? "The saved window layout cannot be read safely. The default layout is shown and the original file will not be overwritten."
-                : WorkspaceOversized
-                    ? "The saved window layout exceeds FileCat's safe input limit. The default layout is shown and the original file will not be overwritten."
-                    : "The window layout was saved by a newer FileCat; this one starts with the default layout and does not save over it.", true);
+            Notify(WorkspaceUnavailable ? MainMsg.LayoutUnreadableText
+                : WorkspaceOversized ? MainMsg.LayoutTooLargeText : MainMsg.LayoutFromNewerText, true);
         if (Services.SettingsStatus == StateLoadStatus.UnavailableReadOnly)
-            Notify("Settings cannot be read safely. A backup or defaults are shown read-only; the original file was left untouched.", true);
+            Notify(MainMsg.SettingsUnreadableText, true);
         if (Services.SettingsStatus == StateLoadStatus.OversizedReadOnly)
-            Notify("Settings exceed FileCat's safe input limit. A backup or defaults are shown read-only; the original file was left untouched.", true);
+            Notify(MainMsg.SettingsTooLargeText, true);
         else if (Services.SettingsStatus == StateLoadStatus.NewerSchemaReadOnly)
-            Notify("Settings were written by a newer FileCat and are opened read-only; changes will not be saved.", true);
+            Notify(MainMsg.SettingsFromNewerText, true);
         else if (Services.SettingsStatus is StateLoadStatus.RecoveredFromBackup or StateLoadStatus.CorruptUsingDefaults)
-            Notify("Settings were damaged; FileCat restored a usable copy and kept the damaged file for inspection.", true);
+            Notify(MainMsg.SettingsDamagedText, true);
         if (Services.HistoryStatus == StateLoadStatus.UnavailableReadOnly)
-            Notify("History cannot be read safely. It is shown from a backup or defaults and will not be saved over the original.", true);
+            Notify(MainMsg.HistoryUnreadableText, true);
         else if (Services.HistoryStatus == StateLoadStatus.OversizedReadOnly)
-            Notify("History exceeds FileCat's safe input limit. It is shown from a backup or defaults and will not be saved over the original.", true);
+            Notify(MainMsg.HistoryTooLargeText, true);
     }
 
     public void UpdateKeyBar(KeyMods mods)
@@ -225,16 +231,15 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var key = KeyBar[i];
             var availability = bar[i].CommandId is { } id ? GetAvailability(id) : default;
-            string? title = bar[i].CommandId is { } command ? Services.Commands.Get(command)?.Title : null;
-            string chord = new KeyChord("F" + (i + 1), mods).ToDisplayString();
+            var title = bar[i].CommandId is { } command ? Services.Commands.Get(command)?.ShownTitle : null;
+            var chord = LocalizedText.Of(MessageArg.Key(new KeyChord("F" + (i + 1), mods)));
             key.Label = bar[i].Label;
             key.CommandId = bar[i].CommandId;
             key.IsEnabled = bar[i].CommandId is not null && availability.Enabled;
             // A key without a command in this layer still says which key it is (unnamed, readers said "Button").
-            key.Title = title ?? chord + ": no command";
-            key.Tip = title is null ? null : chord + ": " + title +
-                (availability.Enabled ? string.Empty : Environment.NewLine + "Unavailable here: " +
-                    (availability.Reason ?? "This command is not available in the current context."));
+            key.Title = title?.ToString() ?? MainMsg.KeyWithoutCommand(chord);
+            key.Tip = title is null ? null : Fmt.Lines(MainMsg.KeyTipText(chord, title),
+                availability.Enabled ? null : MainMsg.UnavailableHereText(availability.Reason ?? MainMsg.NotInThisContextText));
         }
         CommandAvailabilityChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -245,9 +250,21 @@ public sealed partial class MainViewModel : ObservableObject
         if (_mods != mods) UpdateKeyBar(mods);
     }
 
-    public void Notify(string message, bool isError = false, string? actionCommandId = null)
+    /// <summary>Shows a message to the person. An error goes into the log as well, in English.</summary>
+    public void Notify(LocalizedText message, bool isError = false, string? actionCommandId = null)
     {
+        Show(message, isError, actionCommandId);
+        if (isError) AppLog.Warn("User notification: " + message.ToEnglish());
+    }
+
+    /// <summary>Shows a text that a member marked <see cref="DisplayTextAttribute"/> returned. Its English is lost, so it is no error and is not logged.</summary>
+    public void Notify([DisplayText] string message) => Show(LocalizedText.Rendered(message), isError: false, actionCommandId: null);
+
+    private void Show(LocalizedText notice, bool isError, string? actionCommandId)
+    {
+        string message = notice;
         var now = DateTimeOffset.UtcNow;
+        // l10n: same-process (merging equal notifications)
         int previous = _recentNotifications.FindLastIndex(item => item.Message == message && item.IsError == isError &&
             item.ActionCommandId == actionCommandId && now - item.LastAt <= RepeatWindow);
         UserNotification current;
@@ -262,12 +279,10 @@ public sealed partial class MainViewModel : ObservableObject
         if (Scope?.View is { } scoped)
         {
             // A command in a Find window reports there.
-            scoped.ShowNotification(message, isError);
-            if (isError) AppLog.Warn("User notification: " + message);
+            scoped.ShowNotification(notice, isError);
             return;
         }
         CurrentNotification = current;
-        if (isError) AppLog.Warn("User notification: " + message);
     }
 
     public void ClearNotification(long? expectedId = null)
@@ -303,7 +318,7 @@ public sealed partial class MainViewModel : ObservableObject
         var prefix = tab.GetHashCode() + "|";
         var keys = _sizing.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToList();
         foreach (var k in keys) CancelSizing(k);
-        if (keys.Count > 0) Notify($"Stopped sizing {Formatters.Plural(keys.Count, "folder", "folders")}; the sizes shown so far are lower bounds.");
+        if (keys.Count > 0) Notify(MainMsg.SizingStoppedText(keys.Count));
         return keys.Count > 0;
     }
 
@@ -345,6 +360,40 @@ public sealed partial class MainViewModel : ObservableObject
     /// never saves over the original — not on exit, not in the minute's autosave (plan §19.1).
     /// </summary>
     public bool WorkspaceReadOnly { get; private set; }
+    private WorkspaceAutosaveSlot? _workspaceAutosaveSlot;
+    private bool _workspaceAutosaveRequiresSlot;
+    private bool _workspaceAutosaveWasPaused;
+    private string? _workspacePrimaryRevision;
+    private long _nextWorkspaceSlotAttempt;
+    private readonly Func<long> _autosaveClock;
+    private const long WorkspaceSlotRetryMilliseconds = 60_000;
+
+    internal void ConfigureWorkspaceAutosave(WorkspaceAutosaveSlot? slot, bool requireSlot)
+    {
+        if (!ReferenceEquals(_workspaceAutosaveSlot, slot)) _workspaceAutosaveSlot?.Dispose();
+        _workspaceAutosaveSlot = slot;
+        _workspaceAutosaveRequiresSlot = requireSlot;
+        _workspaceAutosaveWasPaused = requireSlot && slot is null;
+        _nextWorkspaceSlotAttempt = _autosaveClock() + WorkspaceSlotRetryMilliseconds;
+    }
+
+    internal void DisposeWorkspaceAutosaveSlot()
+    {
+        _workspaceAutosaveSlot?.Dispose();
+        _workspaceAutosaveSlot = null;
+    }
+
+    private bool HasWorkspaceAutosaveSlot()
+    {
+        if (!_workspaceAutosaveRequiresSlot) return true;
+        if (_workspaceAutosaveSlot is not null) return true;
+        long now = _autosaveClock();
+        if (now < _nextWorkspaceSlotAttempt) return false;
+        _nextWorkspaceSlotAttempt = now + WorkspaceSlotRetryMilliseconds;
+        try { _workspaceAutosaveSlot = WorkspaceAutosaveSlot.Open(Services.Paths); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { return false; }
+        return true;
+    }
     private bool WorkspaceOversized { get; set; }
     private bool WorkspaceUnavailable { get; set; }
 
@@ -355,8 +404,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public WorkspaceState? LoadSavedWorkspace(bool reset = false)
     {
-        var state = JsonFileStore.Load(Services.Paths.WorkspaceFile, StateJsonContext.Default.WorkspaceState,
-            WorkspaceState.CurrentSchema, () => new WorkspaceState(), out var status);
+        var state = JsonFileStore.LoadWithRevision(Services.Paths.WorkspaceFile, StateJsonContext.Default.WorkspaceState,
+            WorkspaceState.CurrentSchema, () => new WorkspaceState(), out var status, out _workspacePrimaryRevision);
         if (status is StateLoadStatus.CorruptUsingDefaults) AppLog.Warn("Workspace was corrupt; using the default layout.");
         WorkspaceOversized = status == StateLoadStatus.OversizedReadOnly;
         WorkspaceUnavailable = status == StateLoadStatus.UnavailableReadOnly;
@@ -371,36 +420,78 @@ public sealed partial class MainViewModel : ObservableObject
         try { return store.LoadWindowPlacement(); }
         catch (Exception ex) when (AdministratorTransferPreferences.IsStoreFailure(ex))
         {
-            Notify("Could not restore the administrator window size and position. " + Formatters.SafeName(ex.Message), true);
+            Notify(Fmt.Sentences(MainMsg.WindowPlaceNotRestoredText, ErrorText.ForPeople(ex)), true);
             return null;
         }
     }
 
-    public void SaveWorkspace(WindowPlacement? placement)
+    public void SaveWorkspace(WindowPlacement? placement) => TrySaveWorkspace(placement, out _);
+
+    /// <summary>Saves the window's layout, and the settings and the history with it.</summary>
+    /// <param name="namedWorkspace">The name of the workspace that was written, when another session owns the usual one.</param>
+    /// <returns>Whether the layout was written.</returns>
+    internal bool TrySaveWorkspace(WindowPlacement? placement, out string? namedWorkspace)
     {
+        namedWorkspace = null;
+        bool isSaved = false;
         LastPlacement = placement ?? LastPlacement;
         if (OperatingSystem.IsWindows() && Services.AdministratorTransfers is { } store)
         {
             // The close path supplies fresh bounds. Autosave has no new administrator window placement to persist.
-            if (placement is null) return;
+            if (placement is null) return false;
             try { store.RememberWindowPlacement(placement); }
             catch (Exception ex) when (AdministratorTransferPreferences.IsStoreFailure(ex))
             {
                 AppLog.Error("Saving administrator window placement failed", ex);
             }
-            return;
+            return false;
         }
-        if (WorkspaceReadOnly) return;
+        if (WorkspaceReadOnly) return false;
+        if (!HasWorkspaceAutosaveSlot()) return false;
+        try { _workspaceAutosaveSlot?.Verify(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            Services.ReportSaveFailure(StateFileKind.WindowLayout, ex);
+            DisposeWorkspaceAutosaveSlot();
+            _workspaceAutosaveWasPaused = true;
+            _nextWorkspaceSlotAttempt = _autosaveClock() + WorkspaceSlotRetryMilliseconds;
+            return false;
+        }
         try
         {
-            JsonFileStore.Save(Services.Paths.WorkspaceFile, Workspace.ToState(LastPlacement), StateJsonContext.Default.WorkspaceState);
+            string path = _workspaceAutosaveSlot?.WorkspacePath ?? Services.Paths.WorkspaceFile;
+            string? expectedRevision = _workspaceAutosaveSlot is { IsPrimary: false } ? null : _workspacePrimaryRevision;
+            JsonFileStore.Save(path, Workspace.ToState(LastPlacement), StateJsonContext.Default.WorkspaceState,
+                mayReplace: _workspaceAutosaveWasPaused
+                    ? () =>
+                    {
+                        _workspaceAutosaveSlot?.Verify();
+                        return JsonFileStore.ReadPrimaryRevision(path) == expectedRevision;
+                    }
+                    : null);
+            if (_workspaceAutosaveSlot is null or { IsPrimary: true })
+                _workspacePrimaryRevision = JsonFileStore.ReadPrimaryRevision(path);
+            else namedWorkspace = Path.GetFileNameWithoutExtension(path);
+            isSaved = true;
+            Services.ReportSaveSucceeded(StateFileKind.WindowLayout);
+            if (_workspaceAutosaveWasPaused)
+            {
+                _workspaceAutosaveWasPaused = false;
+                Notify(_workspaceAutosaveSlot is { IsPrimary: false } named
+                    ? MainMsg.AutosaveResumedInText(Path.GetFileNameWithoutExtension(named.WorkspacePath))
+                    : MainMsg.AutosaveResumedText);
+            }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
-            Services.ReportSaveFailure("window layout", ex);
+            // A failed publication may be followed by a write from another session before this one recovers.
+            // Keep the loaded primary revision as the condition for the first successful retry.
+            _workspaceAutosaveWasPaused = true;
+            Services.ReportSaveFailure(StateFileKind.WindowLayout, ex);
         }
         Services.SaveHistory();
         Services.SaveSettings();
+        return isSaved;
     }
 
     /// <summary>Opens locations forwarded by a second launch or passed on the command line.</summary>
@@ -433,7 +524,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (!Services.Providers.TryParse(text, null, out var loc) || loc is null)
             {
-                Notify($"Could not open \"{text}\".", true);
+                Notify(MainMsg.CannotOpenText(text), true);
                 return;
             }
             var target = into ?? panel;
@@ -500,32 +591,32 @@ public sealed partial class MainViewModel : ObservableObject
         try { path = Path.GetFullPath(file); }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            Notify($"Could not open the list \"{file}\": {ex.Message}", true);
+            Notify(MainMsg.CannotOpenListText(file, ErrorText.ForPeople(ex)), true);
             return;
         }
-        var set = Services.ResultSets.Create($"List: {Path.GetFileName(path)}", $"Paths listed in {path}");
+        var set = Services.ResultSets.Create(MainMsg.ListTitle(Path.GetFileName(path)), MainMsg.ListProvenance(PathValue.Local(path)));
         set.FullFolders = true;
         OpenResultSet(set, null);
         _ = Task.Run(() =>
         {
-            string? problem = null;
+            LocalizedText? problem = null;
             Core.Search.ListFile.Outcome? outcome = null;
             try { outcome = Core.Search.ListFile.Load(path, set, CancellationToken.None); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problem = ex.Message; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problem = ErrorText.ForPeople(ex); }
             set.IsComplete = true;
             set.NotifyChanged();
             Services.Ui.Post(() =>
             {
                 if (outcome is null)
                 {
-                    Notify($"Could not read the list {path}: {problem}", true);
+                    Notify(MainMsg.CannotReadListText(PathValue.Local(path), problem!), true);
                     return;
                 }
-                var left = new List<string>();
-                if (outcome.Missing > 0) left.Add($"{outcome.Missing:N0} named nothing that exists");
-                if (outcome.Network > 0) left.Add($"{outcome.Network:N0} network, linked, or unsafe paths were left out (list loading does not follow them; open trusted paths directly)");
-                if (outcome.Truncated) left.Add($"the list stops at {Core.Search.ListFile.MaxItems:N0} items");
-                Notify($"Opened {Formatters.Plural(outcome.Added, "item", "items")} from {Path.GetFileName(path)}" + (left.Count > 0 ? "; " + string.Join("; ", left) + "." : "."), left.Count > 0);
+                Notify(Fmt.Sentences(MainMsg.ListOpenedText(outcome.Added, Path.GetFileName(path)),
+                    outcome.Missing > 0 ? MainMsg.ListMissingText(outcome.Missing) : null,
+                    outcome.Network > 0 ? MainMsg.ListLeftOutText(outcome.Network) : null,
+                    outcome.Truncated ? MainMsg.ListStopsText(Core.Search.ListFile.MaxItems) : null),
+                    outcome.Missing > 0 || outcome.Network > 0 || outcome.Truncated);
             });
         });
     }

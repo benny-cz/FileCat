@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.IO.Pipes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives;
@@ -11,6 +13,7 @@ namespace FileCat.Core.Archives;
 /// </summary>
 internal sealed class ArchiveWorkerCancellation : IDisposable
 {
+    [Technical]
     internal const string Argument = "--archive-cancellation-handle";
     private readonly AnonymousPipeClientStream pipe;
     private readonly CancellationTokenSource cancellation = new();
@@ -23,7 +26,7 @@ internal sealed class ArchiveWorkerCancellation : IDisposable
         if (option != Argument || value.Length > 20 ||
             !long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out long handle) ||
             handle < 3 || handle > (long)nint.MaxValue || value != handle.ToString(CultureInfo.InvariantCulture))
-            throw new ArgumentException("Invalid archive cancellation handle.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.InvalidArchiveCancellationHandleText);
         return handle;
     }
 

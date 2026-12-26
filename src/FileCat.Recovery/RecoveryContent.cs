@@ -1,4 +1,6 @@
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Recovery.Messages;
 
 namespace FileCat.Recovery;
 
@@ -28,8 +30,7 @@ public sealed class RecoveryContent : IContentSource, IPartialContent
         DisplayName = item.Name;
         Length = item.Size;
         Caveat = item.State == RecoveryState.Uncertain
-            ? item.Evidence.Contains(RecoveryItem.NtfsDeletedValidData)
-                ? RecoveryItem.NtfsDeletedValidData : RecoveryItem.UncertainStart
+            ? item.IsValidDataUnknown ? RecoveryNotes.NtfsDeletedValidData : RecoveryNotes.UncertainStart
             : null;
         _revision = new(item.Size, item.ModifiedUtc?.Ticks ?? 0, item.RecordNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (item.Resident is null)
@@ -49,7 +50,7 @@ public sealed class RecoveryContent : IContentSource, IPartialContent
     public bool CanSeek => true;
     public string? LocalPath => null;
 
-    public string? Caveat { get; }
+    public LocalizedText? Caveat { get; }
 
     public IReadOnlyList<(long Offset, long Length)> MissingRanges
     {
@@ -164,7 +165,7 @@ public sealed class RecoveryContent : IContentSource, IPartialContent
                     while (done < pieceLength)
                     {
                         int n = volume.Read(pieceOffset + done, stored.AsSpan(at + done, (int)pieceLength - done));
-                        if (n <= 0) throw new IOException("The volume ended inside a compression unit.");
+                        if (n <= 0) throw Fault.New<IOException>(RecoveryMsg.VolumeEndedInCompressionUnitText);
                         done += n;
                     }
                     at += (int)pieceLength;

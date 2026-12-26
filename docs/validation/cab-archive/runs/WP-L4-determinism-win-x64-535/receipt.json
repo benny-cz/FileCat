@@ -1,0 +1,22 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-L4-six-item-determinism",
+  "rid": "win-x64",
+  "testedProductAndTestCommit": "535a8957e7d89854d4fe4667b03e0ec75a425e46",
+  "testedTree": "3613f268b3191d32276a09dd89f6595e03f36cf0",
+  "worktreeHeadAtRun": "cdd690e71e72771c55b3c03abf69fb4e039bfaeb",
+  "productAndTestSourceDiffFromTestedCommit": [],
+  "dotnetSdk": "10.0.101",
+  "testAssemblySha256": "0db7a586c7a64a98057afabf8d34047236304e547efe878b6b1dcc6c4b7428a5",
+  "corpus": "C1-C6, six pinned items",
+  "corpusRecordSha256": "91c91ca53f0062d6472dc0a41b3998caf52331e9cb218ab8bd383cc9c728fdd0",
+  "filter": "FullyQualifiedName~CabLzxEncoderTests.Output_is_identical_across_runs_and_platforms",
+  "trx": "lzx-determinism-windows.trx",
+  "trxSha256": "6189399a49f7ccbb81204fd96e8b20ff63a3750ff2a08b98f3296622aad2962d",
+  "log": "lzx-determinism-windows.log",
+  "logSha256": "0eab2b8dc948ce7d3687c7a524bda3952ca60588fd036f43abe84705d2a03cda",
+  "duration": "00:25:16.7827079",
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0
+}

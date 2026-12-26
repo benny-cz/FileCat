@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -191,6 +192,6 @@ public sealed class CloudWriteTests : IDisposable
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries) => list.AddRange(entries.ToArray());
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

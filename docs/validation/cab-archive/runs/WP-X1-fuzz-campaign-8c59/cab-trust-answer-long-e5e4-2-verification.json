@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "cab-trust-answer-long-e5e4-2",
+  "target": "cab-trust-answer",
+  "family": "cab-signature",
+  "cpu_seconds": 12135.499057,
+  "executions": 193344856,
+  "accepted": 6544233,
+  "refused": 186800623,
+  "oracle_skipped": 0,
+  "methods": 14,
+  "seeds": 33,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "2eac731fa97b56cdb4aa35f90331722e913002acddb76055317d35003e47a7d0"
+}

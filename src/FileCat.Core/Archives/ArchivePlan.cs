@@ -1,5 +1,8 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -31,7 +34,7 @@ public sealed record ArchiveBaseline(long Length, long LastWriteUtcTicks, string
     public static ArchiveBaseline Of(string path, Action? checkpoint = null) => ReadRevision(path, checkpoint, null);
 
     internal static ArchiveBaseline OfForMutation(string path, Action? checkpoint = null,
-        string efsRefusal = ArchiveOuterEfs.UpdateUnavailable) => ReadRevision(path, checkpoint, efsRefusal);
+        LocalizedText? efsRefusal = null) => ReadRevision(path, checkpoint, efsRefusal ?? ArchiveOuterEfs.UpdateUnavailable);
 
     internal static ArchiveBaseline OfHeld(ArchiveMutationReadStream stream, Action checkpoint)
     {
@@ -39,15 +42,15 @@ public sealed record ArchiveBaseline(long Length, long LastWriteUtcTicks, string
         long modified = File.GetLastWriteTimeUtc(stream.Handle).Ticks;
         string hash = HashRevision(stream, checkpoint);
         if (stream.Length != length || File.GetLastWriteTimeUtc(stream.Handle).Ticks != modified)
-            throw new IOException("The archive changed while its revision was being read.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveChangedWhileItsRevisionBeingText);
         stream.Position = 0;
         return new ArchiveBaseline(length, modified, hash);
     }
 
-    private static ArchiveBaseline ReadRevision(string path, Action? checkpoint, string? efsRefusal)
+    private static ArchiveBaseline ReadRevision(string path, Action? checkpoint, LocalizedText? efsRefusal)
     {
         var info = new FileInfo(path);
-        if (!info.Exists) throw new FileNotFoundException("The archive no longer exists.", path);
+        if (!info.Exists) throw Fault.Attach(new FileNotFoundException(ArchivesMsg.ArchiveNoLongerExists, path), ArchivesMsg.ArchiveNoLongerExistsText);
         long length = info.Length;
         long modified = info.LastWriteTimeUtc.Ticks;
         using Stream stream = efsRefusal is null
@@ -56,7 +59,7 @@ public sealed record ArchiveBaseline(long Length, long LastWriteUtcTicks, string
         string hash = HashRevision(stream, checkpoint);
         info.Refresh();
         if (!info.Exists || info.Length != length || info.LastWriteTimeUtc.Ticks != modified)
-            throw new IOException("The archive changed while its revision was being read.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveChangedWhileItsRevisionBeingText);
         return new ArchiveBaseline(length, modified, hash);
     }
 
@@ -77,9 +80,9 @@ public sealed record ArchiveBaseline(long Length, long LastWriteUtcTicks, string
     public bool Matches(string path, Action? checkpoint = null) => Matches(path, checkpoint, null);
 
     internal bool MatchesForMutation(string path, Action? checkpoint = null,
-        string efsRefusal = ArchiveOuterEfs.UpdateUnavailable) => Matches(path, checkpoint, efsRefusal);
+        LocalizedText? efsRefusal = null) => Matches(path, checkpoint, efsRefusal ?? ArchiveOuterEfs.UpdateUnavailable);
 
-    private bool Matches(string path, Action? checkpoint, string? efsRefusal)
+    private bool Matches(string path, Action? checkpoint, LocalizedText? efsRefusal)
     {
         var info = new FileInfo(path);
         if (!info.Exists || info.Length != Length || info.LastWriteTimeUtc.Ticks != LastWriteUtcTicks)
@@ -99,10 +102,15 @@ public sealed record ArchivePlan(string ArchivePath, ArchiveBaseline? Baseline, 
 {
     [System.Text.Json.Serialization.JsonIgnore]
     internal IArchiveOwnedEditInput? EditInput { get; init; }
+    /// <summary>Parent-only reviewed CAB F4 copy; a captured replacement with this identity keeps the old member's DOS bits.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal ArchiveCabEditDescriptor? CabEdit { get; init; }
     /// <summary>Typed native jobs require the complete command-time observation; serialized paths confer no authority.</summary>
     internal ArchiveFileObservation? NativeBaseline { get; init; }
     /// <summary>The complete command-time catalog, rechecked before any input capture or artifact creation.</summary>
     internal string? ReviewedManifestDigest { get; init; }
+    /// <summary>Optional command-time identity/metadata for each local addition root; rechecked before native input capture.</summary>
+    internal IReadOnlyDictionary<string, SourcePathReview>? ExpectedSourceRoots { get; init; }
     /// <summary>An explicit local move: remove only successfully archived, unchanged sources after verified publication.</summary>
     public bool MoveSources { get; init; }
     /// <summary>
@@ -115,3 +123,5 @@ public sealed record ArchivePlan(string ArchivePath, ArchiveBaseline? Baseline, 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ArchiveAddConflictPolicy? AddConflictPolicy { get; init; }
 }
+
+internal sealed record ArchiveCabEditDescriptor(ArchiveMemberKey Key, long Length, string Sha256);

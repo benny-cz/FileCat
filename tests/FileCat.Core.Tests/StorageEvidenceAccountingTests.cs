@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -100,7 +101,7 @@ public sealed class StorageEvidenceAccountingTests
     public void Incomplete_census_and_another_observed_directory_are_charged_before_any_reservation()
     {
         using var temp = new TempDir(); bool complete = false;
-        var budget = new StorageEvidenceBudget(100, 40, (_, _, _) => new(25, 0, 1, 0, 0, complete, "fixture census incomplete"));
+        var budget = new StorageEvidenceBudget(100, 40, (_, _, _) => new(25, 0, 1, 0, 0, complete, LocalizedText.Rendered("fixture census incomplete")));
         Assert.Throws<IOException>(() => budget.Reserve(temp.Path, Guid.NewGuid(), TestContext.Current.CancellationToken));
         complete = true;
         using (budget.Reserve(temp.Path, Guid.NewGuid(), TestContext.Current.CancellationToken)) { }

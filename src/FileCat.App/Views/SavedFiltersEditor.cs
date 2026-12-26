@@ -4,7 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using FileCat.Core.Jobs;
 
 namespace FileCat.App.Views;
 
@@ -15,41 +18,42 @@ internal sealed class SavedFiltersEditor
     private readonly ListBox _list = new() { Height = 150 };
     private readonly TextBox _name = new();
     private readonly TextBox _mask = new();
+    // l10n: technical (names of font families)
     private readonly TextBox _raw = new()
     {
         AcceptsReturn = true,
         MinHeight = 100,
         FontFamily = new FontFamily("Cascadia Mono,Consolas,monospace"),
     };
-    private readonly CheckBox _advanced = new() { Content = "Edit filter definitions as text" };
+    private readonly CheckBox _advanced = new() { Content = SettingsMsg.EditFiltersAsText };
     private readonly TextBlock _rawError = new() { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
-    private readonly Button _duplicate = new() { Content = "Duplicate filter" };
-    private readonly Button _remove = new() { Content = "Remove filter" };
-    private readonly Button _up = new() { Content = "Move filter up" };
-    private readonly Button _down = new() { Content = "Move filter down" };
+    private readonly Button _duplicate = new() { Content = SettingsMsg.DuplicateFilter };
+    private readonly Button _remove = new() { Content = SettingsMsg.RemoveFilter };
+    private readonly Button _up = new() { Content = SettingsMsg.MoveFilterUp };
+    private readonly Button _down = new() { Content = SettingsMsg.MoveFilterDown };
     private readonly StackPanel _structured = new() { Spacing = 6 };
     private readonly StackPanel _rawPanel = new() { Spacing = 6, IsVisible = false };
     private bool _updating;
     /// <summary>Settings that cannot be saved (read-only): the filters can be looked through, not changed.</summary>
     private readonly bool _readOnly;
 
-    public SavedFiltersEditor(IEnumerable<SavedFilter> filters, bool readOnly = false)
+    public SavedFiltersEditor(IEnumerable<SavedFilter> filters, bool readOnly = false, JobManager? jobs = null)
     {
         _readOnly = readOnly;
         _draft = filters.Select(f => new SavedFilter { Name = f.Name, Mask = f.Mask }).ToList();
-        AutomationProperties.SetName(_list, "Saved filter list");
-        AutomationProperties.SetName(_name, "Selected filter name");
-        AutomationProperties.SetName(_mask, "Selected filter mask");
-        AutomationProperties.SetName(_raw, "Saved filters advanced text");
+        AutomationProperties.SetName(_list, SettingsMsg.FilterListName);
+        AutomationProperties.SetName(_name, SettingsMsg.FilterNameBox);
+        AutomationProperties.SetName(_mask, SettingsMsg.FilterMaskBox);
+        AutomationProperties.SetName(_raw, SettingsMsg.FiltersTextBox);
         _raw.Text = Format(_draft);
         _raw.TextChanged += (_, _) => _rawError.IsVisible = false;
         _list.SelectionChanged += (_, _) => { if (!_updating) ShowSelected(); };
         _name.TextChanged += (_, _) => UpdateSelected();
         _mask.TextChanged += (_, _) => UpdateSelected();
-        var add = new Button { Content = "Add filter" };
+        var add = new Button { Content = SettingsMsg.AddFilter };
         add.Click += (_, _) =>
         {
-            _draft.Add(new SavedFilter { Name = UniqueName("new-filter"), Mask = "*" });
+            _draft.Add(new SavedFilter { Name = UniqueName(SettingsMsg.NewFilterName), Mask = "*" });
             Refresh(_draft.Count - 1);
             _name.Focus();
             _name.SelectAll();
@@ -57,7 +61,7 @@ internal sealed class SavedFiltersEditor
         _duplicate.Click += (_, _) =>
         {
             if (Selected is not { } f) return;
-            _draft.Insert(_list.SelectedIndex + 1, new SavedFilter { Name = UniqueName(f.Name + "-copy"), Mask = f.Mask });
+            _draft.Insert(_list.SelectedIndex + 1, new SavedFilter { Name = UniqueName(f.Name + "-" + SettingsMsg.CopyMark), Mask = f.Mask });
             Refresh(_list.SelectedIndex + 1);
             _name.Focus();
             _name.SelectAll();
@@ -71,16 +75,16 @@ internal sealed class SavedFiltersEditor
         };
         _up.Click += (_, _) => Move(-1);
         _down.Click += (_, _) => Move(1);
-        _structured.Children.Add(new TextBlock { Text = "Choose a filter to edit its name and mask. Exclude patterns with |, for example *.cs|*.g.cs.", TextWrapping = TextWrapping.Wrap });
+        _structured.Children.Add(new TextBlock { Text = SettingsMsg.FilterNote("*.cs|*.g.cs"), TextWrapping = TextWrapping.Wrap });
         _structured.Children.Add(_list);
         _structured.Children.Add(DialogLayout.Actions(add, _duplicate, _remove, _up, _down));
-        _structured.Children.Add(new TextBlock { Text = "Name", FontWeight = FontWeight.SemiBold });
+        _structured.Children.Add(new TextBlock { Text = SettingsMsg.NameField, FontWeight = FontWeight.SemiBold });
         _structured.Children.Add(_name);
-        _structured.Children.Add(new TextBlock { Text = "Mask", FontWeight = FontWeight.SemiBold });
+        _structured.Children.Add(new TextBlock { Text = SettingsMsg.FilterMaskField, FontWeight = FontWeight.SemiBold });
         _structured.Children.Add(_mask);
-        _rawPanel.Children.Add(new TextBlock { Text = "One filter per line: name = mask. Return to the list to check and edit individual fields.", TextWrapping = TextWrapping.Wrap });
+        _rawPanel.Children.Add(new TextBlock { Text = SettingsMsg.FiltersTextNote, TextWrapping = TextWrapping.Wrap });
         _rawPanel.Children.Add(_raw);
-        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, "filter");
+        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, DefinitionList.Filter, jobs);
         _rawPanel.Children.Add(_rawError);
         _advanced.IsCheckedChanged += (_, _) => SwitchMode();
         View = new StackPanel
@@ -88,7 +92,7 @@ internal sealed class SavedFiltersEditor
             Margin = new Thickness(0, 6, 0, 10), Spacing = 6,
             Children =
             {
-                new TextBlock { Text = "Saved filters", FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = SettingsMsg.SavedFilters, FontWeight = FontWeight.SemiBold },
                 _advanced, _structured, _rawPanel,
             },
         };
@@ -101,23 +105,22 @@ internal sealed class SavedFiltersEditor
         ? SettingsDialog.ParseSavedFilters(_raw.Text, out _)
         : _draft.ToArray();
 
-    public bool TryGet(out List<SavedFilter> filters, out string? error, out TextBox field)
+    public bool TryGet(out List<SavedFilter> filters, out LocalizedText? error, out TextBox field)
     {
         AutomationProperties.SetHelpText(_name, null);
         AutomationProperties.SetHelpText(_mask, null);
         AutomationProperties.SetHelpText(_raw, null);
         field = _advanced.IsChecked == true ? _raw : _mask;
         string text = _advanced.IsChecked == true ? _raw.Text ?? string.Empty : Format(_draft);
-        filters = SettingsDialog.ParseSavedFilters(text, out error);
-        if (error is null) return true;
+        filters = SettingsDialog.ParseSavedFilters(text, out var problem);
+        error = problem?.Text;
+        if (problem is null) return true;
         if (_advanced.IsChecked != true)
         {
-            string message = error;
-            int item = _draft.FindIndex(f => message.Contains($"\"{f.Name}\"", StringComparison.Ordinal));
+            int item = _draft.FindIndex(f => f.Name.Trim() == problem.Filter);
             if (item >= 0) Refresh(item);
             // A bad name is more useful to fix in its own field; mask errors belong in the mask field.
-            field = error.Contains("expected name", StringComparison.Ordinal) || error.Contains("defined twice", StringComparison.Ordinal)
-                ? _name : _mask;
+            field = problem.Field == FilterDefinitionField.Name ? _name : _mask;
         }
         return false;
     }
@@ -150,7 +153,8 @@ internal sealed class SavedFiltersEditor
     private void Refresh(int index, bool show = true)
     {
         _updating = true;
-        _list.ItemsSource = _draft.Select((f, i) => $"{i + 1}. {(string.IsNullOrWhiteSpace(f.Name) ? "(unnamed)" : f.Name)}  —  {f.Mask}").ToList();
+        _list.ItemsSource = _draft.Select((f, i) => string.IsNullOrWhiteSpace(f.Name) ? SettingsMsg.UnnamedFilterRow(i + 1, f.Mask)
+            : SettingsMsg.FilterRow(i + 1, f.Name, f.Mask)).ToList();
         _list.SelectedIndex = index >= 0 && _draft.Count > 0 ? Math.Min(index, _draft.Count - 1) : -1;
         _updating = false;
         if (show) ShowSelected();
@@ -187,13 +191,13 @@ internal sealed class SavedFiltersEditor
         }
         else
         {
-            var parsed = SettingsDialog.ParseSavedFilters(_raw.Text, out var error);
-            if (error is not null)
+            var parsed = SettingsDialog.ParseSavedFilters(_raw.Text, out var problem);
+            if (problem is not null)
             {
                 _updating = true;
                 _advanced.IsChecked = true;
                 _updating = false;
-                _rawError.Text = error;
+                _rawError.Text = problem.Text;
                 _rawError.IsVisible = true;
                 _raw.Focus();
                 return;
@@ -207,9 +211,10 @@ internal sealed class SavedFiltersEditor
         }
     }
 
+    /// <summary>A name for a new filter that no other has, without the characters that end a name in a mask.</summary>
     private string UniqueName(string proposal)
     {
-        string stem = string.IsNullOrWhiteSpace(proposal) ? "filter" : proposal.Trim();
+        string stem = string.Join('-', proposal.Trim().Split(SettingsDialog.RefusedInFilterNames.ToCharArray(), StringSplitOptions.RemoveEmptyEntries));
         string candidate = stem;
         for (int i = 2; _draft.Any(f => string.Equals(f.Name, candidate, StringComparison.OrdinalIgnoreCase)); i++)
             candidate = stem + i;

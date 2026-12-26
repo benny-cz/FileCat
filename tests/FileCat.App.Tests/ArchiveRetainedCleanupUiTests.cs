@@ -15,6 +15,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -55,7 +56,7 @@ public sealed class ArchiveRetainedCleanupUiTests
         var action = Assert.IsType<Button>(f.Button("Open recovery report"));
         double top = action.TranslatePoint(default, viewport)!.Value.Y, bottom = top + action.Bounds.Height;
         Assert.True(name == record.Display && top >= -.5 && bottom <= viewport.Viewport.Height + .5,
-            $"Report row name must match its concise display ({name.Length}/{record.Display.Length} characters), with its action visible: {top}..{bottom} in {viewport.Viewport.Height} DIP.");
+            $"Report row name must match its concise display ({name.Length}/{record.Display.ToString().Length} characters), with its action visible: {top}..{bottom} in {viewport.Viewport.Height} DIP.");
         f.AssertAllPresent(); Assert.Null(f.Lease);
     }
 
@@ -148,6 +149,14 @@ public sealed class ArchiveRetainedCleanupUiTests
         Assert.False(await f.Vm.CleanupInterruptedAsync(f.Job)); Assert.Null(f.Lease); f.AssertAllPresent(); Assert.False(f.Dialogs.IsOpen);
     }
 
+    [AvaloniaFact]
+    public async Task The_kept_cleanup_report_is_English_and_only_the_shown_one_names_its_language()
+    {
+        using var f = await Fixture.Create("approve");
+        using IArchiveRetainedCleanupReview review = new ArchiveCleanupReview(new FakeLease(f));
+        ReportLanguageLineTests.KeptInEnglish(() => review.Report(review.CompletedText));
+    }
+
     private static async Task Wait(Func<bool> predicate)
     {
         var timer = Stopwatch.StartNew();
@@ -195,7 +204,7 @@ public sealed class ArchiveRetainedCleanupUiTests
                     manifestPath: sidecars[0].Path, manifest: sidecars[0].Version, originEvidencePath: sidecars[1].Path, originEvidenceIdentity: sidecars[1].Identity,
                     originEvidenceSources: 1, originEvidence: sidecars[1].Version, stageMaximumLength: 2048, sidecars: sidecars, finalizedStage: sequence >= 4 ? stageVersion : null);
                 using var writer = JobJournal.Create(services.Paths.JournalDirectory, new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                    Archive = new(archive, null, [], Profile: profile) }, "retained cleanup UI fixture", "owned", [], []));
+                    Archive = new(archive, null, [], Profile: profile) }, LocalizedText.Rendered("retained cleanup UI fixture"), "owned", [], []));
                 foreach (var (sequence, phase) in new[] { (1, ArchiveTransactionPhase.Reserved), (2, ArchiveTransactionPhase.Rebuilding), (3, ArchiveTransactionPhase.Finalizing), (4, ArchiveTransactionPhase.Verifying), (5, ArchiveTransactionPhase.Verifying) }) writer.ArchiveTransaction(Prep(sequence, phase));
                 var preparation = Prep(5, ArchiveTransactionPhase.Verifying);
                 var reservation = new ArchiveArtifactReservation(new object(), nonce, ArchiveArtifactKind.Stage, root, "parent", 1024);

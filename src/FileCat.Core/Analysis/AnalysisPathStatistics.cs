@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -47,5 +49,5 @@ internal sealed class AnalysisPathStatistics
         if (files > maximumFiles || unknown > files || unknown == files && known != 0) throw Invalid();
         return new(known, files, missing.ToImmutable());
     }
-    private static InvalidDataException Invalid() => new("Invalid captured path statistics.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidCapturedPathStatisticsText);
 }

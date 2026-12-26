@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "StorageAccounting",
+  "messages": {
+    "Stopping": {
+      "text": "Stopping history accounting; waiting for its current read to retire…",
+      "role": "status",
+      "note": "History accounting: FileCat adds up the space that the records of storage operations take."
+    },
+    "InProgress": {
+      "text": "History accounting/verification still in progress…",
+      "role": "status",
+      "note": "History accounting: FileCat adds up the space that the records of storage operations take."
+    },
+    "Stopped": {
+      "text": "History accounting stopped. Refresh checks it again; mutation admission still performs a fresh census.",
+      "role": "status",
+      "note": "“Refresh” stands for the button “Refresh storage history” in the list of operations. Mutation admission: the check before a new storage operation starts."
+    },
+    "NotFinished": {
+      "text": "History accounting could not finish: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "Incomplete": {
+      "text": "History accounting is incomplete: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "SomeNotVerified": {
+      "text": "Some evidence could not be verified.",
+      "role": "status",
+      "note": "Evidence: the files in which FileCat keeps its records of storage operations.",
+      "deferred": true
+    },
+    "Observed": {
+      "text": "Observed history at {time}: {items}; {evidence} evidence + {reserved} reserved for review.",
+      "args": { "time": "time", "items": "msg", "evidence": "size", "reserved": "size" },
+      "role": "status",
+      "note": "{items}: such as “3 journals, 1 pending history”. {evidence}, {reserved}: sizes.",
+      "deferred": true
+    },
+    "Journals": {
+      "text": { "one": "{count} journal", "other": "{count} journals" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of a list such as “3 journals, 1 pending history”. Journal: a file in which FileCat recorded the steps of an operation.",
+      "deferred": true
+    },
+    "PendingHistories": {
+      "text": { "one": "{count} pending history", "other": "{count} pending histories" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of a list such as “3 journals, 1 pending history”: records that nobody has reviewed.",
+      "deferred": true
+    },
+    "AllowanceExceeded": {
+      "text": "The observed {limit} process allowance is exceeded; new transforms are refused.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "status",
+      "note": "Transform: a storage operation (NTFS compression, EFS).",
+      "deferred": true
+    }
+  }
+}

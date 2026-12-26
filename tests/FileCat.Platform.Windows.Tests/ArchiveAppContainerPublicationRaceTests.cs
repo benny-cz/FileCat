@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
@@ -154,7 +155,7 @@ internal static class WindowsPublicationRace
             // As JobManager.SubmitArchive does: the archive's folder is resolved once, at submission.
             plan = plan with { ArchivePath = ArchiveLocalPath.ResolveParent(plan.ArchivePath) };
             Assert.Equal(target, plan.ArchivePath);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "FZ10 Windows publication race", "owned", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("FZ10 Windows publication race"), "owned", [], []);
             Exception? failure = null;
             using (var journal = JobJournal.Create(journals, job))
             {

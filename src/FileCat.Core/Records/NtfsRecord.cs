@@ -1,5 +1,8 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -10,6 +13,7 @@ public static class NtfsAttributeTypes
         VolumeName = 0x60, VolumeInformation = 0x70, Data = 0x80, IndexRoot = 0x90, IndexAllocation = 0xA0, Bitmap = 0xB0,
         ReparsePoint = 0xC0, EaInformation = 0xD0, Ea = 0xE0, PropertySet = 0xF0, LoggedUtilityStream = 0x100;
 
+    [FormatIdentifiers]
     public static string Name(uint type) => type switch
     {
         StandardInformation => "$STANDARD_INFORMATION",
@@ -32,7 +36,7 @@ public static class NtfsAttributeTypes
     };
 }
 
-/// <summary>A run of clusters: <see cref="Length"/> clusters from virtual cluster <see cref="Vcn"/>, at <see cref="Lcn"/> on the volume (-1: sparse, nothing stored).</summary>
+/// <summary>A run of clusters: <see cref=RecordsMsg.LengthText/> clusters from virtual cluster <see cref="Vcn"/>, at <see cref="Lcn"/> on the volume (-1: sparse, nothing stored).</summary>
 public sealed record NtfsRun(long Vcn, long Lcn, long Length)
 {
     public bool IsSparse => Lcn < 0;
@@ -87,13 +91,13 @@ public sealed record NtfsStandardInformation(long Created, long Modified, long C
 public sealed record NtfsFileName(long ParentRecord, ushort ParentSequence, long Created, long Modified, long Changed, long Accessed,
     long Allocated, long Size, uint Flags, uint ReparseOrEa, byte Namespace, string Name)
 {
-    public string NamespaceText => Namespace switch
+    public LocalizedText NamespaceText => Namespace switch
     {
-        0 => "POSIX",
-        1 => "Win32",
-        2 => "DOS 8.3",
-        3 => "Win32 and DOS 8.3",
-        _ => $"namespace {Namespace}",
+        0 => ReportValues.Code("POSIX"),
+        1 => ReportValues.Code("Win32"),
+        2 => ReportValues.Code("DOS 8.3"),
+        3 => RecordsMsg.Win32AndDos83Text,
+        _ => RecordsMsg.UnknownNamespaceText(Namespace),
     };
 
     /// <summary>An 8.3 alias only: the same file's long name is another $FILE_NAME.</summary>
@@ -118,6 +122,7 @@ public sealed class NtfsRecord
     /// <summary>NTFS protects every 512 bytes of a record with an update sequence (fixups), whatever the sector size.</summary>
     private const int Stride = 512;
     private const int MaxAttributes = 512;
+    private const int MaxListEntries = 4096;
     private const int MaxRuns = 100_000;
 
     /// <summary>The record's number as its header records it (NTFS 3.1), or -1 (older volumes do not keep it).</summary>
@@ -153,7 +158,7 @@ public sealed class NtfsRecord
     public (int PackedSize, int NeedEa, long UnpackedSize)? EaInformation { get; private set; }
     /// <summary>The bytes between the end of the record's attributes and the end of its space: earlier contents may linger there.</summary>
     public byte[] Slack { get; private set; } = [];
-    public List<string> Problems { get; } = [];
+    public List<LocalizedText> Problems { get; } = [];
 
     /// <summary>Whether the record came from NTFS's memory (FSCTL_GET_NTFS_FILE_RECORD), where fixups do not apply.</summary>
     private bool _live;
@@ -176,12 +181,12 @@ public sealed class NtfsRecord
         var bytes = raw.ToArray();
         if (!extension.ReadHeader(bytes, out int firstAttribute))
         {
-            Problems.Add($"Extension record {number:N0} is not a readable MFT record.");
+            Problems.Add(RecordsMsg.ExtensionRecordNotReadableText(number));
             return;
         }
         if (Number >= 0 && extension.BaseRecord != Number)
-            Problems.Add($"Extension record {number:N0} names record {extension.BaseRecord:N0} as its base, not this record.");
-        foreach (var p in extension.Problems) Problems.Add($"Extension record {number:N0}: {p}");
+            Problems.Add(RecordsMsg.ExtensionRecordOfOtherText(number, extension.BaseRecord));
+        foreach (var p in extension.Problems) Problems.Add(RecordsMsg.ExtensionRecordProblemText(number, p));
         ReadAttributes(bytes, firstAttribute, Math.Min(extension.UsedSize, bytes.Length), number);
     }
 
@@ -201,18 +206,18 @@ public sealed class NtfsRecord
         firstAttribute = 0;
         if (bytes.Length < 48)
         {
-            Problems.Add("An MFT record is at least 48 bytes; this one is shorter.");
+            Problems.Add(RecordsMsg.MftRecordTooShortText);
             return false;
         }
         var magic = bytes.AsSpan(0, 4);
         if (magic.SequenceEqual("BAAD"u8))
         {
-            Problems.Add("NTFS marked this record as damaged (BAAD): chkdsk found it unreadable.");
+            Problems.Add(RecordsMsg.MftRecordMarkedDamagedText);
             return false;
         }
         if (!magic.SequenceEqual("FILE"u8))
         {
-            Problems.Add("This is not an MFT record: it does not start with FILE.");
+            Problems.Add(RecordsMsg.NotMftRecordText);
             return false;
         }
         if (!_live) ApplyFixups(bytes);
@@ -230,10 +235,10 @@ public sealed class NtfsRecord
         // NTFS 3.1 keeps the record's own number after the header; the update sequence array then starts at 48.
         int usa = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(4));
         if (usa >= 48 && Number < 0) Number = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(44));
-        if (UsedSize > bytes.Length) Problems.Add($"Its header says {UsedSize:N0} bytes are used, more than the record's {bytes.Length:N0}.");
+        if (UsedSize > bytes.Length) Problems.Add(RecordsMsg.RecordUsesMoreThanItHasText(UsedSize, bytes.Length));
         if (firstAttribute < 24 || firstAttribute >= bytes.Length)
         {
-            Problems.Add("Its first attribute lies outside the record.");
+            Problems.Add(RecordsMsg.FirstAttributeOutsideRecordText);
             return false;
         }
         return true;
@@ -250,7 +255,7 @@ public sealed class NtfsRecord
         int count = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(6));
         if (count < 2 || usa < 40 || usa + count * 2 > bytes.Length)
         {
-            Problems.Add("Its update sequence array lies outside the record, so torn writes cannot be detected.");
+            Problems.Add(RecordsMsg.UpdateSequenceOutsideRecordText);
             return;
         }
         ushort usn = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(usa));
@@ -266,7 +271,7 @@ public sealed class NtfsRecord
             }
             else if (current != saved)
             {
-                Problems.Add($"The check bytes at the end of its part {i} do not match: that part was written by a different write than the rest (a torn write).");
+                Problems.Add(RecordsMsg.CheckBytesDoNotMatchText(i));
             }
         }
     }
@@ -277,7 +282,7 @@ public sealed class NtfsRecord
         {
             if (n >= MaxAttributes)
             {
-                Problems.Add($"It lists more than {MaxAttributes} attributes; the rest are left out.");
+                Problems.Add(RecordsMsg.MoreAttributesThanText(MaxAttributes));
                 return;
             }
             uint type = BinaryPrimitives.ReadUInt32LittleEndian(record.AsSpan(at));
@@ -285,7 +290,7 @@ public sealed class NtfsRecord
             int length = at + 8 <= used ? (int)Math.Min(BinaryPrimitives.ReadUInt32LittleEndian(record.AsSpan(at + 4)), int.MaxValue) : 0;
             if (length < 16 || at + length > used)
             {
-                Problems.Add($"Attribute {NtfsAttributeTypes.Name(type)} at offset {at} runs past the record's used space.");
+                Problems.Add(RecordsMsg.AttributePastUsedSpaceText(NtfsAttributeTypes.Name(type), at));
                 return;
             }
             try
@@ -294,11 +299,11 @@ public sealed class NtfsRecord
             }
             catch (ArgumentOutOfRangeException)
             {
-                Problems.Add($"Attribute {NtfsAttributeTypes.Name(type)} at offset {at} is malformed.");
+                Problems.Add(RecordsMsg.AttributeMalformedText(NtfsAttributeTypes.Name(type), at));
             }
             at += length;
         }
-        Problems.Add("Its attributes do not end with the end marker.");
+        Problems.Add(RecordsMsg.AttributesWithoutEndMarkerText);
     }
 
     private void ReadAttribute(ReadOnlySpan<byte> attr, uint type, long inRecord, int offset)
@@ -314,7 +319,7 @@ public sealed class NtfsRecord
         {
             if (attr.Length < 24)
             {
-                Problems.Add($"Resident attribute {NtfsAttributeTypes.Name(type)} has a truncated header.");
+                Problems.Add(RecordsMsg.ResidentAttributeTruncatedText(NtfsAttributeTypes.Name(type)));
                 return;
             }
             uint valueLength = BinaryPrimitives.ReadUInt32LittleEndian(attr[16..]);
@@ -323,7 +328,7 @@ public sealed class NtfsRecord
             if (valueOffset <= attr.Length && valueLength <= (uint)(attr.Length - valueOffset)) value = attr.Slice(valueOffset, (int)valueLength).ToArray();
             else
             {
-                Problems.Add($"The value of {NtfsAttributeTypes.Name(type)} runs past its attribute.");
+                Problems.Add(RecordsMsg.AttributeValuePastEndText(NtfsAttributeTypes.Name(type)));
                 value = [];
             }
             attribute = new NtfsAttribute(type, name, id, true, flags)
@@ -342,7 +347,7 @@ public sealed class NtfsRecord
         {
             if (attr.Length < 64)
             {
-                Problems.Add($"Non-resident attribute {NtfsAttributeTypes.Name(type)} has a truncated header.");
+                Problems.Add(RecordsMsg.NonResidentAttributeTruncatedText(NtfsAttributeTypes.Name(type)));
                 return;
             }
             long startVcn = BinaryPrimitives.ReadInt64LittleEndian(attr[16..]);
@@ -389,7 +394,7 @@ public sealed class NtfsRecord
                 };
                 break;
             case NtfsAttributeTypes.StandardInformation:
-                Problems.Add($"Its $STANDARD_INFORMATION is {v.Length} bytes, shorter than the 48 it needs.");
+                Problems.Add(RecordsMsg.StandardInformationTooShortText(NtfsAttributeTypes.Name(type), v.Length));
                 break;
             case NtfsAttributeTypes.FileName when v.Length >= 66 && 66 + v[64] * 2 <= v.Length:
                 ulong parent = BinaryPrimitives.ReadUInt64LittleEndian(v);
@@ -401,7 +406,7 @@ public sealed class NtfsRecord
                     v[65], Encoding.Unicode.GetString(v.Slice(66, v[64] * 2))));
                 break;
             case NtfsAttributeTypes.FileName:
-                Problems.Add("A $FILE_NAME is too short for the name it declares.");
+                Problems.Add(RecordsMsg.FileNameTooShortText(NtfsAttributeTypes.Name(type)));
                 break;
             case NtfsAttributeTypes.ObjectId when v.Length >= 16:
                 ObjectId = new NtfsObjectId(new Guid(v[..16]),
@@ -438,9 +443,9 @@ public sealed class NtfsRecord
     {
         for (int at = 0, n = 0; at + 26 <= list.Length; n++)
         {
-            if (n >= 4096)
+            if (n >= MaxListEntries)
             {
-                Problems.Add("Its attribute list has more than 4,096 entries; the rest are left out.");
+                Problems.Add(RecordsMsg.MoreListEntriesThanText(MaxListEntries));
                 return;
             }
             uint type = BinaryPrimitives.ReadUInt32LittleEndian(list[at..]);
@@ -448,7 +453,7 @@ public sealed class NtfsRecord
             if (type == 0xFFFF_FFFF || length == 0) return;
             if (length < 26 || at + length > list.Length)
             {
-                Problems.Add("An entry of its attribute list is malformed; the rest are left out.");
+                Problems.Add(RecordsMsg.ListEntryMalformedText);
                 return;
             }
             int nameLength = list[at + 6], nameOffset = list[at + 7];
@@ -472,19 +477,19 @@ public sealed class NtfsRecord
         {
             if (runs.Count >= MaxRuns)
             {
-                Problems.Add($"It lists more than {MaxRuns:N0} runs; the rest are left out.");
+                Problems.Add(RecordsMsg.MoreRunsThanText(MaxRuns));
                 break;
             }
             int lengthBytes = attr[at] & 0x0F, offsetBytes = attr[at] >> 4;
             if (lengthBytes is 0 or > 8 || offsetBytes > 8 || at + 1 + lengthBytes + offsetBytes > attr.Length)
             {
-                Problems.Add("A data run is malformed; the runs after it are left out.");
+                Problems.Add(RecordsMsg.DataRunMalformedText);
                 break;
             }
             long length = (long)ReadUnsigned(attr.Slice(at + 1, lengthBytes));
             if (length <= 0)
             {
-                Problems.Add("A data run has no length; the runs after it are left out.");
+                Problems.Add(RecordsMsg.DataRunWithoutLengthText);
                 break;
             }
             if (offsetBytes == 0) runs.Add(new NtfsRun(vcn, -1, length));
@@ -493,7 +498,7 @@ public sealed class NtfsRecord
                 lcn += ReadSigned(attr.Slice(at + 1 + lengthBytes, offsetBytes));
                 if (lcn < 0)
                 {
-                    Problems.Add("A data run points before the start of the volume; the runs after it are left out.");
+                    Problems.Add(RecordsMsg.DataRunBeforeVolumeText);
                     break;
                 }
                 runs.Add(new NtfsRun(vcn, lcn, length));

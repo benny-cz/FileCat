@@ -1,0 +1,10 @@
+{
+  "Product": "Eclipse Temurin JRE",
+  "Version": "21.0.13.1+2",
+  "License": "GPL-2.0-only WITH Classpath-exception-2.0",
+  "ReleaseURL": "https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2",
+  "ZipURL": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip",
+  "ZipSHA256": "e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1",
+  "ZipBytes": 49108427,
+  "TopFolder": "jdk-21.0.13.1+2-jre"
+}

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Core.Tools;
 
@@ -77,7 +78,7 @@ public sealed class ToolListFailureTests(ITestOutputHelper output)
             var tool = new ToolDefinition { Name = "Owned list-failure control", Executable = exe, Arguments = tokens };
             Exception? error = null;
             IReadOnlyList<(string Executable, IReadOnlyList<string> Arguments)> plans = [];
-            int count = 0; string? warning = null;
+            int count = 0; LocalizedText? warning = null;
             try
             {
                 if (launch) count = ToolLauncher.Launch(tool, new ToolContext([file], root), temp).Invocations.Count;

@@ -1,6 +1,8 @@
+using FileCat.App.Messages;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 
 namespace FileCat.App.ViewModels;
@@ -12,7 +14,7 @@ public sealed partial class MainViewModel
     private async Task BackUpSelectedEfsKeysAsync()
     {
         if (GetAvailability(CommandIds.EfsFileBackup) is { Enabled: false } unavailable)
-        { Notify(unavailable.Reason ?? "EFS key backup is unavailable here."); return; }
+        { Notify(unavailable.Reason ?? EfsFileBackupMsg.UnavailableText); return; }
         if (ActiveTab is not { Location: not null } tab) return;
 
         _reviewingEfsFileBackup = true;
@@ -40,7 +42,7 @@ public sealed partial class MainViewModel
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
-        { Notify("Could not review EFS key backup. " + error.Message, true); }
+        { Notify(Fmt.Sentences(EfsFileBackupMsg.NotReviewedText, ErrorText.ForPeople(error)), true); }
         finally { _reviewingEfsFileBackup = false; }
     }
 

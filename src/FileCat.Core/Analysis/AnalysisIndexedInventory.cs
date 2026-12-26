@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -28,7 +30,7 @@ public sealed partial class AnalysisIndexedInventory : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(io); ArgumentNullException.ThrowIfNull(storageDevices); ArgumentNullException.ThrowIfNull(createScratch);
         ArgumentNullException.ThrowIfNull(createProfileQuota); ArgumentNullException.ThrowIfNull(openInput);
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         AnalysisInventoryFormat.ValidateReviewedSelection(name, reviewedEntry);
         var devices = storageDevices.Include(inputDevice);
         await Loads.WaitAsync(cancellation).ConfigureAwait(false);
@@ -41,7 +43,7 @@ public sealed partial class AnalysisIndexedInventory : IAsyncDisposable
                 AnalysisProfileQuota? quota = null;
                 try
                 {
-                    quota = createProfileQuota() ?? throw new InvalidOperationException("Private profile capacity ownership is required for an indexed inventory load.");
+                    quota = createProfileQuota() ?? throw Fault.New<InvalidOperationException>(AnalysisMsg.PrivateProfileCapacityOwnershipRequiredIndexedText);
                     workspace = new(scratch, AnalysisLimits.ScratchBytes, AnalysisScratchBudget.Shared, quota); scratch = null;
                 }
                 finally
@@ -93,7 +95,7 @@ public static partial class AnalysisInventoryFormat
             var header = await stage.ReadHeaderAsync(cancellation).ConfigureAwait(false);
             if (reviewedEntry is { } selected && (selected.InventoryId != stage.InventoryId || selected.Bytes != stage.SourceBytes ||
                 selected.Coverage != header.Historical.Coverage || AnalysisPrivacy.Join(selected.Taint) != AnalysisPrivacy.Join(header.Historical.Taint)))
-                throw new InvalidDataException("The saved inventory does not match the reviewed catalog identity, size, coverage or privacy classification.");
+                throw Fault.New<InvalidDataException>(AnalysisMsg.SavedInventoryDoesNotMatchReviewedText);
             result = new(stage.InventoryId, stage.SourceBytes, stage.SourceSha256, await stage.BuildDatasetAsync(cancellation).ConfigureAwait(false));
             return result;
         }
@@ -111,7 +113,7 @@ public static partial class AnalysisInventoryFormat
             AnalysisSavedCatalog.ValidateView(expected.View);
             if (expected.Name != name || expected.InventoryId == Guid.Empty || expected.Bytes is < 1 or > AnalysisLimits.InventoryBytes ||
                 !Enum.IsDefined(expected.Coverage) || expected.Taint == 0 || (expected.Taint & ~AnalysisPrivacy.All) != 0)
-                throw new InvalidDataException("The reviewed catalog selection is invalid or does not match the filename.");
+                throw Fault.New<InvalidDataException>(AnalysisMsg.ReviewedCatalogSelectionInvalidDoesNotText);
         }
     }
 }

@@ -8,7 +8,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using FileCat.App.Controls;
-using FileCat.App.Services;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 
 namespace FileCat.App.Views;
@@ -32,9 +33,14 @@ internal sealed class BulkRenameReview : StackPanel
         public bool ProposedChange => !string.Equals(Plan.OldName, Plan.NewName, StringComparison.Ordinal);
         public string OldPath { get; }
         public string NewPath { get; }
-        public string Label => $"{Index + 1:N0}. {Formatters.SafeName(Plan.OldName)}  →  {Formatters.SafeName(Plan.NewName)}";
-        public string Detail => $"From: {Formatters.SafeName(OldPath)}\nTo: {Formatters.SafeName(NewPath)}" +
-            (Plan.Problem is { } problem ? $"\nProblem: {Formatters.SafeName(problem)}" : "");
+        public LocalizedText Label => OperationDialogsMsg.RenameRowText(Index + 1, Plan.OldName, Plan.NewName);
+        public LocalizedText Detail => Fmt.Lines(From, To, Problem);
+        /// <summary>The same facts in one row.</summary>
+        public LocalizedText DetailInOneRow => Fmt.Parts(From, To, Problem);
+
+        private LocalizedText From => OperationDialogsMsg.RenameFromText(PathValue.Local(OldPath));
+        private LocalizedText To => OperationDialogsMsg.RenameToText(PathValue.Local(NewPath));
+        private LocalizedText? Problem => Plan.Problem is { } problem ? OperationDialogsMsg.RenameProblemText(problem) : null;
     }
 
     private readonly ComboBox _filter;
@@ -55,13 +61,13 @@ internal sealed class BulkRenameReview : StackPanel
     internal BulkRenameReview()
     {
         Spacing = 5;
-        _filter = new ComboBox { MinWidth = 145, ItemsSource = new[] { "All (0)", "Problems (0)", "Changed (0)" }, SelectedIndex = 0 };
-        AutomationProperties.SetName(_filter, "Preview filter");
-        _search = new TextBox { Width = 190, PlaceholderText = "Search names or paths" };
-        AutomationProperties.SetName(_search, "Search rename preview");
-        _problems = new Button { Content = "Problems (0)", IsEnabled = false };
-        AutomationProperties.SetName(_problems, "Show blocking rename problems");
-        _nextProblem = new Button { Content = "Next problem", IsEnabled = false };
+        _filter = new ComboBox { MinWidth = 145, ItemsSource = Choices(), SelectedIndex = 0 };
+        AutomationProperties.SetName(_filter, OperationDialogsMsg.PreviewFilterName);
+        _search = new TextBox { Width = 190, PlaceholderText = OperationDialogsMsg.SearchRenames };
+        AutomationProperties.SetName(_search, OperationDialogsMsg.SearchRenamesName);
+        _problems = new Button { Content = OperationDialogsMsg.ProblemRenames(0), IsEnabled = false };
+        AutomationProperties.SetName(_problems, OperationDialogsMsg.ShowProblemsName);
+        _nextProblem = new Button { Content = OperationDialogsMsg.NextProblem, IsEnabled = false };
         _tools = new WrapPanel { Orientation = Orientation.Horizontal, ItemWidth = double.NaN };
         _tools.Children.Add(_filter);
         _tools.Children.Add(_search);
@@ -70,15 +76,15 @@ internal sealed class BulkRenameReview : StackPanel
         _list = new ListBox { Height = 280 };
         _list.ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel());
         _list.ItemTemplate = new FuncDataTemplate<Row>((row, _) => row is null ? new TextBlock() : Render(row));
-        AutomationProperties.SetName(_list, "Preview of new names");
-        AutomationProperties.SetHelpText(_list, "Every selected item is available here. Filter to problems or changed names, search paths, or use Previous and Next mapping to inspect every full path above.");
-        _previousMapping = new Button { Content = "Previous", IsEnabled = false };
-        _nextMapping = new Button { Content = "Next", IsEnabled = false };
-        _position = new TextBlock { Text = "No mappings shown", VerticalAlignment = VerticalAlignment.Center,
+        AutomationProperties.SetName(_list, OperationDialogsMsg.RenameListName);
+        AutomationProperties.SetHelpText(_list, OperationDialogsMsg.RenameListHelp);
+        _previousMapping = new Button { Content = OperationDialogsMsg.PreviousMapping, IsEnabled = false };
+        _nextMapping = new Button { Content = OperationDialogsMsg.NextMapping, IsEnabled = false };
+        _position = new TextBlock { Text = OperationDialogsMsg.NoMappingsShown, VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(4, 0, 0, 0), MaxWidth = 160,
             TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
-        AutomationProperties.SetName(_previousMapping, "Previous rename mapping");
-        AutomationProperties.SetName(_nextMapping, "Next rename mapping");
+        AutomationProperties.SetName(_previousMapping, OperationDialogsMsg.PreviousMappingName);
+        AutomationProperties.SetName(_nextMapping, OperationDialogsMsg.NextMappingName);
         AutomationProperties.SetLiveSetting(_position, AutomationLiveSetting.Polite);
         _position.AttachedToVisualTree += (_, _) => ScheduleInitialMappingSpeech();
         _position.DetachedFromVisualTree += (_, _) => _initialSpeechRevision++;
@@ -91,7 +97,7 @@ internal sealed class BulkRenameReview : StackPanel
             IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
             MinHeight = 75, MaxHeight = 160,
         };
-        AutomationProperties.SetName(_details, "Full old and new paths of selected rename");
+        AutomationProperties.SetName(_details, OperationDialogsMsg.RenameDetailsName);
         Children.Add(_tools);
         Children.Add(_mappingNavigation);
         Children.Add(_details);
@@ -128,12 +134,15 @@ internal sealed class BulkRenameReview : StackPanel
         _all = rows.Select((row, index) => new Row(index, row)).ToArray();
         ProblemCount = _all.Count(r => r.Plan.Problem is not null);
         ChangedCount = _all.Count(r => r.ProposedChange);
-        _filter.ItemsSource = new[] { $"All ({_all.Count:N0})", $"Problems ({ProblemCount:N0})", $"Changed ({ChangedCount:N0})" };
+        _filter.ItemsSource = Choices();
         _filter.SelectedIndex = filter;
-        _problems.Content = $"Problems ({ProblemCount:N0})";
+        _problems.Content = OperationDialogsMsg.ProblemRenames(ProblemCount);
         _problems.IsEnabled = _nextProblem.IsEnabled = ProblemCount > 0;
         UpdateView(selected);
     }
+
+    private string[] Choices() =>
+        [OperationDialogsMsg.AllRenames(_all.Count), OperationDialogsMsg.ProblemRenames(ProblemCount), OperationDialogsMsg.ChangedRenames(ChangedCount)];
 
     private void ShowProblems()
     {
@@ -185,17 +194,16 @@ internal sealed class BulkRenameReview : StackPanel
         // The live region must carry the complete utterance in Text. On Windows, NVDA speaks a
         // live TextBlock's text rather than its AutomationProperties.Name. Trim only the visible
         // rendering; the selected, read-only detail below remains fully readable and selectable.
-        _position.Text = selected is null ? "No rename mappings match the current preview filter."
-            : $"{index + 1:N0} of {ShownRows.Count:N0} shown · " +
-              selected.Detail.Replace("\n", " · ", StringComparison.Ordinal);
+        _position.Text = selected is null ? OperationDialogsMsg.NoMappingsMatch
+            : Fmt.Parts(OperationDialogsMsg.MappingPositionText(index + 1, ShownRows.Count), selected.DetailInOneRow);
         AutomationProperties.SetName(_position, _position.Text);
         ToolTip.SetTip(_position, _position.Text);
         _previousMapping.IsEnabled = index > 0;
         _nextMapping.IsEnabled = index >= 0 && index < ShownRows.Count - 1;
         AutomationProperties.SetHelpText(_previousMapping, index > 0
-            ? "Previous mapping: " + ShownRows[index - 1].Detail : "No previous mapping.");
+            ? OperationDialogsMsg.PreviousMappingHelp(ShownRows[index - 1].Detail) : OperationDialogsMsg.NoPreviousMapping);
         AutomationProperties.SetHelpText(_nextMapping, index >= 0 && index < ShownRows.Count - 1
-            ? "Next mapping: " + ShownRows[index + 1].Detail : "No next mapping.");
+            ? OperationDialogsMsg.NextMappingHelp(ShownRows[index + 1].Detail) : OperationDialogsMsg.NoNextMapping);
         if (selected is not null) ScheduleInitialMappingSpeech();
     }
 
@@ -224,6 +232,7 @@ internal sealed class BulkRenameReview : StackPanel
         string query = (_search.Text ?? string.Empty).Trim();
         if (query.Length > 256) query = query[..256];
         int filter = _filter.SelectedIndex;
+        // l10n: same-process (search over the shown text of a problem)
         ShownRows = _all.Where(row => (filter switch
             {
                 1 => row.Plan.Problem is not null,
@@ -231,7 +240,7 @@ internal sealed class BulkRenameReview : StackPanel
                 _ => true,
             }) && (query.Length == 0 || row.OldPath.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 row.NewPath.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                row.Plan.Problem?.Contains(query, StringComparison.OrdinalIgnoreCase) == true)).ToArray();
+                row.Plan.Problem?.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) == true)).ToArray();
         _list.ItemsSource = ShownRows;
         _list.SelectedItem = ShownRows.FirstOrDefault(row => row.Index == selected) ?? ShownRows.FirstOrDefault();
         UpdateSelectionPresentation();
@@ -242,9 +251,9 @@ internal sealed class BulkRenameReview : StackPanel
         var panel = new StackPanel { Spacing = 2 };
         panel.Children.Add(new TextBlock { Text = row.Label, TextTrimming = TextTrimming.CharacterEllipsis });
         if (row.Plan.Problem is { } problem)
-            panel.Children.Add(new TextBlock { Text = "⚠ " + Formatters.SafeName(problem), Classes = { "error" }, TextTrimming = TextTrimming.CharacterEllipsis });
+            panel.Children.Add(new TextBlock { Text = OperationDialogsMsg.RenameWarning(problem), Classes = { "error" }, TextTrimming = TextTrimming.CharacterEllipsis });
         AutomationProperties.SetName(panel, row.Detail);
-        ToolTip.SetTip(panel, row.Detail);
+        ToolTip.SetTip(panel, row.Detail.ToString());
         return panel;
     }
 }

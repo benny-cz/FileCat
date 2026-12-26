@@ -1,0 +1,149 @@
+{
+  "passes": [
+    "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+    "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz"
+  ],
+  "targets": 9,
+  "skipped": [],
+  "cpu_hours": 4.811,
+  "calls": 139454704,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ],
+    [
+      "win-x64",
+      "10.0.101"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "target": "authenticode-signature",
+      "calls": 31424483,
+      "cpu_seconds": 1508.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cab-header",
+      "calls": 57393693,
+      "cpu_seconds": 1285.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cab-inspector",
+      "calls": 14670200,
+      "cpu_seconds": 2147.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cab-lzx-decoder",
+      "calls": 240968,
+      "cpu_seconds": 1770.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cab-lzx-tokens",
+      "calls": 17123838,
+      "cpu_seconds": 1774.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cab-mszip-decoder",
+      "calls": 858652,
+      "cpu_seconds": 1614.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cab-reader",
+      "calls": 121185,
+      "cpu_seconds": 1403.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cab-set",
+      "calls": 549571,
+      "cpu_seconds": 1771.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "target": "cab-test",
+      "calls": 216799,
+      "cpu_seconds": 1737.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "target": "authenticode-signature",
+      "calls": 5196503,
+      "cpu_seconds": 194.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cab-header",
+      "calls": 7864304,
+      "cpu_seconds": 209.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cab-inspector",
+      "calls": 1494231,
+      "cpu_seconds": 300.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cab-lzx-decoder",
+      "calls": 24269,
+      "cpu_seconds": 227.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cab-lzx-tokens",
+      "calls": 1988484,
+      "cpu_seconds": 254.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cab-mszip-decoder",
+      "calls": 118339,
+      "cpu_seconds": 237.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cab-reader",
+      "calls": 22385,
+      "cpu_seconds": 257,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cab-set",
+      "calls": 104221,
+      "cpu_seconds": 318.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "target": "cab-test",
+      "calls": 42579,
+      "cpu_seconds": 307.5,
+      "oracle_skipped": 0
+    }
+  ]
+}

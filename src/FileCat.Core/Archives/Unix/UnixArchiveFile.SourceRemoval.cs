@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -19,44 +21,44 @@ internal sealed partial class UnixArchiveFile
         {
             Live(); ct.ThrowIfCancellationRequested();
             if (artifact || writable || cleanupOwned || namespaceChanged)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Source removal requires a reviewed captured source.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.SourceRemovalRequiresReviewedCapturedSourceText);
             // A link added since capture: say so plainly, before the generic review refuses the binding.
             if (CaptureOuterMetadata(ct).Native.LinkCount != 1)
-                throw Kept("The original has other hard links, so removing this name would not move its content; it was kept.");
+                throw Kept(ArchivesMsg.OriginalHasOtherHardLinksSoText);
             ((IArchiveRetainedFile)this).Review(expected, ct);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity);
             int folder = UnixArchiveNative.Fd(parent.Handle); string original = KnownName;
+            // l10n: technical (a private file name)
             string aside = asideLeaf ?? ".filecat-move-" + Guid.NewGuid().ToString("N");
             ct.ThrowIfCancellationRequested();
             if (RenameAt(folder, original, aside) != 0)
-                throw new IOException("The original could not be set aside for removal (errno " + Marshal.GetLastPInvokeError() + "); it was kept.");
+                throw Fault.New<IOException>(ArchivesMsg.OriginalNotSetAsideText(Marshal.GetLastPInvokeError()));
             // The name changed. Finish without cancellation and never leave the original under the temporary name silently.
             KnownName = aside; namespaceChanged = true;
             if (parent.ObserveName(aside) != Identity)
             {
                 // Another object took the original name between the review and the rename: put it back exactly.
                 if (RenameAt(folder, aside, original) != 0)
-                    throw Review("Another object replaced the original while it was being removed; that object is kept as " +
-                        Path.Combine(parent.DisplayPath, aside) + ".");
+                    throw Review(ArchivesMsg.OtherObjectKeptAsText(PathValue.Local(Path.Combine(parent.DisplayPath, aside))));
                 KnownName = original;
-                throw Kept("The original was replaced while it was being removed; it was kept.");
+                throw Kept(ArchivesMsg.OriginalReplacedWhileItBeingRemovedText);
             }
             if (UnlinkAt(folder, aside, 0) != 0)
             {
                 int error = Marshal.GetLastPInvokeError();
                 if (RenameAt(folder, aside, original) == 0) KnownName = original;
                 throw KnownName == original
-                    ? new IOException("The original could not be removed (errno " + error + "); it was kept.")
-                    : Review("The original could not be removed (errno " + error + ") and is kept as " + Path.Combine(parent.DisplayPath, aside) + ".");
+                    ? Fault.New<IOException>(ArchivesMsg.OriginalNotRemovedText(error))
+                    : Review(ArchivesMsg.OriginalNotRemovedKeptAsText(error, PathValue.Local(Path.Combine(parent.DisplayPath, aside))));
             }
             removed = true;
             ulong links = ArchiveUnixOuterMetadata.Capture(held).Native.LinkCount;
             UnixArchiveNative.SyncDirectory(parent.Handle);
-            if (links != 0) throw Review("Another object took FileCat's temporary removal name; the original remains linked elsewhere.");
+            if (links != 0) throw Review(ArchivesMsg.AnotherObjectTookFileCatsTemporaryRemovalText);
         }
     }
 
-    private static ArchiveWriteException Kept(string message) => new(ArchiveWriteReason.SourceChanged, message);
+    private static ArchiveWriteException Kept(LocalizedText text) => new(ArchiveWriteReason.SourceChanged, text);
 
     private static int RenameAt(int folder, string from, string to) => UnixArchiveNative.Mac
         ? RenameMac(folder, from, folder, to, 4 /* RENAME_EXCL */)

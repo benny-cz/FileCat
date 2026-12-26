@@ -26,8 +26,8 @@ public sealed class FatTableCapacityTests
         var volumes = RecoveryScanner.Scan(image, TestContext.Current.CancellationToken);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         var unavailable = Assert.Single(volumes);
-        Assert.Equal("Unknown", unavailable.FileSystem);
-        Assert.Contains(unavailable.Warnings, warning => warning.Contains("allocation table is too small", StringComparison.Ordinal));
+        Assert.Null(unavailable.FileSystem);
+        Assert.Contains(unavailable.Warnings, warning => warning.ToString().Contains("allocation table is too small", StringComparison.Ordinal));
         Assert.True(allocated < 4 * 1024 * 1024, $"Public recovery refusal allocated {allocated:N0} bytes.");
     }
 

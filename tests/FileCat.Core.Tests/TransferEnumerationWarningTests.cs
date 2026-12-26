@@ -5,6 +5,7 @@ using System.Text.Json;
 using FileCat.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -35,7 +36,7 @@ public sealed class TransferEnumerationWarningTests(ITestOutputHelper output) : 
         var job = await Run(provider, new ItemRef(new Location(provider.Scheme, ""), "folder", EntryKind.Directory), kind);
         Emit("warning", kind, warning, nested, job);
         Assert.Equal(Bytes, File.ReadAllBytes(Path.Join(_root, "out", "folder", nested ? "sub/kept.bin" : "kept.bin")));
-        Assert.Contains(job.Issues, i => i.Message.Contains(warning, StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains(warning, StringComparison.Ordinal));
         Assert.Equal(JobState.CompletedWithIssues, job.State);
         Assert.Equal(0, job.CompletedRootCount); Assert.Equal(1, job.FailedRootCount);
     }
@@ -81,7 +82,7 @@ public sealed class TransferEnumerationWarningTests(ITestOutputHelper output) : 
         Emit("actual-tar", kind, "damaged after", gzip, job);
         Assert.Equal(Bytes, File.ReadAllBytes(Path.Join(_root, "out", "folder", "kept.bin")));
         Assert.False(File.Exists(Path.Join(_root, "out", "folder", "lost.bin"))); Assert.Equal(before, Hash(path));
-        Assert.Contains(job.Issues, i => i.Message.Contains("damaged after", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("damaged after", StringComparison.Ordinal));
         Assert.Equal(JobState.CompletedWithIssues, job.State); Assert.Equal(0, job.CompletedRootCount); Assert.Equal(1, job.FailedRootCount);
     }
 
@@ -113,7 +114,7 @@ public sealed class TransferEnumerationWarningTests(ITestOutputHelper output) : 
         {
             ct.ThrowIfCancellationRequested();
             bool leaf = !nested || l.Path.EndsWith("/sub", StringComparison.Ordinal);
-            if (leaf && warning is not null) sink.ReportIssue(warning);
+            if (leaf && warning is not null) sink.ReportIssue(LocalizedText.Rendered(warning));
             sink.AddBatch([new EntryData(leaf ? "kept.bin" : "sub", leaf ? EntryKind.File : EntryKind.Directory, leaf ? Bytes.Length : -1)]);
             return Task.CompletedTask;
         }

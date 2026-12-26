@@ -1,19 +1,19 @@
 FileCat AppImage runtime: corresponding source
 ==============================================
 
-FileCat's Linux AppImage (FileCat-<version>-x86_64.AppImage) begins with the
-AppImage type2-runtime, the small static program that mounts the application
-payload and starts FileCat. That runtime is statically linked with libfuse
-3.15.0, which is licensed under the GNU Lesser General Public License,
-version 2.1 (LGPL-2.1). This archive is published with every FileCat AppImage
-release. It carries the complete source of the runtime, including libfuse and
-the change applied to it, and a script that rebuilds the runtime and relinks it
-with a modified libfuse, for the source and relinking terms of LGPL-2.1
-section 6.
+FileCat's Linux AppImages (FileCat-<version>-x86_64.AppImage and
+FileCat-<version>-aarch64.AppImage) begin with the AppImage type2-runtime, the
+small static program that mounts the application payload and starts FileCat.
+That runtime is statically linked with libfuse 3.15.0, which is licensed under
+the GNU Lesser General Public License, version 2.1 (LGPL-2.1). This archive is
+published beside each FileCat AppImage. It carries the complete source of
+the runtime, including libfuse and the change applied to it, and a script that
+rebuilds the runtime and relinks it with a modified libfuse, for the source and
+relinking terms of LGPL-2.1 section 6.
 
 
-1. The runtime these sources correspond to
-------------------------------------------
+1. The runtimes these sources correspond to
+-------------------------------------------
 
   file       runtime-x86_64 (AppImage type2-runtime, x86_64, static PIE)
   bytes      944632
@@ -33,6 +33,32 @@ section at offset 932096. To check that an AppImage starts with this runtime:
   head -c 944632 FileCat-<version>-x86_64.AppImage > runtime-prefix
   dd if=/dev/zero of=runtime-prefix bs=1 seek=932096 count=16 conv=notrunc
   sha256sum runtime-prefix        # 617aa77314d57c8b...
+
+  file       runtime-aarch64 (AppImage type2-runtime, aarch64, static PIE)
+  bytes      870920
+  SHA-256    4d2792fd802176804998cb54ad789ab96e3a367713bb292577b3fee976d64c48
+  source     the same type2-runtime commit, libfuse and squashfuse
+  built      by FileCat on 2026-12-18 from the sources in this archive with
+             ./rebuild.sh --arch aarch64 (Podman 5.7.0, Ubuntu 26.04 on
+             aarch64); build-aarch64.log is the output of the build that
+             checked these bytes, and producer-packages-aarch64.txt lists its
+             Alpine packages. Three builds, each from a freshly pulled base
+             image, gave the same bytes.
+
+Upstream's own aarch64 build of that commit (GitHub release asset 657373827,
+936456 bytes, SHA-256
+9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900) is not used:
+its build log is not public. It was built with the Alpine packages of
+2026-10-19, and Alpine 3.21 has since updated zlib, zstd and musl, so a build
+now differs from it in its bytes (as a rebuild of runtime-x86_64 now differs
+from upstream's; section 4).
+
+In FileCat's aarch64 AppImage, appimagetool writes the 16-byte MD5 digest at
+offset 858384:
+
+  head -c 870920 FileCat-<version>-aarch64.AppImage > runtime-prefix
+  dd if=/dev/zero of=runtime-prefix bs=1 seek=858384 count=16 conv=notrunc
+  sha256sum runtime-prefix        # 4d2792fd80217680...
 
 
 2. Contents
@@ -62,6 +88,14 @@ section at offset 932096. To check that an AppImage starts with this runtime:
       installed or upgraded in its base image, taken from the apk lines of
       the job log of run 39320578745, job 118293253809.
 
+  producer-packages-aarch64.txt
+      The 150 Alpine packages, with versions, installed in the container of
+      FileCat's aarch64 build (apk info -v).
+
+  build-aarch64.log
+      The complete output of FileCat's aarch64 build that checked the
+      runtime-aarch64 bytes (./rebuild.sh --arch aarch64 --expect-shipped).
+
   rebuild.sh
       Rebuilds the runtime in that environment, and relinks a FileCat
       AppImage with a rebuilt runtime.
@@ -69,10 +103,13 @@ section at offset 932096. To check that an AppImage starts with this runtime:
   SHA256SUMS
       Checksums of the other files in this archive (sha256sum -c SHA256SUMS).
 
-The runtime also contains static code from four Alpine packages: musl 1.2.5
-(musl-dev 1.2.5-r11, MIT), zstd 1.5.6 (zstd-static 1.5.6-r2, BSD-3-Clause
-or GPL-2.0), zlib 1.3.2 (zlib-static 1.3.2-r1, Zlib) and mimalloc 2.1.7
-(mimalloc2-dev 2.1.7-r0, MIT). Their license texts are in the AppImage under
+The x86_64 runtime also contains static code from four Alpine packages: musl
+1.2.5 (musl-dev 1.2.5-r11, MIT), zstd 1.5.6 (zstd-static 1.5.6-r2,
+BSD-3-Clause or GPL-2.0), zlib 1.3.2 (zlib-static 1.3.2-r1, Zlib) and
+mimalloc 2.1.7 (mimalloc2-dev 2.1.7-r0, MIT); the aarch64 runtime from musl
+1.2.5 (musl-dev 1.2.5-r12), zstd 1.6.0 (zstd-static 1.6.0-r1), zlib 1.4
+(zlib-static 1.4-r0) and mimalloc 2.1.7 (mimalloc2-dev 2.1.7-r0), under the
+same licenses. Their license texts are in each AppImage under
 usr/lib/filecat/licenses/appimage-runtime. Their sources are available from
 Alpine (https://gitlab.alpinelinux.org/alpine/aports) and from their projects.
 
@@ -107,11 +144,18 @@ scripts/docker/build-with-docker.sh for x86_64 on an ubuntu-24.04 runner:
      to runtime-x86_64.debug, stripped the binary, added a .gnu_debuglink
      section and wrote the AppImage magic bytes "AI\x02" at offset 8.
 
+FileCat built runtime-aarch64 the same way on an aarch64 machine, with
+./rebuild.sh --arch aarch64: the arm64 image of the same Alpine 3.21 index
+(sha256:0a7ed0d449b9318548e66674610d757de19b7645759f74b587b610b59d6b43fd), the
+packages of step b at their versions of 2026-12-18, and steps c to e as above
+(build-runtime.sh names the result after the container's architecture).
+
 
 4. Rebuilding the runtime
 -------------------------
 
-Requirements: Linux on x86_64 (or Docker/Podman emulation of linux/amd64),
+Requirements: Linux on x86_64 for runtime-x86_64, or on aarch64 for
+runtime-aarch64 (or Docker/Podman emulation of linux/amd64 or linux/arm64),
 Docker or Podman, bash, GNU coreutils and network access to Docker Hub and
 the Alpine package mirror; --unpack-libfuse also needs tar, xz and patch.
 The libfuse, squashfuse and type2-runtime sources come from this archive;
@@ -120,7 +164,8 @@ only the base image and the Alpine packages are downloaded.
   ./rebuild.sh
 
 writes out/runtime-x86_64 and out/runtime-x86_64.debug and reports whether
-the new runtime is byte-identical to the one above. It checks the sources
+the new runtime is byte-identical to the one above; ./rebuild.sh --arch
+aarch64 does the same for runtime-aarch64. It checks the sources
 against SHA256SUMS, starts the pinned base image, installs the packages of
 step 3b, and repeats steps 3c to 3e inside the container. Step 3c is the
 upstream script with its two downloads replaced by the archives in sources/
@@ -137,7 +182,10 @@ producer package whose version it could not install
 that works the same but differs in its bytes. When FileCat prepared this
 archive, on 2026-10-29, ./rebuild.sh with Podman 4.9.3 reproduced the runtime
 byte for byte, with musl-dev 1.2.5-r12 and seven other packages newer than
-the producer's.
+the producer's. On 2026-12-18, with zlib 1.4-r0, zstd 1.6.0-r1 and 18 other
+packages newer than the producer's, the x86_64 rebuild gave other bytes
+(SHA-256 56dfe63b2f46d14532b76ff8b503ecdf64d021cc17b6a34e5cded644eb255ab1),
+while the aarch64 builds of that day gave the runtime-aarch64 above.
 
   ./rebuild.sh --expect-shipped
 
@@ -159,6 +207,9 @@ fails (exit status 3) unless the rebuilt runtime is identical.
         ./out-modified/runtime-x86_64 FileCat-relinked-x86_64.AppImage
       Writes a new AppImage: the new runtime followed by FileCat's unchanged
       payload (the squashfs image that starts right after the old runtime).
+
+For the aarch64 AppImage, give --arch aarch64 when building and use
+runtime-aarch64 and FileCat-<version>-aarch64.AppImage in these commands.
 
 The runtime finds its payload where its own ELF image ends, so a runtime of
 any size works. The relinked file has a zeroed .digest_md5 section and no

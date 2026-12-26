@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -17,7 +19,7 @@ internal sealed class StorageExecutionPlan
     {
         var pins = owner.Leases;
         if (pins.Length is < 1 or > 64 || request.Roots.IsDefaultOrEmpty || request.Roots.Length > 64 || !Enum.IsDefined(request.Scope))
-            throw new InvalidOperationException("The execution scope exceeds its reviewed root bound.");
+            throw Fault.New<InvalidOperationException>(JobsMsg.ExecutionScopeExceedsItsReviewedRootText);
         var sources = new ulong[pins.Length];
         var selected = new Dictionary<StorageObjectIdentity, int>();
         for (int source = 0; source < request.Roots.Length; source++)
@@ -25,11 +27,11 @@ internal sealed class StorageExecutionPlan
             var root = request.Roots[source];
             if (root.SourceIndex != source || (uint)root.PinIndex >= (uint)pins.Length ||
                 root.Observation.Identity != pins[root.PinIndex].Observation.Identity)
-                throw new InvalidOperationException("The execution roots do not match their reviewed owners.");
+                throw Fault.New<InvalidOperationException>(JobsMsg.ExecutionRootsDoNotMatchTheirText);
             sources[root.PinIndex] |= 1UL << root.SourceIndex;
         }
         for (int i = 0; i < pins.Length; i++) selected.Add(pins[i].Observation.Identity, i);
-        if (sources.Any(mask => mask == 0)) throw new InvalidOperationException("Every reviewed pin needs an original source mapping.");
+        if (sources.Any(mask => mask == 0)) throw Fault.New<InvalidOperationException>(JobsMsg.EveryReviewedPinNeedsOriginalSourceText);
         var roots = new StorageExecutionRoot[pins.Length];
         for (int i = 0; i < pins.Length; i++)
         {
@@ -38,11 +40,11 @@ internal sealed class StorageExecutionPlan
             try
             {
                 using var traversal = open(pins[i]);
-                if (!pins[i].IsAlive || traversal.Root.Identity != pins[i].Observation.Identity) throw InvalidAncestry("The reviewed root changed during overlap inspection.");
+                if (!pins[i].IsAlive || traversal.Root.Identity != pins[i].Observation.Identity) throw InvalidAncestry(JobsMsg.ReviewedRootChangedDuringOverlapInspectionText);
                 if (request.Scope == StorageScope.ExistingDescendants)
                 {
-                    var ancestors = traversal.RootAncestors(ct) ?? throw InvalidAncestry("The held ancestor chain is unavailable.");
-                    if (ancestors.Count > 63) throw InvalidAncestry("The reviewed ancestry exceeds the 64-level limit.");
+                    var ancestors = traversal.RootAncestors(ct) ?? throw InvalidAncestry(JobsMsg.HeldAncestorChainUnavailableText);
+                    if (ancestors.Count > 63) throw InvalidAncestry(JobsMsg.ReviewedAncestryExceeds64LevelLimitText);
                     var seen = new HashSet<StorageObjectIdentity>(); int examined = 0;
                     foreach (var ancestor in ancestors)
                     {
@@ -50,19 +52,19 @@ internal sealed class StorageExecutionPlan
                             ancestor.ObjectId.Length > 256 || ancestor.VolumeBinding is { Length: > 128 } ||
                             ancestor == traversal.Root.Identity || !seen.Add(ancestor) ||
                             ancestor.Volume != traversal.Root.Identity.Volume || ancestor.VolumeBinding != traversal.Root.Identity.VolumeBinding)
-                            throw InvalidAncestry("The held ancestry is inconsistent with its reviewed volume and root.");
+                            throw InvalidAncestry(JobsMsg.HeldAncestryInconsistentWithItsReviewedText);
                         if (selected.TryGetValue(ancestor, out int candidate) && pins[candidate].IsAlive && pins[candidate].Observation.IsDirectory) parent = candidate;
                     }
-                    if (examined != ancestors.Count) throw InvalidAncestry("The held ancestor chain changed during inspection.");
+                    if (examined != ancestors.Count) throw InvalidAncestry(JobsMsg.HeldAncestorChainChangedDuringInspectionText);
                 }
             }
             catch (StorageInspectionException error) { problem = error.Problem; }
             catch (UnauthorizedAccessException error)
-            { problem = new(StorageReasonKind.PermissionOrPolicy, "root-access", "The reviewed root could not be opened: " + Bounded(error.Message), true); }
+            { problem = new(StorageReasonKind.PermissionOrPolicy, "root-access", JobsMsg.ReviewedRootCouldNotOpenedDetailText(ErrorText.ForPeople(error)), true); }
             catch (IOException error)
-            { problem = new(StorageReasonKind.TransientFailure, "root-open", "The reviewed root could not be opened: " + Bounded(error.Message), true); }
+            { problem = new(StorageReasonKind.TransientFailure, "root-open", JobsMsg.ReviewedRootCouldNotOpenedDetailText(ErrorText.ForPeople(error)), true); }
             catch (NotSupportedException error)
-            { problem = new(StorageReasonKind.FileCatBoundary, "root-traversal", "The reviewed root traversal is unavailable: " + Bounded(error.Message), true); }
+            { problem = new(StorageReasonKind.FileCatBoundary, "root-traversal", JobsMsg.ReviewedRootTraversalUnavailableDetailText(ErrorText.ForPeople(error)), true); }
             roots[i] = new(i, sources[i], problem is null ? parent : null, problem);
         }
         // Roots can move between independent inspections. A resulting cycle is churn, never a reason to pick an
@@ -77,14 +79,14 @@ internal sealed class StorageExecutionPlan
                     foreach (int member in path) roots[member] = roots[member] with
                     {
                         ParentPin = null,
-                        Problem = new(StorageReasonKind.IdentityChanged, "overlap-changed", "Selected-root ancestry changed between held inspections; review the scope again.", true),
+                        Problem = new(StorageReasonKind.IdentityChanged, "overlap-changed", JobsMsg.SelectedRootAncestryChangedBetweenHeldText, true),
                     };
                     break;
                 }
                 next = roots[pin].ParentPin;
             }
         }
-        if (!owner.IsAlive) throw new InvalidOperationException("The reviewed lifetime owner retired during overlap inspection.");
+        if (!owner.IsAlive) throw Fault.New<InvalidOperationException>(JobsMsg.ReviewedLifetimeOwnerRetiredDuringOverlapText);
         return new(roots.ToImmutableArray());
     }
 
@@ -94,7 +96,6 @@ internal sealed class StorageExecutionPlan
         while (next is { } index) { sources |= Roots[index].Sources; next = Roots[index].ParentPin; }
         return sources;
     }
-    private static string Bounded(string value) => value.Length <= 1700 ? value : value[..1700];
-    private static StorageInspectionException InvalidAncestry(string message) =>
-        new(new(StorageReasonKind.IdentityChanged, "overlap-inspection-failed", message, true));
+    private static StorageInspectionException InvalidAncestry(LocalizedText text) =>
+        new(new(StorageReasonKind.IdentityChanged, "overlap-inspection-failed", text, true));
 }

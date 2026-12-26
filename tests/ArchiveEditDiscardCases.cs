@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -186,7 +187,7 @@ internal static class ArchiveEditDiscardCases
                 var desktop=Assert.Single(store.ReviewRetainedCaptures(record,ct));
                 Assert.Equal(EditCaptureRecoveryState.NeedsReview,desktop.State);
                 Assert.Contains("which the desktop wrote",desktop.Reason,StringComparison.Ordinal);
-                Assert.Contains("Command-Shift-Period",desktop.Reason,StringComparison.Ordinal);
+                Assert.Contains(KeyNames.Display(KeyNames.Chord("Shift+Meta+OemPeriod")),desktop.Reason,StringComparison.Ordinal);
             }
             if(scenario is "stage-capture" or "aside-capture-payload" or "capture-payload-gone" or "capture-payload-emptied" or
                 "capture-record-gone" or "capture-empty" or "saved-intent-payload-gone" or "capture-record-gone-foreign")
@@ -209,6 +210,7 @@ internal static class ArchiveEditDiscardCases
             var selected=scenario=="no-factory"?new EditSessionStore(store.Root,fs):store;
             var error=Record.Exception(()=>result=selected.DiscardReviewed(record,reviewed,stop.Token,Check));
             TestContext.Current.TestOutputHelper?.WriteLine(error?.ToString()??result?.ToString()??"No discard result.");
+            Assert.SkipWhen(hook.ReplacementRefused,"Windows 10 refuses renames in a folder held for deletion, as this discard holds the working copy's folder: the replacement this scenario injects cannot happen.");
             // Windows' file sharing and Linux's write lease see an editor that holds or maps the working copy; macOS has
             // neither (its leases need a privilege), so there the discard proceeds and the editor keeps its unlinked copy.
             bool seesEditors=!OperatingSystem.IsMacOS();
@@ -250,7 +252,7 @@ internal static class ArchiveEditDiscardCases
                 {
                     string said=error?.Message??result?.Issue??"";
                     Assert.Contains("which the desktop wrote",said,StringComparison.Ordinal);
-                    Assert.Contains("Command-Shift-Period",said,StringComparison.Ordinal);
+                    Assert.Contains(KeyNames.Display(KeyNames.Chord("Shift+Meta+OemPeriod")),said,StringComparison.Ordinal);
                 }
                 if(scenario=="marker-origin")Assert.NotNull(fs.ReadOriginMark(Path.Combine(session,"creation.json")));
             }
@@ -280,11 +282,19 @@ internal static class ArchiveEditDiscardCases
         Directory.CreateDirectory(path,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute).FullName;
     internal sealed class Faults(string scenario,CancellationTokenSource stop)
     {
-        internal bool Armed,Injected;internal bool DiscardAvailable=true;internal string Working="";
+        internal bool Armed,Injected,ReplacementRefused;internal bool DiscardAvailable=true;internal string Working="";
         internal void OpenFile(string directory,string name)
         {
             if(!Armed||Injected||System.IO.Path.Combine(directory,name)!=Working)return;
-            if(scenario=="replaced-after-review"){Injected=true;File.Move(Working,Working+".retained");File.WriteAllText(Working,"keep replacement");}
+            if(scenario=="replaced-after-review")
+            {
+                Injected=true;
+                // Windows 10 refuses any rename in a folder that another handle holds with deletion access, as this discard
+                // holds the working copy's folder (ERROR_SHARING_VIOLATION); Windows 11 allows it.
+                try{File.Move(Working,Working+".retained");}
+                catch(IOException refused)when(OperatingSystem.IsWindows()&&refused.HResult==unchecked((int)0x80070020)){ReplacementRefused=true;return;}
+                File.WriteAllText(Working,"keep replacement");
+            }
             if(scenario=="changed-after-review"){Injected=true;File.WriteAllText(Working,"keep concurrent changes");}
         }
         internal void RemovedFile(){if(Armed&&scenario=="cancel-partial")stop.Cancel();}

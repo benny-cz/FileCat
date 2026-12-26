@@ -27,12 +27,16 @@ namespace FileCat.App.Tests;
 public static class HeadlessTestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<HeadlessTestApplication>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        LocalizedApplication.Configure(AppBuilder.Configure<HeadlessTestApplication>().UseHeadless(new AvaloniaHeadlessPlatformOptions()));
 }
 
-public sealed class HeadlessTestApplication : Application
+public sealed class HeadlessTestApplication : Avalonia.Application
 {
-    public override void Initialize() => Styles.Add(new FluentTheme());
+    public override void Initialize()
+    {
+        Styles.Add(new FluentTheme());
+        LocalizedApplication.Install(this);
+    }
 }
 
 public sealed class FileListSmokeTests

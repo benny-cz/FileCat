@@ -22,11 +22,23 @@
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
-  <!-- The version and source revision are in the launcher's version resource: a change rebuilds it. -->
-  <Target Name="FileCatStampAdministratorLauncher" Condition="'$(FileCatBuildAdministratorLauncher)' == 'true'">
+  <!-- The version and source revision are in the launcher's version resource, and its texts are compiled in: a change
+       rebuilds it. -->
+  <Target Name="FileCatStampAdministratorLauncher" Condition="'$(FileCatBuildAdministratorLauncher)' == 'true'" DependsOnTargets="FileCatFindNativeTextTool">
+    <PropertyGroup>
+      <_FileCatLauncherRepository>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..\..\..'))</_FileCatLauncherRepository>
+    </PropertyGroup>
+    <ItemGroup>
+      <_FileCatLauncherText Include="$(_FileCatLauncherRepository)eng\localization\messages\FileCat.Native\AdminLauncher.messages.json" />
+      <_FileCatLauncherText Include="$(_FileCatLauncherRepository)lang\*.json;$(_FileCatLauncherRepository)lang\*\FileCat.Native\AdminLauncher.po;$(_FileCatLauncherRepository)lang\*\REVIEW.tsv" />
+      <_FileCatLauncherText Include="$(_FileCatNativeTextTool)" />
+    </ItemGroup>
+    <GetFileHash Files="@(_FileCatLauncherText)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Items" ItemName="_FileCatLauncherHashedText" />
+    </GetFileHash>
     <MakeDir Directories="$(IntermediateOutputPath)administrator-launcher" />
     <WriteLinesToFile File="$(IntermediateOutputPath)administrator-launcher\inputs.txt" Overwrite="true" WriteOnlyWhenDifferent="true"
-                      Lines="$(FileCatAdministratorLauncherRuntime);$(Version);$(SourceRevisionId)" />
+                      Lines="$(FileCatAdministratorLauncherRuntime);$(Version);$(SourceRevisionId);$(FileCatNativeTextOptions);@(_FileCatLauncherHashedText->'%(FileHash) %(Identity)')" />
   </Target>
 
   <!-- After the compiler, when the source revision is known, and before anything copies the launcher. -->
@@ -36,7 +48,7 @@
           Outputs="$(IntermediateOutputPath)administrator-launcher\FileCat.AdminLauncher.exe">
     <Error Condition="'$(OS)' != 'Windows_NT'"
            Text="Building FileCat for Windows needs Windows with the Visual Studio C++ tools and the Windows SDK: they compile the administrator window launcher, FileCat.AdminLauncher.exe (I644)." />
-    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(FileCatAdministratorLauncherFolder)..\..\..\eng\Build-PrivilegedBootstrap.ps1&quot; -Component AdministratorLauncher -ProjectDirectory &quot;$(FileCatAdministratorLauncherFolder).&quot; -OutputFile &quot;$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'administrator-launcher', 'FileCat.AdminLauncher.exe'))&quot; -IntermediateDirectory &quot;$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'administrator-launcher'))&quot; -Runtime &quot;$(FileCatAdministratorLauncherRuntime)&quot; -Version &quot;$(Version)&quot; -SourceRevisionId &quot;$(SourceRevisionId)&quot;" />
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(FileCatAdministratorLauncherFolder)..\..\..\eng\Build-PrivilegedBootstrap.ps1&quot; -Component AdministratorLauncher -ProjectDirectory &quot;$(FileCatAdministratorLauncherFolder).&quot; -OutputFile &quot;$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'administrator-launcher', 'FileCat.AdminLauncher.exe'))&quot; -IntermediateDirectory &quot;$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'administrator-launcher'))&quot; -Runtime &quot;$(FileCatAdministratorLauncherRuntime)&quot; -Version &quot;$(Version)&quot; -SourceRevisionId &quot;$(SourceRevisionId)&quot; $(FileCatNativeTextOptions)" />
     <ItemGroup>
       <FileWrites Include="$(IntermediateOutputPath)administrator-launcher\**" />
     </ItemGroup>

@@ -6,6 +6,7 @@ using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -119,9 +120,9 @@ public sealed partial class WindowsArchiveStorageTests
         foreach (var evidence in preparation.Sidecars) { Assert.NotNull(evidence.Version); Assert.Equal(evidence.Version.Sha256, Hash(evidence.Path)); }
         Assert.Equal("owned unchanged sentinel", File.ReadAllText(Path.Combine(root, "sentinel")));
         Assert.DoesNotContain(JobJournal.ReadAll(job.JournalPath), record => record.Type == "end");
-        Assert.False(JournalRecovery.TryClose(job, "native content crash needs object-bound review"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("native content crash needs object-bound review")));
         Assert.Single(JournalRecovery.Scan(journals, keepFinished: 0, maxAge: TimeSpan.Zero));
-        Assert.False(JournalRecovery.TryClose(job, "stale closure remains refused")); Assert.Equal(before, Snapshot());
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("stale closure remains refused"))); Assert.Equal(before, Snapshot());
         if (facts.SnapshotIdentity is { } snapshotIdentity)
         {
             using var directory = WindowsArchiveDirectory.Open(root);
@@ -176,7 +177,7 @@ public sealed partial class WindowsArchiveStorageTests
             Assert.Equal(originalTarget, Hash(target)); Assert.All(catalog.Artifacts, artifact => Assert.False(File.Exists(artifact.Path)));
             Assert.Same(outcome, recovered.ResumeCleanup(TestContext.Current.CancellationToken));
             Assert.False(JournalRecovery.ReadArchiveTransactions(job.JournalPath).RequiresReview);
-            recovered.Finish("native recovery retained the verified archive and reconciled every private artifact");
+            recovered.Finish(LocalizedText.Rendered("native recovery retained the verified archive and reconciled every private artifact"));
         }
         var final = JournalRecovery.ReadArchiveTransactions(job.JournalPath);
         Assert.False(final.RequiresReview); Assert.True(Assert.Single(final.ContentRecoveries).IsResolved);
@@ -233,9 +234,9 @@ public sealed partial class WindowsArchiveStorageTests
         Assert.Equal("owned unchanged sentinel", File.ReadAllText(Path.Combine(root, "sentinel")));
         Assert.DoesNotContain(JobJournal.ReadAll(job.JournalPath), record => record.Type == "end");
         Assert.Single(JournalRecovery.Scan(journals, keepFinished: 0, maxAge: TimeSpan.Zero));
-        if (!complete) Assert.False(JournalRecovery.TryClose(job, "cleanup outcome remains unconfirmed"));
+        if (!complete) Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("cleanup outcome remains unconfirmed")));
         Assert.Equal(before, Snapshot());
-        if (complete) Assert.True(JournalRecovery.TryClose(job, "all owned artifact deletions were recorded"));
+        if (complete) Assert.True(JournalRecovery.TryClose(job, LocalizedText.Rendered("all owned artifact deletions were recorded")));
         string[] Snapshot() => Directory.GetFiles(root, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
             .Select(path => Path.GetRelativePath(root, path) + ":" + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))).ToArray();
     }

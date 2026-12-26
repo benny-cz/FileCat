@@ -1,0 +1,25 @@
+{
+  "passes": [
+    "{repo}\\.tmp\\cab-legacy-structured-zip-1f77-1-reports.tar.gz"
+  ],
+  "targets": 1,
+  "skipped": [],
+  "cpu_hours": 11.247,
+  "calls": 15685265,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "candidateCommit=1f77ea36f9e925b9dc57da8e1e80f4b5b404e76a"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-zip-1f77-1-reports.tar.gz",
+      "target": "zip-archives",
+      "calls": 15685265,
+      "cpu_seconds": 40488.6,
+      "oracle_skipped": 0
+    }
+  ]
+}

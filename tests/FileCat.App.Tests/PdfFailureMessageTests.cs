@@ -45,8 +45,8 @@ public sealed class PdfFailureMessageTests
     {
         string message = await FailureMessage("bad.pdf", "%PDF-1.4\nbroken"u8.ToArray());
         Assert.DoesNotContain("..", message, StringComparison.Ordinal);
-        // The library's words as it gave them, but for the period FileCat's own sentence now ends.
-        Assert.Equal(Prefix + "File not in PDF format or corrupted" + Suffix, message);
+        // The library's words as it gave them, between quotation marks.
+        Assert.Equal(Prefix + "The operation failed. System message: “File not in PDF format or corrupted.” (InvalidDataException)" + Suffix, message);
     }
 
     [AvaloniaFact]
@@ -55,6 +55,6 @@ public sealed class PdfFailureMessageTests
         byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestData", "Viewer", "owned-encrypted.pdf"));
         string message = await FailureMessage("owned-encrypted.pdf", bytes);
         Assert.DoesNotContain("..", message, StringComparison.Ordinal);
-        Assert.Equal(Prefix + "Password required or incorrect password" + Suffix, message);
+        Assert.Equal(Prefix + "The operation failed. System message: “Password required or incorrect password.” (InvalidDataException)" + Suffix, message);
     }
 }

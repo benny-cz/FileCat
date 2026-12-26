@@ -2,6 +2,7 @@ using System.Formats.Tar;
 using System.IO.Compression;
 using FileCat.Archives;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -12,7 +13,7 @@ public sealed class ArchiveIndexDepthBudgetTests
     {
         public List<EntryData> Entries { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) { foreach (var entry in entries) Entries.Add(entry); }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]

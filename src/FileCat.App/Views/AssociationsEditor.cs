@@ -6,8 +6,11 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 using FileCat.Core.Selection;
 using FileCat.Core.State;
+using FileCat.Core.Jobs;
 using FileCat.Core.Tools;
 
 namespace FileCat.App.Views;
@@ -24,21 +27,22 @@ internal sealed class AssociationsEditor
     private readonly List<Entry> _draft;
     private readonly Func<IReadOnlyList<SavedFilter>> _savedFilters;
     private readonly ListBox _list = new() { Height = 160 };
-    private readonly TextBox _name = new() { PlaceholderText = "New association" };
+    private readonly TextBox _name = new() { PlaceholderText = SettingsMsg.NewAssociation };
     private readonly TextBox _mask = new();
-    private readonly ComboBox _intent = new() { ItemsSource = new[] { Associations.View, Associations.Edit, Associations.Open }, MinWidth = 140 };
+    private readonly TokenBox _intent = new(SettingsTokens.AssociationActions) { MinWidth = 140 };
     private readonly TextBox _program = new();
     private readonly TextBox _arguments = new();
     private readonly TextBox _directory = new();
     private readonly TextBox _hotkey = new();
-    private readonly CheckBox _shell = new() { Content = "Allow shell interpretation for this association" };
-    private readonly CheckBox _advanced = new() { Content = "Edit associations as text" };
+    private readonly CheckBox _shell = new() { Content = SettingsMsg.AllowAssociationShell };
+    private readonly CheckBox _advanced = new() { Content = SettingsMsg.EditAssociationsAsText };
+    // l10n: technical (names of font families)
     private readonly TextBox _raw = new() { AcceptsReturn = true, MinHeight = 120, FontFamily = new FontFamily("Cascadia Mono,Consolas,monospace") };
     private readonly TextBlock _rawError = new() { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
-    private readonly Button _duplicate = new() { Content = "Duplicate association" };
-    private readonly Button _remove = new() { Content = "Remove association" };
-    private readonly Button _up = new() { Content = "Move association up" };
-    private readonly Button _down = new() { Content = "Move association down" };
+    private readonly Button _duplicate = new() { Content = SettingsMsg.DuplicateAssociation };
+    private readonly Button _remove = new() { Content = SettingsMsg.RemoveAssociation };
+    private readonly Button _up = new() { Content = SettingsMsg.MoveAssociationUp };
+    private readonly Button _down = new() { Content = SettingsMsg.MoveAssociationDown };
     private readonly StackPanel _structured = new() { Spacing = 6 };
     private readonly StackPanel _rawPanel = new() { Spacing = 6, IsVisible = false };
     private readonly TextBlock _structuredError = new() { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
@@ -49,21 +53,21 @@ internal sealed class AssociationsEditor
     private readonly bool _readOnly;
 
     public AssociationsEditor(IEnumerable<ToolDefinition> associations, Func<IReadOnlyList<SavedFilter>> savedFilters, string sampleFolder,
-        bool readOnly = false)
+        bool readOnly = false, JobManager? jobs = null)
     {
         _readOnly = readOnly;
         _savedFilters = savedFilters;
         _draft = Clone(associations).Select(t => new Entry(t)).ToList();
-        _invocation = new ToolInvocationPreview("Association", _arguments, SnapshotInvocation, sampleFolder);
-        AutomationProperties.SetName(_list, "Association priority list");
-        AutomationProperties.SetName(_name, "Association name");
-        AutomationProperties.SetName(_mask, "Association mask");
-        AutomationProperties.SetName(_intent, "Association action");
-        AutomationProperties.SetName(_program, "Association program");
-        AutomationProperties.SetName(_arguments, "Association arguments");
-        AutomationProperties.SetName(_directory, "Association working directory");
-        AutomationProperties.SetName(_hotkey, "Association shortcut");
-        AutomationProperties.SetName(_raw, "Associations advanced text");
+        _invocation = new ToolInvocationPreview(PreviewedTool.Association, _arguments, SnapshotInvocation, sampleFolder);
+        AutomationProperties.SetName(_list, SettingsMsg.AssociationListName);
+        AutomationProperties.SetName(_name, SettingsMsg.AssociationNameBox);
+        AutomationProperties.SetName(_mask, SettingsMsg.AssociationMaskBox);
+        AutomationProperties.SetName(_intent, SettingsMsg.AssociationActionBox);
+        AutomationProperties.SetName(_program, SettingsMsg.AssociationProgramBox);
+        AutomationProperties.SetName(_arguments, SettingsMsg.AssociationArgumentsBox);
+        AutomationProperties.SetName(_directory, SettingsMsg.AssociationDirectoryBox);
+        AutomationProperties.SetName(_hotkey, SettingsMsg.AssociationShortcutBox);
+        AutomationProperties.SetName(_raw, SettingsMsg.AssociationsTextBox);
         _raw.Text = Associations.Format(_draft.Select(e => e.Tool), CurrentResolver());
         _raw.TextChanged += (_, _) => { _rawError.IsVisible = false; _retirePreview?.Invoke(); };
         _list.SelectionChanged += (_, _) => { if (!_updating) ShowSelected(); };
@@ -72,7 +76,7 @@ internal sealed class AssociationsEditor
         _intent.SelectionChanged += (_, _) => UpdateSelected();
         _shell.IsCheckedChanged += (_, _) => UpdateSelected();
 
-        var add = new Button { Content = "Add association" };
+        var add = new Button { Content = SettingsMsg.AddAssociation };
         add.Click += (_, _) =>
         {
             _draft.Add(new Entry(new ToolDefinition
@@ -99,15 +103,15 @@ internal sealed class AssociationsEditor
         };
         _up.Click += (_, _) => Move(-1);
         _down.Click += (_, _) => Move(1);
-        _structured.Children.Add(new TextBlock { Text = "First matching mask for an action wins. Move a specific match above a broad one.", TextWrapping = TextWrapping.Wrap });
+        _structured.Children.Add(new TextBlock { Text = SettingsMsg.AssociationOrderNote, TextWrapping = TextWrapping.Wrap });
         _structured.Children.Add(_structuredError);
         _structured.Children.Add(_list);
         _structured.Children.Add(DialogLayout.Actions(add, _duplicate, _remove, _up, _down));
-        _structured.Children.Add(Field("Name", _name));
-        _structured.Children.Add(Field("Mask (use | for exclusions)", _mask));
-        _structured.Children.Add(Field("Action", _intent));
-        _structured.Children.Add(Field("Program", _program));
-        var browse = new Button { Content = "Browse for association program…" };
+        _structured.Children.Add(Field(SettingsMsg.NameField, _name));
+        _structured.Children.Add(Field(SettingsMsg.MaskField, _mask));
+        _structured.Children.Add(Field(SettingsMsg.ActionField, _intent));
+        _structured.Children.Add(Field(SettingsMsg.ProgramField, _program));
+        var browse = new Button { Content = SettingsMsg.BrowseForAssociationProgram };
         var browseError = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
         browse.Click += async (_, _) =>
         {
@@ -117,7 +121,7 @@ internal sealed class AssociationsEditor
             {
                 var picked = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                 {
-                    Title = "Choose association program", AllowMultiple = false,
+                    Title = SettingsMsg.ChooseAssociationProgram, AllowMultiple = false,
                 });
                 if (!ReferenceEquals(TopLevel.GetTopLevel(browse), owner) || picked.Count == 0) return;
                 if (picked[0].TryGetLocalPath() is { } path && Path.IsPathFullyQualified(path))
@@ -127,73 +131,77 @@ internal sealed class AssociationsEditor
                 }
                 else
                 {
-                    browseError.Text = "Choose a program on this computer.";
+                    browseError.Text = SettingsMsg.ChooseLocalProgram;
                     browseError.IsVisible = true;
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
             {
-                browseError.Text = "Could not open the program picker: " + ex.Message;
+                browseError.Text = SettingsMsg.ProgramPickerFailed(ErrorText.ForPeople(ex));
                 browseError.IsVisible = true;
             }
         };
         _structured.Children.Add(browse);
         _structured.Children.Add(browseError);
-        _structured.Children.Add(Field("Arguments", _arguments));
+        _structured.Children.Add(Field(SettingsMsg.ArgumentsField, _arguments));
         _structured.Children.Add(_invocation.View);
-        _structured.Children.Add(Field("Working directory", _directory));
-        _structured.Children.Add(Field("Shortcut (optional)", _hotkey));
+        _structured.Children.Add(Field(SettingsMsg.DirectoryField, _directory));
+        _structured.Children.Add(Field(SettingsMsg.ShortcutField, _hotkey));
         _structured.Children.Add(_shell);
-        _structured.Children.Add(new TextBlock { Text = "Batch programs can interpret selected names as commands when shell interpretation is enabled. Prefer a normal executable.", TextWrapping = TextWrapping.Wrap, Classes = { "muted", "small" } });
+        _structured.Children.Add(new TextBlock { Text = SettingsMsg.InterpretedNamesNote, TextWrapping = TextWrapping.Wrap, Classes = { "muted", "small" } });
 
-        var sample = new TextBox { Text = "example.txt" };
-        AutomationProperties.SetName(sample, "Association preview filename");
-        var action = new ComboBox { ItemsSource = new[] { Associations.View, Associations.Edit, Associations.Open }, SelectedIndex = 0, MinWidth = 140 };
-        AutomationProperties.SetName(action, "Association preview action");
-        var preview = new SelectableTextBlock { Text = "Choose Preview first match to see which association wins. Nothing is launched.", TextWrapping = TextWrapping.Wrap };
-        AutomationProperties.SetName(preview, "Association first match preview");
+        var sample = new TextBox { Text = SettingsMsg.SampleName(".txt") };
+        AutomationProperties.SetName(sample, SettingsMsg.SampleNameBox);
+        var action = new TokenBox(SettingsTokens.AssociationActions) { SelectedIndex = 0, MinWidth = 140 };
+        AutomationProperties.SetName(action, SettingsMsg.SampleActionBox);
+        var preview = new SelectableTextBlock { Text = SettingsMsg.FirstMatchHint, TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetName(preview, SettingsMsg.FirstMatchName);
         sample.TextChanged += (_, _) => _retirePreview?.Invoke();
         action.SelectionChanged += (_, _) => _retirePreview?.Invoke();
-        var previewButton = new Button { Content = "Preview first match" };
+        var previewButton = new Button { Content = SettingsMsg.PreviewFirstMatch };
         previewButton.Click += (_, _) =>
         {
             if (!TryGet(out var definitions, out var error, out _))
             {
-                preview.Text = "Fix the association draft before preview: " + error;
+                preview.Text = SettingsMsg.FixAssociationFirst(error!);
                 return;
             }
             string name = Path.GetFileName(sample.Text ?? string.Empty);
             if (string.IsNullOrWhiteSpace(name))
             {
-                preview.Text = "Enter a sample filename.";
+                preview.Text = SettingsMsg.EnterSampleName;
                 return;
             }
-            string intent = action.SelectedItem as string ?? Associations.View;
+            string intent = action.Token ?? Associations.View;
+            var actionName = SettingsTokens.NameOf(SettingsTokens.AssociationActions, intent);
             var winner = Associations.Find(definitions, intent, name, CurrentResolver());
             preview.Text = winner is null
-                ? $"{name} · {intent}: no custom association matches; the usual action applies."
-                : $"{name} · {intent}: association {definitions.IndexOf(winner) + 1} wins ({winner.Mask}).\nProgram: {winner.Executable}\nArguments: {ToolTextGrammar.FormatArguments(winner.Arguments)}\nNo program was started.";
+                ? SettingsMsg.NoAssociationMatches(name, actionName)
+                : Fmt.Lines(SettingsMsg.AssociationWinsText(name, actionName, definitions.IndexOf(winner) + 1, winner.Mask ?? string.Empty),
+                    SettingsMsg.PreviewProgramText(PathValue.Local(winner.Executable)),
+                    Fmt.LabelValue(SettingsMsg.ArgumentsFieldText, LocalizedText.Of(MessageArg.Text(ToolTextGrammar.FormatArguments(winner.Arguments), 16384))),
+                    SettingsMsg.NoProgramStartedText);
         };
-        _structured.Children.Add(Field("Preview filename", sample));
+        _structured.Children.Add(Field(SettingsMsg.SampleNameField, sample));
         _structured.Children.Add(DialogLayout.Actions(action, previewButton));
         _structured.Children.Add(preview);
-        _rawPanel.Children.Add(new TextBlock { Text = "Advanced definitions use mask | action | program | arguments | options, or the lossless @tools: form.", TextWrapping = TextWrapping.Wrap });
+        _rawPanel.Children.Add(new TextBlock { Text = SettingsMsg.AssociationsTextNote, TextWrapping = TextWrapping.Wrap });
         _rawPanel.Children.Add(_raw);
-        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, "association");
+        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, DefinitionList.Association, jobs);
         _rawPanel.Children.Add(_rawError);
         _advanced.IsCheckedChanged += (_, _) => SwitchMode();
         View = new StackPanel { Margin = new Thickness(0, 6, 0, 10), Spacing = 6, Children =
         {
-            new TextBlock { Text = "Associations", FontWeight = FontWeight.SemiBold },
+            new TextBlock { Text = SettingsMsg.Associations, FontWeight = FontWeight.SemiBold },
             _advanced, _structured, _rawPanel,
         } };
         Refresh(_draft.Count > 0 ? 0 : -1);
-        _retirePreview = () => preview.Text = "Preview out of date. Choose Preview first match again.";
+        _retirePreview = () => preview.Text = SettingsMsg.FirstMatchOutOfDate;
     }
 
     public Control View { get; }
 
-    public bool TryGet(out List<ToolDefinition> associations, out string? error, out TextBox field)
+    public bool TryGet(out List<ToolDefinition> associations, out LocalizedText? error, out TextBox field)
     {
         foreach (var text in new[] { _name, _mask, _program, _arguments, _directory, _hotkey, _raw })
             AutomationProperties.SetHelpText(text, null);
@@ -203,7 +211,7 @@ internal sealed class AssociationsEditor
         catch (InvalidOperationException ex)
         {
             associations = [];
-            error = "Saved filters: " + ex.Message;
+            error = Fmt.LabelValue(SettingsMsg.SavedFiltersText, ErrorText.ForPeople(ex));
             return false;
         }
         if (_advanced.IsChecked == true)
@@ -216,14 +224,14 @@ internal sealed class AssociationsEditor
         {
             var entry = _draft[i];
             var tool = entry.Tool;
-            string? maskError = null;
-            if (string.IsNullOrWhiteSpace(tool.Name)) { error = $"Association {i + 1}, name: enter a name."; field = _name; }
+            LocalizedText? maskError = null;
+            if (string.IsNullOrWhiteSpace(tool.Name)) { error = SettingsMsg.AssociationNeedsNameText(i + 1); field = _name; }
             else if (string.IsNullOrWhiteSpace(tool.Mask) || !Mask.TryParse(tool.Mask, resolve, out _, out maskError))
-            { error = $"Association {i + 1}, mask: {(maskError is null ? "enter a mask" : Core.Jobs.ErrorText.WithoutFinalPeriod(maskError))}."; field = _mask; }
-            else if (!Associations.IsIntent(tool.Intent)) { error = $"Association {i + 1}, action: choose view, edit or open."; field = _mask; }
-            else if (string.IsNullOrWhiteSpace(tool.Executable)) { error = $"Association {i + 1}, program: enter a program."; field = _program; }
+            { error = maskError is null ? SettingsMsg.AssociationNeedsMaskText(i + 1) : SettingsMsg.AssociationMaskWrongText(i + 1, maskError); field = _mask; }
+            else if (!Associations.IsIntent(tool.Intent)) { error = SettingsMsg.AssociationNeedsActionText(i + 1); field = _mask; }
+            else if (string.IsNullOrWhiteSpace(tool.Executable)) { error = SettingsMsg.AssociationNeedsProgramText(i + 1); field = _program; }
             else if (!ToolTextGrammar.TryParseArguments(entry.ArgumentsText, out var args, out var argumentError))
-            { error = $"Association {i + 1}, arguments: {argumentError}"; field = _arguments; }
+            { error = SettingsMsg.AssociationArgumentsWrongText(i + 1, argumentError!); field = _arguments; }
             else { tool.Arguments = args; continue; }
             Refresh(i);
             return false;
@@ -245,7 +253,7 @@ internal sealed class AssociationsEditor
         var tool = entry.Tool;
         if (_name.Text != (tool.Name ?? string.Empty)) tool.Name = _name.Text ?? string.Empty;
         if (_mask.Text != (tool.Mask ?? string.Empty)) tool.Mask = _mask.Text ?? string.Empty;
-        if (_intent.SelectedItem is string intent && intent != tool.Intent) tool.Intent = intent;
+        if (_intent.Token is { } intent && intent != tool.Intent) tool.Intent = intent;
         if (_program.Text != (tool.Executable ?? string.Empty)) tool.Executable = _program.Text ?? string.Empty;
         if (_arguments.Text != entry.ArgumentsText) entry.ArgumentsText = _arguments.Text ?? string.Empty;
         if (_directory.Text != (tool.WorkingDirectory ?? string.Empty)) tool.WorkingDirectory = _directory.Text ?? string.Empty;
@@ -265,8 +273,13 @@ internal sealed class AssociationsEditor
     private void Refresh(int index, bool show = true)
     {
         _updating = true;
-        _list.ItemsSource = _draft.Select((e, i) => $"{i + 1}. {e.Tool.Mask} · {e.Tool.Intent} → " +
-            (string.IsNullOrWhiteSpace(e.Tool.Name) ? "New association (enter a name)" : e.Tool.Name)).ToList();
+        _list.ItemsSource = _draft.Select((e, i) =>
+        {
+            var action = SettingsTokens.NameOf(SettingsTokens.AssociationActions, e.Tool.Intent);
+            string mask = e.Tool.Mask ?? string.Empty;
+            return string.IsNullOrWhiteSpace(e.Tool.Name) ? SettingsMsg.NewAssociationRow(i + 1, mask, action)
+                : SettingsMsg.AssociationRow(i + 1, mask, action, e.Tool.Name);
+        }).ToList();
         _list.SelectedIndex = index >= 0 && _draft.Count > 0 ? Math.Min(index, _draft.Count - 1) : -1;
         _updating = false;
         _retirePreview?.Invoke();
@@ -282,7 +295,7 @@ internal sealed class AssociationsEditor
         var tool = entry?.Tool;
         _name.Text = tool?.Name ?? string.Empty;
         _mask.Text = tool?.Mask ?? string.Empty;
-        _intent.SelectedItem = tool?.Intent;
+        _intent.Token = tool?.Intent;
         _program.Text = tool?.Executable ?? string.Empty;
         _arguments.Text = entry?.ArgumentsText ?? string.Empty;
         _directory.Text = tool?.WorkingDirectory ?? string.Empty;
@@ -350,7 +363,7 @@ internal sealed class AssociationsEditor
         }
     }
 
-    private static Control Field(string title, Control control) => new StackPanel
+    private static Control Field([DisplayText] string title, Control control) => new StackPanel
     {
         Spacing = 3,
         Children = { new TextBlock { Text = title, FontWeight = FontWeight.SemiBold }, control },
@@ -359,12 +372,12 @@ internal sealed class AssociationsEditor
     private static List<ToolDefinition> Clone(IEnumerable<ToolDefinition> associations) =>
         JsonSerializer.Deserialize<List<ToolDefinition>>(JsonSerializer.Serialize(associations)) ?? [];
 
-    private (ToolDefinition? Tool, string? Error) SnapshotInvocation()
+    private (ToolDefinition? Tool, LocalizedText? Error) SnapshotInvocation()
     {
-        if (Selected is not { } entry) return (null, "Select an association first.");
-        if (string.IsNullOrWhiteSpace(entry.Tool.Executable)) return (null, "Program: enter a program.");
+        if (Selected is not { } entry) return (null, SettingsMsg.SelectAssociationFirstText);
+        if (string.IsNullOrWhiteSpace(entry.Tool.Executable)) return (null, SettingsMsg.EnterProgramText);
         if (!ToolTextGrammar.TryParseArguments(entry.ArgumentsText, out var arguments, out var error))
-            return (null, "Arguments: " + error);
+            return (null, Fmt.LabelValue(SettingsMsg.ArgumentsFieldText, error!));
         var tool = Clone([entry.Tool])[0];
         tool.Arguments = arguments;
         return (tool, null);

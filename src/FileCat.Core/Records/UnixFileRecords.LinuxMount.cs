@@ -1,5 +1,7 @@
 using System.Text;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -68,25 +70,25 @@ public sealed partial class UnixFileRecords
     internal static string? LinuxSourceRoot(LinuxMount mount, bool mountRoot) => mountRoot && mount.Root != "/" ? mount.Root : null;
 
     /// <summary>The Volume section's fields, for any item on the mount: its root within the source is "/" for the whole of it.</summary>
-    internal static List<(string, string)> LinuxVolumeFields(LinuxMount mount) =>
+    internal static List<InspectionField> LinuxVolumeFields(LinuxMount mount) =>
     [
-        ("Mounted at", RecordText.Visible(mount.MountPoint)),
-        ("File system", RecordText.Visible(mount.Type)),
-        ("Source", RecordText.Visible(mount.Source)),
-        ("Root within source", RecordText.Visible(mount.Root)),
-        ("Options", RecordText.Visible(mount.Options)),
+        (RecordsMsg.MountedAtText, RecordText.Shown(mount.MountPoint)),
+        (RecordsMsg.FileSystemText, RecordText.Shown(mount.Type)),
+        (RecordsMsg.SourceText, RecordText.Shown(mount.Source)),
+        (RecordsMsg.RootWithinSourceText, RecordText.Shown(mount.Root)),
+        (RecordsMsg.MountOptionsText, RecordText.Shown(mount.Options)),
     ];
 
     /// <summary>
     /// The held item's mount in its details (I612, I662): the source root in the Item section of both tiers when the item is
     /// a mount's root, and the Volume section in the full record.
     /// </summary>
-    internal static FileDetailsReport AddLinuxMount(FileDetailsReport report, LinuxMount mount, bool mountRoot, bool fullReport, string source)
+    internal static FileDetailsReport AddLinuxMount(FileDetailsReport report, LinuxMount mount, bool mountRoot, bool fullReport, LocalizedText source)
     {
         if (LinuxSourceRoot(mount, mountRoot) is { } root)
             report = report with { Summary = report.Summary with { SourceRoot = ObservedFact<string>.Known(root, FactScope.Volume, source) } };
         if (!fullReport) return report;
-        var section = new InspectionSection("Volume", [.. LinuxVolumeFields(mount), ("Observation", source)]);
+        var section = new InspectionSection(RecordsMsg.VolumeText, [.. LinuxVolumeFields(mount), (RecordsMsg.ObservationText, source)]);
         return report with { Technical = report.Technical with { Sections = [.. report.Technical.Sections, section] } };
     }
 }

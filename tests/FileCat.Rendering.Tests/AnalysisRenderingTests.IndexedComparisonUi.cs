@@ -80,11 +80,14 @@ public sealed partial class AnalysisRenderingTests
             foreach (var metric in new[] { AnalysisMetric.UniqueFileSize, AnalysisMetric.OnDisk, AnalysisMetric.Files, AnalysisMetric.FileSize })
             {
                 var selector = ComparisonControl<ComboBox>(window, "Comparison metric")!; selector.SelectedIndex = (int)metric;
-                await Until(() => selector.IsEnabled && ComparisonControl<ListBox>(window, "Captured comparison rows")?.ItemCount > 0, () => ComparisonText(window));
+                await Until(() => !window.ComparisonReading && selector.IsEnabled && ComparisonControl<ListBox>(window, "Captured comparison rows")?.ItemCount > 0, () => ComparisonText(window));
                 var rows = ComparisonControl<ListBox>(window, "Captured comparison rows")!; rows.SelectedIndex = 0;
                 await Until(() => ComparisonControl<TextBox>(window, "Current comparison details")?.Text?.Contains("Recorded location:", StringComparison.Ordinal) == true, () => ComparisonText(window));
                 Assert.DoesNotContain("unavailable", ComparisonControl<TextBlock>(window, "Comparison status")!.Text!, StringComparison.OrdinalIgnoreCase);
                 Assert.Equal((int)metric, selector.SelectedIndex);
+                // A published page replaces the rows' containers, and the replacements that hold this text are created in
+                // the next layout pass. A fast row read can finish before that pass (R3-5), so run one first.
+                Frame(window);
                 Assert.Contains("Difference:", ComparisonText(window));
             }
         }
@@ -152,26 +155,26 @@ public sealed partial class AnalysisRenderingTests
             for (int selected = 0; selected < 4; selected++)
             {
                 side.SelectedIndex = selected; order.SelectedIndex = selected; Click(window, "Apply comparison view");
-                await Until(() => rows.IsEnabled && rows.ItemCount == 1 && ComparisonControl<TextBlock>(window, "Applied comparison view")!.Text!.Contains(order.SelectedItem!.ToString()!, StringComparison.Ordinal), () => ComparisonText(window));
+                await Until(() => !window.ComparisonReading && rows.IsEnabled && rows.ItemCount == 1 && ComparisonControl<TextBlock>(window, "Applied comparison view")!.Text!.Contains(order.SelectedItem!.ToString()!, StringComparison.Ordinal), () => ComparisonText(window));
                 rows.SelectedIndex = 0;
                 await Until(() => ComparisonControl<TextBox>(window, "Current comparison details")!.Text!.Contains("Recorded location:", StringComparison.Ordinal));
                 Assert.Equal(metric is AnalysisMetric.OnDisk or AnalysisMetric.UniqueFileSize ? 2 : 1, ComparisonControl<ListBox>(window, "Current observed comparison paths")!.ItemCount);
             }
             object? first = rows.Items[0]; string applied = ComparisonControl<TextBlock>(window, "Applied comparison view")!.Text!;
             text.Text = "delta>"; Click(window, "Apply comparison view");
-            await Until(() => rows.IsEnabled && ComparisonControl<TextBlock>(window, "Comparison status")!.Text!.Contains("unavailable", StringComparison.Ordinal));
+            await Until(() => !window.ComparisonReading && rows.IsEnabled && ComparisonControl<TextBlock>(window, "Comparison status")!.Text!.Contains("unavailable", StringComparison.Ordinal));
             Assert.Equal(first, rows.Items[0]); Assert.Equal(applied, ComparisonControl<TextBlock>(window, "Applied comparison view")!.Text);
             text.Text = ""; cohort.SelectedIndex = (int)AnalysisComparisonCohort.Growing; Click(window, "Apply comparison view");
-            await Until(() => rows.IsEnabled && rows.ItemCount == 0, () => ComparisonText(window));
-            Click(window, "Reset comparison view"); await Until(() => rows.IsEnabled && rows.ItemCount == 32);
+            await Until(() => !window.ComparisonReading && rows.IsEnabled && rows.ItemCount == 0, () => ComparisonText(window));
+            Click(window, "Reset comparison view"); await Until(() => !window.ComparisonReading && rows.IsEnabled && rows.ItemCount == 32);
             Assert.Equal(0, side.SelectedIndex); Assert.Equal(0, order.SelectedIndex); Assert.Equal(0, cohort.SelectedIndex);
             text.Text = "name:file-"; order.SelectedIndex = (int)AnalysisComparisonOrder.Path; Click(window, "Apply comparison view");
-            await Until(() => rows.IsEnabled && rows.ItemCount == 32 && ComparisonControl<TextBlock>(window, "Applied comparison view")!.Text!.Contains("300 definite", StringComparison.Ordinal));
-            first = rows.Items[0]; Click(window, "Next comparison page"); await Until(() => rows.IsEnabled && !Equals(first, rows.Items[0]));
-            Click(window, "Previous comparison page"); await Until(() => rows.IsEnabled && Equals(first, rows.Items[0]));
+            await Until(() => !window.ComparisonReading && rows.IsEnabled && rows.ItemCount == 32 && ComparisonControl<TextBlock>(window, "Applied comparison view")!.Text!.Contains("300 definite", StringComparison.Ordinal));
+            first = rows.Items[0]; Click(window, "Next comparison page"); await Until(() => !window.ComparisonReading && rows.IsEnabled && !Equals(first, rows.Items[0]));
+            Click(window, "Previous comparison page"); await Until(() => !window.ComparisonReading && rows.IsEnabled && Equals(first, rows.Items[0]));
             var metricSelector = ComparisonControl<ComboBox>(window, "Comparison metric")!;
             metricSelector.SelectedIndex = metric == AnalysisMetric.Files ? (int)AnalysisMetric.OnDisk : (int)AnalysisMetric.Files;
-            await Until(() => metricSelector.IsEnabled && rows.IsEnabled && rows.ItemCount == 32, () => ComparisonText(window));
+            await Until(() => !window.ComparisonReading && metricSelector.IsEnabled && rows.IsEnabled && rows.ItemCount == 32, () => ComparisonText(window));
             Assert.Equal("name:file-", text.Text); Assert.Equal((int)AnalysisComparisonOrder.Path, order.SelectedIndex);
             Assert.Contains("300 definite", ComparisonControl<TextBlock>(window, "Applied comparison view")!.Text);
         }
@@ -193,12 +196,12 @@ public sealed partial class AnalysisRenderingTests
             var metric = ComparisonControl<ComboBox>(window, "Comparison metric")!; var rows = ComparisonControl<ListBox>(window, "Captured comparison rows")!;
             object? first = rows.Items[0]; string totals = ComparisonControl<TextBlock>(window, "Comparison totals")!.Text!;
             metric.SelectedIndex = (int)AnalysisMetric.UniqueFileSize;
-            await Until(() => metric.IsEnabled && metric.SelectedIndex == (int)AnalysisMetric.FileSize, () => ComparisonText(window));
+            await Until(() => !window.ComparisonReading && metric.IsEnabled && metric.SelectedIndex == (int)AnalysisMetric.FileSize, () => ComparisonText(window));
             Assert.Equal(first, rows.Items[0]); Assert.Equal(totals, ComparisonControl<TextBlock>(window, "Comparison totals")!.Text);
             Assert.False(rows.IsEnabled); Assert.Contains(canceled ? "Canceled" : "unavailable", ComparisonControl<TextBlock>(window, "Comparison status")!.Text!);
-            Click(window, "Retry metric"); await Until(() => rows.IsEnabled, () => ComparisonText(window));
+            Click(window, "Retry metric"); await Until(() => !window.ComparisonReading && rows.IsEnabled, () => ComparisonText(window));
             metric.SelectedIndex = (int)AnalysisMetric.UniqueFileSize;
-            await Until(() => metric.IsEnabled && rows.IsEnabled, () => ComparisonText(window));
+            await Until(() => !window.ComparisonReading && metric.IsEnabled && rows.IsEnabled, () => ComparisonText(window));
             Assert.Equal((int)AnalysisMetric.UniqueFileSize, metric.SelectedIndex);
             rows.SelectedIndex = 0;
             await Until(() => ComparisonControl<TextBox>(window, "Current comparison details")?.Text?.Contains("Recorded location:", StringComparison.Ordinal) == true);
@@ -282,11 +285,11 @@ public sealed partial class AnalysisRenderingTests
                 Assert.Contains("compatible recorded scopes", AutomationProperties.GetHelpText(growth));
                 var metric = ComparisonControl<ComboBox>(window, "Comparison metric")!; metric.SelectedIndex = (int)AnalysisMetric.Files;
                 await Until(() => window.GetVisualDescendants().OfType<Button>().Any(control => control.IsEffectivelyVisible && Equals(control.Content, "Use limited metric")));
-                Click(window, "Keep previous metric"); await Until(() => metric.IsEnabled && metric.SelectedIndex == (int)AnalysisMetric.OnDisk);
+                Click(window, "Keep previous metric"); await Until(() => !window.ComparisonReading && metric.IsEnabled && metric.SelectedIndex == (int)AnalysisMetric.OnDisk);
                 Assert.NotEmpty(ComparisonControl<ListBox>(window, "Captured comparison rows")!.Items);
                 metric.SelectedIndex = (int)AnalysisMetric.Files;
                 await Until(() => window.GetVisualDescendants().OfType<Button>().Any(control => control.IsEffectivelyVisible && Equals(control.Content, "Use limited metric")));
-                Click(window, "Use limited metric"); await Until(() => metric.IsEnabled);
+                Click(window, "Use limited metric"); await Until(() => !window.ComparisonReading && metric.IsEnabled);
                 Assert.Equal((int)AnalysisMetric.Files, metric.SelectedIndex);
             }
         }
@@ -360,7 +363,7 @@ public sealed partial class AnalysisRenderingTests
         {
             Click(window, "View observed growth");
             var rows = ComparisonControl<ListBox>(window, "Captured comparison rows")!;
-            await Until(() => rows.IsEnabled && rows.ItemCount == 1 && ComparisonControl<TextBlock>(window, "Applied comparison view")?.Text?.Contains("change:growing AND delta>0", StringComparison.Ordinal) == true,
+            await Until(() => !window.ComparisonReading && rows.IsEnabled && rows.ItemCount == 1 && ComparisonControl<TextBlock>(window, "Applied comparison view")?.Text?.Contains("change:growing AND delta>0", StringComparison.Ordinal) == true,
                 () => ComparisonText(window), TimeSpan.FromSeconds(20));
             rows.SelectedIndex = 0;
             await Until(() => ComparisonControl<TextBox>(window, "Current comparison details")?.Text?.Contains("match-target.bin", StringComparison.Ordinal) == true);

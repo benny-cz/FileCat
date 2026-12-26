@@ -37,6 +37,12 @@ public static class ThemeAnimation
     /// <summary>The current platform preference, when the desktop makes one available.</summary>
     public static bool SystemPrefersReducedMotion() => _preferenceReady && _systemReducedMotion == true;
 
+    /// <summary>
+    /// I-09: whether a brief interface transition (the treemap zooming into the folder it opens) may play: FileCat's own
+    /// animation setting is on, and the desktop's preference is known and does not ask for reduced motion.
+    /// </summary>
+    public static bool AllowsTransitions => _requestedAllowed && _preferenceReady && _systemReducedMotion != true;
+
     /// <summary>FileCat's own setting (Settings → Appearance). Off always wins.</summary>
     public static void SetAllowed(bool allowed)
     {

@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -97,7 +99,7 @@ internal sealed class AnalysisIndexedPaths : IDisposable
                 revision.Revision < _acquisition.Revision || revision.ObservedUtc < _committedObserved ||
                 _lastPublished is { } last && (revision.Revision < last.Revision || revision.ObservedUtc < last.ObservedUtc ||
                     revision.Revision == last.Revision && (revision != last || _records.CommittedCount != _lastPublishedCount)))
-                throw new InvalidOperationException("A published path revision cannot change acquisition identity or reinterpret an existing revision.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.PublishedPathRevisionCannotChangeAcquisitionText);
             var records = _records.CaptureCommitted();
             try
             {
@@ -109,7 +111,7 @@ internal sealed class AnalysisIndexedPaths : IDisposable
     }
 
     public void Dispose() { lock (_gate) { if (_disposed) return; _disposed = true; _records.Dispose(); } }
-    private static InvalidDataException Invalid() => new("Invalid indexed analysis path structure.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidIndexedAnalysisPathStructureText);
 }
 
 /// <summary>Inert, identity-qualified path observations; this type has no backend, binding or operation methods.</summary>
@@ -133,7 +135,7 @@ internal sealed class AnalysisIndexedPathRevision : IDisposable
     {
         var record = AnalysisIndexedPathCodec.Decode(_records.Read(id, cancellation), id, Roots);
         if (record.Node.Times is { } times && (times.ObservedUtc < Identity.StartedUtc || times.ObservedUtc > Identity.ObservedUtc))
-            throw new InvalidDataException("The path observation is outside this published observation interval.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.PathObservationOutsideThisPublishedObservationText);
         return record;
     }
 
@@ -161,7 +163,7 @@ internal sealed class AnalysisIndexedPathRevision : IDisposable
             result.Reverse(); return result.ToImmutable();
         }
     }
-    private static InvalidDataException InvalidLineage() => new("The observed path exceeds its captured structural or locator bounds.");
+    private static InvalidDataException InvalidLineage() => Fault.New<InvalidDataException>(AnalysisMsg.ObservedPathExceedsItsCapturedStructuralText);
     private void Guard() => ObjectDisposedException.ThrowIf(_disposed, this);
     public void Dispose() { lock (_gate) { if (_disposed) return; _disposed = true; _records.Dispose(); } }
 }

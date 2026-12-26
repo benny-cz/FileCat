@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using FileCat.Core.Inspect;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -50,7 +51,7 @@ public sealed partial class UnixFileDetailsNativeTests
         }
 
         static string[] Values(InspectionReport report, string section, string name) =>
-            report.Sections.Where(s => s.Title == section).SelectMany(s => s.Fields).Where(f => f.Name == name).Select(f => f.Value).ToArray();
+            report.Sections.Where(s => s.Title == section).SelectMany(s => s.Fields).Where(f => f.Name == name).Select(f => f.Value).ToArray().Shown();
     }
 
     /// <summary>findmnt's mount point (TARGET) and root within the source (FSROOT) for the mount that holds a path, or null.</summary>

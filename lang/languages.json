@@ -1,0 +1,25 @@
+{
+  "cldr": "49",
+  "source": "en",
+  "languages": [
+    { "id": "en", "name": "English", "endonym": "English", "direction": "ltr", "script": "Latn",
+      "plural": ["one", "other"], "pluralRule": "en", "poPluralForms": "nplurals=2; plural=(n != 1);",
+      "state": "source", "match": ["en"], "keyNames": "en", "accessKeys": "letter",
+      "typedLetters": "abcdefghijklmnopqrstuvwxyz",
+      "typography": { "quotes": ["“", "”"] },
+      "windows": "en-US", "posix": ["en"], "apple": "en",
+      "inno": { "name": "en", "file": "compiler:Default.isl" }, "enabled": true },
+    { "id": "qps-ploc", "name": "Pseudo (accented)", "endonym": "Pseudo (accented)", "direction": "ltr", "script": "Latn",
+      "plural": ["one", "other"], "pluralRule": "en", "poPluralForms": "nplurals=2; plural=(n != 1);",
+      "state": "test", "pseudo": "expand", "match": [], "keyNames": "en", "accessKeys": "letter",
+      "typedLetters": "abcdefghijklmnopqrstuvwxyz", "enabled": true },
+    { "id": "qps-ploca", "name": "Pseudo (wide)", "endonym": "Pseudo (wide)", "direction": "ltr", "script": "Hans",
+      "plural": ["other"], "pluralRule": "zh", "poPluralForms": "nplurals=1; plural=0;",
+      "state": "test", "pseudo": "wide", "match": [], "keyNames": "en", "accessKeys": "latinInParentheses",
+      "hanSpacing": true, "sample": "文件夹", "enabled": true },
+    { "id": "qps-plocm", "name": "Pseudo (mirrored)", "endonym": "Pseudo (mirrored)", "direction": "rtl", "script": "Hebr",
+      "plural": ["one", "other"], "pluralRule": "en", "poPluralForms": "nplurals=2; plural=(n != 1);",
+      "state": "test", "pseudo": "mirror", "match": [], "keyNames": "en", "accessKeys": "letter",
+      "typedLetters": "אבגדהוזחטיכלמנסעפצקרשת", "sample": "עברית", "enabled": true }
+  ]
+}

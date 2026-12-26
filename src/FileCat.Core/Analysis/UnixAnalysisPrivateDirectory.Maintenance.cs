@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -27,11 +29,12 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
                 if (Flock(owned.Handle, 2 | 4) == 0) { locked = true; break; }
                 if (Marshal.GetLastPInvokeError() != 4) break;
             }
-            if (!locked) throw new IOException("The saved analysis is in use or exclusive maintenance locking is unavailable. Try again when its readers finish.");
+            if (!locked) throw Fault.New<IOException>(Analysis2Msg.SavedAnalysisUseExclusiveMaintenanceLockingText);
             return new MaintenanceFile(this, owned, name, replacement);
         }
         catch { owned.Dispose(); throw; }
     }
+    [return: Technical]
     private static string FileIdentity(SafeHandle handle)
     {
         var value = Stat(handle);
@@ -60,22 +63,22 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
         {
             Verify(); using var probe = OpenOwned(_directory.Root, _name, _directory.FileFlags, 0);
             _directory.Private(probe.Handle, false, 1);
-            if (!Same(Stat(probe.Handle), Stat(_owned.Handle))) throw new IOException("The private maintenance entry was replaced. No mutation was authorized for its replacement.");
+            if (!Same(Stat(probe.Handle), Stat(_owned.Handle))) throw Fault.New<IOException>(Analysis2Msg.PrivateMaintenanceEntryReplacedNoMutationText);
         }
         public override void Flush()
         {
             Verify();
-            if (Fsync(_directory.Root) != 0) throw Error("Private maintenance directory durability could not be confirmed.");
-            if (_directory._mac && Fcntl(_owned.Handle, 51) != 0) throw Error("Private maintenance durability could not be confirmed.");
+            if (Fsync(_directory.Root) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateMaintenanceDirectoryDurabilityCouldNotText);
+            if (_directory._mac && Fcntl(_owned.Handle, 51) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateMaintenanceDurabilityCouldNotConfirmedText);
         }
         public override void PublishNew(string name) => throw new NotSupportedException();
         internal override void ReplaceOwned(AnalysisPrivateFile destination)
         {
             if (!_replacement || destination is not MaintenanceFile target || !target._replacement || !ReferenceEquals(_directory, target._directory))
-                throw new ArgumentException("Both replacement leases must belong to this exact private directory capability.");
+                throw Fault.New<ArgumentException>(Analysis2Msg.BothReplacementLeasesMustBelongToText);
             AnalysisPrivateNames.ReplacementTarget(_name, target._name); VerifyName(); target.VerifyName();
             string name = target._name;
-            if (RenameReplacementAt(_directory.Root, _name, _directory.Root, name) != 0) throw Error("Atomic private inventory replacement failed.");
+            if (RenameReplacementAt(_directory.Root, _name, _directory.Root, name) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.AtomicPrivateInventoryReplacementFailedText);
             _name = name; target._removed = true;
             try { VerifyName(); target.Verify(); Flush(); }
             catch (Exception error) { throw new AnalysisPublicationUncertainException(name, error); }
@@ -90,14 +93,14 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
                     : RenameMaintenanceLinux(_directory.Root, _name, _directory.Root, name, 1);
             }
             catch (Exception error) when (error is EntryPointNotFoundException or DllNotFoundException)
-            { throw new NotSupportedException("Atomic create-new private metadata renaming is unavailable.", error); }
-            if (result != 0) throw Error("Private metadata could not move without replacing an existing entry.");
+            { throw Fault.New<NotSupportedException>(Analysis2Msg.AtomicCreateNewPrivateMetadataRenamingText, error); }
+            if (result != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateMetadataCouldNotMoveWithoutText);
             _name = name; VerifyName(); Flush();
         }
         internal override void RemoveOwned()
         {
             VerifyName();
-            if (UnlinkAt(_directory.Root, _name, 0) != 0) throw Error("The private entry could not be removed.");
+            if (UnlinkAt(_directory.Root, _name, 0) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateEntryCouldNotRemovedText);
             _removed = true; Verify(); Flush();
         }
         public override void Dispose()

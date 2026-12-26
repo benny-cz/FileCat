@@ -3,6 +3,8 @@ using System.Buffers.Binary;
 using FileCat.Core.Analysis;
 using FileCat.Platform.Windows.Elevation;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Analysis;
 
@@ -10,9 +12,9 @@ public sealed partial class WindowsAnalysisBackend
 {
     internal static NtfsScan PrepareNtfsDiscovery(string selection, bool portable, string exchangeRoot, nint owner, CancellationToken cancellation)
     {
-        if (owner == 0) throw new NotSupportedException("Fast NTFS scan needs a Windows window to own the authorization prompt.");
+        if (owner == 0) throw Fault.New<NotSupportedException>(AnalysisMsg.FastNtfsScanNeedsWindowsWindowText);
         if (ElevationBroker.LocateNtfsMetadata(portable, out var reason) is null)
-            throw new NotSupportedException(reason ?? "The installed read-only NTFS helper is unavailable.");
+            throw Fault.New<NotSupportedException>(reason ?? AnalysisMsg.HelperUnavailableText);
         var volume = NtfsMetadataVolume.CaptureSelection(selection, cancellation);
         var source = new WindowsAnalysisBackend(selection, null, null, null, volume);
         try
@@ -139,7 +141,7 @@ public sealed partial class WindowsAnalysisBackend
         Span<byte> identity = stackalloc byte[24], basic = stackalloc byte[40];
         fixed (byte* id = identity, info = basic)
             if (!GetInfo(file, 18 /* FileIdInfo */, id, 24) || !GetInfo(file, 0 /* FileBasicInfo */, info, 40))
-                throw new IOException("Ordinary NTFS identity is unavailable.");
+                throw Fault.New<IOException>(AnalysisMsg.OrdinaryNtfsIdentityUnavailableText);
         if (BinaryPrimitives.ReadUInt64LittleEndian(identity) != _volume ||
             BinaryPrimitives.ReadUInt128LittleEndian(identity[8..]) != expected.ObjectId || (expected.Attributes & (uint)FileAttributes.Device) != 0 ||
             (BinaryPrimitives.ReadUInt32LittleEndian(basic[32..]) & DiscoveryKindMask) != (expected.Attributes & DiscoveryKindMask) ||
@@ -153,7 +155,7 @@ public sealed partial class WindowsAnalysisBackend
         fixed (char* chars = buffer)
             count = GetFinalPathNameByHandle(handle, chars, DiscoveryPathChars, 4 /* VOLUME_NAME_NONE | FILE_NAME_NORMALIZED */);
         if (count == 0 || count >= DiscoveryPathChars)
-            throw new IOException("The exact native NTFS name could not be verified.");
+            throw Fault.New<IOException>(AnalysisMsg.ExactNativeNtfsNameCouldNotText);
         return new(buffer, 0, (int)count);
     }
 

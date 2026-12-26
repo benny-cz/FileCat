@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using SharpCompress.Compressors.PPMd;
 using UpstreamSharpCompress::SharpCompress.Archives;
@@ -143,7 +144,11 @@ public sealed class SevenZipPpmdTests : IDisposable
         // and the guarded 7z coder take every byte. SharpCompress's entry streams do not check 7z's CRCs, so damaged data
         // may also decode to other bytes; then it must be the very bytes upstream's PPMd-H (UnRAR's model) decodes from it,
         // as both run the same deterministic model, unless upstream gives up first. FileCat may only refuse with the
-        // exceptions its readers expect, and never hang.
+        // exceptions its readers expect, and never hang. The guard catches a loop, not slowness: Windows ARM64 CI takes about
+        // two minutes here, and a host short of memory ran it 2.6 times slower (19 December 2026). A tripped guard stops the
+        // loop at its next round rather than leaving it reading beside the tests that follow.
+        var stop = new CancellationTokenSource();
+        CancellationToken stopped = stop.Token;
         var run = Task.Factory.StartNew(() =>
         {
             var outcomes = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -155,6 +160,7 @@ public sealed class SevenZipPpmdTests : IDisposable
                 var random = new Random(name.Length * 977);
                 for (int round = 0; round < 30; round++)
                 {
+                    stopped.ThrowIfCancellationRequested();
                     byte[] damaged = (byte[])archive.Clone();
                     for (int flips = 1 + random.Next(6); flips > 0; flips--)
                         damaged[32 + random.Next((int)(packedEnd - 32))] ^= (byte)(1 << random.Next(8));
@@ -175,11 +181,12 @@ public sealed class SevenZipPpmdTests : IDisposable
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         try
         {
-            await run.WaitAsync(TimeSpan.FromMinutes(5), TestContext.Current.CancellationToken);
+            await run.WaitAsync(TimeSpan.FromMinutes(10), TestContext.Current.CancellationToken);
         }
         catch (TimeoutException)
         {
-            Assert.Fail("Reading damaged PPMd data did not end within five minutes (a loop?).");
+            stop.Cancel();
+            Assert.Fail("Reading damaged PPMd data did not end within ten minutes (a loop?).");
         }
         var result = await run;
         TestContext.Current.TestOutputHelper?.WriteLine(string.Join("; ", result.Select(o => $"{o.Key}: {o.Value}")));
@@ -290,6 +297,6 @@ public sealed class SevenZipPpmdTests : IDisposable
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

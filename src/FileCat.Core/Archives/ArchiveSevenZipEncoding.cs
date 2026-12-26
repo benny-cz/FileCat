@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -116,8 +117,8 @@ internal static class ArchiveSevenZipEncoding
         }
         if (features.HeaderGraph is { } h && (h.FolderCrcPresent && !h.MemberCrcPresent || h.MemberCrcPresent && !h.FolderCrcPresent && !features.HeaderSubstreamCrcPresent)) throw ArchiveSevenZipMetadata.Invalid();
     }
-    private static ArchiveWriteException HeaderUnsupported() => new(ArchiveWriteReason.UnsupportedFeature,
-        "This 7z encoded-header chain, dictionary or legacy AES parameter set needs a separately qualified preservation encoder.");
+    private static ArchiveWriteException HeaderUnsupported() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
+        ArchivesMsg.This7zEncodedHeaderChainDictionaryText);
     private static ArchiveSevenZipGraph Graph(List<ArchiveSevenZipCoder> coders, List<ArchiveSevenZipBinding> bindings)
     {
         int count = coders.Sum(c => c.Inputs); var bound = bindings.Select(b => b.Input).ToHashSet();
@@ -158,9 +159,9 @@ internal static class ArchiveSevenZipEncoding
     internal static ulong FileTime(ArchiveTimestamp time)
     {
         const long epoch = -11644473600;
-        if (time.Seconds < epoch || !time.FitsTicks) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "7z cannot represent this timestamp exactly as a 100 ns FILETIME.");
+        if (time.Seconds < epoch || !time.FitsTicks) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.N7zCannotRepresentThisTimestampExactlyText);
         try { return checked((ulong)(time.Seconds - epoch) * 10000000UL + (uint)(time.Nanoseconds / 100)); }
-        catch (OverflowException ex) { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The timestamp exceeds the unsigned 7z FILETIME range.", ex); }
+        catch (OverflowException ex) { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.TimestampExceedsUnsigned7zFiletimeRangeText, ex); }
     }
     private static void Validate(ArchiveWriteProfile profile)
     { if (profile.Version != 2 || profile.Format != ArchiveWriteFormat.SevenZip || profile.SevenZip is null) throw ArchiveSevenZipMetadata.Invalid(); }

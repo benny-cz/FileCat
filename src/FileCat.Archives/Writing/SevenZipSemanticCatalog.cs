@@ -54,5 +54,5 @@ internal static class SevenZipSemanticCatalog
         }
         return new(new(profile, members, features.Encode()), catalog.Physical.Revision, catalog.Physical.Length, catalog.Physical.Revision);
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.UnsupportedFeature, "The complete 7z public metadata or explicit version-2 profile is unavailable.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.Complete7zPublicMetadataExplicitVersionText);
 }

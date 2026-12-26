@@ -12,6 +12,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 using ResourceProvider = FileCat.Core.Resources.ResourceProvider;
@@ -159,7 +160,7 @@ public sealed class DirectoryContentPublicationTests(ITestOutputHelper output)
         public string DisplayName => _inner.DisplayName; public string? LocalPath => path; public bool CanSeek => true;
         public long Length { get { provider.Boundary(side, "length"); return _inner.Length; } }
         public IReadOnlyList<(long Offset, long Length)> MissingRanges => mode == "incomplete-before" || mode == "incomplete-after" && Reads > 0 ? [(16384L, 8192L)] : [];
-        public string? Caveat => mode == "caveat" ? "owned uncertain recovery start" : null;
+        public LocalizedText? Caveat => mode == "caveat" ? LocalizedText.Rendered("owned uncertain recovery start") : null;
         public ContentRevision? GetRevision()
         {
             Interlocked.Increment(ref _active); Revisions++;

@@ -120,7 +120,7 @@ public sealed partial class AnalysisRenderingTests
         AnalysisExportDestination Destination() => OperatingSystem.IsWindows() ? WindowsAnalysisPrivateDirectory.OpenExportDestination(folder)
             : UnixAnalysisPrivateDirectory.OpenExportDestination(folder, () => new UnixAnalysisPrivateDirectory(profile.Root, "comparison-report-stage"));
         await report.ExportNewAsync(name, PathUtil.GetDeviceKey(folder), Destination, redact, token);
-        string text = File.ReadAllText(Path.Combine(folder, name));
+        string text = CapturedText(format, File.ReadAllText(Path.Combine(folder, name)));
         Assert.Contains("Previous observations UTC", text); Assert.Contains("current observations UTC", text); Assert.Contains("Full input totals", text);
         Assert.Contains("case sensitive: False", text); Assert.Contains("may be abbreviated", text);
         Assert.Contains("not zero", text); Assert.Contains("131072", text); Assert.Contains("Growing", text); Assert.DoesNotContain("\u202e", text, StringComparison.Ordinal);

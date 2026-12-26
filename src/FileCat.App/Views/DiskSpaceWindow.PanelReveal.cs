@@ -1,50 +1,55 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
 public sealed partial class DiskSpaceWindow
 {
-    private const string RevealHelp = "Verify the selected entry and show current folder metadata in a read-only workspace tab.";
+    private static string RevealHelp => DiskUsageWindowMsg.RevealHelp;
 
     private static Button RevealButton()
     {
-        var button = new Button { Content = "Reveal in panel", IsEnabled = false };
+        var button = new Button { Content = DiskUsageWindowMsg.RevealInPanel, IsEnabled = false };
         ToolTip.SetShowOnDisabled(button, true);
         return button;
     }
 
-    private static string? PanelRevealRefusal(AppServices? services, AnalysisIndexedAcquisition? owner, ulong? path)
+    private static LocalizedText? PanelRevealRefusal(AppServices? services, AnalysisIndexedAcquisition? owner, ulong? path)
     {
-        if (services?.ShowAnalysisPanelFolder is null) return "The main FileCat workspace is unavailable.";
-        if (owner?.HasRuntimeBranchContext != true) return "Reveal needs a finished live analysis. Bind a current source to start a fresh scan from a saved analysis.";
-        return path is null ? "Select an observed folder or a file within an observed folder." : null;
+        if (services?.ShowAnalysisPanelTarget is null) return DiskUsageWindowMsg.MainFileCatWorkspaceUnavailableText;
+        if (owner?.HasRuntimeBranchContext != true) return DiskUsageWindowMsg.RevealNeedsLiveAnalysisText;
+        return path is null ? DiskUsageWindowMsg.SelectObservedFolderText : null;
     }
 
-    private static void UpdateRevealButton(Button button, string? refusal) => UpdatePanelCommand(button, refusal, RevealHelp);
+    private static void UpdateRevealButton(Button button, LocalizedText? refusal) => UpdatePanelCommand(button, refusal, RevealHelp);
 
-    private static void UpdatePanelCommand(Button button, string? refusal, string enabledHelp)
+    private static void UpdatePanelCommand(Button button, LocalizedText? refusal, string enabledHelp)
     {
-        button.IsEnabled = refusal is null;
-        string help = refusal ?? enabledHelp;
-        if (Equals(button.Tag, help)) return;
-        button.Tag = help;
-        AutomationProperties.SetHelpText(button, help);
-        ToolTip.SetTip(button, new RichTip((string)button.Content!, detail: help));
+        // M-16: as every command, it says why it is unavailable.
+        Offer(button, refusal, enabledHelp);
     }
 
+    /// <summary>
+    /// Verifies the entry and shows it in the workspace. A file is selected in its folder; a folder opens, or with
+    /// <paramref name="selectFolder"/> is selected in the folder that holds it, which also works for a folder that
+    /// cannot be listed (M-05).
+    /// </summary>
     private async Task RevealPathAsync(AppServices services, AnalysisIndexedAcquisition owner, SessionIdentity revision,
-        ulong path, CancellationToken cancellation)
+        ulong path, CancellationToken cancellation, bool selectFolder = false)
     {
-        var folder = await IndexedComparisonProgressAsync("Reading current folder metadata",
-            token => owner.ReadPanelListingAsync(revision, path, token), cancellation,
-            "FileCat verifies the selected entry and shows a bounded read-only listing in the workspace.");
+        var target = await IndexedComparisonProgressAsync(DiskUsageWindowMsg.VerifyingSelectedEntry,
+            token => owner.ReadPanelTargetAsync(revision, path, token, selectFolder), cancellation,
+            DiskUsageWindowMsg.VerifyingSelectedEntryHelp);
         cancellation.ThrowIfCancellationRequested();
-        if (_closed || services.ShowAnalysisPanelFolder?.Invoke(folder) != true)
-            throw new InvalidOperationException("The main FileCat workspace is unavailable.");
+        var show = selectFolder ? services.SelectAnalysisPanelTarget : services.ShowAnalysisPanelTarget;
+        if (_closed || show?.Invoke(target) != true)
+            throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.MainFileCatWorkspaceUnavailableText);
     }
 
     private sealed partial class SessionView
@@ -59,7 +64,7 @@ public sealed partial class DiskSpaceWindow
             if (_disposed || _window._dialogs.IsOpen || PanelRevealRefusal(Model.HistoryServices, Model.BranchRuntime, path) is not null) return;
             if (revision is null || revision != Model.Tree?.Snapshot.Identity)
             {
-                Model.SetStatus("The displayed revision changed. Select the entry again.");
+                Model.SetStatus(DiskUsageWindowMsg.RevisionChangedSelectEntry);
                 return;
             }
             using var work = _actualWork.Enter();
@@ -73,7 +78,7 @@ public sealed partial class DiskSpaceWindow
             {
                 _actualWork.RecordUnconfirmedClose(error);
                 if (AnalysisCloseUnconfirmedException.IsPresent(error)) _window.RecordIndexedCloseFailure(error);
-                if (!_disposed) Model.SetStatus("Reveal unavailable. " + AnalysisNames.Display(error.Message, 380));
+                if (!_disposed) Model.SetStatus(DiskUsageWindowMsg.RevealUnavailable(ErrorText.ForPeople(error)));
             }
             finally { Model.Interaction(false); }
         }
@@ -100,7 +105,7 @@ public sealed partial class DiskSpaceWindow
             catch (Exception error) when (Expected(error))
             {
                 RememberViewCloseFailure(error);
-                if (!_disposed) _inspectorStatus.Text = "Reveal unavailable. " + AnalysisNames.Display(error.Message, 380);
+                if (!_disposed) _inspectorStatus.Text = DiskUsageWindowMsg.RevealUnavailable(ErrorText.ForPeople(error));
             }
             finally { Interaction(false); }
         }

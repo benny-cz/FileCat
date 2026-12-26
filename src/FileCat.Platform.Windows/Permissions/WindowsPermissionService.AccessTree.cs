@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Permissions;
 
@@ -29,14 +31,14 @@ internal sealed unsafe partial class WindowsPermissionService
         ct.ThrowIfCancellationRequested();
         if (!CanReviewAccessTree(selected, targetKind) || folder.Kind != EntryKind.Directory || folder.FileSystemPath != selected.Subject.RawLocator ||
             change.Entry.Flags != 0 || change.Entry.Kind is not (WindowsAceKind.Allow or WindowsAceKind.Deny))
-            throw new NotSupportedException("Review a non-inheriting allow or deny rule in one bound fixed NTFS folder.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewNonInheritingAllowDenyRuleText);
         bool folders = targetKind == PermissionObjectKind.Directory;
         var boundary = CapturePropagationBoundary(selected, ct);
         int count = boundary.Members.Skip(1).Count(member => member.Identity.Kind == targetKind);
         if (count == 0)
-            throw new NotSupportedException(folders ? "This folder contains no descendant folders to review." : "This folder contains no files to review.");
+            throw Fault.New<NotSupportedException>(folders ? PermissionsMsg.ThisFolderContainsNoDescendantFoldersText : PermissionsMsg.ThisFolderContainsNoFilesToText);
         if (count > ReviewedPermissionOperation.TargetLimit || boundary.Members.Length > ReviewedTreeMemberLimit)
-            throw new NotSupportedException($"Choose a smaller folder with at most {ReviewedPermissionOperation.TargetLimit} targets and {ReviewedTreeMemberLimit} total entries.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ChooseSmallerTreeText(ReviewedPermissionOperation.TargetLimit, ReviewedTreeMemberLimit));
 
         const PermissionScope scope = PermissionScope.ReviewedTree;
         var root = boundary.Root;
@@ -79,11 +81,11 @@ internal sealed unsafe partial class WindowsPermissionService
                 using var inspection = Inspect(subject, DiscretionarySections, ct);
                 var snapshot = inspection.Snapshot;
                 if (snapshot.Binding?.Identity != member.Identity || file && snapshot.Binding.LinkCount != 1)
-                    throw new PermissionBindingConflictException(snapshot.BindingProblem ?? "A captured object changed identity or a file acquired another name.");
+                    throw new PermissionBindingConflictException(snapshot.BindingProblem ?? PermissionsMsg.CapturedObjectChangedIdentityFileAcquiredText);
                 if (folders)
                 {
                     if (!IsReviewableNtfsFolder(snapshot) || !TryGetFolderOnlyDacl(snapshot, out _, out _))
-                        throw new NotSupportedException($"{path}: Captured folder changes require a qualified unprotected DACL.");
+                        throw Fault.New<NotSupportedException>(PermissionsMsg.PathCapturedFolderChangesRequireQualifiedText(PathValue.Local(path)));
                 }
                 else if (EditRefusal(snapshot) is { } refusal) throw new NotSupportedException($"{path}: {refusal}");
 

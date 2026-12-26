@@ -1,0 +1,33 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.System",
+  "area": "Policy",
+  "messages": {
+    "InspectDescription": {
+      "text": "Inspect FileCat security metadata",
+      "role": "system",
+      "note": "The name of an action in the list of the rights that Linux gives out (polkit). FileCat's own window on Windows has the same words (Helper.Consent).",
+      "safety": true
+    },
+    "InspectMessage": {
+      "text": "Allow FileCat to inspect this object's security?",
+      "role": "system",
+      "note": "The question over the password field when FileCat wants to read the owner and access rights of an item on Linux. English lines about the request follow it. At most 100 bytes in UTF-8: a Cyrillic or Hebrew letter takes two of them, a Chinese character three.",
+      "max": 100,
+      "safety": true
+    },
+    "ApplyDescription": {
+      "text": "Apply a reviewed FileCat security change",
+      "role": "system",
+      "note": "The name of an action in the list of the rights that Linux gives out (polkit). FileCat's own window on Windows has the same words (Helper.Consent).",
+      "safety": true
+    },
+    "ApplyMessage": {
+      "text": "Allow FileCat to apply this security change?",
+      "role": "system",
+      "note": "The question over the password field when FileCat wants to change the owner or access rights of an item on Linux. English lines that say what changes follow it. At most 100 bytes in UTF-8: a Cyrillic or Hebrew letter takes two of them, a Chinese character three.",
+      "max": 100,
+      "safety": true
+    }
+  }
+}

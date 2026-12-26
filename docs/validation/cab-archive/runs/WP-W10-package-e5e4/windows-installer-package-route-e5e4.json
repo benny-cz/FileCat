@@ -1,0 +1,50 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-installer",
+  "rid": "win-x64",
+  "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+  "testedTree": "66a39776dda9ec733bd4f275f16c2e20243ed7d9",
+  "sourcePacketSha256": "4e4b65f8c27dde9449ff5108674746be5df57f33e7353d9bbfa9281581191879",
+  "result": "passed",
+  "packageKind": "setup",
+  "portablePackageSha256": "8aa6fb6375bc54d3c497716e70b23738e22b5cbcb89b879b2c9dc2e292cd8fa3",
+  "packageSha256": "7f921662f2d906006969d483e02e72e0a0234a2ab4424b9d216103ff416ad99b",
+  "installedWorkerSha256": "f3be2f240373e8eb0f1a17042d87b645a1a406a73db5d367e18fd494fa083e60",
+  "installedWorkerPath": "C:\\Program Files\\FileCat\\FileCat.exe",
+  "testAssemblySha256": "6e0c5df2011fe751aa4c24f9fb7c066f76a9f1d1b961851569c8c7fc530e4e59",
+  "originalTrxSha256": "a7c49d70018159e48c547638a312d1f0432ea027777acdc37aaeff2b297e8eb4",
+  "testTrxSha256": "8b733cb6646e2dfbf32337749029bb75be48533f9eed38fe43bf2a739e3e8dc4",
+  "testPassedCount": 13,
+  "selectionMatchesPortable": true,
+  "environmentSha256": "e3815ef0fdf59d47be89dedf1b199145eac315363e8c76f72d7221942c6d9255",
+  "attempts": [
+    {
+      "selection": "13 package route cases",
+      "passed": 13,
+      "failed": 0,
+      "originalTrxSha256": "a7c49d70018159e48c547638a312d1f0432ea027777acdc37aaeff2b297e8eb4"
+    }
+  ],
+  "sources": [
+    {
+      "file": "compiler-e5e4.json",
+      "sha256": "bc39b9b21eb66464d3225c8913b14be16102fbcd3ae311b1f6ad4a58166b9493"
+    },
+    {
+      "file": "installer-win-x64-e5e4.json",
+      "sha256": "ea3842b18b4ab422edbaca9f6c5076230b875bccee1a8ac24e44d29ee509c6b7"
+    },
+    {
+      "file": "windows-installer-package-route-e5e4.trx",
+      "sha256": "8b733cb6646e2dfbf32337749029bb75be48533f9eed38fe43bf2a739e3e8dc4"
+    },
+    {
+      "file": "windows-installer-environment-e5e4.json",
+      "sha256": "e3815ef0fdf59d47be89dedf1b199145eac315363e8c76f72d7221942c6d9255"
+    },
+    {
+      "file": "windows-portable-package-route-e5e4.trx",
+      "sha256": "0d02364b5ccf87690480686768908244f011666c15759eee9b19abcead751676"
+    }
+  ]
+}

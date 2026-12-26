@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -9,6 +11,7 @@ public enum ArchiveCreationCleanupPhase { Cataloged, DeleteIntent, Deleted, Abse
 /// <summary>Bounded creation-sidecar observations and outcomes. These records never grant native deletion authority.</summary>
 public sealed class ArchiveCreationCleanupFacts
 {
+    [Technical]
     internal const string RecordType = "archive-creation-cleanup";
     public const int SchemaVersion = 1, MaximumTransitions = 128;
     public Guid Nonce { get; }
@@ -140,11 +143,11 @@ public sealed class ArchiveCreationCleanupFacts
         var node = preparation.ToJson(); node.Remove("sequence"); node.Remove("phase"); node.Remove("unresolved");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(node.ToJsonString())));
     }
-    private static void Keys(JsonObject node, params string[] expected)
+    private static void Keys(JsonObject node, [Technical] params string[] expected)
     { if (node.Count != expected.Length || expected.Any(key => !node.ContainsKey(key))) throw Invalid(); }
     private static string Text(JsonObject node, string key)
         => node[key] is JsonValue value && value.TryGetValue<string>(out var result) && result is not null ? result : throw Invalid();
     private static T Number<T>(JsonObject node, string key)
         => node[key] is JsonValue value && value.TryGetValue<T>(out var result) ? result : throw Invalid();
-    private static ArgumentException Invalid() => new("Invalid or inconsistent archive creation cleanup facts.");
+    private static ArgumentException Invalid() => Fault.New<ArgumentException>(ArchivesMsg.InvalidInconsistentArchiveCreationCleanupFactsText);
 }

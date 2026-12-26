@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -130,7 +132,7 @@ internal sealed class AnalysisInventoryPathMap : IAsyncDisposable
         for (ulong row = 1; row <= rows.Count; row++)
         { cancellation.ThrowIfCancellationRequested(); yield return new(Key(Decode(rows.Read(row, cancellation)).Id), row); }
     }
-    private static InvalidDataException Invalid() => new("Invalid inventory path identity or parent order.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidInventoryPathIdentityParentOrderText);
     private sealed class Contents : IAnalysisScratchOwned
     {
         internal AnalysisScratchArena? Arena;

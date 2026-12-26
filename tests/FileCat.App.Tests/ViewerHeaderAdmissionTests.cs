@@ -237,7 +237,7 @@ public sealed class ViewerHeaderAdmissionTests(ITestOutputHelper output)
         f.Source.HeaderRelease.Set();
         await Until(() => f.Timer.IsEnabled && f.Hex.DescribeCursor().Contains("owned header read failed", StringComparison.Ordinal));
         Assert.True(f.Window.IsVisible);
-        Assert.Equal("owned header read failed", f.Reader.ReadError);
+        Assert.Equal("The operation failed. System message: “owned header read failed” (IOException).", f.Reader.ReadError);
         Assert.Contains("owned header read failed", f.Window.StatusText);
         Assert.Contains("Incomplete reading", f.Hex.DescribeCursor());
         Assert.Contains("owned header read failed", f.Hex.DescribeCursor());

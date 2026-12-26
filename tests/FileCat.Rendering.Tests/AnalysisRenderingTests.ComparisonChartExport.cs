@@ -73,7 +73,7 @@ public sealed partial class AnalysisRenderingTests
         Assert.Contains(scene.Texts, text => text.Value.Contains("table filters do not restrict", StringComparison.Ordinal));
         Assert.Contains(scene.Texts, text => text.Value.Contains("privileged-derived", StringComparison.Ordinal));
         Assert.Contains(scene.Texts, text => text.Value.Contains("Imported, unverified", StringComparison.Ordinal));
-        Assert.Contains(scene.Texts, text => text.Value.Contains(fixture.Data.ScopeValue(fixture.View.ChartScope).ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
+        Assert.Contains(scene.Texts, text => text.Value.Contains(fixture.Data.ScopeValue(fixture.View.ChartScope).ToString("N0", System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal));
         Assert.All(scene.Texts, text => Assert.DoesNotContain("\u202e", text.Value, StringComparison.Ordinal));
         if (redact) Assert.All(scene.Texts, text => Assert.DoesNotContain("CHARTSECRET", text.Value, StringComparison.Ordinal));
         if (!redact && !previous && !sunburst) Assert.Contains(scene.Texts, text => text.Value.Contains("CHARTSECRET", StringComparison.Ordinal));
@@ -100,7 +100,7 @@ public sealed partial class AnalysisRenderingTests
 
     [AvaloniaTheory]
     [InlineData("Classic")] [InlineData("ClassicDark")] [InlineData("HighContrast")] [InlineData("Cyberpunk")]
-    [InlineData("Psychedelic")] [InlineData("Steampunk")] [InlineData("DosCommander")]
+    [InlineData("Psychedelic")] [InlineData("Steampunk")] [InlineData("DosCommander")] [InlineData("Terminal")]
     public async Task ComparisonChartExportThemesKeepCaptionsAndGeometryWithinTheImage(string theme)
     {
         OrdinaryPreparation(); using var styles = new ProductStyles(); using var profile = new PreparationFixture(); using var fixture = new ComparisonImageFixture(false, false);

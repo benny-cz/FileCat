@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -27,12 +28,12 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.Equal(ReportContentKind.MetadataOnly, full.ContentKind);
             Assert.Equal(summary.Identity.Value, full.Summary.Identity.Value);
             var section = Assert.Single(full.Technical.Sections, s => s.Title == "Main-stream extent records");
-            Assert.Contains(("Inventory", "Complete"), section.Fields);
+            Assert.Contains(("Inventory", "Complete"), section.Fields.Shown());
             var rows = Assert.IsType<FileCat.Core.Inspect.InspectionTable>(section.Table).Rows;
             Assert.NotEmpty(rows);
-            var flags = rows.Select(row => Convert.ToUInt32(row[3][2..], 16)).ToArray();
+            var flags = rows.Select(row => Convert.ToUInt32(row[3].ToString()[2..], 16)).ToArray();
             string sharing = name is "source" or "clone" or "partial" ? "Shared extents reported" : "No returned record reports sharing";
-            Assert.Contains(("Extent sharing", sharing), section.Fields);
+            Assert.Contains(("Extent sharing", sharing), section.Fields.Shown());
             if (name == "partial")
             {
                 Assert.Contains(flags, bits => (bits & 0x2000) != 0);

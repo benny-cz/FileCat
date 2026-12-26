@@ -1,0 +1,70 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="fe7acbf1-ff1f-44e6-b661-ea75932479fc" name="test-user@windows-test 2026-11-29 14:38:17" runUser="windows-test\test-user" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-29T14:38:17.0975268+01:00" queuing="2026-11-29T14:38:17.0975272+01:00" start="2026-11-29T14:38:09.4635889+01:00" finish="2026-11-29T14:38:21.1333675+01:00" />
+  <TestSettings name="default" id="397634b2-b946-4f4d-a2f6-7cb5fa732864">
+    <Deployment runDeploymentRoot="test-user_windows-test_2026-11-29_14_38_17" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="ebd11544-320c-42de-a705-48c0b1adff94" testId="d31e7f64-4169-8dbc-7617-a804f7681f97" testName="FileCat.App.Tests.CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words" computerName="windows-test" duration="00:00:00.0058225" startTime="2026-11-29T14:38:21.0354996+01:00" endTime="2026-11-29T14:38:21.0414437+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ebd11544-320c-42de-a705-48c0b1adff94" />
+    <UnitTestResult executionId="ada4d1a3-9d38-4b0e-a8d7-d8dc250230b6" testId="584ff707-6b21-2a64-92b7-f8f35cd5a992" testName="FileCat.App.Tests.EmbeddedCabinetUiTests.Change_commands_are_unavailable_with_the_host_and_nested_read_only_reasons" computerName="windows-test" duration="00:00:00.5735389" startTime="2026-11-29T14:38:17.0756933+01:00" endTime="2026-11-29T14:38:17.6493439+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ada4d1a3-9d38-4b0e-a8d7-d8dc250230b6" />
+    <UnitTestResult executionId="939187bc-9c44-4ca2-9768-702c57168904" testId="93d38ad7-683f-9dfa-93af-53374bdb199c" testName="FileCat.App.Tests.EmbeddedCabinetUiTests.Ctrl_PgDn_on_a_program_file_with_a_cabinet_opens_the_host_listing" computerName="windows-test" duration="00:00:00.3855315" startTime="2026-11-29T14:38:20.6378730+01:00" endTime="2026-11-29T14:38:21.0234825+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="939187bc-9c44-4ca2-9768-702c57168904" />
+    <UnitTestResult executionId="4fb26b8e-7fea-413c-9c88-6fdc8cea9fed" testId="4b6559e1-1098-fa1c-5d57-e139caa4ae84" testName="FileCat.App.Tests.EmbeddedCabinetUiTests.F3_on_a_member_shows_the_cabinets_Info_view_without_a_Windows_state" computerName="windows-test" duration="00:00:01.5204677" startTime="2026-11-29T14:38:18.1336371+01:00" endTime="2026-11-29T14:38:19.6541651+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4fb26b8e-7fea-413c-9c88-6fdc8cea9fed" />
+    <UnitTestResult executionId="09b19ef3-b369-4755-99c3-8117c9611fc2" testId="6ca1f8c8-23d8-f06e-66c2-11a756a7b863" testName="FileCat.App.Tests.EmbeddedCabinetUiTests.A_restored_tab_reopens_the_host_listing_and_a_member" computerName="windows-test" duration="00:00:00.9755493" startTime="2026-11-29T14:38:19.6592196+01:00" endTime="2026-11-29T14:38:20.6348298+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="09b19ef3-b369-4755-99c3-8117c9611fc2" />
+    <UnitTestResult executionId="d1c8bfbe-8855-4a63-9c04-756e36304489" testId="2239becc-9417-0b29-e3cc-90d7a48a2711" testName="FileCat.App.Tests.EmbeddedCabinetUiTests.Ctrl_PgDn_on_a_file_without_a_cabinet_shows_the_reason_and_stays" computerName="windows-test" duration="00:00:02.6535884" startTime="2026-11-29T14:38:14.3929966+01:00" endTime="2026-11-29T14:38:17.0614378+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d1c8bfbe-8855-4a63-9c04-756e36304489" />
+    <UnitTestResult executionId="684578d6-09bf-4d68-8d46-b3443847faf7" testId="c0823faf-e9dd-df4a-7021-4e8265c46249" testName="FileCat.App.Tests.EmbeddedCabinetUiTests.Testing_inside_an_embedded_cabinet_shows_CAB_T_14" computerName="windows-test" duration="00:00:00.4784555" startTime="2026-11-29T14:38:17.6525275+01:00" endTime="2026-11-29T14:38:18.1310395+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="684578d6-09bf-4d68-8d46-b3443847faf7" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.App.Tests.CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="d31e7f64-4169-8dbc-7617-a804f7681f97">
+      <Execution id="ebd11544-320c-42de-a705-48c0b1adff94" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.CabCommandTextTests" name="Enter_describes_embedded_cabinets_and_has_its_search_words" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.EmbeddedCabinetUiTests.A_restored_tab_reopens_the_host_listing_and_a_member" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="6ca1f8c8-23d8-f06e-66c2-11a756a7b863">
+      <Execution id="09b19ef3-b369-4755-99c3-8117c9611fc2" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.EmbeddedCabinetUiTests" name="A_restored_tab_reopens_the_host_listing_and_a_member" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.EmbeddedCabinetUiTests.Testing_inside_an_embedded_cabinet_shows_CAB_T_14" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="c0823faf-e9dd-df4a-7021-4e8265c46249">
+      <Execution id="684578d6-09bf-4d68-8d46-b3443847faf7" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.EmbeddedCabinetUiTests" name="Testing_inside_an_embedded_cabinet_shows_CAB_T_14" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.EmbeddedCabinetUiTests.Change_commands_are_unavailable_with_the_host_and_nested_read_only_reasons" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="584ff707-6b21-2a64-92b7-f8f35cd5a992">
+      <Execution id="ada4d1a3-9d38-4b0e-a8d7-d8dc250230b6" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.EmbeddedCabinetUiTests" name="Change_commands_are_unavailable_with_the_host_and_nested_read_only_reasons" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.EmbeddedCabinetUiTests.Ctrl_PgDn_on_a_file_without_a_cabinet_shows_the_reason_and_stays" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="2239becc-9417-0b29-e3cc-90d7a48a2711">
+      <Execution id="d1c8bfbe-8855-4a63-9c04-756e36304489" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.EmbeddedCabinetUiTests" name="Ctrl_PgDn_on_a_file_without_a_cabinet_shows_the_reason_and_stays" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.EmbeddedCabinetUiTests.F3_on_a_member_shows_the_cabinets_Info_view_without_a_Windows_state" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="4b6559e1-1098-fa1c-5d57-e139caa4ae84">
+      <Execution id="4fb26b8e-7fea-413c-9c88-6fdc8cea9fed" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.EmbeddedCabinetUiTests" name="F3_on_a_member_shows_the_cabinets_Info_view_without_a_Windows_state" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.EmbeddedCabinetUiTests.Ctrl_PgDn_on_a_program_file_with_a_cabinet_opens_the_host_listing" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="93d38ad7-683f-9dfa-93af-53374bdb199c">
+      <Execution id="939187bc-9c44-4ca2-9768-702c57168904" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-e2-d6a-win\src\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.EmbeddedCabinetUiTests" name="Ctrl_PgDn_on_a_program_file_with_a_cabinet_opens_the_host_listing" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="d31e7f64-4169-8dbc-7617-a804f7681f97" executionId="ebd11544-320c-42de-a705-48c0b1adff94" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="584ff707-6b21-2a64-92b7-f8f35cd5a992" executionId="ada4d1a3-9d38-4b0e-a8d7-d8dc250230b6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="93d38ad7-683f-9dfa-93af-53374bdb199c" executionId="939187bc-9c44-4ca2-9768-702c57168904" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4b6559e1-1098-fa1c-5d57-e139caa4ae84" executionId="4fb26b8e-7fea-413c-9c88-6fdc8cea9fed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ca1f8c8-23d8-f06e-66c2-11a756a7b863" executionId="09b19ef3-b369-4755-99c3-8117c9611fc2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2239becc-9417-0b29-e3cc-90d7a48a2711" executionId="d1c8bfbe-8855-4a63-9c04-756e36304489" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c0823faf-e9dd-df4a-7021-4e8265c46249" executionId="684578d6-09bf-4d68-8d46-b3443847faf7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="7" executed="7" passed="7" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.94]   Discovering: FileCat.App.Tests&#xD;
+[xUnit.net 00:00:03.56]   Discovered:  FileCat.App.Tests&#xD;
+[xUnit.net 00:00:03.89]   Starting:    FileCat.App.Tests&#xD;
+[xUnit.net 00:00:10.83]   Finished:    FileCat.App.Tests (ID = 'e935c10e0992dc8d74f01f46eb7aeaaad8632a61a8c67387ca59496ec8740f84')&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

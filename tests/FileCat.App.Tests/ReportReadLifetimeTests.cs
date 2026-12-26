@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using FileCat.App.Views;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -33,7 +34,7 @@ public sealed class ReportReadLifetimeTests
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int productions = 0;
-        var window = new ReportWindow("Owned record", firstPath, async _ =>
+        var window = new ReportWindow(LocalizedText.Rendered("Owned record"), firstPath, async _ =>
         {
             int n = Interlocked.Increment(ref productions);
             if (n == 1)
@@ -110,7 +111,7 @@ public sealed class ReportReadLifetimeTests
     [AvaloniaFact]
     public async Task An_ordinary_report_read_still_shows_its_owned_content()
     {
-        var window = new ReportWindow("Owned record", "owned report", _ => Task.FromResult("Owned report\nordinary result\n"));
+        var window = new ReportWindow(LocalizedText.Rendered("Owned record"), "owned report", _ => Task.FromResult("Owned report\nordinary result\n"));
         try
         {
             window.Show();
@@ -124,12 +125,12 @@ public sealed class ReportReadLifetimeTests
     [AvaloniaFact]
     public async Task An_ordinary_report_read_failure_still_has_its_explanation()
     {
-        var window = new ReportWindow("Owned record", "owned report", _ => throw new UnauthorizedAccessException("Owned refusal control."));
+        var window = new ReportWindow(LocalizedText.Rendered("Owned record"), "owned report", _ => throw new UnauthorizedAccessException("Owned refusal control."));
         try
         {
             window.Show();
             await window.Reading!.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            Assert.Equal("It could not be read: Owned refusal control.", window.Text);
+            Assert.Equal("It could not be read: Access was denied. System message: “Owned refusal control.” (UnauthorizedAccessException).", window.Text);
             Assert.True(Field<Button>(window, "_refresh").IsEnabled);
         }
         finally { window.Close(); }

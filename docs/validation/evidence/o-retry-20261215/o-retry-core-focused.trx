@@ -1,0 +1,106 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="9acb5bc7-bf02-4c2b-b2e3-232e17148bc1" name="@Mareks-MacBook-Pro 2026-12-15 09:29:29" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-15T09:29:29.3616660+01:00" queuing="2026-12-15T09:29:29.3616660+01:00" start="2026-12-15T09:29:24.6084210+01:00" finish="2026-12-15T09:29:29.5729990+01:00" />
+  <TestSettings name="default" id="a239aaf0-dfc4-4fcb-82f4-b25508fac12d">
+    <Deployment runDeploymentRoot="_Mareks-MacBook-Pro_2026-12-15_09_29_29" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="dc76de11-b3d4-451f-80b0-e0dd1f2386a4" testId="0b5f5197-7ff1-514c-2a96-beadfecf312c" testName="FileCat.Core.Tests.SharedStateFileTests.An_accepted_comment_and_trailing_comma_are_mergeable" computerName="Mareks-MacBook-Pro" duration="00:00:00.0083437" startTime="2026-12-15T09:29:29.3499280+01:00" endTime="2026-12-15T09:29:29.3583410+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dc76de11-b3d4-451f-80b0-e0dd1f2386a4" />
+    <UnitTestResult executionId="476004f8-7c9b-441f-a4a5-e03a410fe1b8" testId="ec5dd3ed-99ff-a41a-3977-43802c03d5a6" testName="FileCat.Core.Tests.SharedStateFileTests.First_autosave_materializes_missing_state_without_overwriting_another_session" computerName="Mareks-MacBook-Pro" duration="00:00:00.0262740" startTime="2026-12-15T09:29:29.2932520+01:00" endTime="2026-12-15T09:29:29.3196280+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="476004f8-7c9b-441f-a4a5-e03a410fe1b8" />
+    <UnitTestResult executionId="baeac4a1-fe70-414f-9b54-a90f6c695b32" testId="9c49d20b-977d-d19f-c6b9-c4ced4729af2" testName="FileCat.Core.Tests.SharedStateFileTests.Separate_sessions_merge_different_fields_within_one_settings_object" computerName="Mareks-MacBook-Pro" duration="00:00:00.0201451" startTime="2026-12-15T09:29:28.7180050+01:00" endTime="2026-12-15T09:29:28.7381990+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="baeac4a1-fe70-414f-9b54-a90f6c695b32" />
+    <UnitTestResult executionId="644774bd-31e0-44e3-a44d-cf0e30aedfa9" testId="ebb36e40-3e00-60ec-70d1-6f1c64390245" testName="FileCat.Core.Tests.SharedStateFileTests.Separate_sessions_merge_disjoint_settings_without_replaying_stale_values" computerName="Mareks-MacBook-Pro" duration="00:00:00.0291055" startTime="2026-12-15T09:29:29.3204100+01:00" endTime="2026-12-15T09:29:29.3495920+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="644774bd-31e0-44e3-a44d-cf0e30aedfa9" />
+    <UnitTestResult executionId="d4e7c5d6-058d-45da-a680-0fe07ec45b8e" testId="56b2a7d6-13d8-ab56-76cf-98dc26b43610" testName="FileCat.Core.Tests.SharedStateFileTests.A_newer_schema_after_load_is_not_replaced" computerName="Mareks-MacBook-Pro" duration="00:00:00.0796393" startTime="2026-12-15T09:29:28.5902750+01:00" endTime="2026-12-15T09:29:28.6736870+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d4e7c5d6-058d-45da-a680-0fe07ec45b8e" />
+    <UnitTestResult executionId="574122c8-736e-4881-80f5-174f800b5f34" testId="83679ca7-bf84-b17f-7132-e27d42875806" testName="FileCat.Core.Tests.SharedStateFileTests.Sparse_settings_and_unknown_compatible_fields_survive_nested_edit" computerName="Mareks-MacBook-Pro" duration="00:00:00.0093322" startTime="2026-12-15T09:29:29.3587360+01:00" endTime="2026-12-15T09:29:29.3681270+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="574122c8-736e-4881-80f5-174f800b5f34" />
+    <UnitTestResult executionId="3d2c29bd-9cec-4e1d-afee-2f32d5e3655e" testId="29c6c9db-c182-3e40-f9b0-39a34888be5d" testName="FileCat.Core.Tests.SharedStateFileTests.A_busy_writer_claim_refuses_a_save" computerName="Mareks-MacBook-Pro" duration="00:00:00.5155606" startTime="2026-12-15T09:29:28.7767860+01:00" endTime="2026-12-15T09:29:29.2924280+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d2c29bd-9cec-4e1d-afee-2f32d5e3655e" />
+    <UnitTestResult executionId="da95db7f-6b13-4d56-b247-48235bb89bd2" testId="192976ee-bfce-0efe-487d-f11c1e67caec" testName="FileCat.Core.Tests.WorkspaceAutosaveSlotTests.A_replaced_unix_lock_cannot_authorize_an_autosave" computerName="Mareks-MacBook-Pro" duration="00:00:00.0058173" startTime="2026-12-15T09:29:28.6243550+01:00" endTime="2026-12-15T09:29:28.6302420+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="da95db7f-6b13-4d56-b247-48235bb89bd2" />
+    <UnitTestResult executionId="6e7bf88f-d082-4b6f-91cf-14ab9e13f274" testId="d3e87b29-ec09-e888-df71-4509c1078033" testName="FileCat.Core.Tests.WorkspaceAutosaveSlotTests.Concurrent_sessions_save_to_distinct_recoverable_slots" computerName="Mareks-MacBook-Pro" duration="00:00:00.0257530" startTime="2026-12-15T09:29:28.5902830+01:00" endTime="2026-12-15T09:29:28.6211160+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6e7bf88f-d082-4b6f-91cf-14ab9e13f274" />
+    <UnitTestResult executionId="5627fab6-2449-45e3-8b61-60c40e7798eb" testId="307ebb43-a8d8-b418-38bb-83df54a389ee" testName="FileCat.Core.Tests.SharedStateFileTests.Recovered_state_keeps_its_good_backup_after_the_first_repaired_save" computerName="Mareks-MacBook-Pro" duration="00:00:00.0277218" startTime="2026-12-15T09:29:28.7385280+01:00" endTime="2026-12-15T09:29:28.7662960+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5627fab6-2449-45e3-8b61-60c40e7798eb" />
+    <UnitTestResult executionId="49f6a81b-71d5-4b96-b665-5a167c6fc6f0" testId="c675a07d-8da1-ed8f-0db1-657a54d1a56a" testName="FileCat.Core.Tests.SharedStateFileTests.Conflicting_settings_field_is_refused_and_first_value_survives" computerName="Mareks-MacBook-Pro" duration="00:00:00.0097765" startTime="2026-12-15T09:29:28.7666490+01:00" endTime="2026-12-15T09:29:28.7764710+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="49f6a81b-71d5-4b96-b665-5a167c6fc6f0" />
+    <UnitTestResult executionId="fea18912-ac85-4808-ae1a-273a401bcdaa" testId="a72e8c3a-339f-a8da-e4e4-1360cda8c628" testName="FileCat.Core.Tests.SharedStateFileTests.History_categories_merge_but_same_category_conflicts" computerName="Mareks-MacBook-Pro" duration="00:00:00.0435506" startTime="2026-12-15T09:29:28.6740450+01:00" endTime="2026-12-15T09:29:28.7176500+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fea18912-ac85-4808-ae1a-273a401bcdaa" />
+    <UnitTestResult executionId="8b6168da-59e7-48c0-87e8-4f15fd5e6352" testId="181c6151-a37a-8562-189c-afbd65d9b844" testName="FileCat.Core.Tests.SharedStateFileTests.A_writer_claim_released_moments_later_does_not_refuse_a_save" computerName="Mareks-MacBook-Pro" duration="00:00:00.1295161" startTime="2026-12-15T09:29:29.3705940+01:00" endTime="2026-12-15T09:29:29.5002280+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8b6168da-59e7-48c0-87e8-4f15fd5e6352" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.A_newer_schema_after_load_is_not_replaced" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="56b2a7d6-13d8-ab56-76cf-98dc26b43610">
+      <Execution id="d4e7c5d6-058d-45da-a680-0fe07ec45b8e" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="A_newer_schema_after_load_is_not_replaced" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.Separate_sessions_merge_disjoint_settings_without_replaying_stale_values" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="ebb36e40-3e00-60ec-70d1-6f1c64390245">
+      <Execution id="644774bd-31e0-44e3-a44d-cf0e30aedfa9" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="Separate_sessions_merge_disjoint_settings_without_replaying_stale_values" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.An_accepted_comment_and_trailing_comma_are_mergeable" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="0b5f5197-7ff1-514c-2a96-beadfecf312c">
+      <Execution id="dc76de11-b3d4-451f-80b0-e0dd1f2386a4" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="An_accepted_comment_and_trailing_comma_are_mergeable" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.History_categories_merge_but_same_category_conflicts" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="a72e8c3a-339f-a8da-e4e4-1360cda8c628">
+      <Execution id="fea18912-ac85-4808-ae1a-273a401bcdaa" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="History_categories_merge_but_same_category_conflicts" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.Sparse_settings_and_unknown_compatible_fields_survive_nested_edit" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="83679ca7-bf84-b17f-7132-e27d42875806">
+      <Execution id="574122c8-736e-4881-80f5-174f800b5f34" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="Sparse_settings_and_unknown_compatible_fields_survive_nested_edit" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.Conflicting_settings_field_is_refused_and_first_value_survives" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="c675a07d-8da1-ed8f-0db1-657a54d1a56a">
+      <Execution id="49f6a81b-71d5-4b96-b665-5a167c6fc6f0" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="Conflicting_settings_field_is_refused_and_first_value_survives" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.A_busy_writer_claim_refuses_a_save" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="29c6c9db-c182-3e40-f9b0-39a34888be5d">
+      <Execution id="3d2c29bd-9cec-4e1d-afee-2f32d5e3655e" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="A_busy_writer_claim_refuses_a_save" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.First_autosave_materializes_missing_state_without_overwriting_another_session" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="ec5dd3ed-99ff-a41a-3977-43802c03d5a6">
+      <Execution id="476004f8-7c9b-441f-a4a5-e03a410fe1b8" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="First_autosave_materializes_missing_state_without_overwriting_another_session" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.Separate_sessions_merge_different_fields_within_one_settings_object" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="9c49d20b-977d-d19f-c6b9-c4ced4729af2">
+      <Execution id="baeac4a1-fe70-414f-9b54-a90f6c695b32" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="Separate_sessions_merge_different_fields_within_one_settings_object" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.WorkspaceAutosaveSlotTests.Concurrent_sessions_save_to_distinct_recoverable_slots" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="d3e87b29-ec09-e888-df71-4509c1078033">
+      <Execution id="6e7bf88f-d082-4b6f-91cf-14ab9e13f274" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.WorkspaceAutosaveSlotTests" name="Concurrent_sessions_save_to_distinct_recoverable_slots" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.WorkspaceAutosaveSlotTests.A_replaced_unix_lock_cannot_authorize_an_autosave" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="192976ee-bfce-0efe-487d-f11c1e67caec">
+      <Execution id="da95db7f-6b13-4d56-b247-48235bb89bd2" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.WorkspaceAutosaveSlotTests" name="A_replaced_unix_lock_cannot_authorize_an_autosave" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.A_writer_claim_released_moments_later_does_not_refuse_a_save" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="181c6151-a37a-8562-189c-afbd65d9b844">
+      <Execution id="8b6168da-59e7-48c0-87e8-4f15fd5e6352" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="A_writer_claim_released_moments_later_does_not_refuse_a_save" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SharedStateFileTests.Recovered_state_keeps_its_good_backup_after_the_first_repaired_save" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.core.tests/bin/debug/net10.0/filecat.core.tests.dll" id="307ebb43-a8d8-b418-38bb-83df54a389ee">
+      <Execution id="5627fab6-2449-45e3-8b61-60c40e7798eb" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SharedStateFileTests" name="Recovered_state_keeps_its_good_backup_after_the_first_repaired_save" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="0b5f5197-7ff1-514c-2a96-beadfecf312c" executionId="dc76de11-b3d4-451f-80b0-e0dd1f2386a4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ec5dd3ed-99ff-a41a-3977-43802c03d5a6" executionId="476004f8-7c9b-441f-a4a5-e03a410fe1b8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9c49d20b-977d-d19f-c6b9-c4ced4729af2" executionId="baeac4a1-fe70-414f-9b54-a90f6c695b32" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ebb36e40-3e00-60ec-70d1-6f1c64390245" executionId="644774bd-31e0-44e3-a44d-cf0e30aedfa9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="56b2a7d6-13d8-ab56-76cf-98dc26b43610" executionId="d4e7c5d6-058d-45da-a680-0fe07ec45b8e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="83679ca7-bf84-b17f-7132-e27d42875806" executionId="574122c8-736e-4881-80f5-174f800b5f34" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="29c6c9db-c182-3e40-f9b0-39a34888be5d" executionId="3d2c29bd-9cec-4e1d-afee-2f32d5e3655e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="192976ee-bfce-0efe-487d-f11c1e67caec" executionId="da95db7f-6b13-4d56-b247-48235bb89bd2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d3e87b29-ec09-e888-df71-4509c1078033" executionId="6e7bf88f-d082-4b6f-91cf-14ab9e13f274" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="307ebb43-a8d8-b418-38bb-83df54a389ee" executionId="5627fab6-2449-45e3-8b61-60c40e7798eb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c675a07d-8da1-ed8f-0db1-657a54d1a56a" executionId="49f6a81b-71d5-4b96-b665-5a167c6fc6f0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a72e8c3a-339f-a8da-e4e4-1360cda8c628" executionId="fea18912-ac85-4808-ae1a-273a401bcdaa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="181c6151-a37a-8562-189c-afbd65d9b844" executionId="8b6168da-59e7-48c0-87e8-4f15fd5e6352" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="13" executed="13" passed="13" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.12)
+[xUnit.net 00:00:00.29]   Discovering: FileCat.Core.Tests
+[xUnit.net 00:00:03.40]   Discovered:  FileCat.Core.Tests
+[xUnit.net 00:00:03.65]   Starting:    FileCat.Core.Tests
+[xUnit.net 00:00:04.62]   Finished:    FileCat.Core.Tests (ID = 'c69a0e5cf0cfeba0cb967ac76b4e1294942ce5505b0984ecea9d0df6c071d094')
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

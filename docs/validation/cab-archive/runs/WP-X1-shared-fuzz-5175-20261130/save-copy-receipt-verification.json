@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-5175",
+  "run": "save-copy-receipt-long-5175-1",
+  "target": "save-copy-receipt",
+  "family": "shared",
+  "cpu_seconds": 18896.791481,
+  "executions": 275296630,
+  "accepted": 2624570,
+  "refused": 272672060,
+  "oracle_skipped": 0,
+  "methods": 33,
+  "seeds": 7,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "9244999a94c0cac468594f14f6e2d91a64017a982ff80b5356c3e301c4d77399"
+}

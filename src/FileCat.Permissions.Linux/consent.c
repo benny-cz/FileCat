@@ -1,3 +1,4 @@
+// l10n-file: technical (sealed lines of the consent prompt, compared byte for byte after the authorization)
 #define _GNU_SOURCE
 #include "consent.h"
 

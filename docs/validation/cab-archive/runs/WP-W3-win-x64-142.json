@@ -1,0 +1,21 @@
+{
+  "schema": "filecat-cab-current-selections/1",
+  "rid": "win-x64",
+  "testedCommit": "142e2eecb2c3461eefbc6c793ac5b467deb03d00",
+  "testedTree": "1ba899af2942757721745b1ef69b4145c1b9f724",
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.Core.Tests",
+  "testAssemblySha256": "b2b249e3e11cee3b2847e988de1972fc5916f7cf167aa2df565b3ed1b2cd2f8f",
+  "testSource": {
+    "path": "tests/FileCat.Core.Tests/CabAssessmentPipelineTests.cs",
+    "sha256": "50498fd1fb77ca790e66669fa2046ff15ff97b1cfd06f163d49492f9f4c695a1"
+  },
+  "selection": "StrictCabCatalogTests | CabRefusalWordingTests | ArchiveWitnessWireTests | CabAssessmentPipelineTests",
+  "passed": 60,
+  "skipped": 0,
+  "failed": 0,
+  "trxSha256": "f085053051b9bfc5f47e13cfcb6fd8b9ad844e2ea0c3018435ecd49449c3bfc1",
+  "logSha256": "27be86cec60d8e0bfb895fa2e131924ae1d0eb30ff5d71c02a77dca5d56fc714",
+  "retainedTrx": "{repo}/.tmp/cab-15c-win-full/w3-expanded-7df-win.trx",
+  "retainedLog": "{repo}/.tmp/cab-15c-win-full/w3-expanded-7df-win.log"
+}

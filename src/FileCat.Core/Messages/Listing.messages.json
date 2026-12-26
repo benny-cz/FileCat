@@ -1,0 +1,107 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Listing",
+  "messages": {
+    "EntryIdentityCannotChangePlace": {
+      "text": "Entry identity cannot change in place.",
+      "role": "error"
+    },
+    "SpilledEntriesCannotHoldProviderPayloads": {
+      "text": "Spilled entries cannot hold provider payloads.",
+      "role": "error"
+    },
+    "EntryNamesCannotNull": {
+      "text": "Entry names cannot be null.",
+      "role": "error"
+    },
+    "InvalidListingSpillRecord": {
+      "text": "Invalid listing spill record.",
+      "role": "error"
+    },
+    "ListingSpillFileEndedUnexpectedly": {
+      "text": "Listing spill file ended unexpectedly.",
+      "role": "error"
+    },
+    "SortedIndexDoesNotMatchListing": {
+      "text": "Sorted index does not match the listing generation.",
+      "role": "error"
+    },
+    "ItemDoesNotBelongToThis": {
+      "text": "The item does not belong to this listing.",
+      "role": "error"
+    },
+    "RequestedNavigationListingNotReady": {
+      "text": "The requested navigation listing is not ready.",
+      "role": "error"
+    },
+    "ListingStoppedBeforeItFinishedOnly": {
+      "text": "Listing was stopped before it finished; only part of this location is shown.",
+      "role": "status",
+      "deferred": true
+    },
+    "AccessDenied": {
+      "text": "Access is denied.",
+      "role": "status",
+      "note": "Why a folder cannot be shown: the system refused to let FileCat read it.",
+      "deferred": true
+    },
+    "LocationDoesNotExistNoLonger": {
+      "text": "The location does not exist or is no longer available.",
+      "role": "status",
+      "deferred": true
+    },
+    "LocationDoesNotExist": {
+      "text": "The location does not exist.",
+      "role": "status",
+      "deferred": true
+    },
+    "PathTooLong": {
+      "text": "The path is too long.",
+      "role": "status",
+      "deferred": true
+    },
+    "PrivateScratchDirectoryRequiredLargeListing": {
+      "text": "A private scratch directory is required for large listing indexes.",
+      "role": "error"
+    },
+    "OrderingSnapshotImmutableAfterCapture": {
+      "text": "An ordering snapshot is immutable after capture.",
+      "role": "error"
+    },
+    "DuplicateSnapshotIndex": {
+      "text": "Duplicate snapshot index.",
+      "role": "error",
+      "note": "A mistake inside FileCat while a folder's rows are sorted. Normally nobody sees this."
+    },
+    "ExpectedCapturedTextKey": {
+      "text": "Expected a captured text key.",
+      "role": "error"
+    },
+    "CapturedSelectionReleased": {
+      "text": "The captured selection was released.",
+      "role": "error"
+    },
+    "CouldNotUpdateListingViewDetail": {
+      "text": "Could not update listing view: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: what went wrong, in a sentence.",
+      "deferred": true
+    },
+    "RefreshFailedDetail": {
+      "text": "Refresh failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "The folder that a panel shows could not be read again. {detail}: what went wrong.",
+      "deferred": true
+    },
+    "ListingIncompleteDetail": {
+      "text": "Listing incomplete: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "Only a part of the folder that a panel shows could be read. {detail}: what went wrong.",
+      "deferred": true
+    }
+  }
+}

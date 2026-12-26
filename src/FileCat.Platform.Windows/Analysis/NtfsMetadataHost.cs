@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FileCat.Core.Analysis;
 using FileCat.Core.Jobs;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Analysis;
 
@@ -107,13 +108,13 @@ internal static class NtfsMetadataHost
             if (!channel.IsClosed)
                 try { await Issue(NtfsMetadataMessage.Refused, reason).ConfigureAwait(false); }
                 catch (Exception failure) when (failure is IOException or InvalidOperationException or TimeoutException) { }
-            return new(0, delivered == 0 ? ElevatedOutcome.Failed : ElevatedOutcome.PartiallyApplied,
-                "The NTFS metadata session ended before enumeration finished.", delivered);
+            return ElevatedStepResult.Of(0, delivered == 0 ? ElevatedOutcome.Failed : ElevatedOutcome.PartiallyApplied,
+                AnalysisMsg.MetadataSessionEndedEarlyText, delivered);
         }
         catch (OperationCanceledException)
         {
-            return new(0, delivered == 0 ? ElevatedOutcome.NotRun : ElevatedOutcome.PartiallyApplied,
-                "The NTFS metadata session was stopped.", delivered);
+            return ElevatedStepResult.Of(0, delivered == 0 ? ElevatedOutcome.NotRun : ElevatedOutcome.PartiallyApplied,
+                AnalysisMsg.MetadataSessionStoppedText, delivered);
         }
         finally
         {
@@ -154,9 +155,8 @@ internal static class NtfsMetadataHost
                 NtfsMetadataCompletion.Canceled when delivered == 0 => ElevatedOutcome.NotRun,
                 _ => ElevatedOutcome.PartiallyApplied
             };
-            return new(0, settled,
-                outcome == NtfsMetadataCompletion.Finished ? "NTFS metadata enumeration finished." : "The NTFS metadata session ended with partial observations.",
-                delivered);
+            return ElevatedStepResult.Of(0, settled,
+                outcome == NtfsMetadataCompletion.Finished ? AnalysisMsg.MetadataFinishedText : AnalysisMsg.MetadataSessionPartialText, delivered);
         }
     }
 

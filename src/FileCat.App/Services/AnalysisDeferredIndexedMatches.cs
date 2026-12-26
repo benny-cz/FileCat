@@ -1,5 +1,7 @@
 using System.Globalization;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -12,10 +14,10 @@ internal static class AnalysisDeferredIndexedMatches
         var descriptor = source.Descriptor; var identity = descriptor.Identity;
         if (descriptor.Phase != AnalysisPhase.Finished || identity.SessionId != requested.SessionId || identity.Epoch != requested.Epoch ||
             identity.HostProfile != requested.HostProfile || identity.Revision < requested.Revision)
-            throw new InvalidOperationException("The requested scan did not finish in its captured observation domain. No matches were selected.");
+            throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.RequestedScanDidNotFinishItsText);
         AnalysisSavedCatalog.ValidateView(view);
         if (view.Root is not null && !descriptor.Roots.Any(root => root.Id == view.Root))
-            throw new InvalidOperationException("The captured location is absent. No broader selection was substituted.");
+            throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.CapturedLocationAbsentNoBroaderSelectionText);
         var filter = new AnalysisFilterRequest(view.Query, view.CaseSensitive, view.ShowUnknown, view.Root) { RootDisplayIds = view.RootDisplayIds, PanelFilter = view.PanelFilter };
         var scope = AnalysisSavedCatalog.SplitAggregationScope(view.Scope);
         AnalysisSelection selected;
@@ -27,7 +29,7 @@ internal static class AnalysisDeferredIndexedMatches
                 if (!scope.Scope.StartsWith("n:", StringComparison.Ordinal) ||
                     !ulong.TryParse(scope.Scope.AsSpan(2), NumberStyles.None, CultureInfo.InvariantCulture, out folder) || folder == 0 ||
                     scope.Scope != AnalysisTree.Key(folder) || (await source.ReadPathAsync(folder, cancellation)).Kind != AnalysisKind.Directory)
-                    throw new InvalidOperationException("The requested folder is unavailable. No broader selection was substituted.");
+                    throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.RequestedFolderUnavailableNoBroaderSelectionText);
             }
             AnalysisDatasetExplorer? explorer = null;
             try
@@ -61,11 +63,10 @@ internal static class AnalysisDeferredIndexedMatches
         cancellation.ThrowIfCancellationRequested();
         if (selected.SessionId != identity.SessionId || selected.Epoch != identity.Epoch || selected.Revision != identity.Revision ||
             selected.Kind != AnalysisSelectionKind.VisibleMatches || selected.NodeIds.Length > AnalysisLimits.ReviewPaths)
-            throw new InvalidDataException("Captured matches belong to another revision or exceed the review limit.");
+            throw Fault.New<InvalidDataException>(DiskUsageServicesMsg.CapturedMatchesBelongToAnotherRevisionText);
         return selected with
         {
-            FilterSummary = view.Query + (view.PanelFilter is not null ? " · captured panel filter" : "") + (view.Root is { } root ? " · captured location " + root : "") +
-                (view.CaseSensitive ? " · case sensitive" : "") + (view.ShowUnknown ? " · uncertain results" : "")
+            FilterSummary = ViewModels.DiskSpaceViewModel.QuerySummary(view)
         };
     }
 }
@@ -77,15 +78,15 @@ internal sealed class AnalysisDeferredIndexedReview : IDisposable
     internal Guid Request { get; }
     internal AnalysisSelection Selection { get; }
     internal AnalysisSavedView View { get; }
-    internal string ScopeLabel { get; }
+    internal LocalizedText ScopeLabel { get; }
     internal AnalysisDatasetLease Dataset => State.Dataset;
     private Shared State => Volatile.Read(ref _shared) ?? throw new ObjectDisposedException(nameof(AnalysisDeferredIndexedReview));
 
     // Ownership transfers only when this constructor returns successfully.
-    internal AnalysisDeferredIndexedReview(Guid request, AnalysisSelection selection, AnalysisSavedView view, string label,
+    internal AnalysisDeferredIndexedReview(Guid request, AnalysisSelection selection, AnalysisSavedView view, LocalizedText label,
         AnalysisDatasetLease dataset, AnalysisViewWork work)
         : this(request, selection, view, label, new Shared(dataset, work)) { }
-    private AnalysisDeferredIndexedReview(Guid request, AnalysisSelection selection, AnalysisSavedView view, string label, Shared shared)
+    private AnalysisDeferredIndexedReview(Guid request, AnalysisSelection selection, AnalysisSavedView view, LocalizedText label, Shared shared)
     { Request = request; Selection = selection; View = view; ScopeLabel = label; _shared = shared; }
     internal AnalysisDeferredIndexedReview Retain()
     {

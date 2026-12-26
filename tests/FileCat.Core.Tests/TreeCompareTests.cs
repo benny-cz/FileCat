@@ -22,7 +22,7 @@ public sealed class TreeCompareTests : IDisposable
 
     private TreeCompareResult Compare(CompareCriteria criteria) => TreeCompare.Compare(_providers,
         Location.FileSystem(Path.Combine(_dir.Path, "L")), Location.FileSystem(Path.Combine(_dir.Path, "R")), criteria, TimeSpan.FromSeconds(2),
-        caseInsensitiveNames: OperatingSystem.IsWindows(), TestContext.Current.CancellationToken);
+        TestContext.Current.CancellationToken);
 
     [Fact]
     public void Every_kind_of_difference_is_found_recursively_and_nothing_undecided_counts_as_same()
@@ -55,7 +55,7 @@ public sealed class TreeCompareTests : IDisposable
         Assert.Equal(TreeDiffKind.LeftOnly, byName["folderonly"].Kind);
         Assert.True(byName["folderonly"].IsFolder);
         Assert.False(byName.ContainsKey("folderonly/inside.txt")); // a one-sided folder is reported once, with what it holds
-        Assert.Equal("Holds 1 file, 1 byte", byName["folderonly"].Detail);
+        Assert.Equal("Holds: 1 file, 1 byte", byName["folderonly"].Detail);
         Assert.Equal((1L, 0L, 1L), (byName["folderonly"].Contents!.Files, byName["folderonly"].Contents!.Folders, byName["folderonly"].Contents!.Bytes));
         Assert.Equal(TreeDiffKind.TypeMismatch, byName["kind"].Kind);
 

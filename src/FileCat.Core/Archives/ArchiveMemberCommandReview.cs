@@ -1,3 +1,7 @@
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 /// <summary>Exact member/folder command scope from a complete catalog, never from a tolerant listing.</summary>
@@ -59,26 +63,26 @@ internal sealed class ArchiveMemberCommandReview
         return new(name, false, occurrence, copies, 1, 0, ordered[LowerBound(name) + occurrence].Length);
     }
 
-    internal string? RenameProblem(ArchiveMemberCommandScope source, string destination)
+    internal LocalizedText? RenameProblem(ArchiveMemberCommandScope source, string destination)
     {
         try { ArchiveWritePolicy.ValidateName(destination, source.Directory ? ArchiveMemberType.Directory : ArchiveMemberType.File); }
-        catch (ArchiveWriteException error) { return error.Message; }
+        catch (ArchiveWriteException error) { return ErrorText.ForPeople(error); }
         string canonical = destination.TrimEnd('/');
-        if (canonical == source.Path.TrimEnd('/')) return "The name is unchanged.";
+        if (canonical == source.Path.TrimEnd('/')) return ArchivesMsg.NameUnchangedText;
         var (start, end) = Range(canonical + "/");
         return files.ContainsKey(canonical) || directories.ContainsKey(canonical) || start != end
-            ? "A member or folder already has that name. Choose another name." : null;
+            ? ArchivesMsg.NameTakenChooseAnotherText : null;
     }
 
-    internal string? FolderProblem(string path)
+    internal LocalizedText? FolderProblem(string path)
     {
         try { ArchiveWritePolicy.ValidateName(path, ArchiveMemberType.Directory); }
-        catch (ArchiveWriteException error) { return error.Message; }
+        catch (ArchiveWriteException error) { return ErrorText.ForPeople(error); }
         string canonical = path.TrimEnd('/'); var (start, end) = Range(canonical + "/");
         if (files.ContainsKey(canonical) || directories.ContainsKey(canonical) || start != end)
-            return "A member or folder already has that name.";
+            return ArchivesMsg.MemberFolderAlreadyHasThatNameText;
         for (int slash = canonical.IndexOf('/'); slash >= 0; slash = canonical.IndexOf('/', slash + 1))
-            if (files.ContainsKey(canonical[..slash])) return "A file blocks this folder path.";
+            if (files.ContainsKey(canonical[..slash])) return ArchivesMsg.FileBlocksThisFolderPathText;
         return null;
     }
 
@@ -89,15 +93,15 @@ internal sealed class ArchiveMemberCommandReview
         return directories.ContainsKey(canonical) || start != end;
     }
 
-    internal string? DestinationFolderProblem(string path)
+    internal LocalizedText? DestinationFolderProblem(string path)
     {
         if (path.Length == 0) return null;
         try { ArchiveWritePolicy.ValidateName(path, ArchiveMemberType.Directory); }
-        catch (ArchiveWriteException error) { return error.Message; }
+        catch (ArchiveWriteException error) { return ErrorText.ForPeople(error); }
         string canonical = path.TrimEnd('/');
-        if (files.ContainsKey(canonical)) return "An archive file already uses this folder name.";
+        if (files.ContainsKey(canonical)) return ArchivesMsg.ArchiveFileAlreadyUsesThisFolderText;
         for (int slash = canonical.IndexOf('/'); slash >= 0; slash = canonical.IndexOf('/', slash + 1))
-            if (files.ContainsKey(canonical[..slash])) return "An archive file blocks this folder path.";
+            if (files.ContainsKey(canonical[..slash])) return ArchivesMsg.ArchiveFileBlocksThisFolderPathText;
         return null;
     }
 
@@ -123,8 +127,8 @@ internal sealed class ArchiveMemberCommandReview
         return low;
     }
 
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged,
-        "The selected archive member no longer matches the complete catalog. Refresh the archive and select it again.");
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged,
+        ArchivesMsg.SelectedArchiveMemberNoLongerMatchesText);
 }
 
 internal sealed record ArchiveMemberCommandScope(string Path, bool Directory, int Occurrence, int Copies,

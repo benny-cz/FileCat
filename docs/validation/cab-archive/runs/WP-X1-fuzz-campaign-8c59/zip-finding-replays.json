@@ -1,0 +1,32 @@
+{
+  "e5e4Oracle": [
+    {
+      "run": "replay-zip-crash-1-e5e4",
+      "target": "zip-archives",
+      "result": "exit-code",
+      "exitStatus": "77",
+      "cpuSeconds": 0.603381,
+      "artifacts": [],
+      "replayInputSha256": "ff71834721907e10ba805e0056cd1d0ea855ed70c05d3eca3fba722c34751bae"
+    },
+    {
+      "run": "replay-zip-crash-2-e5e4",
+      "target": "zip-archives",
+      "result": "exit-code",
+      "exitStatus": "77",
+      "cpuSeconds": 0.571789,
+      "artifacts": [],
+      "replayInputSha256": "8621ce062f9921c66114f08d015e4d0c138560aed1b1bed7d7e85c72ec447611"
+    }
+  ],
+  "fixedOracle": {
+    "harness": "replay-corpus zip-archives at 10174163b (fixed oracle)",
+    "target": "zip-archives",
+    "bytes": 768,
+    "corpus_sha256": "D3471E5C661F47744924FAE4C5F419C6BC6E30C6656C96EFAD83C34FC2CDB4A1",
+    "accepted": 0,
+    "refused": 2,
+    "failures": [],
+    "os": "win-x64"
+  }
+}

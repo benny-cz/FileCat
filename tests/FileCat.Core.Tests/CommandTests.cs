@@ -1,14 +1,10 @@
 using FileCat.Core.Commands;
-using System.Diagnostics;
-using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
 public class CommandTests
 {
-    [DllImport("libc", EntryPoint = "mkfifo", SetLastError = true)]
-    private static extern int MakeFifo(string path, uint mode);
-
     [Theory]
     [InlineData("Ctrl+Shift+F5", "F5", KeyMods.Ctrl | KeyMods.Shift)]
     [InlineData("Num+", "Add", KeyMods.None)]
@@ -19,6 +15,8 @@ public class CommandTests
     [InlineData("Ctrl+Shift+3", "D3", KeyMods.Ctrl | KeyMods.Shift)]
     [InlineData("alt+left", "left", KeyMods.Alt)]
     [InlineData("Ctrl+a", "A", KeyMods.Ctrl)]
+    [InlineData("Ctrl+.", "OemPeriod", KeyMods.Ctrl)]
+    [InlineData("~", "Tilde", KeyMods.None)]
     public void Parses_chords(string text, string key, KeyMods mods)
     {
         var c = KeyChord.Parse(text);
@@ -31,10 +29,13 @@ public class CommandTests
     [InlineData("Num+")]
     [InlineData("Ctrl+PgUp")]
     [InlineData("Alt+F7")]
+    [InlineData("Ctrl+.")]
+    [InlineData("~")]
     public void Display_round_trips(string text)
     {
         var c = KeyChord.Parse(text);
-        Assert.Equal(c, KeyChord.Parse(c.ToDisplayString()));
+        Assert.True(KeyNames.TryParseDisplay(KeyNames.Display(c), out var shown));
+        Assert.Equal(c, shown);
     }
 
     [Fact]
@@ -42,6 +43,17 @@ public class CommandTests
     {
         var keymap = new Keymap(CommandRegistry.CreateDefault());
         Assert.Empty(keymap.Conflicts);
+    }
+
+    [Fact]
+    public void Disk_usage_has_a_default_chord_that_no_other_command_uses()
+    {
+        // L-06: the desktop command gets a chord the menu shows; no context binds Alt+Shift+D to anything else.
+        var keymap = new Keymap(CommandRegistry.CreateDefault());
+        var chord = KeyChord.Parse("Alt+Shift+D");
+        Assert.Equal(CommandIds.DiskSpace, keymap.Resolve(chord, CommandContext.Panel));
+        Assert.Equal("Alt+Shift+D", keymap.GetGestureText(CommandIds.DiskSpace));
+        Assert.Equal([CommandIds.DiskSpace], keymap.Uses(chord).Select(command => command.Id));
     }
 
     [Fact]
@@ -60,6 +72,9 @@ public class CommandTests
         Assert.Equal(CommandIds.OpenTerminal, k.Resolve(KeyChord.Parse("Ctrl+`"), CommandContext.Panel));
         Assert.Equal(CommandIds.MarkRestore, k.Resolve(KeyChord.Parse("Ctrl+Num/"), CommandContext.Panel));
         Assert.Equal(CommandIds.Palette, k.Resolve(KeyChord.Parse("Ctrl+Shift+P"), CommandContext.Panel));
+        Assert.Equal(CommandIds.ToggleHidden, k.Resolve(KeyChord.Parse("Ctrl+."), CommandContext.Panel));
+        Assert.Equal(CommandIds.ToggleHidden, k.Resolve(KeyChord.Parse("Ctrl+H"), CommandContext.Panel));
+        Assert.Equal(CommandIds.Home, k.Resolve(KeyChord.Parse("~"), CommandContext.Panel));
     }
 
     [Fact]
@@ -112,7 +127,9 @@ public class CommandTests
         Assert.Null(k.Resolve(KeyChord.Parse("F3"), CommandContext.Panel));
         // F12 was already the panel picker's default: the conflict is reported, and the earlier command wins.
         Assert.Equal(CommandIds.View, k.Resolve(KeyChord.Parse("F12"), CommandContext.Panel));
-        Assert.Contains(k.Conflicts, c => c.Contains(CommandIds.FocusPanelPicker));
+        Assert.Equal($"F12 is bound to both {CommandIds.View} and {CommandIds.FocusPanelPicker}; {CommandIds.View} wins.", Assert.Single(k.Conflicts).ToString());
+        k = new Keymap(CommandRegistry.CreateDefault(), new Dictionary<string, string[]> { [CommandIds.View] = ["Hyper+F3"] });
+        Assert.Equal($"Invalid binding “Hyper+F3” for {CommandIds.View}.", Assert.Single(k.Conflicts).ToString());
     }
 
     [Fact]
@@ -125,69 +142,5 @@ public class CommandTests
         Assert.Equal("Delete!", shift[7].Label);
         var alt = k.GetFunctionKeyBar(KeyMods.Alt, CommandContext.Panel);
         Assert.Equal("Find", alt[6].Label);
-    }
-
-    [Fact]
-    public void Language_files_translate_titles_and_key_bar_labels_with_culture_fallback()
-    {
-        using var dir = new TempDir();
-        File.WriteAllText(Path.Combine(dir.Path, "cs.json"), """
-            // Czech sample
-            { "file.copy": "Kopírovat", "file.copy#bar": "Kopie", "unknown.command": "x", }
-            """);
-        var translations = CommandTranslations.Load(dir.Path, new System.Globalization.CultureInfo("cs-CZ"));
-        Assert.NotNull(translations);
-        var registry = CommandRegistry.CreateDefault(translations);
-        Assert.Equal("Kopírovat", registry.Get(CommandIds.Copy)!.Title);
-        Assert.Equal("Kopie", registry.Get(CommandIds.Copy)!.KeyBarLabel);
-        Assert.Equal("Move", registry.Get(CommandIds.Move)!.KeyBarLabel ?? "Move"); // untranslated ids keep English
-        Assert.Null(CommandTranslations.Load(dir.Path, new System.Globalization.CultureInfo("de-DE")));
-        File.WriteAllText(Path.Combine(dir.Path, "de.json"), "{ broken");
-        Assert.Null(CommandTranslations.Load(dir.Path, new System.Globalization.CultureInfo("de-DE")));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Oversized_language_file_is_ignored_before_json_is_materialized(bool linked)
-    {
-        using var dir = new TempDir();
-        string path = Path.Combine(dir.Path, "cs-CZ.json");
-        string target = linked ? Path.Combine(dir.Path, "large-language.json") : path;
-        using (var stream = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-        {
-            stream.Write("{\"file.copy\":\""u8);
-            byte[] padding = new byte[64 * 1024];
-            Array.Fill(padding, (byte)'x');
-            for (int i = 0; i < 128; i++) stream.Write(padding);
-            stream.Write("\"}"u8);
-        }
-        if (linked)
-        {
-            try { File.CreateSymbolicLink(path, target); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                Assert.Skip("This account cannot create a file symbolic link: " + ex.Message);
-            }
-            if (new FileInfo(path).Length > 1024 * 1024)
-                Assert.Skip("This filesystem reports the opened target length for a file symbolic link.");
-        }
-        Assert.Null(CommandTranslations.Load(dir.Path, new System.Globalization.CultureInfo("cs-CZ")));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Unix_language_file_fifo_is_ignored_without_waiting_for_a_writer(bool linked)
-    {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix FIFO control.");
-        using var dir = new TempDir();
-        string input = Path.Combine(dir.Path, "cs-CZ.json");
-        string pipe = linked ? Path.Combine(dir.Path, "owned.pipe") : input;
-        Assert.Equal(0, MakeFifo(pipe, 384));
-        if (linked) File.CreateSymbolicLink(input, pipe);
-        var clock = Stopwatch.StartNew();
-        Assert.Null(CommandTranslations.Load(dir.Path, new System.Globalization.CultureInfo("cs-CZ")));
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"Language file admission waited {clock.Elapsed}.");
     }
 }

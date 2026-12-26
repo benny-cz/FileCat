@@ -3,10 +3,13 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Content;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 using FileCat.App.Views;
@@ -22,13 +25,16 @@ public sealed class QuickViewPane : Border
 {
     private readonly TextBlock _title = new() { FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _info = new() { Classes = { "muted", "small" }, TextTrimming = TextTrimming.CharacterEllipsis };
+    // The shown file's size and date: how its content is shown follows them on the information line.
+    private LocalizedText? _facts;
+    private string _name = "";
     private readonly TextViewer _text = new();
     private readonly HexView _hex = new();
     private readonly TextBlock _message = new() { Classes = { "muted" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12), IsVisible = false };
     private readonly TextBlock _notice = new() { Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
-    private readonly Button _openFull = new() { Content = "Open full viewer (F3)", IsVisible = false };
-    private readonly Button _cancelPreview = new() { Content = "Cancel preview", IsVisible = false };
-    private readonly Button _retryPreview = new() { Content = "Retry preview", IsVisible = false };
+    private readonly Button _openFull = new() { Content = ControlsMsg.OpenFullViewer(), IsVisible = false };
+    private readonly Button _cancelPreview = new() { Content = ControlsMsg.CancelPreview, IsVisible = false };
+    private readonly Button _retryPreview = new() { Content = ControlsMsg.RetryPreview, IsVisible = false };
     private const double MinimumPictureSide = 256;
     private const double MaximumPictureSide = 1024;
     private static readonly TimeSpan LoadingDelay = TimeSpan.FromMilliseconds(180);
@@ -45,7 +51,7 @@ public sealed class QuickViewPane : Border
     };
     private string? _pictureKey;
     private bool _binary, _pictureShown, _isPictureFile;
-    private string? _pictureCaption; // what the shown picture is: the Shell's thumbnail, or FileCat's own decoding
+    private LocalizedText? _pictureCaption; // what the shown picture is: the Shell's thumbnail, or FileCat's own decoding
     private bool _shellUnavailable, _decodeStarted;
     private PreviewRequest? _request;
     private CancellationTokenSource? _openFullCts;
@@ -114,7 +120,7 @@ public sealed class QuickViewPane : Border
 
     public QuickViewPane()
     {
-        Avalonia.Automation.AutomationProperties.SetName(this, "Quick view");
+        Avalonia.Automation.AutomationProperties.SetName(this, ControlsMsg.QuickViewName);
         _debounce = new DispatcherTimer(TimeSpan.FromMilliseconds(140), DispatcherPriority.Background, (_, _) =>
         {
             _debounce!.Stop();
@@ -125,13 +131,13 @@ public sealed class QuickViewPane : Border
             _loadingDelay!.Stop();
             if (_request is { } request && IsCurrent(request))
             {
-                _message.Text = $"Loading preview of \"{_title.Text}\"…";
+                _message.Text = ControlsMsg.LoadingPreviewOf(_name);
                 SetState(PreviewState.Loading);
             }
         });
-        Avalonia.Automation.AutomationProperties.SetName(_openFull, "Open focused file in full viewer");
-        Avalonia.Automation.AutomationProperties.SetName(_cancelPreview, "Cancel quick preview");
-        Avalonia.Automation.AutomationProperties.SetName(_retryPreview, "Retry quick preview");
+        Avalonia.Automation.AutomationProperties.SetName(_openFull, ControlsMsg.OpenFocusedFileInViewer);
+        Avalonia.Automation.AutomationProperties.SetName(_cancelPreview, ControlsMsg.CancelQuickPreview);
+        Avalonia.Automation.AutomationProperties.SetName(_retryPreview, ControlsMsg.RetryQuickPreview);
         _openFull.Click += async (_, _) => await OpenFullAsync();
         _cancelPreview.Click += (_, _) => CancelPreview();
         _retryPreview.Click += (_, _) => { _shownKey = null; _ = LoadAsync(); };
@@ -141,7 +147,7 @@ public sealed class QuickViewPane : Border
         var header = new StackPanel { Margin = new Thickness(8, 4), Spacing = 4,
             Children = { _title, _info, _notice, actions } };
         var content = new Panel { Children = { _text, _hex, _picture, _message } };
-        Avalonia.Automation.AutomationProperties.SetName(_picture, "Thumbnail");
+        Avalonia.Automation.AutomationProperties.SetName(_picture, ControlsMsg.ThumbnailName);
         var dock = new DockPanel();
         DockPanel.SetDock(header, Dock.Top);
         dock.Children.Add(header);
@@ -190,6 +196,7 @@ public sealed class QuickViewPane : Border
         return PreviewKey(item, entry);
     }
 
+    [return: Technical]
     private static string PreviewKey(ItemRef? item, in EntryData entry) => item is null ? "parent"
         : item.ToString() + "|" + entry.Modified + "|" + entry.Size
           + (entry.IsContainer ? "|" + (entry.Flags & (EntryFlags.SizeComputed | EntryFlags.SizeLowerBound)) : "");
@@ -221,6 +228,7 @@ public sealed class QuickViewPane : Border
         _openFull.IsVisible = false;
         SetState(PreviewState.None);
         _title.Text = _info.Text = null;
+        _facts = null;
     }
 
     private async Task LoadAsync()
@@ -234,19 +242,20 @@ public sealed class QuickViewPane : Border
         _shownKey = key;
         _currentItem = item;
         _openFull.IsVisible = item is not null && !e.IsContainer;
+        _name = e.Name;
         _title.Text = e.Kind == EntryKind.Parent ? ".." : Formatters.SafeName(e.Name);
         if (e.IsContainer || item is null)
         {
-            _info.Text = e.Kind == EntryKind.Parent ? "Parent folder" : e.Has(EntryFlags.SizeComputed)
-                ? e.Has(EntryFlags.SizeLowerBound) ? $"Folder · at least {Formatters.SizeWithUnit(e.Size)} (lower bound)" : $"Folder · {Formatters.SizeWithUnit(e.Size)}"
-                : "Folder · Space in the source panel computes its size";
-            ShowMessage("Quick view shows file contents. Ctrl+Q closes it; the panel's location stays the copy destination.");
+            _info.Text = e.Kind == EntryKind.Parent ? ControlsMsg.ParentFolder : Fmt.Parts(ControlsMsg.PictureTileFolderText,
+                !e.Has(EntryFlags.SizeComputed) ? ControlsMsg.SpaceComputesSizeText()
+                : e.Has(EntryFlags.SizeLowerBound) ? ControlsMsg.SizeIsLowerBoundText(e.Size) : LocalizedText.Of(MessageArg.Size(e.Size)));
+            ShowMessage(ControlsMsg.QuickViewShowsFileContentsText());
             return;
         }
-        _info.Text = $"{Formatters.ExactSize(e.Size)} · {Formatters.Date(e)}";
+        _info.Text = _facts = Fmt.Parts(LocalizedText.Of(MessageArg.Size(e.Size, SizeStyle.Exact)), LocalizedText.Rendered(Formatters.Date(e)));
         if (e.Has(EntryFlags.Offline))
         {
-            ShowMessage("This is a cloud placeholder; quick view does not download it. Press F3 to open it explicitly.");
+            ShowMessage(ControlsMsg.PlaceholderNotDownloadedText());
             return;
         }
         var services = tab.Services;
@@ -265,7 +274,7 @@ public sealed class QuickViewPane : Border
                 try
                 {
                     ct.ThrowIfCancellationRequested();
-                    source = provider.OpenContent(item);
+                    source = ArchiveReadOperation.OpenContent(provider, item, new ArchiveReadOperation(ct), null, out _);
                     ct.ThrowIfCancellationRequested();
                     if (source is null) return;
                     reader = new PagedReader(source, maxPages: 64);
@@ -274,7 +283,7 @@ public sealed class QuickViewPane : Border
                     var head = new byte[8192];
                     int n = reader.Read(0, head);
                     ct.ThrowIfCancellationRequested();
-                    if (reader.ReadError is { } error) throw new IOException(error);
+                    if (reader.ReadError is { } error) throw Fault.New<IOException>(error);
                     if (request.Publish(reader, TextDecoding.Detect(head.AsSpan(0, n)), PictureDecoder.Recognize(head.AsSpan(0, n)) is not null))
                         reader = null;
                 }
@@ -290,14 +299,14 @@ public sealed class QuickViewPane : Border
             {
                 _request = null;
                 request.Dispose();
-                ShowMessage("This provider cannot supply a preview for this item (for example an encrypted archive entry). Open full viewer (F3) for the provider's explanation.");
+                ShowMessage(ControlsMsg.NoPreviewFromProviderText());
                 return;
             }
             _reader = result;
             _loadingDelay.Stop();
             if (result.Length == 0)
             {
-                ShowMessage("This file is empty. Open full viewer (F3) for its details.");
+                ShowMessage(ControlsMsg.PreviewFileEmptyText());
                 return;
             }
             _isPictureFile = request.Picture;
@@ -309,19 +318,19 @@ public sealed class QuickViewPane : Border
             {
                 _hex.SetReader(_reader);
                 SetState(PreviewState.Hex);
-                _info.Text += " · binary, shown as hex";
+                _info.Text = Fmt.Parts(_facts, ControlsMsg.BinaryShownAsHexText);
                 _binary = true;
                 if (request.Picture && _reader.Length > MaxDecodedBytes && _pictureKey is null)
-                    ShowNotice($"Automatic picture preview is limited to 64 MiB; this file is {Formatters.SizeWithUnit(_reader.Length)}. Hex bytes are shown. Open full viewer (F3) for more detail.");
+                    ShowNotice(ControlsMsg.PreviewLimitedText(MaxDecodedBytes, _reader.Length));
                 else if (!request.Picture && _shellUnavailable)
-                    ShowNotice("No thumbnail is available for this file. Hex bytes are shown; Open full viewer (F3) for more detail.");
+                    ShowNotice(ControlsMsg.NoThumbnailAvailableText());
                 ShowPictureIfReady();
             }
             else
             {
                 _text.SetReader(_reader, request.Guess.Encoding, request.Guess.PreambleLength);
                 SetState(PreviewState.Text);
-                _info.Text += $" · {request.Guess.Encoding.WebName}";
+                _info.Text = Fmt.Parts(_facts, LocalizedText.Of(MessageArg.Code(request.Guess.Encoding.WebName)));
             }
         }
         catch (OperationCanceledException) when (request.Token.IsCancellationRequested)
@@ -333,7 +342,7 @@ public sealed class QuickViewPane : Border
             {
                 _request = null;
                 request.Dispose();
-                ShowMessage("Cannot preview: " + Core.Jobs.ErrorText.Describe(ex));
+                ShowMessage(ControlsMsg.CannotPreviewText(ErrorText.ForPeople(ex)));
             }
         }
     }
@@ -374,7 +383,7 @@ public sealed class QuickViewPane : Border
         _shellUnavailable = true;
         if (request.Picture && _currentItem is { } item)
             StartDecodedPicture(request, _source!.Services.Providers.For(item.Parent).GetDeviceKey(item.Parent), key);
-        else if (_binary) ShowNotice("No thumbnail is available for this file. Hex bytes are shown; Open full viewer (F3) for more detail.");
+        else if (_binary) ShowNotice(ControlsMsg.NoThumbnailAvailableText());
     }
 
     private void StartDecodedPicture(PreviewRequest request, string deviceKey, string key)
@@ -397,15 +406,14 @@ public sealed class QuickViewPane : Border
             }
             _picture.Source = picture.Bitmap;
             _pictureKey = key;
-            _pictureCaption = $" · {picture.Format}, {picture.Width:N0} × {picture.Height:N0} (F3 shows the picture)";
+            _pictureCaption = ControlsMsg.DecodedPictureFactsText(picture.Format, picture.Width, picture.Height);
             ShowPictureIfReady();
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or TimeoutException or OperationCanceledException or ObjectDisposedException or
                                    InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             if (IsCurrent(request) && ex is not OperationCanceledException)
-                ShowNotice("Picture preview failed: " + Core.Jobs.ErrorText.Describe(ex).TrimEnd().TrimEnd('.') +
-                           ". Hex bytes are shown; Open full viewer (F3) for more detail.");
+                ShowNotice(Fmt.Sentences(ControlsMsg.PicturePreviewFailedText(ErrorText.ForPeople(ex)), ControlsMsg.HexBytesShownText()));
         }
     }
 
@@ -415,11 +423,11 @@ public sealed class QuickViewPane : Border
         _pictureShown = true;
         SetState(PreviewState.Picture);
         _notice.IsVisible = false;
-        _info.Text = _info.Text?.Replace(" · binary, shown as hex", string.Empty) +
-                     (_pictureCaption ?? (_isPictureFile ? " · Shell thumbnail (F3 shows the picture)" : " · Shell thumbnail (F3 shows the bytes)"));
+        _info.Text = Fmt.Parts(_facts, _pictureCaption ??
+            (_isPictureFile ? ControlsMsg.ShellThumbnailOfPictureText() : ControlsMsg.ShellThumbnailOfFileText()));
     }
 
-    private void ShowMessage(string text)
+    private void ShowMessage(LocalizedText text)
     {
         _loadingDelay.Stop();
         _notice.Text = null;
@@ -428,7 +436,7 @@ public sealed class QuickViewPane : Border
         SetState(PreviewState.Message);
     }
 
-    private void ShowNotice(string text)
+    private void ShowNotice(LocalizedText text)
     {
         _notice.Text = text;
         _notice.IsVisible = true;
@@ -454,7 +462,7 @@ public sealed class QuickViewPane : Border
         _picture.Source = null;
         bitmap?.Dispose();
         _pictureKey = null;
-        ShowMessage("Preview canceled. Retry it or choose another file.");
+        ShowMessage(ControlsMsg.PreviewCanceledText);
     }
 
     private async Task OpenFullAsync()
@@ -467,8 +475,8 @@ public sealed class QuickViewPane : Border
             var provider = tab.Services.Providers.For(item.Parent);
             string deviceKey = provider.GetDeviceKey(item.Parent);
             var source = await ViewerLauncher.ReopenSourceAsync(tab.Services, deviceKey,
-                () => provider.OpenContent(item), cts.Token);
-            if (source is null) throw new IOException("This item has no viewable content");
+                () => ArchiveReadOperation.OpenContent(provider, item, new ArchiveReadOperation(cts.Token), null, out _), cts.Token);
+            if (source is null) throw Fault.New<IOException>(ControlsMsg.ItemHasNoContentText);
             if (cts.IsCancellationRequested)
             {
                 source.Dispose();
@@ -480,7 +488,7 @@ public sealed class QuickViewPane : Border
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
         {
             if (!cts.IsCancellationRequested && _currentItem == item)
-                ShowNotice("Cannot open full viewer: " + Core.Jobs.ErrorText.Describe(ex));
+                ShowNotice(ControlsMsg.CannotOpenFullViewerText(ErrorText.ForPeople(ex)));
         }
         finally
         {

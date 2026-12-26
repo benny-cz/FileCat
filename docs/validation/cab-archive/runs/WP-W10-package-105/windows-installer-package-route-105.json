@@ -1,0 +1,67 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-installer",
+  "rid": "win-x64",
+  "testedCommit": "105280f58fc93d79ec5e4a48d7849a4ce9be22e5",
+  "testedTree": "5312b554aa85212b194d0d9103064c0713800165",
+  "sourcePacketSha256": "b93953445d487118d996207ad3fe311b8b4e5445e8f6ffd3e862112c11e9b8ed",
+  "result": "passed",
+  "packageKind": "setup",
+  "packageSha256": "42ae410cf36af0b41fe5aa54b9299dc0c0e79e084619066970f1e0ab0bb62ebe",
+  "installedWorkerSha256": "0d9faf3203688ab62036e496ad15fbe5ae725906becabd25b5d21b9d9c679189",
+  "installedWorkerPath": "C:\\Program Files\\FileCat\\FileCat.exe",
+  "testAssemblySha256": "24401a00dc176096a3a9f1934a9ae818eb12a018726c884c5788192218f4cfe9",
+  "testTrxSha256": "45494053b49b5586f2d2a52a1558d4f01c0ed82d88e73d0c3fd483d841331a79",
+  "testPassedCount": 13,
+  "selectionMatchesPortable": true,
+  "environmentSha256": "71138d4c1eee1be96e0043a1d9655d0980098c19d8c8921047aaceceb4897147",
+  "environment": {
+    "os": "Microsoft Windows 11 Enterprise Insider Preview",
+    "build": "26100",
+    "architecture": "X64",
+    "nativeFileSystem": "NTFS",
+    "nativeVolume": "T:",
+    "integritySid": "S-1-16-8192",
+    "accountOutputSha256": "2ceeac2e8ceeeb97c7b69e5676efa8f622eb332a07f4c02eee3f0359a6e2e2ef"
+  },
+  "attempts": [
+    {
+      "selection": "11 creation workflows",
+      "passed": 10,
+      "failed": 1,
+      "reason": "First-run TarZstd UI readiness timeout",
+      "trxSha256": "1e1631bafc60dbff0f1161c8157bb7257d549ddce421a3acd4843a67b0ad8598"
+    },
+    {
+      "selection": "11 creation workflows",
+      "passed": 11,
+      "failed": 0,
+      "trxSha256": "1f00a9b974e7707b0213ea8592bc372915d5712cc3643df61b55093170c3e4c4"
+    },
+    {
+      "selection": "11 creation workflows and ZIP controls",
+      "passed": 13,
+      "failed": 0,
+      "trxSha256": "45494053b49b5586f2d2a52a1558d4f01c0ed82d88e73d0c3fd483d841331a79"
+    }
+  ],
+  "sources": [
+    {
+      "file": "FileCat-1.0.0-win-x64-setup.exe",
+      "sha256": "42ae410cf36af0b41fe5aa54b9299dc0c0e79e084619066970f1e0ab0bb62ebe"
+    },
+    {
+      "file": "installed-FileCat.exe",
+      "sha256": "0d9faf3203688ab62036e496ad15fbe5ae725906becabd25b5d21b9d9c679189"
+    },
+    {
+      "file": "windows-installer-package-route-105.trx",
+      "sha256": "45494053b49b5586f2d2a52a1558d4f01c0ed82d88e73d0c3fd483d841331a79"
+    },
+    {
+      "file": "windows-installer-environment-105.json",
+      "sha256": "71138d4c1eee1be96e0043a1d9655d0980098c19d8c8921047aaceceb4897147"
+    }
+  ],
+  "retainedLocalDirectory": "{repo}\\.tmp\\cab-final-f7755c9-results\\route-packets-105\\win-x64-installer"
+}

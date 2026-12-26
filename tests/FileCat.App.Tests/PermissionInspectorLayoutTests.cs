@@ -12,6 +12,7 @@ using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
@@ -97,9 +98,9 @@ public sealed class PermissionInspectorLayoutTests
         {
             var list = view.GetVisualDescendants().OfType<ListBox>().Single(box => AutomationProperties.GetName(box) == "Access now");
             var rows = list.Items.OfType<PermissionInspectorView.AclRow>().ToArray();
-            Assert.Equal(["Deny", "", "Write", "This folder only", "Explicit"], rows[0].Cells);
-            Assert.Equal(["Allow", "", "Full control", "This folder, subfolders and files", "Inherited"], rows[1].Cells);
-            Assert.Equal(["Allow", "", "Modify", "This folder, subfolders and files", "Explicit"], rows[2].Cells);
+            Assert.Equal(["Deny", "", "Write", "This folder only", "Explicit"], rows[0].Cells.Select(cell => cell.ToString()));
+            Assert.Equal(["Allow", "", "Full control", "This folder, subfolders and files", "Inherited"], rows[1].Cells.Select(cell => cell.ToString()));
+            Assert.Equal(["Allow", "", "Modify", "This folder, subfolders and files", "Explicit"], rows[2].Cells.Select(cell => cell.ToString()));
             // Each rule is spoken as one sentence, its account named where Windows has a well-known name.
             Assert.Equal("Deny Everyone: Write; This folder only; Explicit", AutomationProperties.GetName(list.ContainerFromIndex(0)!));
             Assert.Equal("Allow SYSTEM: Full control; This folder, subfolders and files; Inherited",
@@ -184,7 +185,7 @@ public sealed class PermissionInspectorLayoutTests
         var unread = Folder(Rules) with
         {
             Audit = new(PermissionReadStatus.Unsupported, "test", now,
-                Reason: "Reading the Windows audit ACL requires an authorized FileCat session with SeSecurityPrivilege.")
+                Reason: LocalizedText.Rendered("Reading the Windows audit ACL requires an authorized FileCat session with SeSecurityPrivilege."))
         };
         var view = new PermissionInspectorView([("shared", unread)], copy: null, actions: actions, closer: new DialogCloser());
         var window = Show(view);
@@ -195,7 +196,7 @@ public sealed class PermissionInspectorLayoutTests
         }
         finally { window.Close(); }
 
-        var denied = unread with { Access = new(PermissionReadStatus.Denied, "test", now, Reason: "Access was denied.") };
+        var denied = unread with { Access = new(PermissionReadStatus.Denied, "test", now, Reason: LocalizedText.Rendered("Access was denied.")) };
         view = new PermissionInspectorView([("shared", denied)], copy: null, actions: actions, closer: new DialogCloser());
         window = Show(view);
         try
@@ -254,9 +255,9 @@ public sealed class PermissionInspectorLayoutTests
         public OwnerRead ReadGroup(string path) => new(OwnerReadStatus.Unsupported);
         public PrincipalName LookUp(Principal principal) => principal.Id switch
         {
-            "S-1-5-21-1-2-3-1001" => new(NameStatus.Resolved, @"HOST\alice", "User account"),
+            "S-1-5-21-1-2-3-1001" => new(NameStatus.Resolved, @"HOST\alice", LocalizedText.Rendered("User account")),
             "S-1-5-21-1-2-3-1002" => new(NameStatus.NotFound),
-            _ => new(NameStatus.Unavailable, Reason: "The fixture names only two accounts.")
+            _ => new(NameStatus.Unavailable, Reason: LocalizedText.Rendered("The fixture names only two accounts."))
         };
     }
 
@@ -306,8 +307,8 @@ public sealed class PermissionInspectorLayoutTests
         {
             var list = view.GetVisualDescendants().OfType<ListBox>().Single(box => AutomationProperties.GetName(box) == "Access now");
             var rows = list.Items.OfType<PermissionInspectorView.AclRow>().ToArray();
-            Assert.Equal(["Owner", "", "rw-", "rw-"], rows[0].Cells);
-            Assert.Equal(["User", "", "rw-", "r--"], rows[1].Cells);
+            Assert.Equal(["Owner", "", "rw-", "rw-"], rows[0].Cells.Select(cell => cell.ToString()));
+            Assert.Equal(["User", "", "rw-", "r--"], rows[1].Cells.Select(cell => cell.ToString()));
             Assert.Equal("User UID 1001: rw-, effective r--", AutomationProperties.GetName(list.ContainerFromIndex(1)!));
             Assert.Equal("Others: ---", AutomationProperties.GetName(list.ContainerFromIndex(4)!));
             var texts = Texts(view);
@@ -324,9 +325,9 @@ public sealed class PermissionInspectorLayoutTests
         var subject = new PermissionSubject(Location.FileSystem("/fixture"), "/fixture/item", "/fixture/item", Local,
             PermissionObjectKind.File, PermissionLinkPolicy.NoFollow);
         using var inspection = PermissionSnapshots.Unavailable(subject, PermissionSections.Ordinary, PermissionReadStatus.Failed,
-            "Permission metadata is unavailable.");
+            LocalizedText.Rendered("Permission metadata is unavailable."));
         const string note = "Read-only while FileCat runs as root. Change permissions from an ordinary FileCat window.";
-        var view = new PermissionInspectorView([("item", inspection.Snapshot)], copy: null, notice: note);
+        var view = new PermissionInspectorView([("item", inspection.Snapshot)], copy: null, notice: LocalizedText.Rendered(note));
         string?[] texts = view.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).ToArray();
         Assert.Contains(note, texts);
         Assert.Contains("Permission metadata is unavailable.", texts);

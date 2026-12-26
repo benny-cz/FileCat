@@ -1,0 +1,31 @@
+{
+  "schema": "filecat-cab-direct-suite-envelope/1",
+  "sourceCommit": "074977cb97318c2879c212808c5a885a37be3ecd",
+  "sourcePacketSha256": "468d3c94ae1bb8711b6f2c01f5d404acd09a6530245a31fc0c96e93cb174a0d2",
+  "originals": [
+    {
+      "project": "FileCat.Core.Tests",
+      "originalTrxSha256": "93a9ca9cd9b8137d7b4a3ffa9080afad6035f54b996994a48bbd1f0a97e40b2b",
+      "originalTestLogSha256": "521b0de5b36ec17ca7fd722c1877d831992af7fb0f513d8320a96160192b3f17",
+      "assemblySha256": "951e0486710804c560c7ff15d474b9b92a304ad55085587b368b2ede79d27cf2"
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "originalTrxSha256": "c9e61743261403e3de123ccfc7e345d3293351ce2cc3dc07b9e2b8debfc3e1a4",
+      "originalTestLogSha256": "8d448250c4c0d2076f084e51b861db645bf31f0d81033e233156b509755603d9",
+      "assemblySha256": "03a21ebbc8bfd837b525390c9baf189e0db85d677430caeaa8a2a8615b9f9c09"
+    },
+    {
+      "project": "FileCat.Remote.Tests",
+      "originalTrxSha256": "4bb5be1b534a666bc251b9ec0fc8bafcbdb09508c97e790fe7948b79c711817d",
+      "originalTestLogSha256": "4f7b055a890a9730f27e91ae10ebc923962cbee99b88db35091f4022e24bb709",
+      "assemblySha256": "43a9a6dffb7524f8a612e81fb94323e0aed5461746fe21b6288a2cf19903667a"
+    },
+    {
+      "project": "FileCat.Rendering.Tests",
+      "originalTrxSha256": "0a2efc3ec6ced117168719525fa086e47df08ced99c267a08856a9ebd21ae7c8",
+      "originalTestLogSha256": "6e76413510100b46f237c9a0b3a4410b65a4109cf59629415983f25f9d096c22",
+      "assemblySha256": "d1297f731f64e290c17dd1db36ecab712894c89e6f4e22470dc4397d28fd5256"
+    }
+  ]
+}

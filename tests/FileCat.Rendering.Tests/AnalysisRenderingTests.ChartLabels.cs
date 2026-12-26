@@ -53,7 +53,7 @@ public sealed partial class AnalysisRenderingTests
         window.Show();
         try
         {
-            foreach (string theme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander" })
+            foreach (string theme in ThemePalette.All.Select(palette => palette.Name))
             foreach (int font in new[] { 13, 20 })
             {
                 ThemeManager.Apply(theme); window.FontSize = font;

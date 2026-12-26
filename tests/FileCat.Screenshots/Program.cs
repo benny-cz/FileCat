@@ -6,12 +6,15 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
+using FileCat.Screenshots;
 using Location = FileCat.Core.Resources.Location;
 
 // Pictures of FileCat's windows, drawn offscreen with its own styles (UI reviews; nothing shows on the desktop).
@@ -24,13 +27,27 @@ using Location = FileCat.Core.Resources.Location;
 //                                                                    tip:toolbar:<id> or tip:place:<title> a button's tooltip
 // A location is a folder or file path, journal:<drive root> for a drive's change journal, or what the path box reads
 // ("This PC", "HKEY_CURRENT_USER\Software").
-if (args.Length < 3 || args[1] is not ("record" or "window" or "command") || args[1] == "command" && args.Length < 4)
+//   FileCat.Screenshots <out> sweep <left>[|right] ...               everything FileCat's windows show, with a report on each
+//                                                                    text (Sweep.cs; docs/design/localization/TESTS.md §5.1);
+//                                                                    the location sample: is a fixed folder of its own
+//   FileCat.Screenshots <out> compare <report> <English report>      what a sweep's report has and the English one lacks
+//   FileCat.Screenshots <out> check MenuKeys <report>                what a check finds in a sweep's report, in <out>/MenuKeys.tsv
+//   FileCat.Screenshots <out> fonts [theme ...]                      which font draws which letters (FontReport.cs)
+//   --ui-language <id> before all of it pictures FileCat in that language.
+(string? language, args, bool isInvalid) = LanguageArguments.Take(args, 0);
+Loc.Start(language, StartKind.Application, ProcessCatalogs.All);
+Loc.IsolationEnabled = true; // As in the program that is pictured.
+Loc.OpenProfile(null);
+Loc.FlushDiagnostics(Console.Error.WriteLine);
+if (!isInvalid && args.Length > 2 && args[1] is "sweep" or "sweep-part" or "compare" or "check") return Sweep.Run(args, language);
+if (isInvalid || args.Length < 2 || args[1] != "fonts" && (args.Length < 3 || args[1] is not ("record" or "window" or "command")) || args[1] == "command" && args.Length < 4)
 {
-    Console.WriteLine("usage: FileCat.Screenshots <out> record <path> [pages] [theme ...] | window <left> [right] [theme ...] | command <left> <id>[@tab] [theme ...]");
+    Console.WriteLine("usage: FileCat.Screenshots [--ui-language <id>] <out> record <path> [pages] [theme ...] | window <left> [right] [theme ...] | command <left> <id>[@tab] [theme ...]");
+    Console.WriteLine("usage: " + Sweep.Usage);
     return 2;
 }
 string output = Directory.CreateDirectory(args[0]).FullName;
-AppBuilder.Configure<ShotApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+LocalizedApplication.Configure(AppBuilder.Configure<ShotApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })).SetupWithoutStarting();
 FileCat.Core.Platform.PlatformFactory.WindowsFactory = () => new FileCat.Platform.Windows.WindowsPlatform();
 // Windows a command opens (viewer, Find, comparison) are pictured too.
 var opened = new List<Window>();
@@ -38,6 +55,7 @@ Window.WindowOpenedEvent.AddClassHandler<Window>((w, _) => opened.Add(w));
 return args[1] switch
 {
     "record" => Record(args),
+    "fonts" => FontReport.Run(output, args[2..], Save),
     // "left|right" puts a second location in the right panel (a copy's destination, say).
     "command" => MainWindowShot([args[0], args[1], .. args[2].Split('|'), .. args[4..]], args[3]),
     _ => MainWindowShot(args),
@@ -56,7 +74,7 @@ int Record(string[] a)
     foreach (string theme in themes)
     {
         ThemeManager.Apply(theme);
-        var window = new ReportWindow("File-system record", target, ct => Task.FromResult(records.Read(target, ct).ToText())) { Width = 1100, Height = 820 };
+        var window = new ReportWindow(ReportsMsg.RecordTitleText, target, ct => Task.FromResult(records.Read(target, ct).ToText())) { Width = 1100, Height = 820 };
         window.Show();
         Pump(() => window.Reading is { IsCompleted: true });
         for (int page = 1; page <= pages; page++)
@@ -286,5 +304,6 @@ internal sealed class ShotApp : Application
         // Avalonia finds FileCat's precompiled styles only in a loaded assembly; nothing has loaded FileCat's yet here.
         _ = typeof(MainWindow).Assembly;
         Styles.Add(new StyleInclude(new Uri("avares://FileCat.Screenshots/")) { Source = new Uri("avares://FileCat/Themes/Styles.axaml") });
+        LocalizedApplication.Install(this);
     }
 }

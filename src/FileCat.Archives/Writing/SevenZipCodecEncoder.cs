@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Numerics;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using SharpCompress.Compressors.BZip2;
 using SharpCompress.Compressors.LZMA;
 using SharpCompress.Compressors.PPMd;
@@ -36,7 +37,7 @@ internal static class SevenZipCodecEncoder
     {
         Validate(options);
         if (!source.CanRead || !output.CanWrite || ReferenceEquals(source, output) || length < 0 || length > ArchiveWritePolicy.MaxPayloadBytes)
-            throw Invalid("The 7z codec streams or input length are invalid.");
+            throw Invalid(WritingMsg.N7zCodecStreamsInputLengthInvalidText);
         ct.ThrowIfCancellationRequested();
         var measured = new PackedSink(output, ct);
         var cipherTarget = encryption?.CreateCipher(measured, header: false, ArchiveWritePolicy.MaxPhysicalBytes, ct);
@@ -83,11 +84,11 @@ internal static class SevenZipCodecEncoder
         {
             cipher.Finish(); measured.Finish();
             if (cipher.PlaintextBytes != codecOutput.Bytes || cipher.CiphertextBytes != measured.Bytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "The 7z cipher changed its declared extent.");
+                throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.N7zCipherChangedItsDeclaredExtentText);
         }
         ct.ThrowIfCancellationRequested();
         if (filtered is not null && filtered.Bytes != length)
-            throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "The 7z filter changed its declared byte extent.");
+            throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.N7zFilterChangedItsDeclaredByteText);
         // Use decoding order for interoperability: AES, compression, optional filter. Without AES this preserves
         // the codec-first ordering required by the secondary libarchive reader; py7zr also consumes list order.
         var coders = new List<SevenZipCoder>(); var bindings = new List<SevenZipBinding>(); var sizes = new List<long>();
@@ -146,7 +147,7 @@ internal static class SevenZipCodecEncoder
                 methodId = [3, 4, 1]; encoded = new Ppmd7zEncoderStream(codecOutput, order, memory, ct); break;
             }
             default:
-                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This 7z codec is not implemented.");
+                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.This7zCodecNotImplementedText);
         }
         return (encoded, new(methodId, properties));
     }
@@ -160,15 +161,15 @@ internal static class SevenZipCodecEncoder
             options.Codec is not (SevenZipCodec.Lzma or SevenZipCodec.Lzma2) && options.DictionaryBytes != 8 << 20 ||
             options.Codec != SevenZipCodec.Ppmd7 && (options.ModelOrder != 0 || options.ModelMemoryBytes != 0) ||
             options.DeltaDistance is < 1 or > 256 || options.Filter != SevenZipFilter.Delta && options.DeltaDistance != 1)
-            throw Invalid("These 7z codec parameters are unsupported or ineffective.");
+            throw Invalid(WritingMsg.These7zCodecParametersUnsupportedIneffectiveText);
         if (options.Filter == SevenZipFilter.Bcj2 && !allowBcj2)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "BCJ2 needs the bounded four-pass packing route and fresh source grants.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.Bcj2NeedsBoundedFourPassPackingText);
         if (options.Codec == SevenZipCodec.Ppmd7)
         {
             var (order, memory) = PpmdSettings(options);
             if (order is < 2 or > 64 || memory < 1 << 11 || memory > 32 << 20 ||
                 (options.ModelOrder == 0) != (options.ModelMemoryBytes == 0))
-                throw Invalid("These PPMd7 model parameters are invalid or exceed the bounded encoder profile.");
+                throw Invalid(WritingMsg.ThesePPMd7ModelParametersInvalidExceedText);
         }
     }
 
@@ -193,7 +194,7 @@ internal static class SevenZipCodecEncoder
         SevenZipFilter.RiscV => (new BCJFilterRISCV(true, output), new([11], [])),
         SevenZipFilter.Swap2 => (new SwapFilter(true, output, 2), new([2, 3, 2], [])),
         SevenZipFilter.Swap4 => (new SwapFilter(true, output, 4), new([2, 3, 4], [])),
-        _ => throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The selected 7z filter is not implemented."),
+        _ => throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.Selected7zFilterNotImplementedText),
     };
 
     private sealed class FilterInputSink(Stream codec, long expectedLength, CancellationToken ct) : Stream
@@ -209,7 +210,7 @@ internal static class SevenZipCodecEncoder
         {
             ct.ThrowIfCancellationRequested();
             if (buffer.Length > expectedLength - Bytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "The 7z filter exceeded its byte extent.");
+                throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.N7zFilterExceededItsByteExtentText);
             codec.Write(buffer); Bytes += buffer.Length;
         }
         protected override void Dispose(bool disposing) { if (disposing) codec.Dispose(); base.Dispose(disposing); }
@@ -236,7 +237,7 @@ internal static class SevenZipCodecEncoder
         {
             ct.ThrowIfCancellationRequested();
             if (buffer.Length > ArchiveWritePolicy.MaxPhysicalBytes - Bytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The 7z packed stream exceeded its physical-byte budget.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.N7zPackedStreamExceededItsPhysicalText);
             _crc.Append(buffer); Bytes += buffer.Length;
             while (!buffer.IsEmpty)
             {
@@ -262,6 +263,6 @@ internal static class SevenZipCodecEncoder
         public override void SetLength(long value) => throw new NotSupportedException();
     }
 
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidRequest, message);
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The captured 7z input changed or ended unexpectedly.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidRequest, message);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.Captured7zInputChangedEndedUnexpectedlyText);
 }

@@ -85,7 +85,7 @@ internal sealed partial class HarnessApp
             _memoryProbeStage = "scope-open"; ObserveView();
             model.Focus(AnalysisTree.Key(1), open: true);
             await ReadyAsync(() => model.Selection.Scope == AnalysisTree.Key(1) && model.Rows.Length > 0);
-            if (model.AcquisitionNotice?.Contains("Not read because a private-state boundary", StringComparison.Ordinal) != true ||
+            if (model.AcquisitionNotice?.ToString().Contains("Not read because a private-state boundary", StringComparison.Ordinal) != true ||
                 model.ContinuityNotice is null || model.HasPrivateStorage)
                 throw new InvalidDataException("The native memory view did not preserve its scope, continuity and storage explanation.");
             if (Hash(services.Paths.AnalysisPrivateStateFile) != stateHash || Hash(neighbor) != neighborHash || Directory.Exists(services.Paths.AnalysisScratchDirectory))

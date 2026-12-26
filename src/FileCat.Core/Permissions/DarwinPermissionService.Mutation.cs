@@ -2,6 +2,9 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -15,19 +18,19 @@ internal sealed unsafe partial class DarwinPermissionService
     private const uint FsNoFollowAny = 0x800;
     private const PermissionSections WriteSecuritySections = PermissionSections.Owner | PermissionSections.Group |
         PermissionSections.Mode | PermissionSections.Access | PermissionSections.Flags;
-    internal const string ParentRelativeReviewNotice = "Another process running as you or root can replace the entry during a call. A replacement restored before verification may go unreported.";
+    internal static LocalizedText ParentRelativeReviewNotice => PermissionsMsg.ParentRelativeReviewNoticeText;
 
-    internal static string? ModeRefusal(PermissionSnapshot snapshot) => snapshot.BindingProblem ??
+    internal static LocalizedText? ModeRefusal(PermissionSnapshot snapshot) => snapshot.BindingProblem ??
         (snapshot.Capabilities.FirstOrDefault(capability => capability is { Section: PermissionSections.Mode, Action: PermissionAction.Change }) is { } mode
-            ? mode.Availability == PermissionAvailability.Available ? null : mode.Reason ?? "The Darwin mode change is unavailable."
-            : "The Darwin mode change was not inspected.");
+            ? mode.Availability == PermissionAvailability.Available ? null : mode.Reason ?? PermissionsMsg.DarwinModeChangeUnavailableText
+            : PermissionsMsg.DarwinModeChangeNotInspectedText);
 
     private PermissionSnapshot PrepareWriteAvailability(PermissionSnapshot snapshot, PermissionSections sections, SafeFileHandle parent,
         FileIdentity parentIdentity, string leaf, Mount mount, Entry entry, ref SafeFileHandle? descriptor)
     {
         var route = DarwinBindingRoute.None;
-        string? basicRefusal = CommonWriteRefusal(snapshot, mount, entry);
-        string? refusal = basicRefusal;
+        var basicRefusal = CommonWriteRefusal(snapshot, mount, entry);
+        LocalizedText? refusal = basicRefusal;
         bool canTryParent = basicRefusal is null && qualifyParentWrites && snapshot.Binding?.Identity.Kind != PermissionObjectKind.VolumeRoot;
         // A checked parent remains valid if a reviewed mode grants both read and write access on HFS+.
         bool preferParent = canTryParent && mount.Type == "hfs" && entry.Kind == PermissionObjectKind.File;
@@ -40,17 +43,17 @@ internal sealed unsafe partial class DarwinPermissionService
                 CheckExchangeAdmission(snapshot);
                 descriptor ??= OpenMetadataDescriptor(parent, leaf, entry.Kind);
                 if (ReadMount(descriptor) != mount || ReadEntry(descriptor, null) != entry)
-                    throw new ReadFailure(PermissionReadStatus.Stale, "The opened descriptor does not identify the inspected entry.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OpenedDescriptorDoesNotIdentifyInspectedText);
                 var held = ReadSnapshot(snapshot.Subject, snapshot.Binding!, sections, descriptor, null, entry, mount);
                 if (RequireRevision(snapshot, WriteSecuritySections) != RequireRevision(held, WriteSecuritySections))
-                    throw new ReadFailure(PermissionReadStatus.Stale, "The descriptor security does not match the original observation.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.DescriptorSecurityDoesNotMatchOriginalText);
                 route = DarwinBindingRoute.Descriptor;
                 snapshot = held;
                 refusal = null;
             }
             catch (ReadFailure error) when (error.Status is PermissionReadStatus.Denied or PermissionReadStatus.Unsupported)
-            { refusal = error.Message; }
-            catch (NotSupportedException error) { refusal = error.Message; }
+            { refusal = ErrorText.ForPeople(error); }
+            catch (NotSupportedException error) { refusal = ErrorText.ForPeople(error); }
             finally
             {
                 if (openedHere && route != DarwinBindingRoute.Descriptor)
@@ -61,7 +64,7 @@ internal sealed unsafe partial class DarwinPermissionService
         if (route == DarwinBindingRoute.None && canTryParent && !preferParent) TryParent();
 
         if (route == DarwinBindingRoute.None) refusal ??= WritesEnabled
-            ? "No qualified Darwin writer can bind this entry." : "The Darwin writer awaits macOS release qualification.";
+            ? PermissionsMsg.NoQualifiedMacOSWriterCanBindText : PermissionsMsg.ModeWritesMacOSAwaitReleaseQualificationText;
         snapshot = PermissionSnapshots.WithCapabilities(snapshot, sections);
         if (refusal is null && snapshot.Flags.Value is { } flags)
         {
@@ -92,35 +95,35 @@ internal sealed unsafe partial class DarwinPermissionService
                 refusal = null;
             }
             catch (Exception error) when (error is IOException or ReadFailure or NotSupportedException or UnauthorizedAccessException)
-            { refusal = error.Message; }
+            { refusal = ErrorText.ForPeople(error); }
         }
 
     }
 
-    private static string? CommonWriteRefusal(PermissionSnapshot snapshot, Mount mount, Entry entry)
+    private static LocalizedText? CommonWriteRefusal(PermissionSnapshot snapshot, Mount mount, Entry entry)
     {
         if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) return refusal;
         if (snapshot.Subject.LinkPolicy != PermissionLinkPolicy.NoFollow || snapshot.Binding is not { FileSystem: "apfs" or "hfs", ReadOnly: false })
-            return "This route requires an original entry on a writable local APFS or HFS+ volume.";
+            return PermissionsMsg.ThisRouteRequiresOriginalEntryWritableText;
         uint user = EffectiveUser();
         if ((mount.Flags & MountIgnoreOwnership) != 0 || (mount.Owner != 0 && mount.Owner != user))
-            return "This route requires a volume that honors ownership and is mounted by this user or root.";
-        if (entry.Owner != user) return "This route requires the current user to own the original object.";
-        if ((entry.Flags & SystemProtection) != 0) return "System file protection is read only in ordinary FileCat.";
+            return PermissionsMsg.ThisRouteRequiresVolumeThatHonorsText;
+        if (entry.Owner != user) return PermissionsMsg.ThisRouteRequiresCurrentUserToText;
+        if ((entry.Flags & SystemProtection) != 0) return PermissionsMsg.SystemFileProtectionReadOnlyOrdinaryText;
         // A cloud placeholder: its provider owns the item until it is downloaded, as for trees and access checks.
         if ((entry.Flags & MacMaterializationPolicy.DatalessFlag) != 0)
-            return "This item is a cloud placeholder that is not downloaded. Download it before changing its permissions.";
+            return PermissionsMsg.ThisItemCloudPlaceholderThatNotText;
         return PermissionRevision.Read(snapshot, WriteSecuritySections) is null
-            ? "This route requires the original mode, owner, group, flags and extended security." : null;
+            ? PermissionsMsg.ThisRouteRequiresOriginalModeOwnerText : null;
     }
 
     internal static PermissionSnapshot PreviewMode(PermissionSnapshot snapshot, ChangePermissionMode change) =>
         ProjectMode(snapshot, change, acceptSetIdClear: true);
 
-    internal static string? TimeReviewRefusal(PermissionSnapshot snapshot, ChangePermissionTimes times)
+    internal static LocalizedText? TimeReviewRefusal(PermissionSnapshot snapshot, ChangePermissionTimes times)
     {
         try { _ = ReviewTimes(snapshot, times); return null; }
-        catch (NotSupportedException error) { return error.Message; }
+        catch (NotSupportedException error) { return ErrorText.ForPeople(error); }
     }
 
     internal static (ReviewedPermissionOperation Review, PermissionSnapshot Expected) Prepare(PermissionInspection inspection,
@@ -136,20 +139,20 @@ internal sealed unsafe partial class DarwinPermissionService
     {
         ct.ThrowIfCancellationRequested();
         var snapshot = inspection.Snapshot;
-        if (ModeRefusal(snapshot) is { } refusal) throw new NotSupportedException(refusal);
+        if (ModeRefusal(snapshot) is { } refusal) throw Fault.New<NotSupportedException>(refusal);
         if (snapshot.Subject.RawLocator != source.FileSystemPath || draft.Scope != PermissionScope.Objects ||
             draft.Changes.IsDefaultOrEmpty || draft.Changes.Length > 4 || draft.Changes.Select(delta => delta.Section).Distinct().Count() != draft.Changes.Length ||
             draft.Changes.Any(delta => delta is not (ChangePermissionMode or ChangePermissionTimes or ChangePermissionFlags or DarwinAclDelta or AssignPermissionPrincipal { IsOwner: false })))
-            throw new NotSupportedException("Review the original object's group, mode, times, file flags or extended ACL.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewOriginalObjectsGroupModeTimesText);
         bool assignsGroup = draft.Changes.Any(change => change is AssignPermissionPrincipal);
         if (assignsGroup || draft.Changes.Any(change => change is DarwinAclDelta))
         {
             if (assignsGroup && (groupAuthority is null || !GroupAuthorityMatches(groupAuthority, ct)))
-                throw new PermissionBindingConflictException("The ordinary macOS group credential changed. Review the group assignment again.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OrdinaryMacOSGroupCredentialChangedReviewText);
             var plan = PreviewAccessChanges(snapshot, draft, groupAuthority);
             if (plan.NeedsSetIdConsent && !acceptSetIdClear)
-                throw new InvalidOperationException("Accept the reviewed set-ID effects before applying these changes.");
-            if (plan.Stages.IsEmpty) throw new InvalidOperationException("The requested permissions already match.");
+                throw Fault.New<InvalidOperationException>(PermissionsMsg.AcceptReviewedSetIdEffectsBeforeText);
+            if (plan.Stages.IsEmpty) throw Fault.New<InvalidOperationException>(PermissionsMsg.RequestedPermissionsAlreadyMatchText);
             var baseline = RequireRevision(snapshot, WriteSecuritySections);
             var prior = baseline;
             var preceding = snapshot;
@@ -178,13 +181,13 @@ internal sealed unsafe partial class DarwinPermissionService
         {
             var before = RequireRevision(expected, sections);
             var change = delta;
-            string nativeCall;
+            LocalizedText nativeCall;
             switch (delta)
             {
                 case ChangePermissionMode mode:
                     expected = ProjectMode(expected, mode, acceptSetIdClear);
                     change = new ChangePermissionMode(expected.Mode.Value!.Value, PermissionBits);
-                    nativeCall = descriptor ? "fchmod (retained descriptor)" : "fchmodat (checked parent and name)";
+                    nativeCall = NativeCallText.Darwin(descriptor, "fchmod", "fchmodat");
                     break;
                 case ChangePermissionTimes times when times.Modified is not null || times.Created is not null:
                     var requested = ReviewTimes(expected, times);
@@ -192,20 +195,20 @@ internal sealed unsafe partial class DarwinPermissionService
                     var current = observed.Value!.Value;
                     change = requested;
                     expected = expected with { Times = observed with { Value = new(requested.Modified ?? current.Modified, requested.Created ?? current.Created) } };
-                    nativeCall = descriptor ? "fsetattrlist times (retained descriptor)" : "setattrlistat times (checked parent and name)";
+                    nativeCall = NativeCallText.Darwin(descriptor, "fsetattrlist", "setattrlistat", PermissionsMsg.WorkTimesText);
                     break;
                 case ChangePermissionFlags flags:
                     expected = PreviewFlags(expected, flags);
                     nativeCall = DescribeFlagCall(flags, descriptor);
                     break;
                 default:
-                    throw new NotSupportedException("This route changes only mode, selected timestamps and file flags.");
+                    throw Fault.New<NotSupportedException>(PermissionsMsg.ThisRouteChangesOnlyModeSelectedText);
             }
             components.Add(new(change, before, RequireRevision(expected, sections), nativeCall));
         }
         if (binding.DarwinRoute == DarwinBindingRoute.ParentRelative && binding.Identity.Kind == PermissionObjectKind.Directory && draft.Changes.Length > 1 &&
             (expected.Mode.Value.GetValueOrDefault() & GroupOrOtherWrite) != 0)
-            throw new NotSupportedException("Apply the permission change separately because it changes who can write the directory.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ApplyPermissionChangeSeparatelyBecauseItText);
 
         return BindTarget(inspection, source, original, expected, components.MoveToImmutable(), ct);
     }
@@ -216,7 +219,7 @@ internal sealed unsafe partial class DarwinPermissionService
     {
         var snapshot = inspection.Snapshot;
         var binding = snapshot.Binding!;
-        var pin = inspection.TransferLease<InspectionPin>() ?? throw new InvalidOperationException("This Darwin permission binding has been released.");
+        var pin = inspection.TransferLease<InspectionPin>() ?? throw Fault.New<InvalidOperationException>(PermissionsMsg.ThisDarwinPermissionBindingHasReleasedText);
         IBoundPermissionMutation? mutation = null;
         try
         {
@@ -224,11 +227,11 @@ internal sealed unsafe partial class DarwinPermissionService
             {
                 DarwinBindingRoute.Descriptor when pin.Descriptor is { } handle => new DescriptorMutation(snapshot.Subject, binding, pin, handle, EffectiveUser(), reviewed, groupAuthority),
                 DarwinBindingRoute.ParentRelative => new ParentMutation(snapshot.Subject, binding, pin, EffectiveUser(), reviewed, groupAuthority),
-                _ => throw new InvalidOperationException("The reviewed Darwin write lacks its original binding.")
+                _ => throw Fault.New<InvalidOperationException>(PermissionsMsg.ReviewedDarwinWriteLacksItsOriginalText)
             };
             var current = mutation.CheckCurrent(original.Sections, ct);
             if (original != RequireRevision(current, original.Sections))
-                throw new PermissionBindingConflictException("The original Darwin permissions changed since inspection.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OriginalDarwinPermissionsChangedSinceInspectionText);
             return (new(source, snapshot.Subject, binding, reviewed, RequireRevision(expected, original.Sections), mutation), expected);
         }
         catch
@@ -241,14 +244,14 @@ internal sealed unsafe partial class DarwinPermissionService
     private static PermissionSnapshot ProjectMode(PermissionSnapshot snapshot, ChangePermissionMode change, bool acceptSetIdClear, bool? groupMember = null)
     {
         if (snapshot.Mode.Value is not { } original || change.Bits > PermissionBits || change.TouchedBits > PermissionBits)
-            throw new NotSupportedException("Enter a supported BSD mode.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.EnterSupportedBsdModeText);
         ushort mode = (ushort)((original & ~change.TouchedBits) | (change.Bits & change.TouchedBits));
         if (mode != original && (snapshot.Flags.Value.GetValueOrDefault().Bits & (UserProtection | SystemProtection)) != 0)
-            throw new NotSupportedException(ActiveProtectionRefusal);
+            throw Fault.New<NotSupportedException>(ActiveProtectionRefusal);
         if (mode != original && (mode & SetGroupId) != 0 && !(groupMember ?? InFileGroup(snapshot)))
-            throw new UnauthorizedAccessException("macOS requires membership in the file's group to retain or set set-group-ID.");
+            throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.MacOSRequiresMembershipFilesGroupToText);
         if (!acceptSetIdClear && (original & SetId & ~mode) != 0)
-            throw new InvalidOperationException("Review and accept clearing the existing set-ID bits before applying.");
+            throw Fault.New<InvalidOperationException>(PermissionsMsg.ReviewAcceptClearingExistingSetIdText);
         var projected = snapshot with { Mode = snapshot.Mode with { Value = mode } };
         if (snapshot.Binding?.DarwinRoute == DarwinBindingRoute.Descriptor) CheckExchangeAdmission(projected);
         return projected;
@@ -268,29 +271,29 @@ internal sealed unsafe partial class DarwinPermissionService
         {
             const long hfsEpoch = -2082844800;
             if (seconds < hfsEpoch || seconds - hfsEpoch > uint.MaxValue)
-                throw new NotSupportedException("The requested date cannot be stored on this HFS+ volume.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.RequestedDateCannotStoredThisHfsText);
             return DateTimeOffset.FromUnixTimeSeconds(seconds);
         }
         long ticks = value.UtcTicks - DateTimeOffset.UnixEpoch.UtcTicks;
         if (ticks < long.MinValue / 100 || ticks > long.MaxValue / 100)
-            throw new NotSupportedException("The requested date cannot be stored on this APFS volume.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.RequestedDateCannotStoredThisApfsText);
         return value.ToUniversalTime();
     }
 
     private static ChangePermissionTimes ReviewTimes(PermissionSnapshot snapshot, ChangePermissionTimes times)
     {
         if (snapshot.Binding is not { } binding || snapshot.Times?.Value is not { Modified: not null, Created: { } originalCreation })
-            throw new NotSupportedException("The original file times could not be verified.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.OriginalFileTimesCouldNotVerifiedText);
         var modified = ReviewTime(times.Modified, binding.FileSystem);
         var created = ReviewTime(times.Created, binding.FileSystem);
         // Darwin lowers ATTR_CMN_CRTIME when a new ATTR_CMN_MODTIME predates it.
         if (modified is { } change && change < (created ?? originalCreation))
-            throw new NotSupportedException("This modification time would change the creation time. Review a creation time at or before the new modification time.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisModificationTimeWouldChangeCreationText);
         return new(modified, created);
     }
 
     private static PermissionRevision RequireRevision(PermissionSnapshot snapshot, PermissionSections sections) =>
-        PermissionRevision.Read(snapshot, sections) ?? throw new NotSupportedException("The reviewed change depends on unavailable Darwin metadata.");
+        PermissionRevision.Read(snapshot, sections) ?? throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewedChangeDependsUnavailableDarwinMetadataText);
 
     private sealed class ParentMutation(PermissionSubject subject, PermissionBinding binding, InspectionPin pin, uint user,
         ImmutableArray<ReviewedPermissionComponent> components, DarwinGroupAuthority? groupAuthority) : IBoundPermissionMutation
@@ -311,25 +314,25 @@ internal sealed unsafe partial class DarwinPermissionService
                 return _checked.Snapshot;
             }
             catch (Exception error) when (error is ReadFailure or IOException or NotSupportedException or UnauthorizedAccessException)
-            { throw new PermissionBindingConflictException(error.Message); }
+            { throw new PermissionBindingConflictException(ErrorText.ForPeople(error)); }
         }
 
         private LaneObservation ReadBefore(PermissionSections sections, CancellationToken ct) => MacMaterializationPolicy.Run(ct, () =>
         {
-            if (!GroupAuthorityMatches(groupAuthority, ct)) throw new PermissionBindingConflictException("The ordinary macOS group credential changed.");
+            if (!GroupAuthorityMatches(groupAuthority, ct)) throw new PermissionBindingConflictException(PermissionsMsg.OrdinaryMacOSGroupCredentialChangedText);
             _watch.TakeChanges();
             var observed = ReadLane(sections);
             if (_watch.TakeChanges() || _previous is { } previous && !SameObservation(previous, observed, sections))
-                throw new PermissionBindingConflictException("The original entry or parent changed before the next call.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OriginalEntryParentChangedBeforeNextText);
             return observed;
-        }, (_, reason) => throw new IOException(reason));
+        }, (_, reason) => throw Fault.New<IOException>(reason));
 
         public PermissionMutationReturn Apply(PermissionDelta change)
         {
-            var prior = _checked ?? throw new InvalidOperationException("Darwin requires a current checked binding before dispatch.");
+            var prior = _checked ?? throw Fault.New<InvalidOperationException>(PermissionsMsg.DarwinRequiresCurrentCheckedBindingBeforeText);
             _checked = null;
             var component = components.FirstOrDefault(item => ReferenceEquals(item.Change, change)) ??
-                throw new InvalidOperationException("Darwin requires the original reviewed component.");
+                throw Fault.New<InvalidOperationException>(PermissionsMsg.DarwinRequiresOriginalReviewedComponentText);
             return MacMaterializationPolicy.Run(CancellationToken.None, () =>
             {
                 LaneObservation current;
@@ -352,7 +355,7 @@ internal sealed unsafe partial class DarwinPermissionService
                     ChangePermissionFlags flags => MacFinderHidden.SetFlagsAt(pin.Handle, pin.Leaf, PatchFlags(current.Entry.Flags, flags)),
                     ApplyDarwinAcl acl => SetAcl(pin.Handle, pin.Leaf, acl),
                     AssignPermissionPrincipal group => SetGroup(pin.Handle, pin.Leaf, subject, group),
-                    _ => throw new InvalidOperationException("The component is outside the Darwin parent route.")
+                    _ => throw Fault.New<InvalidOperationException>(PermissionsMsg.ComponentOutsideDarwinParentRouteText)
                 };
                 return NativeResult(returned);
             }, (_, _) => _pending is null ? new PermissionMutationReturn(BindingConflict: true) : new PermissionMutationReturn());
@@ -362,7 +365,7 @@ internal sealed unsafe partial class DarwinPermissionService
         {
             try { return MacMaterializationPolicy.Run(CancellationToken.None, () => ReadBack(sections), (_, reason) => Unverified(sections, reason)); }
             catch (Exception error) when (error is ReadFailure or IOException or NotSupportedException or UnauthorizedAccessException)
-            { return Unverified(sections, error.Message); }
+            { return Unverified(sections, ErrorText.ForPeople(error)); }
         }
 
         private PermissionReadBack ReadBack(PermissionSections sections)
@@ -371,7 +374,7 @@ internal sealed unsafe partial class DarwinPermissionService
             ushort? directoryMode = _pending?.Change is ChangePermissionMode mode ? mode.Bits : _expectedWritableDirectory;
             var directoryAcl = _pending?.Change is ApplyDarwinAcl ? _pending.Expected : _expectedDirectoryAcl;
             // The entry has no descriptor here; a full flush through its held folder commits the volume's pending metadata.
-            string? unflushed = FlushRefusal(pin.Handle, subject.RawLocator);
+            var unflushed = FlushRefusal(pin.Handle, subject.RawLocator);
             var observed = ReadLane(sections, directoryMode, directoryAcl);
             _folderChanged |= eventBefore | _watch.TakeChanges();
             if (_pending is not null)
@@ -388,25 +391,25 @@ internal sealed unsafe partial class DarwinPermissionService
             if (unflushed is not null)
                 return new PermissionReadBack(observed.Snapshot, PermissionVerification.Unavailable, _folderChanged, unflushed);
             return new PermissionReadBack(observed.Snapshot, PermissionVerification.SameObject, _folderChanged, _folderChanged
-                ? "The reviewed entry matched after the call. The original parent directory changed during the operation." : null);
+                ? PermissionsMsg.ReviewedEntryMatchedAfterCallOriginalText : null);
         }
 
-        private PermissionReadBack Unverified(PermissionSections sections, string reason) => new(
+        private PermissionReadBack Unverified(PermissionSections sections, LocalizedText reason) => new(
             Unavailable(subject, sections, PermissionReadStatus.Stale, reason), PermissionVerification.Unavailable,
-            Detail: "The change may have reached another object. The original Darwin binding could not be verified. " + reason);
+            Detail: Fmt.Sentences(PermissionsMsg.ChangeMayHaveReachedAnotherObjectText, reason));
 
         private LaneObservation ReadLane(PermissionSections sections, ushort? expectedWritableDirectory = null,
             PermissionRevision? expectedDirectoryAcl = null)
         {
-            if (EffectiveUser() != user) throw new PermissionBindingConflictException("The ordinary Darwin user changed.");
+            if (EffectiveUser() != user) throw new PermissionBindingConflictException(PermissionsMsg.OrdinaryDarwinUserChangedText);
             var mount = ReadMount(pin.Handle);
-            if (mount != pin.Mount) throw new PermissionBindingConflictException("The original Darwin mount changed.");
+            if (mount != pin.Mount) throw new PermissionBindingConflictException(PermissionsMsg.OriginalDarwinMountChangedText);
             var parent = ReadAdmittedParent(pin.Handle, pin.Identity, mount, user, subject.Authority.Id);
 
             var entry = ReadEntry(pin.Handle, pin.Leaf);
             if (entry.Object != pin.Entry.Object || entry.FileSystem != mount.Id || entry.Kind != pin.Entry.Kind || entry.Owner != user ||
                 entry.Links != pin.Entry.Links)
-                throw new PermissionBindingConflictException("The original entry no longer matches its reviewed identity or authority.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OriginalEntryNoLongerMatchesItsText);
             var snapshot = ReadSnapshot(subject, binding, sections, pin.Handle, pin.Leaf, entry, mount);
             bool reviewedAcl = entry.Kind == PermissionObjectKind.Directory && expectedDirectoryAcl is { } revision &&
                 RequireRevision(snapshot, revision.Sections) == revision;
@@ -414,7 +417,7 @@ internal sealed unsafe partial class DarwinPermissionService
             using var currentParent = OpenDirectory(pin.Directory);
             if (UnixFiles.Stat(currentParent)?.Identity != pin.Identity || ReadMount(currentParent) != mount ||
                 ReadEntry(pin.Handle, ".") != parent || ReadEntry(pin.Handle, pin.Leaf) != entry)
-                throw new PermissionBindingConflictException("The original Darwin namespace changed while reading security.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OriginalDarwinNamespaceChangedWhileReadingText);
             return new(entry, snapshot);
         }
 

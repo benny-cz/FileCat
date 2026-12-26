@@ -1,4 +1,7 @@
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32;
 using FileCat.Core.Resources;
 
@@ -17,13 +20,13 @@ public static class RegistrySearch
     public const int MaxMatches = 100_000;
 
     public static RegistrySearchReport Run(RegistrySearchQuery q, Action<ItemRef, string> found,
-        Action<string> issue, CancellationToken ct)
+        Action<LocalizedText> issue, CancellationToken ct)
     {
         if (q.Root.Scheme != Schemes.Registry || q.Root.Path.Length == 0)
-            throw new ArgumentException("Choose a Registry root or key to search.");
+            throw Fault.New<ArgumentException>(WindowsMsg.RegistrySearchNoRootText);
         if (!q.KeyNames && !q.ValueNames && !q.TypedData && q.RawData is null)
-            throw new ArgumentException("Choose at least one Registry search field.");
-        if (q.Text.Length == 0 && q.RawData is not { Length: > 0 }) throw new ArgumentException("Enter text or raw bytes to find.");
+            throw Fault.New<ArgumentException>(WindowsMsg.RegistrySearchNoFieldText);
+        if (q.Text.Length == 0 && q.RawData is not { Length: > 0 }) throw Fault.New<ArgumentException>(WindowsMsg.RegistrySearchNoTextText);
         var comparison = q.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         int keys = 0, values = 0, matches = 0, links = 0;
         bool limited = false;
@@ -58,10 +61,10 @@ public static class RegistrySearch
                                 hit |= q.Text.Length > 0 && q.TypedData && TypedText(data).Contains(q.Text, comparison);
                                 hit |= q.RawData is { Length: > 0 } pattern && data.Data.AsSpan().IndexOf(pattern) >= 0;
                             }
-                            else issue($"Value data too large to search: {location.Path}\\{valueName}");
+                            else issue(WindowsMsg.RegistryValueTooLargeToSearchText(RegistryPath(location, valueName)));
                         }
                         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-                        { issue($"Cannot search value {location.Path}\\{valueName}: {ex.Message}"); }
+                        { issue(WindowsMsg.RegistryValueNotSearchedText(RegistryPath(location, valueName), ErrorText.ForPeople(ex))); }
                     }
                     if (!hit) continue;
                     found(new ItemRef(location, valueName, EntryKind.RegistryValue, length), Relative(q.Root, location));
@@ -81,7 +84,7 @@ public static class RegistrySearch
                     try { child = RegistryRaw.OpenChild(key, name, out link); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
                     {
-                        issue($"Cannot inspect key {location.Path}\\{name}: {ex.Message}");
+                        issue(WindowsMsg.RegistryKeyNotInspectedText(RegistryPath(location, name), ErrorText.ForPeople(ex)));
                         continue;
                     }
                     using (child)
@@ -97,7 +100,7 @@ public static class RegistrySearch
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-            { issue($"Cannot search key {location.Path}: {ex.Message}"); }
+            { issue(WindowsMsg.RegistryKeyNotSearchedText(new PathValue(location.Path, PathSyntax.Windows), ErrorText.ForPeople(ex))); }
         }
 
         try
@@ -107,15 +110,19 @@ public static class RegistrySearch
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            issue($"Cannot search key {q.Root.Path}: {ex.Message}");
+            issue(WindowsMsg.RegistryKeyNotSearchedText(new PathValue(q.Root.Path, PathSyntax.Windows), ErrorText.ForPeople(ex)));
         }
-        if (limited) issue($"Registry search stopped at its bounded limit ({MaxKeys:N0} keys, {MaxValues:N0} values, or {MaxMatches:N0} matches). Narrow the root or query.");
+        if (limited) issue(WindowsMsg.RegistrySearchAtLimitText(MaxKeys, MaxValues, MaxMatches));
         return new RegistrySearchReport(keys, values, matches, links, limited);
     }
+
+    /// <summary>A value or subkey by the path of its key, for a message.</summary>
+    private static PathValue RegistryPath(Location key, string name) => new($"{key.Path}\\{name}", PathSyntax.Windows);
 
     private static string Relative(Location root, Location parent) =>
         parent.Path.Length <= root.Path.Length ? "" : parent.Path[(root.Path.Length + 1)..];
 
+    [return: Technical]
     private static string TypedText(RegistryValueData data)
     {
         if (data.Type is 1 or 2 or 7)

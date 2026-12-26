@@ -1,0 +1,284 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "fuzz-affected",
+  "rid": "osx-arm64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "result": "passed",
+  "campaign": {
+    "platform": "linux-x64",
+    "transports": 80,
+    "executions": 3708965507
+  },
+  "platformFloors": [
+    {
+      "group": "tar",
+      "cpuHours": 10.279,
+      "calls": 178004545,
+      "targets": 5,
+      "verification": "tar-verification.json"
+    },
+    {
+      "group": "compressed",
+      "cpuHours": 6.315,
+      "calls": 397054712,
+      "targets": 4,
+      "verification": "compressed-verification.json"
+    },
+    {
+      "group": "sevenzip",
+      "cpuHours": 4.806,
+      "calls": 148922903,
+      "targets": 3,
+      "verification": "sevenzip-verification.json"
+    },
+    {
+      "group": "rar5",
+      "cpuHours": 4.659,
+      "calls": 107897523,
+      "targets": 3,
+      "verification": "rar5-verification.json"
+    },
+    {
+      "group": "zip",
+      "cpuHours": 9.864,
+      "calls": 12955890,
+      "targets": 1,
+      "verification": "zip-verification.json"
+    }
+  ],
+  "families": [
+    {
+      "family": "tar",
+      "floorCpuSeconds": 86400,
+      "cpuSeconds": 119263,
+      "targets": [
+        {
+          "target": "tar-strict",
+          "cpuSeconds": 22927,
+          "runs": [
+            "tar-strict-long-e5e4-1",
+            "tar-strict-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "member-keys",
+          "cpuSeconds": 23862,
+          "runs": [
+            "member-keys-long-e5e4-1",
+            "member-keys-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "create-inputs",
+          "cpuSeconds": 23971,
+          "runs": [
+            "create-inputs-long-e5e4-1",
+            "create-inputs-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "update-changes",
+          "cpuSeconds": 24217,
+          "runs": [
+            "update-changes-long-e5e4-1",
+            "update-changes-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "verify-output",
+          "cpuSeconds": 24286,
+          "runs": [
+            "verify-output-long-e5e4-1",
+            "verify-output-long-e5e4-2"
+          ]
+        }
+      ]
+    },
+    {
+      "family": "compressed-streams",
+      "floorCpuSeconds": 86400,
+      "cpuSeconds": 110591,
+      "targets": [
+        {
+          "target": "gzip-strict",
+          "cpuSeconds": 26776,
+          "runs": [
+            "gzip-strict-long-e5e4-1",
+            "gzip-strict-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "bzip2-strict",
+          "cpuSeconds": 26910,
+          "runs": [
+            "bzip2-strict-long-e5e4-3",
+            "bzip2-strict-long-e5e4-4"
+          ]
+        },
+        {
+          "target": "zstd-strict",
+          "cpuSeconds": 26855,
+          "runs": [
+            "zstd-strict-long-e5e4-1",
+            "zstd-strict-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "standalone-streams",
+          "cpuSeconds": 30050,
+          "runs": [
+            "standalone-streams-long-e5e4-1",
+            "standalone-streams-long-e5e4-2"
+          ]
+        }
+      ]
+    },
+    {
+      "family": "sevenzip",
+      "floorCpuSeconds": 86400,
+      "cpuSeconds": 121866,
+      "targets": [
+        {
+          "target": "sevenzip-strict",
+          "cpuSeconds": 40440,
+          "runs": [
+            "sevenzip-strict-long-e5e4-1",
+            "sevenzip-strict-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "sevenzip-password",
+          "cpuSeconds": 40806,
+          "runs": [
+            "sevenzip-password-long-e5e4-1",
+            "sevenzip-password-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "sevenzip-writer",
+          "cpuSeconds": 40620,
+          "runs": [
+            "sevenzip-writer-long-e5e4-1",
+            "sevenzip-writer-long-e5e4-2"
+          ]
+        }
+      ]
+    },
+    {
+      "family": "rar5",
+      "floorCpuSeconds": 86400,
+      "cpuSeconds": 122508,
+      "targets": [
+        {
+          "target": "rar5-strict",
+          "cpuSeconds": 40815,
+          "runs": [
+            "rar5-strict-long-e5e4-1",
+            "rar5-strict-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "rar5-password",
+          "cpuSeconds": 40827,
+          "runs": [
+            "rar5-password-long-e5e4-1",
+            "rar5-password-long-e5e4-2"
+          ]
+        },
+        {
+          "target": "rar5-writer",
+          "cpuSeconds": 40866,
+          "runs": [
+            "rar5-writer-long-e5e4-1",
+            "rar5-writer-long-e5e4-2"
+          ]
+        }
+      ]
+    },
+    {
+      "family": "zip",
+      "floorCpuSeconds": 86400,
+      "cpuSeconds": 120813,
+      "targets": [
+        {
+          "target": "zip-archives",
+          "cpuSeconds": 120813,
+          "runs": [
+            "zip-archives-long-2c65-1",
+            "zip-archives-long-2c65-2",
+            "zip-archives-long-2c65-3",
+            "zip-archives-long-2c65-4",
+            "zip-archives-long-2c65-5",
+            "zip-archives-long-2c65-6"
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "file": "fuzz-8c59-campaign-verification.json",
+      "sha256": "aee617003b0d5c4d5a0eb55bb23ee166679c3bcd6714e41f84d405946e5f1f30"
+    },
+    {
+      "file": "fuzz-8c59-campaign-list.json",
+      "sha256": "88a8f12eb4b175e7a88cdb33f85ec232ef702e67dc29a22ad4d8f161ca4efd8a"
+    },
+    {
+      "file": "fuzz-8c59-independent-review.md",
+      "sha256": "fbb99bd3430a0ed20db268b4bd7596d16de48cefa5b72fd7b1f095967eb4d5d3"
+    },
+    {
+      "file": "tar-verification.json",
+      "sha256": "d1110924f2ae569a894e110c538a5e6d876077b9cf07347ae8af39a2303d18fa"
+    },
+    {
+      "file": "tar-evidence.tar.gz",
+      "sha256": "bfb645e0e6ffcbfba110368441d90c2853c658711f0d9ecc5b7656b74671506d"
+    },
+    {
+      "file": "structured-stages.json",
+      "sha256": "82cb87e0ff7e6cc306a216d14dc8c0160d46485290491da8449f1789bd4709de"
+    },
+    {
+      "file": "raw-sha256.json",
+      "sha256": "376bdc300f206114b31b0422ca4f15bf6cfc1115a452bd58882d855aabfd39e5"
+    },
+    {
+      "file": "run_mac_structured_8c59.sh",
+      "sha256": "94eca09db9a971574ab9ba730f89d203ff3c989d5493d4c68fabaa87d0adf8da"
+    },
+    {
+      "file": "compressed-verification.json",
+      "sha256": "5015a3a21ebdbb3bfc9bbab55bcdbbc0ebdc39ba63ad64dc8773fb651b65fa3a"
+    },
+    {
+      "file": "compressed-evidence.tar.gz",
+      "sha256": "708ca62c0dcc7c384ec1fcb3c5cc6fc9a4e7c2b1bbebb71a072827c499e3dd9d"
+    },
+    {
+      "file": "sevenzip-verification.json",
+      "sha256": "623c520b99e30279d8dc5ee63aad59aeefcddb80a76fe2c2c703b14f410efeaa"
+    },
+    {
+      "file": "sevenzip-evidence.tar.gz",
+      "sha256": "52a26ac06a5ae2c6f6c6038f453f36c1f90c62536fa7b9a605962cdd6be38329"
+    },
+    {
+      "file": "rar5-verification.json",
+      "sha256": "f377bf19c9e7cd10ccf31ac4e07f620064f72f7b5007fa1fcb1787de96229528"
+    },
+    {
+      "file": "rar5-evidence.tar.gz",
+      "sha256": "c0799562986ee689529bd0e14138e47314baa2f5ce457706d15c8f53e33ee62b"
+    },
+    {
+      "file": "zip-verification.json",
+      "sha256": "a7d25e9fa9652f3d36307422b37d491ae7c0a83be3b2f3cb6fe0349efb7158dd"
+    },
+    {
+      "file": "zip-evidence.tar.gz",
+      "sha256": "9e5cf01efc9a6388adb1cd2b4a1ff5e1c779561257f5ac00cefb107105dd30c2"
+    }
+  ]
+}

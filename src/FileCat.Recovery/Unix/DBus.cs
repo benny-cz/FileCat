@@ -1,12 +1,15 @@
 using System.Buffers.Binary;
 using System.Net.Sockets;
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Recovery.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Recovery.Unix;
 
 /// <summary>A D-Bus error reply: its name (org.freedesktop.UDisks2.Error.NotAuthorized, say) and message.</summary>
-public sealed class DBusException(string name, string message) : IOException(message)
+public sealed class DBusException([Technical] string name, string message) : IOException(message)
 {
     internal DBusException(string name, string message, string sender) : this(name, message) => Sender = sender;
     public string Name { get; } = name;
@@ -17,25 +20,25 @@ public sealed class DBusException(string name, string message) : IOException(mes
     /// The service answers with errno names (System.Error.EXDEV); their raw texts ("Invalid cross-device link") say
     /// nothing about what to do.
     /// </summary>
-    public string PermissionsRefusal => Name switch
+    public LocalizedText PermissionsRefusal => Name switch
     {
-        "System.Error.EXDEV" => "The permissions service sees a different mount for this item than FileCat does, for example " +
-            $"because FileCat runs in another mount namespace or container, or the file system changed. Start FileCat from your desktop session and inspect the item again. ({Message})",
-        "System.Error.EOPNOTSUPP" => $"The permissions service does not change items on this kind of mount, such as an ID-mapped mount. ({Message})",
+        "System.Error.EXDEV" => UnixMsg.RefusedOtherMountText(Message),
+        "System.Error.EOPNOTSUPP" => UnixMsg.RefusedMountKindText(Message),
         "System.Error.EACCES" or "System.Error.EPERM" =>
-            $"The permissions service did not accept this FileCat process or request. Use the installed FileCat from your desktop session. ({Message})",
-        "System.Error.ESTALE" => $"The item changed after FileCat reviewed it. Inspect it again. ({Message})",
-        "System.Error.EROFS" => $"The item is on a read-only mount. ({Message})",
-        "System.Error.EMLINK" => $"Another name refers to this file, so only a change that removes access can be approved. ({Message})",
-        _ => Message,
+            UnixMsg.RefusedProcessText(Message),
+        "System.Error.ESTALE" => UnixMsg.RefusedItemChangedText(Message),
+        "System.Error.EROFS" => UnixMsg.RefusedReadOnlyMountText(Message),
+        "System.Error.EMLINK" => UnixMsg.RefusedOtherNameText(Message),
+        _ => ErrorText.ForPeople(this),
     };
 }
 
-/// <summary>A value to marshal: a string, a boolean, or a dictionary of strings to variants (a{sv}).</summary>
+/// <summary>A value to marshal: a string, a boolean, a 32-bit integer, or a dictionary of strings to variants (a{sv}).</summary>
 internal abstract record DBusValue
 {
     public sealed record Str(string Value) : DBusValue;
     public sealed record Bool(bool Value) : DBusValue;
+    public sealed record Int32(int Value) : DBusValue;
     public sealed record Dict(IReadOnlyList<(string Key, DBusValue Value)> Entries) : DBusValue;
 }
 
@@ -69,6 +72,7 @@ internal sealed class DBusConnection : IDisposable
     /// <summary>Connects to the system bus (DBUS_SYSTEM_BUS_ADDRESS, or its usual socket) and says hello.</summary>
     public static DBusConnection System()
     {
+        // l10n: technical (the usual socket of the system bus)
         string path = "/var/run/dbus/system_bus_socket";
         if (Environment.GetEnvironmentVariable("DBUS_SYSTEM_BUS_ADDRESS") is { } address)
             foreach (var part in address.Split(';')[0].Split(':', 2).Skip(1).SelectMany(p => p.Split(',')))
@@ -101,13 +105,13 @@ internal sealed class DBusConnection : IDisposable
     {
         string uid = UnixNative.UserId().ToString(global::System.Globalization.CultureInfo.InvariantCulture);
         Send("\0AUTH EXTERNAL " + Convert.ToHexString(Encoding.ASCII.GetBytes(uid)).ToLowerInvariant() + "\r\n");
-        if (!ReadLine().StartsWith("OK ", StringComparison.Ordinal)) throw new IOException("The system bus did not accept this user.");
+        if (!ReadLine().StartsWith("OK ", StringComparison.Ordinal)) throw Fault.New<IOException>(UnixMsg.SystemBusDidNotAcceptUserText);
         Send("NEGOTIATE_UNIX_FD\r\n");
-        if (ReadLine() != "AGREE_UNIX_FD") throw new IOException("The system bus cannot pass file descriptors.");
+        if (ReadLine() != "AGREE_UNIX_FD") throw Fault.New<IOException>(UnixMsg.SystemBusCannotPassDescriptorsText);
         Send("BEGIN\r\n");
     }
 
-    private void Send(string text) => SendBytes(Encoding.ASCII.GetBytes(text));
+    private void Send([Technical] string text) => SendBytes(Encoding.ASCII.GetBytes(text));
 
     private void SendBytes(ReadOnlySpan<byte> bytes, SafeFileHandle? descriptor = null)
     {
@@ -115,7 +119,7 @@ internal sealed class DBusConnection : IDisposable
         while (offset < bytes.Length)
         {
             int written = _socket.Send(bytes[offset..]);
-            if (written <= 0) throw new IOException("The system bus closed the connection.");
+            if (written <= 0) throw Fault.New<IOException>(UnixMsg.SystemBusClosedConnectionText);
             offset += written;
         }
     }
@@ -126,25 +130,27 @@ internal sealed class DBusConnection : IDisposable
         var one = new byte[1];
         while (line.Length < 512)
         {
-            if (_socket.Receive(one) <= 0) throw new IOException("The system bus closed the connection.");
+            if (_socket.Receive(one) <= 0) throw Fault.New<IOException>(UnixMsg.SystemBusClosedConnectionText);
             if (one[0] == '\n') return line.ToString().TrimEnd('\r');
             line.Append((char)one[0]);
         }
-        throw new IOException("The system bus answered with an overlong line.");
+        throw Fault.New<IOException>(UnixMsg.SystemBusAnsweredOverlongLineText);
     }
 
     /// <summary>
     /// Calls a method and waits for its reply, however long (polkit may be asking the user); disposing the connection
     /// from another thread ends the wait. An error reply throws <see cref="DBusException"/>.
     /// </summary>
-    public DBusReply Call(string destination, string path, string @interface, string member, IReadOnlyList<DBusValue> arguments, byte flags = 0)
+    public DBusReply Call([Technical] string destination, string path, [Technical] string @interface, [Technical] string member,
+        IReadOnlyList<DBusValue> arguments, byte flags = 0)
     {
         uint serial = ++_serial;
         SendBytes(MethodCallMessage(serial, destination, path, @interface, member, arguments, flags));
         return AwaitReply(serial, null);
     }
 
-    internal DBusReply CallRaw(string destination, string path, string @interface, string member, string signature, DBusWriter body,
+    internal DBusReply CallRaw([Technical] string destination, string path, [Technical] string @interface, [Technical] string member,
+        [Technical] string signature, DBusWriter body,
         SafeFileHandle? descriptor = null, string? expectedSender = null)
     {
         uint serial = ++_serial;
@@ -166,13 +172,13 @@ internal sealed class DBusConnection : IDisposable
                 !(reply.Type == Error && reply.Sender == "org.freedesktop.DBus"))
             {
                 foreach (int fd in reply.Fds) UnixNative.Close(fd);
-                throw new IOException("The D-Bus method reply did not come from the expected sender.");
+                throw Fault.New<IOException>(UnixMsg.ReplyNotFromExpectedSenderText);
             }
             if (reply.Type == Error)
             {
                 foreach (int fd in reply.Fds) UnixNative.Close(fd);
                 string text = reply.Signature.StartsWith('s') ? new DBusReader(reply.Message, reply.BodyStart).String() : reply.ErrorName;
-                throw new DBusException(reply.ErrorName, text, reply.Sender);
+                throw new DBusException(reply.ErrorName, text, reply.Sender); // l10n: technical (the service's own message)
             }
             return new DBusReply(reply.Message, reply.BodyStart, reply.Signature, reply.Sender, reply.Fds);
         }
@@ -227,10 +233,12 @@ internal sealed class DBusConnection : IDisposable
         return [.. header.Bytes, .. body.Bytes];
     }
 
+    [return: Technical]
     private static string Signature(DBusValue value) => value switch
     {
         DBusValue.Str => "s",
         DBusValue.Bool => "b",
+        DBusValue.Int32 => "i",
         DBusValue.Dict => "a{sv}",
         _ => throw new NotSupportedException(),
     };
@@ -253,10 +261,10 @@ internal sealed class DBusConnection : IDisposable
     {
         var fixedPart = new byte[16];
         Fill(fixedPart, fds);
-        if (fixedPart[0] != (byte)'l') throw new IOException("The system bus sent a big-endian message, which FileCat does not read.");
+        if (fixedPart[0] != (byte)'l') throw Fault.New<IOException>(UnixMsg.SystemBusSentBigEndianMessageText);
         uint bodyLength = BinaryPrimitives.ReadUInt32LittleEndian(fixedPart.AsSpan(4));
         uint fieldsLength = BinaryPrimitives.ReadUInt32LittleEndian(fixedPart.AsSpan(12));
-        if (bodyLength > (uint)_maximumBodyBytes || fieldsLength > 64 * 1024) throw new IOException("The system bus sent an oversized message.");
+        if (bodyLength > (uint)_maximumBodyBytes || fieldsLength > 64 * 1024) throw Fault.New<IOException>(UnixMsg.SystemBusSentOversizedMessageText);
         int headerEnd = (int)((16 + fieldsLength + 7) / 8 * 8);
         var message = new byte[headerEnd + bodyLength];
         fixedPart.CopyTo(message, 0);
@@ -287,10 +295,10 @@ internal sealed class DBusConnection : IDisposable
                     if (code == 8) signature = g;
                     break;
                 default:
-                    throw new IOException($"The system bus sent a header field of type {type}, which FileCat does not read.");
+                    throw Fault.New<IOException>(UnixMsg.SystemBusSentUnknownHeaderFieldText(type));
             }
         }
-        if (descriptorCount != (uint)fds.Count) throw new IOException("The D-Bus message's descriptor count did not match its payload.");
+        if (descriptorCount != (uint)fds.Count) throw Fault.New<IOException>(UnixMsg.DescriptorCountDidNotMatchPayloadText);
         return new Incoming(fixedPart[1], replySerial, errorName, signature, sender, message, headerEnd, fds);
     }
 
@@ -300,7 +308,7 @@ internal sealed class DBusConnection : IDisposable
         while (done < buffer.Length)
         {
             int n = UnixNative.Receive(_socket, buffer[done..], fds);
-            if (n <= 0) throw new IOException("The system bus closed the connection.");
+            if (n <= 0) throw Fault.New<IOException>(UnixMsg.SystemBusClosedConnectionText);
             done += n;
         }
     }
@@ -367,7 +375,7 @@ internal sealed class DBusWriter
         _bytes.Add(0);
     }
 
-    public void Signature(string value)
+    public void Signature([Technical] string value)
     {
         _bytes.Add((byte)value.Length);
         _bytes.AddRange(Encoding.ASCII.GetBytes(value));
@@ -401,13 +409,16 @@ internal sealed class DBusWriter
             case DBusValue.Bool b:
                 UInt32(b.Value ? 1u : 0u);
                 break;
+            case DBusValue.Int32 i:
+                UInt32(unchecked((uint)i.Value));
+                break;
             case DBusValue.Dict d:
                 var array = BeginArray(8);
                 foreach (var (key, entry) in d.Entries)
                 {
                     Pad(8);
                     String(key);
-                    Signature(entry switch { DBusValue.Str => "s", DBusValue.Bool => "b", _ => throw new NotSupportedException() });
+                    Signature(entry switch { DBusValue.Str => "s", DBusValue.Bool => "b", DBusValue.Int32 => "i", _ => throw new NotSupportedException() });
                     Value(entry);
                 }
                 EndArray(array);
@@ -425,12 +436,12 @@ internal sealed class DBusReader(byte[] message, int start, int? limit = null)
 
     public void Pad(int align) => Position = (Position + align - 1) / align * align;
 
-    public byte Byte() => Position < _end ? message[Position++] : throw new IOException("A D-Bus message ended early.");
+    public byte Byte() => Position < _end ? message[Position++] : throw Fault.New<IOException>(UnixMsg.DBusMessageEndedEarlyText);
 
     public uint UInt32()
     {
         Pad(4);
-        if (Remaining < 4) throw new IOException("A D-Bus message ended early.");
+        if (Remaining < 4) throw Fault.New<IOException>(UnixMsg.DBusMessageEndedEarlyText);
         uint value = BinaryPrimitives.ReadUInt32LittleEndian(message.AsSpan(Position));
         Position += 4;
         return value;
@@ -439,7 +450,7 @@ internal sealed class DBusReader(byte[] message, int start, int? limit = null)
     public ushort UInt16()
     {
         Pad(2);
-        if (Remaining < 2) throw new IOException("A D-Bus message ended early.");
+        if (Remaining < 2) throw Fault.New<IOException>(UnixMsg.DBusMessageEndedEarlyText);
         ushort value = BinaryPrimitives.ReadUInt16LittleEndian(message.AsSpan(Position));
         Position += 2;
         return value;
@@ -448,7 +459,7 @@ internal sealed class DBusReader(byte[] message, int start, int? limit = null)
     public ulong UInt64()
     {
         Pad(8);
-        if (Remaining < 8) throw new IOException("A D-Bus message ended early.");
+        if (Remaining < 8) throw Fault.New<IOException>(UnixMsg.DBusMessageEndedEarlyText);
         ulong value = BinaryPrimitives.ReadUInt64LittleEndian(message.AsSpan(Position));
         Position += 8;
         return value;
@@ -458,7 +469,7 @@ internal sealed class DBusReader(byte[] message, int start, int? limit = null)
     {
         uint length = UInt32();
         if (length > (uint)maximum || Remaining < 0 || length > (uint)Remaining)
-            throw new IOException("A D-Bus byte array was incomplete or exceeded its limit.");
+            throw Fault.New<IOException>(UnixMsg.DBusByteArrayIncompleteText);
         var data = message.AsSpan(Position, (int)length);
         Position += (int)length;
         return data;
@@ -467,7 +478,7 @@ internal sealed class DBusReader(byte[] message, int start, int? limit = null)
     public string String()
     {
         int length = (int)UInt32();
-        if (length < 0 || length >= Remaining || message[Position + length] != 0) throw new IOException("A D-Bus message ended early.");
+        if (length < 0 || length >= Remaining || message[Position + length] != 0) throw Fault.New<IOException>(UnixMsg.DBusMessageEndedEarlyText);
         string value = Encoding.UTF8.GetString(message, Position, length);
         Position += length + 1;
         return value;
@@ -476,7 +487,7 @@ internal sealed class DBusReader(byte[] message, int start, int? limit = null)
     public string Signature()
     {
         int length = Byte();
-        if (length >= Remaining || message[Position + length] != 0) throw new IOException("A D-Bus message ended early.");
+        if (length >= Remaining || message[Position + length] != 0) throw Fault.New<IOException>(UnixMsg.DBusMessageEndedEarlyText);
         string value = Encoding.ASCII.GetString(message, Position, length);
         Position += length + 1;
         return value;

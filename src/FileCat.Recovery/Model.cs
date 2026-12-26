@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Recovery.Messages;
+
 namespace FileCat.Recovery;
 
 /// <summary>
@@ -25,6 +28,12 @@ public enum RecoveryState
     NameOnly,
 }
 
+public static class RecoveryStateText
+{
+    /// <summary>The state as the Kind column of an item's row names it.</summary>
+    public static LocalizedText DisplayName(this RecoveryState state) => NamesMsg.RecoveryStateNameText(state);
+}
+
 public enum ExtentState : byte
 {
     /// <summary>Unallocated now: the old content is still there unless something wrote and freed it since.</summary>
@@ -43,10 +52,85 @@ public enum ExtentState : byte
     Owned,
 }
 
+/// <summary>Why a deleted file's bytes do not come back: which of a text's variants says it.</summary>
+internal enum LossCause
+{
+    /// <summary>Other data uses their space now.</summary>
+    InUse,
+
+    /// <summary>They cannot be read (a missing tail, a place past the volume's end).</summary>
+    Unreadable,
+
+    /// <summary>Some of them the one, some the other.</summary>
+    Both,
+}
+
 /// <summary>A piece of content: <see cref="Length"/> bytes at a volume-relative <see cref="Offset"/>.</summary>
 public readonly record struct Extent(long Offset, long Length, ExtentState State);
 
 /// <summary>A reconstructed entry: an existing folder on the way to deleted items, or a deleted file or folder.</summary>
+/// <summary>
+/// How many of a file's bytes are not its own (<see cref="Lost"/> of <see cref="Total"/>), and why: other data uses their
+/// space now (<see cref="InUse"/>), or they cannot be read (<see cref="Unreadable"/>). Recovery reads them as zeros.
+/// <see cref="Guessed"/>: the run is FileCat's guess past the first cluster (FAT forgets a deleted file's pieces), so the
+/// bytes were not found rather than lost; if the file was stored in pieces, the rest may be intact in free space.
+/// </summary>
+public readonly record struct RecoveryLoss(long Lost, long Total, bool InUse, bool Unreadable, bool Guessed = false)
+{
+    internal LossCause Cause => InUse && Unreadable ? LossCause.Both : InUse ? LossCause.InUse : LossCause.Unreadable;
+}
+
+/// <summary>
+/// The sentences about an item that hold no value of their own. A scan can list a million items, so each sentence is one
+/// object that all of them share.
+/// </summary>
+internal static class RecoveryNotes
+{
+    public static LocalizedText NoValidFirstCluster => field ??= RecoveryMsg.NoValidFirstClusterRecordedText;
+    public static LocalizedText ListOfContentsGone => field ??= RecoveryMsg.ListOfContentsGoneText;
+    public static LocalizedText ListOfContentsSurvives => field ??= RecoveryMsg.ListOfContentsSurvivesText;
+    public static LocalizedText ListOfContentsSurvivesEmpty => field ??= RecoveryMsg.ListOfContentsSurvivesEmptyText;
+
+    // exFAT
+    public static LocalizedText EntryChecksumDoesNotMatch => field ??= RecoveryMsg.EntryChecksumDoesNotMatchText;
+    public static LocalizedText ClustersEndBeforeSize => field ??= RecoveryMsg.ClustersEndBeforeSizeText;
+    public static LocalizedText StoredInOnePiece => field ??= RecoveryMsg.StoredInOnePieceText;
+    public static LocalizedText TableStillListsClusters => field ??= RecoveryMsg.TableStillListsClustersText;
+    public static LocalizedText TableNoLongerListsPieces => field ??= RecoveryMsg.TableNoLongerListsPiecesText;
+
+    // FAT
+    public static LocalizedText FirstLetterOfNameLost => field ??= RecoveryMsg.FirstLetterOfNameLostText;
+    public static LocalizedText ErasedStart => field ??= RecoveryMsg.ErasedStartText;
+    public static LocalizedText StartFollowsItemBefore => field ??= RecoveryMsg.StartFollowsItemBeforeText;
+    public static LocalizedText EndMeetsItemAfter => field ??= RecoveryMsg.EndMeetsItemAfterText;
+    public static LocalizedText ChainEndsBeforeSize => field ??= RecoveryMsg.ChainEndsBeforeSizeText;
+    public static LocalizedText FatKeepsNoListOfPieces => field ??= RecoveryMsg.FatKeepsNoListOfPiecesText;
+    public static LocalizedText OneRunWouldPassEnd => field ??= RecoveryMsg.OneRunWouldPassEndText;
+    public static LocalizedText EitherInPiecesOrTaken => field ??= RecoveryMsg.EitherInPiecesOrTakenText;
+    public static LocalizedText ListOfContentsOverwritten => field ??= RecoveryMsg.ListOfContentsOverwrittenText;
+    public static LocalizedText ListOfContentsMayGoOn => field ??= RecoveryMsg.ListOfContentsMayGoOnText;
+    public static LocalizedText ListOfContentsMoreFound => field ??= RecoveryMsg.ListOfContentsMoreFoundText;
+
+    // NTFS
+    public static LocalizedText FolderRecordSurvives => field ??= RecoveryMsg.FolderRecordSurvivesText;
+    public static LocalizedText RecordHasNoDataStream => field ??= RecoveryMsg.RecordHasNoDataStreamText;
+    public static LocalizedText EncryptedWithEfs => field ??= RecoveryMsg.EncryptedWithEfsText;
+    public static LocalizedText ContentInsideRecord => field ??= RecoveryMsg.ContentInsideRecordText;
+    public static LocalizedText RecordNoLongerListsAllPieces => field ??= RecoveryMsg.RecordNoLongerListsAllPiecesText;
+    public static LocalizedText CompressionUnitNotRecorded => field ??= RecoveryMsg.CompressionUnitNotRecordedText;
+    public static LocalizedText CompressedLayoutTooLarge => field ??= RecoveryMsg.CompressedLayoutTooLargeText;
+    public static LocalizedText CompressedLayoutTooManyUnits => field ??= RecoveryMsg.CompressedLayoutTooManyUnitsText;
+
+    // Every file system
+    public static LocalizedText FileWasEmpty => field ??= RecoveryMsg.FileWasEmptyText;
+    public static LocalizedText FirstClusterAndRunInUse => field ??= RecoveryMsg.FirstClusterAndRunInUseText;
+    public static LocalizedText AllSpaceInUse => field ??= RecoveryMsg.AllSpaceInUseText;
+    public static LocalizedText UncertainStart => field ??= RecoveryMsg.UncertainStartText;
+    public static LocalizedText NtfsDeletedValidData => field ??= RecoveryMsg.NtfsDeletedValidDataText;
+    public static LocalizedText ClearedEntry => field ??= RecoveryMsg.ClearedEntryText;
+    public static LocalizedText DeletedBeforeFileSystemLost => field ??= RecoveryMsg.DeletedBeforeFileSystemLostText;
+}
+
 public sealed class RecoveryItem
 {
     public required string Name { get; init; }
@@ -58,7 +142,19 @@ public sealed class RecoveryItem
     public RecoveryState State { get; set; } = RecoveryState.NameOnly;
 
     /// <summary>Why the state is what it is, in plain words, most important first.</summary>
-    public List<string> Evidence { get; } = [];
+    public List<LocalizedText> Evidence { get; } = [];
+
+    /// <summary>NTFS no longer records how much of this deleted file held valid data (its <see cref="Evidence"/> says what that means).</summary>
+    public bool IsValidDataUnknown { get; internal set; }
+
+    /// <summary>
+    /// A partly lost or uncertain file's bytes that are not its own, as numbers (its <see cref="Evidence"/> says the same in
+    /// words, <see cref="LossNote"/>), so a host can word and format them itself; null when none are lost.
+    /// </summary>
+    public RecoveryLoss? Loss { get; private set; }
+
+    /// <summary>The sentence of <see cref="Evidence"/> that states <see cref="Loss"/>; null when none are lost.</summary>
+    public LocalizedText? LossNote { get; private set; }
 
     /// <summary>Where the content is, in order; covers <see cref="Size"/> bytes when the location is known.</summary>
     public IReadOnlyList<Extent> Extents { get; set; } = [];
@@ -94,6 +190,12 @@ public sealed class RecoveryItem
     /// <summary>Where the content starts is a best guess (see <see cref="RecoveryState.Uncertain"/>).</summary>
     public bool StartGuessed { get; set; }
 
+    /// <summary>
+    /// The content is read as one run from its first cluster because the file system kept no list of its pieces (FAT):
+    /// beyond that cluster the run is a guess, and bytes it finds in use were not found rather than lost.
+    /// </summary>
+    public bool RunGuessed { get; set; }
+
     /// <summary>Items with the same name in one folder are told apart by this (0 for the first).</summary>
     public int Ordinal { get; set; }
 
@@ -105,6 +207,10 @@ public sealed class RecoveryItem
     /// <summary>Classifies content from its extents: the state and its first reason.</summary>
     public void Classify(long clusterBytes)
     {
+        // A second classification (after more of the volume was read) states the loss once, as it is now.
+        if (LossNote is not null) Evidence.Remove(LossNote);
+        Loss = null;
+        LossNote = null;
         if (IsDirectory)
         {
             State = RecoveryState.NameOnly;
@@ -118,13 +224,13 @@ public sealed class RecoveryItem
         if (Size == 0 && SizeMayBeCleared)
         {
             State = RecoveryState.NameOnly;
-            Evidence.Insert(0, ClearedEntry);
+            Evidence.Insert(0, RecoveryNotes.ClearedEntry);
             return;
         }
         if (Size == 0)
         {
             State = RecoveryState.Recoverable;
-            Evidence.Insert(0, "The file was empty.");
+            Evidence.Insert(0, RecoveryNotes.FileWasEmpty);
             return;
         }
         if (Extents.Count == 0)
@@ -141,20 +247,24 @@ public sealed class RecoveryItem
         else if (lost >= total || Extents[0].State is ExtentState.InUse or ExtentState.Unreadable && Extents.Count == 1)
         {
             State = RecoveryState.Overwritten;
-            Evidence.Insert(0, "All of its space is in use by other data now.");
+            // Past a FAT file's first cluster the run is a guess: only that cluster is known to be taken (the sixth review).
+            if (RunGuessed) Evidence.Add(RecoveryNotes.FirstClusterAndRunInUse);
+            else Evidence.Insert(0, RecoveryNotes.AllSpaceInUse);
         }
         else
         {
             State = StartGuessed ? RecoveryState.Uncertain : RecoveryState.Partial;
-            Evidence.Insert(0, $"{Bytes(lost)} of {Bytes(total)} are in use by other data now or cannot be read; those bytes come back as zeros.");
+            // Say which: space other data uses now, or bytes that cannot be read (a missing tail, a place past the volume).
+            bool inUse = Extents.Any(e => e.State == ExtentState.InUse), unreadable = Extents.Any(e => e.State == ExtentState.Unreadable);
+            var loss = new RecoveryLoss(lost, total, inUse, unreadable, RunGuessed);
+            Loss = loss;
+            // A guessed run (FAT) that runs into other data did not find those bytes: if the file was stored in pieces, they
+            // may be intact elsewhere in free space (a fixture's frag-a.bin is), so they are not called lost.
+            LossNote = RunGuessed ? RecoveryMsg.BytesNotFoundText(loss.Cause, lost, total) : RecoveryMsg.BytesLostText(loss.Cause, lost, total);
+            Evidence.Insert(0, LossNote);
         }
-        if (State == RecoveryState.Uncertain) Evidence.Insert(0, UncertainStart);
+        if (State == RecoveryState.Uncertain) Evidence.Insert(0, RecoveryNotes.UncertainStart);
     }
-
-    internal const string UncertainStart = "Where it starts is FileCat's best guess, so this may not be its data: check the file after recovering it.";
-    internal const string NtfsDeletedValidData = "NTFS no longer records how much of this deleted file held valid data. Its former clusters may contain the file, zeros, or unrelated bytes: inspect the recovered content before using it.";
-
-    internal const string ClearedEntry = "Its entry keeps no size and no start: the file was empty, or the system that deleted it cleared both (Linux may), and then nothing in the file system says where its content was.";
 
     /// <summary>
     /// A deleted entry whose size and start are both zero, which says nothing for sure: an empty file has them, and so has
@@ -162,9 +272,6 @@ public sealed class RecoveryItem
     /// marking it deleted). Such a file is not called empty, nor recoverable.
     /// </summary>
     public bool SizeMayBeCleared { get; init; }
-
-    internal static string Bytes(long n) => n < 1024 ? $"{n} bytes" : n < 1024 * 1024 ? $"{n / 1024.0:0.#} KiB"
-        : n < 1024L * 1024 * 1024 ? $"{n / (1024.0 * 1024):0.#} MiB" : $"{n / (1024.0 * 1024 * 1024):0.#} GiB";
 }
 
 public enum CompressedUnitKind : byte
@@ -204,7 +311,10 @@ public sealed record RecoveryScanOptions
 /// <summary>One file system found on a source, with its reconstructed tree of deleted items.</summary>
 public sealed class RecoveryVolume
 {
-    public required string FileSystem { get; init; }
+    /// <summary>The file system's name ("FAT32", "NTFS"); null when FileCat could not read one.</summary>
+    [Technical] public required string? FileSystem { get; init; }
+    /// <summary><see cref="FileSystem"/> as rows and texts show it.</summary>
+    public LocalizedText FileSystemText => FileSystem is { } known ? LocalizedText.Of(MessageArg.Code(known)) : RecoveryMsg.UnknownFileSystemText;
     public string? Label { get; set; }
 
     /// <summary>Where the volume starts in the source, and its length.</summary>
@@ -225,13 +335,13 @@ public sealed class RecoveryVolume
     /// <summary>Whether free space was searched for listings nothing points to any more (<see cref="RecoveryScanOptions"/>).</summary>
     public bool FreeSpaceSearched { get; set; }
 
-    public List<string> Warnings { get; } = [];
+    public List<LocalizedText> Warnings { get; } = [];
 
     /// <summary>What says the volume is there: the partition table, only its backup copy, or nothing (found by searching).</summary>
     public VolumeOrigin Origin { get; set; }
 
-    /// <summary>How the volume was found or read, when that is not simply the partition table ("its boot sector … is intact").</summary>
-    public string? Found { get; set; }
+    /// <summary>What proves the file system when its volume was found by searching or read from a backup; null otherwise.</summary>
+    public VolumeProof? Found { get; set; }
 
     /// <summary>The volume's first sector is damaged: its file system was read from a backup boot sector.</summary>
     public bool DamagedStart { get; set; }
@@ -245,5 +355,7 @@ public sealed class RecoveryVolume
     /// </summary>
     public bool WholeFileSystem => Lost || DamagedStart;
 
-    public string Title => $"{FileSystem}{(string.IsNullOrWhiteSpace(Label) ? "" : " " + Label.Trim())} ({RecoveryItem.Bytes(Length)})";
+    public LocalizedText Title => FileSystem is not { } fileSystem ? RecoveryMsg.VolumeTitleUnknownText(Length)
+        : string.IsNullOrWhiteSpace(Label) ? RecoveryMsg.VolumeTitleNoLabelText(fileSystem, Length)
+        : RecoveryMsg.VolumeTitleText(fileSystem, Label.Trim(), Length);
 }

@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.HiddenData;
 
 /// <summary>What kind of data a file carries beside its contents (D-55).</summary>
@@ -23,13 +26,12 @@ public sealed record HiddenItem(string Name, HiddenKind Kind, long Size)
     /// <summary>The Linux namespace ("user", "security", "trusted", "system"), or null.</summary>
     public string? Namespace => Kind == HiddenKind.Attribute && Name.IndexOf('.') is > 0 and var dot && !OperatingSystem.IsMacOS() ? Name[..dot] : null;
 
-    public string KindText => Kind switch
+    public LocalizedText KindText => Kind switch
     {
-        HiddenKind.Stream => "Stream",
+        HiddenKind.Stream => HiddenDataMsg.StreamKindText,
+        HiddenKind.ResourceFork => HiddenDataMsg.ResourceForkKindText,
         // An NTFS EA is an extended attribute, as the summary and the Linux and macOS views call theirs.
-        HiddenKind.NtfsAttribute => "Extended attribute",
-        HiddenKind.ResourceFork => "Resource fork",
-        _ => "Extended attribute",
+        _ => HiddenDataMsg.ExtendedAttributeKindText,
     };
 }
 
@@ -49,7 +51,7 @@ public interface IHiddenData
 
     /// <summary>Bounded names/types/lengths. Windows EA values require explicit admission; legacy List is never a fallback.</summary>
     HiddenInventory ReadInventory(string path, HiddenInventoryRequest request, CancellationToken ct) =>
-        HiddenInventory.Unavailable(path, HiddenInventoryState.Unsupported, "A bounded inventory adapter is unavailable.");
+        HiddenInventory.Unavailable(path, HiddenInventoryState.Unsupported, HiddenDataMsg.NoInventoryAdapterText);
 
     /// <summary>At most <paramref name="max"/> bytes of an item, from its start.</summary>
     byte[] Read(string path, HiddenItem item, int max);
@@ -60,11 +62,20 @@ public interface IHiddenData
     void Delete(string path, HiddenItem item);
 }
 
+/// <summary>NTFS streams that FileCat opens by name: a file's path followed by the stream's name.</summary>
+[Tokens]
+public static class StreamNames
+{
+    /// <summary>The mark that Windows puts on a file from the internet.</summary>
+    public const string Zone = ":Zone.Identifier";
+}
+
 public sealed class HiddenDataMutationUncertainException(string message) : IOException(message);
 
 /// <summary>What the systems and browsers write on every download: common, so not what a search for hidden data wants.</summary>
 public static class DownloadMarks
 {
+    [Technical]
     private static readonly HashSet<string> Names = new(StringComparer.OrdinalIgnoreCase)
     {
         "Zone.Identifier", "SmartScreen", "com.apple.quarantine", "com.apple.metadata:kMDItemWhereFroms",
@@ -85,7 +96,9 @@ public sealed class NoHiddenData : IHiddenData
 {
     public bool IsSupported => false;
     public IReadOnlyList<HiddenItem> List(string path) => [];
-    public byte[] Read(string path, HiddenItem item, int max) => throw new FileNotFoundException(item.Name);
-    public Stream Open(string path, HiddenItem item) => throw new FileNotFoundException(item.Name);
-    public void Delete(string path, HiddenItem item) => throw new FileNotFoundException(item.Name);
+    public byte[] Read(string path, HiddenItem item, int max) => throw Missing(item);
+    public Stream Open(string path, HiddenItem item) => throw Missing(item);
+    public void Delete(string path, HiddenItem item) => throw Missing(item);
+
+    private static FileNotFoundException Missing(HiddenItem item) => Fault.New<FileNotFoundException>(LocalizedText.Of(MessageArg.Name(item.Name)));
 }

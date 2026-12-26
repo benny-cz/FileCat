@@ -1,9 +1,10 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Analysis;
 
 /// <summary>A live capacity sample from the selected source's held filesystem object.</summary>
-public sealed record AnalysisVolumeCapacity(string VolumeIdentity, DateTimeOffset ObservedUtc, UInt128 TotalBytes,
+public sealed record AnalysisVolumeCapacity([Technical] string VolumeIdentity, DateTimeOffset ObservedUtc, UInt128 TotalBytes,
     UInt128 UsedBytes, UInt128 FreeBytes, UInt128 AvailableBytes, bool WholeVolumeVerified, bool MayShareCapacity);
 
 public sealed partial class AnalysisSession

@@ -1,0 +1,3 @@
+<Project>
+  <!-- An evidence harness of its own: none of the repository's build settings (locked restore, central packages) apply. -->
+</Project>

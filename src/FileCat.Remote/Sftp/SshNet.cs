@@ -2,7 +2,10 @@ using System.Diagnostics;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using FileCat.Remote.Messages;
 using Renci.SshNet;
 using Renci.SshNet.Common;
 using Renci.SshNet.Sftp;
@@ -20,6 +23,8 @@ public sealed class SshNetConnector(string? agentAddress = null, TimeSpan? conne
 {
     public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(20);
     private readonly TimeSpan _connectTimeout = connectTimeout ?? ConnectTimeout;
+
+    private long TimeoutSeconds => (long)Math.Round(_connectTimeout.TotalSeconds, MidpointRounding.AwayFromZero);
 
     private sealed class ReviewedKey
     {
@@ -59,10 +64,10 @@ public sealed class SshNetConnector(string? agentAddress = null, TimeSpan? conne
                 case RemoteAuth.Agent:
                     // Only needed while signing in: the agent signs the server's challenge, and the key never leaves it.
                     agent = SshAgentClient.Connect(agentAddress ?? SshAgentClient.DefaultAddress()
-                        ?? throw new IOException("No SSH agent is known here: SSH_AUTH_SOCK is not set. Start ssh-agent and add your key with ssh-add."));
+                        ?? throw Fault.New<IOException>(SftpMsg.NoAgentKnownText));
                     var identities = agent.Identities();
                     if (identities.Count == 0)
-                        throw new IOException("The SSH agent holds no keys. Add your key to it (ssh-add, or unlock your password manager), then connect again.");
+                        throw Fault.New<IOException>(SftpMsg.AgentHoldsNoKeysText);
                     methods.Add(new PrivateKeyAuthenticationMethod(profile.User, new AgentKeySource(agent.Algorithms(identities))));
                     break;
                 case RemoteAuth.KeyboardInteractive:
@@ -92,7 +97,7 @@ public sealed class SshNetConnector(string? agentAddress = null, TimeSpan? conne
                 }
             };
             client.ConnectAsync(ct).GetAwaiter().GetResult();
-            var approvedKey = reviewed.Approved ?? throw new SshConnectionException("The server host key was not approved.");
+            var approvedKey = reviewed.Approved ?? throw Fault.New<SshConnectionException>(SftpMsg.HostKeyNotApprovedText);
             var channel = new SshNetChannel(client, key, Convert.ToHexString(SHA256.HashData(approvedKey)))
                 { SocketBuffer = WidenSocketBuffers(client) };
             client = null;
@@ -106,29 +111,29 @@ public sealed class SshNetConnector(string? agentAddress = null, TimeSpan? conne
         }
         catch (SshAuthenticationException ex)
         {
-            throw new RemoteAuthenticationException(profile.Auth == RemoteAuth.Agent
-                ? $"{profile.Display} accepted none of the SSH agent's keys for {profile.User}: {ex.Message}"
-                : $"{profile.Display} did not accept the credentials: {ex.Message}", ex);
+            throw Fault.New<RemoteAuthenticationException>(profile.Auth == RemoteAuth.Agent
+                ? SftpMsg.AgentKeysNotAcceptedText(profile.Display, profile.User, ErrorText.ForPeople(ex))
+                : RemoteMsg.CredentialsNotAcceptedText(profile.Display, ErrorText.ForPeople(ex)), ex);
         }
         catch (SshConnectionException ex)
         {
-            throw new IOException($"Could not connect to {profile.Display}: {RemoteErrorText.Reason(ex)}", ex);
+            throw Fault.New<IOException>(RemoteMsg.CouldNotConnectText(profile.Display, ErrorText.ForPeople(ex)), ex);
         }
         catch (SshOperationTimeoutException ex) when (reviewed.OutlastedConnectTimeout && reviewed.Approved is not null)
         {
-            throw new ReviewTimedOutException($"{profile.Display} did not answer within {_connectTimeout.TotalSeconds:0} seconds after its server key was reviewed.", ex);
+            throw Fault.New<ReviewTimedOutException>(SftpMsg.NoAnswerAfterReviewText(profile.Display, TimeoutSeconds), ex);
         }
         catch (SshOperationTimeoutException ex)
         {
-            throw new IOException($"{profile.Display} did not answer within {_connectTimeout.TotalSeconds:0} seconds.", ex);
+            throw Fault.New<IOException>(SftpMsg.NoAnswerText(profile.Display, TimeoutSeconds), ex);
         }
         catch (SocketException ex)
         {
-            throw new IOException($"Could not reach {profile.Display}: {ex.Message}", ex);
+            throw Fault.New<IOException>(SftpMsg.CouldNotReachText(profile.Display, ErrorText.ForPeople(ex)), ex);
         }
         catch (SshException ex)
         {
-            throw new IOException($"Could not connect to {profile.Display}: {RemoteErrorText.Reason(ex)}", ex);
+            throw Fault.New<IOException>(RemoteMsg.CouldNotConnectText(profile.Display, ErrorText.ForPeople(ex)), ex);
         }
         finally
         {
@@ -181,8 +186,8 @@ public sealed class SshNetConnector(string? agentAddress = null, TimeSpan? conne
 
     private static PrivateKeyFile LoadKey(RemoteProfile profile, ConnectContext context)
     {
-        if (string.IsNullOrWhiteSpace(profile.KeyFile)) throw new IOException("No private key file is set for this connection.");
-        if (!File.Exists(profile.KeyFile)) throw new IOException($"The private key file \"{profile.KeyFile}\" does not exist.");
+        if (string.IsNullOrWhiteSpace(profile.KeyFile)) throw Fault.New<IOException>(SftpMsg.NoPrivateKeyFileText);
+        if (!File.Exists(profile.KeyFile)) throw Fault.New<IOException>(SftpMsg.PrivateKeyFileMissingText(PathValue.Local(profile.KeyFile)));
         try
         {
             return new PrivateKeyFile(profile.KeyFile);
@@ -196,12 +201,12 @@ public sealed class SshNetConnector(string? agentAddress = null, TimeSpan? conne
             }
             catch (Exception ex) when (ex is SshException or InvalidOperationException or ArgumentException or FormatException)
             {
-                throw new RemoteAuthenticationException("The key passphrase is not correct.", ex);
+                throw Fault.New<RemoteAuthenticationException>(SftpMsg.PassphraseNotCorrectText, ex);
             }
         }
         catch (Exception ex) when (ex is SshException or InvalidOperationException or ArgumentException or FormatException)
         {
-            throw new IOException($"The private key file could not be read: {ex.Message}", ex);
+            throw Fault.New<IOException>(SftpMsg.PrivateKeyFileNotReadText(ErrorText.ForPeople(ex)), ex);
         }
     }
 
@@ -280,6 +285,13 @@ internal sealed partial class SshNetChannel(SftpClient client, IDisposable? key,
             return null;
         }
     });
+
+    public RemoteStat? LookupExact(string path, CancellationToken ct) => Wrap(() =>
+        client.LStatExactAsync(path, ct).GetAwaiter().GetResult() is { } a ? new RemoteStat(a.IsDirectory, a.IsSymbolicLink, a.Size, a.LastWriteTimeUtc) : (RemoteStat?)null);
+
+    /// <summary>OpenSSH's server speaks version 3 of SFTP. For an older version, asking for the extensions throws.</summary>
+    public bool LooksUpLinksThemselves { get; } = client.ProtocolVersion == 3 &&
+        SftpServerQualification.LooksUpAsListed(client.ConnectionInfo.ServerVersion, client.SecurityExtensions());
 
     private static RemoteStat Followed(SftpFileAttributes a) => new(a.IsDirectory, a.IsSymbolicLink, a.Size, a.LastWriteTimeUtc)
         { SecurityAttributes = ProjectSecurity(a.WireAttributes, RemoteSecurityObservation.FollowedStat) };
@@ -409,31 +421,31 @@ internal sealed partial class SshNetChannel(SftpClient client, IDisposable? key,
         }
         catch (SftpPathNotFoundException ex)
         {
-            throw new FileNotFoundException("The item does not exist on the server: " + ex.Message, ex);
+            throw Fault.New<FileNotFoundException>(SftpMsg.ItemNotOnServerText(ErrorText.ForPeople(ex)), ex);
         }
         catch (SftpPermissionDeniedException ex)
         {
-            throw new UnauthorizedAccessException("The server denied permission: " + ex.Message, ex);
+            throw Fault.New<UnauthorizedAccessException>(SftpMsg.PermissionDeniedText(ErrorText.ForPeople(ex)), ex);
         }
         catch (SshConnectionException ex)
         {
-            throw new RemoteDisconnectedException("The connection to the server was lost: " + RemoteErrorText.Reason(ex), ex);
+            throw Fault.New<RemoteDisconnectedException>(RemoteMsg.ConnectionLostText(ErrorText.ForPeople(ex)), ex);
         }
         catch (SshOperationTimeoutException ex)
         {
-            throw new RemoteDisconnectedException("The server stopped answering.", ex);
+            throw Fault.New<RemoteDisconnectedException>(SftpMsg.ServerStoppedAnsweringText, ex);
         }
         catch (ObjectDisposedException ex)
         {
-            throw new RemoteDisconnectedException("The connection was closed.", ex);
+            throw Fault.New<RemoteDisconnectedException>(SftpMsg.ConnectionClosedText, ex);
         }
         catch (SocketException ex)
         {
-            throw new RemoteDisconnectedException("The connection to the server was lost: " + RemoteErrorText.Reason(ex), ex);
+            throw Fault.New<RemoteDisconnectedException>(RemoteMsg.ConnectionLostText(ErrorText.ForPeople(ex)), ex);
         }
         catch (SshException ex)
         {
-            throw new IOException(RemoteErrorText.Reason(ex), ex);
+            throw Fault.New<IOException>(ErrorText.ForPeople(ex), ex);
         }
     }
 

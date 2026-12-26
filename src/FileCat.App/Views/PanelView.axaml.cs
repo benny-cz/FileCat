@@ -6,11 +6,14 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Commands;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Core.Threading;
 
@@ -33,6 +36,7 @@ public partial class PanelView : UserControl
         // of a list, so the inline TextBox must live beside the list in that tree.
         if (OperatingSystem.IsLinux()) List.PlaceRenameEditorIn(RenameOverlay);
         LiveRegions.Watch(FilterAnnouncement);
+        ShowQuickSearchWords();
         AddressRow.SizeChanged += (_, _) => UpdateAddressDensity();
         StatusBar.SizeChanged += (_, e) => StatusRightText.MaxWidth = Math.Max(120, e.NewSize.Width * 0.45);
         List.ActivateRequested += (_, _) => Activated?.Invoke();
@@ -42,10 +46,12 @@ public partial class PanelView : UserControl
         List.ContextMenuRequested += (_, context) => ShowContextMenu(point: context.Point, extended: List.ContextWithShift,
             invokedStoreIndex: context.StoreIndex);
         List.InspectRequested += (_, report) => _ = ShowInspectionAsync(report);
-        AutomationProperties.SetHelpText(List, "Ctrl+Shift+I inspects every full value in the focused row. Shift+F10 opens item actions.");
+        AutomationProperties.SetHelpText(List, MainWindowMsg.FileListHelp());
+        ToolTip.SetTip(CountSizesButton, MainWindowMsg.CountSizesTip());
         List.BackgroundContextRequested += (_, point) => ShowBackgroundContextMenu(point, List.ContextWithShift);
         List.HeaderContextRequested += (_, _) => ShowHeaderContextMenu();
         List.GotFocus += (_, _) => Activated?.Invoke();
+        List.InputClient.ShowIn(ComposedSearchText, StatusBar);
         // The number, or the tab strip beside the tabs, moves the whole panel.
         NumberBadge.PointerPressed += (_, e) =>
         {
@@ -114,6 +120,7 @@ public partial class PanelView : UserControl
         {
             if (TopLevel.GetTopLevel(this)?.DataContext is not MainViewModel vm) return;
             _main = vm;
+            ShowKeys();
             vm.PlacesChanged += OnPlacesChanged;
             if (vm.Services.Icons.Native is { } native) native.IconsLoaded += OnIconsLoaded;
             vm.Services.Icons.Cleared += OnIconsLoaded;
@@ -135,6 +142,18 @@ public partial class PanelView : UserControl
         AddHandler(PointerPressedEvent, OnHistoryButton, RoutingStrategies.Tunnel, handledEventsToo: true);
         // A press anywhere in a panel makes it the source (and, with two panels, the other one the target).
         AddHandler(PointerPressedEvent, OnAnyPress, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    /// <summary>The tips that name the key of a command; shown again when a person changed the keys.</summary>
+    internal void ShowKeys()
+    {
+        if (_main is not { } vm) return;
+        bool HasKey(string id) => vm.Services.Keymap.GetGestureText(id) is not null;
+        ToolTip.SetTip(TabOverflow, HasKey(CommandIds.TabList) ? MainWindowMsg.AllTabsKeyTip() : MainWindowMsg.AllTabsTip);
+        ToolTip.SetTip(NewTabButton, HasKey(CommandIds.NewTab) ? MainWindowMsg.NewTabKeyTip() : MainWindowMsg.NewTabTip);
+        ToolTip.SetTip(NumberBadge, MainWindowMsg.PanelNumberTip());
+        ToolTip.SetTip(LocationMenuButton, MainWindowMsg.ChangeLocationTip());
+        ToolTip.SetTip(FilterBox, MainWindowMsg.FilterTip("*.txt;*.log", "*.*|*.tmp"));
     }
 
     private void UpdateAddressDensity()
@@ -223,6 +242,7 @@ public partial class PanelView : UserControl
         var all = vm.BarPlaces();
         bool compact = vm.Services.Settings.CompactPlaces;
         var places = PlaceBarPolicy.Select(all, vm.Services.Settings.PinnedPlaces ?? [], compact);
+        // l10n: same-process (a signature of the row, compared only with the one that is shown)
         string shown = compact + "\n" + string.Join("\n", all.Select(p => $"{p.Group}|{p.Title}|{p.Detail}|{p.BarLabel}|{p.Location}|{p.Location?.Session}")) +
             "\nVisible:" + string.Join("|", places.Select(PlaceBarPolicy.Key));
         if (!force && shown == _placesShown)
@@ -242,8 +262,8 @@ public partial class PanelView : UserControl
         }
         // Last: the places that do not fit the row.
         var more = new Button { Classes = { "drive" }, Content = new TextBlock { Text = "»", FontWeight = Avalonia.Media.FontWeight.Bold, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center } };
-        ToolTip.SetTip(more, "More places: those the row has no room for");
-        Avalonia.Automation.AutomationProperties.SetName(more, "More places");
+        ToolTip.SetTip(more, MainWindowMsg.MorePlacesTip);
+        Avalonia.Automation.AutomationProperties.SetName(more, MainWindowMsg.MorePlaces);
         more.Click += (_, _) => ShowMorePlaces(more);
         DriveButtonsPanel.Children.Add(more);
         MarkCurrentPlace();
@@ -283,23 +303,23 @@ public partial class PanelView : UserControl
         {
             if (group is { } previous && previous != place.Group) items.Add(new Separator());
             group = place.Group;
-            var item = new MenuItem { Header = place.Title };
+            var item = new MenuItem { Header = place.Title.ToString() };
             if (place.Icon() is { } image) item.Icon = new Image { Source = image, Width = 16, Height = 16 };
-            ToolTip.SetTip(item, place.Detail);
+            ToolTip.SetTip(item, place.Detail?.ToString());
             item.Click += (_, _) => OpenPlace(place, newTab: false);
             items.Add(item);
         }
         if (_main is { } vm && _allBarPlaces.Count > 0)
         {
             if (items.Count > 0) items.Add(new Separator());
-            var pinMenu = new MenuItem { Header = "Pin places to bar" };
+            var pinMenu = new MenuItem { Header = MainWindowMsg.PinPlaces };
             var choices = new List<Control>();
             foreach (var place in _allBarPlaces)
             {
                 bool pinned = vm.Services.Settings.PinnedPlaces?.Contains(PlaceBarPolicy.Key(place), StringComparer.Ordinal) == true;
-                var choice = new MenuItem { Header = place.Title, ToggleType = MenuItemToggleType.CheckBox, IsChecked = pinned,
+                var choice = new MenuItem { Header = place.Title.ToString(), ToggleType = MenuItemToggleType.CheckBox, IsChecked = pinned,
                     IsEnabled = !vm.Services.SettingsReadOnly };
-                ToolTip.SetTip(choice, place.Detail);
+                ToolTip.SetTip(choice, place.Detail?.ToString());
                 choice.Click += (_, _) =>
                 {
                     if (!vm.SetPlacePinned(place, !pinned)) choice.IsChecked = pinned;
@@ -310,7 +330,7 @@ public partial class PanelView : UserControl
             items.Add(pinMenu);
             if (vm.Services.Settings.PinnedPlaces is { Count: > 0 })
             {
-                var clear = new MenuItem { Header = "Clear pinned Places", IsEnabled = !vm.Services.SettingsReadOnly };
+                var clear = new MenuItem { Header = MainWindowMsg.ClearPinnedPlaces, IsEnabled = !vm.Services.SettingsReadOnly };
                 clear.Click += (_, _) => vm.ClearPlacePins();
                 items.Add(clear);
             }
@@ -326,7 +346,7 @@ public partial class PanelView : UserControl
     {
         var content = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 3 };
         if (place.Icon() is { } image) content.Children.Add(new Image { Source = image, Width = 16, Height = 16 });
-        string? barLabel = place.BarLabel is { Length: > 0 } label ? label : compact ? place.Title : null;
+        string? barLabel = place.BarLabel?.ToString() is { Length: > 0 } label ? label : compact ? place.Title : null;
         if (barLabel is { Length: > 0 })
             content.Children.Add(new TextBlock
             {
@@ -339,9 +359,9 @@ public partial class PanelView : UserControl
         var tip = new Controls.RichTip(place.Title, detail: place.Detail, hints:
         [
             place.BarTip,
-            place.OpensInPanel ? "Middle-click opens it in a new tab" : null,
-            OperatingSystem.IsWindows() && place.Drive is not null ? "Right-click for drive properties" : null,
-            place.Variants.Count > 0 ? "Right-click offers: " + string.Join(", ", place.Variants.Select(v => v.Title)) : null,
+            place.OpensInPanel ? MainWindowMsg.PlaceMiddleClick : null,
+            OperatingSystem.IsWindows() && place.Drive is not null ? MainWindowMsg.PlaceDriveProperties : null,
+            place.Variants.Count > 0 ? MainWindowMsg.PlaceVariants(Fmt.List(place.Variants.Select(v => v.Title), ListKind.Plain)) : null,
         ]);
         ToolTip.SetTip(button, tip);
         Avalonia.Automation.AutomationProperties.SetName(button, place.Title);
@@ -375,20 +395,20 @@ public partial class PanelView : UserControl
     internal ContextMenu PlaceMenu(Place place)
     {
         var items = new List<Control>();
-        void Add(string header, Action act)
+        void Add([DisplayText] string header, Action act)
         {
             var item = new MenuItem { Header = header };
             item.Click += (_, _) => act();
             items.Add(item);
         }
-        Add(place.OpensInPanel ? "Open here" : "Open", () => OpenPlace(place, newTab: false));
-        if (place.OpensInPanel) Add("Open in a new tab", () => OpenPlace(place, newTab: true));
+        Add(place.OpensInPanel ? MainWindowMsg.PlaceOpenHere : MainWindowMsg.PlaceOpen, () => OpenPlace(place, newTab: false));
+        if (place.OpensInPanel) Add(MainWindowMsg.PlaceOpenInTab, () => OpenPlace(place, newTab: true));
         if (place.Variants.Count > 0) items.Add(new Separator());
         foreach (var variant in place.Variants) Add(variant.Title, () => OpenPlace(variant, newTab: false));
         if (OperatingSystem.IsWindows() && place.Drive is { } drive && _main is { } vm)
         {
             items.Add(new Separator());
-            Add("Drive properties", () => vm.ShowPropertiesForPath(drive.RootPath));
+            Add(MainWindowMsg.DriveProperties, () => vm.ShowPropertiesForPath(drive.RootPath));
         }
         if (_main is { } main)
         {
@@ -397,8 +417,8 @@ public partial class PanelView : UserControl
                 items.Add(ContextMenuFactory.Analyze(main, MainViewModel.AnalyzeDiskSpaceTitle, [root]));
             if (place.OpensInPanel && place.Location is { IsFileSystem: true } && Panel is { } placePanel)
             {
-                var permissions = new MenuItem { Header = "Permissions and ownership…", Icon = MenuIconFactory.Create(CommandIds.PermissionsOwnership) };
-                const string help = "Opens the place in a new tab and inspects that folder's permissions.";
+                var permissions = new MenuItem { Header = MainWindowMsg.PlacePermissions, Icon = MenuIconFactory.Create(CommandIds.PermissionsOwnership) };
+                string help = MainWindowMsg.PlacePermissionsHelp;
                 ToolTip.SetTip(permissions, help);
                 ToolTip.SetShowOnDisabled(permissions, true);
                 AutomationProperties.SetHelpText(permissions, help);
@@ -410,7 +430,7 @@ public partial class PanelView : UserControl
                 items.Add(permissions);
             }
             bool pinned = main.Services.Settings.PinnedPlaces?.Contains(PlaceBarPolicy.Key(place), StringComparer.Ordinal) == true;
-            var pin = new MenuItem { Header = pinned ? "Unpin from Places bar" : "Pin to Places bar",
+            var pin = new MenuItem { Header = pinned ? MainWindowMsg.UnpinPlace : MainWindowMsg.PinPlace,
                 IsEnabled = !main.Services.SettingsReadOnly };
             pin.Click += (_, _) => main.SetPlacePinned(place, !pinned);
             items.Add(pin);
@@ -534,13 +554,22 @@ public partial class PanelView : UserControl
         else if (e.PropertyName == nameof(TabViewModel.FilterValidationError)) UpdateFilterErrorName();
     }
 
+    /// <summary>The words before and after what is typed in "Quick search: rep", which stands between them in bold.</summary>
+    private void ShowQuickSearchWords()
+    {
+        var parts = MainWindowMsg.QuickSearchText("?").ToSegments().ToList();
+        int typed = parts.FindIndex(part => part.Kind != SegmentKind.Literal);
+        QuickSearchLead.Text = string.Concat(parts.Take(typed).Select(part => part.Text));
+        QuickSearchTail.Text = string.Concat(parts.Skip(typed + 1).Select(part => part.Text));
+    }
+
     private void UpdateFilterErrorName()
     {
         // The visible error can become hidden and unnamed as its binding clears.
         // Avalonia.Native aborts on a nil live-region name, so only the stable
         // and always named announcement node owns the live event.
         var error = _hookedTab?.FilterValidationError;
-        string announcement = string.IsNullOrWhiteSpace(error) ? "Filter ready" : error;
+        string announcement = string.IsNullOrWhiteSpace(error) ? MainWindowMsg.FilterReady : error;
         AutomationProperties.SetName(FilterError, announcement);
         FilterAnnouncement.Text = announcement;
     }
@@ -630,11 +659,11 @@ public partial class PanelView : UserControl
         List.Focus();
     }
 
-    private async Task CopyToClipboardAsync(string text)
+    private async Task CopyToClipboardAsync(string text, bool isName = false)
     {
         if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
-        await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, text);
-        if (TopLevel.GetTopLevel(this)?.DataContext is MainViewModel vm) vm.Notify("Copied " + text);
+        await TextClipboard.SetExactAsync(clipboard, text);
+        if (TopLevel.GetTopLevel(this)?.DataContext is MainViewModel vm) vm.Notify(isName ? MainWindowMsg.CopiedNameText(text) : MainWindowMsg.CopiedPathText(PathValue.Shown(text)));
     }
 
     /// <summary>One explicit keyboard stop exposes every provider-derived ancestor and its actions.</summary>
@@ -654,7 +683,7 @@ public partial class PanelView : UserControl
         {
             if (!Current())
             {
-                _main?.Notify("The path changed. Open the ancestor menu again for the current location.");
+                _main?.Notify(MainWindowMsg.AncestorPathChangedText);
                 return;
             }
             action();
@@ -663,21 +692,21 @@ public partial class PanelView : UserControl
         {
             var segment = segments[i];
             string path = PathLinks.PathUpTo(i);
-            string safePath = Formatters.SafeName(path);
-            string name = Formatters.SafeName(PathLinks.NameOf(i));
+            var shownPath = DialogText.ShownPath(path);
+            string name = PathLinks.NameOf(i);
             var group = new MenuItem
             {
-                Header = new TextBlock { Text = name.Length > 0 ? name : safePath, MaxWidth = 380,
+                Header = new TextBlock { Text = name.Length > 0 ? DialogText.WholeName(name) : shownPath, MaxWidth = 380,
                     TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis },
                 ItemsSource = new[]
                 {
-                    CreateAction("Open here", Core.Commands.CommandIds.Parent, () => Run(() => OnPathPartChosen(segment.Target, false)), safePath),
-                    CreateAction("Open in new tab", Core.Commands.CommandIds.NewTab, () => Run(() => OnPathPartChosen(segment.Target, true)), safePath),
-                    CreateAction("Copy path", Core.Commands.CommandIds.CopyPaths, () => Run(() => _ = CopyToClipboardAsync(path)), safePath),
+                    CreateAction(MainWindowMsg.AncestorOpenText, Core.Commands.CommandIds.Parent, () => Run(() => OnPathPartChosen(segment.Target, false)), shownPath),
+                    CreateAction(MainWindowMsg.AncestorOpenInTabText, Core.Commands.CommandIds.NewTab, () => Run(() => OnPathPartChosen(segment.Target, true)), shownPath),
+                    CreateAction(MainWindowMsg.AncestorCopyPathText, Core.Commands.CommandIds.CopyPaths, () => Run(() => _ = CopyToClipboardAsync(path)), shownPath),
                 },
             };
-            AutomationProperties.SetName(group, $"Ancestor {name}: {safePath}");
-            ToolTip.SetTip(group, safePath);
+            AutomationProperties.SetName(group, MainWindowMsg.AncestorName(name, PathValue.Shown(path)));
+            ToolTip.SetTip(group, shownPath.ToString());
             items.Add(group);
         }
         var menu = new ContextMenu { ItemsSource = items, Placement = PlacementMode.Bottom };
@@ -696,7 +725,7 @@ public partial class PanelView : UserControl
             if (Current() && originalItem is not null && tab.Listing.FocusedStoreIndex >= 0
                 && tab.Listing.TryGetFocused(out _) &&
                 !tab.Listing.GetItemRef(tab.Listing.FocusedStoreIndex).Equals(originalItem))
-                _main?.Notify("The listing changed while the ancestor menu was open; focus is on its current item.");
+                _main?.Notify(MainWindowMsg.AncestorListingChangedText);
             List.Focus();
         };
         menu.Open(AddressRow);
@@ -706,10 +735,10 @@ public partial class PanelView : UserControl
         }, DispatcherPriority.Input);
         return true;
 
-        static MenuItem CreateAction(string verb, string icon, Action run, string path)
+        static MenuItem CreateAction(LocalizedText verb, string icon, Action run, LocalizedText path)
         {
-            var item = new MenuItem { Header = verb, Icon = MenuIconFactory.Create(icon) };
-            AutomationProperties.SetName(item, $"{verb}: {path}");
+            var item = new MenuItem { Header = verb.ToString(), Icon = MenuIconFactory.Create(icon) };
+            AutomationProperties.SetName(item, Fmt.LabelValue(verb, path));
             item.Click += (_, _) => run();
             return item;
         }
@@ -725,27 +754,27 @@ public partial class PanelView : UserControl
         if (segments.Count == 0) return;
         int last = segments.Count - 1;
         var items = new List<Control>();
-        void Add(string header, string icon, Action run)
+        void Add([DisplayText] string header, string icon, Action run)
         {
             var item = new MenuItem { Header = header, Icon = MenuIconFactory.Create(icon) };
             item.Click += (_, _) => run();
             items.Add(item);
         }
-        Add("Copy full path", Core.Commands.CommandIds.CopyPaths, () => _ = CopyToClipboardAsync(PathLinks.Text));
+        Add(MainWindowMsg.CopyFullPath, Core.Commands.CommandIds.CopyPaths, () => _ = CopyToClipboardAsync(PathLinks.Text));
         if (segment >= 0 && segment < last)
-            Add($"Copy \u201C{PathLinks.PathUpTo(segment)}\u201D", Core.Commands.CommandIds.CopyPaths, () => _ = CopyToClipboardAsync(PathLinks.PathUpTo(segment)));
+            Add(MainWindowMsg.CopyPathPart(PathValue.Shown(PathLinks.PathUpTo(segment))), Core.Commands.CommandIds.CopyPaths, () => _ = CopyToClipboardAsync(PathLinks.PathUpTo(segment)));
         int named = segment >= 0 ? segment : last;
         if (PathLinks.NameOf(named) is { Length: > 0 } name)
-            Add($"Copy the name \u201C{name}\u201D", Core.Commands.CommandIds.CopyNames, () => _ = CopyToClipboardAsync(name));
+            Add(MainWindowMsg.CopyFolderName(name), Core.Commands.CommandIds.CopyNames, () => _ = CopyToClipboardAsync(name, isName: true));
         if (segment >= 0 && segment < last)
         {
             items.Add(new Separator());
             var target = segments[segment].Target;
-            Add($"Go to \u201C{PathLinks.NameOf(segment)}\u201D", Core.Commands.CommandIds.GoTo, () => OnPathPartChosen(target, false));
-            Add($"Open \u201C{PathLinks.NameOf(segment)}\u201D in a new tab", Core.Commands.CommandIds.NewTab, () => OnPathPartChosen(target, true));
+            Add(MainWindowMsg.GoToFolder(PathLinks.NameOf(segment)), Core.Commands.CommandIds.GoTo, () => OnPathPartChosen(target, false));
+            Add(MainWindowMsg.OpenFolderInTab(PathLinks.NameOf(segment)), Core.Commands.CommandIds.NewTab, () => OnPathPartChosen(target, true));
         }
         items.Add(new Separator());
-        Add("Edit the path", Core.Commands.CommandIds.Edit, FocusPathBox);
+        Add(MainWindowMsg.EditPath, Core.Commands.CommandIds.Edit, FocusPathBox);
         var menu = new ContextMenu { ItemsSource = items, Placement = PlacementMode.Pointer };
         menu.Open(PathLinks);
     }
@@ -942,10 +971,12 @@ public partial class PanelView : UserControl
     {
         var ws = panel.Workspace;
         var items = new List<Control>();
-        void Add(string header, string icon, Action action, bool enabled = true, string? gesture = null, string? reason = null)
+        // A key acts on the active tab, so another tab's menu shows none.
+        var keys = ReferenceEquals(tab, ws.ActivePanel?.ActiveTab) ? _main?.Services.Keymap : null;
+        void Add([DisplayText] string header, [Technical] string icon, Action action, bool enabled = true, [Technical] string? command = null, [DisplayText] string? reason = null)
         {
             var mi = new MenuItem { Header = header, Icon = MenuIconFactory.Create(icon), IsEnabled = enabled };
-            if (gesture is not null) mi.InputGesture = KeyGesture.Parse(gesture);
+            if (command is not null) MenuKeyText.SetChord(mi, keys?.GetChords(command).FirstOrDefault());
             if (!enabled && reason is not null)
             {
                 ToolTip.SetTip(mi, reason);
@@ -959,12 +990,19 @@ public partial class PanelView : UserControl
             };
             items.Add(mi);
         }
-        Add("Close tab", "tab.close", () => panel.CloseTab(tab), panel.CanCloseTab(tab), reason: PanelViewModel.KeepsOneTab);
-        Add("Close other tabs", "tab.closeOthers", () =>
+        var rename = new MenuItem { Header = MainWindowMsg.TabRename, Icon = MenuIconFactory.Create(CommandIds.RenameTab) };
+        rename.Click += async (_, _) =>
+        {
+            if (_main is { } vm) await vm.RenameTabAsync(tab);
+            List.Focus();
+        };
+        items.Add(rename);
+        Add(MainWindowMsg.TabClose, "tab.close", () => panel.CloseTab(tab), panel.CanCloseTab(tab), CommandIds.CloseTab, PanelViewModel.KeepsOneTab);
+        Add(MainWindowMsg.TabCloseOthers, "tab.closeOthers", () =>
         {
             foreach (var t in panel.Tabs.Where(t => !ReferenceEquals(t, tab) && !t.IsLocked).ToList()) panel.CloseTab(t);
         }, panel.Tabs.Count > 1);
-        Add("Duplicate tab", "tab.duplicate", () =>
+        Add(MainWindowMsg.TabDuplicate, "tab.duplicate", () =>
         {
             if (tab.Location is null) return;
             var dup = panel.OpenTab(tab.Location);
@@ -973,14 +1011,14 @@ public partial class PanelView : UserControl
             dup.ApplyState(s);
         });
         items.Add(new Separator());
-        Add(tab.IsLocked && !tab.ReturnToRoot ? "Unlock tab" : "Lock tab (navigation opens new tabs)", "tab.lock", () =>
+        Add(tab.IsLocked && !tab.ReturnToRoot ? MainWindowMsg.TabUnlock : MainWindowMsg.TabLock, "tab.lock", () =>
         {
             bool lockIt = !(tab.IsLocked && !tab.ReturnToRoot);
             tab.IsLocked = lockIt;
             tab.ReturnToRoot = false;
             tab.LockedRoot = lockIt ? tab.Location : null;
         });
-        Add(tab.IsLocked && tab.ReturnToRoot ? "Unlock tab" : "Lock tab at root (returns here when revisited)", "tab.lock", () =>
+        Add(tab.IsLocked && tab.ReturnToRoot ? MainWindowMsg.TabUnlock : MainWindowMsg.TabLockRoot, "tab.lock", () =>
         {
             bool lockIt = !(tab.IsLocked && tab.ReturnToRoot);
             tab.IsLocked = lockIt;
@@ -990,17 +1028,17 @@ public partial class PanelView : UserControl
         items.Add(new Separator());
         var target = ws.GetTarget(panel);
         // The last tab moved away leaves a fresh one at the same place behind (a panel keeps a tab).
-        Add(target is null ? "Move tab to target panel (no target)" : $"Move tab to panel {target.Number}", "tab.moveTarget", () =>
+        Add(target is null ? MainWindowMsg.TabMoveNoTarget : MainWindowMsg.TabMoveTo(target.Number), "tab.moveTarget", () =>
         {
             if (target is not null) ws.MoveTabToPanel(tab, target);
         }, target is not null);
-        Add(target is null ? "Copy tab to target panel (no target)" : $"Copy tab to panel {target.Number}", "tab.copyTarget", () =>
+        Add(target is null ? MainWindowMsg.TabCopyNoTarget : MainWindowMsg.TabCopyTo(target.Number), "tab.copyTarget", () =>
         {
-            if (target is not null && tab.Location is { } l) target.OpenTab(l);
+            if (target is not null && tab.Location is { } l) target.OpenTab(l).CustomName = tab.CustomName;
         }, target is not null);
         int index = panel.Tabs.IndexOf(tab);
-        Add("Move tab left", "tab.left", () => panel.MoveTab(tab, index - 1), index > 0, "Ctrl+Shift+PageUp");
-        Add("Move tab right", "tab.right", () => panel.MoveTab(tab, index + 1), index < panel.Tabs.Count - 1, "Ctrl+Shift+PageDown");
+        Add(MainWindowMsg.TabMoveLeft, "tab.left", () => panel.MoveTab(tab, index - 1), index > 0, CommandIds.MoveTabLeft);
+        Add(MainWindowMsg.TabMoveRight, "tab.right", () => panel.MoveTab(tab, index + 1), index < panel.Tabs.Count - 1, CommandIds.MoveTabRight);
         return new ContextMenu { ItemsSource = items };
     }
 
@@ -1035,7 +1073,7 @@ public partial class PanelView : UserControl
             var choice = other;
             var item = new MenuItem
             {
-                Header = $"Panel {other.Number}: {other.ActiveTab?.DisplayPath}",
+                Header = MainWindowMsg.PanelAndPath(other.Number, PathValue.Shown(other.ActiveTab?.DisplayPath ?? string.Empty)),
                 ToggleType = MenuItemToggleType.Radio,
                 IsChecked = ReferenceEquals(other, current),
             };
@@ -1076,17 +1114,17 @@ public partial class PanelView : UserControl
             if (column.SortField is not { } field || field == SortField.None) continue;
             string? metadataId = field == SortField.Metadata ? column.MetadataId : null;
             if (field == SortField.Metadata && metadataId is null) continue;
-            string label = Formatters.SafeName(column.DisplayHeader);
+            var label = column.DisplayHeader;
             bool current = tab.Listing.Sort.Field == field &&
                 (field != SortField.Metadata || tab.Listing.Sort.MetadataId == metadataId);
             var item = new MenuItem
             {
-                Header = label,
+                Header = label.ToString(),
                 ToggleType = MenuItemToggleType.Radio,
                 IsChecked = current,
             };
-            AutomationProperties.SetName(item, $"Sort by {label}" +
-                (current ? $", currently {(tab.Listing.Sort.Descending ? "descending" : "ascending")}; activate to reverse" : string.Empty));
+            AutomationProperties.SetName(item, MainWindowMsg.SortBy(
+                !current ? ColumnOrder.Other : tab.Listing.Sort.Descending ? ColumnOrder.Descending : ColumnOrder.Ascending, label));
             item.Click += (_, _) =>
             {
                 if (!ReferenceEquals(Panel, panel) || !ReferenceEquals(panel.ActiveTab, tab)) return;
@@ -1117,8 +1155,7 @@ public partial class PanelView : UserControl
     {
         if (_main is not { } main || Panel?.ActiveTab is not { CanReadSupplementaryEas: true } tab || tab.Location is not { } location) return;
         long generation = tab.NavigationGeneration;
-        bool admitted = await main.Dialogs.ConfirmAsync("Read extended attributes",
-            "Windows returns extended attribute names and value bytes in the same query. FileCat will acquire a bounded buffer, retain names, flags and lengths, and discard the values. The inventory does not display or export value excerpts.", "Read extended attributes");
+        bool admitted = await main.Dialogs.ConfirmAsync(MainWindowMsg.ReadEasTitle, MainWindowMsg.ReadEasQuestion, MainWindowMsg.ReadEasConfirm);
         if (!admitted || !ReferenceEquals(Panel?.ActiveTab, tab) || tab.Location != location || tab.NavigationGeneration != generation || !tab.CanReadSupplementaryEas) return;
         tab.Listing.AdmitSupplementaryEaQuery();
     }
@@ -1132,7 +1169,7 @@ public partial class PanelView : UserControl
         string device = provider.GetDeviceKey(item.Parent);
         var report = ReportWindow.ForSupplementaryValue(item.Name, ct =>
             FileObservationRequests.RunOwned(main.Services.Io, device, IoPriority.Interactive,
-                token => provider.ReadValueReport(item, identity, token), ct));
+                token => provider.ReadValueReport(item, identity, token), ct), main.Services.Jobs);
         report.Show(owner);
     }
 
@@ -1209,21 +1246,21 @@ public partial class PanelView : UserControl
         bool profiled = tab.UsesColumnProfiles;
         var columns = new MenuItem
         {
-            Header = "Set up columns…",
+            Header = MainWindowMsg.SetUpColumns,
             Icon = MenuIconFactory.Create(Core.Commands.CommandIds.ColumnProfilePrefix),
             IsEnabled = profiled,
         };
         string tip = profiled
-            ? $"Settings → Columns, on this panel's profile {Formatters.SafeName(vm.Services.Columns.NameOf(tab.ColumnProfile))} " +
-              $"(Alt+{tab.ColumnProfile}): its columns, their order and widths."
-            : "This view keeps its own columns; Settings → Columns sets those of folders, archives and connections.";
+            ? MainWindowMsg.ColumnsOfProfileTip(vm.Services.Columns.NameOf(tab.ColumnProfile),
+                LocalizedText.Of(MessageArg.Command(Core.Commands.CommandIds.ColumnProfilePrefix + tab.ColumnProfile)))
+            : MainWindowMsg.ColumnsOfViewTip;
         ToolTip.SetTip(columns, tip);
         if (!profiled)
         {
             ToolTip.SetShowOnDisabled(columns, true);
             AutomationProperties.SetHelpText(columns, tip);
         }
-        columns.Click += (_, _) => _ = vm.ShowSettingsAsync(SettingsDialog.ColumnsPage, tab.ColumnProfile);
+        columns.Click += (_, _) => _ = vm.ShowSettingsAsync(SettingsPage.Columns, tab.ColumnProfile);
         var menu = new ContextMenu { ItemsSource = new Control[] { columns }, Placement = PlacementMode.Pointer };
         _openItemMenu = menu;
         menu.Closed += (_, _) =>
@@ -1289,13 +1326,13 @@ public partial class PanelView : UserControl
                     vm.ShowPropertiesForPath(location.Path);
                     return;
                 case WindowsContextMenu.Result.ActionFailed:
-                    vm.Notify("Windows could not complete that action.", true);
+                    vm.Notify(MainWindowMsg.WindowsActionFailedText, true);
                     return;
                 case WindowsContextMenu.Result.Failed:
                     if (!_nativeMenuWarningShown)
                     {
                         _nativeMenuWarningShown = true;
-                        vm.Notify("Windows menu unavailable here; showing FileCat actions.", true);
+                        vm.Notify(MainWindowMsg.WindowsMenuUnavailableText, true);
                     }
                     break;
                 case WindowsContextMenu.Result.FileCatActions:
@@ -1310,7 +1347,7 @@ public partial class PanelView : UserControl
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Core.Diagnostics.AppLog.Error("The folder's context menu failed", ex);
-            vm.Notify("The folder's menu could not open: " + Formatters.SafeName(ex.Message), true);
+            vm.Notify(MainWindowMsg.FolderMenuFailedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -1328,6 +1365,8 @@ public partial class PanelView : UserControl
         string? invokedAnalysisRoot = null;
         IReadOnlyList<string>? markedAnalysisRoots = null;
         var permissionSelection = Panel?.ActiveTab is { Location: not null } permissionsTab ? MainViewModel.CapturePermissionsSelection(permissionsTab) : null;
+        var openWithTarget = vm.SupportsOpenWith ? MainViewModel.OpenWithTarget(Panel?.ActiveTab, invokedStoreIndex) : null;
+        var extractSelection = vm.CaptureExtractContextSelection(Panel?.ActiveTab, invokedStoreIndex);
         if (!Environment.IsPrivilegedProcess && Panel?.ActiveTab is { } source)
         {
             if (invokedStoreIndex is { } invoked)
@@ -1372,13 +1411,11 @@ public partial class PanelView : UserControl
                     try
                     {
                         vm.Services.Shell.Reveal(paths[0]!);
-                        vm.Notify(paths.Length == 1
-                            ? "Selected in Explorer. Choose Share there."
-                            : "The first item is selected in Explorer. Select the other items there, then choose Share.");
+                        vm.Notify(MainWindowMsg.ShareInExplorerText(Count.OneOrMany(paths.Length)));
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException)
                     {
-                        vm.Notify("Could not open Explorer for sharing: " + ex.Message, true);
+                        vm.Notify(MainWindowMsg.ExplorerNotOpenedText(ErrorText.ForPeople(ex)), true);
                     }
                     return;
                 }
@@ -1399,19 +1436,19 @@ public partial class PanelView : UserControl
                 }
                 if (result == WindowsContextMenu.Result.ActionFailed)
                 {
-                    vm.Notify("Windows could not complete that action.", true);
+                    vm.Notify(MainWindowMsg.WindowsActionFailedText, true);
                     return;
                 }
                 if (result == WindowsContextMenu.Result.FileCatActions) atFocus = point is null;
                 if (result == WindowsContextMenu.Result.Failed && !_nativeMenuWarningShown)
                 {
                     _nativeMenuWarningShown = true;
-                    vm.Notify("Windows menu unavailable here; showing FileCat actions.", true);
+                    vm.Notify(MainWindowMsg.WindowsMenuUnavailableText, true);
                 }
             }
         }
         if (request != _menuRequest) return;
-        var menu = ContextMenuFactory.Build(vm, invokedAnalysisRoot, markedAnalysisRoots, permissionSelection);
+        var menu = ContextMenuFactory.Build(vm, invokedAnalysisRoot, markedAnalysisRoots, permissionSelection, openWithTarget, extractSelection);
         AppendInspectionItem(menu);
         if (atFocus && List.FocusedRowBounds() is { } row)
         {
@@ -1434,11 +1471,11 @@ public partial class PanelView : UserControl
             ReferenceEquals(panel.ActiveTab, tab) && Equals(tab.Location, current);
         void Run(Action action)
         {
-            if (!Current()) { vm.Notify("The location changed. Open the parent menu again for the current location."); return; }
+            if (!Current()) { vm.Notify(MainWindowMsg.ParentMenuChangedText); return; }
             action();
             List.Focus();
         }
-        MenuItem Action(string header, string icon, Action run)
+        MenuItem Action([DisplayText] string header, string icon, Action run)
         {
             var item = new MenuItem { Header = header, Icon = MenuIconFactory.Create(icon) };
             item.Click += (_, _) => Run(run);
@@ -1449,9 +1486,9 @@ public partial class PanelView : UserControl
         {
             ItemsSource = new[]
             {
-                Action("Go to parent", Core.Commands.CommandIds.Parent, () => tab.Navigate(parent)),
-                Action("Open parent in new tab", Core.Commands.CommandIds.NewTab, () => panel.OpenTab(parent)),
-                Action("Copy parent path", Core.Commands.CommandIds.CopyPaths, () => _ = CopyToClipboardAsync(parentText)),
+                Action(MainWindowMsg.ParentGo, Core.Commands.CommandIds.Parent, () => tab.Navigate(parent)),
+                Action(MainWindowMsg.ParentOpenInTab, Core.Commands.CommandIds.NewTab, () => panel.OpenTab(parent)),
+                Action(MainWindowMsg.ParentCopyPath, Core.Commands.CommandIds.CopyPaths, () => _ = CopyToClipboardAsync(parentText)),
             },
             Placement = atFocus ? PlacementMode.BottomEdgeAlignedLeft : PlacementMode.Pointer,
         };
@@ -1470,8 +1507,8 @@ public partial class PanelView : UserControl
         if (menu.ItemsSource is IEnumerable<Control> original)
         {
             var items = original.ToList();
-            var inspect = new MenuItem { Header = "Inspect focused row…", IsEnabled = List.FocusedInspectionText() is not null };
-            ToolTip.SetTip(inspect, "Show every full displayed value for the focused item (Ctrl+Shift+I).");
+            var inspect = new MenuItem { Header = MainWindowMsg.InspectRow, IsEnabled = List.FocusedInspectionText() is not null };
+            ToolTip.SetTip(inspect, MainWindowMsg.InspectRowTip());
             inspect.Click += (_, _) => _ = ShowInspectionAsync(List.FocusedInspectionText());
             items.Add(new Separator());
             items.Add(inspect);
@@ -1492,9 +1529,9 @@ public partial class PanelView : UserControl
             MinHeight = 240,
             MaxHeight = 520,
         };
-        AutomationProperties.SetName(text, "Full values of focused item");
-        await vm.Dialogs.ShowCustomAsync("Inspect focused item", text,
-            [new DialogButton("Close", "close", IsDefault: true, IsCancel: true)], text, resizable: true,
+        AutomationProperties.SetName(text, MainWindowMsg.InspectTextName);
+        await vm.Dialogs.ShowCustomAsync(MainWindowMsg.InspectTitle, text,
+            [new DialogButton(DialogContractsMsg.Close, "close", IsDefault: true, IsCancel: true)], text, resizable: true,
             behavior: new DialogBehavior { SizeKey = "panel.inspect-item" });
     }
 }

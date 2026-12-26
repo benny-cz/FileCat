@@ -1,9 +1,11 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
 using Microsoft.Win32.SafeHandles;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Mtp;
 
@@ -11,6 +13,7 @@ namespace FileCat.Platform.Windows.Mtp;
 internal static class MtpMoveSafety
 {
     /// <summary>A private name beside the source, which a Move holds it under while it retires it.</summary>
+    [return: Technical]
     internal static string HoldName(string source) => source + ".filecat-move-" + Guid.NewGuid().ToString("N") + ".hold";
 
     /// <summary>
@@ -52,30 +55,30 @@ internal static class MtpMoveSafety
         try
         {
             if ((File.GetAttributes(held) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("The source changed to a link before Move could retire it.");
+                throw Fault.New<IOException>(MtpMsg.SourceBecameLinkText);
 
             // Read and mark the same held object for deletion. A concurrent pathname replacement cannot
             // redirect SetFileInformationByHandle to another object.
             using var handle = CreateFileW(held, 0x8001_0000 /* GENERIC_READ | DELETE */,
                 0x0000_0001 /* FILE_SHARE_READ */, 0, 3 /* OPEN_EXISTING */,
                 0x0200_0000 /* FILE_FLAG_OPEN_REPARSE_POINT */, 0);
-            if (handle.IsInvalid) throw new IOException("The moved source could not be held for verification.", new Win32Exception(Marshal.GetLastWin32Error()));
+            if (handle.IsInvalid) throw Fault.New<IOException>(MtpMsg.SourceNotHeldText, new Win32Exception(Marshal.GetLastWin32Error()));
             if (identitySurvivesRename)
             {
-                if (uploadedIdentity is not { } expected) throw new IOException("The uploaded source has no file identity.");
+                if (uploadedIdentity is not { } expected) throw Fault.New<IOException>(MtpMsg.UploadedSourceHasNoIdentityText);
                 FileIdentity current;
                 try { current = ProtectedHexFile.Identity(handle); }
-                catch (Win32Exception ex) { throw new IOException("The held source's file identity could not be read.", ex); }
+                catch (Win32Exception ex) { throw Fault.New<IOException>(MtpMsg.HeldSourceIdentityUnreadableText, ex); }
                 if (current != expected)
-                    throw new IOException("The source file object changed after upload; the replacement was retained.");
+                    throw Fault.New<IOException>(MtpMsg.SourceObjectChangedText);
             }
             using var input = new FileStream(handle, FileAccess.Read, 1024 * 1024);
             byte[] heldDigest = SHA256.HashData(input);
             if (!CryptographicOperations.FixedTimeEquals(uploadedDigest, heldDigest))
-                throw new IOException("The source pathname changed after upload; the replacement was retained.");
+                throw Fault.New<IOException>(MtpMsg.SourcePathChangedText);
             var disposition = new FileDispositionInfo { DeleteFile = 1 };
             if (!SetFileInformationByHandle(handle, 4 /* FileDispositionInfo */, ref disposition, Marshal.SizeOf<FileDispositionInfo>()))
-                throw new IOException("The verified source could not be retired.", new Win32Exception(Marshal.GetLastWin32Error()));
+                throw Fault.New<IOException>(MtpMsg.SourceNotRetiredText, new Win32Exception(Marshal.GetLastWin32Error()));
             retired = true;
         }
         finally
@@ -83,11 +86,11 @@ internal static class MtpMoveSafety
             if (!retired && File.Exists(held))
             {
                 if (File.Exists(source))
-                    throw new IOException($"The held source remains at {held} because the original name is occupied; review it before deleting anything.");
+                    throw Fault.New<IOException>(MtpMsg.HeldSourceRemainsNameTakenText(PathValue.Local(held)));
                 try { File.Move(held, source); }
                 catch (IOException ex)
                 {
-                    throw new IOException($"The held source remains at {held}; review it before deleting anything.", ex);
+                    throw Fault.New<IOException>(MtpMsg.HeldSourceRemainsText(PathValue.Local(held)), ex);
                 }
             }
         }

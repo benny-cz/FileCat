@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.FileSystem;
 
 /// <summary>Where a cloud storage provider keeps its files on this computer (on Windows, a Cloud Files sync root).</summary>
@@ -48,10 +51,11 @@ public static class CloudFiles
         // 0x40000 is RECALL_ON_OPEN in enumeration, but EA in queried attributes.
         var hints = enumerationAttributes ? attributes : attributes & ~RecallOnOpen;
         bool excluded = (attributes & (Pinned | Unpinned)) == (Pinned | Unpinned);
-        string policy = excluded ? "excluded" : (attributes & Pinned) != 0 ? "keep locally"
-            : (attributes & Unpinned) != 0 ? "allow removal" : "unspecified";
+        var policy = excluded ? FileSystemMsg.PinPolicyExcludedText : (attributes & Pinned) != 0 ? FileSystemMsg.PinPolicyKeepLocallyText
+            : (attributes & Unpinned) != 0 ? FileSystemMsg.PinPolicyAllowRemovalText : FileSystemMsg.PinPolicyUnspecifiedText;
         bool recall = (hints & (RecallOnOpen | RecallOnDataAccess | FileAttributes.Offline)) != 0;
-        return new(StateOf(hints, inSyncRoot, reparseTag), policy, recall ? "not fully present" : "not established", "not inspected");
+        return new(StateOf(hints, inSyncRoot, reparseTag), policy,
+            recall ? FileSystemMsg.LocalContentNotFullyPresentText : FileSystemMsg.LocalContentNotEstablishedText, FileSystemMsg.SynchronizationNotInspectedText);
     }
 
     /// <summary>The sync root <paramref name="path"/> lies in (itself included), or null.</summary>
@@ -63,7 +67,7 @@ public static class CloudFiles
     }
 }
 
-public sealed record CloudObservation(CloudState Indicator, string PinPolicy, string LocalContent, string Synchronization)
+public sealed record CloudObservation(CloudState Indicator, LocalizedText PinPolicy, LocalizedText LocalContent, LocalizedText Synchronization)
 {
-    public string Description => $"Pin policy: {PinPolicy}; local content: {LocalContent}; synchronization: {Synchronization}";
+    public LocalizedText Description => FileSystemMsg.CloudDescriptionText(PinPolicy, LocalContent, Synchronization);
 }

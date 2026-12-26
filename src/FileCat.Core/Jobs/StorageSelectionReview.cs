@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -92,7 +94,7 @@ public sealed class StorageSelectionReview : IDisposable
         lock (_gate)
         {
             Check(); if (revision != _revision) return;
-            if (_busy) throw new InvalidOperationException("This selection is already being inspected.");
+            if (_busy) throw Fault.New<InvalidOperationException>(JobsMsg.ThisSelectionAlreadyBeingInspectedText);
             _busy = true; _needsInspection = true; _checked = 0; action = _action;
         }
         try
@@ -112,12 +114,12 @@ public sealed class StorageSelectionReview : IDisposable
                 try
                 {
                     if (pin is not null && !pin.IsAlive)
-                        throw new StorageInspectionException(new(StorageReasonKind.IdentityChanged, "pin-retired", "The original lifetime pin retired. Close this review and select the item again.", true));
+                        throw new StorageInspectionException(new(StorageReasonKind.IdentityChanged, "pin-retired", JobsMsg.OriginalLifetimePinRetiredCloseThisText, true));
                     using var inspecting = StorageReviewResources.EnterRootInspection(pin?.Target ?? Targets[i]);
                     if (pin is null)
                     {
                         acquired = _adapter.InspectRoot(Targets[i], action, ct)
-                            ?? throw new InvalidOperationException("The adapter returned no lifetime pin.");
+                            ?? throw Fault.New<InvalidOperationException>(JobsMsg.AdapterReturnedNoLifetimePinText);
                         ReviewedStorageRoots.RequireLease(acquired, Targets[i]); observed = acquired.Observation;
                     }
                     else
@@ -171,7 +173,7 @@ public sealed class StorageSelectionReview : IDisposable
         lock (_gate)
         {
             Check(); var state = Snapshot();
-            if (revision != _revision || !state.CanApprove) throw new InvalidOperationException("This review changed or is not eligible. Inspect its current revision before approval.");
+            if (revision != _revision || !state.CanApprove) throw Fault.New<InvalidOperationException>(JobsMsg.ThisReviewChangedNotEligibleInspectText);
             var roots = _facts.Select((fact, i) => new StorageReviewedRoot(i, i, fact!)).ToImmutableArray();
             ReviewedStorageRoots.RequireMetadataBound(new { Targets, Roots = roots });
             var owner = TakeOwner()!;
@@ -204,16 +206,16 @@ public sealed class StorageSelectionReview : IDisposable
     {
         try { ReviewedStorageRoots.RequireMetadataBound(new { Targets, Roots = _facts, Errors = _errors }); }
         catch (ArgumentException)
-        { _problem = new(StorageReasonKind.FileCatBoundary, "review-metadata-limit", "The complete selection review exceeds its 2 MiB metadata bound. Close this review and select fewer items.", false); _needsInspection = false; }
+        { _problem = new(StorageReasonKind.FileCatBoundary, "review-metadata-limit", JobsMsg.CompleteSelectionReviewExceedsItsSizeText(2L << 20), false); _needsInspection = false; }
     }
     private static void RequireObservation(StorageObservation observation, IStorageReviewLease pin, StorageObjectIdentity expected, StorageTarget target)
     {
         if (!pin.IsAlive || observation.Identity != expected || observation.IsDirectory != (target.Source.Kind == EntryKind.Directory))
-            throw new StorageInspectionException(new(StorageReasonKind.IdentityChanged, "review-stale", "The original lifetime binding changed. Close this review and select the item again.", true));
+            throw new StorageInspectionException(new(StorageReasonKind.IdentityChanged, "review-stale", JobsMsg.OriginalLifetimeBindingChangedCloseThisText, true));
         if (
             !Enum.IsDefined(observation.Compression) || !Enum.IsDefined(observation.Efs) ||
-            observation.Ineligible is { } reason && (!Enum.IsDefined(reason.Kind) || reason.Code is null || reason.Code.Length > 128 || reason.Message is null || reason.Message.Length > 2000))
-            throw new InvalidOperationException("Pinned-root observation lost its original binding or valid shape.");
+            observation.Ineligible is { } reason && (!Enum.IsDefined(reason.Kind) || reason.Code is null || reason.Code.Length > 128))
+            throw Fault.New<InvalidOperationException>(JobsMsg.PinnedRootObservationLostItsOriginalText);
     }
     private static StorageProblem Describe(Exception ex)
     {
@@ -222,13 +224,12 @@ public sealed class StorageSelectionReview : IDisposable
             var reason = inspection.Problem;
             return new(Enum.IsDefined(reason.Kind) ? reason.Kind : StorageReasonKind.Unknown,
                 reason.Code is { Length: <= 128 } ? reason.Code : reason.Code is { } code ? code[..128] : "inspection-invalid-reason",
-                reason.Message is { Length: <= 2000 } ? reason.Message : reason.Message is { } detail ? detail[..2000] : "Inspection reason unavailable.", reason.IsError);
+                reason.Text, reason.IsError);
         }
-        string message = ex.Message.Length > 2000 ? ex.Message[..2000] : ex.Message;
         return new(ex is UnauthorizedAccessException ? StorageReasonKind.PermissionOrPolicy : ex is NotSupportedException
-            ? StorageReasonKind.FileCatBoundary : StorageReasonKind.TransientFailure, "inspection-" + ex.GetType().Name, message, ex is not NotSupportedException);
+            ? StorageReasonKind.FileCatBoundary : StorageReasonKind.TransientFailure, "inspection-" + ex.GetType().Name, ErrorText.ForPeople(ex), ex is not NotSupportedException);
     }
-    private void Check() { ObjectDisposedException.ThrowIf(_disposed, this); if (_transferred) throw new InvalidOperationException("This selection's pins were already transferred."); }
+    private void Check() { ObjectDisposedException.ThrowIf(_disposed, this); if (_transferred) throw Fault.New<InvalidOperationException>(JobsMsg.ThisSelectionsPinsAlreadyTransferredText); }
     public void Dispose()
     {
         StorageReviewOwner? cleanup;

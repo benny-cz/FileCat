@@ -15,34 +15,34 @@ internal ref struct RarHeaderReader(ReadOnlySpan<byte> data)
         ulong value = 0;
         for (int shift = 0; shift < 64; shift += 7)
         {
-            if (_data.IsEmpty) throw RarData.Corrupt("header ends inside a number");
+            if (_data.IsEmpty) throw RarData.Corrupt(WritingMsg.HeaderEndsInsideNumberText);
             byte b = _data[0];
             _data = _data[1..];
-            if (shift == 63 && (b & 0x7E) != 0) throw RarData.Corrupt("header number over 64 bits");
+            if (shift == 63 && (b & 0x7E) != 0) throw RarData.Corrupt(WritingMsg.HeaderNumberOver64BitsText);
             value |= (ulong)(b & 0x7F) << shift;
             if ((b & 0x80) == 0) return value;
         }
-        throw RarData.Corrupt("header number over 64 bits");
+        throw RarData.Corrupt(WritingMsg.HeaderNumberOver64BitsText);
     }
 
     /// <summary>A size or count that must fit a non-negative <see cref="long"/>.</summary>
     public long Size()
     {
         ulong value = VarInt();
-        if (value > long.MaxValue) throw RarData.Corrupt("header size out of range");
+        if (value > long.MaxValue) throw RarData.Corrupt(WritingMsg.HeaderSizeOutRangeText);
         return (long)value;
     }
 
     public int Int(int max)
     {
         ulong value = VarInt();
-        if (value > (ulong)max) throw RarData.Corrupt("header value out of range");
+        if (value > (ulong)max) throw RarData.Corrupt(WritingMsg.HeaderValueOutRangeText);
         return (int)value;
     }
 
     public byte Byte()
     {
-        if (_data.IsEmpty) throw RarData.Corrupt("header too short");
+        if (_data.IsEmpty) throw RarData.Corrupt(WritingMsg.HeaderTooShortText);
         byte b = _data[0];
         _data = _data[1..];
         return b;
@@ -68,7 +68,7 @@ internal ref struct RarHeaderReader(ReadOnlySpan<byte> data)
 
     public ReadOnlySpan<byte> Bytes(long count)
     {
-        if (count < 0 || count > _data.Length) throw RarData.Corrupt("header field past the end of the header");
+        if (count < 0 || count > _data.Length) throw RarData.Corrupt(WritingMsg.HeaderFieldPastEndHeaderText);
         var result = _data[..(int)count];
         _data = _data[(int)count..];
         return result;
@@ -83,7 +83,7 @@ internal ref struct RarHeaderReader(ReadOnlySpan<byte> data)
 
     public static string Utf8(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length > RarLimits.MaxNameBytes) throw RarData.Corrupt("name too long");
+        if (bytes.Length > RarLimits.MaxNameBytes) throw RarData.Corrupt(WritingMsg.NameTooLongText);
         int nul = bytes.IndexOf((byte)0);
         if (nul >= 0) bytes = bytes[..nul];
         return Encoding.UTF8.GetString(bytes);

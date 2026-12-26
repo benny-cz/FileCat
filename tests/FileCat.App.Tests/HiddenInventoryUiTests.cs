@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
@@ -22,8 +23,8 @@ public sealed class HiddenInventoryUiTests
             Interlocked.Increment(ref Queries);
             if (request.IncludeEaValues) Interlocked.Increment(ref ValueBearingQueries);
             return new(path, DateTimeOffset.UtcNow, request.IncludeEaValues ? [new("ONLY.EA", HiddenKind.NtfsAttribute, 8)] : [],
-                [new(HiddenKind.Stream, HiddenInventoryState.Complete, 0, "fixture"),
-                 new(HiddenKind.NtfsAttribute, request.IncludeEaValues ? HiddenInventoryState.Complete : HiddenInventoryState.NotInspected, request.IncludeEaValues ? 1 : 0, "fixture")], "fixture")
+                [new(HiddenKind.Stream, HiddenInventoryState.Complete, 0, LocalizedText.Rendered("fixture")),
+                 new(HiddenKind.NtfsAttribute, request.IncludeEaValues ? HiddenInventoryState.Complete : HiddenInventoryState.NotInspected, request.IncludeEaValues ? 1 : 0, LocalizedText.Rendered("fixture"))], LocalizedText.Rendered("fixture"))
                 { BoundToObject = true, ValueBearingQueryIssued = request.IncludeEaValues };
         }
         public byte[] Read(string path, HiddenItem item, int max) { Previews++; throw new InvalidOperationException(); }
@@ -62,7 +63,7 @@ public sealed class HiddenInventoryUiTests
             await Until(() => !tab.Listing.IsRefreshing && tab.Listing.TotalCount == 1);
             Assert.Equal(1, data.ValueBearingQueries); Assert.Equal(0, data.Previews);
             Assert.True(tab.Listing.SupplementaryInventory!.IsComplete);
-            Assert.Contains("1 extended attributes", tab.StatusLeft);
+            Assert.Contains("1 extended attribute (", tab.StatusLeft);
             Assert.Equal(3, tab.Listing.GetItemRef(tab.Listing.GetStoreIndex(tab.Listing.HasParentRow ? 1 : 0)).Ordinal);
         }
         finally { AccessibilityTests.Close(services, window, root); }

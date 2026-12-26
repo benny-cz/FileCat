@@ -1,3 +1,4 @@
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Search;
@@ -14,15 +15,19 @@ public sealed record ResultTag(Location Parent, string RelativeFolder, EntryKind
     /// <summary>Distinguishes duplicate names in one container (archives), so the entry maps back to its exact member.</summary>
     public int Ordinal { get; init; }
 
+    /// <summary>Metadata retained when a working-set reference was collected, for transfer revalidation.</summary>
+    public long? ReferenceSize { get; init; }
+    public long? ReferenceModified { get; init; }
+
     /// <summary>What the result set says about the item (its group among duplicates), shown in a details column.</summary>
     public string? Note { get; init; }
 
     public string KindText => Kind switch
     {
-        EntryKind.RegistryKey => "Key",
-        EntryKind.RegistryValue => "Value",
-        EntryKind.Directory => "Folder",
-        _ => "File",
+        EntryKind.RegistryKey => SearchMsg.Key,
+        EntryKind.RegistryValue => SearchMsg.Value,
+        EntryKind.Directory => SearchMsg.Folder,
+        _ => SearchMsg.File,
     };
     public string DetailsText => Note ?? string.Empty;
 }
@@ -30,6 +35,6 @@ public sealed record ResultTag(Location Parent, string RelativeFolder, EntryKind
 /// <summary>An entry in the list of working sets: the set it opens and how many items it holds.</summary>
 public sealed record WorkingSetTag(string Id, int Count) : IDisplayDetails
 {
-    public string KindText => "Working set";
-    public string DetailsText => Count == 1 ? "1 item" : $"{Count:N0} items";
+    public string KindText => SearchMsg.WorkingSet;
+    public string DetailsText => SearchMsg.ItemCount(Count);
 }

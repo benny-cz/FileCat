@@ -1,8 +1,11 @@
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Core.Threading;
+using FileCat.Remote.Messages;
 
 namespace FileCat.Remote.Sftp;
 
@@ -18,7 +21,8 @@ public enum HostKeyDecision
 /// <param name="Passphrase">A key passphrase rather than a password.</param>
 /// <param name="Retry">The previous secret was rejected.</param>
 /// <param name="CanSave">An OS credential store exists, so "save" is meaningful.</param>
-public sealed record SecretRequest(bool Passphrase, bool Retry, bool CanSave);
+/// <param name="SavedProblem">Why the saved secret could not be read, as a sentence for the person; null when there is none to report.</param>
+public sealed record SecretRequest(bool Passphrase, bool Retry, bool CanSave, LocalizedText? SavedProblem = null);
 
 public sealed record SecretAnswer(string Secret, bool Save);
 
@@ -28,6 +32,12 @@ public sealed record SecretAnswer(string Secret, bool Save);
 /// </summary>
 public interface IRemoteInteraction
 {
+    /// <summary>
+    /// Whether questions may come up now. While they may not (tabs restored at startup, until the person starts working),
+    /// the system's password store must not ask to be unlocked either.
+    /// </summary>
+    bool AsksNow => true;
+
     HostKeyDecision DecideHostKey(RemoteProfile profile, HostKeyCheck check);
 
     /// <summary>A password or key passphrase; null when the user cancels.</summary>
@@ -43,7 +53,7 @@ public interface IRemoteInteraction
     bool AllowUnencrypted(RemoteProfile profile) => false;
 
     /// <summary>Something the user should know that needs no answer (a password the OS store did not keep).</summary>
-    void Inform(RemoteProfile profile, string message) { }
+    void Inform(RemoteProfile profile, LocalizedText message) { }
 }
 
 /// <summary>SFTP profiles connect over SSH, FTP ones over FTP or FTPS.</summary>
@@ -75,13 +85,21 @@ public interface ISftpConnector
 }
 
 /// <summary>The server rejected the credentials (a retry may ask again, a bounded number of times).</summary>
-public sealed class RemoteAuthenticationException(string message, Exception? inner = null) : IOException(message, inner);
+public sealed class RemoteAuthenticationException(string message, Exception? inner) : IOException(message, inner)
+{
+    public RemoteAuthenticationException(string message) : this(message, null) { }
+}
 
 /// <summary>The user or FileCat's trust store did not accept the server's host key.</summary>
 public sealed class HostKeyRejectedException(string message) : IOException(message);
 
 /// <summary>The user canceled a prompt that connecting needed.</summary>
-public sealed class ConnectCanceledException() : OperationCanceledException("Connecting was canceled.");
+public sealed class ConnectCanceledException : OperationCanceledException
+{
+    public ConnectCanceledException() : this(SftpMsg.ConnectingCanceledText) { }
+
+    private ConnectCanceledException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+}
 
 /// <summary>
 /// Connecting needed a question the UI does not ask right now (tabs restored at startup): an error the panel shows,
@@ -165,10 +183,10 @@ public sealed class SftpConnections : IDisposable
     public SftpLease Lease(string profileId, CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        var profile = _profiles(profileId) ?? throw new IOException("This connection is not configured any more.");
+        var profile = _profiles(profileId) ?? throw Fault.New<IOException>(SftpMsg.ConnectionNotConfiguredText);
         var pool = _pools.GetOrAdd(profileId, _ => new Pool(profile.IsFtp ? MaxPerFtpServer : MaxPerServer));
         if (!pool.Slots.Wait(TimeSpan.FromMinutes(2), ct))
-            throw new IOException($"All {pool.Size} connections to {profile.Display} are busy; try again when a transfer finishes.");
+            throw Fault.New<IOException>(SftpMsg.AllConnectionsBusyText(pool.Size, profile.Display));
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -278,16 +296,34 @@ public sealed class SftpConnections : IDisposable
             _plainAllowed[profile.Id] = true;
         }
         string? known = _sessionSecrets.GetValueOrDefault(profile.Id);
-        if (known is null && profile.SaveSecret)
+        bool savedUnread = known is null && profile.SaveSecret;
+        LocalizedText? savedProblem = null;
+        void ReadSaved()
         {
+            bool asksNow = Interaction.AsksNow;
             // The system's store may ask the person first (to unlock the keychain or keyring, or to let this FileCat
             // read the item), and it is not the server's work either way: not counted as the server's hang (I684).
             using (DeviceIoScheduler.AwaitingUser())
             {
-                try { known = _secrets.Read(profile.SecretKey); }
-                catch (IOException ex) { AppLog.Warn("Could not read a saved secret", ex); }
+                try
+                {
+                    known = asksNow ? _secrets.Read(profile.SecretKey) : _secrets.ReadWithoutAsking(profile.SecretKey);
+                    savedUnread = false;
+                }
+                catch (SecretStoreLockedException ex) when (!asksNow)
+                {
+                    // Left for later: the question that needs the secret is deferred, too (O26).
+                    AppLog.Info("A saved secret stays unread until someone starts working: " + Fault.English(ex));
+                }
+                catch (IOException ex)
+                {
+                    AppLog.Warn("Could not read a saved secret", ex);
+                    savedProblem = ErrorText.ForPeople(ex);
+                    savedUnread = false;
+                }
             }
         }
+        if (savedUnread) ReadSaved();
         bool rejectedHostKey = false;
         for (int attempt = 1; ; attempt++)
         {
@@ -306,8 +342,11 @@ public sealed class SftpConnections : IDisposable
                 ApproveCertificate = certificate => ApproveCertificate(profile, certificate),
                 GetSecret = passphrase =>
                 {
+                    // Someone may have started working since this attempt began: the store may ask them now.
+                    if (savedUnread && Interaction.AsksNow) ReadSaved();
                     if (!retry && known is not null) return known;
-                    var answer = Asking(() => Interaction.AskSecret(profile, new SecretRequest(passphrase, retry, _secrets.IsPersistent)));
+                    var answer = Asking(() => Interaction.AskSecret(profile,
+                        new SecretRequest(passphrase, retry, _secrets.IsPersistent, retry ? null : savedProblem)));
                     if (answer is null) throw new ConnectCanceledException();
                     known = answer.Secret;
                     _sessionSecrets[profile.Id] = answer.Secret;
@@ -335,7 +374,7 @@ public sealed class SftpConnections : IDisposable
             }
             catch (IOException) when (rejectedHostKey)
             {
-                throw new HostKeyRejectedException($"The host key of {profile.Display} was not accepted, so FileCat did not connect.");
+                throw Fault.New<HostKeyRejectedException>(SftpMsg.HostKeyNotAcceptedText(profile.Display));
             }
             // Authentication has succeeded. A save/notification failure must neither abandon its channel nor retry
             // authentication: this caller owns the channel until the remaining setup has returned it to the pool.
@@ -360,7 +399,7 @@ public sealed class SftpConnections : IDisposable
         try
         {
             using (DeviceIoScheduler.AwaitingUser())
-                _secrets.Write(profile.SecretKey, secret, $"FileCat: {profile.Name} ({RemoteProtocols.Describe(profile.Protocol)}, {profile.Display})");
+                _secrets.Write(profile.SecretKey, secret, StoreLabel(profile));
             if (!profile.SaveSecret)
             {
                 profile.SaveSecret = true;
@@ -370,8 +409,23 @@ public sealed class SftpConnections : IDisposable
         catch (IOException ex)
         {
             AppLog.Warn("Could not save a secret", ex);
-            Interaction.Inform(profile, "The password was not saved, so FileCat keeps it only until it closes. " + ex.Message);
+            Interaction.Inform(profile, Fmt.Sentences(SftpMsg.PasswordNotSavedText, ErrorText.ForPeople(ex)));
         }
+    }
+
+    /// <summary>What the system's password store shows for a secret of FileCat's: English in every interface language, since it stays there.</summary>
+    internal static string StoreLabel(RemoteProfile profile)
+    {
+        // l10n: stored-form (the label in the system's password store)
+        string protocol = profile.Protocol switch
+        {
+            RemoteProtocols.FtpExplicitTls => "FTPS (explicit TLS)",
+            RemoteProtocols.FtpImplicitTls => "FTPS (implicit TLS)",
+            RemoteProtocols.Ftp => "FTP (unencrypted)",
+            _ => RemoteProtocols.ShortName(profile.Protocol),
+        };
+        // l10n: stored-form (the label in the system's password store)
+        return $"FileCat: {profile.Name} ({protocol}, {profile.Display})";
     }
 
     /// <summary>
@@ -390,8 +444,21 @@ public sealed class SftpConnections : IDisposable
         var check = trust.Check(profile.Host, profile.Port, certificate);
         if (check.Status is Ftp.CertificateStatus.Valid or Ftp.CertificateStatus.Pinned) return true;
         var decision = Asking(() => Interaction.DecideCertificate(profile, check));
-        if (decision == HostKeyDecision.AcceptAndRemember) trust.Remember(profile.Host, profile.Port, certificate.Sha256);
-        return decision != HostKeyDecision.Reject;
+        if (decision == HostKeyDecision.Reject) return false;
+        if (decision == HostKeyDecision.AcceptAndRemember)
+        {
+            try { trust.Remember(check); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { Interaction.Inform(profile, SftpMsg.DidNotConnectText(ErrorText.ForPeople(ex))); return false; }
+            if (trust.Check(profile.Host, profile.Port, certificate).Status == Ftp.CertificateStatus.Pinned) return true;
+            Interaction.Inform(profile, SftpMsg.CertificatePinNotVerifiedText);
+            return false;
+        }
+        var current = trust.Check(profile.Host, profile.Port, certificate);
+        if (current.Status == Ftp.CertificateStatus.Pinned ||
+            current.Status == check.Status && current.PinnedSha256 == check.PinnedSha256) return true;
+        Interaction.Inform(profile, SftpMsg.CertificateTrustChangedDuringApprovalText);
+        return false;
     }
 
     private bool ApproveHostKey(RemoteProfile profile, byte[] key)
@@ -405,13 +472,25 @@ public sealed class SftpConnections : IDisposable
                 // Said, not only refused: the connection itself reports only "Key exchange negotiation failed" (review
                 // finding R-M14).
                 Interaction.Inform(profile, check.Status == HostKeyStatus.Revoked
-                    ? $"FileCat did not connect to {profile.Host}: its {check.KeyType} key ({check.Fingerprint}) is marked revoked in {check.Source}."
-                    : $"FileCat did not connect to {profile.Host}: its key could not be checked. {check.Problem}");
+                    ? SftpMsg.HostKeyRevokedText(profile.Host, check.KeyType, check.Fingerprint, PathValue.Local(check.Source))
+                    : Fmt.Sentences(SftpMsg.HostKeyNotCheckedText(profile.Host), check.Problem));
                 return false;
         }
         var decision = Asking(() => Interaction.DecideHostKey(profile, check));
-        if (decision == HostKeyDecision.AcceptAndRemember) _trust.Remember(profile.Host, profile.Port, key);
-        return decision != HostKeyDecision.Reject;
+        if (decision == HostKeyDecision.Reject) return false;
+        if (decision == HostKeyDecision.AcceptAndRemember)
+        {
+            try { _trust.Remember(check, key); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { Interaction.Inform(profile, SftpMsg.DidNotConnectText(ErrorText.ForPeople(ex))); return false; }
+            if (_trust.Check(profile.Host, profile.Port, key).Status == HostKeyStatus.Trusted) return true;
+            Interaction.Inform(profile, SftpMsg.HostKeyNotVerifiedText);
+            return false;
+        }
+        HostKeyCheck current = _trust.Check(profile.Host, profile.Port, key);
+        if (current.Status == HostKeyStatus.Trusted || current == check) return true;
+        Interaction.Inform(profile, SftpMsg.HostKeyTrustChangedDuringApprovalText);
+        return false;
     }
 
     public void Dispose()

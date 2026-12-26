@@ -45,7 +45,9 @@ public sealed class RemoteOpenOwnershipTests(ITestOutputHelper output)
         rig.Connector.CloseFailure = secondary ? new IOException("Owned secondary channel close failure") : null;
         IContentSource? content = null;
         Exception? observed = Record.Exception(() => content = rig.Provider.OpenContent(rig.Item));
-        var initial = rig.Connector.Channels.Single(c => c.ProfileId == rig.Profile.Id);
+        var initial = rig.Connector.Channels.SingleOrDefault(c => c.ProfileId == rig.Profile.Id) ??
+            throw new InvalidOperationException(
+                $"OpenContent did not reach the primary connector. Observed error: {observed}", observed);
         string[] initialPaths = initial.Reads.Select(s => s.Path).ToArray();
         int readsAfterOpen = initial.Reads.Count;
         bool[] releasedAfterOpen = initialPaths.Select(Exclusive).ToArray();

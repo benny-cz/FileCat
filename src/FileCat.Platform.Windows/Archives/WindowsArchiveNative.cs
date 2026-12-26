@@ -1,8 +1,11 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Archives;
@@ -29,25 +32,23 @@ internal static unsafe partial class WindowsArchiveNative
         DeviceInfo device;
         IoStatus io;
         int status = NtQueryVolumeInformationFile(directory, &io, &device, (uint)sizeof(DeviceInfo), 4 /* FileFsDeviceInformation */);
-        if (status < 0) throw NtFile.Error(status, "Query archive volume device");
+        if (status < 0) throw NtFile.Error(status, ArchivesMsg.QueryArchiveVolumeDeviceText);
         if (io.Information != sizeof(DeviceInfo) || device.Type != 7 /* FILE_DEVICE_DISK (underlying media, not driver type 8) */ ||
             (device.Characteristics & 0x10 /* FILE_REMOTE_DEVICE */) != 0)
-            throw new NotSupportedException($"The held archive directory is not on a supported local disk filesystem (type={device.Type}, flags={device.Characteristics:X8}, bytes={io.Information}).");
+            throw Fault.New<NotSupportedException>(ArchivesMsg.HeldArchiveDirectoryNotSupportedLocalText(device.Type, device.Characteristics.ToString("X8", CultureInfo.InvariantCulture), io.Information));
         char* name = stackalloc char[261];
         if (!GetVolumeInformationByHandle(directory, null, 0, out _, out _, out uint flags, name, 261))
             throw new Win32Exception(Marshal.GetLastPInvokeError());
         string fileSystem = new(name);
         if (requirePrivateNtfs && (fileSystem != "NTFS" || (flags & 0x8 /* PERSISTENT_ACLS */) == 0 || (flags & 0x80000 /* READ_ONLY_VOLUME */) != 0))
-            throw new NotSupportedException("Private archive storage is currently implemented only for writable local NTFS.");
-        if ((flags & 0x80000 /* READ_ONLY_VOLUME */) != 0) throw new NotSupportedException("The held output volume is read-only.");
+            throw Fault.New<NotSupportedException>(ArchivesMsg.PrivateArchiveStorageCurrentlyImplementedOnlyText);
+        if ((flags & 0x80000 /* READ_ONLY_VOLUME */) != 0) throw Fault.New<NotSupportedException>(ArchivesMsg.HeldOutputVolumeReadOnlyText);
         return new(fileSystem, flags, device.Type, device.Characteristics);
     }
 
-    internal const string NotRegular = "A regular, non-reparse archive file is required.";
-
     internal static uint Regular(SafeFileHandle handle, long maximumLength, bool artifact, bool mayRename)
     {
-        if (GetFileType(handle) != 1 /* FILE_TYPE_DISK */) throw new IOException("Archive input is not a disk file.");
+        if (GetFileType(handle) != 1 /* FILE_TYPE_DISK */) throw Fault.New<IOException>(ArchivesMsg.ArchiveInputNotDiskFileText);
         StandardInfo info;
         if (!GetFileInformationByHandleEx(handle, 1 /* FileStandardInfo */, &info, (uint)sizeof(StandardInfo)))
             throw new Win32Exception(Marshal.GetLastPInvokeError());
@@ -55,11 +56,15 @@ internal static unsafe partial class WindowsArchiveNative
         // Initial strict storage deliberately refuses every reparse type, including cloud placeholders. Hydration and
         // their provider-specific metadata require qualification before they can be admitted here.
         if (info.Directory != 0 || info.DeletePending != 0 || NtFile.IsDirectory(basic.FileAttributes) || NtFile.IsReparsePoint(basic.FileAttributes))
-            throw new IOException(NotRegular);
-        if (info.EndOfFile < 0 || info.EndOfFile > maximumLength) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The archive file exceeds its physical byte limit.");
-        if (artifact && info.NumberOfLinks != 1) throw new IOException("A private archive artifact must have exactly one link.");
+        {
+            var error = Fault.New<IOException>(ArchivesMsg.RegularNonReparseArchiveFileRequiredText);
+            Fault.SetReason(error, ArchiveFileProblem.NotRegular);
+            throw error;
+        }
+        if (info.EndOfFile < 0 || info.EndOfFile > maximumLength) throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, ArchivesMsg.ArchiveFileExceedsItsPhysicalByte), ArchivesMsg.ArchiveFileExceedsItsPhysicalByteText);
+        if (artifact && info.NumberOfLinks != 1) throw Fault.New<IOException>(ArchivesMsg.PrivateArchiveArtifactMustHaveExactlyText);
         if (mayRename && (basic.FileAttributes & (uint)FileAttributes.ReadOnly) != 0)
-            throw new UnauthorizedAccessException("The archive file is read-only.");
+            throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.ArchiveFileReadOnlyText);
         return info.NumberOfLinks;
     }
 
@@ -67,7 +72,7 @@ internal static unsafe partial class WindowsArchiveNative
     {
         var info = DirectoryObject(handle);
         if (info.Directory == 0 || !NtFile.IsDirectory(NtFile.GetBasic(handle).FileAttributes))
-            throw new IOException("A non-reparse source folder is required.");
+            throw Fault.New<IOException>(ArchivesMsg.NonReparseSourceFolderRequiredText);
         return info.NumberOfLinks;
     }
 
@@ -76,17 +81,18 @@ internal static unsafe partial class WindowsArchiveNative
     internal static void DirectoryOriginStream(SafeFileHandle handle) => _ = DirectoryObject(handle);
     private static StandardInfo DirectoryObject(SafeFileHandle handle)
     {
-        if (GetFileType(handle) != 1) throw new IOException("A disk object is required for folder origin capture.");
+        if (GetFileType(handle) != 1) throw Fault.New<IOException>(ArchivesMsg.DiskObjectRequiredFolderOriginCaptureText);
         StandardInfo info;
         if (!GetFileInformationByHandleEx(handle, 1, &info, (uint)sizeof(StandardInfo)))
             throw new Win32Exception(Marshal.GetLastPInvokeError());
         if (info.DeletePending != 0 || info.NumberOfLinks == 0 || NtFile.IsReparsePoint(NtFile.GetBasic(handle).FileAttributes))
-            throw new IOException("A live non-reparse folder object is required.");
+            throw Fault.New<IOException>(ArchivesMsg.LiveNonReparseFolderObjectRequiredText);
         return info;
     }
 
     internal static byte[] PrivateSecurityDescriptor(string owner)
     {
+        // l10n: technical (a security descriptor in its text form)
         var descriptor = new RawSecurityDescriptor($"O:{owner}D:P(A;;FA;;;{owner})(A;;FA;;;SY)");
         var bytes = new byte[descriptor.BinaryLength];
         descriptor.GetBinaryForm(bytes, 0);
@@ -103,21 +109,21 @@ internal static unsafe partial class WindowsArchiveNative
         try
         {
             if (error != 0) throw new Win32Exception(error);
-            if (pointer == 0) throw new IOException("Archive artifact permissions are unavailable.");
+            if (pointer == 0) throw Fault.New<IOException>(ArchivesMsg.ArchiveArtifactPermissionsUnavailableText);
             int length = GetSecurityDescriptorLength(pointer);
-            if (length <= 0 || length > 64 * 1024) throw new IOException("Archive artifact permissions are unsupported.");
+            if (length <= 0 || length > 64 * 1024) throw Fault.New<IOException>(ArchivesMsg.ArchiveArtifactPermissionsUnsupportedText);
             byte[] bytes = new byte[length]; Marshal.Copy(pointer, bytes, 0, length);
             var security = new RawSecurityDescriptor(bytes, 0);
             if (security.Owner?.Value != owner || !inheritedFile&&(security.ControlFlags & ControlFlags.DiscretionaryAclProtected) == 0 ||
                 security.DiscretionaryAcl is not { Count: 2 } acl)
-                throw new UnauthorizedAccessException("Archive artifact permissions are no longer private.");
+                throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.ArchiveArtifactPermissionsNoLongerPrivateText);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var entry in acl)
                 if (entry is not CommonAce { AceQualifier: AceQualifier.AccessAllowed, IsCallback: false, AccessMask: 0x1f01ff } ace ||
                     (editDirectory?ace.AceFlags is not (AceFlags.None or (AceFlags.ObjectInherit|AceFlags.ContainerInherit)):
                         inheritedFile?ace.AceFlags is not (AceFlags.None or AceFlags.Inherited):ace.AceFlags!=AceFlags.None)||
                     ace.SecurityIdentifier.Value != owner && ace.SecurityIdentifier.Value != "S-1-5-18" || !seen.Add(ace.SecurityIdentifier.Value))
-                    throw new UnauthorizedAccessException("Archive artifact permissions are no longer private.");
+                    throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.ArchiveArtifactPermissionsNoLongerPrivateText);
         }
         finally { if (pointer != 0) LocalFree(pointer); }
     }
@@ -140,10 +146,10 @@ internal static unsafe partial class WindowsArchiveNative
         try
         {
             if (error != 0) throw new Win32Exception(error);
-            if (pointer == 0) throw new IOException("The archive permission descriptor is unavailable.");
+            if (pointer == 0) throw Fault.New<IOException>(ArchivesMsg.ArchivePermissionDescriptorUnavailableText);
             int length = GetSecurityDescriptorLength(pointer);
             if (length <= 0 || length > WindowsArchiveOuterMetadata.MaxSecurityBytes)
-                throw new IOException("The archive permission descriptor exceeds the supported bound.");
+                throw Fault.New<IOException>(ArchivesMsg.ArchivePermissionDescriptorExceedsSupportedBoundText);
             byte[] bytes = new byte[length]; Marshal.Copy(pointer, bytes, 0, length);
             return bytes;
         }
@@ -191,8 +197,8 @@ internal static unsafe partial class WindowsArchiveNative
         }
         if (!directory && !data || zone != (origin.State == ArchiveOriginState.Present)) throw UnexpectedStreams();
     }
-    private static ArchiveWriteException UnexpectedStreams() => new(ArchiveWriteReason.PublicationUnavailable,
-        "The new archive's complete data and required origin stream inventory could not be established.");
+    private static ArchiveWriteException UnexpectedStreams() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
+        ArchivesMsg.NewArchivesCompleteDataRequiredOrigin), ArchivesMsg.NewArchivesCompleteDataRequiredOriginText);
 
     internal static bool HasNoExtendedAttributes(SafeFileHandle handle)
     {

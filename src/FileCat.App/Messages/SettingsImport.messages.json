@@ -1,0 +1,298 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "SettingsImport",
+  "messages": {
+    "BookmarkImportLimit": {
+      "text": {
+        "one": "Bookmark import is limited to {bookmarks} bookmarks and {length} character per name.",
+        "other": "Bookmark import is limited to {bookmarks} bookmarks and {length} characters per name."
+      },
+      "args": { "bookmarks": "count", "length": "count" },
+      "plural": "length",
+      "role": "notification",
+      "note": "{bookmarks}: the most bookmarks that one import takes, 2,000; {length}: the longest name of a bookmark, 1,024 characters."
+    },
+    "TabSetLimit": {
+      "text": {
+        "one": "Only the first {count} tab set is available in one import.",
+        "other": "Only the first {count} tab sets are available in one import."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "A tab set is a saved arrangement of panels and tabs in the other program. {count}: 64."
+    },
+    "TabSetExceedsTabLimit": {
+      "text": {
+        "one": "A tab set exceeded FileCat’s limit of {count} tab and was skipped.",
+        "other": "A tab set exceeded FileCat’s limit of {count} tabs and was skipped."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "A tab set is a saved arrangement of panels and tabs in the other program. {count}: 512."
+    },
+    "TabNamesTooLong": {
+      "text": {
+        "one": "Some tab names exceeded {count} character. Those tabs use automatic names.",
+        "other": "Some tab names exceeded {count} characters. Those tabs use automatic names."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "{count}: the longest name of a tab, 200 characters. An automatic name is the name of the tab's folder."
+    },
+    "SelectedFileExceedsImportLimit": {
+      "text": "The selected file exceeds the {limit} import limit.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "{limit}: the largest settings file that FileCat reads, 8 MiB."
+    },
+    "CouldNotReadCompanionFile": {
+      "text": "Could not read {name}. Check the profile folder or select the file separately.",
+      "args": { "name": { "type": "name", "example": "default.tab" } },
+      "role": "notification",
+      "note": "{name}: one of the other program's settings files in the chosen profile folder."
+    },
+    "PreferenceLabel": {
+      "text": {
+        "toolbar": "Show toolbar",
+        "commandLine": "Show command line",
+        "functionKeys": "Show function key bar",
+        "showHidden": "Show hidden and system files",
+        "naturalSort": "Natural number sorting",
+        "directoriesFirst": "Directories first"
+      },
+      "args": {
+        "preference": {
+          "type": "enum",
+          "of": "FileCat.App.Services.ImportedPreference",
+          "members": ["toolbar", "commandLine", "functionKeys", "showHidden", "naturalSort", "directoriesFirst"]
+        }
+      },
+      "select": "preference",
+      "role": "choice",
+      "note": "Check boxes: the settings of the other program that can be taken over. Natural number sorting: “file 2” before “file 10”.",
+      "deferred": true
+    },
+    "DoubleCommanderFavorite": {
+      "text": "Double Commander favorite",
+      "role": "proposedName",
+      "note": "The name that a saved workspace gets when a favorite tab set of the program Double Commander has no name of its own."
+    },
+    "AdditionalNotesOmitted": {
+      "text": "Additional import notes were omitted.",
+      "role": "notification"
+    },
+    "BookmarksSkipped": {
+      "text": "Some bookmarks used a command, plugin, or a folder path unsupported on this computer and were skipped.",
+      "role": "notification"
+    },
+    "EmptyPanelOpensAtComputer": {
+      "text": "A panel with no importable folders opens at Computer.",
+      "role": "notification",
+      "note": "Computer: the place in FileCat that lists the drives."
+    },
+    "SourceFileChangedWhileRead": {
+      "text": "The source file changed while it was being read.",
+      "role": "error"
+    },
+    "XmlExportHasNoRoot": {
+      "text": "The XML export has no root element.",
+      "role": "error"
+    },
+    "TabsSkipped": {
+      "text": "Some tabs used a plugin or an unsupported or missing folder path and were skipped.",
+      "role": "notification"
+    },
+    "SelectedSourceTabUnavailable": {
+      "text": "A selected source tab was unavailable. The nearest importable tab is selected.",
+      "role": "notification"
+    },
+    "NoDoubleCommanderFiles": {
+      "text": "This folder contains no recognized Double Commander profile files.",
+      "role": "error"
+    },
+    "DirectoriesSortedByName": {
+      "text": "Double Commander sorts directories by name in this profile. FileCat uses the tab’s sort field for directories.",
+      "role": "notification"
+    },
+    "MissingDoubleCommanderSettings": {
+      "text": "This file is missing the expected Double Commander settings.",
+      "role": "error"
+    },
+    "NotADoubleCommanderFile": {
+      "text": "This is not a recognized Double Commander configuration, tab set, or hotlist.",
+      "role": "error",
+      "note": "Hotlist: the other program's list of favorite folders."
+    },
+    "StrictLocksUseNavigationLock": {
+      "text": "Strictly locked tabs use FileCat’s navigation lock. Changing folders opens another tab.",
+      "role": "notification"
+    },
+    "DoubleCommanderLockModesSkipped": {
+      "text": "Some Double Commander tab lock modes have no FileCat equivalent.",
+      "role": "notification"
+    },
+    "LockRootsNotImported": {
+      "text": "Some lock roots could not be imported. Their tabs lock at the imported folder instead.",
+      "role": "notification",
+      "note": "A lock root is the folder to which a locked tab returns."
+    },
+    "DoubleCommanderSecondarySortOmitted": {
+      "text": "Double Commander’s secondary sort fields are omitted.",
+      "role": "notification"
+    },
+    "DoubleCommanderBaseNameSort": {
+      "text": "Double Commander’s base-name sort uses FileCat’s full-name sort.",
+      "role": "notification",
+      "note": "Base name: the name of a file without its extension."
+    },
+    "DoubleCommanderSortFieldsSkipped": {
+      "text": "Some Double Commander sort fields have no FileCat equivalent.",
+      "role": "notification"
+    },
+    "DoubleCommanderPairedDestinationsOmitted": {
+      "text": "Double Commander’s paired hotlist destinations are omitted. Each bookmark opens one folder.",
+      "role": "notification",
+      "note": "Hotlist: the other program's list of favorite folders, where an entry can hold a folder for each of the two panels."
+    },
+    "DoubleCommanderFavoritesMissingData": {
+      "text": "Some Double Commander favorites were missing their saved tab data.",
+      "role": "notification"
+    },
+    "DoubleCommanderFavoritesOpenAsWorkspaces": {
+      "text": "Double Commander favorites open as saved workspaces with their recorded panels and tabs.",
+      "role": "notification"
+    },
+    "NotAFarManagerExport": {
+      "text": "This is not a Far Manager .farconfig export.",
+      "role": "error"
+    },
+    "FarManagerLocalStateMissing": {
+      "text": "This export contains no local panel state. Include Far Manager’s local profile to import the starting folders.",
+      "role": "notification"
+    },
+    "FarManagerDirectoriesFirst": {
+      "text": "Far Manager’s directories-first preference can be imported when both panels explicitly agree.",
+      "role": "notification"
+    },
+    "FarManagerSortModesSkipped": {
+      "text": "Some Far Manager sort modes have no FileCat equivalent.",
+      "role": "notification"
+    },
+    "FarManagerPluginShortcutsSkipped": {
+      "text": "Far Manager plugin shortcuts were skipped.",
+      "role": "notification"
+    },
+    "SelectSalamanderExport": {
+      "text": "Select an exported Salamander REGEDIT4 or Registry Editor Version 5 file.",
+      "role": "error",
+      "note": "REGEDIT4 and Registry Editor Version 5 are the two formats of .reg files."
+    },
+    "NoSalamanderSettings": {
+      "text": "This export has no supported Altap Salamander 4.0 settings.",
+      "role": "error"
+    },
+    "SalamanderSortModesSkipped": {
+      "text": "Some Salamander sort modes have no FileCat equivalent.",
+      "role": "notification"
+    },
+    "NoTotalCommanderSections": {
+      "text": "This file has no recognized Total Commander sections.",
+      "role": "error",
+      "note": "Sections: the parts of an .ini file, each with a name in square brackets."
+    },
+    "OneTabGroupImportable": {
+      "text": "Only one group in the tab export contained importable folders.",
+      "role": "notification"
+    },
+    "RedirectedHotlistNotIncluded": {
+      "text": "The redirected directory hotlist could not be included. Select its INI file separately.",
+      "role": "notification",
+      "note": "Directory hotlist: the other program's list of favorite folders; redirected: kept in another file."
+    },
+    "TotalCommanderSortModesSkipped": {
+      "text": "Some Total Commander sort modes have no FileCat equivalent.",
+      "role": "notification"
+    },
+    "LocksUseReturnToRoot": {
+      "text": "Locks that allow directory changes use FileCat’s return-to-root lock.",
+      "role": "notification"
+    },
+    "TotalCommanderLockModesSkipped": {
+      "text": "Some Total Commander tab lock modes have no FileCat equivalent.",
+      "role": "notification"
+    },
+    "TotalCommanderHotlistCommandsSkipped": {
+      "text": "Some Total Commander hotlist entries were commands and were skipped.",
+      "role": "notification",
+      "note": "Hotlist: the other program's list of favorite folders."
+    },
+    "TotalCommanderPairedDestinationsOmitted": {
+      "text": "Total Commander’s paired hotlist destinations are omitted. Each bookmark opens one folder.",
+      "role": "notification",
+      "note": "Hotlist: the other program's list of favorite folders, where an entry can hold a folder for each of the two panels."
+    },
+    "RenameTabTitle": {
+      "text": "Rename tab",
+      "role": "title",
+      "note": "Title of the window in which a tab gets a name of its own."
+    },
+    "TabName": {
+      "text": "Tab name",
+      "role": "label",
+      "note": "Above a text box."
+    },
+    "RenameTabHint": {
+      "text": "Clear the name to use the current folder’s name automatically.",
+      "role": "hint"
+    },
+    "TabNameTooLong": {
+      "text": "Use at most {max} characters.",
+      "args": { "max": "count" },
+      "role": "error"
+    },
+    "SingleLine": {
+      "text": "Use a single line of text.",
+      "role": "error"
+    },
+    "SettingsReadOnly": {
+      "text": "FileCat settings are read-only.",
+      "role": "error"
+    },
+    "WorkspaceSkipped": {
+      "text": "Workspace “{name}” was skipped.",
+      "args": { "name": { "type": "name", "example": "Project" } },
+      "role": "error",
+      "note": "The reason follows as a sentence of its own."
+    },
+    "WorkspaceTooManyTabs": {
+      "text": "Workspace “{name}” exceeds the limit of {max} tabs.",
+      "args": { "name": { "type": "name", "example": "Project" }, "max": "count" },
+      "role": "error"
+    },
+    "WorkspaceNameInUse": {
+      "text": "Workspace name “{name}” is already in use.",
+      "args": { "name": { "type": "name", "example": "Project" } },
+      "role": "error"
+    },
+    "WorkspaceNotSaved": {
+      "text": "Could not save workspace “{name}”.",
+      "args": { "name": { "type": "name", "example": "Project" } },
+      "role": "error",
+      "note": "The reason follows as a sentence of its own."
+    },
+    "BookmarksNotSaved": {
+      "text": "Could not save bookmarks.",
+      "role": "error",
+      "note": "The reason follows as a sentence of its own."
+    },
+    "PreferencesNotSaved": {
+      "text": "Could not save preferences.",
+      "role": "error",
+      "note": "The reason follows as a sentence of its own."
+    }
+  }
+}

@@ -95,7 +95,7 @@ public class SortingTests
     private static EntryData Drive(string name, long free, long total, bool ready = true) =>
         new(name, EntryKind.Drive, ready ? total : -1)
         {
-            Tag = new DriveTag(name + "\\", null, "Fixed", "NTFS", free, total, ready),
+            Tag = new DriveTag(name + "\\", null, DriveKind.Fixed, "NTFS", free, total, ready),
             Flags = ready ? EntryFlags.None : EntryFlags.Unavailable,
         };
 

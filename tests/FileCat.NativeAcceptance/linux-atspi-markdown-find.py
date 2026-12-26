@@ -97,15 +97,15 @@ def run(source, helper=None):
         if not entry.set_text_contents("marker"):
             raise AssertionError("AT-SPI could not set the Page Find query")
         checked_action(find(viewer, "button", "Find next match"), "Page Next")
-        wait_for(lambda: label_containing(viewer, 'Found "marker" in the page.'),
+        wait_for(lambda: label_containing(viewer, "Found “marker” in the page."),
                  "rendered Page result")
         count = wait_for(lambda: find(viewer, "label", "2 matches"),
                          "exact rendered Page match count")
         checked_action(find(viewer, "button", "Find next match"), "second Page Next")
-        wait_for(lambda: label_containing(viewer, 'Found "marker" in the page.'),
+        wait_for(lambda: label_containing(viewer, "Found “marker” in the page."),
                  "second rendered Page result")
         checked_action(find(viewer, "button", "Find previous match"), "Page Previous")
-        wait_for(lambda: label_containing(viewer, 'Found "marker" in the page.'),
+        wait_for(lambda: label_containing(viewer, "Found “marker” in the page."),
                  "backward rendered Page result")
         if count.get_name() != "2 matches":
             raise AssertionError("The exact Page match count changed during navigation")
@@ -117,7 +117,7 @@ def run(source, helper=None):
             # viewer cannot pass merely because an earlier button search did.
             for chord in ("f3", "shift+f3"):
                 fresh_physical_find(viewer, entry, helper, "marker", chord, "2 matches")
-                wait_for(lambda: label_containing(viewer, 'Found "marker" in the page.'),
+                wait_for(lambda: label_containing(viewer, "Found “marker” in the page."),
                          f"the physical {chord} Page result")
             switch_mode(viewer, "Info")
             fresh_physical_find(viewer, entry, helper, "No structure inspector", "f3", "1 match")

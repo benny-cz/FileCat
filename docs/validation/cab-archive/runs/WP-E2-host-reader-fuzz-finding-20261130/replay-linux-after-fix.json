@@ -1,0 +1,1 @@
+{"target":"cab-host-reader","files":1,"bytes":20626,"corpus_sha256":"5D19ACAF0B99E2009157D043B39A30ECC25CF26EC9D7E26FE74ACCC15B8FF86D","accepted":0,"refused":1,"failures":[],"live_bytes_after":100728,"committed_bytes_after":614400,"reach":{},"generation_bytes_after":[0,0,249136,0,8184],"os":"linux-x64","elapsed_wall_seconds":0.0866324,"process_cpu_seconds":0.08647}

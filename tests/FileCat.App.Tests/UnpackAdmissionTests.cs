@@ -3,6 +3,7 @@ using System.Text.Json;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 using Location = FileCat.Core.Resources.Location;
@@ -129,7 +130,7 @@ public sealed class UnpackAdmissionTests(ITestOutputHelper output)
             if (mode == "io-error") throw new IOException("owned failure");
             if (mode == "data-error") throw new InvalidDataException("owned failure");
             if (mode == "access-error") throw new UnauthorizedAccessException("owned failure");
-            if (mode.StartsWith("warning", StringComparison.Ordinal)) sink.ReportIssue("Owned catalog omitted a member.");
+            if (mode.StartsWith("warning", StringComparison.Ordinal)) sink.ReportIssue(LocalizedText.Rendered("Owned catalog omitted a member."));
             sink.AddBatch([new EntryData("kept.txt", EntryKind.File, 26)]); return Task.CompletedTask;
         }
         public override ItemRef GetItemRef(Location l, in EntryData e) { Boundary("reference"); return base.GetItemRef(l, e); }

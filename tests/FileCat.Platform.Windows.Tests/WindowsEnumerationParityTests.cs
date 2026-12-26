@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Elevation;
 
@@ -21,7 +22,7 @@ public sealed partial class WindowsEnumerationParityTests
         {
             foreach (var entry in entries) Assert.True(Entries.TryAdd(entry.Name, entry), "Duplicate entry " + entry.Name);
         }
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 
     private sealed class ZipDetector : IContainerDetector
@@ -196,14 +197,18 @@ public sealed partial class WindowsEnumerationParityTests
     private static unsafe void CreateCaseSiblings(string folder, params string[] names)
     {
         using var directory = NtFile.OpenOrThrow(null, @"\??\" + folder, NtFile.WriteAttributes | NtFile.ReadAttributes | NtFile.Synchronize,
-            NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, "Set the disposable directory case flag");
+            NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Set the disposable directory case flag"));
         uint mode = 1;
-        Assert.True(SetInfo(directory, 23, &mode, 4), "Set case flag: " + Marshal.GetLastPInvokeError());
+        bool set = SetInfo(directory, 23, &mode, 4);
+        int error = Marshal.GetLastPInvokeError();
+        // ERROR_NOT_SUPPORTED: Windows 10 has per-directory case sensitivity only with the Windows Subsystem for Linux.
+        Assert.SkipWhen(!set && error == 50, "Per-directory case sensitivity is unavailable on this Windows (Windows 10 has it only with WSL).");
+        Assert.True(set, "Set case flag: " + error);
         foreach (string name in names)
         {
             int status = NtFile.TryOpen(directory, name, NtFile.WriteData | NtFile.ReadAttributes | NtFile.Synchronize,
                 NtFile.ShareAll, NtFile.Create, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, out var created, caseSensitive: true);
-            using (created) Assert.True(status >= 0, NtFile.Error(status, "Create case sibling").Message);
+            using (created) Assert.True(status >= 0, NtFile.Error(status, LocalizedText.Rendered("Create case sibling")).Message);
         }
     }
 

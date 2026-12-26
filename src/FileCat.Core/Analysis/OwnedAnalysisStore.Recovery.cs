@@ -1,12 +1,21 @@
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public enum OwnedAnalysisRecoveryAction { RestorePrevious, FinishIncoming, CopyPrevious }
 public enum OwnedAnalysisRecoveryState { Kept, Restored, FinishedIncoming, IncomingSavedCleanupPending, CopiedPrevious, RecoveryRequired, Uncertain }
 public sealed record OwnedAnalysisRecoveryOutcome(OwnedAnalysisRecoveryState State, Guid PreviousId, Guid IncomingId, string Name,
-    Guid? PendingOperationId, AnalysisInventoryReceipt? Receipt, string Detail);
-public sealed class OwnedAnalysisRecoveryException(OwnedAnalysisRecoveryOutcome outcome, Exception inner) : IOException(outcome.Detail, inner)
+    Guid? PendingOperationId, AnalysisInventoryReceipt? Receipt, LocalizedText Detail);
+public sealed class OwnedAnalysisRecoveryException : IOException
 {
-    public OwnedAnalysisRecoveryOutcome Outcome { get; } = outcome;
+    public OwnedAnalysisRecoveryException(OwnedAnalysisRecoveryOutcome outcome, Exception inner) : base(outcome.Detail.ToString(), inner)
+    {
+        Outcome = outcome;
+        Fault.Attach(this, outcome.Detail);
+    }
+    public OwnedAnalysisRecoveryOutcome Outcome { get; }
 }
 
 public sealed partial class OwnedAnalysisStore
@@ -19,9 +28,9 @@ public sealed partial class OwnedAnalysisStore
         if (action == OwnedAnalysisRecoveryAction.RestorePrevious && !review.CanRestorePrevious ||
             action == OwnedAnalysisRecoveryAction.FinishIncoming && !review.CanFinishIncoming ||
             action == OwnedAnalysisRecoveryAction.CopyPrevious && review.CopySource is null)
-            throw new InvalidOperationException(review.BlockedReason ?? "The requested recovery needs a complete verified version. Leave the remaining files pending.");
+            throw Fault.New<InvalidOperationException>(review.BlockedReason ?? Analysis2Msg.RequestedRecoveryNeedsCompleteVerifiedVersionText);
         if (action == OwnedAnalysisRecoveryAction.CopyPrevious) AnalysisPrivateInventoryStore.ValidateName(recoveryName!);
-        else if (recoveryName is not null) throw new ArgumentException("A new filename is used only when copying a previous inventory.", nameof(recoveryName));
+        else if (recoveryName is not null) throw Fault.Attach(new ArgumentException(Analysis2Msg.NewFilenameUsedOnlyWhenCopying, nameof(recoveryName)), Analysis2Msg.NewFilenameUsedOnlyWhenCopyingText);
         review.Consume(this);
         return _owned.UseAsync(data => ExecuteRecoveryAsync(data, review, action, recoveryName, cancellation));
     }
@@ -37,7 +46,7 @@ public sealed partial class OwnedAnalysisStore
             await AnalysisIo.Run(_io, _device, token =>
             {
                 work.Writer = data.Store!.OpenCatalogLock(token);
-                if (SelectRecovery(data, pending.OperationId, token) != (review.CatalogId, pending)) throw new InvalidDataException("The pending replacement changed. Obtain a fresh review.");
+                if (SelectRecovery(data, pending.OperationId, token) != (review.CatalogId, pending)) throw Fault.New<InvalidDataException>(Analysis2Msg.PendingReplacementChangedObtainFreshReviewText);
                 if (action == OwnedAnalysisRecoveryAction.FinishIncoming)
                 {
                     var selected = OwnedAnalysisReplacementRecoveryReview.IsIncoming(review.OriginalProof, pending) ? review.OriginalProof : review.IncomingProof;
@@ -47,18 +56,18 @@ public sealed partial class OwnedAnalysisStore
                 using var directory = data.Store.BorrowDirectory();
                 if (action == OwnedAnalysisRecoveryAction.CopyPrevious) RequireAbsent(directory, recoveryName!, token);
                 work.Marker = directory.OpenMaintenance(marker);
-                if (MetadataIdentity(work.Marker) != review.Marker) throw new InvalidDataException("The pending metadata object or bytes changed.");
+                if (MetadataIdentity(work.Marker) != review.Marker) throw Fault.New<InvalidDataException>(Analysis2Msg.PendingMetadataObjectBytesChangedText);
                 if (review.CurrentMetadata is { } expected)
                 {
                     if (action == OwnedAnalysisRecoveryAction.CopyPrevious)
                     {
                         if (ReadMetadataIdentity(directory, AnalysisPrivateNames.CatalogEntry(review.CatalogId, pending.IncomingId)) != expected)
-                            throw new InvalidDataException("The current catalog record changed.");
+                            throw Fault.New<InvalidDataException>(Analysis2Msg.CurrentCatalogRecordChangedText);
                     }
                     else
                     {
                         work.CurrentMetadata = directory.OpenMaintenance(AnalysisPrivateNames.CatalogEntry(review.CatalogId, pending.IncomingId));
-                        if (MetadataIdentity(work.CurrentMetadata) != expected) throw new InvalidDataException("The current catalog record changed.");
+                        if (MetadataIdentity(work.CurrentMetadata) != expected) throw Fault.New<InvalidDataException>(Analysis2Msg.CurrentCatalogRecordChangedText);
                     }
                 }
                 if (action == OwnedAnalysisRecoveryAction.CopyPrevious)
@@ -112,7 +121,7 @@ public sealed partial class OwnedAnalysisStore
                     }
                     await AnalysisIo.Run(_io, _device, token =>
                     {
-                        if (!work.MainConfirmed) throw new IOException("The complete previous version is not confirmed at the original name.");
+                        if (!work.MainConfirmed) throw Fault.New<IOException>(Analysis2Msg.CompletePreviousVersionNotConfirmedAtText);
                         token.ThrowIfCancellationRequested(); RequireCatalog(data, review.CatalogId, token);
                         RetireRecoveryPayload(work, 1, review.Incoming.Name); RetireRecoveryPayload(work, 2, review.Previous.Name);
                         work.FinalMetadataAttempted = true;
@@ -144,7 +153,7 @@ public sealed partial class OwnedAnalysisStore
                     }
                     await AnalysisIo.Run(_io, _device, token =>
                     {
-                        if (!work.MainConfirmed) throw new IOException("The complete incoming version is not confirmed at the original name.");
+                        if (!work.MainConfirmed) throw Fault.New<IOException>(Analysis2Msg.CompleteIncomingVersionNotConfirmedAtText);
                         token.ThrowIfCancellationRequested(); RequireCatalog(data, review.CatalogId, token);
                         if (work.CurrentMetadata is not null) work.CloseCurrentMetadata();
                         else new AnalysisSavedCatalog(data.Store!).CompleteReplacement(review.CatalogId, new(pending.IncomingId, pending.Previous.Name,
@@ -171,32 +180,33 @@ public sealed partial class OwnedAnalysisStore
         {
             var state = action == OwnedAnalysisRecoveryAction.CopyPrevious ? OwnedAnalysisRecoveryState.CopiedPrevious
                 : action == OwnedAnalysisRecoveryAction.RestorePrevious ? OwnedAnalysisRecoveryState.Restored : OwnedAnalysisRecoveryState.FinishedIncoming;
-            string detail = state switch
+            LocalizedText detail = state switch
             {
-                OwnedAnalysisRecoveryState.CopiedPrevious => "The previous inventory was copied to a new filename. Open it by filename using the default view. The pending replacement and its remaining files were kept.",
-                OwnedAnalysisRecoveryState.Restored => "The previous named analysis was restored. The explicitly reviewed incoming version and replacement copies were discarded.",
-                _ => "The incoming named analysis was confirmed. Previous-version cleanup finished." +
-                    (pending.Current is null ? " Reconstructed display settings use the default view." : " Its saved display settings were kept.")
+                OwnedAnalysisRecoveryState.CopiedPrevious => Analysis2Msg.PreviousCopiedToNewFileText,
+                OwnedAnalysisRecoveryState.Restored => Analysis2Msg.PreviousAnalysisRestoredText,
+                _ => pending.Current is null
+                    ? Analysis2Msg.IncomingConfirmedDefaultViewText
+                    : Analysis2Msg.IncomingConfirmedViewKeptText
             };
             return Outcome(state, action == OwnedAnalysisRecoveryAction.CopyPrevious ? pending.OperationId : null, detail);
         }
         bool uncertain = AnalysisCloseUnconfirmedException.IsPresent(failure) || ContainsPublicationUncertainty(failure) || work.FinalMetadataAttempted;
         if (work.IncomingCatalogConfirmed && !uncertain)
             return Outcome(OwnedAnalysisRecoveryState.IncomingSavedCleanupPending, pending.OperationId,
-                "The incoming named analysis was saved. Remaining previous-version cleanup is pending; inspect it again before maintenance.");
+                Analysis2Msg.IncomingSavedCleanupPendingText);
         var failed = uncertain ? OwnedAnalysisRecoveryState.Uncertain : work.MutationAttempted ? OwnedAnalysisRecoveryState.RecoveryRequired : OwnedAnalysisRecoveryState.Kept;
         if (failed == OwnedAnalysisRecoveryState.Kept && failure is OperationCanceledException) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
-        string problem = failed switch
+        LocalizedText problem = failed switch
         {
-            OwnedAnalysisRecoveryState.Kept => "Recovery was not applied. Remaining files were kept. ",
+            OwnedAnalysisRecoveryState.Kept => Analysis2Msg.RecoveryNotAppliedText,
             OwnedAnalysisRecoveryState.Uncertain => work.IncomingCatalogConfirmed
-                ? "The incoming named analysis was saved, but cleanup could not be confirmed. Keep remaining files and inspect them again. "
-                : "The recovery outcome could not be confirmed. Keep remaining files and inspect them again. ",
-            _ => "Recovery is incomplete. Remaining versions and recovery metadata need fresh inspection. "
+                ? Analysis2Msg.IncomingSavedCleanupUnconfirmedText
+                : Analysis2Msg.RecoveryOutcomeUnconfirmedText,
+            _ => Analysis2Msg.RecoveryIncompleteText
         };
-        throw new OwnedAnalysisRecoveryException(Outcome(failed, pending.OperationId, problem + failure.Message), failure);
+        throw new OwnedAnalysisRecoveryException(Outcome(failed, pending.OperationId, Fmt.Sentences(problem, ErrorText.ForPeople(failure))), failure);
 
-        OwnedAnalysisRecoveryOutcome Outcome(OwnedAnalysisRecoveryState state, Guid? operation, string detail) =>
+        OwnedAnalysisRecoveryOutcome Outcome(OwnedAnalysisRecoveryState state, Guid? operation, LocalizedText detail) =>
             new(state, pending.Previous.InventoryId, pending.IncomingId, name, operation, receipt, detail);
     }
 
@@ -204,17 +214,17 @@ public sealed partial class OwnedAnalysisStore
     {
         file.Verify();
         if (proof.Inspection is null || file.Identity != proof.NativeIdentity || file.Stream.Length != proof.Inspection.Bytes)
-            throw new InvalidDataException("A reviewed recovery file was substituted or changed. Its current occupant was preserved.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedRecoveryFileSubstitutedChangedItsText);
     }
     private async Task VerifyRecoveryBytesAsync(AnalysisPrivateFile file, OwnedAnalysisReplacementRecoveryReview.FileProof proof, CancellationToken cancellation)
     {
         var current = await AnalysisInventoryFormat.InspectContainerAsync(file.Stream, file.Verify, _io, _device, cancellation).ConfigureAwait(false);
-        if (current != proof.Inspection) throw new InvalidDataException("The complete reviewed recovery bytes changed. Obtain a fresh review.");
+        if (current != proof.Inspection) throw Fault.New<InvalidDataException>(Analysis2Msg.CompleteReviewedRecoveryBytesChangedObtainText);
     }
     private static void RetireRecoveryPayload(RecoveryWork work, int index, string name)
     {
         if (work.Files[index] is not { } file) return;
-        if (file.MaintenanceName != name) throw new InvalidOperationException("The recovery payload no longer has its reviewed generated name.");
+        if (file.MaintenanceName != name) throw Fault.New<InvalidOperationException>(Analysis2Msg.RecoveryPayloadNoLongerHasItsText);
         file.RemoveOwned(); work.CloseFile(index);
     }
     private sealed class RecoveryWork : IAnalysisScratchOwned

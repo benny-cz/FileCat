@@ -97,7 +97,7 @@ public sealed class PermissionEditorRenderingTests
     }
 
     private static Color ColorOf(string key) =>
-        Application.Current!.TryGetResource(key, null, out var value) && value is ISolidColorBrush brush
+        Avalonia.Application.Current!.TryGetResource(key, null, out var value) && value is ISolidColorBrush brush
             ? brush.Color : throw new KeyNotFoundException(key);
 
     private static Color Solid(IBrush? brush, double opacity) => brush is ISolidColorBrush solid

@@ -4,16 +4,17 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Permissions;
+using FileCat.App.Messages;
 
 namespace FileCat.App.Views;
 
 internal sealed class UnixPermissionModeEditor : StackPanel
 {
-    private static readonly (string Label, UnixFileMode[] Bits)[] Rows =
+    private static readonly (ModeClass Class, UnixFileMode[] Bits)[] Rows =
     [
-        ("Owner", [UnixFileMode.UserRead, UnixFileMode.UserWrite, UnixFileMode.UserExecute]),
-        ("Group", [UnixFileMode.GroupRead, UnixFileMode.GroupWrite, UnixFileMode.GroupExecute]),
-        ("Others", [UnixFileMode.OtherRead, UnixFileMode.OtherWrite, UnixFileMode.OtherExecute])
+        (ModeClass.Owner, [UnixFileMode.UserRead, UnixFileMode.UserWrite, UnixFileMode.UserExecute]),
+        (ModeClass.Group, [UnixFileMode.GroupRead, UnixFileMode.GroupWrite, UnixFileMode.GroupExecute]),
+        (ModeClass.Others, [UnixFileMode.OtherRead, UnixFileMode.OtherWrite, UnixFileMode.OtherExecute])
     ];
 
     private readonly Func<UnixFileMode, bool?> _initial;
@@ -31,33 +32,41 @@ internal sealed class UnixPermissionModeEditor : StackPanel
         Spacing = 4;
         // Only a selection whose objects differ has no octal value; a screen reader also reads the placeholder.
         if (Enum.GetValues<UnixFileMode>().Any(bit => bit is not UnixFileMode.None && initial(bit) is null))
-            _octal.PlaceholderText = "mixed";
-        string[] headings = ["Read", "Write", "Execute"];
+            _octal.PlaceholderText = PermissionsUiMsg.Mixed;
+        (UnixRight Right, Func<ModeClass, string> BoxName)[] columns =
+            [(UnixRight.Read, PermissionsUiMsg.ReadBox), (UnixRight.Write, PermissionsUiMsg.WriteBox), (UnixRight.Execute, PermissionsUiMsg.ExecuteBox)];
         var grid = new Grid
         {
             ColumnDefinitions = new("*,Auto,Auto,Auto"), RowDefinitions = new("Auto,Auto,Auto,Auto"),
             ColumnSpacing = 12, HorizontalAlignment = HorizontalAlignment.Left
         };
-        for (int c = 0; c < headings.Length; c++)
-            Add(grid, new TextBlock { Text = headings[c] }, 0, c + 1);
+        for (int c = 0; c < columns.Length; c++)
+            Add(grid, new TextBlock { Text = PermissionsUiMsg.UnixRightName(columns[c].Right) }, 0, c + 1);
         for (int r = 0; r < Rows.Length; r++)
         {
-            var (label, bits) = Rows[r];
-            if (r == 1 && groupClassLimit) label = "Group-class limit";
+            var (of, bits) = Rows[r];
+            if (of == ModeClass.Group && groupClassLimit) of = ModeClass.GroupLimit;
+            string label = of switch
+            {
+                ModeClass.Owner => PermissionsUiMsg.OwnerClass,
+                ModeClass.Group => PermissionsUiMsg.GroupClass,
+                ModeClass.GroupLimit => PermissionsUiMsg.EntryLimit,
+                _ => PermissionsUiMsg.OthersClass
+            };
             Add(grid, new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }, r + 1, 0);
             for (int c = 0; c < bits.Length; c++)
-                Add(grid, Box($"{label} {headings[c].ToLowerInvariant()}", bits[c]), r + 1, c + 1);
+                Add(grid, Box(columns[c].BoxName(of), bits[c]), r + 1, c + 1);
         }
         Children.Add(grid);
         var special = new WrapPanel { Orientation = Orientation.Horizontal };
-        special.Children.Add(Box("Set user ID", UnixFileMode.SetUser, "Set user ID"));
-        special.Children.Add(Box("Set group ID", UnixFileMode.SetGroup, "Set group ID"));
-        special.Children.Add(Box("Sticky", UnixFileMode.StickyBit, "Sticky"));
+        special.Children.Add(Box(PermissionsUiMsg.SetUserId, UnixFileMode.SetUser, PermissionsUiMsg.SetUserId));
+        special.Children.Add(Box(PermissionsUiMsg.SetGroupId, UnixFileMode.SetGroup, PermissionsUiMsg.SetGroupId));
+        special.Children.Add(Box(PermissionsUiMsg.Sticky, UnixFileMode.StickyBit, PermissionsUiMsg.Sticky));
         Children.Add(special);
-        AutomationProperties.SetName(_octal, "Permissions as octal");
+        AutomationProperties.SetName(_octal, PermissionsUiMsg.OctalName);
         AutomationProperties.SetLiveSetting(_error, AutomationLiveSetting.Polite);
         Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children =
-            { new TextBlock { Text = "Octal", VerticalAlignment = VerticalAlignment.Center }, _octal, _summary } });
+            { new TextBlock { Text = PermissionsUiMsg.Octal, VerticalAlignment = VerticalAlignment.Center }, _octal, _summary } });
         Children.Add(_error);
         RefreshDraft();
 
@@ -109,12 +118,10 @@ internal sealed class UnixPermissionModeEditor : StackPanel
             }
         _updating = false;
 
-        const string invalid = "Enter three or four octal digits (0–7), or use the permission checkboxes.";
         _error.IsVisible = !_draft.IsValid;
-        _error.Text = _draft.IsValid ? string.Empty : invalid;
-        AutomationProperties.SetHelpText(_octal, _draft.IsValid ? string.Empty : invalid);
-        _summary.Text = !_draft.IsValid ? string.Empty : _draft.Mode is { } mode ? UnixPermissions.Format(mode)
-            : "Mixed. Unedited bits keep their current values.";
+        _error.Text = _draft.IsValid ? string.Empty : PermissionsUiMsg.EnterOctal;
+        AutomationProperties.SetHelpText(_octal, _draft.IsValid ? string.Empty : PermissionsUiMsg.EnterOctal);
+        _summary.Text = !_draft.IsValid ? string.Empty : _draft.Mode is { } mode ? UnixPermissions.Format(mode) : PermissionsUiMsg.MixedMode;
     }
 
     private static void Add(Grid grid, Control child, int row, int column)

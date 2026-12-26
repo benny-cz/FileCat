@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives.Unix;
 
 /// <summary>Observed names after an unregistered two-parent swap; never grants cleanup authority.</summary>
@@ -14,8 +17,14 @@ internal sealed record UnixArchiveCrossDirectoryReceipt(
 /// published; both held bindings remain usable. Deliberately not an IOException, so no caller mistakes it for an
 /// uncertain namespace effect.
 /// </summary>
-internal sealed class UnixArchiveExchangeNotPerformedException(int errno)
-    : Exception("The file system refused the archive name exchange (errno " + errno + "); both names are unchanged.")
+internal sealed class UnixArchiveExchangeNotPerformedException : Exception
 {
-    internal int Errno { get; } = errno;
+    internal UnixArchiveExchangeNotPerformedException(int errno) : this(errno, ArchivesMsg.ArchiveExchangeRefusedText(errno)) { }
+    private UnixArchiveExchangeNotPerformedException(int errno, LocalizedText text) : base(text.ToString())
+    {
+        Errno = errno;
+        Fault.Attach(this, text);
+    }
+
+    internal int Errno { get; }
 }

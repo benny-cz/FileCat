@@ -1,0 +1,18 @@
+{
+  "image": "cab-fuzz-5175",
+  "run": "cab-set-long-5175-1",
+  "target": "cab-set",
+  "family": "cab-read",
+  "cpu_seconds": 19606.112199,
+  "executions": 41534349,
+  "accepted": 19740580,
+  "refused": 21793769,
+  "oracle_skipped": 0,
+  "methods": 287,
+  "seeds": 5,
+  "slow_units": 0,
+  "reach": {
+    "set-split-joined": 34005
+  },
+  "transport_sha256": "663ad583778da9f2807ca409b7b42133559cd4b4badd974121e3cf9c6643c9b7"
+}

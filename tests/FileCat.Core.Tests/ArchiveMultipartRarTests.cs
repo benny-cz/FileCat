@@ -90,7 +90,7 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         };
         var members = new ProviderArchiveMembers(_providers);
         var firstWarnings = new List<string>();
-        var first = members.List(archive, firstWarnings.Add, TestContext.Current.CancellationToken)
+        var first = members.List(archive, text => firstWarnings.Add(text.ToString()), TestContext.Current.CancellationToken)
             .Where(item => !item.IsContainer).ToList();
         Assert.Empty(firstWarnings);
         Assert.Equal(Expected.Keys.Order(), first.Select(MemberPath).Order());
@@ -98,7 +98,7 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         Assert.True(firstOpens >= 6);
 
         var nextWarnings = new List<string>();
-        var next = members.List(archive, nextWarnings.Add, TestContext.Current.CancellationToken)
+        var next = members.List(archive, text => nextWarnings.Add(text.ToString()), TestContext.Current.CancellationToken)
             .Where(item => !item.IsContainer).ToList();
         Assert.Empty(nextWarnings);
         Assert.Equal(first.Select(MemberPath).Order(), next.Select(MemberPath).Order());
@@ -122,12 +122,12 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         };
         var members = new ProviderArchiveMembers(_providers);
         var warnings = new List<string>();
-        var first = members.List(archive, warnings.Add, TestContext.Current.CancellationToken).Where(i => !i.IsContainer).ToList();
+        var first = members.List(archive, text => warnings.Add(text.ToString()), TestContext.Current.CancellationToken).Where(i => !i.IsContainer).ToList();
         Assert.Equal(Expected.Keys.Order(), first.Select(MemberPath).Order());
         Assert.Empty(warnings);
         int firstOpens = Volatile.Read(ref opened);
         Assert.True(firstOpens >= 6);
-        Assert.Equal(3, members.List(archive, warnings.Add, TestContext.Current.CancellationToken).Count(i => !i.IsContainer));
+        Assert.Equal(3, members.List(archive, text => warnings.Add(text.ToString()), TestContext.Current.CancellationToken).Count(i => !i.IsContainer));
         Assert.Equal(firstOpens, Volatile.Read(ref opened));
 
         byte[] original = File.ReadAllBytes(secondary);
@@ -136,6 +136,11 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         DateTime stamp = File.GetLastWriteTimeUtc(secondary);
         string? token = SourceChangeToken.FromPath(secondary);
         Assert.NotNull(token);
+        // Without a change journal (Windows Sandbox's freshly formatted test volume) the token is the change time, which
+        // moves with the clock's tick (15.6 ms there; Linux's coarse clock too): a rewrite in the tick the volume was written
+        // in, its write time restored, would leave the token as it was. The rewrite is made two ticks later, as one by
+        // another program would be.
+        Thread.Sleep(40);
         File.WriteAllBytes(secondary, changed);
         File.SetLastWriteTimeUtc(secondary, stamp);
         Assert.Equal(original.Length, new FileInfo(secondary).Length);
@@ -143,7 +148,7 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         Assert.NotEqual(token, SourceChangeToken.FromPath(secondary));
 
         warnings.Clear();
-        var error = Record.Exception(() => members.List(archive, warnings.Add, TestContext.Current.CancellationToken).ToList());
+        var error = Record.Exception(() => members.List(archive, text => warnings.Add(text.ToString()), TestContext.Current.CancellationToken).ToList());
         Assert.True(error is null or IOException or InvalidDataException, error?.ToString());
         Assert.True(Volatile.Read(ref opened) > firstOpens,
             "The secondary source changed in place, but the cached RAR catalog was reused without reopening its volumes.");
@@ -169,6 +174,8 @@ public sealed class ArchiveMultipartRarTests : IDisposable
 
         string retired = Path.Combine(_dir.Path, "retired-part03");
         string replacement = Path.Combine(_dir.Path, "replacement-part03");
+        // The replacement's change time must fall in a later tick of the coarse clock than the volume's (see above).
+        Thread.Sleep(40);
         File.Copy(secondary, replacement);
         File.SetLastWriteTimeUtc(replacement, File.GetLastWriteTimeUtc(secondary));
         string? originalToken = SourceChangeToken.FromPath(secondary);
@@ -196,7 +203,7 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         };
         var members = new ProviderArchiveMembers(_providers);
         var warnings = new List<string>();
-        Assert.Equal(3, members.List(archive, warnings.Add, TestContext.Current.CancellationToken).Count(i => !i.IsContainer));
+        Assert.Equal(3, members.List(archive, text => warnings.Add(text.ToString()), TestContext.Current.CancellationToken).Count(i => !i.IsContainer));
         Assert.Contains(warnings, w => w.Contains("Some volumes", StringComparison.Ordinal));
         int firstOpens = Volatile.Read(ref opened);
 
@@ -204,7 +211,7 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         File.Copy(Path.Combine(AppContext.BaseDirectory, "TestData", "Archives", "Rar5.multi.part03.rar"), restored);
         _files.Add(restored);
         warnings.Clear();
-        Assert.Equal(3, members.List(archive, warnings.Add, TestContext.Current.CancellationToken).Count(i => !i.IsContainer));
+        Assert.Equal(3, members.List(archive, text => warnings.Add(text.ToString()), TestContext.Current.CancellationToken).Count(i => !i.IsContainer));
         Assert.Empty(warnings);
         Assert.True(Volatile.Read(ref opened) > firstOpens);
     }
@@ -221,7 +228,7 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         string archive = Fixture(start);
         var before = InputHashes();
         var warnings = new List<string>();
-        var items = new ProviderArchiveMembers(_providers).List(archive, warnings.Add, TestContext.Current.CancellationToken)
+        var items = new ProviderArchiveMembers(_providers).List(archive, text => warnings.Add(text.ToString()), TestContext.Current.CancellationToken)
             .Where(i => !i.IsContainer).ToList();
         Assert.Empty(warnings);
         Assert.Equal(Expected.Keys.Order(), items.Select(MemberPath).Order());
@@ -238,7 +245,7 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         var before = InputHashes();
         var members = new ProviderArchiveMembers(_providers);
         var warnings = new List<string>();
-        var items = members.List(archive, warnings.Add, TestContext.Current.CancellationToken).Where(i => !i.IsContainer).ToList();
+        var items = members.List(archive, text => warnings.Add(text.ToString()), TestContext.Current.CancellationToken).Where(i => !i.IsContainer).ToList();
         Assert.Equal(3, items.Count);
         Assert.Contains(warnings, w => w.Contains("Some volumes", StringComparison.Ordinal));
         var subset = items.Where(i => MemberPath(i) != "exe/test.exe").Select(i => (Item: i, Relative: "frozen " + MemberPath(i))).ToList();
@@ -251,7 +258,7 @@ public sealed class ArchiveMultipartRarTests : IDisposable
             var session = new SearchSession(query, results);
             session.Run(TestContext.Current.CancellationToken);
             Assert.True(session.Finished);
-            Assert.Contains(session.Log, e => e.Kind == SearchLogKind.Warning && e.Detail!.Contains("Some volumes", StringComparison.Ordinal));
+            Assert.Contains(session.Log, e => e.Kind == SearchLogKind.Warning && e.Detail!.ToString().Contains("Some volumes", StringComparison.Ordinal));
             Assert.Contains(results.Issues, w => w.Contains("Some volumes", StringComparison.Ordinal));
             var eligible = narrow ? subset.Select(i => i.Item) : items;
             var expected = eligible.Where(i => (min is null || i.Size >= min) && (max is null || i.Size <= max)).Select(MemberPath).Order();
@@ -277,7 +284,7 @@ public sealed class ArchiveMultipartRarTests : IDisposable
         string archive = missing == 0 ? Fixture(1, 2, 3, 4, 5, 6) : Fixture(missing == 1 ? 3 : 1, missing);
         var before = InputHashes();
         var warnings = new List<string>();
-        var error = Record.Exception(() => new ProviderArchiveMembers(_providers).List(archive, warnings.Add, TestContext.Current.CancellationToken).ToList());
+        var error = Record.Exception(() => new ProviderArchiveMembers(_providers).List(archive, text => warnings.Add(text.ToString()), TestContext.Current.CancellationToken).ToList());
         Assert.True(error is InvalidDataException || warnings.Any(w => w.Contains("damaged", StringComparison.Ordinal) || w.Contains("Some volumes", StringComparison.Ordinal)));
         CheckInputs(before);
     }

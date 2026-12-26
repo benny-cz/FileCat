@@ -23,6 +23,7 @@ public sealed partial class ProcessIdentityTests(ITestOutputHelper output)
     [InlineData("\"C:\\Program Files\\dotnet\\dotnet.exe\" \"C:\\Program Files\\dotnet\\sdk\\10.0.101\\MSBuild.dll\" /nodemode:1", false)]
     [InlineData("dotnet C:\\apps\\FileCat.dll --data D:\\state", true)]
     [InlineData("dotnet exec \"C:\\apps\\FileCat.dll\"", true)]
+    [InlineData("dotnet exec \"C:\\apps\\filecat-tui.dll\" --fixture C:\\tmp\\fixture", true)]
     [InlineData("dotnet C:\\apps\\OtherFileCat.dll", true)] // Conservative false positive, never a false negative.
     public void Managed_host_command_identification_distinguishes_unrelated_dotnet_workers(string command, bool expected)
     {

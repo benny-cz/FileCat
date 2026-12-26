@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -30,9 +31,9 @@ public sealed class AliasSafetyTests : IDisposable
 
     private sealed class NoLinks(string volume) : WindowsFileOperations
     {
-        public override bool TryCopyLink(string source, string destination, bool isDirectory, out string? error)
+        public override bool TryCopyLink(string source, string destination, bool isDirectory, out LocalizedText? error)
         {
-            error = "Links cannot be made here (a test).";
+            error = LocalizedText.Rendered("Links cannot be made here (a test).");
             return false;
         }
 
@@ -83,7 +84,7 @@ public sealed class AliasSafetyTests : IDisposable
         // "Replace" preset for every conflict: the destination is the file itself, so nothing may be replaced or deleted.
         var (moved, _) = await RunAsync(ops, JobKind.Move, file, EntryKind.File, alias, ConflictPolicy.Replace, DecisionAction.Replace);
         Assert.Equal("precious", File.ReadAllText(file));
-        Assert.Contains(moved.Issues, i => i.Message.Contains("same item", StringComparison.Ordinal));
+        Assert.Contains(moved.Issues, i => i.Message.ToString().Contains("same item", StringComparison.Ordinal));
 
         // A copy onto itself is a question whose Replace is not offered; a remembered Replace keeps both instead.
         var (copied, asked) = await RunAsync(ops, JobKind.Copy, file, EntryKind.File, alias, ConflictPolicy.Replace, DecisionAction.Replace);
@@ -107,7 +108,7 @@ public sealed class AliasSafetyTests : IDisposable
         Junction.Create(alias, sub);
 
         var (job, _) = await RunAsync(new SplitVolumes(alias), JobKind.Move, photos, EntryKind.Directory, alias, ConflictPolicy.Ask, DecisionAction.Skip);
-        Assert.Contains(job.Issues, i => i.Message.Contains("into itself", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("into itself", StringComparison.Ordinal));
         Assert.Equal("a", File.ReadAllText(Path.Combine(photos, "a.jpg")));
         Assert.Equal("b", File.ReadAllText(Path.Combine(sub, "b.jpg")));
         Assert.Equal(["b.jpg"], Directory.GetFileSystemEntries(sub).Select(Path.GetFileName));

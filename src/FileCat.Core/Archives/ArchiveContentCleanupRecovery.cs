@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -82,7 +84,7 @@ internal sealed class ArchiveContentCleanupRecovery : IDisposable
         }
     }
 
-    internal void Finish(string summary)
+    internal void Finish(LocalizedText summary)
     {
         lock (gate)
         {
@@ -97,5 +99,5 @@ internal sealed class ArchiveContentCleanupRecovery : IDisposable
     {
         lock (gate) { if (disposed) return; disposed = true; lease.Dispose(); }
     }
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.NeedsReview, "The recovery target, journal or catalog objects changed; retain them for review.");
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecoveryTargetJournalCatalogObjectsChangedText);
 }

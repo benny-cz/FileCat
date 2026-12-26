@@ -1,0 +1,34 @@
+{
+  "replay": "replay-3480-win-x64-sevenzip.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 3,
+  "skipped": [],
+  "files": 9740,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "sevenzip-password",
+      "files": 177,
+      "accepted": 21,
+      "refused": 156,
+      "rid": "win-x64",
+      "cpu_seconds": 2.8
+    },
+    {
+      "target": "sevenzip-strict",
+      "files": 167,
+      "accepted": 7,
+      "refused": 160,
+      "rid": "win-x64",
+      "cpu_seconds": 0.3
+    },
+    {
+      "target": "sevenzip-writer",
+      "files": 9396,
+      "accepted": 8552,
+      "refused": 844,
+      "rid": "win-x64",
+      "cpu_seconds": 958.7
+    }
+  ]
+}

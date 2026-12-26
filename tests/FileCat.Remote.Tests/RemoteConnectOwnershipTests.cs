@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Remote.Sftp;
 
@@ -167,7 +168,7 @@ public sealed class RemoteConnectOwnershipTests(ITestOutputHelper output)
         public HostKeyDecision DecideHostKey(RemoteProfile profile, HostKeyCheck check) => HostKeyDecision.AcceptOnce;
         public SecretAnswer? AskSecret(RemoteProfile profile, SecretRequest request) { SecretQuestions++; return new SecretAnswer("secret", profile.Id == SaveFor); }
         public IReadOnlyList<string>? AnswerPrompts(RemoteProfile profile, string instruction, IReadOnlyList<(string Prompt, bool Echo)> prompts) => null;
-        public void Inform(RemoteProfile profile, string message) { Warnings++; if (InformFailure is { } failure) throw failure; }
+        public void Inform(RemoteProfile profile, LocalizedText message) { Warnings++; if (InformFailure is { } failure) throw failure; }
     }
     private sealed class Connector(FakeSftpServer server, string root) : ISftpConnector
     {

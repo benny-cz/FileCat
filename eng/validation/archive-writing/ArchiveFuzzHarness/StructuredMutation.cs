@@ -15,7 +15,11 @@ internal static class StructuredMutation
         "gzip-strict", "bzip2-strict", "zstd-strict", "session-record", "capture-record",
         "save-copy-intent", "save-copy-receipt", "journal-record", "journal-state", "manifest-member",
         "worker-frames", "verify-output", "create-inputs", "update-changes", "stream-faults", "member-keys", "repeated-cancel",
-        "standalone-streams", "zip-archives", "publication-races", "sevenzip-writer", "rar5-writer"
+        "standalone-streams", "zip-archives", "publication-races", "sevenzip-writer", "rar5-writer",
+        "cab-header", "cab-reader", "cab-set", "cab-mszip-decoder", "cab-lzx-decoder",
+        "cab-lzx-tokens", "cab-test", "cab-inspector", "authenticode-signature",
+        "pe-cabinet-locator", "cfb-msi", "cab-host-reader", "cab-trust-answer",
+        "cab-strict-catalog", "cab-lzx-roundtrip", "cab-mszip-roundtrip", "cab-writer", "cab-plan-assessment"
     ];
 
     internal static int Run(string target, string seedDirectory, string secondsText, string randomSeedText, string reportPath)
@@ -76,6 +80,7 @@ internal static class StructuredMutation
                 elapsed_wall_seconds = timer.Elapsed.TotalSeconds,
                 process_cpu_seconds = (process.TotalProcessorTime - initialCpu).TotalSeconds,
                 calls, accepted, refused, max_private_bytes = maxPrivateBytes, oracle_skipped = Stats.OracleSkipped,
+                reach = Stats.Reach,
                 managed_heap = heap, seed_inventory = inventory, complete = finished, failure };
             File.WriteAllText(report + ".tmp", JsonSerializer.Serialize(value));
             // On Windows a scanner (Defender's real-time protection on the test VM) may still hold the previous report open
@@ -159,6 +164,7 @@ internal static class StructuredMutation
         long liveAfter = GC.GetTotalMemory(true); var gcInfo = GC.GetGCMemoryInfo(GCKind.FullBlocking);
         var value = new { target, files = files.Length, bytes, corpus_sha256 = Convert.ToHexString(digest.GetHashAndReset()),
             accepted, refused, failures, live_bytes_after = liveAfter, committed_bytes_after = gcInfo.TotalCommittedBytes,
+            reach = Stats.Reach,
             generation_bytes_after = gcInfo.GenerationInfo.ToArray().Select(g => g.SizeAfterBytes).ToArray(),
             os = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier,
             elapsed_wall_seconds = timer.Elapsed.TotalSeconds, process_cpu_seconds = (process.TotalProcessorTime - initialCpu).TotalSeconds };
@@ -193,7 +199,14 @@ internal static class StructuredMutation
                 "publication-races" => PublicationRaces.Exercise(input),
                 "sevenzip-writer" => ContainerWriters.Exercise(input, rar: false),
                 "rar5-writer" => ContainerWriters.Exercise(input, rar: true),
-                _ => Format.Exercise(input, target)
+                "cab-header" or "cab-reader" or "cab-set" or "cab-mszip-decoder" or "cab-lzx-decoder" or
+                    "cab-lzx-tokens" or "cab-test" or "cab-inspector" or "authenticode-signature" => CabReadTargets.Exercise(target, input),
+                "pe-cabinet-locator" or "cfb-msi" or "cab-host-reader" => CabEmbeddedTargets.Exercise(target, input),
+                "cab-trust-answer" => CabSignatureTargets.Exercise(input),
+                "cab-strict-catalog" or "cab-lzx-roundtrip" or "cab-mszip-roundtrip" or "cab-writer" or "cab-plan-assessment" => CabWriteTargets.Exercise(target, input),
+                "tar-strict" or "sevenzip-strict" or "rar5-strict" or "sevenzip-password" or "rar5-password" or
+                    "gzip-strict" or "bzip2-strict" or "zstd-strict" => Format.Exercise(input, target),
+                _ => throw new ArgumentException("Unknown structured fuzz target.")
             };
         }
         catch (ArchiveWriteException) { return false; }

@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -117,17 +119,17 @@ internal sealed partial class AnalysisIndexedComparison
         bool identity = !structural && a.Identity.HostProfileIdentity is { HasHostContext: true } host && host == b.Identity.HostProfileIdentity &&
             map.All(pair => AnalysisComparison.SameCapturedBinding(a.Roots.Single(r => r.Id == pair.Key), b.Roots.Single(r => r.Id == pair.Value)));
         bool policy = a.Policy.Fingerprint == b.Policy.Fingerprint;
-        var reasons = ImmutableArray.CreateBuilder<string>();
-        if (!policy) reasons.Add("Scan policies differ. Values are shown side by side; affected differences are unknown.");
-        if (!basis) reasons.Add("Allocation components or bases differ. No combined allocation difference is inferred.");
-        if (!roots) reasons.Add("Only some captured roots match. Unmapped observations and the total difference are unknown.");
-        if (!names) reasons.Add("Raw name representations differ between these roots. Missing entries and differences are unknown.");
-        if (structural) reasons.Add("Explicit structural comparison. Matching paths do not establish object identity or continuity.");
-        else if (!identity) reasons.Add("Path-based comparison. Captured host/profile and source-binding continuity are not established.");
-        if (!previous.Complete) reasons.Add("Earlier coverage is incomplete or stale. Missing earlier entries are previously unknown, not additions.");
-        if (!current.Complete) reasons.Add("Current coverage is incomplete or stale. Missing current entries are unknown, not removals.");
-        if (a.Identity.ObservedUtc > b.Identity.ObservedUtc) reasons.Add("The chosen previous inventory was observed later. Differences follow the selected Previous/Current order.");
-        reasons.Add("All values are metadata observations over an interval. Unchanged metadata does not prove unchanged content.");
+        var reasons = ImmutableArray.CreateBuilder<LocalizedText>();
+        if (!policy) reasons.Add(AnalysisMsg.ScanPoliciesDifferText);
+        if (!basis) reasons.Add(AnalysisMsg.AllocationBasesDifferText);
+        if (!roots) reasons.Add(AnalysisMsg.OnlySomeRootsMatchText);
+        if (!names) reasons.Add(AnalysisMsg.RawNameFormsDifferText);
+        if (structural) reasons.Add(AnalysisMsg.StructuralComparisonText);
+        else if (!identity) reasons.Add(AnalysisMsg.PathBasedComparisonText);
+        if (!previous.Complete) reasons.Add(AnalysisMsg.EarlierCoverageIncompleteText);
+        if (!current.Complete) reasons.Add(AnalysisMsg.CurrentCoverageIncompleteText);
+        if (a.Identity.ObservedUtc > b.Identity.ObservedUtc) reasons.Add(AnalysisMsg.PreviousObservedLaterText);
+        reasons.Add(AnalysisMsg.ValuesAreMetadataObservationsText);
         return new(policy, basis, roots && names, identity, previous.Complete, current.Complete, reasons.ToImmutable());
     }
 }

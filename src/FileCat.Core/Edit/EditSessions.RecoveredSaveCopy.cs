@@ -1,4 +1,6 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -15,7 +17,7 @@ public sealed partial class EditSessionStore
     {
         RefuseElevatedSession();ct.ThrowIfCancellationRequested();check?.Invoke();
         if(nativeOpen is null||nativeCopyOpen is null||!record.IsSupported||record.StorageRootIdentity.Length==0)
-            throw new NotSupportedException("This edit cannot save a recovered native copy. All retained files are kept.");
+            throw Fault.New<NotSupportedException>(EditMsg.ThisEditCannotSaveRecoveredNativeText);
         using var root=OpenNativeRoot(ct,false);
         if(root.Identity!=record.StorageRootIdentity)throw RecoveredChanged();
         using var allocation=EditStorageAdmission.Acquire(root,ct);
@@ -33,15 +35,15 @@ public sealed partial class EditSessionStore
         if(name.Length!=39||!name.StartsWith("commit-",StringComparison.Ordinal)||!Guid.TryParseExact(name.AsSpan(7),"N",out _)||
             selected!=Path.Combine(session.Path,name))throw RecoveredChanged();
         using var capture=session.OpenDirectory(name,null,ct);
-        if(!capture.Names(ct).Order(StringComparer.Ordinal).SequenceEqual(new[]{"capture.json","captured.json","files"}))
-            throw new IOException("This retained copy is incomplete or has a prior attempt. All files are kept.");
-        using var header=new CaptureRecord(capture,"capture.json",ct);
+        if(!capture.Names(ct).Order(StringComparer.Ordinal).SequenceEqual(new[]{EditFileNames.Capture,EditFileNames.Captured,EditFileNames.Files}))
+            throw Fault.New<IOException>(EditMsg.ThisRetainedCopyIncompleteHasPriorText);
+        using var header=new CaptureRecord(capture,EditFileNames.Capture,ct);
         var start=ParseCaptureRecord(header.Bytes,false);
         if(!history.TryGetValue(start.SessionRecord,out var originating))throw RecoveredChanged();
         RequireCaptureBinding(start,capture,originating);
-        using var files=capture.OpenDirectory("files",start.Files,ct);
+        using var files=capture.OpenDirectory(EditFileNames.Files,start.Files,ct);
         if(!files.Names(ct).SequenceEqual([start.Leaf]))throw RecoveredChanged();
-        using var receipt=new CaptureRecord(capture,"captured.json",ct);
+        using var receipt=new CaptureRecord(capture,EditFileNames.Captured,ct);
         var end=ParseCaptureRecord(receipt.Bytes,true);
         RequireCaptureBinding(end,capture,originating);
         if(start.Session!=end.Session||start.SessionRecord!=end.SessionRecord||start.Directory!=end.Directory||
@@ -64,7 +66,7 @@ public sealed partial class EditSessionStore
         string storage=Path.TrimEndingDirectorySeparator(root.Path);
         if(string.Equals(parent,storage,StringComparison.OrdinalIgnoreCase)||
             parent.StartsWith(storage+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Choose a saved-copy destination outside the private edit-session store.");
+            throw Fault.New<IOException>(EditMsg.ChooseSavedCopyDestinationOutsidePrivateText);
         using var destination=nativeCopyOpen(parent,ct);destination.Review(ct);
         if(destination.Path!=parent)throw RecoveredChanged();
         Guid nonce=Guid.NewGuid();
@@ -105,8 +107,8 @@ public sealed partial class EditSessionStore
         {
             if(!expected.Matches(reviewed))throw RecoveredChanged();
             checkRecord(ct);header.Review(ct);receipt.Review(ct);
-            string[] names=link is null?["capture.json","captured.json","files"]:
-                ["capture.json","captured.json","files",EditSaveCopyIntent.FileName];
+            string[] names=link is null?[EditFileNames.Capture,EditFileNames.Captured,EditFileNames.Files]:
+                [EditFileNames.Capture,EditFileNames.Captured,EditFileNames.Files,EditSaveCopyIntent.FileName];
             if(!capture.Names(ct).Order(StringComparer.Ordinal).SequenceEqual(names.Order(StringComparer.Ordinal))||
                 !files.Names(ct).SequenceEqual([expected.LeafName])||
                 !files.ObserveSnapshot(payload,expected.LeafName,ct, protectionRefusal: ArchiveOuterEfs.EditSnapshotUnavailable).Matches(expected))
@@ -131,5 +133,5 @@ public sealed partial class EditSessionStore
         {if(link is not null)throw RecoveredChanged();link=record;}
     }
 
-    private static IOException RecoveredChanged()=>new("The retained edit capture or its native ownership changed. All files are kept.");
+    private static IOException RecoveredChanged()=>Fault.New<IOException>(EditMsg.RetainedEditCaptureItsNativeOwnershipText);
 }

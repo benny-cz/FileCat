@@ -1,0 +1,42 @@
+{
+  "testedCommit": "17e6440816a9e3a4148b3992008003341c7c3392",
+  "candidateCommit": "1f77ea36f9e925b9dc57da8e1e80f4b5b404e76a",
+  "rows": [
+    {
+      "target": "sevenzip-strict",
+      "run": "sevenzip-strict-long-17e-1",
+      "instrumentedMethodCount": 257,
+      "changedTypeNameMatches": []
+    },
+    {
+      "target": "sevenzip-strict",
+      "run": "sevenzip-strict-long-17e-2",
+      "instrumentedMethodCount": 257,
+      "changedTypeNameMatches": []
+    },
+    {
+      "target": "sevenzip-password",
+      "run": "sevenzip-password-long-17e-1",
+      "instrumentedMethodCount": 282,
+      "changedTypeNameMatches": []
+    },
+    {
+      "target": "sevenzip-password",
+      "run": "sevenzip-password-long-17e-2",
+      "instrumentedMethodCount": 282,
+      "changedTypeNameMatches": []
+    },
+    {
+      "target": "sevenzip-writer",
+      "run": "sevenzip-writer-long-17e-1",
+      "instrumentedMethodCount": 977,
+      "changedTypeNameMatches": []
+    },
+    {
+      "target": "sevenzip-writer",
+      "run": "sevenzip-writer-long-17e-2",
+      "instrumentedMethodCount": 977,
+      "changedTypeNameMatches": []
+    }
+  ]
+}

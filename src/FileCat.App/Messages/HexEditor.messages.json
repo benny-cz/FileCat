@@ -1,0 +1,1112 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "HexEditor",
+  "messages": {
+    "SaveAsButton": {
+      "text": "Save As…",
+      "role": "button",
+      "note": "Button and menu entry that writes the edited content to a new file. “Save” writes into the opened file."
+    },
+    "ExportPatchButton": {
+      "text": "Export patch…",
+      "role": "button",
+      "note": "Button and menu entry that writes the changes to a file of their own. “Apply patch…” reads such a file. Patch: a list of changed bytes."
+    },
+    "ApplyPatchButton": {
+      "text": "Apply patch…",
+      "role": "button",
+      "note": "Button and menu entry that reads changes from a file. “Export patch…” writes such a file. Patch: a list of changed bytes."
+    },
+    "Undo": {
+      "text": "Undo",
+      "role": "button",
+      "note": "Button that takes back the last change. “Redo” makes it again."
+    },
+    "Redo": {
+      "text": "Redo",
+      "role": "button",
+      "note": "Button that makes a change again that “Undo” took back."
+    },
+    "ReplaceBytesButton": {
+      "text": "Replace bytes…",
+      "role": "button",
+      "note": "Button that asks for bytes and writes them over those at the cursor."
+    },
+    "StopCopying": {
+      "text": "Stop",
+      "role": "button",
+      "note": "Button that ends the writing of a new file. It appears only while the file is being written."
+    },
+    "StopCopyingMenu": {
+      "text": "Stop copying",
+      "role": "menuItem",
+      "note": "Menu entry that ends the writing of a new file."
+    },
+    "EnterTextToFindMatches": {
+      "text": "Enter text to find matches",
+      "role": "label",
+      "note": "Beside the search box, while it is empty.",
+      "deferred": true
+    },
+    "ReplaceBytesHelp": {
+      "text": "Overwrite bytes at the cursor, or the selected bytes, with hex values ({key} pastes hex)",
+      "args": { "key": { "type": "key", "chord": "Ctrl+V" } },
+      "role": "tooltip",
+      "note": "Explains the button “Replace bytes…”."
+    },
+    "GoToHelp": {
+      "text": "Go to an offset ({key})",
+      "args": { "key": { "type": "key", "chord": "Ctrl+G" } },
+      "role": "tooltip",
+      "note": "Explains the button “Go to…”. Offset: the number of a byte in the file."
+    },
+    "StopCopyingHelp": {
+      "text": "Stop creating the copy; the incomplete file is removed",
+      "role": "tooltip"
+    },
+    "FindPreviousHelp": {
+      "text": "Find the nearest earlier match ({key}).",
+      "args": { "key": { "type": "key", "chord": "Shift+F3" } },
+      "role": "tooltip"
+    },
+    "FindNextHelp": {
+      "text": "Find the nearest later match ({key}).",
+      "args": { "key": { "type": "key", "chord": "F3" } },
+      "role": "tooltip"
+    },
+    "MatchCountHelp": {
+      "text": "Counts distinct matches visited with this query. The whole file is not counted.",
+      "role": "tooltip",
+      "note": "Explains the number beside the search box. Query: the text in the search box."
+    },
+    "DecreaseContentSize": {
+      "text": "Decrease editor content size",
+      "role": "accessibleName",
+      "note": "Name of the button “Text −” for a screen reader."
+    },
+    "IncreaseContentSize": {
+      "text": "Increase editor content size",
+      "role": "accessibleName",
+      "note": "Name of the button “Text +” for a screen reader."
+    },
+    "ContentSizeName": {
+      "text": "Editor content size",
+      "role": "accessibleName",
+      "note": "Name of the number of the letters' size for a screen reader."
+    },
+    "DecreaseContentSizeHelp": {
+      "text": "Decrease hex editor size ({ctrl}+minus)",
+      "args": { "ctrl": "key" },
+      "role": "tooltip",
+      "note": "Explains the button “Text −”. {ctrl}: the name of the key Ctrl, held while minus is pressed."
+    },
+    "IncreaseContentSizeHelp": {
+      "text": "Increase hex editor size ({ctrl}+plus)",
+      "args": { "ctrl": "key" },
+      "role": "tooltip",
+      "note": "Explains the button “Text +”. {ctrl}: the name of the key Ctrl, held while plus is pressed."
+    },
+    "SaveTip": {
+      "text": "Save edited bytes",
+      "role": "tooltip",
+      "note": "First line of what the button “Save” explains."
+    },
+    "SaveTipHelp": {
+      "text": "Writes through the recovery journal.",
+      "role": "tooltip",
+      "note": "Second line of what the button “Save” explains. Recovery journal: a file with the original bytes, from which a stopped save can be finished or taken back.",
+      "safety": true
+    },
+    "UndoTip": {
+      "text": "Undo last edit",
+      "role": "tooltip",
+      "note": "What the button “Undo” explains; the key stands beside it."
+    },
+    "RedoTip": {
+      "text": "Redo edit",
+      "role": "tooltip",
+      "note": "What the button “Redo” explains; the key stands beside it. It makes a change again that was taken back."
+    },
+    "FindTip": {
+      "text": "Find bytes or text",
+      "role": "tooltip",
+      "note": "First line of what the button “Find…” explains."
+    },
+    "FindTipHelp": {
+      "text": "The query stays when the Find row is hidden.",
+      "role": "tooltip",
+      "note": "Second line of what the button “Find…” explains. Query: the text in the search box; Find row: the row with that box."
+    },
+    "ShowHideFindBar": {
+      "text": "Show or hide hex editor Find bar",
+      "role": "accessibleName",
+      "note": "Name of the button “Find…” for a screen reader. Find bar: the row with the search box."
+    },
+    "MoreActions": {
+      "text": "More hex editor actions",
+      "role": "accessibleName",
+      "note": "Name of the button “More…” for a screen reader."
+    },
+    "MoreTip": {
+      "text": "More editor actions",
+      "role": "tooltip",
+      "note": "First line of what the button “More…” explains."
+    },
+    "MoreTipHelp": {
+      "text": "Save As and patch actions.",
+      "role": "tooltip",
+      "note": "Second line of what the button “More…” explains: what its menu holds.",
+      "quotes": ["App.HexEditor.SaveAsButton"]
+    },
+    "CloseFindBar": {
+      "text": "Close hex editor Find bar",
+      "role": "accessibleName",
+      "note": "Name of the button “Close Find” for a screen reader."
+    },
+    "FinishHelp": {
+      "text": "Write the remaining new bytes, then verify them and remove the recovery journal",
+      "role": "tooltip",
+      "note": "Explains the button “Finish saving” after a stopped save.",
+      "safety": true
+    },
+    "RestoreHelp": {
+      "text": "Write the journaled original bytes back; your edits stay open and unsaved",
+      "role": "tooltip",
+      "note": "Explains the button “Restore original bytes” after a stopped save.",
+      "safety": true
+    },
+    "TypingHelp": {
+      "text": "Type hex digits to overwrite bytes · {tab} switches the hex/text column · {toolbar} reaches toolbar/recovery actions and returns · {copy} copies hex or displayed ASCII · the file length never changes · modified bytes are underlined",
+      "args": { "tab": { "type": "key", "chord": "Tab" }, "toolbar": { "type": "key", "chord": "F6" }, "copy": { "type": "key", "chord": "Ctrl+C" } },
+      "role": "help",
+      "note": "Below the bytes in the hex editor. The program shows each byte twice: as two hex digits and as a character.",
+      "deferred": true
+    },
+    "EachSaveChecks": {
+      "text": "other programs can still write this file here, so each save first checks that the bytes it replaces are unchanged",
+      "role": "label",
+      "note": "Last part of the help below the bytes in the hex editor, after “ · ”. Only on Linux and macOS, where a file cannot be locked against other programs.",
+      "safety": true,
+      "deferred": true
+    },
+    "StopSearchHelp": {
+      "text": "Stop the current search ({key}).",
+      "args": { "key": { "type": "key", "chord": "Escape" } },
+      "role": "tooltip"
+    },
+    "SavingSummary": {
+      "text": "saving",
+      "role": "label",
+      "note": "What an open hex editor has to do, after its file's name in the question at the exit: a save is running.",
+      "deferred": true
+    },
+    "InterruptedSummary": {
+      "text": "interrupted save needs a decision",
+      "role": "label",
+      "note": "What an open hex editor has to do, after its file's name in the question at the exit.",
+      "deferred": true
+    },
+    "ModifiedBytes": {
+      "text": { "one": "{count} modified byte", "other": "{count} modified bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "What an open hex editor has to do, after its file's name in the question at the exit: changes that are not saved.",
+      "deferred": true
+    },
+    "EarlierSaveInterrupted": {
+      "text": "An earlier save of this file was interrupted. Finish or roll it back first: Tools → Recover interrupted hex save.",
+      "role": "error",
+      "note": "“Tools → Recover interrupted hex save” is a menu and its command. Roll back: write the original bytes again.",
+      "safety": true,
+      "quotes": ["App.MainMenu.Tools", "Core.CommandTitles.HexRecovery"]
+    },
+    "CannotOpen": {
+      "text": "The hex editor cannot open this file: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: why, as a sentence."
+    },
+    "WindowTitle": {
+      "text": "{name} — FileCat Hex Editor",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "title",
+      "note": "Title of the hex editor's window.",
+      "deferred": true
+    },
+    "WindowTitleModified": {
+      "text": "● {name} — FileCat Hex Editor",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "title",
+      "note": "Title of the hex editor's window. ●: the file has changes that are not saved.",
+      "deferred": true
+    },
+    "OffsetOf": {
+      "text": "Offset {offset} ({number}) of {length}",
+      "args": { "offset": { "type": "number", "style": "hex" }, "number": "number", "length": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "note": "In the bar at the bottom: which byte of the file is at the cursor. {number}: the same number in decimal digits.",
+      "deferred": true
+    },
+    "ByteValue": {
+      "text": "byte 0x{hex} = {value}",
+      "args": { "hex": "code", "value": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: the byte at the cursor as a hexadecimal and as a decimal number, such as “byte 0x4D = 77”.",
+      "deferred": true
+    },
+    "ByteValueWithCharacter": {
+      "text": "byte 0x{hex} = {value} '{character}'",
+      "args": { "hex": "code", "value": { "type": "number", "style": "plain" }, "character": "code" },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: the byte at the cursor as a hexadecimal number, a decimal number and a character, such as “byte 0x4D = 77 'M'”.",
+      "deferred": true
+    },
+    "UInt32Value": {
+      "text": "UInt32 LE {value}",
+      "args": { "value": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: the four bytes at the cursor read as one number. “UInt32 LE” is the name of that way of reading; keep it.",
+      "deferred": true
+    },
+    "BytesSelected": {
+      "text": { "one": "{count} byte selected", "other": "{count} bytes selected" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”.",
+      "deferred": true
+    },
+    "TypeSecondDigit": {
+      "text": "type the second digit of {digits}",
+      "args": { "digits": "code" },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”. {digits}: the first digit and an empty place, such as “4_”. A byte has two hex digits.",
+      "deferred": true
+    },
+    "TypingTextInStatus": {
+      "text": "typing: text (ASCII)",
+      "role": "label",
+      "note": "In the bar at the bottom, after “ · ”: what the keys write now: characters. The other text is “typing: hex”.",
+      "deferred": true
+    },
+    "TypingHexInStatus": {
+      "text": "typing: hex",
+      "role": "label",
+      "note": "In the bar at the bottom, after “ · ”: what the keys write now: hexadecimal digits. The other text is “typing: text (ASCII)”.",
+      "deferred": true
+    },
+    "TypingText": {
+      "text": "Typing: text (ASCII)",
+      "role": "label",
+      "note": "What the keys write now: characters. The other text is “Typing: hex”.",
+      "deferred": true
+    },
+    "TypingHex": {
+      "text": "Typing: hex",
+      "role": "label",
+      "note": "What the keys write now: hexadecimal digits. The other text is “Typing: text (ASCII)”.",
+      "deferred": true
+    },
+    "Saving": {
+      "text": "Saving…",
+      "role": "status",
+      "note": "The changes are being written into the file.",
+      "deferred": true
+    },
+    "InterruptedChooseAbove": {
+      "text": "Interrupted save: choose Finish or Restore above",
+      "role": "status",
+      "note": "Finish and Restore: the buttons “Finish saving” and “Restore original bytes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "BytesModified": {
+      "text": { "one": "{count} byte modified (unsaved)", "other": "{count} bytes modified (unsaved)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true,
+      "note": "In the bar at the bottom, between “ · ”: how many bytes were changed since the last save."
+    },
+    "NoUnsavedChangesState": {
+      "text": "No unsaved changes",
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”.",
+      "deferred": true
+    },
+    "WritersExcluded": {
+      "text": "other programs cannot write this file while it is open",
+      "role": "label",
+      "note": "In the bar at the bottom, after “ · ”.",
+      "safety": true,
+      "deferred": true
+    },
+    "AdvisoryLock": {
+      "text": "advisory lock; other programs may still write this file",
+      "role": "label",
+      "note": "In the bar at the bottom, after “ · ”. Advisory lock: a lock of the file that only some programs respect.",
+      "safety": true,
+      "deferred": true
+    },
+    "EditBudget": {
+      "text": "edit budget {percent} used",
+      "args": { "percent": "percent" },
+      "role": "label",
+      "note": "In the bar at the bottom, after “ · ”. Edit budget: how many bytes can be changed before they must be saved.",
+      "deferred": true
+    },
+    "SaveIsRunning": {
+      "text": "A save is running",
+      "role": "label",
+      "note": "Why the bytes cannot be edited now; a screen reader says it.",
+      "deferred": true
+    },
+    "InterruptedMustBeDecided": {
+      "text": "An interrupted save must be finished or restored",
+      "role": "label",
+      "note": "Why the bytes cannot be edited now; a screen reader says it.",
+      "deferred": true
+    },
+    "LengthIsFixed": {
+      "text": "Bytes cannot be inserted or deleted: this editor keeps the file length fixed. Type over bytes instead.",
+      "role": "status",
+      "deferred": true
+    },
+    "WaitForSave": {
+      "text": "Wait for the save to finish.",
+      "role": "status",
+      "deferred": true
+    },
+    "DecideInterruptedSaveFirst": {
+      "text": "Finish or roll back the interrupted save first (see above).",
+      "role": "status",
+      "note": "Roll back: write the original bytes again. Above: the buttons for both stand there.",
+      "deferred": true
+    },
+    "TextColumnTakesAscii": {
+      "text": "The text column accepts printable ASCII characters; type other byte values in the hex column ({tab}).",
+      "args": { "tab": { "type": "key", "chord": "Tab" } },
+      "role": "status",
+      "deferred": true
+    },
+    "TypeHexDigits": {
+      "text": "Type hexadecimal digits 0–9 and A–F, or press {tab} to type text.",
+      "args": { "tab": { "type": "key", "chord": "Tab" } },
+      "role": "status",
+      "deferred": true
+    },
+    "NothingToRedo": {
+      "text": "Nothing to redo.",
+      "role": "status",
+      "note": "No change was taken back that could be made again.",
+      "deferred": true
+    },
+    "NothingToUndo": {
+      "text": "Nothing to undo.",
+      "role": "status",
+      "note": "There is no change that could be taken back.",
+      "deferred": true
+    },
+    "RedidChange": {
+      "text": { "one": "Redid a change of {count} byte at {offset}.", "other": "Redid a change of {count} bytes at {offset}." },
+      "args": { "count": "count", "offset": { "type": "number", "style": "hex" } },
+      "plural": "count",
+      "role": "status",
+      "note": "A change that was taken back is made again.",
+      "deferred": true
+    },
+    "UndidChange": {
+      "text": { "one": "Undid a change of {count} byte at {offset}.", "other": "Undid a change of {count} bytes at {offset}." },
+      "args": { "count": "count", "offset": { "type": "number", "style": "hex" } },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadingRange": {
+      "text": {
+        "one": "Reading the captured range: {count} byte from offset {start}…",
+        "other": "Reading the captured range: {count} bytes from offset {start}…"
+      },
+      "args": { "count": "count", "start": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "Before a copy: FileCat reads what was marked when the copy began."
+    },
+    "ClipboardHasNoText": {
+      "text": "The clipboard has no text to paste.",
+      "role": "status",
+      "deferred": true
+    },
+    "TextColumnPastesAscii": {
+      "text": "The text column pastes printable ASCII only; paste other values as hex in the hex column.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClipboardHasNoHex": {
+      "text": "The clipboard does not contain hex bytes such as \"4D 5A 90\".",
+      "role": "status",
+      "deferred": true
+    },
+    "PastedBytes": {
+      "text": { "one": "Pasted {count} byte at {offset}.", "other": "Pasted {count} bytes at {offset}." },
+      "args": { "count": "count", "offset": { "type": "number", "style": "hex" } },
+      "plural": "count",
+      "role": "status",
+      "deferred": true,
+      "note": "In the bar at the bottom: what was written over the bytes from the clipboard."
+    },
+    "ReplacedBytes": {
+      "text": { "one": "Replaced {count} byte at {offset}.", "other": "Replaced {count} bytes at {offset}." },
+      "args": { "count": "count", "offset": { "type": "number", "style": "hex" } },
+      "plural": "count",
+      "role": "status",
+      "deferred": true,
+      "note": "In the bar at the bottom: how many bytes the person's hex values were written over."
+    },
+    "SelectionHas": {
+      "text": { "one": "The selection has {count} byte", "other": "The selection has {count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "“; 3 bytes were given.” follows: the marked range and the pasted bytes differ in length.",
+      "deferred": true
+    },
+    "BytesWereGiven": {
+      "text": { "one": "{count} byte was given.", "other": "{count} bytes were given." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "After “The selection has 5 bytes; ”: how many bytes were pasted or typed.",
+      "deferred": true
+    },
+    "SelectExactlyAsMany": {
+      "text": "Select exactly as many bytes, or clear the selection ({key}).",
+      "args": { "key": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "WouldRunPastEnd": {
+      "text": {
+        "one": "{count} byte would run past the end of the file; the length cannot grow.",
+        "other": "{count} bytes would run past the end of the file; the length cannot grow."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "EditTooLarge": {
+      "text": "One edit can change at most {size}.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ReplaceBytesTitle": {
+      "text": "Replace bytes",
+      "role": "title",
+      "note": "Title of the question for the bytes that are written over others."
+    },
+    "BytesToWriteOverSelection": {
+      "text": {
+        "one": "Hex bytes to write at the {count} selected byte. Spaces are allowed; the file length never changes.",
+        "other": "Hex bytes to write at the {count} selected bytes. Spaces are allowed; the file length never changes."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "question",
+      "note": "Above the box in which the person types bytes as hexadecimal numbers, such as “4D 5A 90”."
+    },
+    "BytesToWriteAt": {
+      "text": "Hex bytes to write at offset {offset}. Spaces are allowed; the file length never changes.",
+      "args": { "offset": { "type": "number", "style": "hex" } },
+      "role": "question",
+      "note": "Above the box in which the person types bytes as hexadecimal numbers, such as “4D 5A 90”."
+    },
+    "Replace": {
+      "text": "Replace",
+      "role": "button",
+      "note": "Button that writes the typed bytes over those in the file's view. The other button is “Cancel”.",
+      "safety": true
+    },
+    "EnterExactly": {
+      "text": { "one": "Enter exactly {count} byte for the selection.", "other": "Enter exactly {count} bytes for the selection." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "EnterHexBytes": {
+      "text": "Enter hex bytes such as \"4D 5A 90\".",
+      "role": "error"
+    },
+    "GoToTitle": {
+      "text": "Go to offset",
+      "role": "title",
+      "note": "Title of the question for a position in the file. Offset: the number of a byte."
+    },
+    "GoToQuestion": {
+      "text": "Offset: hexadecimal with 0x (0x1F00), decimal (7936), or a percentage (50%).",
+      "role": "question",
+      "note": "Above the box in which the person types a position in the file. The examples can be typed as they stand in every language."
+    },
+    "NotFoundFromCursor": {
+      "text": { "forward": "“{text}” was not found after the cursor.", "backward": "“{text}” was not found before the cursor." },
+      "args": { "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] }, "text": "text" },
+      "select": "direction",
+      "role": "status",
+      "note": "{text}: what the person looked for.",
+      "deferred": true
+    },
+    "NoMatchInFile": {
+      "text": "No match in this file.",
+      "role": "status",
+      "deferred": true
+    },
+    "WrappedAndFound": {
+      "text": { "forward": "Wrapped to the beginning. Found at {offset}.", "backward": "Wrapped to the end. Found at {offset}." },
+      "args": {
+        "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] },
+        "offset": { "type": "number", "style": "hex" }
+      },
+      "select": "direction",
+      "role": "status",
+      "note": "Wrapped: the search reached one end of the file and went on from the other.",
+      "deferred": true
+    },
+    "FoundAt": {
+      "text": "Found at {offset}. {next} finds the next match, {previous} the previous one.",
+      "args": {
+        "offset": { "type": "number", "style": "hex" },
+        "next": { "type": "key", "chord": "F3" },
+        "previous": { "type": "key", "chord": "Shift+F3" }
+      },
+      "role": "status",
+      "deferred": true
+    },
+    "SearchStopped": {
+      "text": "Search stopped.",
+      "role": "status",
+      "note": "The person ended the search before it was done.",
+      "deferred": true
+    },
+    "SearchNotFinished": {
+      "text": "Search could not finish.",
+      "role": "status",
+      "note": "After an error while the file was read.",
+      "deferred": true
+    },
+    "MatchesVisitedNone": {
+      "text": "0 matches visited · total not counted",
+      "role": "status",
+      "note": "Beside the search box. Visited: shown so far.",
+      "deferred": true
+    },
+    "MatchesVisitedAtLeast": {
+      "text": {
+        "one": "At least {count} distinct match visited · total not counted",
+        "other": "At least {count} distinct matches visited · total not counted"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Beside the search box. Visited: shown so far.",
+      "deferred": true
+    },
+    "MatchesVisited": {
+      "text": { "one": "{count} distinct match visited · total not counted", "other": "{count} distinct matches visited · total not counted" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Beside the search box. Visited: shown so far.",
+      "deferred": true
+    },
+    "NoUnsavedChanges": {
+      "text": "No unsaved changes.",
+      "role": "status",
+      "note": "The person asked for a save, and there is nothing to save.",
+      "deferred": true
+    },
+    "DontAskAgain": {
+      "text": "Don't ask again while this editor is open",
+      "role": "choice"
+    },
+    "WriteModifiedBytes": {
+      "text": { "one": "Write {count} modified byte into {file}?", "other": "Write {count} modified bytes into {file}?" },
+      "args": { "count": "count", "file": { "type": "path", "max": 32000 } },
+      "plural": "count",
+      "role": "question",
+      "safety": true
+    },
+    "SaveMeans": {
+      "text": "The file keeps its length, identity, permissions, and links; only the modified bytes are written. Several ranges cannot be written atomically, so a recovery journal first records the original and new bytes: a save stopped by a crash or power loss can be finished or rolled back afterwards.",
+      "role": "dialogBody",
+      "note": "Before the changes are written into the opened file. Atomically: all at once or not at all. Roll back: write the original bytes again.",
+      "safety": true
+    },
+    "OthersMayWrite": {
+      "text": "Other programs can write this file while it is open here. FileCat first checks that this is still the same file and that every byte it replaces still holds the value you saw, and saves nothing otherwise; a program writing the same bytes during the save itself could still be overwritten. Save As writes a new file instead.",
+      "role": "dialogBody",
+      "note": "Before the changes are written into the opened file. “Save As…” is a button of the window.",
+      "quotes": ["App.HexEditor.SaveAsButton"],
+      "safety": true
+    },
+    "SaveInPlaceTitle": {
+      "text": "Save in place?",
+      "role": "title",
+      "note": "Title of a question. In place: into the opened file, not into a new one.",
+      "safety": true
+    },
+    "SaveInPlace": {
+      "text": "Save in place",
+      "role": "button",
+      "note": "Button that writes the changes into the opened file. The other button is “Cancel”.",
+      "safety": true
+    },
+    "Saved": {
+      "text": {
+        "one": "Saved: {count} byte was written in place, flushed, and read back.",
+        "other": "Saved: {count} bytes were written in place, flushed, and read back."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Flushed: the drive has the bytes, not only the computer's memory. Read back: compared with what the file holds now.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotSavedTitle": {
+      "text": "Not saved",
+      "role": "title",
+      "note": "Title of a message: the changes could not be written into the file.",
+      "safety": true
+    },
+    "NothingChangedEditsOpen": {
+      "text": "The file was not changed. Your edits are still open.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SaveStoppedTitle": {
+      "text": "Save stopped",
+      "role": "title",
+      "note": "Title of a message: the writing of the changes ended before it was done.",
+      "safety": true
+    },
+    "JournalNotReadBack": {
+      "text": "Its recovery journal could not be read back: {detail}",
+      "args": { "detail": "msg" },
+      "role": "dialogBody",
+      "note": "After the reason why the save stopped. {detail}: why, as a sentence. Recovery journal: a file with the original bytes.",
+      "safety": true,
+      "deferred": true
+    },
+    "CloseAndRecover": {
+      "text": "Close this editor and use Tools → Recover interrupted hex save.",
+      "role": "dialogBody",
+      "note": "“Tools → Recover interrupted hex save” is a menu and its command.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.MainMenu.Tools", "Core.CommandTitles.HexRecovery"]
+    },
+    "RangesHaveNewBytes": {
+      "text": {
+        "one": "{replaced} of {total} changed range has the new bytes.",
+        "other": "{replaced} of {total} changed ranges have the new bytes."
+      },
+      "args": { "replaced": "number", "total": "count" },
+      "plural": "total",
+      "role": "status",
+      "note": "What a file holds after a stopped save. Range: a row of bytes that were changed together.",
+      "safety": true,
+      "deferred": true
+    },
+    "RangesHaveNewBytesSomePartly": {
+      "text": {
+        "one": "{replaced} of {total} changed range has the new bytes, {partly} partly.",
+        "other": "{replaced} of {total} changed ranges have the new bytes, {partly} partly."
+      },
+      "args": { "replaced": "number", "total": "count", "partly": "number" },
+      "plural": "total",
+      "role": "status",
+      "note": "What a file holds after a stopped save. Range: a row of bytes that were changed together; {partly} of them hold old and new bytes.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileNotChecked": {
+      "text": "The file could not be checked: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "SaveStoppedBecause": {
+      "text": "The save stopped: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseFinishOrRestore": {
+      "text": "Choose Finish saving or Restore original bytes; until then, editing is paused.",
+      "role": "status",
+      "note": "Finish saving and Restore original bytes are buttons.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.Hex.FinishSaving", "App.Hex.RestoreOriginal"]
+    },
+    "OriginalRestored": {
+      "text": "Original bytes restored and verified. Your edits are still open and unsaved.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SaveFinished": {
+      "text": "Save finished: every modified byte is written, flushed, and read back.",
+      "role": "status",
+      "note": "Flushed: the drive has the bytes, not only the computer's memory. Read back: compared with what the file holds now.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoveryJournalKept": {
+      "text": "The recovery journal is kept, so you can try again or decide later from Tools → Recover interrupted hex save.",
+      "role": "dialogBody",
+      "note": "Recovery journal: a file with the original bytes. “Tools → Recover interrupted hex save” is a menu and its command.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.MainMenu.Tools", "Core.CommandTitles.HexRecovery"]
+    },
+    "SaveAsPickerTitle": {
+      "text": "Save edited content as a new file",
+      "role": "title",
+      "note": "Title of the window in which the person chooses the new file's name and folder."
+    },
+    "EditedMark": {
+      "text": "(edited)",
+      "role": "proposedName",
+      "note": "Stands after the name of a file in the name that FileCat proposes for its edited copy, such as “image (edited).bin”."
+    },
+    "ChooseNewNameTitle": {
+      "text": "Choose a new name",
+      "role": "title",
+      "note": "Title of a message: a file with the chosen name exists."
+    },
+    "SaveAsNeverReplaces": {
+      "text": "Save As creates a new file and never replaces an existing one. Choose a name that does not exist yet.",
+      "role": "dialogBody",
+      "quotes": ["App.HexEditor.SaveAsButton"],
+      "safety": true
+    },
+    "CreatingNewFile": {
+      "text": "Creating the new file… {percent} ({done} of {total})",
+      "args": { "percent": "percent", "done": "size", "total": "size" },
+      "role": "status",
+      "deferred": true
+    },
+    "CopyHoldsEfsBytes": {
+      "text": "The edited copy contains file bytes from EFS-protected inputs.",
+      "role": "question",
+      "note": "EFS: the encryption of files that Windows offers. The copy is not encrypted.",
+      "safety": true,
+      "deferred": true
+    },
+    "SparseMayGrow": {
+      "text": "A destination without sparse-file support may allocate space for the entire file, including its holes.",
+      "role": "question",
+      "note": "Sparse file: a file whose empty parts (holes) take no space on the drive.",
+      "safety": true,
+      "deferred": true
+    },
+    "SaveWithoutEfsTitle": {
+      "text": "Save an edited copy without EFS protection?",
+      "role": "title",
+      "note": "EFS: the encryption of files that Windows offers.",
+      "safety": true
+    },
+    "SaveCopy": {
+      "text": "Save copy",
+      "role": "button",
+      "note": "Button that writes the edited content to a new file that is not encrypted. The other button is “Cancel”.",
+      "safety": true
+    },
+    "HolesWritten": {
+      "text": "This destination required writing the source's holes and may use more disk space.",
+      "role": "status",
+      "note": "Holes: the empty parts of a file that took no space on the drive before.",
+      "deferred": true
+    },
+    "RangesStayedSparse": {
+      "text": "Unallocated ranges stayed sparse.",
+      "role": "status",
+      "note": "The empty parts of the file still take no space on the drive.",
+      "deferred": true
+    },
+    "NewFileHasDefaults": {
+      "text": "The new file has the default permissions of its folder. Alternate data streams other than the download mark were skipped.",
+      "role": "status",
+      "note": "Alternate data stream: further content of a file that only some file systems keep. Download mark: says that the file came from the internet.",
+      "safety": true,
+      "deferred": true
+    },
+    "DownloadMarkLostTitle": {
+      "text": "Download mark lost",
+      "role": "title",
+      "note": "Title of a message. Download mark: says that a file came from the internet.",
+      "safety": true
+    },
+    "DownloadMarkLost": {
+      "text": "The original file is marked as downloaded from the internet, but the new location cannot store that mark (Mark-of-the-Web). Windows will not warn when the new file is opened.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "SaveAsStopped": {
+      "text": "Save As stopped; the incomplete new file was removed. Your edits are still open.",
+      "role": "status",
+      "quotes": ["App.HexEditor.SaveAsButton"],
+      "safety": true,
+      "deferred": true
+    },
+    "SaveAsFailedTitle": {
+      "text": "Save As failed",
+      "role": "title",
+      "note": "Title of a message: the edited content could not be written to a new file.",
+      "quotes": ["App.HexEditor.SaveAsButton"],
+      "safety": true
+    },
+    "EditsStillOpen": {
+      "text": "Your edits are still open.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedAs": {
+      "text": "Saved as {file}.",
+      "args": { "file": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "safety": true,
+      "deferred": true,
+      "note": "In the bar at the bottom, after “Save As…”. {file}: the path of the new file."
+    },
+    "CannotEditHere": {
+      "text": "It cannot be edited here, so the original stays open with its unsaved edits. {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "It: the new file that “Save As…” made. {detail}: why, as a sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedAsNowEditing": {
+      "text": "Saved as {name}; you are now editing the new file. The original was not changed.",
+      "args": { "name": "name" },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ExportPatchTitle": {
+      "text": "Export the changes as a patch",
+      "role": "title",
+      "note": "Title of the window in which the person chooses the new file's name and folder. Patch: a list of changed bytes."
+    },
+    "PatchFileType": {
+      "text": "FileCat hex patch",
+      "role": "choice",
+      "note": "Kind of file in the window that chooses a file. Patch: a list of changed bytes."
+    },
+    "ExportWithoutEfsTitle": {
+      "text": "Export patch without EFS protection?",
+      "role": "title",
+      "note": "EFS: the encryption of files that Windows offers.",
+      "safety": true
+    },
+    "PatchHoldsEfsBytes": {
+      "text": "This patch contains original and replacement file bytes from an edit that used EFS-protected inputs. Anyone who can read the patch can decode those bytes.",
+      "role": "question",
+      "note": "EFS: the encryption of files that Windows offers. The patch is not encrypted.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExportPatch": {
+      "text": "Export patch",
+      "role": "button",
+      "note": "Button that writes the changes to a file that is not encrypted. The other button is “Cancel”.",
+      "safety": true
+    },
+    "Exported": {
+      "text": {
+        "one": "Exported {count} changed range to {name}. The file itself was not changed; the edits are still unsaved.",
+        "other": "Exported {count} changed ranges to {name}. The file itself was not changed; the edits are still unsaved."
+      },
+      "args": { "count": "count", "name": "name" },
+      "plural": "count",
+      "role": "status",
+      "note": "Range: a row of bytes that were changed together. {name}: the patch, a file with the list of changed bytes.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExportFailedTitle": {
+      "text": "Patch export failed",
+      "role": "title",
+      "note": "Title of a message: the file with the changes could not be written."
+    },
+    "DestinationMayStoreBytes": {
+      "text": "The destination and its temporary sibling may both store those bytes without EFS protection.",
+      "role": "question",
+      "note": "EFS: the encryption of files that Windows offers. Temporary sibling: a file beside the new one that FileCat writes first.",
+      "safety": true,
+      "deferred": true
+    },
+    "Destination": {
+      "text": "Destination",
+      "role": "label",
+      "note": "Heading above the path of the new file.",
+      "safety": true,
+      "deferred": true
+    },
+    "TemporaryFile": {
+      "text": "Temporary file",
+      "role": "label",
+      "note": "Heading above the path of the file that FileCat writes first.",
+      "safety": true,
+      "deferred": true
+    },
+    "TemporaryMayRemain": {
+      "text": "If FileCat is interrupted, the temporary file may remain in this folder.",
+      "role": "question",
+      "safety": true,
+      "deferred": true
+    },
+    "ApplyPatchPickerTitle": {
+      "text": "Apply a FileCat hex patch",
+      "role": "title",
+      "note": "Title of the window in which the person chooses the file with the changes."
+    },
+    "CannotReadPatchTitle": {
+      "text": "Cannot read the patch",
+      "role": "title",
+      "note": "Title of a message. Patch: a file with a list of changed bytes."
+    },
+    "ApplyPatchTitle": {
+      "text": "Apply patch?",
+      "role": "title",
+      "note": "Title of a question. Patch: a file with a list of changed bytes."
+    },
+    "ApplyRanges": {
+      "text": { "one": "Apply {count} range ({bytes}) from {name}?", "other": "Apply {count} ranges ({bytes}) from {name}?" },
+      "args": { "count": "count", "bytes": { "type": "size", "style": "exact" }, "name": "name" },
+      "plural": "count",
+      "role": "question",
+      "note": "Range: a row of bytes that are changed together. {bytes}: how many bytes, such as “12 bytes”. {name}: the patch, a file with the list of changed bytes.",
+      "deferred": true
+    },
+    "PatchMadeFromThisFile": {
+      "text": "The patch was made from this file.",
+      "role": "question",
+      "note": "Patch: a file with a list of changed bytes.",
+      "deferred": true
+    },
+    "PatchMadeFromAnother": {
+      "text": "The patch was made from {file}; it is applied only if every original byte it expects matches this file.",
+      "args": { "file": { "type": "path", "max": 32000 } },
+      "role": "question",
+      "note": "Patch: a file with a list of changed bytes.",
+      "deferred": true
+    },
+    "PatchBecomesEdits": {
+      "text": "The changes become unsaved edits that you can review and undo before saving.",
+      "role": "question",
+      "deferred": true
+    },
+    "AppliedRanges": {
+      "text": { "one": "Applied {count} range as unsaved edits.", "other": "Applied {count} ranges as unsaved edits." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Range: a row of bytes that are changed together.",
+      "deferred": true
+    },
+    "AppliedRangesAnd": {
+      "text": { "one": "Applied {count} range as unsaved edits", "other": "Applied {count} ranges as unsaved edits" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Range: a row of bytes that are changed together. “; 2 already had the new bytes.” follows.",
+      "deferred": true
+    },
+    "AlreadyHadNewBytes": {
+      "text": { "one": "{count} already had the new bytes.", "other": "{count} already had the new bytes." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "After “Applied 3 ranges as unsaved edits; ”: so many ranges needed no change.",
+      "deferred": true
+    },
+    "PatchPartlyAppliedTitle": {
+      "text": "Patch applied only in part",
+      "role": "title",
+      "note": "Title of a message. Patch: a file with a list of changed bytes.",
+      "safety": true
+    },
+    "UndoRemovesApplied": {
+      "text": "The file itself was not changed. Undo removes the applied ranges; review them before saving.",
+      "role": "dialogBody",
+      "note": "Undo is a button. Range: a row of bytes that are changed together.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.HexEditor.Undo"]
+    },
+    "PatchNotAppliedTitle": {
+      "text": "Patch not applied",
+      "role": "title",
+      "note": "Title of a message. Patch: a file with a list of changed bytes.",
+      "safety": true
+    },
+    "NothingWasChanged": {
+      "text": "Nothing was changed.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true,
+      "note": "After the reason why a patch (a file with a list of changed bytes) was not applied."
+    },
+    "WaitForSaveBeforeClosing": {
+      "text": "Wait for the save to finish before closing.",
+      "role": "status",
+      "deferred": true
+    },
+    "CloseUndecidedTitle": {
+      "text": "Close without deciding?",
+      "role": "title",
+      "note": "Title of a question. The person has not chosen yet whether a stopped save is finished or taken back.",
+      "safety": true
+    },
+    "CloseUndecided": {
+      "text": "The interrupted save is not finished: the file may contain a mix of original and new bytes. The recovery journal is kept, so you can finish or roll back later from Tools → Recover interrupted hex save.",
+      "role": "question",
+      "note": "Roll back: write the original bytes again. “Tools → Recover interrupted hex save” is a menu and its command.",
+      "safety": true,
+      "quotes": ["App.MainMenu.Tools", "Core.CommandTitles.HexRecovery"]
+    },
+    "SaveChangesTitle": {
+      "text": "Save changes?",
+      "role": "title",
+      "note": "Title of the question when the window with changed bytes is closed.",
+      "safety": true
+    },
+    "BytesNotSaved": {
+      "text": {
+        "one": "{count} modified byte is not saved. The file on disk has not been changed by it.",
+        "other": "{count} modified bytes are not saved. The file on disk has not been changed by them."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "question",
+      "safety": true
+    },
+    "DiscardEdits": {
+      "text": "Discard edits",
+      "role": "button",
+      "note": "Button that closes the window and drops the changes. The other buttons are “Save” and “Cancel”.",
+      "safety": true
+    }
+  }
+}

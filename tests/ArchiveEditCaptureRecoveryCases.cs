@@ -113,7 +113,7 @@ internal static class ArchiveEditCaptureRecoveryCases
                     scenario.StartsWith("interrupted-",StringComparison.Ordinal)||scenario is "payload-missing" or
                     "payload-folder-missing" or "header-missing"?
                     EditCaptureRecoveryState.Interrupted:EditCaptureRecoveryState.NeedsReview,review.State);
-                Assert.Equal(capture,review.Directory);Assert.NotEmpty(review.Reason);
+                Assert.Equal(capture,review.Directory);Assert.False(review.Reason.IsEmpty);
                 if(scenario is "complete" or "later-revision" or "later-second-revision"){Assert.Equal(copy.Length,review.Length);Assert.Equal(copy.Sha256,review.Sha256);}
                 else{Assert.Null(review.Length);Assert.Null(review.Sha256);}
             }

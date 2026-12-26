@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using static FileCat.Platform.Windows.Native.NativeMethods;
 
@@ -10,6 +11,7 @@ namespace FileCat.Platform.Windows;
 /// </summary>
 public sealed partial class WindowsFileSystemProvider : LocalFileSystemProvider
 {
+    [return: Technical]
     public override string GetDeviceKey(Location location)
     {
         var path = location.Path;
@@ -32,16 +34,16 @@ public sealed class WindowsComputerProvider : ComputerProvider
     {
         var tag = base.QueryDrive(root);
         uint type = GetDriveType(root);
-        string typeName = type switch
+        var kind = type switch
         {
-            DRIVE_REMOVABLE => "Removable",
-            DRIVE_FIXED => "Fixed",
-            DRIVE_REMOTE => "Network",
-            DRIVE_CDROM => "CDRom",
-            DRIVE_RAMDISK => "Ram",
-            _ => tag.DriveType,
+            DRIVE_REMOVABLE => DriveKind.Removable,
+            DRIVE_FIXED => DriveKind.Fixed,
+            DRIVE_REMOTE => DriveKind.Network,
+            DRIVE_CDROM => DriveKind.CDRom,
+            DRIVE_RAMDISK => DriveKind.Ram,
+            _ => tag.Kind,
         };
         string? remote = type == DRIVE_REMOTE ? WindowsNetwork.GetRemoteName(root.TrimEnd('\\')) : null;
-        return tag with { DriveType = typeName, RemoteName = remote, Label = tag.Label ?? remote };
+        return tag with { Kind = kind, RemoteName = remote, Label = tag.Label ?? remote };
     }
 }

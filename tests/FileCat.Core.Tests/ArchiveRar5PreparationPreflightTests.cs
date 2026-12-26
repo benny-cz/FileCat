@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -18,7 +19,7 @@ public sealed class ArchiveRar5PreparationPreflightTests
         int reserves = 0, creates = 0, launches = 0;
         IArchiveWorkerProcess Launch(Guid _, TimeSpan __) { launches++; throw new InvalidOperationException(); }
         using var journal = JobJournal.Create(Path.Combine(temp.Path, "journals"), new Job(new JobRequest
-        { Kind = JobKind.ArchiveUpdate, Archive = new(target, null, [], Profile: profile) }, "owned RAR preflight", "owned", [], []));
+        { Kind = JobKind.ArchiveUpdate, Archive = new(target, null, [], Profile: profile) }, LocalizedText.Rendered("owned RAR preflight"), "owned", [], []));
         var error = await Assert.ThrowsAnyAsync<Exception>(() => ArchiveJournaledContainerPreparation.PrepareAsync<UnixArchiveFile>(journal, target, plan, null,
             new Dictionary<int, ArchiveRetainedBinding>(), (_, _, _) => { reserves++; throw new InvalidOperationException(); },
             _ => { creates++; throw new InvalidOperationException(); }, new(Launch, protocolVersion: failure == 3 ? (ushort)1 : (ushort)2),

@@ -3,6 +3,9 @@ using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Threading;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
+using System.Globalization;
 
 namespace FileCat.App.ViewModels;
 
@@ -16,25 +19,26 @@ public sealed partial class MainViewModel
         {
             using var picked = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Save all recorded calls from this snapshot — choose a new file",
-                SuggestedFileName = $"storage-{prefix.JobId:N}-sequence-{prefix.Sequence}.fcj", DefaultExtension = "fcj",
-                ShowOverwritePrompt = false, FileTypeChoices = [new FilePickerFileType("FileCat storage evidence") { Patterns = ["*.fcj"] }],
+                Title = StorageCallExportMsg.SaveTitle,
+                SuggestedFileName = StorageCallExportMsg.FileName(prefix.JobId.ToString("N"), prefix.Sequence.ToString("D", CultureInfo.InvariantCulture), ".fcj"),
+                DefaultExtension = "fcj",
+                ShowOverwritePrompt = false, FileTypeChoices = [new FilePickerFileType(StorageHistoryMsg.EvidenceFiles) { Patterns = ["*.fcj"] }],
             });
             stop.Token.ThrowIfCancellationRequested();
             if (picked is null) return;
-            if (picked.TryGetLocalPath() is not { } destination) { Notify("Choose a local file for the storage evidence export."); return; }
+            if (picked.TryGetLocalPath() is not { } destination) { Notify(StorageCallExportMsg.ChooseLocalFileText); return; }
             var result = await ExportStorageCallsAsync(leaf, prefix, destination, stop.Token);
-            if (EditSessionsActive) Notify("Saved all recorded calls through sequence " + prefix.Sequence + " to " + Formatters.SafeName(result.Destination) + "." +
-                (result.Warning is null ? "" : " " + Formatters.SafeName(result.Warning)));
+            if (EditSessionsActive) Notify(Fmt.Sentences(
+                StorageCallExportMsg.SavedText(prefix.Sequence, PathValue.Local(result.Destination)), result.Warning));
         }
         catch (OperationCanceledException) { }
         catch (Exception error)
-        { if (EditSessionsActive) Notify("Storage call export did not complete: " + Formatters.SafeName(error.Message), true); }
+        { if (EditSessionsActive) Notify(StorageCallExportMsg.NotCompleteText(ErrorText.ForPeople(error)), true); }
     }
 
     internal async Task<StorageExportResult> ExportStorageCallsAsync(string leaf, StorageJournalPrefix prefix, string destination, CancellationToken ct)
     {
-        if (!EditSessionsActive || Services.Io.IsStopped) throw new IOException("This FileCat session has closed.");
+        if (!EditSessionsActive || Services.Io.IsStopped) throw Fault.New<IOException>(StorageCallExportMsg.SessionClosedText);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct, Services.Io.StoppingToken);
         using var interactive = await StorageAccounting.EnterInteractiveAsync(stop.Token);
         return await Services.Io.RunOwned(PathUtil.GetDeviceKey(Services.Paths.JournalDirectory), IoPriority.Interactive,

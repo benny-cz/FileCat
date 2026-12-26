@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -16,6 +18,7 @@ public sealed record AnalysisHostProfileIdentity
     public bool HasHostContext => Method.HasValue;
     private AnalysisHostProfileIdentity(Guid profile, AnalysisHostObservation? method, string? token)
     { ProfileId = profile; Method = method; HostToken = token; }
+    [return: Technical]
     private static string MethodName(AnalysisHostObservation method) => method switch
     {
         AnalysisHostObservation.WindowsHardwareProfile => "windows-hardware-profile",
@@ -26,14 +29,15 @@ public sealed record AnalysisHostProfileIdentity
     public static AnalysisHostProfileIdentity Create(Guid profile, AnalysisHostObservation method, ReadOnlySpan<byte> observation)
     {
         if (profile == Guid.Empty || !Enum.IsDefined(method) || observation.Length != 16 || observation.IndexOfAnyExcept((byte)0) < 0 || observation.IndexOfAnyExcept((byte)255) < 0)
-            throw new ArgumentException("A generated profile and nonempty native host observation are required.");
+            throw Fault.New<ArgumentException>(AnalysisMsg.GeneratedProfileNonemptyNativeHostObservationText);
         Span<byte> key = stackalloc byte[16]; profile.TryWriteBytes(key, bigEndian: true, out _);
         byte[] domain = Encoding.ASCII.GetBytes("FileCat/analysis-host-profile/v1/" + MethodName(method) + "/");
         byte[] message = new byte[domain.Length + observation.Length]; domain.CopyTo(message, 0); observation.CopyTo(message.AsSpan(domain.Length));
         try { return new(profile, method, Convert.ToHexStringLower(HMACSHA256.HashData(key, message))); }
         finally { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(message); }
     }
-    public static AnalysisHostProfileIdentity Unverified(Guid profile) => profile != Guid.Empty ? new(profile, null, null) : throw new ArgumentException("A generated private profile identity is required.", nameof(profile));
+    public static AnalysisHostProfileIdentity Unverified(Guid profile) => profile != Guid.Empty ? new(profile, null, null) : throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedPrivateProfileIdentityRequired, nameof(profile)), AnalysisMsg.GeneratedPrivateProfileIdentityRequiredText);
+    [return: Technical]
     public override string ToString() => Method is { } method ? "hp1:" + ProfileId.ToString("N") + ":" + MethodName(method) + ":" + HostToken : "hp0:" + ProfileId.ToString("N");
     public static bool TryParse(string? value, out AnalysisHostProfileIdentity? identity)
     {
@@ -66,8 +70,8 @@ public static unsafe partial class AnalysisNativeHostProfile
 
     public static AnalysisHostProfileIdentity Read(Guid profile)
     {
-        if (profile == Guid.Empty) throw new ArgumentException("A generated private profile identity is required.", nameof(profile));
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (profile == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedPrivateProfileIdentityRequired, nameof(profile)), AnalysisMsg.GeneratedPrivateProfileIdentityRequiredText);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         Span<byte> observation = stackalloc byte[16]; observation.Clear();
         try
         {

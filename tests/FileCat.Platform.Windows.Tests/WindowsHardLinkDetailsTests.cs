@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Platform.Windows.Tests;
 
@@ -124,8 +125,8 @@ public sealed partial class WindowsHardLinkDetailsTests
             Assert.DoesNotContain("Hard-link names", reader.ReadSummary(source, ct).ToReport().ToText());
             var full = reader.ReadFull(source, FileDetailsPolicy.MetadataOnly, ct);
             var links = Assert.Single(full.Technical.Sections, section => section.Title == "Hard-link names");
-            Assert.True(links.Fields.Contains(("Inventory", "Complete")), string.Join(" ", links.Lines));
-            Assert.Contains(("Returned names", many ? "66" : "2"), links.Fields);
+            Assert.True(links.Fields.Shown().Contains(("Inventory", "Complete")), string.Join(" ", links.Lines));
+            Assert.Contains(("Returned names", many ? "66" : "2"), links.Fields.Shown());
             if (!many)
             {
                 string relativeAlias = alias[(Path.GetPathRoot(alias)!.Length - 1)..];

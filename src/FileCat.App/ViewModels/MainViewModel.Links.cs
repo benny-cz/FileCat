@@ -2,9 +2,11 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
@@ -31,7 +33,7 @@ public sealed partial class MainViewModel
         if (stem.Length == 0) (stem, extension) = (name, "");
         for (int n = 1; n < 100; n++)
         {
-            path = Path.Combine(folder, $"{stem} - link{(n > 1 ? $" ({n})" : "")}{extension}");
+            path = Path.Combine(folder, $"{stem} {LinksMsg.LinkSuffix}{(n > 1 ? $" ({n})" : "")}{extension}");
             if (!exists(path)) return path;
         }
         return Path.Combine(folder, name);
@@ -43,11 +45,11 @@ public sealed partial class MainViewModel
         if (sel is null) return;
         using var initialScope = new PreparationScope(sel.Value.Tab, Services.Io, sel.Value.Items);
         if (sel.Value.Items.Count > AdministratorLinkDraft.MaxLinks)
-        { Notify($"Create at most {AdministratorLinkDraft.MaxLinks:N0} links at a time.", true); return; }
+        { Notify(LinksMsg.AtMostText(AdministratorLinkDraft.MaxLinks), true); return; }
         var items = sel.Value.Items.ToList();
         if (items.Any(i => i.FileSystemPath is null))
         {
-            Notify("Links point only to files and folders on disk.", true);
+            Notify(LinksMsg.OnlyToDiskText, true);
             return;
         }
         var origin = sel.Value.Tab; var context = origin.Location;
@@ -63,7 +65,7 @@ public sealed partial class MainViewModel
         }
         catch (OperationCanceledException) { return; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-        { if (initialScope.Current) Notify("Cannot prepare links: " + ex.Message, true); return; }
+        { if (initialScope.Current) Notify(LinksMsg.CannotPrepareText(ErrorText.ForPeople(ex)), true); return; }
         await ShowCreateLinkDialogAsync(items, origin, context, initial, canSymlink);
     }
 
@@ -83,7 +85,7 @@ public sealed partial class MainViewModel
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
-            await Dialogs.AlertAsync("Could not review symbolic links", ex.Message);
+            await Dialogs.AlertAsync(LinksMsg.CannotReview, ErrorText.ForPeople(ex));
         }
     }
 
@@ -93,38 +95,37 @@ public sealed partial class MainViewModel
         var fs = Services.Platform.FileOperations;
         bool offerAdministrator = OperatingSystem.IsWindows() && !Services.Shell.IsElevated;
         var pathBox = new TextBox { Text = initial, MinWidth = 240 };
-        Avalonia.Automation.AutomationProperties.SetName(pathBox, "Link path");
+        Avalonia.Automation.AutomationProperties.SetName(pathBox, LinksMsg.LinkPath);
         bool allFolders = items.All(i => i.IsContainer), allFiles = items.All(i => !i.IsContainer);
         var kinds = new List<(LinkKind Kind, RadioButton Button)>
         {
-            (LinkKind.Symbolic, new RadioButton { Content = "Symbolic link", GroupName = "linkKind" }),
+            (LinkKind.Symbolic, new RadioButton { Content = LinksMsg.Symbolic, GroupName = "linkKind" }),
         };
-        if (OperatingSystem.IsWindows()) kinds.Add((LinkKind.Junction, new RadioButton { Content = "Junction (folders on local drives)", GroupName = "linkKind" }));
-        kinds.Add((LinkKind.Hard, new RadioButton { Content = "Hard link (files on the same drive)", GroupName = "linkKind" }));
+        if (OperatingSystem.IsWindows()) kinds.Add((LinkKind.Junction, new RadioButton { Content = LinksMsg.Junction, GroupName = "linkKind" }));
+        kinds.Add((LinkKind.Hard, new RadioButton { Content = LinksMsg.Hard, GroupName = "linkKind" }));
         // Without the symbolic-link right, start with the kind that works without it.
         var preferred = draft is not null ? draft.Kind
             : canSymlink == false && allFolders && OperatingSystem.IsWindows() ? LinkKind.Junction
             : canSymlink == false && allFiles ? LinkKind.Hard : LinkKind.Symbolic;
         foreach (var (kind, button) in kinds) button.IsChecked = kind == preferred;
-        var relative = new CheckBox { Content = "Store the target relative to the link's folder", IsChecked = draft?.RelativeTarget == true };
+        var relative = new CheckBox { Content = LinksMsg.Relative, IsChecked = draft?.RelativeTarget == true };
         var privilege = new TextBlock
         {
             HorizontalAlignment = HorizontalAlignment.Left,
             Classes = { "error" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 640,
-            Text = "Creating symbolic links requires Developer Mode or administrator rights. A junction works for folders on local drives, and a hard link for files on the same drive.",
+            Text = LinksMsg.NeedsDeveloperMode,
         };
         var preview = new ListBox { Height = 200 };
-        Avalonia.Automation.AutomationProperties.SetName(preview, "Links to create");
+        Avalonia.Automation.AutomationProperties.SetName(preview, LinksMsg.LinksToCreate);
         var summary = new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 };
         IReadOnlyList<LinkPreview> rows = [];
-        string? pathProblem = "Checking…";
+        LocalizedText? pathProblem = LinksMsg.CheckingText;
         bool previewAccessDenied = false;
         (string, LinkKind, bool)? plannedFor = null;
         int generation = 0; bool open = true, launching = false;
         Task? previewWork = null; bool requested = false;
-        var administratorReview = new Button { Content = "Review as administrator…", HorizontalAlignment = HorizontalAlignment.Left };
-        Avalonia.Automation.AutomationProperties.SetHelpText(administratorReview,
-            "Windows asks for approval. The selected links reopen for review in a separate FileCat window with administrator rights.");
+        var administratorReview = new Button { Content = LinksMsg.AsAdministrator, HorizontalAlignment = HorizontalAlignment.Left };
+        Avalonia.Automation.AutomationProperties.SetHelpText(administratorReview, LinksMsg.AsAdministratorHelp);
         var closer = new DialogCloser();
         (string, LinkKind, bool) Current() => (pathBox.Text ?? "", Kind(), relative.IsChecked == true);
         LinkKind Kind() => kinds.First(k => k.Button.IsChecked == true).Kind;
@@ -160,8 +161,8 @@ public sealed partial class MainViewModel
             privilege.IsVisible = kind == LinkKind.Symbolic && canSymlink == false;
             var options = new LinkOptions(kind, relative.IsChecked == true && kind == LinkKind.Symbolic);
             string text = pathBox.Text ?? ""; var key = Current();
-            plannedFor = null; previewAccessDenied = false; pathProblem = "Checking…"; summary.Text = pathProblem;
-            string? problem; IReadOnlyList<LinkPreview> result;
+            plannedFor = null; previewAccessDenied = false; pathProblem = LinksMsg.CheckingText; summary.Text = LinksMsg.Checking;
+            LocalizedText? problem; IReadOnlyList<LinkPreview> result;
             try
             {
                 Check();
@@ -180,7 +181,7 @@ public sealed partial class MainViewModel
                         }
                         return info;
                     }, Check);
-                    if (directory?.IsDirectory != true) problem = $"The folder \"{folder}\" does not exist.";
+                    if (directory?.IsDirectory != true) problem = LinksMsg.FolderMissingText(PathValue.Local(folder));
                     else
                     {
                         var volumes = new Dictionary<string, VolumeInfo>(PathUtil.SafetyComparer);
@@ -201,17 +202,15 @@ public sealed partial class MainViewModel
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
                 if (!open || mine != generation || Services.Io.IsStopped) return;
-                previewAccessDenied = ex is UnauthorizedAccessException || ErrorText.Classify(ex) == "access";
-                problem = ex.Message; result = [];
+                previewAccessDenied = ex is UnauthorizedAccessException || ErrorText.Classify(ex) == ErrorClass.Access;
+                problem = ErrorText.ForPeople(ex); result = [];
             }
             pathProblem = problem; rows = result; plannedFor = key;
             preview.ItemsSource = rows.Take(1000).Select(r => r.Problem is null
-                ? $"{Path.GetFileName(r.LinkPath)}  →  {r.TargetText}"
-                : $"⚠ {Path.GetFileName(r.LinkPath)}: {r.Problem}").ToList();
+                ? Fmt.Route(DialogText.WholeName(Path.GetFileName(r.LinkPath)), DialogText.WholePath(r.TargetText)).ToString()
+                : LinksMsg.LinkProblem(Path.GetFileName(r.LinkPath), r.Problem)).ToList();
             int problems = rows.Count(r => r.Problem is not null);
-            summary.Text = problem ?? (problems > 0
-                ? $"{Formatters.Plural(problems, "link has a problem", "links have problems")}; nothing is created until every link can be."
-                : $"{Formatters.Plural(rows.Count, LinkPlanner.KindName(kind), LinkPlanner.KindName(kind) + "s")} will be created.");
+            summary.Text = problem?.ToString() ?? (problems > 0 ? LinksMsg.Problems(problems) : LinksMsg.WillBeCreated(rows.Count, kind));
             summary.Classes.Set("error", problem is not null || problems > 0);
             UpdateAdministratorReview();
             closer.Requery();
@@ -255,7 +254,7 @@ public sealed partial class MainViewModel
             }
             catch (Exception ex) when (ex is IOException or NotSupportedException or ArgumentException)
             {
-                if (open) await Dialogs.AlertAsync("Could not reopen symbolic-link draft", ex.Message);
+                if (open) await Dialogs.AlertAsync(LinksMsg.CannotReopen, ErrorText.ForPeople(ex));
             }
             finally
             {
@@ -275,7 +274,7 @@ public sealed partial class MainViewModel
                 kindRow,
                 privilege,
                 administratorReview,
-                new TextBlock { Text = items.Count == 1 ? "Link (folder and name):" : "Create the links in:" },
+                new TextBlock { Text = items.Count == 1 ? LinksMsg.OnePath : LinksMsg.ManyPath },
                 pathBox,
                 relative,
                 preview,
@@ -283,10 +282,11 @@ public sealed partial class MainViewModel
             },
         };
         Refresh();
-        string title = items.Count == 1 ? $"Create link to \"{Formatters.SafeName(items[0].Name)}\"" : $"Create links to {items.Count:N0} items";
-        if (draft is not null) title += " as administrator";
+        string title = draft is null
+            ? items.Count == 1 ? LinksMsg.TitleOne(items[0].Name) : LinksMsg.TitleMany(items.Count)
+            : items.Count == 1 ? LinksMsg.TitleOneAsAdministrator(items[0].Name) : LinksMsg.TitleManyAsAdministrator(items.Count);
         var answer = await Dialogs.ShowCustomAsync(title, body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Create", "create", IsDefault: true)],
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(DialogContractsMsg.Create, "create", IsDefault: true)],
             pathBox, CanCreate, closer);
         open = false; ++generation; debounce.Stop();
         if (previewWork is not null) await previewWork;
@@ -307,15 +307,15 @@ public sealed partial class MainViewModel
     /// The typed link path. For several items, or text ending in a separator, it is the existing folder for links named
     /// like their targets; otherwise it is the full path of the one link (so the preview shows exactly what is created).
     /// </summary>
-    private (string? Folder, string? Name, string? Error) ResolveLinkPath(string text, int count, Location? context)
+    private (string? Folder, string? Name, LocalizedText? Error) ResolveLinkPath(string text, int count, Location? context)
     {
         var t = text.Trim();
-        if (t.Length == 0) return (null, null, "Enter where to create the link.");
+        if (t.Length == 0) return (null, null, LinksMsg.EnterPathText);
         // Only the file-system parser is needed here; archive parsers can probe the disk while interpreting input.
         if (!Services.Providers.Get(Schemes.FileSystem).TryParse(t, context, out var loc) || loc is not { IsFileSystem: true })
-            return (null, null, "Links are created only in folders on disk.");
+            return (null, null, LinksMsg.OnlyInFoldersText);
         if (count > 1 || t.EndsWith('\\') || t.EndsWith('/')) return (loc.Path, null, null);
         string? folder = Path.GetDirectoryName(loc.Path); string name = Path.GetFileName(loc.Path);
-        return folder is null || name.Length == 0 ? (null, null, "Enter a folder and link name.") : (folder, name, null);
+        return folder is null || name.Length == 0 ? (null, null, LinksMsg.EnterFolderAndNameText) : (folder, name, null);
     }
 }

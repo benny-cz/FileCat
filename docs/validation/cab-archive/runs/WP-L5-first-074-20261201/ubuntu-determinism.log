@@ -1,0 +1,16 @@
+  FileCat.Core -> {linux-home}/FileCatValidation/archive-writing-42829297/cab-source-074/src/FileCat.Core/bin/Release/net10.0/FileCat.Core.dll
+  FileCat.Archives.Rar15 -> {linux-home}/FileCatValidation/archive-writing-42829297/cab-source-074/src/FileCat.Archives.Rar15/bin/Release/net10.0/FileCat.Archives.Rar15.dll
+  FileCat.SharpCompress -> {linux-home}/FileCatValidation/archive-writing-42829297/cab-source-074/src/ThirdParty/SharpCompress/bin/Release/net10.0/FileCat.SharpCompress.dll
+  FileCat.Archives -> {linux-home}/FileCatValidation/archive-writing-42829297/cab-source-074/src/FileCat.Archives/bin/Release/net10.0/FileCat.Archives.dll
+  FileCat.Recovery -> {linux-home}/FileCatValidation/archive-writing-42829297/cab-source-074/src/FileCat.Recovery/bin/Release/net10.0/FileCat.Recovery.dll
+  FileCat.CoreCrashHarness -> {linux-home}/FileCatValidation/archive-writing-42829297/cab-source-074/tests/FileCat.CoreCrashHarness/bin/Release/net10.0/FileCat.CoreCrashHarness.dll
+  FileCat.WorkerProbe -> {linux-home}/FileCatValidation/archive-writing-42829297/cab-source-074/tests/FileCat.WorkerProbe/bin/Release/net10.0/FileCat.WorkerProbe.dll
+  FileCat.Core.Tests -> {linux-home}/FileCatValidation/archive-writing-42829297/cab-source-074/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll
+Test run for {linux-home}/FileCatValidation/archive-writing-42829297/cab-source-074/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: {linux-home}/FileCatValidation/archive-writing-42829297/cab-lzx-determinism-074/lzx-determinism-074.trx
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 13 m - FileCat.Core.Tests.dll (net10.0)

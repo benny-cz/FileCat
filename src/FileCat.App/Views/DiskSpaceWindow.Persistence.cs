@@ -3,9 +3,12 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -14,10 +17,18 @@ public sealed partial class DiskSpaceWindow
     private sealed partial class SessionView
     {
         private readonly Button _save, _openSaved, _compare;
-        private bool _persistenceBusy;
+        private CommandFocus? _commandFocus;
+        /// <summary>A save, open, compare or export of this tab is running; its command gets the keyboard back after it (M-22).</summary>
+        private bool _persistenceBusy
+        {
+            get => field;
+            set { if (field == value) return; field = value; (_commandFocus ??= new(this)).Busy(value); }
+        }
         private sealed record SavedChoice(string Name, AnalysisSavedEntry? Entry, AnalysisPendingDeletion? Pending = null, AnalysisPendingReplacement? Replacement = null)
         {
-            public override string ToString() => AnalysisNames.Display(Name, 240) + (Replacement is not null ? " · replacement pending · review remaining versions" : Pending is not null ? " · pending removal · " + (Pending.PayloadPresent ? "saved file present" : "saved file absent") : Entry is null ? " · unindexed" : " · " + Entry.SavedUtc.ToLocalTime().ToString("g") + " · " + Entry.Bytes.ToString("N0") + " bytes" + (Entry.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "" : " · partial"));
+            public override string ToString() => SavedChoiceText(Name, 240, Replacement is not null, Pending?.PayloadPresent, Entry is null ? null : Fmt.Parts(
+                LocalizedText.Of(MessageArg.DateAndTime(Entry.SavedUtc.ToLocalTime().DateTime, DateStyle.RegionalMinutes)), DiskSpaceViewModel.Bytes((UInt128)Math.Max(0L, Entry.Bytes)),
+                Entry.Coverage == NamespaceCoverage.CompleteUnderPolicy ? null : DiskUsageWindowMsg.PartialResultPartText));
         }
 
         private async Task SaveAsync()
@@ -28,30 +39,35 @@ public sealed partial class DiskSpaceWindow
             try
             {
                 using var revision = Model.CaptureDisplayedRevision();
-                var name = new TextBox { Text = "Analysis " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", System.Globalization.CultureInfo.InvariantCulture) + ".fcdsa", PlaceholderText = "Analysis name.fcdsa", MaxLength = 120 };
-                AutomationProperties.SetName(name, "Inventory filename");
+                var name = new TextBox { Text = DiskUsageWindowMsg.ProposedAnalysisName(DiskSpaceViewModel.FileStamp(DateTime.Now), ".fcdsa"), PlaceholderText = DiskUsageWindowMsg.AnalysisNameExample(".fcdsa"), MaxLength = 120 };
+                AutomationProperties.SetName(name, DiskUsageWindowMsg.InventoryFilename);
                 var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 var body = new StackPanel { Spacing = 8, Children =
                 {
-                    new TextBlock { Text = "Save the entire captured inventory, including paths, identities and observed metadata. File contents are excluded. The display filter does not limit this save.", TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = "Saved analyses folder: " + AnalysisNames.Display(Model.SavedDirectory ?? "") + "\nObserved " + revision.Snapshot.Identity.StartedUtc.ToString("u") + " – " + revision.Snapshot.Identity.ObservedUtc.ToString("u") + ". " + (revision.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Traversal complete under the captured policy." : "Partial observations remain partial.") + " The live scan can continue.", TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = DiskUsageWindowMsg.SaveRevisionExplanation, TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = Fmt.Lines(DiskUsageWindowMsg.SavedAnalysesFolderText(PathValue.Local(Model.SavedDirectory ?? "")), Fmt.Sentences(
+                        DiskUsageWindowMsg.ObservedIntervalText(DiskSpaceViewModel.LocalInterval(revision.Snapshot.Identity.StartedUtc, revision.Snapshot.Identity.ObservedUtc)),
+                        revision.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? DiskUsageWindowMsg.TraversalCompleteText : DiskUsageWindowMsg.PartialStayPartialText, DiskUsageWindowMsg.LiveScanCanContinueText)), TextWrapping = TextWrapping.Wrap },
                     name, error
                 } };
                 name.TextChanged += (_, _) => error.Text = string.IsNullOrEmpty(name.Text) ? "" : InventoryNameError(name.Text);
                 AutomationProperties.SetLiveSetting(error, Avalonia.Automation.AutomationLiveSetting.Assertive);
-                var result = await _window._dialogs.ShowCustomAsync("Save named analysis", body,
-                    [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true), new DialogButton("Save new inventory", true) { IsAvailable = () => InventoryNameError(name.Text) is null }], name);
+                WatchEnter(name);
+                var result = await _window._dialogs.ShowCustomAsync(DiskUsageWindowMsg.SaveNamedAnalysis, body,
+                    [new DialogButton(DialogContractsMsg.Cancel, false, IsDefault: true, IsCancel: true), new DialogButton(DiskUsageWindowMsg.SaveNewInventory, true) { IsAvailable = () => InventoryNameError(name.Text) is null }], name);
+                // M-21: Cancel stays the default, but a name ended with Enter is told that nothing was saved.
+                if (result is not true && !_disposed && EnterPressed(name) && !string.IsNullOrWhiteSpace(name.Text)) Model.SetStatus(NotSavedByEnter);
                 if (result is not true || _disposed) return;
-                var existing = await WithInventoryProgress("Checking inventory name", token => Model.FindSavedReplacementAsync(name.Text!, token));
+                var existing = await WithInventoryProgress(DiskUsageWindowMsg.CheckingInventoryName, token => Model.FindSavedReplacementAsync(name.Text!, token));
                 if (_disposed) return;
                 if (existing is not null) { await ReplaceSavedAsync(existing.InventoryId, revision); return; }
-                var receipt = await WithInventoryProgress("Saving inventory", token => Model.SaveNewAsync(name.Text!, revision, token));
-                if (!_disposed) Model.SetStatus("Saved " + AnalysisNames.Display(receipt.Name, 240) + ". " + (revision.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Captured traversal complete under policy." : "Partial observations remain partial."));
+                var receipt = await WithInventoryProgress(DiskUsageWindowMsg.SavingInventory, token => Model.SaveNewAsync(name.Text!, revision, token));
+                if (!_disposed) Model.SetStatus(Fmt.Sentences(DiskUsageMsg.SavedAnalysisStatusText(receipt.Name), revision.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? DiskUsageWindowMsg.CapturedTraversalCompleteText : DiskUsageWindowMsg.PartialStayPartialText));
             }
-            catch (OperationCanceledException) { Model.SetStatus("Inventory save canceled. No successful save is claimed."); }
-            catch (AnalysisPublicationUncertainException) { Model.SetStatus("The inventory name was published, but durability is uncertain. Keep that file and inspect it before trying another name."); }
-            catch (AnalysisCatalogUpdateException ex) { Model.SetStatus("Saved " + AnalysisNames.Display(ex.Receipt.Name, 240) + ", but its catalog entry is incomplete. Keep the file and open it by filename."); }
-            catch (Exception ex) when (InventoryError(ex)) { Model.SetStatus("Inventory was not saved: " + AnalysisNames.Display(ex.Message, 400)); }
+            catch (OperationCanceledException) { Model.SetStatus(DiskUsageMsg.InventorySaveCanceledNoSuccessfulSave); }
+            catch (AnalysisPublicationUncertainException) { Model.SetStatus(DiskUsageWindowMsg.InventoryDurabilityUncertain); }
+            catch (AnalysisCatalogUpdateException ex) { Model.SetStatus(DiskUsageWindowMsg.SavedCatalogIncomplete(ex.Receipt.Name)); }
+            catch (Exception ex) when (InventoryError(ex)) { Model.SetStatus(DiskUsageWindowMsg.InventoryNotSaved(ErrorText.ForPeople(ex))); }
             finally { _persistenceBusy = false; Model.Interaction(false); Refresh(); }
         }
 
@@ -72,15 +88,15 @@ public sealed partial class DiskSpaceWindow
             try
             {
                 if (comparing) { Model.Interaction(true); interaction = true; captured = Model.CaptureDisplayedRevision(); }
-                var name = new TextBox { Text = Model.SavedInventoryName ?? "", PlaceholderText = "Saved analysis.fcdsa", MaxLength = 120 };
-                var mapRoots = new CheckBox { Content = "Map recorded roots for structural comparison", IsVisible = comparing };
-                AutomationProperties.SetName(mapRoots, "Map recorded roots");
-                AutomationProperties.SetName(name, comparing ? "Previous inventory filename" : "Saved inventory filename");
+                var name = new TextBox { Text = Model.SavedInventoryName ?? "", PlaceholderText = DiskUsageWindowMsg.SavedAnalysisNameExample(".fcdsa"), MaxLength = 120 };
+                var mapRoots = new CheckBox { Content = DiskUsageWindowMsg.MapRootsForComparison, IsVisible = comparing };
+                AutomationProperties.SetName(mapRoots, DiskUsageWindowMsg.MapRecordedRoots);
+                AutomationProperties.SetName(name, comparing ? DiskUsageWindowMsg.PreviousInventoryFilename : DiskUsageWindowMsg.SavedInventoryFilename);
                 var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 var catalogStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 var choices = new ComboBox { IsVisible = false, HorizontalAlignment = HorizontalAlignment.Stretch, MaxWidth = 600 };
-                AutomationProperties.SetName(choices, "Saved analyses"); AutomationProperties.SetLiveSetting(catalogStatus, AutomationLiveSetting.Polite);
-                var browse = new Button { Content = "Browse saved analyses" };
+                AutomationProperties.SetName(choices, DiskUsageWindowMsg.SavedAnalyses); AutomationProperties.SetLiveSetting(catalogStatus, AutomationLiveSetting.Polite);
+                var browse = new Button { Content = DiskUsageWindowMsg.BrowseSavedAnalyses };
                 inspection = new(Model.SavedDirectory ?? "", () => choices.SelectedItem is SavedChoice selected && selected.Name == name.Text && selected.Replacement is null ? selected.Entry : null,
                     (id, token) => Model.InspectSavedAsync(id, token), browseCancel.Token, _actualWork.RecordUnconfirmedClose);
                 bool browsing = false;
@@ -90,7 +106,7 @@ public sealed partial class DiskSpaceWindow
                     if (_disposed || browsing || closed) return;
                     using var actualBrowse = _actualWork.Enter();
                     using var actualOpening = openingWork.Enter();
-                    browsing = true; browse.IsEnabled = false; catalogStatus.Text = "Reading this profile's private catalog…";
+                    browsing = true; browse.IsEnabled = false; catalogStatus.Text = DiskUsageWindowMsg.ReadingPrivateCatalog;
                     try
                     {
                         var catalog = await Model.ReadSavedCatalogAsync(browseCancel.Token);
@@ -101,39 +117,40 @@ public sealed partial class DiskSpaceWindow
                             .Concat(comparing ? Enumerable.Empty<SavedChoice>() : catalog.PendingReplacements.Select(p => new SavedChoice(p.Previous.Name, null, Replacement: p)))
                             .Concat(catalog.UnindexedNames.Select(n => new SavedChoice(n, null))).ToArray();
                         choices.IsVisible = true;
-                        catalogStatus.Text = $"{catalog.Entries.Length:N0} named analyses · {catalog.PendingDeletions.Length:N0} pending removals · {catalog.PendingReplacements.Length:N0} pending replacements · {catalog.UnindexedNames.Length:N0} unindexed files. " +
-                            (comparing ? "Select the previous inventory. Comparison uses the captured metric and full inventories." : "Select an analysis to restore its saved view.");
+                        catalogStatus.Text = Fmt.Lines(CatalogCounts(catalog), comparing ? DiskUsageWindowMsg.SelectPreviousInventoryText : DiskUsageWindowMsg.SelectAnalysisToRestoreText);
                     }
-                    catch (OperationCanceledException) { if (!closed && !_disposed) catalogStatus.Text = "Catalog browsing canceled."; }
-                    catch (Exception ex) when (InventoryError(ex)) { if (!closed && !_disposed) catalogStatus.Text = "Catalog unavailable: " + AnalysisNames.Display(ex.Message, 400) + " You can still open a known filename."; }
+                    catch (OperationCanceledException) { if (!closed && !_disposed) catalogStatus.Text = DiskUsageWindowMsg.CatalogBrowsingCanceled; }
+                    catch (Exception ex) when (InventoryError(ex)) { if (!closed && !_disposed) catalogStatus.Text = Fmt.Sentences(DiskUsageWindowMsg.CatalogUnavailableText(ErrorText.ForPeople(ex)), DiskUsageWindowMsg.CanOpenKnownFilenameText); }
                     finally { browsing = false; if (!closed && !_disposed) browse.IsEnabled = true; }
                 };
                 AutomationProperties.SetLiveSetting(error, Avalonia.Automation.AutomationLiveSetting.Assertive);
                 name.TextChanged += (_, _) => { error.Text = string.IsNullOrEmpty(name.Text) ? "" : InventoryNameError(name.Text); inspection.SelectionChanged(); };
                 var body = new StackPanel { Spacing = 8, Children =
                 {
-                    new TextBlock { Text = comparing ? "Compare the entire captured revision with a saved inventory as Previous. The display filter and folder scope do not limit this comparison. Compatibility and missing coverage qualify every difference." : "Browse saved analyses to restore saved display settings, including table order. Entering a .fcdsa filename alone uses the default view. Opening shows offline observations without reconnecting sources or granting file actions.", TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = "Saved analyses folder: " + AnalysisNames.Display(Model.SavedDirectory ?? ""), TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = comparing ? DiskUsageWindowMsg.CompareWithSavedExplanation : DiskUsageWindowMsg.BrowseSavedExplanation(".fcdsa"), TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = DiskUsageWindowMsg.SavedAnalysesFolder(PathValue.Local(Model.SavedDirectory ?? "")), TextWrapping = TextWrapping.Wrap },
                     browse, catalogStatus, choices, name, inspection, error
                 } };
                 if (captured is not null)
                 {
-                    body.Children.Insert(1, new TextBlock { Text = "Current metric: " + ComparisonMetric(metric) + " · observed " + captured.Snapshot.Identity.StartedUtc.ToString("u") + " – " + captured.Snapshot.Identity.ObservedUtc.ToString("u") + ". " + (captured.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Captured traversal complete under policy." : "Captured observations are partial."), TextWrapping = TextWrapping.Wrap });
+                    body.Children.Insert(1, new TextBlock { Text = Fmt.Sentences(DiskUsageWindowMsg.CurrentMetricObservedText(DiskSpaceViewModel.MetricTitle(metric),
+                        DiskSpaceViewModel.LocalInterval(captured.Snapshot.Identity.StartedUtc, captured.Snapshot.Identity.ObservedUtc)),
+                        captured.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? DiskUsageWindowMsg.CapturedTraversalCompleteText : DiskUsageWindowMsg.CapturedObservationsPartialText), TextWrapping = TextWrapping.Wrap });
                     body.Children.Insert(2, mapRoots);
                 }
                 SavedChoice? SelectedChoice() => choices.SelectedItem is SavedChoice selected && selected.Name == name.Text ? selected : null;
                 var actions = new List<DialogButton>
                 {
-                    new("Cancel", false, IsCancel: true), new(comparing ? "Compare observations" : "Open observations", true, IsDefault: true)
+                    new(DialogContractsMsg.Cancel, false, IsCancel: true), new(comparing ? DiskUsageWindowMsg.CompareObservations : DiskUsageWindowMsg.OpenObservations, true, IsDefault: true)
                     { IsAvailable = () => InventoryNameError(name.Text) is null && SelectedChoice()?.Replacement is null && (comparing ? destination is not null : _window.CanAddSession) }
                 };
                 if (!comparing)
                 {
-                    actions.Add(new("Delete selected analysis…", SavedAnalysisMaintenanceAction.Delete) { IsAvailable = () => !browsing && SelectedChoice()?.Entry is not null });
-                    actions.Add(new("Restore pending analysis…", SavedAnalysisMaintenanceAction.Restore) { IsAvailable = () => !browsing && SelectedChoice()?.Pending?.PayloadPresent == true });
-                    actions.Add(new("Review pending replacement…", SavedAnalysisMaintenanceAction.Replacement) { IsAvailable = () => !browsing && SelectedChoice()?.Replacement is not null });
+                    actions.Add(new(DiskUsageWindowMsg.DeleteSelectedAnalysis, SavedAnalysisMaintenanceAction.Delete) { IsAvailable = () => !browsing && SelectedChoice()?.Entry is not null });
+                    actions.Add(new(DiskUsageWindowMsg.RestorePendingAnalysis, SavedAnalysisMaintenanceAction.Restore) { IsAvailable = () => !browsing && SelectedChoice()?.Pending?.PayloadPresent == true });
+                    actions.Add(new(DiskUsageWindowMsg.ReviewPendingReplacement, SavedAnalysisMaintenanceAction.Replacement) { IsAvailable = () => !browsing && SelectedChoice()?.Replacement is not null });
                 }
-                var result = await _window._dialogs.ShowCustomAsync(comparing ? "Compare saved analysis" : "Open saved analysis", body, actions, name);
+                var result = await _window._dialogs.ShowCustomAsync(comparing ? DiskUsageWindowMsg.CompareSavedAnalysis : DiskUsageWindowMsg.OpenSavedAnalysis, body, actions, name);
                 closed = true;
                 if (_disposed) return;
                 if (result is SavedAnalysisMaintenanceAction.Replacement && SelectedChoice()?.Replacement is { } replacement)
@@ -158,7 +175,7 @@ public sealed partial class DiskSpaceWindow
                 DiskSpaceViewModel loaded;
                 if (comparing)
                 {
-                    using var inputs = await WithInventoryProgress("Reading comparison inputs", token => Model.PrepareComparisonAsync(name.Text!, selected, captured!, metric, token));
+                    using var inputs = await WithInventoryProgress(DiskUsageWindowMsg.ReadingComparisonInputs, token => Model.PrepareComparisonAsync(name.Text!, selected, captured!, metric, token));
                     if (_disposed || !_window.IsVisible) return;
                     System.Collections.Immutable.ImmutableDictionary<string, string>? mapping = null;
                     if (mapRoots.IsChecked == true || !inputs.HasAutomaticRoots)
@@ -166,15 +183,15 @@ public sealed partial class DiskSpaceWindow
                         mapping = await ReviewRootMappingAsync(inputs);
                         if (mapping is null || _disposed) return;
                     }
-                    loaded = await WithInventoryProgress("Comparing observations", token => inputs.BuildAsync(mapping, token));
+                    loaded = await WithInventoryProgress(DiskUsageWindowMsg.ComparingObservations, token => inputs.BuildAsync(mapping, token));
                 }
-                else loaded = await WithInventoryProgress("Opening inventory", token => Model.OpenSavedAsync(name.Text!, selected, token));
+                else loaded = await WithInventoryProgress(DiskUsageWindowMsg.OpeningInventory, token => Model.OpenSavedAsync(name.Text!, selected, token));
                 if (_disposed || !_window.IsVisible) { loaded.Dispose(); return; }
                 var admission = destination!; destination = null;
                 try { _window.AddReservedSession(loaded, [], admission); } catch { loaded.Dispose(); throw; }
             }
-            catch (OperationCanceledException) { Model.SetStatus(comparing ? "Comparison canceled. No partial comparison was published." : "Opening the inventory was canceled."); }
-            catch (Exception ex) when (InventoryError(ex)) { Model.SetStatus((comparing ? "Comparison unavailable: " : "Inventory was not opened: ") + AnalysisNames.Display(ex.Message, 400)); }
+            catch (OperationCanceledException) { Model.SetStatus(comparing ? DiskUsageWindowMsg.ComparisonCanceledNoPartialComparisonPublished : DiskUsageWindowMsg.InventoryOpeningCanceled); }
+            catch (Exception ex) when (InventoryError(ex)) { Model.SetStatus(comparing ? DiskUsageWindowMsg.ComparisonUnavailableReason(ErrorText.ForPeople(ex)) : DiskUsageWindowMsg.InventoryNotOpened(ErrorText.ForPeople(ex))); }
             finally
             {
                 closed = true; browseCancel.Cancel(); catalogLease?.Dispose(); captured?.Dispose();
@@ -191,12 +208,12 @@ public sealed partial class DiskSpaceWindow
             var work = run(cancel.Token);
             if (work.IsCompleted) return await work;
             var dismissed = _window._dialogs.ShowCustomAsync(title,
-                new TextBlock { Text = "Working in this profile's private inventory store. Cancel requests a stop; an outstanding native call remains owned until it returns.", TextWrapping = TextWrapping.Wrap, MaxWidth = 600 },
-                [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true)], closer: closer);
+                new TextBlock { Text = DiskUsageWindowMsg.WorkingInPrivateStore, TextWrapping = TextWrapping.Wrap, MaxWidth = 600 },
+                [new DialogButton(DialogContractsMsg.Cancel, false, IsDefault: true, IsCancel: true)], closer: closer);
             try
             {
                 if (await Task.WhenAny(work, dismissed) == dismissed)
-                { cancel.Cancel(); Model.SetStatus("Stopping inventory work. Waiting for its native request to return…"); }
+                { cancel.Cancel(); Model.SetStatus(DiskUsageWindowMsg.StoppingInventoryWork); }
                 return await work;
             }
             finally { closer.Close(null); }
@@ -206,7 +223,18 @@ public sealed partial class DiskSpaceWindow
         private static string? InventoryNameError(string? text)
         {
             try { AnalysisPrivateInventoryStore.ValidateName(text ?? ""); return null; }
-            catch (ArgumentException) { return "Use a portable filename ending in .fcdsa (up to 120 characters)."; }
+            catch (ArgumentException) { return DiskUsageWindowMsg.UsePortableFilename(".fcdsa"); }
         }
     }
+
+    /// <summary>A row of the list of saved analyses: the name, then what is pending, or when it was saved and more.</summary>
+    private static string SavedChoiceText(string name, int maximum, bool replacementPending, bool? removalPayloadPresent, LocalizedText? saved) => Fmt.Parts([
+        LocalizedText.Of(MessageArg.Name(name, maximum)),
+        .. replacementPending ? new[] { DiskUsageWindowMsg.ReplacementPendingText, DiskUsageWindowMsg.ReviewRemainingVersionsText }
+            : removalPayloadPresent is { } present ? [DiskUsageServicesMsg.PendingRemovalText, present ? DiskUsageWindowMsg.SavedFilePresentText : DiskUsageWindowMsg.SavedFileAbsentText]
+            : [saved ?? DiskUsageWindowMsg.UnindexedFileText]]).ToString();
+
+    private static LocalizedText CatalogCounts(AnalysisCatalogSnapshot catalog) => Fmt.Parts(DiskUsageWindowMsg.NamedAnalysesCountText(catalog.Entries.Length),
+        DiskUsageWindowMsg.PendingRemovalsCountText(catalog.PendingDeletions.Length), DiskUsageWindowMsg.PendingReplacementsCountText(catalog.PendingReplacements.Length),
+        DiskUsageWindowMsg.UnindexedFilesCountText(catalog.UnindexedNames.Length));
 }

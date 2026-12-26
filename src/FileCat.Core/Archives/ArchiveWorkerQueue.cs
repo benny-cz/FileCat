@@ -1,3 +1,5 @@
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 /// <summary>One active archive process globally, with at most eight waiting assessments/transforms/verifications.</summary>
@@ -15,7 +17,7 @@ public sealed class ArchiveWorkerQueue
         try
         {
             if (waiting > 8) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded,
-                "Eight archive tasks are already waiting. Try again when one finishes.");
+                ArchivesMsg.EightArchiveTasksAlreadyWaitingTryText);
             await _active.WaitAsync(ct).ConfigureAwait(false);
             return new Reservation(_active);
         }

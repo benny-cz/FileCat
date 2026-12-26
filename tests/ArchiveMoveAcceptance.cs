@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -301,7 +302,7 @@ public abstract class ArchiveMoveAcceptance
         public override BoundDeletion? DeleteReviewedFile(string path, string? identity, string hash, long length, CancellationToken ct)
         {
             if (RefuseRemoval is { } refused && PathUtil.SafetyComparer.Equals(Path.GetFullPath(path), Path.GetFullPath(refused)))
-            { if (DisappearOnRefusal) File.Delete(path); return new(false, false, "Owned source deletion refusal."); }
+            { if (DisappearOnRefusal) File.Delete(path); return new(false, false, LocalizedText.Rendered("Owned source deletion refusal.")); }
             var result = inner.DeleteReviewedFile(path, identity, hash, length, ct); if (result?.Deleted == true) Removed++; return result;
         }
         public override BoundTreeDeletion? DeleteReviewedTree(string path, IReadOnlyList<BoundDeletionEntry> reviewed, Action checkpoint, CancellationToken ct)

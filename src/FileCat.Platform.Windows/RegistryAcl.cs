@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -29,7 +31,7 @@ public static partial class RegistryAcl
         uint length = 0;
         int code = RegGetKeySecurity(key, OwnerGroupDacl, null, ref length);
         if (code != InsufficientBuffer && code != 0) throw new Win32Exception(code);
-        if (length == 0 || length > MaxDescriptor) throw new IOException("Registry security descriptor is unavailable or too large.");
+        if (length == 0 || length > MaxDescriptor) throw Fault.New<IOException>(WindowsMsg.RegistrySecurityDescriptorUnavailableTooLargeText);
         var bytes = new byte[length];
         code = RegGetKeySecurity(key, OwnerGroupDacl, bytes, ref length);
         if (code != 0) throw new Win32Exception(code);

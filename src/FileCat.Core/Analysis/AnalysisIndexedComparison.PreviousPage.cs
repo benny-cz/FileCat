@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -27,7 +29,7 @@ internal sealed partial class AnalysisIndexedComparison
             token.ThrowIfCancellationRequested();
             ulong id = order.Read(before - (ulong)rows.Count, token).Value;
             var row = source.ReadRow(id, token, out long cost);
-            if (cost > AnalysisLimits.BatchBytes) throw new IOException("A comparison scalar row exceeds the bounded page payload.");
+            if (cost > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.ComparisonScalarRowExceedsBoundedPageText);
             if (cost > AnalysisLimits.BatchBytes - bytes) break;
             rows.Add(row); bytes += cost;
         }

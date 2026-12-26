@@ -1,0 +1,8 @@
+[
+  {
+    "image": "cab-fuzz-913",
+    "run": "cab-mszip-roundtrip-long-913-1",
+    "target": "cab-mszip-roundtrip",
+    "minimum_cpu_seconds": 7200
+  }
+]

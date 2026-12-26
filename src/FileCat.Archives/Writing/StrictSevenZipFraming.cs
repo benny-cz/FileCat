@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using SharpCompress.Common.SevenZip;
 
 namespace FileCat.Archives.Writing;
@@ -27,20 +28,20 @@ internal static class StrictSevenZipFraming
     internal static SevenZipPhysicalCatalog Read(Stream input, CancellationToken ct, SevenZipReadPasswordSession? password = null)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (!input.CanRead || !input.CanSeek || input.Position != 0 || input.Length < 32) throw Invalid("The 7z framing source grant is invalid.");
+        if (!input.CanRead || !input.CanSeek || input.Position != 0 || input.Length < 32) throw Invalid(WritingMsg.N7zFramingSourceGrantInvalidText);
         if (input.Length > ArchiveWritePolicy.MaxPhysicalBytes) throw Limit();
         long length = input.Length; var budget = new ArchiveWriteBudget();
         budget.AddMetadata(0, 256 << 10);
         byte[] signature = new byte[32]; ReadExactly(input, signature, ct);
         if (!signature.AsSpan(0, 6).SequenceEqual((ReadOnlySpan<byte>)[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]))
-            throw Unsupported("This source is not an unprefixed 7z container.");
-        if (signature[6] != 0 || signature[7] > 4) throw Unsupported("This 7z container version needs a separately qualified profile.");
+            throw Unsupported(WritingMsg.ThisSourceNotUnprefixed7zContainerText);
+        if (signature[6] != 0 || signature[7] > 4) throw Unsupported(WritingMsg.This7zContainerVersionNeedsSeparatelyText);
         if (ArchiveCrc32.Compute(signature.AsSpan(12)) != BinaryPrimitives.ReadUInt32LittleEndian(signature.AsSpan(8)))
-            throw Invalid("The 7z start-header checksum does not match.");
+            throw Invalid(WritingMsg.N7zStartHeaderChecksumDoesNotText);
         ulong relative = BinaryPrimitives.ReadUInt64LittleEndian(signature.AsSpan(12));
         ulong size = BinaryPrimitives.ReadUInt64LittleEndian(signature.AsSpan(20));
         if (relative > (ulong)(length - 32) || size > (ulong)(length - 32) - relative || relative + size != (ulong)(length - 32))
-            throw Invalid("The 7z next-header extent does not account for the complete source.");
+            throw Invalid(WritingMsg.N7zNextHeaderExtentDoesNotText);
         if (size > (ulong)ArchiveWritePolicy.MaxMetadataBytes) throw Limit();
         long headerOffset = 32 + (long)relative;
         string revision = Scan(input, length, [], ct);
@@ -51,7 +52,7 @@ internal static class StrictSevenZipFraming
         input.Position = headerOffset;
         using var raw = HeaderBuffer.Read(input, (long)size, budget, ct);
         if (ArchiveCrc32.Compute(raw.Bytes) != BinaryPrimitives.ReadUInt32LittleEndian(signature.AsSpan(28)))
-            throw Invalid("The 7z next-header checksum does not match.");
+            throw Invalid(WritingMsg.N7zNextHeaderChecksumDoesNotText);
         SevenZipRawStreams? encoded = null; HeaderBuffer? decoded = null;
         try
         {
@@ -60,24 +61,24 @@ internal static class StrictSevenZipFraming
             if (!header.IsEmpty && outer.Tag() == 23)
             {
                 encoded = SevenZipStrictMetadata.Streams(ref outer, budget, ct); outer.End();
-                if (encoded.Folders.Count != 1) throw Unsupported("Multiple encoded 7z header folders need a separately qualified profile.");
+                if (encoded.Folders.Count != 1) throw Unsupported(WritingMsg.MultipleEncoded7zHeaderFoldersNeedText);
                 CheckPackedExtents(encoded.Packed, headerOffset);
                 var folder = encoded.Folders[0];
                 if (folder.Encrypted && password is null) throw ArchiveWriteException.PasswordRequired();
-                if (encoded.Packed.Count != 1) throw Unsupported("Multiple encoded-header packed inputs need a separately qualified decoder.");
+                if (encoded.Packed.Count != 1) throw Unsupported(WritingMsg.MultipleEncodedHeaderPackedInputsNeedText);
                 long packedLength = encoded.Packed.Sum(pack => pack.Length);
                 if (folder.Length > 64L << 20 && folder.Length / Math.Max(1, packedLength) > 1000) throw Limit();
                 using var range = new HeaderRange(input, encoded.Packed[0].Offset, packedLength, ct);
                 using var decoder = new StrictSevenZipHeaderDecoder(range, packedLength, folder, password, budget, ct);
                 decoded = HeaderBuffer.Read(decoder, folder.Length, budget, ct);
-                if (decoder.ReadByte() != -1) throw Invalid("The decoded 7z header exceeds its declared size.");
+                if (decoder.ReadByte() != -1) throw Invalid(WritingMsg.Decoded7zHeaderExceedsItsDeclaredText);
                 if (!range.Complete || encoded.Packed[0].Crc32 is { } packedCrc && range.Crc32 != packedCrc)
-                    throw Invalid("The packed 7z header checksum or extent does not match.");
+                    throw Invalid(WritingMsg.Packed7zHeaderChecksumExtentDoesText);
                 if (encoded.MemberCrc32[0] is { } expected && ArchiveCrc32.Compute(decoded.Bytes) != expected)
-                    throw Invalid("The decoded 7z header checksum or password does not match.");
+                    throw Invalid(WritingMsg.Decoded7zHeaderChecksumPasswordDoesText);
                 header = decoded.Bytes;
                 var inner = new SevenZipStrictHeaderReader(header);
-                if (!header.IsEmpty && inner.Tag() == 23) throw Unsupported("Nested encoded 7z metadata needs a separately qualified decoder profile.");
+                if (!header.IsEmpty && inner.Tag() == 23) throw Unsupported(WritingMsg.NestedEncoded7zMetadataNeedsSeparatelyText);
             }
             var observations = header.IsEmpty
                 ? (Streams: SevenZipRawStreams.Empty, Files: new SevenZipRawFiles([], 0, 0), MainStreamsPresent: false)
@@ -87,10 +88,10 @@ internal static class StrictSevenZipFraming
             foreach (var pack in all)
             {
                 if (pack.Offset != covered || pack.Length > headerOffset - covered)
-                    throw Invalid("The 7z packed streams overlap, leave unaccounted data or extend into the next header.");
+                    throw Invalid(WritingMsg.N7zPackedStreamsOverlapLeaveUnaccountedText);
                 covered += pack.Length;
             }
-            if (covered != headerOffset) throw Unsupported("Unreferenced 7z data cannot be preserved by this profile.");
+            if (covered != headerOffset) throw Unsupported(WritingMsg.Unreferenced7zDataCannotPreservedByText);
             if (Scan(input, length, all, ct) != revision) throw Changed();
             return new(revision, length, signature[7], headerOffset, (long)size, encoded, observations.Streams,
                 observations.Files, observations.MainStreamsPresent, budget.RetainedHeapBytes) { EncodedHeaderEndVerified = true };
@@ -99,9 +100,9 @@ internal static class StrictSevenZipFraming
         catch (InvalidDataException ex) when (ex.InnerException is ArchiveWriteException) { throw (ArchiveWriteException)ex.InnerException; }
         catch (OperationCanceledException) { throw; }
         catch (NotSupportedException ex)
-        { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The 7z header decoder does not support this graph or its properties.", ex); }
+        { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.N7zHeaderDecoderDoesNotSupportText, ex); }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or SharpCompress.Common.SharpCompressException or ArgumentException)
-        { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, "The 7z header graph, decoded metadata or password is invalid.", ex); }
+        { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.N7zHeaderGraphDecodedMetadataPasswordText, ex); }
         finally { decoded?.Dispose(); }
     }
 
@@ -119,7 +120,7 @@ internal static class StrictSevenZipFraming
         foreach (var pack in packs)
         {
             if (pack.Offset != next || pack.Offset < 32 || pack.Offset > before || pack.Length > before - pack.Offset)
-                throw Invalid("The encoded 7z header packed extents are invalid.");
+                throw Invalid(WritingMsg.Encoded7zHeaderPackedExtentsInvalidText);
             next += pack.Length;
         }
     }
@@ -134,13 +135,13 @@ internal static class StrictSevenZipFraming
                 ct.ThrowIfCancellationRequested();
                 while (packIndex < packs.Count && position == packs[packIndex].Offset + packs[packIndex].Length)
                 {
-                    if (packs[packIndex].Crc32 is { } expected && crc.Value != expected) throw Invalid("A packed 7z stream checksum does not match.");
+                    if (packs[packIndex].Crc32 is { } expected && crc.Value != expected) throw Invalid(WritingMsg.Packed7zStreamChecksumDoesNotText);
                     packIndex++; crc = new();
                 }
                 var pack = packIndex < packs.Count ? packs[packIndex] : null;
                 long end = pack is null ? length : position < pack.Offset ? pack.Offset : pack.Offset + pack.Length;
                 int n = input.Read(buffer.AsSpan(0, (int)Math.Min(buffer.Length, end - position)));
-                if (n <= 0) throw Invalid("The 7z source ends before its declared extent.");
+                if (n <= 0) throw Invalid(WritingMsg.N7zSourceEndsBeforeItsDeclaredText);
                 hash.AppendData(buffer, 0, n); if (pack is not null && position >= pack.Offset) crc.Append(buffer.AsSpan(0, n));
                 position += n;
             }
@@ -156,7 +157,7 @@ internal static class StrictSevenZipFraming
         while (!buffer.IsEmpty)
         {
             ct.ThrowIfCancellationRequested(); int n = input.Read(buffer[..Math.Min(buffer.Length, ArchiveIoAuthority.MaximumReadBytes)]);
-            if (n <= 0) throw Invalid("The 7z source or header ends early."); buffer = buffer[n..];
+            if (n <= 0) throw Invalid(WritingMsg.N7zSourceHeaderEndsEarlyText); buffer = buffer[n..];
         }
     }
     private sealed class HeaderBuffer : IDisposable
@@ -180,7 +181,7 @@ internal static class StrictSevenZipFraming
                     }
                     int wanted = (int)Math.Min(ArchiveIoAuthority.MaximumReadBytes, result._buffer.Length - result._length);
                     int n = source.Read(result._buffer.AsSpan(result._length, wanted));
-                    if (n <= 0) throw Invalid("The 7z metadata stream ends early.");
+                    if (n <= 0) throw Invalid(WritingMsg.N7zMetadataStreamEndsEarlyText);
                     budget.AddMetadata(n, 0); result._length += n;
                 }
                 return result;
@@ -199,7 +200,7 @@ internal static class StrictSevenZipFraming
         {
             ct.ThrowIfCancellationRequested(); int wanted = (int)Math.Min(Math.Min(buffer.Length, ArchiveIoAuthority.MaximumReadBytes), length - _position);
             if (wanted == 0) return 0; source.Position = offset + _position;
-            int n = source.Read(buffer[..wanted]); if (n <= 0 || n > wanted) throw Invalid("The packed 7z header ends early.");
+            int n = source.Read(buffer[..wanted]); if (n <= 0 || n > wanted) throw Invalid(WritingMsg.Packed7zHeaderEndsEarlyText);
             _crc.Append(buffer[..n]); _position += n; return n;
         }
         public override int Read(byte[] buffer, int start, int count) => Read(buffer.AsSpan(start, count));
@@ -210,8 +211,8 @@ internal static class StrictSevenZipFraming
         public override void Flush() { } public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int start, int count) => throw new NotSupportedException();
     }
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidArchive, message);
-    private static ArchiveWriteException Unsupported(string message) => new(ArchiveWriteReason.UnsupportedFeature, message);
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The 7z metadata or header decoder exceeds this write profile's resource budget.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The 7z source changed during complete framing assessment.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidArchive, message);
+    private static ArchiveWriteException Unsupported(LocalizedText message) => new(ArchiveWriteReason.UnsupportedFeature, message);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.N7zMetadataHeaderDecoderExceedsThisText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.N7zSourceChangedDuringCompleteFramingText);
 }

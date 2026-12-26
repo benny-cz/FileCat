@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace FileCat.Core.Commands;
 
 [Flags]
@@ -18,24 +16,16 @@ public enum KeyMods
 /// </summary>
 public readonly record struct KeyChord(string Key, KeyMods Mods)
 {
+    // l10n: technical (stored names of keys and other ways to write them; KeyNames has the names that people read)
     private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
     {
         ["PgUp"] = "PageUp", ["PgDn"] = "PageDown", ["PageDn"] = "PageDown", ["Del"] = "Delete", ["Ins"] = "Insert",
         ["Esc"] = "Escape", ["Return"] = "Enter", ["Backspace"] = "Back", ["BkSp"] = "Back",
         ["Num+"] = "Add", ["Num-"] = "Subtract", ["Num*"] = "Multiply", ["Num/"] = "Divide",
         ["Gray+"] = "Add", ["Gray-"] = "Subtract", ["Gray*"] = "Multiply", ["Gray/"] = "Divide",
-        ["\\"] = "Backslash", ["`"] = "Backtick", [","] = "Comma", ["Spacebar"] = "Space",
+        ["\\"] = "Backslash", ["`"] = "Backtick", [","] = "Comma", ["."] = "OemPeriod", ["~"] = "Tilde", ["Spacebar"] = "Space",
         ["0"] = "D0", ["1"] = "D1", ["2"] = "D2", ["3"] = "D3", ["4"] = "D4",
         ["5"] = "D5", ["6"] = "D6", ["7"] = "D7", ["8"] = "D8", ["9"] = "D9",
-    };
-
-    private static readonly Dictionary<string, string> DisplayNames = new(StringComparer.Ordinal)
-    {
-        ["PageUp"] = "PgUp", ["PageDown"] = "PgDn", ["Delete"] = "Del", ["Insert"] = "Ins", ["Escape"] = "Esc",
-        ["Back"] = "Backspace", ["Add"] = "Num+", ["Subtract"] = "Num-", ["Multiply"] = "Num*", ["Divide"] = "Num/",
-        ["Backslash"] = "\\", ["Backtick"] = "`", ["Comma"] = ",",
-        ["D0"] = "0", ["D1"] = "1", ["D2"] = "2", ["D3"] = "3", ["D4"] = "4",
-        ["D5"] = "5", ["D6"] = "6", ["D7"] = "7", ["D8"] = "8", ["D9"] = "9",
     };
 
     public static bool TryParse(string? text, out KeyChord chord)
@@ -75,21 +65,21 @@ public readonly record struct KeyChord(string Key, KeyMods Mods)
         return true;
     }
 
+    // l10n: technical (a fault of the program, whose own constants alone are parsed here)
     public static KeyChord Parse(string text) =>
         TryParse(text, out var c) ? c : throw new FormatException($"Invalid key chord '{text}'.");
 
-    public string ToDisplayString()
-    {
-        var sb = new StringBuilder();
-        if ((Mods & KeyMods.Ctrl) != 0) sb.Append("Ctrl+");
-        if ((Mods & KeyMods.Alt) != 0) sb.Append("Alt+");
-        if ((Mods & KeyMods.Shift) != 0) sb.Append("Shift+");
-        if ((Mods & KeyMods.Meta) != 0) sb.Append(OperatingSystem.IsMacOS() ? "Cmd+" : "Meta+");
-        sb.Append(DisplayNames.TryGetValue(Key, out var d) ? d : Key);
-        return sb.ToString();
-    }
+    /// <summary>
+    /// The chord in its canonical names ("Ctrl+Alt+Shift+Meta+PageUp"), which are the same on every system and in every
+    /// language. <see cref="TryParse"/> reads it back.
+    /// </summary>
+    // l10n: technical (the stored form is the same in every language)
+    public string ToInvariantString() =>
+        (Mods.HasFlag(KeyMods.Ctrl) ? "Ctrl+" : "") + (Mods.HasFlag(KeyMods.Alt) ? "Alt+" : "")
+        + (Mods.HasFlag(KeyMods.Shift) ? "Shift+" : "") + (Mods.HasFlag(KeyMods.Meta) ? "Meta+" : "") + Key;
 
-    public override string ToString() => ToDisplayString();
+    /// <summary>The stored form. People read <c>KeyNames.Display</c>.</summary>
+    public override string ToString() => ToInvariantString();
 
     public bool IsFunctionKey => Key.Length is 2 or 3 && Key[0] == 'F' && int.TryParse(Key.AsSpan(1), out var n) && n is >= 1 and <= 24;
 }

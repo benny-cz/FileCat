@@ -1,0 +1,153 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "fuzz-shared",
+  "rid": "win-x64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "result": "passed",
+  "campaign": {
+    "platform": "linux-x64",
+    "transports": 80,
+    "executions": 3708965507
+  },
+  "platformFloors": [
+    {
+      "group": "shared",
+      "cpuHours": 5.355,
+      "calls": 1315884466,
+      "targets": 10,
+      "verification": "shared-verification.json"
+    }
+  ],
+  "family": "shared",
+  "floorCpuSeconds": 86400,
+  "cpuSeconds": 115360,
+  "targets": [
+    {
+      "target": "worker-frames",
+      "cpuSeconds": 10694,
+      "runs": [
+        "worker-frames-long-e5e4-1"
+      ]
+    },
+    {
+      "target": "stream-faults",
+      "cpuSeconds": 10697,
+      "runs": [
+        "stream-faults-long-e5e4-1"
+      ]
+    },
+    {
+      "target": "repeated-cancel",
+      "cpuSeconds": 10171,
+      "runs": [
+        "repeated-cancel-long-e5e4-2"
+      ]
+    },
+    {
+      "target": "publication-races",
+      "cpuSeconds": 9080,
+      "runs": [
+        "publication-races-long-e5e4-2"
+      ]
+    },
+    {
+      "target": "journal-state",
+      "cpuSeconds": 10682,
+      "runs": [
+        "journal-state-long-e5e4-1"
+      ]
+    },
+    {
+      "target": "journal-record",
+      "cpuSeconds": 10689,
+      "runs": [
+        "journal-record-long-e5e4-1"
+      ]
+    },
+    {
+      "target": "session-record",
+      "cpuSeconds": 10674,
+      "runs": [
+        "session-record-long-e5e4-1"
+      ]
+    },
+    {
+      "target": "capture-record",
+      "cpuSeconds": 10684,
+      "runs": [
+        "capture-record-long-e5e4-1"
+      ]
+    },
+    {
+      "target": "save-copy-intent",
+      "cpuSeconds": 10665,
+      "runs": [
+        "save-copy-intent-long-e5e4-1"
+      ]
+    },
+    {
+      "target": "save-copy-receipt",
+      "cpuSeconds": 10663,
+      "runs": [
+        "save-copy-receipt-long-e5e4-1"
+      ]
+    },
+    {
+      "target": "manifest-member",
+      "cpuSeconds": 10661,
+      "runs": [
+        "manifest-member-long-e5e4-1"
+      ]
+    }
+  ],
+  "reach": {
+    "record-kind-9": 172330,
+    "input-schema-4-attributes": 2453743
+  },
+  "sources": [
+    {
+      "file": "fuzz-8c59-campaign-verification.json",
+      "sha256": "aee617003b0d5c4d5a0eb55bb23ee166679c3bcd6714e41f84d405946e5f1f30"
+    },
+    {
+      "file": "fuzz-8c59-campaign-list.json",
+      "sha256": "88a8f12eb4b175e7a88cdb33f85ec232ef702e67dc29a22ad4d8f161ca4efd8a"
+    },
+    {
+      "file": "fuzz-8c59-independent-review.md",
+      "sha256": "fbb99bd3430a0ed20db268b4bd7596d16de48cefa5b72fd7b1f095967eb4d5d3"
+    },
+    {
+      "file": "shared-verification.json",
+      "sha256": "031a88ac61de4abe9aa01c1ac1d18ea4e5e2369e3db559d5341901ba0e801877"
+    },
+    {
+      "file": "shared-evidence.tar.gz",
+      "sha256": "f89f4e5a743b84f8158107a05f60cd1d367f419b8235d13cdc77813704d4f9a5"
+    },
+    {
+      "file": "structured-stages.json",
+      "sha256": "2d827cd560d0e2ab576dd5ad654954bf9a2e48da755dc9d95cd449edcb9d2957"
+    },
+    {
+      "file": "raw-sha256.json",
+      "sha256": "bcde1d6dec769d7675bda2bc3afa3e0fefa3463b55dd0862b31e8a2e9b4dd625"
+    },
+    {
+      "file": "run_windows_structured_8c59.ps1",
+      "sha256": "722ec135296ebf427dacf39eb8a99dc55112559c668d69415d486230d5b20cfb"
+    },
+    {
+      "file": "shared-pass2-evidence.tar.gz",
+      "sha256": "69b623e5ba3a25d6b28c9ebf747f60a985474db177ff6595d88de698e9cf9a84"
+    },
+    {
+      "file": "run_windows_structured_pass2_8c59.ps1",
+      "sha256": "1c41b82667504892a38730ab88757b626035979f9da7eb9cc07604d55798c9a0"
+    },
+    {
+      "file": "shared-verification-pass1-only.json",
+      "sha256": "7911a7f823829222e541b4024241a56e902b84d32bc3fb0c57bb0ea1a9b8fe19"
+    }
+  ]
+}

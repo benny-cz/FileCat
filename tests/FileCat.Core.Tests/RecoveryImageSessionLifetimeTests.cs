@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 using Microsoft.Win32.SafeHandles;
@@ -17,7 +18,7 @@ public sealed class RecoveryImageSessionLifetimeTests(ITestOutputHelper output)
     {
         public List<EntryData> Rows { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Rows.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private static byte[] Image(int seed)

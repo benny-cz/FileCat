@@ -1,9 +1,11 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -30,7 +32,7 @@ public sealed partial class RegistryChangeMonitor : IDisposable
     public RegistryChangeMonitor(Location location, Action changed, Action<Exception>? failed = null)
     {
         if (location.Scheme != Schemes.Registry || location.Path.Length == 0)
-            throw new ArgumentException("A concrete Registry key is required.", nameof(location));
+            throw Fault.Attach(new ArgumentException(WindowsMsg.ConcreteRegistryKeyRequired, nameof(location)), WindowsMsg.ConcreteRegistryKeyRequiredText);
         // A thread of its own: it waits for as long as the key is shown, which would hold a pool thread all that time.
         _worker = Task.Factory.StartNew(() => Watch(location, changed, failed), CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -70,7 +72,7 @@ public sealed partial class RegistryChangeMonitor : IDisposable
                 reports.Enqueue(now);
                 while (now - reports.Peek() > Window.TotalMilliseconds) reports.Dequeue();
                 if (reports.Count > MostReports)
-                    throw new IOException("This key reports changes all the time, so FileCat stopped following them.");
+                    throw Fault.New<IOException>(WindowsMsg.ThisKeyReportsChangesAllTimeText);
                 changed();
             }
         }

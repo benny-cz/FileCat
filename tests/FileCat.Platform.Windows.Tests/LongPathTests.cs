@@ -2,6 +2,7 @@ using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -37,7 +38,7 @@ public sealed class LongPathTests : IDisposable
         public int Count;
         public readonly List<string> Issues = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Count += entries.Length;
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 
     private static async Task<Job> RunAsync(JobManager manager, JobRequest request)

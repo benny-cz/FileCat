@@ -22,7 +22,7 @@ public sealed class PanelNumberThemeTests
     public async Task Panel_numbers_take_a_new_themes_colors_at_once_in_the_active_and_the_other_panel()
     {
         var styles = ThemeAudit.ProductStyles();
-        Application.Current!.Styles.Add(styles);
+        Avalonia.Application.Current!.Styles.Add(styles);
         string before = ThemeManager.RequestedName;
         // The record's startup theme (System, which is Classic on that machine), in place when the panels are built.
         ThemeManager.Apply("Classic");
@@ -35,11 +35,11 @@ public sealed class PanelNumberThemeTests
             vm.Workspace.Activate(panels[0]);
             AssertNumbers("startup");
 
-            // View → Theme… → Steampunk: the numbers change while the picker previews it, and change back on Cancel.
+            // The numbers change while the picker previews Terminal, and change back on Cancel.
             var picking = vm.ChooseThemeAsync();
             var list = await Picker(window);
-            list.SelectedIndex = ThemeManager.Names.ToList().IndexOf("Steampunk");
-            Assert.Equal("Steampunk", ThemeManager.Current.Name);
+            list.SelectedIndex = ThemeManager.Names.ToList().IndexOf("Terminal");
+            Assert.Equal("Terminal", ThemeManager.Current.Name);
             AssertNumbers("previewed in the theme picker");
             await Click(window, "Cancel");
             await picking;
@@ -63,7 +63,7 @@ public sealed class PanelNumberThemeTests
         {
             AccessibilityTests.Close(services, window, root);
             ThemeManager.Apply(before);
-            Application.Current!.Styles.Remove(styles);
+            Avalonia.Application.Current!.Styles.Remove(styles);
         }
 
         void AssertNumbers(string when)
@@ -83,6 +83,7 @@ public sealed class PanelNumberThemeTests
                     $"{which}: the number's fill is {(badge.Background as ISolidColorBrush)?.Color}, not {fill}.");
                 Assert.True(text == (number.Foreground as ISolidColorBrush)?.Color,
                     $"{which}: the number's text is {(number.Foreground as ISolidColorBrush)?.Color}, not {text}.");
+                if (palette == ThemePalette.Terminal) Assert.True(ThemeManager.Contrast(text, fill) >= 4.5, which);
             }
         }
     }

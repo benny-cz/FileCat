@@ -4,6 +4,7 @@ using System.Text.Json;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -58,7 +59,7 @@ public sealed class ReportProducerOwnershipTests
     private static Observed Open(int count)
     {
         var producer = new Producer(new string('r', count));
-        var window = new ReportWindow("Owned delayed report", "synthetic report", producer.Read);
+        var window = new ReportWindow(LocalizedText.Rendered("Owned delayed report"), "synthetic report", producer.Read);
         window.Show();
         return new Observed(window, producer.Entered, producer.Release, new WeakReference(producer), new WeakReference(producer.Text));
     }

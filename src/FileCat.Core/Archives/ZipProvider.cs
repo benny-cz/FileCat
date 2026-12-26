@@ -4,36 +4,43 @@ using System.Text;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Archives;
 
 /// <summary>Archive member payload for listings.</summary>
-public sealed record ZipMemberTag(string FullName, int EntryIndex, long CompressedSize, uint Crc, bool Encrypted, int DuplicateOrdinal, string? UnsafeReason)
-    : IArchiveMemberRevision
+public sealed record ZipMemberTag(string FullName, int EntryIndex, long CompressedSize, uint Crc, bool Encrypted, int DuplicateOrdinal, LocalizedText? UnsafeReason)
+    : IArchiveMemberRevision, IArchiveSourceEvidence
 {
     /// <summary>The listing revision a native member command checks, where a ZIP worker route is composed.</summary>
     public string? ArchiveRevision { get; init; }
-    public string? ArchiveMutationProblem { get; init; }
+    public LocalizedText? ArchiveMutationProblem { get; init; }
+    public string? ArchiveSourceToken { get; init; }
+    public string? ArchiveSourceIdentity { get; init; }
 }
 
 /// <summary>The listing revision of a folder row (ZIP folders have no member tag of their own).</summary>
-public sealed record ZipDirectoryRevision(string? ArchiveRevision, string? ArchiveMutationProblem) : IArchiveMemberRevision;
+public sealed record ZipDirectoryRevision(string? ArchiveRevision, LocalizedText? ArchiveMutationProblem) : IArchiveMemberRevision;
 
 /// <summary>
 /// ZIP browsing, extraction, and (with <see cref="ZipUpdateExecutor"/>) updates (plan §15, D-39) with in-box
 /// System.IO.Compression, parsed in-process under enforced limits on entry count, expanded size, expansion ratio, and time.
-/// Members are shown as archive members, not files; duplicate names stay distinct; encrypted entries are listed but not
-/// extracted; archives inside archives open read-only from a private spool. Mark-of-the-Web propagates through
-/// <see cref="StreamTransferExecutor"/> from the outermost marked file.
+/// Members are shown as archive members, not files; duplicate names stay distinct; encrypted entries are listed and open
+/// once the archive's password is entered (ZipProvider.Passwords.cs); archives inside archives open read-only from a
+/// private spool. Mark-of-the-Web propagates through <see cref="StreamTransferExecutor"/> from the outermost marked file.
 /// </summary>
-public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprotectedContentOutput
+public sealed partial class ZipProvider : ResourceProvider, IContainerDetector, IUnprotectedContentOutput, ISelectedSourceReview, IArchiveFolderRecovery
 {
+    public bool MatchesSelectedSources(IReadOnlyList<ItemRef> items, CancellationToken ct) =>
+        SelectedSourceReview.Matches(this, items, ct);
     public const int MaxEntries = 1_000_000;
     public const long MaxMemberInMemory = 32L * 1024 * 1024;
     public const long MaxExpansionRatio = 1000;
     public const long MaxSpooledMember = 8L * 1024 * 1024 * 1024;
-    internal const string NestedEditUnavailable = "Archives inside archives are read-only. Extract the inner archive with F5 to change it.";
+    internal static LocalizedText NestedEditUnavailable => ArchivesMsg.NestedEditUnavailableText();
+    [Technical]
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase) { "zip", "jar", "nupkg", "vsix", "whl", "xpi", "snupkg", "aar" };
     // One owner builds/publishes or retires indexes; concurrent misses must not abandon a competing build.
     private readonly object _cacheLock = new();
@@ -126,7 +133,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
     /// <summary>What users see: "C:\x\outer.zip\dir\inner.zip\sub", never a spool path.</summary>
     private static string DisplayArchive(Location l)
     {
-        var container = l.Container ?? throw new InvalidOperationException("ZIP location without its archive.");
+        var container = l.Container ?? throw Fault.New<InvalidOperationException>(ArchivesMsg.ZipLocationWithoutItsArchiveText);
         if (container.IsFileSystem) return PathUtil.WithUpperDrive(container.Path);
         return Path.Combine(DisplayArchive(container), container.Path.Replace('/', Path.DirectorySeparatorChar));
     }
@@ -136,7 +143,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
     {
         var c = l.Container;
         while (c is not null && !c.IsFileSystem) c = c.Container;
-        return c?.Path ?? throw new InvalidOperationException("ZIP location without its archive.");
+        return c?.Path ?? throw Fault.New<InvalidOperationException>(ArchivesMsg.ZipLocationWithoutItsArchiveText);
     }
 
     public override string GetDisplayPath(Location location)
@@ -177,15 +184,15 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
 
     private ArchiveSourceLease ArchiveFile(Location location)
     {
-        var container = location.Container ?? throw new InvalidOperationException("ZIP location without its archive.");
+        var container = location.Container ?? throw Fault.New<InvalidOperationException>(ArchivesMsg.ZipLocationWithoutItsArchiveText);
         if (container.IsFileSystem) return new ArchiveSourceLease(container.Path);
         if (FileCat.Core.State.ProcessAuthority.IsElevatedOrRoot)
-            throw new IOException($"Nested archives cannot be opened while FileCat runs {FileCat.Core.State.ProcessAuthority.RunningAs} because they require a user-local spool.");
+            throw Fault.New<IOException>(ArchivesMsg.NestedArchivesNeedOrdinaryUserText(FileCat.Core.State.ProcessAuthority.Account));
         if (container.Scheme != Schemes.Zip)
         {
             if (OtherArchives is IArchiveSpoolProvider spools) return spools.OpenSpool(container);
             if (OperatingSystem.IsWindows()) throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchiveOuterEfs.SpoolUnknown);
-            return new ArchiveSourceLease(SpoolForeignMember?.Invoke(container) ?? throw new NotSupportedException("This archive is inside a location FileCat cannot read archives from."));
+            return new ArchiveSourceLease(SpoolForeignMember?.Invoke(container) ?? throw Fault.New<NotSupportedException>(ArchivesMsg.ThisArchiveInsideLocationFileCatCannotText));
         }
         using var outerSource = ArchiveFile(container);
         string outer = outerSource.Path;
@@ -213,11 +220,11 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
                     return cached.Acquire();
                 }
                 var node = index.Children.GetValueOrDefault(folder.Path)?.Where(n => !n.IsDirectory && n.Name == name).ToList() ?? [];
-                if (node.Count == 0) throw new FileNotFoundException($"\"{container.Path}\" is not in the archive.");
-                if (node.Count > 1) throw new NotSupportedException("Several members share this name; extract the one you want with F5, then open it.");
+                if (node.Count == 0) throw Fault.New<FileNotFoundException>(ArchivesMsg.MemberNotInArchiveText(new PathValue(container.Path, PathSyntax.Slash)));
+                if (node.Count > 1) throw Fault.New<NotSupportedException>(ArchivesMsg.SeveralMembersShareThisNameExtractText());
                 var tag = node[0].Tag!;
-                if (tag.Encrypted) throw new NotSupportedException("The inner archive is encrypted and cannot be opened here.");
-                if (tag.UnsafeReason is not null) throw new InvalidDataException("The inner archive has an unsafe name: " + tag.UnsafeReason);
+                if (tag.Encrypted && !index.PasswordUnlocked) throw Fault.New<IOException>(ArchiveReadPasswords.LockedMember);
+                if (tag.UnsafeReason is not null) throw Fault.New<InvalidDataException>(ArchivesMsg.InnerArchiveUnsafeNameText(tag.UnsafeReason));
                 Directory.CreateDirectory(_tempDirectory);
                 spoolPath = Path.Combine(_tempDirectory, $"nested-{Guid.NewGuid():N}.zip");
                 holder = new FileStream(spoolPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Read | FileShare.Delete, 64 * 1024, FileOptions.DeleteOnClose);
@@ -262,27 +269,41 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
     /// <summary>Advisory transfer mapping; call on a device worker, just as for enumeration. Implicit folders count.</summary>
     internal bool DirectoryExists(Location folder) => GetIndex(folder).Children.ContainsKey(folder.Path);
 
+    public Location? TryNearestExistingFolder(Location location, CancellationToken ct)
+    {
+        if (location.Scheme != Schemes.Zip || location.Path.Length == 0) return null;
+        ct.ThrowIfCancellationRequested();
+        try
+        {
+            var index = GetIndex(location);
+            ct.ThrowIfCancellationRequested();
+            return index.CompleteListing ? ArchiveFolderRecovery.Nearest(location, index.Children) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+        { return null; }
+    }
+
     /// <summary>Why the archive cannot be changed here, or null when it can.</summary>
-    public string? WhyReadOnly(Location location)
+    public LocalizedText? WhyReadOnly(Location location)
     {
         if (location.Container is not { IsFileSystem: true } container)
             return NestedEditUnavailable;
         var index = _cache.Where(kv => kv.Key.StartsWith(container.Path + "|", PathUtil.SafetyComparison)).Select(kv => kv.Value).FirstOrDefault();
         if (index is null) return null;
-        if (index.ReadOnly) return "The archive file is read-only; clear its read-only attribute to change it.";
-        if (index.HasEncrypted) return "The archive has encrypted members, which FileCat cannot re-create, so it cannot be changed here. Extract what you need with F5.";
+        if (index.ReadOnly) return ArchivesMsg.ArchiveFileReadOnlyClearItsText;
+        if (index.HasEncrypted) return ArchivesMsg.ArchiveHasEncryptedMembersWhichFileCatText();
         // Through the worker profile (a composed ZIP route), a listing that cannot identify its members keeps them read-only.
         if (index.Revision?.Problem is { } problem) return problem;
         return null;
     }
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
     {
         LocationCapabilities.CreateDirectory or LocationCapabilities.Delete or LocationCapabilities.Rename or LocationCapabilities.TransferTarget
             or LocationCapabilities.ExternalEdit when WhyReadOnly(location) is { } reason => reason,
-        LocationCapabilities.CreateFile => "New empty files cannot be created inside an archive; create the file in a folder and copy it in with F5.",
-        LocationCapabilities.MoveSource => "Moving out of an archive is not supported: copy (extract) with F5, then delete the members with F8. Rename a member with F2.",
-        LocationCapabilities.Recycle => $"Archive members do not go to {RecycleText.Destination}; deleting them rewrites the archive.",
+        LocationCapabilities.CreateFile => ArchivesMsg.NewEmptyFilesCannotCreatedInsideText(),
+        LocationCapabilities.MoveSource => ArchivesMsg.MovingOutArchiveNotSupportedCopyText(),
+        LocationCapabilities.Recycle => ArchivesMsg.MembersDoNotGoToRecycleBinText(RecycleText.Kind),
         _ => base.ExplainUnavailable(location, capability),
     };
 
@@ -339,7 +360,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
     {
         var index = GetIndex(location);
         if (!index.Children.TryGetValue(location.Path, out var children))
-            throw new DirectoryNotFoundException($"\"{location.Path}\" does not exist in this archive.");
+            throw Fault.New<DirectoryNotFoundException>(ArchivesMsg.FolderNotInArchiveText(new PathValue(location.Path, PathSyntax.Slash)));
         var batch = new List<EntryData>(children.Count);
         foreach (var node in children)
         {
@@ -347,9 +368,13 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
             var e = new EntryData(node.Name, node.IsDirectory ? EntryKind.Directory : EntryKind.File, node.IsDirectory ? -1 : node.Size, node.Modified)
             {
                 // Rows carry the listing's revision token; a member command resolves it (ArchiveListingRevision).
-                Tag = index.Revision is not { } revision ? node.Tag
-                    : node.Tag is { } member ? member with { ArchiveRevision = revision.Token, ArchiveMutationProblem = revision.Problem }
-                    : new ZipDirectoryRevision(revision.Token, revision.Problem),
+                Tag = node.Tag is { } member ? member with
+                {
+                    ArchiveRevision = index.Revision?.Token,
+                    ArchiveMutationProblem = index.Revision?.Problem,
+                    ArchiveSourceToken = index.OpenedChangeToken,
+                    ArchiveSourceIdentity = index.SourceIdentity,
+                } : index.Revision is { } revision ? new ZipDirectoryRevision(revision.Token, revision.Problem) : null,
                 Flags = (node.Tag?.Encrypted == true ? EntryFlags.Protected : EntryFlags.None) |
                         (node.Tag?.UnsafeReason is not null ? EntryFlags.Unavailable : EntryFlags.None) |
                         (!node.IsDirectory && (IsContainer(node.Name) || OtherArchives?.IsContainer(node.Name) == true) ? EntryFlags.Container : EntryFlags.None),
@@ -357,6 +382,8 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
             batch.Add(e);
         }
         if (index.Warning is not null) sink.ReportIssue(index.Warning);
+        // Context, not damage: a note, which the panel drops again once the password is entered.
+        if (index.NeedsPassword && children.Any(node => node.Tag?.Encrypted == true)) sink.ReportNote(PasswordNote);
         // A warning sink can run caller code after index admission. Refuse stale rows if the
         // opened ZIP changed or its path now names a different file.
         index.VerifySource();
@@ -375,8 +402,10 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
         if (entry.Kind == EntryKind.Parent) return GetParent(parent);
         string member = parent.Path.Length == 0 ? entry.Name : parent.Path + "/" + entry.Name;
         if (entry.Kind == EntryKind.Directory) return parent.WithPath(member);
-        // An archive inside the archive opens read-only; its container is its member location here (plan §15).
-        if (entry.Has(EntryFlags.Container) && entry.Tag is ZipMemberTag { Encrypted: false, UnsafeReason: null, DuplicateOrdinal: 0 })
+        // An archive inside the archive opens read-only; its container is its member location here (plan §15). A protected
+        // one opens while its archive is unlocked.
+        if (entry.Has(EntryFlags.Container) && entry.Tag is ZipMemberTag { UnsafeReason: null, DuplicateOrdinal: 0 } tag &&
+            (!tag.Encrypted || CachedIndex(parent.WithPath(string.Empty))?.PasswordUnlocked == true))
             return new Location(IsContainer(entry.Name) ? Schemes.Zip : Schemes.Archive, string.Empty, parent.WithPath(member));
         return null;
     }
@@ -386,6 +415,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
             ? new ItemRef(listing, entry.Name, entry.Kind, entry.Size, entry.Modified)
             {
                 Ordinal = t.DuplicateOrdinal, Flags = entry.Flags, ArchiveRevision = t.ArchiveRevision, ArchiveMutationProblem = t.ArchiveMutationProblem,
+                ArchiveSourceToken = t.ArchiveSourceToken, ArchiveSourceIdentity = t.ArchiveSourceIdentity,
             }
             : base.GetItemRef(listing, entry);
 
@@ -395,7 +425,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
 
     internal IContentSource? OpenEditContent(ItemRef item, Action<Microsoft.Win32.SafeHandles.SafeFileHandle>? reviewInput = null)
     {
-        if (item.Parent.Container is not { IsFileSystem: true }) throw new NotSupportedException(NestedEditUnavailable);
+        if (item.Parent.Container is not { IsFileSystem: true }) throw Fault.New<NotSupportedException>(NestedEditUnavailable);
         return OpenContent(item, retainedEdit: true, output: null, out _, reviewInput);
     }
 
@@ -428,9 +458,9 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
             int ordinal = item.Ordinal;
             var full = item.Parent.Path.Length == 0 ? name : item.Parent.Path + "/" + name;
             var node = index.FindFile(item.Parent.Path, name, ordinal);
-            if (node?.Tag is not { } tag) throw new FileNotFoundException($"\"{full}\" is not in the archive.");
-            if (tag.Encrypted) return null;
-            if (tag.UnsafeReason is not null) throw new InvalidDataException("This member has an unsafe name: " + tag.UnsafeReason);
+            if (node?.Tag is not { } tag) throw Fault.New<FileNotFoundException>(ArchivesMsg.MemberNotInArchiveText(new PathValue(full, PathSyntax.Slash)));
+            if (tag.Encrypted && !index.PasswordUnlocked) throw Fault.New<IOException>(ArchiveReadPasswords.LockedMember);
+            if (tag.UnsafeReason is not null) throw Fault.New<InvalidDataException>(ArchivesMsg.MemberUnsafeNameText(tag.UnsafeReason));
             return index.Extract(tag, _tempDirectory, retainedEdit, output, reviewInput);
         }
     }
@@ -452,7 +482,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
             index?.Touch(); // In use by a command: the last to leave the cache.
             lease = index?.TryLease();
         }
-        if (index?.Revision is not { } revision || lease is null) throw new IOException(ArchiveListingRevision.Closed);
+        if (index?.Revision is not { } revision || lease is null) throw Fault.New<IOException>(ArchiveListingRevision.Closed);
         using (lease) return revision.Resolve(ct);
     }
 
@@ -474,8 +504,8 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
     internal string ReviewedMemberPath(ArchiveTargetReview target, ItemRef item, CancellationToken ct)
     {
         var root = item.Parent.WithPath("");
-        if (root.Container is not { IsFileSystem: true } container || Path.GetFullPath(container.Path) != target.Path)
-            throw new IOException("An edit needs a member of the reviewed outer archive.");
+        if (root.Container is not { IsFileSystem: true } container || !ArchiveLocalPath.Matches(container.Path, target.Path))
+            throw Fault.New<IOException>(ArchivesMsg.EditNeedsMemberReviewedOuterArchiveText);
         using var source = ZipPath(root);
         var (index, lease) = HoldEditIndex(root, source);
         using (lease)
@@ -483,7 +513,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
             RequireEditRevision(index, target, ct);
             var node = index.FindFile(item.Parent.Path, item.Name, item.Ordinal);
             if (node?.Tag is not { Encrypted: false, UnsafeReason: null } tag)
-                throw new IOException("This archive entry is not a regular member that can be edited directly.");
+                throw Fault.New<IOException>(ArchivesMsg.ThisArchiveEntryNotRegularMemberText);
             return tag.FullName;
         }
     }
@@ -492,12 +522,20 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
     internal IContentSource OpenReviewedMember(ArchiveTargetReview target, string rawPath, CancellationToken ct)
     {
         // An open listing of the reviewed archive, in whatever names encoding it was opened with, serves the edit: the
-        // archive is not read again for a new index of its own.
-        Location root;
+        // archive is not read again for a new index of its own. A listing opened through a folder link names the archive
+        // as the user reached it, while the review resolved that folder (Unix), so the comparison resolves it too: only for
+        // a listing of the same file name whose revision is the reviewed bytes (resolving reads the file system), and
+        // outside the cache lock.
+        string leaf = Path.GetFileName(target.Path);
+        Location[] open;
         lock (_cacheLock)
-            root = _cache.Values.Where(index => index.Revision?.Known == target.Assessment.SourceSha256 && index.ListingRoot is not null)
-                .Select(index => index.ListingRoot!).FirstOrDefault(location => location.Container is { IsFileSystem: true, Path: var path } &&
-                    PathUtil.SafetyComparer.Equals(Path.GetFullPath(path), target.Path)) ?? ForFile(target.Path);
+            open = _cache.Values.Where(index => index.Revision?.Known == target.Assessment.SourceSha256 && index.ListingRoot is not null)
+                .Select(index => index.ListingRoot!).ToArray();
+        Location root = open.FirstOrDefault(location => location.Container is { IsFileSystem: true, Path: var path } &&
+                PathUtil.SafetyComparer.Equals(Path.GetFullPath(path), target.Path)) ??
+            open.FirstOrDefault(location => location.Container is { IsFileSystem: true, Path: var path } &&
+                Path.GetFileName(path) == leaf && ArchiveLocalPath.Matches(path, target.Path)) ??
+            ForFile(target.Path);
         using var source = ZipPath(root);
         var (index, lease) = HoldEditIndex(root, source);
         using (lease)
@@ -505,7 +543,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
             RequireEditRevision(index, target, ct);
             var matches = index.Children.Values.SelectMany(nodes => nodes).Where(node => node.Tag?.FullName == rawPath).Take(2).ToArray();
             if (matches.Length != 1 || matches[0].Tag is not { Encrypted: false, UnsafeReason: null } tag)
-                throw new IOException("Direct editing needs one exact regular member. Extract the selected occurrence with F5 instead.");
+                throw Fault.New<IOException>(ArchivesMsg.DirectEditingNeedsOneExactRegularText());
             // The lease keeps the index open through extraction, whatever the cache does meanwhile.
             ct.ThrowIfCancellationRequested();
             return index.Extract(tag, _tempDirectory, retainedEdit: true);
@@ -519,7 +557,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
         {
             var index = GetIndex(root, source);
             index.RequireRevision(RememberRevision);
-            return (index, index.TryLease() ?? throw new IOException("The archive was closed; open it again."));
+            return (index, index.TryLease() ?? throw Fault.New<IOException>(ArchivesMsg.ArchiveClosedOpenItAgainText));
         }
     }
 
@@ -527,7 +565,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
     {
         if (index.SourceIdentity != target.Native.Version.Identity || !index.CompleteListing || index.Revision is not { } revision ||
             revision.Resolve(ct) != target.Assessment.SourceSha256)
-            throw new IOException("The archive member reader does not match the complete native edit assessment. Refresh and try again.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveMemberReaderDoesNotMatchText);
     }
 
     // ---- Index ---------------------------------------------------------------------------------------------
@@ -542,7 +580,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
     {
         string path = source.Path;
         var fi = new FileInfo(path);
-        if (!fi.Exists) throw new FileNotFoundException("The archive no longer exists.", path);
+        if (!fi.Exists) throw Fault.Attach(new FileNotFoundException(ArchivesMsg.ArchiveNoLongerExists, path), ArchivesMsg.ArchiveNoLongerExistsText);
         string? sourceIdentity = GetSourceIdentity(path);
         string identityKey = string.IsNullOrEmpty(sourceIdentity) ? Guid.NewGuid().ToString("N") : sourceIdentity;
         var key = $"{path}|{fi.Length}|{fi.LastWriteTimeUtc.Ticks}|{location.Session}|{identityKey}";
@@ -581,7 +619,8 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
         // viewer is done with it.
         while (_cache.Count > 2 && (_cache.Count > 8 || RetainedIndexBytes > RetainedIndexLimitBytes))
         {
-            var oldest = _cache.Where(kv => !ReferenceEquals(kv.Value, index)).MinBy(kv => kv.Value.LastUsed);
+            // An unlocked index a tab, job or viewer still holds keeps its password: it is not evicted.
+            var oldest = _cache.Where(kv => !ReferenceEquals(kv.Value, index) && !kv.Value.HasViews).MinBy(kv => kv.Value.LastUsed);
             if (oldest.Key is null) break;
             if (_cache.TryRemove(oldest.Key, out var evicted)) evicted.Dispose();
         }
@@ -609,7 +648,7 @@ public sealed class ZipProvider : ResourceProvider, IContainerDetector, IUnprote
     }
 }
 
-internal sealed class ZipIndex : IDisposable
+internal sealed partial class ZipIndex : IDisposable
 {
     private readonly OutputEfsObservation _outputProtection;
     internal OutputEfsObservation OutputProtection => _outputProtection;
@@ -621,10 +660,11 @@ internal sealed class ZipIndex : IDisposable
     private readonly ZipArchive _archive;
     private readonly List<ZipArchiveEntry> _entries;
     private readonly string? _openedChangeToken;
+    internal string? OpenedChangeToken => _openedChangeToken;
 
     public sealed record Node(string Name, bool IsDirectory, long Size, long Modified, ZipMemberTag? Tag);
 
-    private ZipIndex(FileStream stream, ZipArchive archive, List<ZipArchiveEntry> entries, Dictionary<string, List<Node>> children, string? warning,
+    private ZipIndex(FileStream stream, ZipArchive archive, List<ZipArchiveEntry> entries, Dictionary<string, List<Node>> children, LocalizedText? warning,
         bool readOnly, long estimatedBytes, string? openedChangeToken, bool completeListing, OutputEfsObservation protection)
     {
         CompleteListing = completeListing;
@@ -663,9 +703,9 @@ internal sealed class ZipIndex : IDisposable
     public long EstimatedBytes { get; }
     public void VerifySource()
     {
-        if (_stale) throw new IOException("The archive changed since it was listed.");
+        if (_stale) throw Fault.New<IOException>(ArchivesMsg.ArchiveChangedSinceItListedText);
         if (_openedChangeToken is not null && SourceChangeToken.FromHandle(_handle) != _openedChangeToken)
-            throw new IOException("The archive source changed while it was being read.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveSourceChangedWhileItBeingText);
     }
 
     // A revision read saw the archive change: this index is never reused (a refresh lists the archive anew).
@@ -679,7 +719,7 @@ internal sealed class ZipIndex : IDisposable
         string? path = pathIdentity(_stream.Name);
         if (opened is { Length: > 0 } && path is { Length: > 0 } && path != opened ||
             _openedChangeToken is not null && SourceChangeToken.FromPath(_stream.Name) != _openedChangeToken)
-            throw new IOException("The archive source changed since its listing was built.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveSourceChangedSinceItsListingText);
     }
 
     public void Touch() => LastUsed = DateTime.UtcNow;
@@ -702,7 +742,7 @@ internal sealed class ZipIndex : IDisposable
             return files;
         }).GetValueOrDefault((folder, name, ordinal));
 
-    public string? Warning { get; }
+    public LocalizedText? Warning { get; }
     public DateTime LastUsed { get; private set; }
     /// <summary>The archive file had the read-only attribute when it was opened.</summary>
     public bool ReadOnly { get; }
@@ -726,8 +766,8 @@ internal sealed class ZipIndex : IDisposable
     internal ArchiveListingRevision RequireRevision(Action<string, string>? resolved = null)
     {
         if (Volatile.Read(ref _revision) is { } existing) return existing;
-        string? problem = _openedChangeToken is null ? "This location cannot identify a stable archive listing for member changes."
-            : !CompleteListing ? "This listing is incomplete and cannot safely identify members for changes." : null;
+        var problem = _openedChangeToken is null ? ArchivesMsg.ThisLocationCannotIdentifyStableArchiveText
+            : !CompleteListing ? ArchivesMsg.ThisListingIncompleteCannotSafelyIdentifyText : null;
         var created = new ArchiveListingRevision(_handle,
             () => SourceChangeToken.Holds(SourceChangeToken.FromHandle(_handle), _openedChangeToken),
             TryLease, problem, resolved, MarkStale);
@@ -769,7 +809,9 @@ internal sealed class ZipIndex : IDisposable
             string? changeToken = SourceChangeToken.FromHandle(fs.SafeFileHandle);
             var protection = new OutputEfsObservation();
             protection.ObserveOpened(fs.SafeFileHandle, changeToken);
-            archive = new ZipArchive(fs, ZipArchiveMode.Read, leaveOpen: false, entryNameEncoding: nameEncoding);
+            // Names without the UTF-8 flag: the code page chosen for this archive, else FileCat's rule (ArchiveLegacyNames),
+            // never .NET's own (UTF-8, which lists every legacy letter as U+FFFD).
+            archive = ArchiveLegacyNames.OpenZip(fs, leaveOpen: false, nameEncoding);
             var index = Build(path, fs, archive, changeToken, maxNameChars, protection);
             index.VerifySource();
             return index;
@@ -797,7 +839,9 @@ internal sealed class ZipIndex : IDisposable
         var dirs = new HashSet<string>(StringComparer.Ordinal) { string.Empty };
         var seen = new Dictionary<string, int>(StringComparer.Ordinal);
         long declaredTotal = 0;
-        string? warning = null;
+        LocalizedText? warning = null;
+        // One text of each kind for all members: an archive can hold a million of them.
+        LocalizedText absolutePath = ArchivesMsg.AbsolutePathText, pathTraversal = ArchivesMsg.PathTraversalText;
         bool complete = true;
         void EnsureDir(string dir)
         {
@@ -806,7 +850,7 @@ internal sealed class ZipIndex : IDisposable
             for (string current = dir; !dirs.Contains(current);)
             {
                 if (current.Length > maxDirectoryChars - directoryChars)
-                    throw new IOException("The ZIP's generated directory paths exceed FileCat's index budget.");
+                    throw Fault.New<IOException>(ArchivesMsg.ZIPsGeneratedDirectoryPathsExceedFileCatsText);
                 dirs.Add(current);
                 directoryChars += current.Length;
                 directoryCount++;
@@ -828,7 +872,7 @@ internal sealed class ZipIndex : IDisposable
         {
             if (i >= ZipProvider.MaxEntries)
             {
-                warning = $"The archive has more than {ZipProvider.MaxEntries:N0} entries; only the first ones are listed.";
+                warning = ArchivesMsg.OnlyFirstEntriesListedText(ZipProvider.MaxEntries);
                 complete = false;
                 break;
             }
@@ -836,19 +880,19 @@ internal sealed class ZipIndex : IDisposable
             {
                 // As at the entry limit: the members up to here are listed, with a warning, where the whole archive was
                 // refused (review finding P6 of f134ba37).
-                warning = "The archive's member names exceed what FileCat lists; only the first entries are listed.";
+                warning = ArchivesMsg.ArchivesMemberNamesExceedWhatFileCatText;
                 complete = false;
                 break;
             }
             nameChars += entry.FullName.Length;
             var raw = entry.FullName.Replace('\\', '/');
-            string? unsafeReason = null;
-            if (raw.StartsWith('/') || raw.Length > 1 && raw[1] == ':') unsafeReason = "absolute path";
+            LocalizedText? unsafeReason = null;
+            if (raw.StartsWith('/') || raw.Length > 1 && raw[1] == ':') unsafeReason = absolutePath;
             var parts = raw.Split('/', StringSplitOptions.RemoveEmptyEntries).ToList();
             if (parts.Count > ArchivePaths.MaxMemberSegments)
-                throw new IOException("A ZIP member has too many path components to index safely.");
+                throw Fault.New<IOException>(ArchivesMsg.ZipMemberHasTooManyPathText);
             entries.Add(entry);
-            if (parts.Any(p => p is "." or "..")) unsafeReason = "\"..\" path traversal";
+            if (parts.Any(p => p is "." or "..")) unsafeReason = pathTraversal;
             parts.RemoveAll(p => p is "." or "..");
             if (parts.Count == 0)
             {
@@ -878,7 +922,7 @@ internal sealed class ZipIndex : IDisposable
             i++;
         }
         if (seen.Values.Any(v => v > 0))
-            warning ??= "The archive contains duplicate names; each copy is listed separately.";
+            warning ??= ArchivesMsg.ArchiveContainsDuplicateNamesEachCopyText;
         bool readOnly;
         try { readOnly = (File.GetAttributes(path) & FileAttributes.ReadOnly) != 0; }
         catch (IOException) { readOnly = false; }
@@ -908,26 +952,42 @@ internal sealed class ZipIndex : IDisposable
             }
             VerifyInput();
             reviewInput?.Invoke(_handle);
-            if (_closing && _leases == 0) throw new IOException("The archive was closed; open it again.");
+            if (_closing && _leases == 0) throw Fault.New<IOException>(ArchivesMsg.ArchiveClosedOpenItAgainText);
             var entry = _entries[tag.EntryIndex];
-            var limits = Limits(entry);
-            if (entry.Length > ZipProvider.MaxMemberInMemory)
+            var limits = Limits(entry, tag);
+            // A protected member holds the password session until this content is done with it (HoldSession).
+            var session = tag.Encrypted ? HoldSession() : null;
+            try
             {
-                _leases++;
-                return new ProgressiveContent(tag.FullName, _lock, entry.Open, limits, ZipProvider.MaxSpooledMember,
-                    tempDirectory, Returned, VerifyInput, RequireClearSpoolSource);
+                // The opener keeps its own reference: `session` is cleared below when the content takes the hold over.
+                var opener = session;
+                Func<Stream> open = opener is not null ? () => OpenProtected(tag.EntryIndex, opener) : entry.Open;
+                if (entry.Length > ZipProvider.MaxMemberInMemory)
+                {
+                    _leases++;
+                    var held = session;
+                    session = null;
+                    return new ProgressiveContent(tag.FullName, _lock, open, limits, ZipProvider.MaxSpooledMember,
+                        tempDirectory, () => { Returned(); held?.Release(); }, VerifyInput, RequireClearSpoolSource);
+                }
+                var memory = new MemoryStream((int)Math.Max(0, entry.Length));
+                using (var source = open()) limits.CopyAll(source, memory, default, retainedEdit || output is not null ? VerifyInput : null);
+                VerifyInput();
+                return Kept(tag, memory);
             }
-            var memory = new MemoryStream((int)Math.Max(0, entry.Length));
-            using (var source = entry.Open()) limits.CopyAll(source, memory, default, retainedEdit || output is not null ? VerifyInput : null);
-            VerifyInput();
-            // Ordinary members already have an exact-sized backing array. Keep its logical length instead of
-            // copying the whole payload just before a viewer or nested reader allocates again. A malformed
-            // member may expand within the allowed slack and force geometric over-allocation; trim that case.
-            if (memory.Capacity - memory.Length > MemberLimits.Slack)
-                return new MemoryContentSource(tag.FullName, memory.ToArray());
-            return new MemoryContentSource(tag.FullName,
-                new ArraySegment<byte>(memory.GetBuffer(), 0, checked((int)memory.Length)));
+            finally { session?.Release(); }
         }
+    }
+
+    private static IContentSource Kept(ZipMemberTag tag, MemoryStream memory)
+    {
+        // Ordinary members already have an exact-sized backing array. Keep its logical length instead of
+        // copying the whole payload just before a viewer or nested reader allocates again. A malformed
+        // member may expand within the allowed slack and force geometric over-allocation; trim that case.
+        if (memory.Capacity - memory.Length > MemberLimits.Slack)
+            return new MemoryContentSource(tag.FullName, memory.ToArray());
+        return new MemoryContentSource(tag.FullName,
+            new ArraySegment<byte>(memory.GetBuffer(), 0, checked((int)memory.Length)));
     }
 
     /// <summary>Writes one member into <paramref name="destination"/> under the same limits (a nested archive's spool).</summary>
@@ -938,15 +998,23 @@ internal sealed class ZipIndex : IDisposable
         {
             VerifySource();
             var entry = _entries[tag.EntryIndex];
-            if (entry.Length > ZipProvider.MaxSpooledMember) throw new InvalidDataException("The inner archive is larger than FileCat opens in place; extract it with F5.");
-            using (var source = entry.Open()) Limits(entry).CopyAll(source, destination, default, RequireClearSpoolSource);
+            if (entry.Length > ZipProvider.MaxSpooledMember) throw Fault.New<InvalidDataException>(ArchivesMsg.InnerArchiveLargerThanFileCatOpensText());
+            var session = tag.Encrypted ? HoldSession() : null;
+            try
+            {
+                using var source = session is not null ? OpenProtected(tag.EntryIndex, session) : entry.Open();
+                Limits(entry, tag).CopyAll(source, destination, default, RequireClearSpoolSource);
+            }
+            finally { session?.Release(); }
             VerifySource();
             destination.Flush();
         }
     }
 
-    private static MemberLimits Limits(ZipArchiveEntry entry) =>
-        MemberLimits.Of(Math.Max(0, entry.Length), entry.CompressedLength, ZipProvider.MaxSpooledMember, ZipProvider.MaxExpansionRatio, entry.Crc32);
+    // WinZip AES (AE-2) stores no CRC: its authentication code, checked as the content ends, stands in for it.
+    private MemberLimits Limits(ZipArchiveEntry entry, ZipMemberTag tag) =>
+        MemberLimits.Of(Math.Max(0, entry.Length), entry.CompressedLength, ZipProvider.MaxSpooledMember, ZipProvider.MaxExpansionRatio,
+            tag.Encrypted ? ProtectedCrc(tag.EntryIndex) : entry.Crc32);
 
     // Members being read keep the archive open: an index dropped from the cache closes when the last one is disposed.
     private ArchiveSourceLease? _source;
@@ -984,6 +1052,7 @@ internal sealed class ZipIndex : IDisposable
     private void Close()
     {
         Exception? failure = null;
+        ClosePassword();
         try { _archive.Dispose(); } catch (Exception ex) { failure = ex; }
         try { _stream.Dispose(); }
         catch (Exception ex) { if (failure is null) failure = ex; else Diagnostics.AppLog.Warn("Secondary ZIP stream cleanup failure: " + ex.GetType().Name); }

@@ -1,0 +1,25 @@
+{
+  "passes": [
+    "{repo}\\.tmp\\cab-legacy-structured-win-zip-823-1-reports-early.tar.gz"
+  ],
+  "targets": 1,
+  "skipped": [],
+  "cpu_hours": 4.524,
+  "calls": 3615532,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-zip-823-1-reports-early.tar.gz",
+      "target": "zip-archives",
+      "calls": 3615532,
+      "cpu_seconds": 16287.3,
+      "oracle_skipped": 0
+    }
+  ]
+}

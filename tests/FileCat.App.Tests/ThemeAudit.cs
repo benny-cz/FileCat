@@ -35,7 +35,7 @@ internal static class ThemeAudit
 
     internal static ThemeColors Colors()
     {
-        var app = Application.Current!;
+        var app = Avalonia.Application.Current!;
         var variant = app.ActualThemeVariant;
         var tokens = new HashSet<uint>();
         var fluent = new HashSet<uint>();
@@ -75,7 +75,7 @@ internal static class ThemeAudit
     };
 
     internal static Color Token(string key) =>
-        Application.Current!.TryGetResource(key, Application.Current.ActualThemeVariant, out var value) && ColorOf(value) is { } color
+        Avalonia.Application.Current!.TryGetResource(key, Avalonia.Application.Current.ActualThemeVariant, out var value) && ColorOf(value) is { } color
             ? color : throw new KeyNotFoundException(key);
 
     /// <summary>Everything wrong with how <paramref name="root"/> (a dialog card) and its open popups read in the active theme.</summary>
@@ -271,6 +271,9 @@ internal static class ThemeAudit
     /// </summary>
     private static void CheckFill(Control control, ThemeColors colors, string label, List<string> problems)
     {
+        // The Appearance editor's swatch is the person's selected color value, which can deliberately differ
+        // from the live palette while Settings is open. It carries no text or action state.
+        if (control.Classes.Contains("appearanceColorSwatch")) return;
         var paints = new List<(string Role, IBrush? Brush)> { ("fill", Fill(control)), ("edge", Edge(control)) };
         if (control is Avalonia.Controls.Shapes.Shape shape) paints.AddRange([("glyph", shape.Fill), ("glyph", shape.Stroke)]);
         if (control is PathIcon icon) paints.Add(("glyph", icon.Foreground));

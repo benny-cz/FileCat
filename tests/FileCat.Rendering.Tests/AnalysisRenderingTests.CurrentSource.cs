@@ -77,9 +77,12 @@ public sealed partial class AnalysisRenderingTests
             Click(window, "Bind current source…");
             await Until(() => Visible("Analyze current selection"));
             Click(window, "Analyze current selection");
-            string completion = folder ? "Finished · 2 observed paths" : "Finished · 1 observed paths";
+            // L-01: the status line gives the phase; the summary's scan progress counts what was read.
+            string completion = folder ? "Read: 1 file, 1 folder (2 paths)" : "Read: 1 file, 0 folders (1 path)";
             await Until(() => window.SessionCount == 2 && proxy.DisposedItems == 2 && window.GetVisualDescendants().OfType<TextBlock>()
-                .Any(label => label.IsEffectivelyVisible && label.Text?.StartsWith(completion, StringComparison.Ordinal) == true),
+                .Any(label => label.IsEffectivelyVisible && label.Text?.StartsWith("Finished · ", StringComparison.Ordinal) == true) &&
+                window.GetVisualDescendants().OfType<StackPanel>().Any(panel => panel.IsEffectivelyVisible && AutomationLabel(panel) == "Scan progress" &&
+                    Avalonia.Automation.AutomationProperties.GetHelpText(panel)?.StartsWith(completion, StringComparison.Ordinal) == true),
                 timeout: TimeSpan.FromSeconds(30));
             Assert.Equal(2, proxy.PickerCalls);
             Assert.Equal(AnalysisOrigin.ImportedInventory, model.Tree!.Snapshot.Origin);

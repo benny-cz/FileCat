@@ -1,4 +1,6 @@
 using FileCat.Core.Edit;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -38,17 +40,17 @@ internal sealed partial class UnixArchiveFile:IEditSaveCopyPublicationStage,IEdi
             Live();ct.ThrowIfCancellationRequested();
             if(!artifact||!createdWritable||createdKind!=UnixArchiveArtifactKind.Stage||!rebuildClaimed||evidenceClaimed||writable||namespaceChanged||
                 source.MemberModified is not {FitsTicks:true} modified)
-                throw new IOException("Saved-copy metadata requires this creator-owned sealed private stage and an exact timestamp.");
+                throw Fault.New<IOException>(ArchivesMsg.SavedCopyMetadataRequiresThisCreatorText);
             ((IArchiveRetainedFile)this).Review(copied,ct);var before=CaptureOuterMetadata(ct);
             CopyOriginNoReplace(source.Origin,ct);
             File.SetLastWriteTimeUtc(held,modified.ToDateTimeOffset().UtcDateTime);UnixArchiveNative.SyncFile(held);
             var after=CaptureOuterMetadata(ct);var observed=ObserveRetained(ct);
-            string attribute=UnixArchiveNative.Mac?"com.apple.quarantine":"user.xdg.origin.url";
+            string attribute=UnixArchiveNative.Mac?FileSystem.UnixFileOperations.QuarantineAttribute:FileSystem.UnixFileOperations.OriginAttribute;
             if(after.Native with{Changed=before.Native.Changed,Modified=before.Native.Modified}!=before.Native||
                 after.AclPresent!=before.AclPresent||!after.AclBytes.SequenceEqual(before.AclBytes)||
                 after.ExtendedAttributes is null||before.ExtendedAttributes is null||!after.ExtendedAttributes.MatchesExcept(before.ExtendedAttributes,attribute)||
                 observed.Version!=copied.Version||observed.Origin.Digest!=source.Origin.Digest||observed.MemberModified!=modified)
-                throw new IOException("The private saved-copy metadata did not survive exact native review.");
+                throw Fault.New<IOException>(ArchivesMsg.PrivateSavedCopyMetadataDidNotText);
             parent.CheckPrivate(held);parent.VerifyNamespace();parent.RequireName(KnownName,Identity);return observed;
         }
     }
@@ -93,5 +95,5 @@ internal sealed partial class UnixArchiveFile:IEditSaveCopyPublicationStage,IEdi
             var observed=ObserveRetained(ct);if(observed.Version!=review.Stage.Version)throw SaveCopyChanged();return observed;
         }
     }
-    private static IOException SaveCopyChanged()=>new("The saved copy's native name, bytes or metadata changed; retain its files and receipts for review.");
+    private static IOException SaveCopyChanged()=>Fault.New<IOException>(ArchivesMsg.SavedCopysNativeNameBytesMetadataText);
 }

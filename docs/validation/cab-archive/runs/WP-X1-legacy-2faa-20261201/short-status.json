@@ -1,0 +1,114 @@
+[
+  {
+    "target": "tar-strict",
+    "run": "tar-strict-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796121383.5459576
+  },
+  {
+    "target": "member-keys",
+    "run": "member-keys-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796121566.1665096
+  },
+  {
+    "target": "create-inputs",
+    "run": "create-inputs-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796121747.8259218
+  },
+  {
+    "target": "update-changes",
+    "run": "update-changes-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796121930.431236
+  },
+  {
+    "target": "verify-output",
+    "run": "verify-output-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796122112.2021298
+  },
+  {
+    "target": "gzip-strict",
+    "run": "gzip-strict-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796122294.0730953
+  },
+  {
+    "target": "bzip2-strict",
+    "run": "bzip2-strict-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796122476.540615
+  },
+  {
+    "target": "zstd-strict",
+    "run": "zstd-strict-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796122662.7219248
+  },
+  {
+    "target": "standalone-streams",
+    "run": "standalone-streams-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796122845.426491
+  },
+  {
+    "target": "sevenzip-strict",
+    "run": "sevenzip-strict-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796123027.693047
+  },
+  {
+    "target": "sevenzip-password",
+    "run": "sevenzip-password-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796123209.8358886
+  },
+  {
+    "target": "sevenzip-writer",
+    "run": "sevenzip-writer-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796123392.2743022
+  },
+  {
+    "target": "rar5-strict",
+    "run": "rar5-strict-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796123574.3053303
+  },
+  {
+    "target": "rar5-password",
+    "run": "rar5-password-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796123756.7206054
+  },
+  {
+    "target": "rar5-writer",
+    "run": "rar5-writer-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796123945.54174
+  },
+  {
+    "target": "zip-archives",
+    "run": "zip-archives-short-2faa-1",
+    "passed": true,
+    "returnCode": 0,
+    "time": 1796124129.0713708
+  }
+]

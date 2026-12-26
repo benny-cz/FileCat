@@ -1,6 +1,8 @@
 using Avalonia.Input;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Services;
@@ -9,9 +11,9 @@ namespace FileCat.App.Services;
 internal static class DropTargetAdmission
 {
     internal sealed record Offer(TabViewModel Tab, Location Destination, DragDropEffects Effect);
-    internal const string ChangedTargetMessage = "The drop target changed during the drag. Drop again onto the folder you want to use.";
-    internal const string ExternalMoveRefusal = "Moving files by dragging from another app is not available here. Release Shift to copy them, or use F5 in FileCat to choose a destination.";
-    internal const string StagedMoveRefusal = "These items were copied out of an archive, a server or a device to be dragged, so dragging cannot move them. Release Shift to copy them, or use F6 to move them.";
+    internal static LocalizedText ChangedTargetMessage => ServicesMsg.DropTargetChangedText;
+    internal static LocalizedText ExternalMoveRefusal => ServicesMsg.ExternalMoveRefusedText();
+    internal static LocalizedText StagedMoveRefusal => ServicesMsg.StagedMoveRefusedText();
 
     /// <summary>Keep the first offered destination for one native drag, even if the panel navigates under the pointer.</summary>
     internal sealed class DragIntent
@@ -20,7 +22,7 @@ internal static class DropTargetAdmission
         internal bool TargetChanged { get; private set; }
         internal bool MoveRefused { get; private set; }
 
-        internal (Offer? Accepted, string? Refusal) Hover(Offer? current, string? refusal)
+        internal (Offer? Accepted, LocalizedText? Refusal) Hover(Offer? current, LocalizedText? refusal)
         {
             if (refusal == ExternalMoveRefusal) MoveRefused = true;
             else if (current is not null) MoveRefused = false;
@@ -43,11 +45,11 @@ internal static class DropTargetAdmission
     }
 
     /// <param name="ownDrag">The drag is FileCat's own, whose source deletes nothing on the drop's result.</param>
-    internal static (Offer? Accepted, string? Refusal) Check(PanelViewModel panel, bool hasFilePayload, bool move,
+    internal static (Offer? Accepted, LocalizedText? Refusal) Check(PanelViewModel panel, bool hasFilePayload, bool move,
         bool ownDrag = false, bool ownItems = false, Location? ownSource = null, IReadOnlyList<ItemRef>? sourceItems = null)
     {
         if (!hasFilePayload)
-            return (null, "This drop contains no files or folders. Select items and drop them onto a supported folder.");
+            return (null, ServicesMsg.DropHasNoFilesText);
         // Drop returns a native performed effect before the asynchronous transfer review/job can complete.
         // Never report Move to a source that may delete its originals on that result. FileCat's own drag deletes nothing
         // on it, so its Shift-drag is a Move job, reviewed as F6's is (a Low of the review of d1757bca: it was refused
@@ -55,33 +57,33 @@ internal static class DropTargetAdmission
         if (move && !ownDrag) return (null, ExternalMoveRefusal);
         var tab = panel.ActiveTab;
         if (tab is null || tab.Listing.IsDisposed || tab.Location is not { } location)
-            return (null, "This panel has no available destination. Open a local folder and try again.");
+            return (null, ServicesMsg.PanelHasNoDestinationText);
         if (ownSource?.Scheme == Schemes.Registry)
         {
-            if (move) return (null, "Registry drag copies or exports only. Release Shift and try again.");
+            if (move) return (null, ServicesMsg.RegistryDragOnlyCopiesText);
             if (!location.IsFileSystem && location.Scheme != Schemes.Registry)
-                return (null, "Drop Registry items onto a local folder to export .reg, or onto another Registry key to copy.");
+                return (null, ServicesMsg.DropRegistryItemsOntoFolderOrKeyText);
         }
         else if (ownSource?.Scheme == Schemes.Computer)
         {
-            if (move) return (null, "A whole drive can be copied, not moved. Release Shift and try again.");
+            if (move) return (null, ServicesMsg.WholeDriveCopiedNotMovedText);
             if (!location.IsFileSystem || sourceItems is null || sourceItems.Count != 1 || sourceItems[0].Kind != EntryKind.Drive)
-                return (null, "Select one drive and drop it onto a local folder for a reviewed copy of its contents.");
+                return (null, ServicesMsg.SelectOneDriveToDropText);
         }
         else if (location.Scheme == Schemes.Registry && ownSource is not null)
-            return (null, "Drop Registry items here to review a Registry copy. Import .reg files through File → Import .reg.");
+            return (null, ServicesMsg.DropRegistryItemsHereText);
         if (location.Scheme == Schemes.Registry && !ownItems)
-            return (null, "Use File → Import .reg to review files before changing the Registry, or choose a local folder with F5.");
+            return (null, ServicesMsg.ImportRegBeforeChangingRegistryText());
         if (location.Scheme == Schemes.Registry && location.Path.Length == 0)
-            return (null, "Open a Registry key before dropping Registry items here, or choose a local folder with F5.");
+            return (null, ServicesMsg.OpenRegistryKeyBeforeDropText());
         if (!location.IsFileSystem && location.Scheme is not (Schemes.Ftp or Schemes.Sftp or Schemes.Registry))
-            return (null, "This panel cannot receive a file drop. Use F5 to choose a local folder or supported server.");
+            return (null, ServicesMsg.PanelCannotReceiveDropText());
         if (tab.Listing.State != ListingState.Complete || tab.Listing.IsPartial || tab.Listing.LastRefreshError is not null)
-            return (null, "This folder is not available for a drop. Reconnect or refresh it, then try again; F5 also lets you choose another destination.");
+            return (null, ServicesMsg.FolderNotAvailableForDropText());
         var provider = panel.Services.Providers.For(location);
         if (location.Scheme != Schemes.Registry &&
             (provider.GetCapabilities(location) & LocationCapabilities.TransferTarget) == 0)
-            return (null, provider.ExplainUnavailable(location, LocationCapabilities.TransferTarget) + " Choose a supported folder with F5 instead.");
+            return (null, Fmt.Sentences(provider.ExplainUnavailable(location, LocationCapabilities.TransferTarget), ServicesMsg.ChooseSupportedFolderText()));
         return (new Offer(tab, location, move ? DragDropEffects.Move : DragDropEffects.Copy), null);
     }
 
@@ -89,10 +91,10 @@ internal static class DropTargetAdmission
         ReferenceEquals(offered.Tab, current.Tab) && offered.Destination == current.Destination;
 
     /// <summary>A transfer containing files must yield every advertised item as an absolute local path.</summary>
-    internal static (IReadOnlyList<string>? Paths, string? Refusal) CompletePaths(int advertisedCount, IReadOnlyList<string?> paths)
+    internal static (IReadOnlyList<string>? Paths, LocalizedText? Refusal) CompletePaths(int advertisedCount, IReadOnlyList<string?> paths)
     {
         if (advertisedCount == 0 || advertisedCount != paths.Count || paths.Any(path => path is null || !Path.IsPathFullyQualified(path)))
-            return (null, $"No items were accepted from the {advertisedCount:N0} dropped: some files have no usable local path. Copy them to a local folder first, then use F5.");
+            return (null, ServicesMsg.NoDroppedItemsAcceptedText(advertisedCount));
         return (paths.Select(path => path!).ToArray(), null);
     }
 }

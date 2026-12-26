@@ -1,0 +1,1213 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "PermissionEditor",
+  "messages": {
+    "NoEditing": {
+      "text": "Editing is unavailable for this object.",
+      "role": "error",
+      "safety": true
+    },
+    "ChangeOwner": {
+      "text": "Change owner…",
+      "role": "button",
+      "note": "Button: opens a dialog that names another owner of a file.",
+      "safety": true
+    },
+    "ChangeGroup": {
+      "text": "Change group…",
+      "role": "button",
+      "note": "Button: opens a dialog that names another owning group of a file.",
+      "safety": true
+    },
+    "EditMode": {
+      "text": "Edit mode…",
+      "role": "button",
+      "note": "Button. Mode: the Unix permission bits of a file.",
+      "safety": true
+    },
+    "ReviewTreeMode": {
+      "text": "Review folder tree mode…",
+      "role": "button",
+      "note": "Button. Mode: the Unix permission bits, here of a folder and everything in it.",
+      "safety": true
+    },
+    "EditProtection": {
+      "text": "Edit file protection…",
+      "role": "button",
+      "note": "Button: flags such as “Immutable” and “Append only”.",
+      "safety": true
+    },
+    "EditAccessAcl": {
+      "text": "Edit access ACL…",
+      "role": "button",
+      "note": "Button. ACL: access control list.",
+      "safety": true
+    },
+    "EditFolderRules": {
+      "text": "Edit selected folder access rules…",
+      "role": "button",
+      "note": "Button: the access rules of the selected folder alone.",
+      "safety": true
+    },
+    "EditVolumeRootRules": {
+      "text": "Edit volume root access rules…",
+      "role": "button",
+      "note": "Button: the access rules of the root folder of a volume.",
+      "safety": true
+    },
+    "EstimateWindowsAccess": {
+      "text": "Estimate Windows ACL access…",
+      "role": "button",
+      "note": "Button: works out from the access control list what the account may do.",
+      "safety": true
+    },
+    "EstimatePosixAccess": {
+      "text": "Estimate POSIX ACL access…",
+      "role": "button",
+      "note": "Button: works out from the access control list what an account may do.",
+      "safety": true
+    },
+    "CheckCurrentAccess": {
+      "text": "Check current process access…",
+      "role": "button",
+      "note": "Button: asks the system what the running FileCat may do with the file.",
+      "safety": true
+    },
+    "ResetDescendants": {
+      "text": "Reset descendant access ACLs…",
+      "role": "button",
+      "note": "Button. Descendants: everything inside the folder.",
+      "safety": true
+    },
+    "RefreshInherited": {
+      "text": "Refresh inherited access rules…",
+      "role": "button",
+      "note": "Button for a folder on macOS: everything in it gets the access rules again that it inherits from the folder. A review opens first.",
+      "safety": true
+    },
+    "EditDefaultAcl": {
+      "text": "Edit default ACL…",
+      "role": "button",
+      "note": "Button. Default ACL: the rules that new files in the folder receive.",
+      "safety": true
+    },
+    "ReviewInheritance": {
+      "text": "Review Windows inheritance…",
+      "role": "button",
+      "note": "Button for a file or folder on Windows: opens a review in which it starts or stops taking over the access rules of the folder above.",
+      "safety": true
+    },
+    "ConvertInheritance": {
+      "text": "Convert to automatic inheritance…",
+      "role": "button",
+      "note": "Button for a file or folder on Windows whose access rules are stored in an old form: opens a review that stores them in the form in which Windows passes them on by itself.",
+      "safety": true
+    },
+    "AddRuleToFiles": {
+      "text": "Add access rule to descendant files…",
+      "role": "button",
+      "note": "Button. Descendant files: files anywhere inside the folder.",
+      "safety": true
+    },
+    "AddRuleToFolders": {
+      "text": "Add access rule to descendant folders…",
+      "role": "button",
+      "note": "Button. Descendant folders: folders anywhere inside the folder.",
+      "safety": true
+    },
+    "ResetWindowsDescendants": {
+      "text": "Reset Windows descendant ACLs…",
+      "role": "button",
+      "note": "Button. Descendants: everything inside the folder.",
+      "safety": true
+    },
+    "ReviewSftp": {
+      "text": "Review SFTP permissions…",
+      "role": "button",
+      "note": "Button for an item on a server: opens a review in which its permissions are changed over SFTP.",
+      "safety": true
+    },
+    "InspectWithAuthorization": {
+      "text": "Inspect with authorization…",
+      "role": "button",
+      "note": "Button: an administrator approves the reading.",
+      "safety": true
+    },
+    "OpenFolderAsAdministrator": {
+      "text": "Open folder as administrator…",
+      "role": "button",
+      "note": "Button: opens the folder in another FileCat window with administrator rights.",
+      "safety": true
+    },
+    "EditAuditRules": {
+      "text": "Edit audit rules…",
+      "role": "button",
+      "note": "Button. Audit rules: which kinds of access Windows records.",
+      "safety": true
+    },
+    "PermissionsTitle": {
+      "text": "Permissions and ownership",
+      "role": "title",
+      "note": "Title of the window in which permissions, the owner and the group of an item are seen and changed.",
+      "safety": true
+    },
+    "EstimatePosixTitle": {
+      "text": "Estimate POSIX ACL access",
+      "role": "title",
+      "safety": true
+    },
+    "InheritanceUnavailableTitle": {
+      "text": "Windows inheritance unavailable",
+      "role": "title",
+      "note": "Title of a message: the choice whether an item takes over the permissions of its folder cannot be changed here.",
+      "safety": true
+    },
+    "Estimated": {
+      "text": "Estimated {time} for {account}",
+      "args": { "time": "dateTime", "account": { "type": "code", "example": "S-1-5-21-1004336348-1177238915-682003330-1001" } },
+      "role": "label",
+      "note": "{account}: the security identifier of a Windows account.",
+      "safety": true
+    },
+    "ProcessToken": {
+      "text": "Windows process token",
+      "role": "label",
+      "note": "Start of a line about the rights of the running program.",
+      "deferred": true,
+      "safety": true
+    },
+    "EnabledGroups": {
+      "text": { "one": "{count} enabled group", "other": "{count} enabled groups" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Groups that the process token of Windows names.",
+      "deferred": true,
+      "safety": true
+    },
+    "RestrictedSids": {
+      "text": "restricted SIDs present",
+      "role": "label",
+      "note": "Part of a line after a separator. SID: security identifier.",
+      "deferred": true,
+      "safety": true
+    },
+    "NoRestrictedSids": {
+      "text": "no restricted SIDs",
+      "role": "label",
+      "note": "Part of a line after a separator. SID: security identifier.",
+      "deferred": true,
+      "safety": true
+    },
+    "GrantMask": {
+      "text": "Discretionary grant mask after the mandatory label",
+      "role": "label",
+      "note": "Start of a line; the mask follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "MandatoryIntegrity": {
+      "text": "Mandatory integrity",
+      "role": "label",
+      "note": "Start of a line about the integrity levels of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "ObjectIntegrity": {
+      "text": "object {level}",
+      "args": { "level": { "type": "msg", "example": "Medium" } },
+      "role": "label",
+      "note": "Part of a line after a separator: the integrity level of the file.",
+      "deferred": true,
+      "safety": true
+    },
+    "ObjectIntegrityWithPolicy": {
+      "text": "object {level} ({policy})",
+      "args": { "level": { "type": "msg", "example": "High" }, "policy": { "type": "msg", "example": "no write-up, no read-up" } },
+      "role": "label",
+      "note": "Part of a line after a separator: the integrity level of the file and what it forbids.",
+      "deferred": true,
+      "safety": true
+    },
+    "ProcessIntegrity": {
+      "text": "this process {level}",
+      "args": { "level": { "type": "msg", "example": "Medium" } },
+      "role": "label",
+      "note": "Part of a line after a separator: the integrity level of the running program.",
+      "deferred": true,
+      "safety": true
+    },
+    "IntegrityUntrusted": {
+      "text": "Untrusted",
+      "role": "label",
+      "note": "Integrity level of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "IntegrityLow": {
+      "text": "Low",
+      "role": "label",
+      "note": "Integrity level of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "IntegrityMedium": {
+      "text": "Medium",
+      "role": "label",
+      "note": "Integrity level of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "IntegrityMediumPlus": {
+      "text": "Medium Plus",
+      "role": "label",
+      "note": "Integrity level of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "IntegrityHigh": {
+      "text": "High",
+      "role": "label",
+      "note": "Integrity level of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "IntegritySystem": {
+      "text": "System",
+      "role": "label",
+      "note": "Integrity level of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "IntegrityProtected": {
+      "text": "Protected process",
+      "role": "label",
+      "note": "Integrity level of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "NoWriteUp": {
+      "text": "no write-up",
+      "role": "label",
+      "note": "Item of a list: a program of a lower integrity level may not write to the file.",
+      "deferred": true,
+      "safety": true
+    },
+    "NoReadUp": {
+      "text": "no read-up",
+      "role": "label",
+      "note": "Item of a list: a program of a lower integrity level may not read the file.",
+      "deferred": true,
+      "safety": true
+    },
+    "NoExecuteUp": {
+      "text": "no execute-up",
+      "role": "label",
+      "note": "Item of a list: a program of a lower integrity level may not run the file.",
+      "deferred": true,
+      "safety": true
+    },
+    "AuthzStatus": {
+      "text": "Windows Authz status",
+      "role": "label",
+      "note": "Start of a line; a number follows after a separator. Authz: a library of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "GrantedByAcl": {
+      "text": "Granted by the discretionary ACL calculation",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "RefusedByLabel": {
+      "text": "Refused by the object's mandatory label",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "NoGrant": {
+      "text": "No discretionary grant",
+      "role": "label",
+      "note": "What the access control list says about one right.",
+      "deferred": true,
+      "safety": true
+    },
+    "Unknown": {
+      "text": "Unknown",
+      "role": "label",
+      "note": "It is not known whether one right is given.",
+      "deferred": true,
+      "safety": true
+    },
+    "AccessAlsoDependsOn": {
+      "text": "Actual access can also depend on privileges, central access policy, file sharing and the parent directory.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "EstimateWindowsTitle": {
+      "text": "Windows ACL access estimate",
+      "role": "title",
+      "safety": true
+    },
+    "CheckedOnMount": {
+      "text": "Checked {time} on mount {mount}",
+      "args": { "time": "dateTime", "mount": { "type": "code", "example": "16777231" } },
+      "role": "label",
+      "note": "{mount}: the number that the system gives to a mounted file system.",
+      "safety": true
+    },
+    "MacCredentials": {
+      "text": "Real UID {realUser} · GID {realGroup} · effective UID {user} · GID {group}",
+      "args": {
+        "realUser": { "type": "code", "example": "501" },
+        "realGroup": { "type": "code", "example": "20" },
+        "user": { "type": "code", "example": "501" },
+        "group": { "type": "code", "example": "20" }
+      },
+      "role": "label",
+      "note": "UID and GID: the numbers of a user account and of a group.",
+      "safety": true
+    },
+    "MacGroups": {
+      "text": "macOS credential groups",
+      "role": "label",
+      "note": "Start of a line; the numbers of groups follow after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "OwnershipIgnored": {
+      "text": "This mount ignores stored ownership.",
+      "role": "label",
+      "safety": true
+    },
+    "FinderLockedSet": {
+      "text": "Finder Locked is set.",
+      "role": "label",
+      "note": "Locked: the check box in the information window of the macOS Finder.",
+      "safety": true
+    },
+    "UserAppendOnlySet": {
+      "text": "User append-only is set.",
+      "role": "label",
+      "note": "A flag of the file on macOS.",
+      "safety": true
+    },
+    "SystemImmutableSet": {
+      "text": "System immutable is set.",
+      "role": "label",
+      "note": "A flag of the file on macOS.",
+      "safety": true
+    },
+    "SystemAppendOnlySet": {
+      "text": "System append-only is set.",
+      "role": "label",
+      "note": "A flag of the file on macOS.",
+      "safety": true
+    },
+    "LinuxCredentials": {
+      "text": "Effective UID {user} · GID {group} · capabilities {mask}",
+      "args": {
+        "user": { "type": "code", "example": "1000" },
+        "group": { "type": "code", "example": "1000" },
+        "mask": { "type": "code", "example": "0x0000000000000000" }
+      },
+      "role": "label",
+      "note": "UID and GID: the numbers of a user account and of a group. Capabilities: rights of a Linux process.",
+      "safety": true
+    },
+    "FileSystemCredentials": {
+      "text": "Filesystem UID {user} · GID {group}",
+      "args": { "user": { "type": "code", "example": "1000" }, "group": { "type": "code", "example": "1000" } },
+      "role": "label",
+      "note": "UID and GID: the numbers of a user account and of a group.",
+      "safety": true
+    },
+    "SupplementaryGroups": {
+      "text": "Supplementary groups",
+      "role": "label",
+      "note": "Start of a line; the numbers of groups follow after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "AllowedNow": {
+      "text": "Allowed by the current access check",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "DeniedNow": {
+      "text": "Denied by the current access check",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "StatusWithErrno": {
+      "text": "{status} (errno {code})",
+      "args": { "status": { "type": "msg", "example": "Denied by the current access check" }, "code": { "type": "number", "style": "plain", "example": "13" } },
+      "role": "label",
+      "note": "{code}: the error number of the system.",
+      "deferred": true,
+      "safety": true
+    },
+    "AccessResultsScope": {
+      "text": "Results apply to this object at the time shown. Creating, replacing, renaming or removing an entry also depends on its parent, sticky bits and other policy. Executing a file can depend on its interpreter and other policy.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CurrentAccessTitle": {
+      "text": "Current process access",
+      "role": "title",
+      "note": "Title of a report on what FileCat itself, the running program, may do with an item.",
+      "safety": true
+    },
+    "NoGroups": {
+      "text": "none",
+      "role": "label",
+      "note": "After the start of a line “Supplementary groups”: there are no groups.",
+      "deferred": true,
+      "safety": true
+    },
+    "MountReadOnly": {
+      "text": "The mount is read-only.",
+      "role": "label",
+      "safety": true
+    },
+    "MountNoExecute": {
+      "text": "The mount disallows executing regular files.",
+      "role": "label",
+      "safety": true
+    },
+    "MountNoSetId": {
+      "text": "The mount does not honor set-ID bits at execution.",
+      "role": "label",
+      "safety": true
+    },
+    "AccessCheckUnavailableTitle": {
+      "text": "Access check unavailable",
+      "role": "title",
+      "note": "Title of a message: Windows could not say what an account may do with this item.",
+      "safety": true
+    },
+    "NoOriginalSource": {
+      "text": "The reviewed object lacks its original source.",
+      "role": "error",
+      "safety": true
+    },
+    "EditAccessRules": {
+      "text": "Edit access rules",
+      "role": "choice",
+      "note": "In a list: change single rules, not the inheritance.",
+      "safety": true
+    },
+    "EnableInheritance": {
+      "text": "Enable inheritance from parent",
+      "role": "choice",
+      "note": "In a list: the folder takes over the rules of its parent folder.",
+      "safety": true
+    },
+    "ProtectAndCopy": {
+      "text": "Protect and copy inherited rules",
+      "role": "choice",
+      "note": "In a list: the folder keeps the inherited rules as its own and takes over no others.",
+      "safety": true
+    },
+    "ProtectAndRemove": {
+      "text": "Protect and remove inherited rules",
+      "role": "choice",
+      "note": "In a list: the folder drops the inherited rules and takes over no others.",
+      "safety": true
+    },
+    "InheritanceAction": {
+      "text": "Windows DACL inheritance action",
+      "role": "accessibleName",
+      "note": "Name of a list box. DACL: the list of access rules.",
+      "safety": true
+    },
+    "OwnerChoicesTitle": {
+      "text": "Owner choices unavailable",
+      "role": "title",
+      "note": "Title of a message: the accounts from which a new owner is chosen could not be read.",
+      "safety": true
+    },
+    "OwnerSid": {
+      "text": "Assignable owner SID",
+      "role": "accessibleName",
+      "note": "Name of a list box. SID: security identifier.",
+      "safety": true
+    },
+    "GroupChoicesTitle": {
+      "text": "Group choices unavailable",
+      "role": "title",
+      "note": "Title of a message: the groups from which a new group is chosen could not be read.",
+      "safety": true
+    },
+    "NoOtherGroup": {
+      "text": "FileCat's ordinary credential has no other assignable group.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "KeepGroup": {
+      "text": "Keep current group",
+      "role": "choice",
+      "note": "First entry of a list of groups, and shown in an empty text box: the group does not change.",
+      "safety": true
+    },
+    "AssignableGroup": {
+      "text": "Assignable group ID",
+      "role": "accessibleName",
+      "note": "Name of a list box.",
+      "safety": true
+    },
+    "CurrentGroup": {
+      "text": "Current group ID {id}",
+      "args": { "id": { "type": "code", "example": "1000" } },
+      "role": "label",
+      "note": "{id}: the number of a group.",
+      "safety": true
+    },
+    "NewGroup": {
+      "text": "New group ID",
+      "role": "label",
+      "note": "Above a list box.",
+      "safety": true
+    },
+    "NewOwnerUid": {
+      "text": "New owner UID",
+      "role": "label",
+      "note": "Above a text box. UID: the number of a user account.",
+      "safety": true
+    },
+    "NewGroupGid": {
+      "text": "New group GID",
+      "role": "label",
+      "note": "Above a text box. GID: the number of a group.",
+      "safety": true
+    },
+    "CurrentOwnerUid": {
+      "text": "Current owner UID {id}",
+      "args": { "id": { "type": "code", "example": "1000" } },
+      "role": "label",
+      "note": "UID: the number of a user account.",
+      "safety": true
+    },
+    "CurrentGroupGid": {
+      "text": "Current group GID {id}",
+      "args": { "id": { "type": "code", "example": "1000" } },
+      "role": "label",
+      "note": "GID: the number of a group.",
+      "safety": true
+    },
+    "NewServerGroup": {
+      "text": "New server group ID",
+      "role": "label",
+      "note": "Above a text box. Server: the computer that FileCat is connected to.",
+      "safety": true
+    },
+    "ServerOwnerAndGroup": {
+      "text": "Server owner ID {owner} · Current group ID {group}",
+      "args": { "owner": { "type": "code", "example": "1000" }, "group": { "type": "code", "example": "1000" } },
+      "role": "label",
+      "note": "Server: the computer that FileCat is connected to.",
+      "safety": true
+    },
+    "EnterGroupId": {
+      "text": "Enter a numeric group ID. The server checks whether this account may assign it.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "ServerRefusedMode": {
+      "text": "The server has refused mode changes in this session.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "FinderLocked": {
+      "text": "Finder Locked",
+      "role": "choice",
+      "note": "Check box on macOS: the box “Locked” in the information window of the Finder.",
+      "safety": true
+    },
+    "Immutable": {
+      "text": "Immutable",
+      "role": "choice",
+      "note": "Check box on Linux: nobody can change the file.",
+      "safety": true
+    },
+    "AppendOnly": {
+      "text": "Append only",
+      "role": "choice",
+      "note": "Check box: the file can grow, but what it holds cannot change.",
+      "safety": true
+    },
+    "BsdExpander": {
+      "text": "BSD mode, group and file protection",
+      "role": "title",
+      "note": "Heading of a part of the dialog that opens and closes.",
+      "safety": true
+    },
+    "NoEditor": {
+      "text": "This file has no supported permissions editor.",
+      "role": "error",
+      "safety": true
+    },
+    "RuleOrInheritance": {
+      "text": "Access rule or inheritance change",
+      "role": "label",
+      "note": "Above a list box.",
+      "safety": true
+    },
+    "ReviewedChanges": {
+      "text": "Reviewed changes",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "AllowDescendants": {
+      "text": "Allow Windows to update inheriting descendants",
+      "role": "choice",
+      "note": "Check box. Descendants: everything inside the folder.",
+      "safety": true
+    },
+    "ApproveVolumeRoot": {
+      "text": "Approve this volume root access change",
+      "role": "choice",
+      "note": "Check box. Volume root: the topmost folder of a volume.",
+      "safety": true
+    },
+    "AcceptSetIdEffects": {
+      "text": "Accept the reviewed set-ID effects",
+      "role": "choice",
+      "note": "Check box. Set-ID: the set-user-ID and set-group-ID permission bits of Unix.",
+      "safety": true
+    },
+    "CloseEditor": {
+      "text": "Close permissions editor",
+      "role": "accessibleName",
+      "note": "Name of the button that closes the dialog.",
+      "safety": true
+    },
+    "ScopeInheritance": {
+      "text": "Scope · Selected folder and Windows inheritance",
+      "role": "label",
+      "note": "What a change of permissions reaches.",
+      "safety": true
+    },
+    "ScopeVolumeRoot": {
+      "text": "Scope · Selected NTFS volume root",
+      "role": "label",
+      "note": "What a change of permissions reaches.",
+      "safety": true
+    },
+    "ScopeFolder": {
+      "text": "Scope · Selected folder",
+      "role": "label",
+      "note": "What a change of permissions reaches.",
+      "safety": true
+    },
+    "ScopeDefaults": {
+      "text": "Scope · Defaults for new children of the selected directory",
+      "role": "label",
+      "note": "What a change of permissions reaches.",
+      "safety": true
+    },
+    "ScopeObject": {
+      "text": "Scope · Selected object",
+      "role": "label",
+      "note": "What a change of permissions reaches.",
+      "safety": true
+    },
+    "OwnerChoicesOrigin": {
+      "text": "Owner choices come from FileCat's ordinary Windows token.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "NeedsApproval": {
+      "text": "Applying this reviewed change requires a separate administrator approval.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "AuditPolicyDecides": {
+      "text": "Windows audit policy determines whether successful or failed access creates an event.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "Volume": {
+      "text": "Volume · {volume}",
+      "args": { "volume": { "type": "path", "max": 32000, "example": "C:\\" } },
+      "role": "label",
+      "note": "The volume that a folder is on.",
+      "safety": true
+    },
+    "VolumeRootEffect": {
+      "text": "The write targets the volume root. It can change who can list the root and create entries, and which rules immediate new files and folders inherit.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "FolderEffect": {
+      "text": "The write targets the selected folder's DACL. Windows can inherit these rules when it creates new children.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "InspectedPaths": {
+      "text": { "one": "Inspected {count} path including the selected folder.", "other": "Inspected {count} paths including the selected folder." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "PropagationEffect": {
+      "text": "Windows may update eligible existing descendants and inheritance for future children. FileCat verifies the selected folder. Descendant effects remain unverified.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "InheritanceParent": {
+      "text": "Reviewed inheritance parent · {folder}",
+      "args": { "folder": { "type": "path", "max": 32000, "example": "C:\\Work" } },
+      "role": "label",
+      "note": "The folder that the rules are taken over from.",
+      "safety": true
+    },
+    "Connection": {
+      "text": "Connection · {connection}",
+      "args": { "connection": { "type": "text", "max": 400, "example": "alice@files.example.com:22" } },
+      "role": "label",
+      "note": "{connection}: the server that FileCat is connected to.",
+      "safety": true
+    },
+    "ServerPathRisk": {
+      "text": "SFTP identifies this item by its server path. Server administrators, processes using this account, and accounts with ancestor write rights through server ACLs can still redirect a request.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "ServerPathNotCorroborated": {
+      "text": "The original SFTP server path and connection could not be corroborated. Inspect the item again from its panel.",
+      "role": "error",
+      "safety": true
+    },
+    "CurrentPermissionsTitle": {
+      "text": "Current permissions and ownership",
+      "role": "title",
+      "safety": true
+    },
+    "ReviewInheritanceTitle": {
+      "text": "Review Windows inheritance",
+      "role": "title",
+      "note": "Title of the window that shows a change of inherited permissions before it is made.",
+      "safety": true
+    },
+    "EditAccessAclTitle": {
+      "text": "Edit access ACL",
+      "role": "title",
+      "note": "ACL: access control list, the list of rules that say who may do what with an item. “Access ACL” is the list for the item itself, the “default ACL” is the one that new items in a folder get.",
+      "safety": true
+    },
+    "EditAuditRulesTitle": {
+      "text": "Edit audit rules",
+      "role": "title",
+      "note": "Audit rules say which use of an item Windows writes into its security log.",
+      "safety": true
+    },
+    "EditDefaultAclTitle": {
+      "text": "Edit default ACL",
+      "role": "title",
+      "note": "ACL: access control list, the list of rules that say who may do what with an item. The “default ACL” is the one that new items in a folder get.",
+      "safety": true
+    },
+    "ChangeOwnerTitle": {
+      "text": "Change owner",
+      "role": "title",
+      "note": "Title of a dialog that names another owner of a file.",
+      "safety": true
+    },
+    "ChangeGroupTitle": {
+      "text": "Change group and mode",
+      "role": "title",
+      "safety": true
+    },
+    "ReviewSftpTitle": {
+      "text": "Review SFTP permissions",
+      "role": "title",
+      "note": "Title of the window that shows a change of the permissions of an item on a server before it is made.",
+      "safety": true
+    },
+    "EditProtectionTitle": {
+      "text": "Edit file protection",
+      "role": "title",
+      "note": "Title of the window in which protected flags of a file on a Mac are changed, for example “locked”.",
+      "safety": true
+    },
+    "EditModeTitle": {
+      "text": "Edit mode",
+      "role": "title",
+      "note": "Title of a dialog. Mode: the Unix permission bits of a file.",
+      "safety": true
+    },
+    "ApplyWithAuthorization": {
+      "text": "Apply with authorization",
+      "role": "button",
+      "note": "Button: an administrator approves the change first. The other button is Cancel.",
+      "safety": true
+    },
+    "DiscardQuestion": {
+      "text": "Discard the unsent permission changes?",
+      "role": "question",
+      "safety": true
+    },
+    "ApproveInheritanceFirst": {
+      "text": "Approve Windows inheritance before applying.",
+      "role": "error",
+      "safety": true
+    },
+    "ApproveVolumeRootFirst": {
+      "text": "Approve the reviewed volume root change before applying.",
+      "role": "error",
+      "safety": true
+    },
+    "AcceptSetIdEffectsFirst": {
+      "text": "Accept the reviewed set-ID effects before applying.",
+      "role": "error",
+      "safety": true
+    },
+    "AcceptSetIdClearanceFirst": {
+      "text": "Accept the reviewed set-ID clearance before applying.",
+      "role": "error",
+      "safety": true
+    },
+    "CorrectOctal": {
+      "text": "Correct the octal value before applying.",
+      "role": "error",
+      "safety": true
+    },
+    "AddNamedEntryFirst": {
+      "text": "Add the named entry or clear its account ID before applying.",
+      "role": "error",
+      "safety": true
+    },
+    "ParentAclRequired": {
+      "text": "A verified parent DACL is required.",
+      "role": "error",
+      "safety": true
+    },
+    "EnterAccountId": {
+      "text": "Enter a local numerical account ID from 0 to {max}.",
+      "args": { "max": { "type": "number", "style": "plain", "example": "4294967294" } },
+      "role": "error",
+      "safety": true
+    },
+    "UnreadMetadata": {
+      "text": "The requested change still depends on unread security metadata.",
+      "role": "error",
+      "safety": true
+    },
+    "WorkspaceChanged": {
+      "text": "The original selection or workspace changed. Inspect the item again with authorization.",
+      "role": "error",
+      "safety": true
+    },
+    "CheckingObject": {
+      "text": "Checking the reviewed object…",
+      "role": "status",
+      "safety": true
+    },
+    "SelectionChangedSftp": {
+      "text": "The original selection changed. Open its SFTP permissions again.",
+      "role": "error",
+      "safety": true
+    },
+    "SelectionChangedAuthorization": {
+      "text": "The original selection changed. Inspect it again with authorization.",
+      "role": "error",
+      "safety": true
+    },
+    "ExpectedPermissionsChanged": {
+      "text": "The expected permissions changed after the review.",
+      "role": "error",
+      "safety": true
+    },
+    "WaitingForApproval": {
+      "text": "Waiting for administrator approval. Follow progress in Operations.",
+      "role": "status",
+      "note": "Operations: the name of a window.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "StoreAutomatic": {
+      "text": "Store the DACL in automatic-inheritance form",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "Owner": {
+      "text": "Owner",
+      "role": "label",
+      "note": "Start of a line; the old and the new owner follow after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "Unavailable": {
+      "text": "unavailable",
+      "role": "label",
+      "note": "In place of the owner of a file that could not be read.",
+      "deferred": true,
+      "safety": true
+    },
+    "RemoveEntry": {
+      "text": "Remove entry {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Start of a line; the entry of the access control list follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "Entry": {
+      "text": "Entry {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Start of a line; the old and the new entry of the access control list follow after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "AddExplicit": {
+      "text": "Add explicit {rule}",
+      "args": { "rule": { "type": "msg", "example": "Allow · S-1-5-32-545 · 0x001200A9" } },
+      "role": "label",
+      "note": "{rule}: one entry of an access control list. Explicit: not inherited.",
+      "deferred": true,
+      "safety": true
+    },
+    "EmptyAcl": {
+      "text": "The resulting empty DACL grants no discretionary access.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "PlacedLast": {
+      "text": "The new entry is placed at the end of its explicit allow or deny block.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "RemoveAuditEntry": {
+      "text": "Remove audit entry {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Start of a line; the audit rule follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "AuditEntry": {
+      "text": "Audit entry {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Start of a line; the old and the new audit rule follow after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "AddAuditEntry": {
+      "text": "Add audit entry",
+      "role": "label",
+      "note": "Start of a line; the audit rule follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "AuditPlacedAfter": {
+      "text": "The new entry is placed after the explicit audit entries, before inherited, label and policy entries.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "EnableFromParent": {
+      "text": "Enable DACL inheritance from the reviewed parent",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "ProtectAcl": {
+      "text": "Protect the DACL",
+      "role": "label",
+      "note": "The folder takes over no rules of its parent folder.",
+      "deferred": true,
+      "safety": true
+    },
+    "RuleBecomesExplicit": {
+      "text": "Rule {number} becomes explicit",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Start of a line; the rule follows after a separator. Explicit: not inherited.",
+      "deferred": true,
+      "safety": true
+    },
+    "RemoveInheritedRule": {
+      "text": "Remove inherited rule {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Start of a line; the rule follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "InheritedFromParent": {
+      "text": "Inherited from reviewed parent",
+      "role": "label",
+      "note": "Start of a line; the rule follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "ClearFinderLocked": {
+      "text": "Clear Finder Locked",
+      "role": "label",
+      "note": "What a change does: the box “Locked” of the macOS Finder is no longer set.",
+      "quotes": ["App.PermissionEditor.FinderLocked"],
+      "deferred": true,
+      "safety": true
+    },
+    "ClearImmutable": {
+      "text": "Clear immutable protection",
+      "role": "label",
+      "note": "What a change does.",
+      "deferred": true,
+      "safety": true
+    },
+    "SetFinderLocked": {
+      "text": "Set Finder Locked",
+      "role": "label",
+      "note": "What a change does: the box “Locked” of the macOS Finder is set.",
+      "quotes": ["App.PermissionEditor.FinderLocked"],
+      "deferred": true,
+      "safety": true
+    },
+    "SetImmutable": {
+      "text": "Set immutable protection",
+      "role": "label",
+      "note": "What a change does.",
+      "deferred": true,
+      "safety": true
+    },
+    "ClearAppendOnly": {
+      "text": "Clear append-only protection",
+      "role": "label",
+      "note": "What a change does.",
+      "deferred": true,
+      "safety": true
+    },
+    "SetAppendOnly": {
+      "text": "Set append-only protection",
+      "role": "label",
+      "note": "What a change does.",
+      "deferred": true,
+      "safety": true
+    },
+    "InsertEntry": {
+      "text": "Insert entry {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Start of a line; the entry of the access control list follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "ZeroEntries": {
+      "text": "The extended ACL will have zero entries and retain its ACL flags.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "RemoveExtendedAcl": {
+      "text": "Remove the entire extended ACL. BSD mode continues to apply.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "ClearingFirst": {
+      "text": "Clearing protection first can temporarily allow writes or removal under the current permissions.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "ChangeGroupId": {
+      "text": "Change group ID {before} → {after}",
+      "args": { "before": { "type": "code", "example": "1000" }, "after": { "type": "code", "example": "100" } },
+      "role": "label",
+      "note": "What a change does. The values are numbers of groups.",
+      "deferred": true,
+      "safety": true
+    },
+    "CapabilitiesCleared": {
+      "text": "The group assignment clears the file's execution capabilities.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "AfterGroup": {
+      "text": "After changing group",
+      "role": "label",
+      "note": "Start of a line; the change of the mode follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "BeforeGroup": {
+      "text": "Before changing group",
+      "role": "label",
+      "note": "Start of a line; the change of the mode follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "BsdMode": {
+      "text": "BSD mode",
+      "role": "label",
+      "note": "Start of a line; the change of the mode follows after a separator.",
+      "deferred": true,
+      "safety": true
+    },
+    "Mode": {
+      "text": "Mode",
+      "role": "label",
+      "note": "Start of a line; the change of the mode follows after a separator. Mode: the Unix permission bits.",
+      "deferred": true,
+      "safety": true
+    },
+    "ClearSetUserId": {
+      "text": "Clear set-user-ID",
+      "role": "label",
+      "note": "What a change does: the permission bit “set-user-ID” is removed.",
+      "deferred": true,
+      "safety": true
+    },
+    "ClearSetGroupId": {
+      "text": "Clear set-group-ID",
+      "role": "label",
+      "note": "What a change does: the permission bit “set-group-ID” is removed.",
+      "deferred": true,
+      "safety": true
+    },
+    "ReviewSetId": {
+      "text": "Review the set-ID bits under the resulting owner and group.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "ModeChange": {
+      "text": "Mode {before} → {after}",
+      "args": { "before": { "type": "code", "example": "0644" }, "after": { "type": "code", "example": "0755" } },
+      "role": "label",
+      "note": "What a change does. Mode: the Unix permission bits.",
+      "deferred": true,
+      "safety": true
+    },
+    "AddEntryFor": {
+      "text": "Add {entry}",
+      "args": { "entry": { "type": "msg", "example": "User 1000" } },
+      "role": "label",
+      "note": "Start of a line; the rights follow after a separator. {entry}: an entry of an access control list.",
+      "deferred": true,
+      "safety": true
+    },
+    "RemoveEntryOf": {
+      "text": "Remove {entry}",
+      "args": { "entry": { "type": "msg", "example": "User 1000" } },
+      "role": "label",
+      "note": "Start of a line; the rights follow after a separator. {entry}: an entry of an access control list.",
+      "deferred": true,
+      "safety": true
+    }
+  }
+}

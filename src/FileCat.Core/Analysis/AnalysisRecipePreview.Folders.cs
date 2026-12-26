@@ -1,11 +1,13 @@
 using System.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 internal sealed partial class AnalysisRecipePreviews
 {
     internal void ExplainIncompatibleFolderTotals() =>
-        _coverageNote = "The captured allocation bases are incompatible. Choose File size, Unique file size, or Files to rank these folders.";
+        _coverageNote = AnalysisMsg.IncompatibleFolderTotalsText;
 
     internal bool IncludesFolder(AnalysisNode path) => path.Kind == AnalysisKind.Directory && IncludesRoot(path.RootId);
 
@@ -35,12 +37,11 @@ internal sealed partial class AnalysisRecipePreviews
         var priority = (true, amount, ulong.MaxValue - path.Id);
         if (!AdmitRow(priority)) return;
 
-        string evidence = incomplete ? "Known portion from the captured subtree. Some entries are unmeasured." : "Known total from the captured subtree.";
-        if (sharedElsewhere)
-            evidence += " Some shared files are counted at their common ancestor.";
+        var evidence = Fmt.Sentences(incomplete ? AnalysisMsg.KnownPortionOfSubtreeText : AnalysisMsg.KnownTotalOfSubtreeText,
+            sharedElsewhere ? AnalysisMsg.SharedFilesCountedAtAncestorText : null);
         var finding = new AnalysisRecipeFinding(AnalysisRecipeMatch.Candidate, evidence);
         var bytes = Metric == AnalysisMetric.Files ? AnalysisMeasurement.Missing(MeasurementState.Unsupported) : AnalysisMeasurement.Known(amount);
-        var row = new AnalysisRecipeCandidate(path.Id, path.RootId, AnalysisNames.DisplayName(path, 256), bytes, finding)
+        var row = new AnalysisRecipeCandidate(path.Id, path.RootId, AnalysisNames.Value(AnalysisNames.DisplayName(path, 256)), bytes, finding)
         {
             RecordedFilePaths = Metric == AnalysisMetric.Files ? checked((ulong)amount) : null
         };
@@ -68,7 +69,7 @@ public sealed partial class AnalysisDatasetHierarchy
     internal async Task<AnalysisRecipePreview> PreviewLargestFoldersAsync(AnalysisRecipePreviews preview, CancellationToken cancellation)
     {
         if (Filter is not null || Metric != preview.Metric)
-            throw new InvalidOperationException("Folder ranking requires the unfiltered hierarchy in the chosen measure.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.FolderRankingRequiresUnfilteredHierarchyChosenText);
 
         if (!Totals.CompatibleBasis)
         {

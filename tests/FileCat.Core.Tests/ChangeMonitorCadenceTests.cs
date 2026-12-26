@@ -193,10 +193,13 @@ public sealed class ChangeMonitorCadenceTests
         }
         Assert.True(busyWhenWritingStopped, Record());
 
-        // Quiet for longer than CalmAfter: no longer busy, which it says once more.
-        await Until(() => !monitor.IsChurning, TimeSpan.FromSeconds(10));
+        // Quiet for longer than CalmAfter: no longer busy, which it says once more. The monitor reports a turn after it lets
+        // go of its lock, so the report can come a moment after IsChurning changed; a snapshot taken in between ended with
+        // the turn to busy, and the change after the quiet spell was then looked for after that turn instead (R3-11).
+        await Until(() => !monitor.IsChurning && Turns() is [.., (_, false)], TimeSpan.FromSeconds(10));
         Assert.False(monitor.IsChurning, Record());
         var turned = Turns();
+        Assert.True(turned is [.., (_, false)], "The turn to calm was not reported. " + Record());
         await Until(() => Volatile.Read(ref churnChanges) >= turned.Length, TimeSpan.FromSeconds(5));
         Assert.Equal(turned.Length, Volatile.Read(ref churnChanges));
         Assert.Equal(turned.Select((_, i) => i % 2 == 0), turned.Select(t => t.Busy)); // busy, calm, and so on
@@ -331,4 +334,28 @@ public sealed class ChangeMonitorCadenceTests
     }
 
     private sealed record Reading(double Time, (string Name, long Length)[] Files);
+
+    /// <summary>
+    /// RC rehearsal 2026-12-18 (Ubuntu 24.04): a folder this user may not read (mode 000) cannot be watched. Each failed
+    /// watch read the folder again and re-armed it, about every second for as long as it was shown, and the status line
+    /// said "changing often, shown every 2 s". A watch the folder's permissions deny now stays down.
+    /// </summary>
+    [Fact]
+    public async Task A_folder_this_user_may_not_read_is_not_read_again_in_a_loop()
+    {
+        if (OperatingSystem.IsWindows()) Assert.Skip("Unix permission bits.");
+        if (Environment.IsPrivilegedProcess) Assert.Skip("Root may read every folder.");
+        using var dir = new TempDir();
+        string folder = Directory.CreateDirectory(Path.Combine(dir.Path, "denied")).FullName;
+        File.SetUnixFileMode(folder, UnixFileMode.None);
+        try
+        {
+            int reads = 0;
+            using var monitor = new ChangeMonitor(folder, () => Interlocked.Increment(ref reads));
+            await Task.Delay(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken);
+            Assert.False(monitor.IsChurning);
+            Assert.True(Volatile.Read(ref reads) <= 1, $"The denied folder was read {reads} times in 8 s.");
+        }
+        finally { File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+    }
 }

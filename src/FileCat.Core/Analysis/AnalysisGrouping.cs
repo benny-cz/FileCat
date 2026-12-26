@@ -2,12 +2,18 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 public enum AnalysisGroupingDimension { FolderHierarchy, FileType, Extension, ModifiedAge, CapturedLocation }
 public enum AnalysisGroupKind { Entries, SharedAcrossGroups, DirectoryAllocation }
-public sealed record AnalysisGroupDefinition(string Key, string Value, string Label, string Family);
+public sealed record AnalysisGroupDefinition(string Key, string Value, LocalizedText Label, string Family)
+{
+    /// <summary>The scanned location's own label, as it is shown; null for every other group, whose value says what its label is.</summary>
+    internal string? Location { get; init; }
+}
 public sealed record AnalysisGroupedCharge(AnalysisCharge Charge, string GroupKey);
 public sealed record AnalysisGroupSummary(AnalysisGroupDefinition Definition, AnalysisGroupKind Kind, AnalysisTotals Totals,
     AnalysisLogicalTotals Logical, ImmutableArray<ulong> Members, ImmutableArray<AnalysisGroupedCharge> Charges)
@@ -25,48 +31,68 @@ public sealed record AnalysisGroupingProjection(SessionIdentity Identity, Analys
 public static class AnalysisGroupingRules
 {
     public const int RuleVersion = 1;
-    public static string Title(AnalysisGroupingDimension dimension) => dimension switch
-    {
-        AnalysisGroupingDimension.FolderHierarchy => "Folder hierarchy",
-        AnalysisGroupingDimension.FileType => "File-type family",
-        AnalysisGroupingDimension.Extension => "Filename extension",
-        AnalysisGroupingDimension.ModifiedAge => "Modification age at capture",
-        AnalysisGroupingDimension.CapturedLocation => "Captured location",
-        _ => throw new ArgumentOutOfRangeException(nameof(dimension))
-    };
-    internal static readonly AnalysisGroupDefinition Shared = Create("shared", "Shared across groups", "shared");
-    internal static readonly AnalysisGroupDefinition Directory = Create("directory", "Directory allocation", "directory-allocation");
+    public static LocalizedText Title(AnalysisGroupingDimension dimension) =>
+        Enum.IsDefined(dimension) ? AnalysisMsg.GroupingDimensionTitleText(dimension) : throw new ArgumentOutOfRangeException(nameof(dimension));
+    internal static readonly AnalysisGroupDefinition Shared = Create("shared", "shared");
+    internal static readonly AnalysisGroupDefinition Directory = Create("directory", "directory-allocation");
     public static AnalysisGroupDefinition Classify(AnalysisGroupingDimension dimension, AnalysisNode node, AnalysisObject? obj,
         SessionIdentity identity, IReadOnlyList<RootBinding> roots)
     {
-        if (node.Kind != AnalysisKind.File) throw new ArgumentException("Grouping classification requires a real captured file entry.", nameof(node));
+        if (node.Kind != AnalysisKind.File) throw Fault.Attach(new ArgumentException(AnalysisMsg.GroupingClassificationRequiresRealCapturedFile, nameof(node)), AnalysisMsg.GroupingClassificationRequiresRealCapturedFileText);
         switch (dimension)
         {
             case AnalysisGroupingDimension.FileType:
+                // l10n: technical (keys of file-type families)
                 string family = AnalysisRawNames.HasLosslessText(node) ? AnalysisClassification.Family(node.Name) : "unknown";
-                return Create("type:" + family, family == "other" ? "Other / unclassified extension" :
-                    AnalysisChartColors.Legend(AnalysisColorDimension.FileType).First(c => c.Key == family).Label, family);
+                return Create("type:" + family, family);
             case AnalysisGroupingDimension.Extension:
-                if (!AnalysisRawNames.HasLosslessText(node)) return Create("extension:unknown", "Unknown extension (raw name)", "unknown");
+                if (!AnalysisRawNames.HasLosslessText(node)) return Create("extension:unknown", "unknown");
                 string extension = AnalysisNames.Extension(node.Name).ToLowerInvariant();
-                string label = extension.Length == 0 ? "No extension" : "." + AnalysisNames.Display(extension.Replace("\\", "\\\\", StringComparison.Ordinal), 200, escapeTrailing: true);
-                var definition = Create("extension:" + (extension.Length == 0 ? "none" : "value:" + extension), label, AnalysisClassification.Family(node.Name));
-                return label.EndsWith('…') ? definition with { Label = label + " [" + definition.Key[^12..] + "]" } : definition;
+                return Create(extension.Length == 0 ? "extension:none" : "extension:value:" + extension, AnalysisClassification.Family(node.Name));
             case AnalysisGroupingDimension.ModifiedAge:
+                // l10n: technical (keys of age bands)
                 string age = node.MetadataState != MeasurementState.Known || !node.IncludedByPolicy ? "unknown" : AnalysisChartColors.Age(
                     node.Times is null ? obj?.ModifiedUtc : node.Times.ModifiedUtc,
                     node.Times is null ? obj?.ModifiedPrecisionTicks ?? 0 : node.Times.ModifiedPrecisionTicks, identity.ObservedUtc);
-                return Create("age:" + age, AnalysisChartColors.Legend(AnalysisColorDimension.ModifiedAge).First(c => c.Key == age).Label, "folder");
+                return Create("age:" + age, "folder");
             case AnalysisGroupingDimension.CapturedLocation:
-                var root = roots.FirstOrDefault(r => r.Id == node.RootId) ?? throw new InvalidDataException("The captured location is absent.");
-                return Create("location:" + root.Id, AnalysisNames.Display(root.Label, 160) + " [" + AnalysisNames.Display(root.Id, 64) + "]", "folder");
+                var root = roots.FirstOrDefault(r => r.Id == node.RootId) ?? throw Fault.New<InvalidDataException>(AnalysisMsg.CapturedLocationAbsentText);
+                return Create("location:" + root.Id, "folder", AnalysisNames.Display(root.Label, 160));
             case AnalysisGroupingDimension.FolderHierarchy:
-                throw new ArgumentException("Folder hierarchy uses the captured namespace projection.", nameof(dimension));
+                throw Fault.Attach(new ArgumentException(AnalysisMsg.FolderHierarchyUsesCapturedNamespaceProjection, nameof(dimension)), AnalysisMsg.FolderHierarchyUsesCapturedNamespaceProjectionText);
             default: throw new ArgumentOutOfRangeException(nameof(dimension));
         }
     }
-    internal static AnalysisGroupDefinition Create(string value, string label, string family) => new(
-        "group:" + RuleVersion.ToString(CultureInfo.InvariantCulture) + ":" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value))), value, label, family);
+    /// <param name="location">The label of a scanned location, as it is shown; only for its group.</param>
+    internal static AnalysisGroupDefinition Create([Technical] string value, [Technical] string family, string? location = null)
+    {
+        string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+        return new("group:" + RuleVersion.ToString(CultureInfo.InvariantCulture) + ":" + hash, value,
+            Label(value, hash[^12..], location) ?? throw new ArgumentException(null, nameof(value)), family) { Location = location };
+    }
+    /// <summary>What a group is called. Its value says it, so the scratch records of a large analysis hold no text.</summary>
+    /// <param name="identifier">Tells an extension that is too long to be shown from others with the same beginning.</param>
+    private static LocalizedText? Label([Technical] string value, [Technical] string identifier, string? location)
+    {
+        switch (value)
+        {
+            case "shared": return AnalysisMsg.SharedAcrossGroupsText;
+            case "directory": return AnalysisMsg.DirectoryAllocationText;
+            case "type:other": return AnalysisMsg.OtherUnclassifiedExtensionText;
+            case "extension:unknown": return AnalysisMsg.UnknownExtensionRawNameText;
+            case "extension:none": return AnalysisMsg.NoExtensionText;
+        }
+        if (After("type:") is { } family) return Color(AnalysisColorDimension.FileType, family);
+        if (After("age:") is { } age) return Color(AnalysisColorDimension.ModifiedAge, age);
+        if (After("location:") is { } root) return AnalysisMsg.NameWithIdentifierText(location ?? "", AnalysisNames.Display(root, 64));
+        if (After("extension:value:") is not { } extension) return null;
+        string shown = "." + AnalysisNames.Display(extension.Replace("\\", "\\\\", StringComparison.Ordinal), 200, escapeTrailing: true);
+        return shown.EndsWith('…') ? AnalysisMsg.NameWithIdentifierText(shown, identifier) : AnalysisNames.Value(shown);
+
+        string? After([Technical] string prefix) => value.StartsWith(prefix, StringComparison.Ordinal) ? value[prefix.Length..] : null;
+        static LocalizedText? Color(AnalysisColorDimension dimension, string key) =>
+            AnalysisChartColors.Legend(dimension).FirstOrDefault(category => category.Key == key)?.Label;
+    }
 }
 
 /// <summary>Memory-backed grouping with attribution across ALL captured aliases before filtering.</summary>
@@ -77,7 +103,7 @@ public static class AnalysisGrouping
     {
         if (dimension == AnalysisGroupingDimension.FolderHierarchy || !Enum.IsDefined(dimension)) throw new ArgumentOutOfRangeException(nameof(dimension));
         if (snapshot.Identity.SessionId != projection.SessionId || snapshot.Identity.Epoch != projection.Epoch || snapshot.Identity.Revision != projection.Revision)
-            throw new InvalidOperationException("The grouping belongs to another observation revision.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.GroupingBelongsToAnotherObservationRevisionText);
         var nodes = snapshot.Nodes.ToDictionary(n => n.Id); var objects = snapshot.Objects.ToDictionary(o => o.Id, StringComparer.Ordinal);
         var groups = new Dictionary<string, Group>(StringComparer.Ordinal);
         var definitions = new Dictionary<ulong, AnalysisGroupDefinition>();
@@ -133,23 +159,23 @@ public static class AnalysisGrouping
         }
         if (known != projection.Totals.Known || uncertain != projection.Totals.IdentityUnverified || files != projection.Totals.MatchingPaths ||
             missing.Count != projection.Totals.Missing.Count || missing.Any(p => projection.Totals.Missing.GetValueOrDefault(p.Key) != p.Value))
-            throw new InvalidDataException("Grouped accounting does not match the captured hierarchy projection.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.GroupedAccountingDoesNotMatchCapturedText);
         return new(snapshot.Identity, dimension, projection.Metric, projection.Totals, result) { Taint = AnalysisPrivacy.Join(snapshot.Taint, projection.Taint) };
 
         Group Get(AnalysisGroupDefinition definition, AnalysisGroupKind kind)
         {
             if (groups.TryGetValue(definition.Key, out var found))
-            { if (found.Definition.Value != definition.Value || found.Kind != kind) throw new InvalidDataException("Conflicting group keys."); return found; }
+            { if (found.Definition.Value != definition.Value || found.Kind != kind) throw Fault.New<InvalidDataException>(AnalysisMsg.ConflictingGroupKeysText); return found; }
             var created = new Group(definition, kind); groups.Add(definition.Key, created); return created;
         }
         Group ChargeGroup(ImmutableArray<ulong> aliases)
         {
-            if (aliases.IsEmpty) throw new InvalidDataException("A file charge has no captured aliases.");
+            if (aliases.IsEmpty) throw Fault.New<InvalidDataException>(AnalysisMsg.FileChargeHasNoCapturedAliasesText);
             AnalysisGroupDefinition? first = null; bool shared = false;
             foreach (ulong alias in aliases)
             {
                 cancellation.ThrowIfCancellationRequested();
-                if (!nodes.ContainsKey(alias) || !definitions.TryGetValue(alias, out var definition)) throw new InvalidDataException("The charge alias is absent or excluded.");
+                if (!nodes.ContainsKey(alias) || !definitions.TryGetValue(alias, out var definition)) throw Fault.New<InvalidDataException>(AnalysisMsg.ChargeAliasAbsentExcludedText);
                 if (first is null) first = definition;
                 else if (first.Value != definition.Value) shared = true;
             }

@@ -168,6 +168,15 @@ public sealed class ChangeMonitor : IDisposable
 
     private void OnError(ErrorEventArgs e)
     {
+        // A folder this user may not read cannot be watched (inotify needs read access): re-arming failed the same way at
+        // once, and every failure read the folder again, about every second for as long as it was shown, which the status
+        // line then called "changing often" (RC rehearsal, 18 December 2026: a mode-000 folder on Ubuntu). The listing
+        // reports the denial; Reread reads the folder again.
+        if (e.GetException() is UnauthorizedAccessException)
+        {
+            lock (_lock) _rearm?.Change(Timeout.Infinite, Timeout.Infinite);
+            return;
+        }
         Pending(); // an overflow or a lost watch: reconcile by re-enumerating
         if (e.GetException() is InternalBufferOverflowException)
         {

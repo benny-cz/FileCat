@@ -1,0 +1,467 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Platform.Windows",
+  "area": "Shell",
+  "messages": {
+    "PicturesOffUntilRestart": {
+      "text": "Shell pictures are off until FileCat restarts: the helper failed 3 times within 2 minutes. Last: {problem}",
+      "args": { "problem": { "type": "msg", "example": "The Shell helper stopped unexpectedly." } },
+      "role": "status",
+      "note": "Settings, under the switch for pictures that Windows draws of a file’s content. The two numbers never change. {problem}: what happened the last time, a sentence of its own such as the example.",
+      "deferred": true
+    },
+    "ArchiveWorkersWindowsBoundaryUnavailable": {
+      "text": "The archive worker's Windows boundary is unavailable.",
+      "role": "error"
+    },
+    "ArchiveWorkersImmediateJobLimitsCould": {
+      "text": "The archive worker's immediate job limits could not be verified.",
+      "role": "error"
+    },
+    "TaskNonceRequired": {
+      "text": "A task nonce is required.",
+      "role": "error",
+      "note": "Nonce: a number that is used once."
+    },
+    "ArchiveAppContainerRequiresWindows": {
+      "text": "The archive AppContainer requires Windows.",
+      "role": "error"
+    },
+    "FixedWorkerExecutableFiniteCpuAllowance": {
+      "text": "A fixed worker executable and finite CPU allowance are required.",
+      "role": "error"
+    },
+    "AnotherFileCatProcessDidNotFinish": {
+      "text": "Another FileCat process did not finish preparing the archive worker profile.",
+      "role": "error"
+    },
+    "ArchiveWritingNeedsSelfContainedFileCat": {
+      "text": "Archive writing needs the self-contained FileCat (its installer or portable copy); this framework-dependent copy cannot confine its archive workers.",
+      "role": "error"
+    },
+    "ArchiveWorkerCannotReadFileCatsOwn": {
+      "text": "The archive worker cannot read FileCat's own files in {folder}. Install FileCat, or run a portable copy from a folder you own.",
+      "args": { "folder": "path" },
+      "role": "error"
+    },
+    "WorkerImageMustExecutableFileName": {
+      "text": "The worker image must be an executable file name.",
+      "role": "error"
+    },
+    "FileCatsRuntimeManifestMissingUnexpectedlyLarge": {
+      "text": "FileCat's runtime manifest is missing or unexpectedly large.",
+      "role": "error"
+    },
+    "FileCatsRuntimeManifestNamesNoTarget": {
+      "text": "FileCat's runtime manifest names no target.",
+      "role": "error"
+    },
+    "FileCatsRuntimeManifestNamesFileOutside": {
+      "text": "FileCat's runtime manifest names a file outside its folder.",
+      "role": "error"
+    },
+    "FileCatsRuntimeManifestNamesUnexpectedlyMany": {
+      "text": "FileCat's runtime manifest names unexpectedly many files.",
+      "role": "error"
+    },
+    "FileCatsRuntimeFolderContainsLink": {
+      "text": "FileCat's runtime folder contains a link.",
+      "role": "error"
+    },
+    "RealSelfContainedWorkerAssetDirectory": {
+      "text": "A real self-contained worker asset directory is required.",
+      "role": "error"
+    },
+    "ArchiveAppContainerProfileHasNoIdentity": {
+      "text": "The archive AppContainer profile has no identity.",
+      "role": "error"
+    },
+    "RuntimeGrantsCannotFollowDirectoryLink": {
+      "text": "Runtime grants cannot follow a directory link.",
+      "role": "error"
+    },
+    "RuntimeGrantsApplyOnlyToRegular": {
+      "text": "Runtime grants apply only to regular files.",
+      "role": "error"
+    },
+    "ArchiveWorkerProfilePathUnavailable": {
+      "text": "The archive worker profile path is unavailable.",
+      "role": "error"
+    },
+    "ArchiveAppContainerProfileOutsideItsExpected": {
+      "text": "The archive AppContainer profile is outside its expected per-user directory.",
+      "role": "error"
+    },
+    "ArchiveProfileDirectoryLink": {
+      "text": "The archive profile directory is a link.",
+      "role": "error"
+    },
+    "ArchiveWorkerTreeUnexpectedlyLarge": {
+      "text": "The archive worker tree is unexpectedly large.",
+      "role": "error"
+    },
+    "ArchiveWorkerTreeContainsLink": {
+      "text": "The archive worker tree contains a link.",
+      "role": "error"
+    },
+    "ArchiveProfileCouldNotProtectedFrom": {
+      "text": "The archive profile could not be protected from low-integrity writes.",
+      "role": "error"
+    },
+    "OpenTrustVolume": {
+      "text": "Open trust volume",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow. Trust: checking the signature of a file.",
+      "deferred": true
+    },
+    "GuardTrustPath": {
+      "text": "Guard trust path",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow. Guard: keep the folders of a path from being replaced.",
+      "deferred": true
+    },
+    "NoTrustReadyFrame": {
+      "text": "No trust ready frame.",
+      "role": "error",
+      "note": "Trust: whether the signature of a file is valid. FileCat's helper did not say that it is ready."
+    },
+    "TrustHelperDidNotFinishSingle": {
+      "text": "The trust helper did not finish a single valid answer.",
+      "role": "error"
+    },
+    "UnexpectedTrustStatus": {
+      "text": "Unexpected trust status.",
+      "role": "error",
+      "note": "Trust: whether the signature of a file is valid. The answer of FileCat's helper has a kind that does not fit."
+    },
+    "OverlongTrustText": {
+      "text": "Overlong trust text.",
+      "role": "error",
+      "note": "Trust: whether the signature of a file is valid. The answer of FileCat's helper is too long."
+    },
+    "IconNotFixedLocalDrive": {
+      "text": "The icon is not on a fixed local drive.",
+      "role": "error"
+    },
+    "IconPathHasNoDriveRoot": {
+      "text": "The icon path has no drive root.",
+      "role": "error"
+    },
+    "IconPathHasNoLocalDrive": {
+      "text": "The icon path has no local drive root.",
+      "role": "error"
+    },
+    "IconPathHasInvalidComponent": {
+      "text": "The icon path has an invalid component.",
+      "role": "error"
+    },
+    "OpenIconDrive": {
+      "text": "Open icon drive",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "DriveRootContainsReparsePoint": {
+      "text": "The drive root contains a reparse point.",
+      "role": "error"
+    },
+    "OpenLocalPath": {
+      "text": "Open local path",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "PathContainsReparsePoint": {
+      "text": "The path contains a reparse point.",
+      "role": "error"
+    },
+    "IconPathContainsLink": {
+      "text": "The icon path contains a link.",
+      "role": "error"
+    },
+    "PathContainsLink": {
+      "text": "The path contains a link.",
+      "role": "error"
+    },
+    "ArchiveTokenCouldNotDuplicatedAccess": {
+      "text": "The archive token could not be duplicated for an access check.",
+      "role": "error"
+    },
+    "ArchiveTokensUserIdentityCouldNot": {
+      "text": "The archive token's user identity could not be read.",
+      "role": "error"
+    },
+    "StrictlyLowIntegrityHelperMustRequest": {
+      "text": "A strictly low-integrity helper must request a low-integrity token.",
+      "role": "error"
+    },
+    "ArchiveAppContainerRequiresRestrictedTokenClean": {
+      "text": "An archive AppContainer requires a restricted token and a clean environment.",
+      "role": "error"
+    },
+    "ShellHelpersPipesCouldNotCreated": {
+      "text": "The Shell helper's pipes could not be created.",
+      "role": "error"
+    },
+    "ArchiveWorkersErrorPipeCouldNot": {
+      "text": "The archive worker's error pipe could not be created.",
+      "role": "error"
+    },
+    "ArchiveWorkersCancellationPipeCouldNot": {
+      "text": "The archive worker's cancellation pipe could not be created.",
+      "role": "error"
+    },
+    "ParentsWorkerPipeEndsCouldNot": {
+      "text": "The parent's worker pipe ends could not be protected.",
+      "role": "error"
+    },
+    "TrustHelperCouldNotStartAt": {
+      "text": "The trust helper could not start at low integrity. No ordinary-token fallback was started.",
+      "role": "error",
+      "safety": true
+    },
+    "AppContainerNotStarted": {
+      "text": "The archive AppContainer could not be started (Windows error {number}). No unrestricted worker was started.",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "AppContainer: the isolation in which Windows runs a program. {number}: the number of the error in Windows."
+    },
+    "ShellHelperNeedsLowIntegrity": {
+      "text": "The Shell helper could not start on a low-integrity token that holds no administrative group or privilege, so it was not started with administrator rights instead.",
+      "role": "error",
+      "safety": true
+    },
+    "ShellHelperNotStarted": {
+      "text": "The Shell helper could not be started.",
+      "role": "error"
+    },
+    "WorkerBoundaryNotVerified": {
+      "text": "The suspended archive worker's boundary could not be verified: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "Suspended: started but not yet running. Boundary: the limits of what the program may do. {cause}: what is wrong, a sentence of its own."
+    },
+    "ShellHelperCouldNotRestrictedSo": {
+      "text": "The Shell helper could not be restricted, so it was not started.",
+      "role": "error"
+    },
+    "RestrictedWorkerCouldNotResumed": {
+      "text": "The restricted worker could not be resumed.",
+      "role": "error"
+    },
+    "ShellHelpersJobObjectCouldNot": {
+      "text": "The Shell helper's job object could not be created.",
+      "role": "error"
+    },
+    "ShellHelpersLimitsCouldNotSet": {
+      "text": "The Shell helper's limits could not be set.",
+      "role": "error"
+    },
+    "ArchiveAppContainerBaseTokenCouldNot": {
+      "text": "The archive AppContainer base token could not be prepared.",
+      "role": "error"
+    },
+    "AppContainerRefusedByWindows": {
+      "text": "CreateProcessAsUser refused the archive AppContainer (Windows error {number}).",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "CreateProcessAsUser: the name of a function of Windows; it stays as it is. AppContainer: the isolation in which Windows runs a program. {number}: the number of the error."
+    },
+    "TokenIntegrityCouldNotRead": {
+      "text": "The token integrity could not be read.",
+      "role": "error"
+    },
+    "TokenIntegrityTooHigh": {
+      "text": "The token integrity is {level}, above {limit}.",
+      "args": { "level": { "type": "number", "style": "plain" }, "limit": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "Token: the data that says with which rights a program runs. Integrity: a number for how much Windows trusts it."
+    },
+    "TokenGroupsCouldNotRead": {
+      "text": "The token groups could not be read.",
+      "role": "error"
+    },
+    "TokenRetainedEnabledAdministrativeGroup": {
+      "text": "The token retained an enabled administrative group.",
+      "role": "error"
+    },
+    "TokenPrivilegesCouldNotRead": {
+      "text": "The token privileges could not be read.",
+      "role": "error"
+    },
+    "WorkersOnePermittedPrivilegeCouldNot": {
+      "text": "The worker's one permitted privilege could not be resolved.",
+      "role": "error"
+    },
+    "TokenRetainedPrivilege": {
+      "text": "The token retained an unexpected privilege (LUID {luid}).",
+      "args": { "luid": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "Token: the data that says with which rights a program runs. LUID: the number that Windows gives a privilege."
+    },
+    "SuspendedProcessTokenCouldNotOpened": {
+      "text": "The suspended process token could not be opened.",
+      "role": "error"
+    },
+    "ProcessNotVerifiedAppContainer": {
+      "text": "The process is not a verified AppContainer.",
+      "role": "error"
+    },
+    "ProcessAppContainerIdentityDoesNotMatch": {
+      "text": "The process AppContainer identity does not match the archive profile.",
+      "role": "error"
+    },
+    "ProcessCapabilitiesCouldNotRead": {
+      "text": "The process capabilities could not be read.",
+      "role": "error"
+    },
+    "ArchiveWorkerDoesNotEnforceMandatory": {
+      "text": "The archive worker does not enforce mandatory no-write-up policy.",
+      "role": "error"
+    },
+    "ShellHelperStoppedUnexpectedly": {
+      "text": "The Shell helper stopped unexpectedly.",
+      "role": "status",
+      "deferred": true
+    },
+    "ShellHelperEndedWhileHandlingName": {
+      "text": "The Shell helper ended while handling {name} (a handler crashed).",
+      "args": { "name": "name" },
+      "role": "status",
+      "deferred": true
+    },
+    "ShellHelperSentImageImpossibleSize": {
+      "text": "The Shell helper sent an image of an impossible size.",
+      "role": "error"
+    },
+    "ShellHelperSentUnknownAnswer": {
+      "text": "The Shell helper sent an unknown answer.",
+      "role": "error"
+    },
+    "ShellHelperSentOverlongMessage": {
+      "text": "The Shell helper sent an overlong message.",
+      "role": "error"
+    },
+    "ShellPicturesExistOnlyWindows": {
+      "text": "Shell pictures exist only on Windows.",
+      "role": "error"
+    },
+    "NotFullPath": {
+      "text": "Not a full path.",
+      "role": "error"
+    },
+    "IconsReadOnlyFromProgramsLibraries": {
+      "text": "Icons are read only from programs, libraries, and icon files.",
+      "role": "error"
+    },
+    "IconNotThisComputer": {
+      "text": "The icon is not on this computer.",
+      "role": "error"
+    },
+    "IconFileContainsLinkCannotHeld": {
+      "text": "The icon file contains a link or cannot be held.",
+      "role": "error"
+    },
+    "NotLocalFile": {
+      "text": "Not a local file.",
+      "role": "error"
+    },
+    "IconFileCannotRead": {
+      "text": "The icon file cannot be read.",
+      "role": "error"
+    },
+    "NotFileType": {
+      "text": "Not a file type.",
+      "role": "error"
+    },
+    "ShortcutLikeFilesNeverHandedTo": {
+      "text": "Shortcut-like files are never handed to the Shell: their handlers follow paths stored inside them.",
+      "role": "error"
+    },
+    "FolderCustomizationFilesNeverHandedTo": {
+      "text": "Folder customization files are never handed to the Shell.",
+      "role": "error"
+    },
+    "CloudPlaceholdersNotDownloadedPicture": {
+      "text": "Cloud placeholders are not downloaded for a picture.",
+      "role": "error"
+    },
+    "FoldersKeepTheirTypeIcon": {
+      "text": "Folders keep their type icon.",
+      "role": "error"
+    },
+    "ShellPicturesNetworkRemovableDrivesOff": {
+      "text": "Shell pictures on network and removable drives are off (Settings → Privacy).",
+      "role": "error"
+    },
+    "RuntimeFileMissing": {
+      "text": "FileCat's runtime is incomplete: {path} is missing.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "Runtime: the files that FileCat needs to run. {path}: a file, below the folder of FileCat."
+    },
+    "RuntimeContainsLink": {
+      "text": "FileCat's runtime contains a link: {path}.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "Runtime: the files that FileCat needs to run. {path}: a file, below the folder of FileCat."
+    },
+    "UnexpectedCapabilities": {
+      "text": { "one": "The process has {count} unexpected capability.", "other": "The process has {count} unexpected capabilities." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "Capability: something that Windows lets an isolated program do."
+    },
+    "HelperNotReady": {
+      "text": {
+        "one": "The Shell helper did not say it was ready within {seconds} second; it was ended.",
+        "other": "The Shell helper did not say it was ready within {seconds} seconds; it was ended."
+      },
+      "args": { "seconds": "count" },
+      "plural": "seconds",
+      "role": "error",
+      "note": "The Shell helper: a small program of FileCat that asks Windows for icons and pictures of files.",
+      "deferred": true
+    },
+    "HandlerDidNotAnswer": {
+      "text": {
+        "one": "A Shell handler did not answer within {seconds} second for {name}; the helper was ended.",
+        "other": "A Shell handler did not answer within {seconds} seconds for {name}; the helper was ended."
+      },
+      "args": { "seconds": "count", "name": "name" },
+      "plural": "seconds",
+      "role": "error",
+      "note": "Shell handler: a part of Windows or of another program that makes the picture of a file. {name}: the file.",
+      "deferred": true
+    },
+    "HelperNotStarted": {
+      "text": "The Shell helper could not be started: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "The Shell helper: a small program of FileCat that asks Windows for icons and pictures of files. {cause}: what went wrong, a sentence of its own.",
+      "deferred": true
+    },
+    "AccessCheckFailed": {
+      "text": {
+        "exactPackage": "Archive access check failed its exact-package positive control (call={call}, allowed={allowed}, granted={granted}, error={error}).",
+        "userOnly": "Archive access check failed its user-only negative control (call={call}, allowed={allowed}, granted={granted}, error={error}).",
+        "allPackages": "Archive access check failed its ALL_APPLICATION_PACKAGES negative control (call={call}, allowed={allowed}, granted={granted}, error={error})."
+      },
+      "args": {
+        "control": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Shell.ArchiveTokenControl",
+          "members": ["exactPackage", "userOnly", "allPackages"]
+        },
+        "call": { "type": "code", "example": "True" },
+        "allowed": { "type": "code", "example": "False" },
+        "granted": { "type": "number", "style": "plain" },
+        "error": { "type": "number", "style": "plain" }
+      },
+      "select": "control",
+      "role": "error",
+      "note": "FileCat checks that the program that writes archives has no more rights than it should. Positive control: a check that must succeed. Negative control: a check that must fail. The values are answers of Windows."
+    }
+  }
+}

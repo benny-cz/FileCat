@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 using FileCat.Core.Verification;
 
 namespace FileCat.Core.Tests;
@@ -9,7 +10,10 @@ public sealed class VerificationCacheRetentionTests(ITestOutputHelper output)
     [DllImport("libc", EntryPoint = "mkfifo", SetLastError = true)]
     private static extern int MakeFifo(string path, uint mode);
 
-    private static VerificationResult Result(string text) => new(VerificationState.Matches, text, []);
+    private static VerificationResult Result(string text) => new(VerificationState.Matches, LocalizedText.Rendered(text), []);
+
+    /// <summary>A text as a line of the cache keeps it.</summary>
+    private static string Stored(string text) => LocalizedText.Rendered(text).ToStored();
 
     [Fact]
     public void In_memory_cache_retires_old_results_after_its_compaction_window()
@@ -38,9 +42,9 @@ public sealed class VerificationCacheRetentionTests(ITestOutputHelper output)
             {
                 for (int i = 0; i <= 2 * VerificationCache.MaxEntries; i++)
                     writer.WriteLine(JsonSerializer.Serialize(new VerificationCacheEntry(
-                        "owned-" + i, VerificationState.Matches, "result-" + i, [])));
+                        "owned-" + i, VerificationState.Matches, Stored("result-" + i), [])));
                 writer.WriteLine(JsonSerializer.Serialize(new VerificationCacheEntry(
-                    "owned-0", VerificationState.Matches, "refreshed", [])));
+                    "owned-0", VerificationState.Matches, Stored("refreshed"), [])));
             }
             long bytes = new FileInfo(file).Length;
             string before = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)));
@@ -74,7 +78,7 @@ public sealed class VerificationCacheRetentionTests(ITestOutputHelper output)
                 writer.Write(new string('X', 16 * 1024 * 1024));
                 writer.WriteLine();
                 writer.WriteLine(JsonSerializer.Serialize(new VerificationCacheEntry(
-                    "after-damage", VerificationState.Matches, "retained", [])));
+                    "after-damage", VerificationState.Matches, Stored("retained"), [])));
             }
             var cache = new VerificationCache(file);
             long before = GC.GetAllocatedBytesForCurrentThread();

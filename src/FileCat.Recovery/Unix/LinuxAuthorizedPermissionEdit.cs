@@ -1,13 +1,16 @@
 using System.Globalization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Recovery.Messages;
 
 namespace FileCat.Recovery.Unix;
 
 /// <summary>An authorized metadata review over one retained local object. Apply needs its own approval.</summary>
 internal sealed class LinuxAuthorizedPermissionEdit : IDisposable
 {
+    [Technical]
     private const string Source = "Authorized Linux security observation";
     private readonly LinuxPermissionBroker _broker;
     private readonly LinuxBrokerSnapshot _reviewed;
@@ -78,22 +81,22 @@ internal sealed class LinuxAuthorizedPermissionEdit : IDisposable
         cancellation.ThrowIfCancellationRequested();
         if (source.FileSystemPath != Snapshot.Subject.RawLocator || draft.Changes is not [var change] ||
             draft.Scope != (change is ChangePosixAcl { IsDefault: true } ? PermissionScope.DefaultsForNewChildren : PermissionScope.Objects))
-            throw new NotSupportedException("Review one authorized change on the original object.");
+            throw Fault.New<NotSupportedException>(UnixMsg.ReviewOneAuthorizedChangeText);
         var expected = Preview(change, acceptClear);
         var sections = SectionsFor(change);
         var before = PermissionRevision.Read(Snapshot, sections) ??
-            throw new NotSupportedException("The requested change still depends on unread security metadata.");
+            throw Fault.New<NotSupportedException>(UnixMsg.ChangeDependsOnUnreadMetadataText);
         if (before == accepted || PermissionRevision.Read(expected, sections) != accepted)
-            throw new PermissionBindingConflictException("The authorized change no longer matches the review.");
+            throw new PermissionBindingConflictException(UnixMsg.AuthorizedChangeNoLongerMatchesReviewText);
         var native = ToNative(change, expected);
         var target = Interlocked.Exchange(ref _target, null) ??
-            throw new InvalidOperationException("The reviewed object's binding has already been used.");
+            throw Fault.New<InvalidOperationException>(UnixMsg.ReviewedObjectsBindingAlreadyUsedText);
         var mutation = new Mutation(_broker, target, _reviewed, Snapshot, change, native);
         try
         {
             mutation.CheckCurrent(sections, cancellation);
             return new(draft.Scope, [new(source, Snapshot.Subject, Snapshot.Binding,
-                [new(change, before, accepted, "Linux permissions broker")], accepted, mutation)]);
+                [new(change, before, accepted, UnixMsg.PermissionsBrokerText)], accepted, mutation)]);
         }
         catch { mutation.Dispose(); throw; }
     }
@@ -113,7 +116,7 @@ internal sealed class LinuxAuthorizedPermissionEdit : IDisposable
         ChangePosixAcl acl => new LinuxBrokerChange.Acl(acl.IsDefault,
             LinuxPermissionAcl.Encode(acl.Entries, expected.Subject.Authority.Id).Bytes),
         ChangePermissionFlags flags => new LinuxBrokerChange.Protection((uint)flags.Bits, (uint)(flags.TouchedBits & ~flags.Bits)),
-        _ => throw new NotSupportedException("This change has no Linux broker operation.")
+        _ => throw Fault.New<NotSupportedException>(UnixMsg.ChangeHasNoBrokerOperationText)
     };
 
     private static PermissionSnapshot FromBroker(PermissionSnapshot ordinary, LinuxBrokerSnapshot result)
@@ -169,14 +172,14 @@ internal sealed class LinuxAuthorizedPermissionEdit : IDisposable
             snapshot.Size, snapshot.Attributes, snapshot.AttributeMask, snapshot.ChangeSeconds, snapshot.ChangeNanoseconds,
             snapshot.ModificationSeconds, snapshot.ModificationNanoseconds);
         if (LinuxPermissionService.ReadBrokerStamp(target) != expected)
-            throw new PermissionBindingConflictException("The original item's security or filesystem state changed. Inspect it again.");
+            throw new PermissionBindingConflictException(UnixMsg.OriginalItemsStateChangedText);
     }
 
     private sealed class Mutation(LinuxPermissionBroker broker, LinuxBrokerTarget target, LinuxBrokerSnapshot review,
         PermissionSnapshot original, PermissionDelta change, LinuxBrokerChange native) : IBoundPermissionMutation
     {
         private LinuxBrokerSnapshot? _observed;
-        private string? _detail;
+        private LocalizedText? _detail;
 
         public PermissionSnapshot CheckCurrent(PermissionSections sections, CancellationToken cancellation)
         {
@@ -189,7 +192,7 @@ internal sealed class LinuxAuthorizedPermissionEdit : IDisposable
 
         public PermissionMutationReturn Apply(PermissionDelta component, CancellationToken cancellation)
         {
-            if (component != change) throw new InvalidOperationException("The native operation differs from the reviewed change.");
+            if (component != change) throw Fault.New<InvalidOperationException>(UnixMsg.OperationDiffersFromReviewedChangeText);
             _observed = null;
             try
             {

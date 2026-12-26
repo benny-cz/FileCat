@@ -1,8 +1,11 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows;
@@ -11,6 +14,7 @@ namespace FileCat.Platform.Windows;
 public sealed class WindowsRegistryProvider : ResourceProvider
 {
     public const int MaxListingEntries = 250_000;
+    [Technical]
     private static readonly (string Name, RegistryHive Hive)[] Roots =
     [
         ("HKCU", RegistryHive.CurrentUser), ("HKLM", RegistryHive.LocalMachine),
@@ -20,14 +24,12 @@ public sealed class WindowsRegistryProvider : ResourceProvider
 
     public override string Scheme => Schemes.Registry;
 
-    public static Location Home(string view = "default") => new(Schemes.Registry, "", session: view);
+    public static Location Home([Technical] string view = "default") => new(Schemes.Registry, "", session: view);
 
     /// <summary>"Registry › HKCU\Software", naming the view when it is not the default ("Registry (32-bit view) › …").</summary>
-    public override string GetDisplayPath(Location location)
-    {
-        string registry = location.Session is null or "default" ? "Registry" : $"Registry ({ViewLabel(location.Session)} view)";
-        return location.Path.Length == 0 ? registry : $"{registry} › {location.Path}";
-    }
+    public override string GetDisplayPath(Location location) => TextDirection.StripIsolates(location.Path.Length == 0
+        ? Windows2Msg.RegistryPlace(ViewOf(location.Session))
+        : Windows2Msg.RegistryKeyPlace(ViewOf(location.Session), new PathValue(location.Path, PathSyntax.Windows)));
 
     public override Location? GetParent(Location location)
     {
@@ -46,10 +48,10 @@ public sealed class WindowsRegistryProvider : ResourceProvider
         : LocationCapabilities.Enumerate | LocationCapabilities.CreateDirectory | LocationCapabilities.Delete |
           LocationCapabilities.Rename | LocationCapabilities.TransferTarget;
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) =>
-        location.Path.Length == 0 ? "Choose a Registry root such as HKCU or HKLM first."
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) =>
+        location.Path.Length == 0 ? Windows2Msg.RegistryRootNeededText("HKCU", "HKLM")
         : RegistryAliases.IsAliasPath(location.Path) ? RegistryAliases.ReadOnlyReason
-        : "Registry data is typed; use its Registry commands rather than file operations.";
+        : Windows2Msg.RegistryDataTypedText;
 
     public override Task EnumerateAsync(Location location, IEnumerationSink sink, CancellationToken ct) =>
         Task.Run(() => Enumerate(location, sink, ct), ct);
@@ -60,7 +62,7 @@ public sealed class WindowsRegistryProvider : ResourceProvider
         {
             sink.AddBatch(Roots.Select(r => new EntryData(r.Name, EntryKind.RegistryKey)
             {
-                Tag = new RegistryRowInfo("Root", r.Name is "HKCR" or "HKCC" ? "Alias or merged view; write through an explicit target." : "")
+                Tag = new RegistryRowInfo(Windows2Msg.RegistryRootText, r.Name is "HKCR" or "HKCC" ? Windows2Msg.RegistryAliasRootText : LocalizedText.Empty)
             }).ToArray());
             return;
         }
@@ -70,7 +72,7 @@ public sealed class WindowsRegistryProvider : ResourceProvider
         void Add(EntryData entry)
         {
             if (listed++ >= MaxListingEntries)
-                throw new RegistryListingLimitException($"This key has more than {MaxListingEntries:N0} entries. The listing is incomplete; use Registry search to narrow it.");
+                throw Fault.New<RegistryListingLimitException>(Windows2Msg.RegistryListingOverLimitText(MaxListingEntries));
             batch.Add(entry);
             if (batch.Count < 128) return;
             sink.AddBatch(CollectionsMarshal.AsSpan(batch));
@@ -79,14 +81,15 @@ public sealed class WindowsRegistryProvider : ResourceProvider
         foreach (var name in RegistryRaw.SubKeyNames(key))
         {
             ct.ThrowIfCancellationRequested();
-            if (listed >= MaxListingEntries) { sink.ReportIssue($"Listing stopped at {MaxListingEntries:N0} entries; use Registry search to narrow it."); break; }
+            if (listed >= MaxListingEntries) { sink.ReportIssue(Windows2Msg.RegistryListingStoppedText(MaxListingEntries)); break; }
             try
             {
                 var link = RegistryRaw.LinkTarget(key, name);
                 Add(new EntryData(name, EntryKind.RegistryKey)
                 {
                     Flags = link is null ? EntryFlags.None : EntryFlags.Link,
-                    Tag = new RegistryRowInfo(link is null ? "Key" : "Link", link ?? "", link),
+                    Tag = link is null ? new RegistryRowInfo(Windows2Msg.RegistryKeyText, LocalizedText.Empty)
+                        : new RegistryRowInfo(Windows2Msg.RegistryLinkText, LocalizedText.Foreign(link), link),
                 });
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
@@ -94,26 +97,27 @@ public sealed class WindowsRegistryProvider : ResourceProvider
                 Add(new EntryData(name, EntryKind.RegistryKey)
                 {
                     Flags = EntryFlags.Unavailable,
-                    Tag = new RegistryRowInfo("Key", "Cannot inspect link or access rights"),
+                    Tag = new RegistryRowInfo(Windows2Msg.RegistryKeyText, Windows2Msg.RegistryKeyDetailsUnknownText),
                 });
-                sink.ReportIssue($"Cannot inspect Registry key '{name}': {ex.Message}");
+                sink.ReportIssue(Windows2Msg.RegistryKeyNotListedText(name, ErrorText.ForPeople(ex)));
             }
         }
         foreach (var name in RegistryRaw.ValueNames(key))
         {
             ct.ThrowIfCancellationRequested();
-            if (listed >= MaxListingEntries) { sink.ReportIssue($"Listing stopped at {MaxListingEntries:N0} entries; use Registry search to narrow it."); break; }
+            if (listed >= MaxListingEntries) { sink.ReportIssue(Windows2Msg.RegistryListingStoppedText(MaxListingEntries)); break; }
             try
             {
                 var value = RegistryRaw.Read(key, name, RegistryRaw.PreviewLimit);
                 Add(new EntryData(name, EntryKind.RegistryValue, value.Length)
                 {
-                    Tag = new RegistryRowInfo(value.TypeName, RegistryRaw.Preview(value))
+                    Tag = new RegistryRowInfo(LocalizedText.Of(MessageArg.Code(value.TypeName)), RegistryRaw.Preview(value))
                 });
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
             {
-                sink.ReportIssue($"Cannot read Registry value '{(name.Length == 0 ? "(Default)" : name)}': {ex.Message}");
+                sink.ReportIssue(name.Length == 0 ? Windows2Msg.RegistryDefaultValueNotListedText(ErrorText.ForPeople(ex))
+                    : Windows2Msg.RegistryValueNotListedText(name, ErrorText.ForPeople(ex)));
             }
         }
         if (batch.Count > 0) sink.AddBatch(CollectionsMarshal.AsSpan(batch));
@@ -123,6 +127,7 @@ public sealed class WindowsRegistryProvider : ResourceProvider
         ? parent.WithPath(parent.Path.Length == 0 ? entry.Name : parent.Path + "\\" + entry.Name) : null;
 
     /// <summary>The long root names regedit shows, for FileCat's short ones.</summary>
+    [Technical]
     private static readonly (string Long, string Short)[] LongRoots =
     [
         ("HKEY_CURRENT_USER", "HKCU"), ("HKEY_LOCAL_MACHINE", "HKLM"), ("HKEY_CLASSES_ROOT", "HKCR"), ("HKEY_USERS", "HKU"),
@@ -184,16 +189,16 @@ public sealed class WindowsRegistryProvider : ResourceProvider
         var split = location.Path.IndexOf('\\');
         var root = split < 0 ? location.Path : location.Path[..split];
         var hive = Roots.FirstOrDefault(r => r.Name == root).Name is null
-            ? throw new ArgumentException("A Registry root is required.", nameof(location))
+            ? throw Fault.Attach(new ArgumentException(Windows2Msg.RegistryRootRequired, nameof(location)), Windows2Msg.RegistryRootRequiredText)
             : Roots.First(r => r.Name == root).Hive;
         if (writable && root is "HKCR" or "HKCC")
-            throw new InvalidOperationException("This merged or alias root is read-only here. Choose an explicit HKCU or HKLM target.");
+            throw Fault.New<InvalidOperationException>(Windows2Msg.ThisMergedAliasRootReadOnlyText);
         var view = location.Session switch
         {
             "32" => RegistryView.Registry32,
             "64" => RegistryView.Registry64,
             null or "default" => RegistryView.Default,
-            _ => throw new ArgumentException("Unsupported Registry view.", nameof(location)),
+            _ => throw Fault.Attach(new ArgumentException(Windows2Msg.UnsupportedRegistryView, nameof(location)), Windows2Msg.UnsupportedRegistryViewText),
         };
         // The root's predefined handle, not RegistryKey.OpenBaseKey: with an explicit view, .NET reopens a base key's
         // handle for writing before any subkey open, which a user without administrator rights is denied under HKLM,
@@ -204,7 +209,7 @@ public sealed class WindowsRegistryProvider : ResourceProvider
         {
             foreach (var part in location.Path[(split + 1)..].Split('\\'))
             {
-                if (part.Length == 0) throw new ArgumentException("Empty Registry path component.", nameof(location));
+                if (part.Length == 0) throw Fault.Attach(new ArgumentException(Windows2Msg.EmptyRegistryPathComponent, nameof(location)), Windows2Msg.EmptyRegistryPathComponentText);
                 var child = RegistryRaw.OpenNoLink(key, part, view, writable);
                 key.Dispose();
                 key = child;
@@ -214,14 +219,30 @@ public sealed class WindowsRegistryProvider : ResourceProvider
         catch { key.Dispose(); throw; }
     }
 
-    public static string ViewLabel(string? view) => view switch { "32" => "32-bit", "64" => "64-bit", _ => "default view" };
+    /// <summary>The view that a location's session names.</summary>
+    internal static RegistryViewKind ViewOf(string? session) => session switch
+    {
+        "32" => RegistryViewKind.Bits32,
+        "64" => RegistryViewKind.Bits64,
+        _ => RegistryViewKind.Default,
+    };
+
+    public static LocalizedText ViewLabel(string? view) => Windows2Msg.RegistryViewLabelText(ViewOf(view));
 }
 
-public sealed record RegistryRowInfo(string KindText, string DetailsText, string? LinkTarget = null) : IDisplayDetails;
+/// <summary>The part of the Registry that a location shows: Windows keeps some keys twice, for 32-bit and for 64-bit programs.</summary>
+internal enum RegistryViewKind { Default, Bits32, Bits64 }
+
+public sealed record RegistryRowInfo(LocalizedText Kind, LocalizedText Details, string? LinkTarget = null) : IDisplayDetails
+{
+    public string KindText => Kind;
+    public string DetailsText => Details;
+}
 
 /// <summary>Raw Registry value. Type and bytes are retained even for unknown or malformed data.</summary>
 public sealed record RegistryValueData(uint Type, byte[] Data, int Length)
 {
+    [FormatIdentifiers]
     public string TypeName => Type switch
     {
         0 => "REG_NONE", 1 => "REG_SZ", 2 => "REG_EXPAND_SZ", 3 => "REG_BINARY",
@@ -255,16 +276,19 @@ public static partial class RegistryRaw
     {
         if (location.Path.Contains('\\')) return [WindowsRegistryProvider.Open(location, writable: false)];
         string user = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value
-                      ?? throw new UnauthorizedAccessException("The current user's Registry cannot be found.");
-        string[] paths = location.Path switch
+                      ?? throw Fault.New<UnauthorizedAccessException>(Windows2Msg.CurrentUsersRegistryCannotFoundText);
+        // l10n: technical (the kernel's names of the Registry's roots)
+        string[]? paths = location.Path switch
         {
             "HKLM" => [@"\Registry\Machine"],
             "HKU" => [@"\Registry\User"],
             "HKCU" => [$@"\Registry\User\{user}"],
             "HKCC" => [@"\Registry\Machine\System\CurrentControlSet\Hardware Profiles\Current"],
             "HKCR" => [@"\Registry\Machine\Software\Classes", $@"\Registry\User\{user}_Classes"],
-            _ => throw new ArgumentException("A Registry root is required.", nameof(location)),
+            _ => null,
         };
+        if (paths is null)
+            throw Fault.Attach(new ArgumentException(Windows2Msg.RegistryRootRequired, nameof(location)), Windows2Msg.RegistryRootRequiredText);
         var view = location.Session switch { "32" => RegistryView.Registry32, "64" => RegistryView.Registry64, _ => RegistryView.Default };
         var keys = new List<RegistryKey>();
         Exception? failure = null;
@@ -363,7 +387,7 @@ public static partial class RegistryRaw
         try
         {
             if (ReadIfPresent(key, "SymbolicLinkValue", PreviewLimit) is { Type: 6 } link)
-                throw new RegistryLinkException(Preview(link));
+                throw new RegistryLinkException(Target(link));
             return key;
         }
         catch { key.Dispose(); throw; }
@@ -380,7 +404,7 @@ public static partial class RegistryRaw
         var key = RegistryKey.FromHandle(handle, parent.View);
         try
         {
-            linkTarget = ReadIfPresent(key, "SymbolicLinkValue", PreviewLimit) is { Type: 6 } link ? Preview(link) : null;
+            linkTarget = ReadIfPresent(key, "SymbolicLinkValue", PreviewLimit) is { Type: 6 } link ? Target(link) : null;
             if (linkTarget is null) return key;
             key.Dispose();
             return null;
@@ -397,7 +421,7 @@ public static partial class RegistryRaw
         int code = RegOpenKeyEx(parent.Handle, name, OpenLink, KeyRead | ViewAccess(parent.View), out var handle);
         if (code != 0) throw new Win32Exception(code);
         using var key = RegistryKey.FromHandle(handle, parent.View);
-        return ReadIfPresent(key, "SymbolicLinkValue", PreviewLimit) is { Type: 6 } link ? Preview(link) : null;
+        return ReadIfPresent(key, "SymbolicLinkValue", PreviewLimit) is { Type: 6 } link ? Target(link) : null;
     }
 
     /// <summary>Whether a subkey or a Registry link with this name exists; a link is not followed.</summary>
@@ -465,7 +489,7 @@ public static partial class RegistryRaw
         uint size = 0;
         int code = RegQueryValueEx(key.Handle, name, 0, out uint type, null, ref size);
         if (code != 0) throw new Win32Exception(code);
-        if (size > int.MaxValue) throw new IOException("This Registry value exceeds the supported size.");
+        if (size > int.MaxValue) throw Fault.New<IOException>(Windows2Msg.ThisRegistryValueExceedsSupportedSizeText);
         if (size > limit) return new RegistryValueData(type, [], checked((int)size));
         var bytes = new byte[size];
         for (int i = 0; i < 3; i++)
@@ -479,7 +503,7 @@ public static partial class RegistryRaw
         throw new Win32Exception(code == MoreData ? MoreData : code);
     }
 
-    public static RegistryValueData? ReadIfPresent(RegistryKey key, string name, int limit = EditLimit)
+    public static RegistryValueData? ReadIfPresent(RegistryKey key, [Technical] string name, int limit = EditLimit)
     {
         uint size = 0;
         int code = RegQueryValueEx(key.Handle, name, 0, out _, null, ref size);
@@ -509,7 +533,7 @@ public static partial class RegistryRaw
         if (disposition != 1)
         {
             handle.Dispose();
-            throw new RegistryConflictException("The destination key already exists.");
+            throw Fault.New<RegistryConflictException>(WindowsMsg.DestinationKeyAlreadyExistsText);
         }
         return RegistryKey.FromHandle(handle, view switch
         {
@@ -519,19 +543,27 @@ public static partial class RegistryRaw
         });
     }
 
-    public static string Preview(RegistryValueData value)
+    /// <summary>A Registry link's target as code follows it, the same in every language.</summary>
+    [return: Technical]
+    private static string Target(RegistryValueData link) => Preview(link).ToEnglish();
+
+    /// <param name="escaped">For the administrator helper: characters that could hide or rearrange the consent text are shown as their code.</param>
+    public static LocalizedText Preview(RegistryValueData value, bool escaped = false)
     {
-        if (value.Data.Length < value.Length) return $"{value.Length:N0} bytes (open to inspect)";
+        if (value.Data.Length < value.Length) return Windows2Msg.RegistryValueNotShownText(value.Length);
         var data = value.Data;
         if (value.Type is 1 or 2 or 7 or 6)
         {
-            if ((data.Length & 1) != 0) return "Malformed UTF-16 data";
+            if ((data.Length & 1) != 0) return Windows2Msg.RegistryMalformedTextText;
             var s = System.Text.Encoding.Unicode.GetString(data).TrimEnd('\0').Replace("\0", " · ");
-            return s.Length > 180 ? s[..180] + "…" : s;
+            if (s.Length > 180) s = s[..180] + "…";
+            return LocalizedText.Foreign(escaped ? Elevation.ElevationConsent.DisplayText(s) : s);
         }
-        if (value.Type == 4 && data.Length == 4) return $"0x{BitConverter.ToUInt32(data):X8} ({BitConverter.ToUInt32(data)})";
-        if (value.Type == 11 && data.Length == 8) return $"0x{BitConverter.ToUInt64(data):X16} ({BitConverter.ToUInt64(data)})";
-        return data.Length == 0 ? "(empty)" : Convert.ToHexString(data.AsSpan(0, Math.Min(32, data.Length))) + (data.Length > 32 ? "…" : "");
+        if (value.Type == 4 && data.Length == 4) return Code($"0x{BitConverter.ToUInt32(data):X8} ({BitConverter.ToUInt32(data)})");
+        if (value.Type == 11 && data.Length == 8) return Code($"0x{BitConverter.ToUInt64(data):X16} ({BitConverter.ToUInt64(data)})");
+        return data.Length == 0 ? Windows2Msg.RegistryValueEmptyText : Code(Convert.ToHexString(data.AsSpan(0, Math.Min(32, data.Length))) + (data.Length > 32 ? "…" : ""));
+
+        static LocalizedText Code([Technical] string digits) => LocalizedText.Of(MessageArg.Code(digits));
     }
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegQueryValueExW", StringMarshalling = StringMarshalling.Utf16)]
@@ -568,9 +600,17 @@ public static partial class RegistryRaw
         nint reserved, nint type, nint data, nint dataLength);
 }
 
-public sealed class RegistryLinkException(string target) : IOException($"Registry link; open its target explicitly: {target}")
+public sealed class RegistryLinkException : IOException
 {
-    public string Target { get; } = target;
+    public RegistryLinkException(string target) : this(target, Windows2Msg.RegistryLinkNotFollowedText(new PathValue(target, PathSyntax.Windows))) { }
+
+    private RegistryLinkException(string target, LocalizedText text) : base(text.ToString())
+    {
+        Target = target;
+        Fault.Attach(this, text);
+    }
+
+    public string Target { get; }
 }
 
 public sealed class RegistryListingLimitException(string message) : IOException(message);

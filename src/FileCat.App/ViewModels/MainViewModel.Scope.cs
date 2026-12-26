@@ -32,18 +32,23 @@ public sealed partial class MainViewModel
     /// its results with the panels' own commands). Only this command's flow sees the scope, so the main window goes on
     /// working meanwhile; failures are reported in the scope's window.
     /// </summary>
-    public async Task ExecuteInAsync(CommandScope scope, string id)
+    public Task ExecuteInAsync(CommandScope scope, string id) => ExecuteInAsync(scope, id, () => ExecuteAsync(id));
+
+    internal Task OpenWithInAsync(CommandScope scope, Core.Resources.ItemRef target) =>
+        ExecuteInAsync(scope, Core.Commands.CommandIds.OpenWith, () => OpenWithAsync(target));
+
+    private async Task ExecuteInAsync(CommandScope scope, string id, Func<Task> command)
     {
         var holder = new ScopeHolder(scope);
         _scope.Value = holder;
         try
         {
-            await ExecuteAsync(id);
+            await command();
         }
         catch (Exception ex)
         {
             Core.Diagnostics.AppLog.Error($"Command {id} failed", ex);
-            Notify($"{Services.Commands.Get(id)?.Title ?? id} failed: {ex.Message}", true);
+            Notify(CommandFailed(id, ex), true);
         }
         finally
         {

@@ -1,7 +1,10 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
+using static FileCat.Core.Inspect.ReportValues;
 
 namespace FileCat.Core.Inspect;
 
@@ -19,32 +22,34 @@ public static class ImageInspector
         var b = r.Read(0, HeadBytes);
         string? format = Format(b);
         if (format is null) return null;
-        var warnings = new List<string>();
-        var image = new List<(string, string)> { ("Format", format) };
-        List<(string, string)>? tags = null;
+        var warnings = new List<LocalizedText>();
+        var image = new List<InspectionField> { (InspectMsg.FormatText, Code(format)) };
+        List<InspectionField>? tags = null;
         (int Width, int Height)? tiffSize = null;
         if (format == "TIFF") tags = Exif(b, 0, b.Length, out tiffSize);
         if ((ImageHeader.Parse(b, ct) ?? tiffSize) is { } size)
         {
-            image.Add(("Dimensions", $"{size.Width:N0} × {size.Height:N0} pixels"));
-            image.Add(("Pixels", $"{(double)size.Width * size.Height / 1_000_000:0.##} megapixels"));
+            image.Add(new(InspectMsg.DimensionsText, InspectMsg.WidthAndHeightInPixelsText(size.Width, size.Height)) { Key = InspectionSection.Keys.Dimensions });
+            long pixels = (long)size.Width * size.Height;
+            image.Add((InspectMsg.PixelsText, pixels < 10_000 ? InspectMsg.PixelCountText(pixels) : InspectMsg.MegapixelsText(pixels / 1_000_000d)));
         }
-        else warnings.Add("The dimensions could not be read from the header.");
-        var sections = new List<InspectionSection> { new("Image", image) };
-        if (tags is { Count: > 0 }) sections.Add(new InspectionSection("Tags", tags));
+        else warnings.Add(InspectMsg.DimensionsCouldNotBeReadText);
+        var sections = new List<InspectionSection> { new(InspectMsg.ImageText, image) };
+        if (tags is { Count: > 0 }) sections.Add(new InspectionSection(InspectMsg.TagsText, tags));
         switch (format)
         {
             case "PNG": Png(b, image, sections, ct); break;
             case "GIF": Gif(b, image, ct); break;
             case "JPEG": Jpeg(b, image, sections, warnings, ct); break;
             case "BMP":
-                if (b.Length >= 32) image.Add(("Bits per pixel", U16L(b, 28).ToString()));
+                if (b.Length >= 32) image.Add((InspectMsg.BitsPerPixelText, Plain(U16L(b, 28))));
                 break;
             case "WebP": WebP(b, image); break;
         }
-        return new InspectionReport($"{format} image", sections, warnings);
+        return new InspectionReport(InspectMsg.ImageReportText(format), sections, warnings);
     }
 
+    [FormatIdentifiers]
     private static string? Format(byte[] b)
     {
         if (b.Length >= 8 && b.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) return "PNG";
@@ -57,15 +62,19 @@ public static class ImageInspector
         return null;
     }
 
-    private static void Png(byte[] b, List<(string, string)> image, List<InspectionSection> sections, CancellationToken ct)
+    private static void Png(byte[] b, List<InspectionField> image, List<InspectionSection> sections, CancellationToken ct)
     {
         if (b.Length >= 29)
         {
-            image.Add(("Bit depth", b[24].ToString()));
-            image.Add(("Color", b[25] switch { 0 => "grayscale", 2 => "RGB", 3 => "palette", 4 => "grayscale with alpha", 6 => "RGB with alpha", _ => $"type {b[25]}" }));
-            image.Add(("Interlaced", b[28] == 1 ? "yes (Adam7)" : "no"));
+            image.Add((InspectMsg.BitDepthText, Plain(b[24])));
+            image.Add((InspectMsg.ColorText, b[25] switch
+            {
+                0 => InspectMsg.GrayscaleText, 2 => Code("RGB"), 3 => InspectMsg.PaletteText, 4 => InspectMsg.GrayscaleWithAlphaText, 6 => InspectMsg.RgbWithAlphaText,
+                _ => InspectMsg.UnknownTypeText(b[25]),
+            }));
+            image.Add((InspectMsg.InterlacedText, b[28] == 1 ? InspectMsg.ValueWithMeaningText(InspectMsg.YesText, Code("Adam7")) : InspectMsg.NoText));
         }
-        var text = new List<(string, string)>();
+        var text = new List<InspectionField>();
         int at = 8;
         for (int chunks = 0; at + 8 <= b.Length && chunks < 1000; chunks++)
         {
@@ -76,22 +85,23 @@ public static class ImageInspector
             switch (type)
             {
                 case "acTL" when data + 8 <= b.Length:
-                    image.Add(("Animation", $"{BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(data)):N0} frames (APNG)"));
+                    image.Add((InspectMsg.AnimationText, InspectMsg.FramesOfApngText(BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(data)))));
                     break;
                 case "iCCP" when data < b.Length:
-                    image.Add(("Color profile", "embedded ICC profile \"" + Z(b, data, 80) + "\""));
+                    image.Add((InspectMsg.ColorProfileText, InspectMsg.EmbeddedIccProfileNamedText(Z(b, data, 80))));
                     break;
                 case "sRGB":
-                    image.Add(("Color space", "sRGB"));
+                    image.Add((InspectMsg.ColorSpaceText, Code("sRGB")));
                     break;
                 case "pHYs" when data + 9 <= b.Length && b[data + 8] == 1:
-                    image.Add(("Resolution", $"{BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(data)) * 0.0254:0} × {BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(data + 4)) * 0.0254:0} dpi"));
+                    image.Add(new(InspectMsg.ResolutionText, InspectMsg.DotsPerInchText(PerInch(b.AsSpan(data)), PerInch(b.AsSpan(data + 4))))
+                    { Key = InspectionSection.Keys.Resolution });
                     break;
                 case "tEXt" when data < b.Length && text.Count < 10:
                     string key = Z(b, data, 80);
                     int valueAt = data + key.Length + 1;
                     int valueLength = Math.Min(length - key.Length - 1, 200);
-                    if (valueLength > 0 && valueAt + valueLength <= b.Length) text.Add((key, Printable(Encoding.Latin1.GetString(b, valueAt, valueLength))));
+                    if (valueLength > 0 && valueAt + valueLength <= b.Length) text.Add((Outside(key), Outside(Printable(Encoding.Latin1.GetString(b, valueAt, valueLength)))));
                     break;
                 case "IEND":
                     at = b.Length;
@@ -100,12 +110,15 @@ public static class ImageInspector
             if (length > b.Length) break;
             at = data + length + 4;
         }
-        if (text.Count > 0) sections.Add(new InspectionSection("Text", text));
+        if (text.Count > 0) sections.Add(new InspectionSection(InspectMsg.TextInImageText, text));
     }
 
-    private static void Gif(byte[] b, List<(string, string)> image, CancellationToken ct)
+    /// <summary>A count of pixels in a meter, as whole pixels in an inch.</summary>
+    private static long PerInch(ReadOnlySpan<byte> perMeter) => (long)Math.Round(BinaryPrimitives.ReadUInt32BigEndian(perMeter) * 0.0254, MidpointRounding.AwayFromZero);
+
+    private static void Gif(byte[] b, List<InspectionField> image, CancellationToken ct)
     {
-        image.Add(("Version", Encoding.ASCII.GetString(b, 3, 3)));
+        image.Add((InspectMsg.VersionText, Outside(Encoding.ASCII.GetString(b, 3, 3))));
         if (b.Length < 13) return;
         int at = 13;
         if ((b[10] & 0x80) != 0) at += 3 << ((b[10] & 7) + 1);
@@ -135,7 +148,8 @@ public static class ImageInspector
                 break;
             }
         }
-        image.Add(("Frames", frames == 1 && !cutOff ? "1" : $"{frames:N0}{(cutOff ? "+ (counted in the first 256 KiB)" : "")}{(loops ? ", loops" : "")}"));
+        var counted = cutOff ? InspectMsg.AtLeastFramesCountedText(frames, HeadBytes) : Count(frames);
+        image.Add((InspectMsg.FramesText, loops && (frames != 1 || cutOff) ? Fmt.List([counted, InspectMsg.LoopsText], ListKind.Plain) : counted));
     }
 
     private static int SkipSubBlocks(byte[] b, int at)
@@ -149,7 +163,7 @@ public static class ImageInspector
         return -1;
     }
 
-    private static void Jpeg(byte[] b, List<(string, string)> image, List<InspectionSection> sections, List<string> warnings, CancellationToken ct)
+    private static void Jpeg(byte[] b, List<InspectionField> image, List<InspectionSection> sections, List<LocalizedText> warnings, CancellationToken ct)
     {
         int at = 2;
         bool exifWithoutDisplayedFields = false;
@@ -172,25 +186,33 @@ public static class ImageInspector
             int data = at + 4;
             if (marker is >= 0xC0 and <= 0xCF and not (0xC4 or 0xC8 or 0xCC) && data + 6 <= b.Length)
             {
-                image.Add(("Encoding", marker switch { 0xC0 => "baseline", 0xC1 => "extended sequential", 0xC2 => "progressive", 0xC3 => "lossless", _ => $"SOF{marker - 0xC0}" }));
-                image.Add(("Bits per sample", b[data].ToString()));
-                image.Add(("Components", b[data + 5] switch { 1 => "1 (grayscale)", 3 => "3 (color)", 4 => "4 (CMYK)", var n => n.ToString() }));
+                image.Add(new(InspectMsg.EncodingText, marker switch
+                {
+                    0xC0 => InspectMsg.PictureEncodingNameText(PictureEncoding.Baseline), 0xC1 => InspectMsg.PictureEncodingNameText(PictureEncoding.ExtendedSequential),
+                    0xC2 => InspectMsg.PictureEncodingNameText(PictureEncoding.Progressive), 0xC3 => InspectMsg.PictureEncodingNameText(PictureEncoding.Lossless),
+                    _ => Code($"SOF{marker - 0xC0}"),
+                })
+                { Key = InspectionSection.Keys.Encoding });
+                image.Add((InspectMsg.BitsPerSampleText, Plain(b[data])));
+                int components = b[data + 5];
+                LocalizedText? meaning = components switch { 1 => InspectMsg.GrayscaleText, 3 => InspectMsg.InColorText, 4 => Code("CMYK"), _ => null };
+                image.Add((InspectMsg.ComponentsText, meaning is { } known ? InspectMsg.ValueWithMeaningText(Plain(components), known) : Plain(components)));
             }
             else if (marker == 0xE1 && data + 6 <= b.Length && b.AsSpan(data, 6).SequenceEqual("Exif\0\0"u8))
             {
                 int tiff = data + 6, end = Math.Min(b.Length, data + length - 2);
-                if (!ReadableExifDirectory(b, tiff, end)) warnings.Add("The EXIF block could not be read.");
-                else if (Exif(b, tiff, end, out _) is { Count: > 0 } exif) sections.Add(new InspectionSection("EXIF", exif));
+                if (!ReadableExifDirectory(b, tiff, end)) warnings.Add(InspectMsg.ExifBlockCouldNotBeReadText);
+                else if (Exif(b, tiff, end, out _) is { Count: > 0 } exif) sections.Add(new InspectionSection(Code("EXIF"), exif) { Key = InspectionSection.Keys.Exif });
                 else exifWithoutDisplayedFields = true;
             }
             else if (marker == 0xE2 && data + 12 <= b.Length && b.AsSpan(data, 12).SequenceEqual("ICC_PROFILE\0"u8))
             {
-                image.Add(("Color profile", "embedded ICC profile"));
+                image.Add((InspectMsg.ColorProfileText, InspectMsg.EmbeddedIccProfileText));
             }
             at += 2 + length;
         }
-        if (exifWithoutDisplayedFields && !sections.Any(s => s.Title == "EXIF"))
-            image.Add(("EXIF", "present; no orientation, camera or date fields in the main directory"));
+        if (exifWithoutDisplayedFields && !sections.Any(s => s.Key == InspectionSection.Keys.Exif))
+            image.Add((Code("EXIF"), InspectMsg.PresentWithoutShownFieldsText));
     }
 
     private static bool ReadableExifDirectory(byte[] b, int tiff, int end)
@@ -209,9 +231,9 @@ public static class ImageInspector
     }
 
     /// <summary>IFD0 of a TIFF/EXIF block: orientation, camera, and date; for a TIFF file also its dimensions.</summary>
-    internal static List<(string, string)> Exif(byte[] b, int tiff, int end, out (int Width, int Height)? size)
+    internal static List<InspectionField> Exif(byte[] b, int tiff, int end, out (int Width, int Height)? size)
     {
-        var fields = new List<(string, string)>();
+        var fields = new List<InspectionField>();
         size = null;
         int width = 0, height = 0;
         if (tiff + 8 > end) return fields;
@@ -233,47 +255,47 @@ public static class ImageInspector
                 int len = (int)Math.Min(n, 128);
                 return type == 2 && at >= 0 && at + len <= end ? Printable(Encoding.ASCII.GetString(b, (int)at, len).TrimEnd('\0', ' ')) : "";
             }
+            void Add(LocalizedText name, string value)
+            {
+                if (value.Length > 0) fields.Add((name, Outside(value)));
+            }
             int Number() => type == 3 ? U16(e + 8) : (int)Math.Min(U32(e + 8), int.MaxValue);
             switch (tag)
             {
                 case 0x0100: width = Number(); break;
                 case 0x0101: height = Number(); break;
                 case 0x0112:
-                    fields.Add(("Orientation", U16(e + 8) switch
-                    {
-                        1 => "normal",
-                        2 => "mirrored horizontally",
-                        3 => "rotated 180°",
-                        4 => "mirrored vertically",
-                        5 => "mirrored horizontally, rotated 270° clockwise",
-                        6 => "rotated 90° clockwise",
-                        7 => "mirrored horizontally, rotated 90° clockwise",
-                        8 => "rotated 270° clockwise",
-                        var o => $"value {o}",
-                    }));
+                    var orientation = (ExifOrientation)U16(e + 8);
+                    fields.Add(new(InspectMsg.OrientationText, Enum.IsDefined(orientation) ? InspectMsg.ExifOrientationNameText(orientation) : InspectMsg.UnknownValueText((int)orientation))
+                    { Key = InspectionSection.Keys.Orientation });
                     break;
-                case 0x010F: fields.Add(("Camera maker", Ascii())); break;
-                case 0x0110: fields.Add(("Camera model", Ascii())); break;
-                case 0x0132: fields.Add(("Date", Ascii())); break;
-                case 0x0131: fields.Add(("Software", Ascii())); break;
+                case 0x010F: Add(InspectMsg.CameraMakerText, Ascii()); break;
+                case 0x0110: Add(InspectMsg.CameraModelText, Ascii()); break;
+                case 0x0132: Add(InspectMsg.DateText, Ascii()); break;
+                case 0x0131: Add(InspectMsg.SoftwareText, Ascii()); break;
             }
         }
         if (width > 0 && height > 0) size = (width, height);
-        return fields.Where(f => f.Item2.Length > 0).ToList();
+        return fields;
     }
 
-    private static void WebP(byte[] b, List<(string, string)> image)
+    private static void WebP(byte[] b, List<InspectionField> image)
     {
         if (b.Length < 16) return;
         string chunk = Encoding.ASCII.GetString(b, 12, 4);
-        image.Add(("Encoding", chunk switch { "VP8 " => "lossy", "VP8L" => "lossless", "VP8X" => "extended", _ => chunk }));
+        image.Add(new(InspectMsg.EncodingText, chunk switch
+        {
+            "VP8 " => InspectMsg.PictureEncodingNameText(PictureEncoding.Lossy), "VP8L" => InspectMsg.PictureEncodingNameText(PictureEncoding.Lossless),
+            "VP8X" => InspectMsg.PictureEncodingNameText(PictureEncoding.Extended), _ => Outside(chunk),
+        })
+        { Key = InspectionSection.Keys.Encoding });
         if (chunk == "VP8X" && b.Length >= 21)
         {
             byte flags = b[20];
-            if ((flags & 0x02) != 0) image.Add(("Animation", "yes"));
-            if ((flags & 0x10) != 0) image.Add(("Alpha", "yes"));
-            if ((flags & 0x20) != 0) image.Add(("Color profile", "embedded ICC profile"));
-            if ((flags & 0x08) != 0) image.Add(("EXIF", "present"));
+            if ((flags & 0x02) != 0) image.Add((InspectMsg.AnimationText, InspectMsg.YesText));
+            if ((flags & 0x10) != 0) image.Add((InspectMsg.AlphaText, InspectMsg.YesText));
+            if ((flags & 0x20) != 0) image.Add((InspectMsg.ColorProfileText, InspectMsg.EmbeddedIccProfileText));
+            if ((flags & 0x08) != 0) image.Add((Code("EXIF"), InspectMsg.PresentText));
         }
     }
 
@@ -286,4 +308,13 @@ public static class ImageInspector
     }
 
     private static string Printable(string s) => new(s.Select(c => char.IsControl(c) ? '?' : c).ToArray());
+}
+
+/// <summary>How a JPEG or a WebP file stores its picture.</summary>
+internal enum PictureEncoding { Baseline, ExtendedSequential, Progressive, Lossless, Lossy, Extended }
+
+/// <summary>How a program must turn a picture before it shows it, by the number of the EXIF field.</summary>
+internal enum ExifOrientation
+{
+    Normal = 1, MirroredHorizontally, Rotated180, MirroredVertically, MirroredHorizontallyRotated270, Rotated90, MirroredHorizontallyRotated90, Rotated270,
 }

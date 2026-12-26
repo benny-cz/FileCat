@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -19,11 +21,11 @@ public sealed partial class AnalysisGroupedChart
         var group = groupKey is null ? null : await explorer.ReadGroupAsync(groupKey, cancellation).ConfigureAwait(false);
         var totals = group?.Totals ?? explorer.Totals; var logical = group?.MemberLogical ?? explorer.LogicalTotals;
         string scope = explorer.OtherScopeKey ?? groupKey ?? AnalysisTree.RootKey;
-        string name = explorer.OtherScopeKey is not null ? "Other small items" : group is not null ? AnalysisNames.Display(group.Definition.Label, 256) : "All groups — " + AnalysisGroupingRules.Title(explorer.Dimension);
-        var root = ScopeItem(scope, explorer.OtherScopeKey is not null ? groupKey ?? AnalysisTree.RootKey : AnalysisTree.RootKey, name, totals, logical);
+        var title = explorer.OtherScopeKey is not null ? AnalysisMsg.OtherSmallItemsText : group?.Definition.Label ?? AnalysisMsg.AllGroupsByText(AnalysisGroupingRules.Title(explorer.Dimension));
+        var root = ScopeItem(scope, explorer.OtherScopeKey is not null ? groupKey ?? AnalysisTree.RootKey : AnalysisTree.RootKey, title, totals, logical);
         var items = new Dictionary<string, AnalysisTreeItem>(StringComparer.Ordinal); var children = new Dictionary<string, ImmutableArray<AnalysisTreeItem>>(StringComparer.Ordinal);
         var remainders = new Dictionary<string, AnalysisGroupChartRemainder>(StringComparer.Ordinal); long bytes = 0; bool limited = false;
-        if (!Add(root)) throw new IOException("The bounded grouped root could not fit.");
+        if (!Add(root)) throw Fault.New<IOException>(AnalysisMsg.BoundedGroupedRootCouldNotFitText);
         if (explorer.OtherScopeKey is not null && group is not null) Add(GroupItem(group, explorer.Dimension, explorer.Metric, AnalysisTree.RootKey));
         var queue = new Queue<(string? Parent, string Key, int Skipped, AnalysisTotals Totals, AnalysisLogicalTotals Logical)>();
         queue.Enqueue((groupKey, scope, explorer.GeometrySkipped, totals, logical));
@@ -47,15 +49,15 @@ public sealed partial class AnalysisGroupedChart
                 }
             }
             if (shown > total || shownLogical > parent.Logical.KnownBytes || shownFiles > parent.Logical.Files || shownUnverified > parent.Totals.IdentityUnverified)
-                throw new InvalidDataException("Grouped chart children exceed their captured accounting or member observations.");
+                throw Fault.New<InvalidDataException>(AnalysisMsg.GroupedChartChildrenExceedTheirCapturedText);
             if (shown < total)
             {
-                if (used == 0) throw new IOException("The bounded grouped geometry made no progress. The previous view remains displayed.");
+                if (used == 0) throw Fault.New<IOException>(AnalysisMsg.BoundedGroupedGeometryMadeNoProgressText);
                 string key = AnalysisTree.OtherKey(parent.Key, used);
-                var remainder = new AnalysisTreeItem(key, parent.Key, "Other small items", null, AnalysisKind.Special, true, true, total - shown,
+                var remainder = new AnalysisTreeItem(key, parent.Key, AnalysisMsg.OtherSmallItemsText, null, AnalysisKind.Special, true, true, total - shown,
                     parent.Logical.KnownBytes - shownLogical, parent.Logical.Files - shownFiles, parent.Totals.Missing.Count != 0, false, "other", [], [])
                     { IdentityUnverified = parent.Totals.IdentityUnverified - shownUnverified, LogicalUnknown = parent.Logical.UnknownFiles != 0 };
-                if (!Add(remainder)) throw new IOException("The bounded grouped remainder could not fit. The previous view remains displayed.");
+                if (!Add(remainder)) throw Fault.New<IOException>(AnalysisMsg.BoundedGroupedRemainderCouldNotFitText);
                 rows.Add(remainder); remainders.Add(key, new(parent.Parent, checked(parent.Skipped + used))); limited = true;
             }
             children.Add(parent.Key, rows.ToImmutable());
@@ -63,12 +65,12 @@ public sealed partial class AnalysisGroupedChart
         return new(explorer.Metric, explorer.Descriptor.Identity.ObservedUtc, scope, items, children, remainders, limited);
         bool Add(AnalysisTreeItem item)
         {
-            long cost = 768L + item.Name.Length * 2L + item.Key.Length * 2L + item.ParentKey.Length * 2L + (item.NameEvidence?.Length ?? 0) * 2L;
+            long cost = 768L + item.Name.Length * 2L + item.Key.Length * 2L + item.ParentKey.Length * 2L + (item.NameEvidence?.ToString().Length ?? 0) * 2L;
             if (items.ContainsKey(item.Key)) return true;
             if (items.Count >= AnalysisLimits.ChartLeaves || cost > AnalysisLimits.PendingBytes / 4 - bytes) return false;
             items.Add(item.Key, item); bytes += cost; return true;
         }
-        AnalysisTreeItem ScopeItem(string key, string parent, string label, AnalysisTotals amount, AnalysisLogicalTotals paths) =>
+        AnalysisTreeItem ScopeItem(string key, string parent, LocalizedText label, AnalysisTotals amount, AnalysisLogicalTotals paths) =>
             new(key, parent, label, null, AnalysisKind.Directory, true, true, Area(amount, explorer.Metric), paths.KnownBytes, paths.Files,
                 !amount.CompatibleBasis || amount.Missing.Count != 0 || explorer.Metric == AnalysisMetric.UniqueFileSize && amount.IdentityUnverified != 0 || explorer.OtherScopeKey is not null && explorer.Unknown,
                 false, "folder", [], []) { IdentityUnverified = amount.IdentityUnverified, LogicalUnknown = paths.UnknownFiles != 0,

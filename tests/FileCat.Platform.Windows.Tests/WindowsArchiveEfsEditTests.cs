@@ -400,7 +400,7 @@ public sealed class WindowsArchiveEfsEditTests
                 if (complete is null) return;
                 if (Record.Exception(() => File.Encrypt(complete)) is null) encrypted = complete;
             }));
-            Assert.Contains(refusal.Message, new[] { ArchiveOuterEfs.EditSnapshotUnavailable, ArchiveOuterEfs.EditTemporaryOutputUnavailable });
+            Assert.Contains(refusal.Message, new string[] { ArchiveOuterEfs.EditSnapshotUnavailable, ArchiveOuterEfs.EditTemporaryOutputUnavailable });
             Assert.NotNull(encrypted);
             Assert.Equal(Contents, File.ReadAllText(encrypted));
             Assert.True(File.GetAttributes(encrypted).HasFlag(FileAttributes.Encrypted));
@@ -447,6 +447,40 @@ public sealed class WindowsArchiveEfsEditTests
             Assert.Equal(Contents, File.ReadAllText(record.WorkingPath));
         }
         finally { provider.Release(archive); Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void A_save_copy_that_replaces_nothing_publishes_into_a_network_folder()
+    {
+        // The disposable SMB fixture of the live lane below, given as a \\server\share folder. The rename stays relative
+        // to the held folder (a leaf name), which a UNC destination needs; a cabinet member's copy never replaces a file.
+        string? prepared = Environment.GetEnvironmentVariable("FILECAT_EDIT_LIVE_SMB");
+        Assert.SkipUnless(OperatingSystem.IsWindows() && prepared is not null && prepared.StartsWith(@"\\", StringComparison.Ordinal),
+            "Requires the explicit disposable SMB fixture (FILECAT_EDIT_LIVE_SMB, a UNC folder).");
+        string share = Directory.CreateDirectory(Path.Combine(prepared!, $"filecat-live-copy-{Guid.NewGuid():N}")).FullName;
+        string root = Directory.CreateTempSubdirectory("filecat-network-edit-copy-").FullName;
+        string target = Path.Combine(share, "saved.txt");
+        try
+        {
+            byte[] payload = "Owned captured edit"u8.ToArray();
+            string source = Path.Combine(root, "snapshot.txt");
+            File.WriteAllBytes(source, payload);
+            var files = new WindowsFileOperations();
+            using var copy = new EditCommitCopy(source, Convert.ToHexString(SHA256.HashData(payload)), 0, payload.Length, files);
+            Assert.Null(files.PublishEditCopyCore(copy.HeldFile, copy.Sha256, copy.Length, target, () => { },
+                beforeCommit: null, replaceExisting: false));
+            Assert.Equal(payload, File.ReadAllBytes(target));
+            var refused = Assert.Throws<IOException>(() => files.PublishEditCopyCore(copy.HeldFile, copy.Sha256, copy.Length,
+                target, () => { }, beforeCommit: null, replaceExisting: false));
+            Assert.Contains("Choose a new file name", refused.Message, StringComparison.Ordinal);
+            Assert.Equal(payload, File.ReadAllBytes(target));
+            Assert.Equal([target], Directory.GetFiles(share));
+        }
+        finally
+        {
+            Directory.Delete(share, recursive: true);
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
     }
 
     [Theory]

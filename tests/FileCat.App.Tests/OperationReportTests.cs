@@ -13,6 +13,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
@@ -26,7 +27,7 @@ public sealed class OperationReportTests
     {
         var identity = new PermissionIdentity(new FileIdentity(3, "root"), "mount", PermissionObjectKind.Directory,
             new PermissionAuthority(PermissionAuthorityKind.Local, "local", 0));
-        var component = new PermissionComponentResult(PermissionSections.Access, PermissionVerdict.Verified, "SetSecurityInfo",
+        var component = new PermissionComponentResult(PermissionSections.Access, PermissionVerdict.Verified, LocalizedText.Rendered("SetSecurityInfo"),
             PermissionVerification.SameObject, "before", "after", "after", 5, null);
         var root = new PermissionResult(0, identity, PermissionVerdict.Verified, [component]);
         var live = new List<string>();
@@ -107,7 +108,7 @@ public sealed class OperationReportTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
-            string rate = Assert.IsType<string>(Formatters.AverageDataRate(job.DataBytesProcessed, job.ElapsedSinceStart));
+            string rate = Fmt.Rate(Assert.IsType<double>(Formatters.AverageBytesPerSecond(job.DataBytesProcessed, job.ElapsedSinceStart)), average: true);
             var detail = window.GetVisualDescendants().OfType<TextBlock>()
                 .Single(block => block.Text == "Average transfer speed: " + rate);
             Assert.True(detail.IsEffectivelyVisible);
@@ -162,7 +163,7 @@ public sealed class OperationReportTests
             var snapshot = OperationReport.Capture(copy);
             Assert.True(snapshot.DataBytesProcessed > bytes.Length); // Includes the real verification reads.
             Assert.True(snapshot.ElapsedSinceStart > TimeSpan.Zero);
-            string expectedRate = Assert.IsType<string>(Formatters.AverageDataRate(snapshot.DataBytesProcessed, snapshot.ElapsedSinceStart));
+            string expectedRate = Fmt.Rate(Assert.IsType<double>(Formatters.AverageBytesPerSecond(snapshot.DataBytesProcessed, snapshot.ElapsedSinceStart)), average: true);
             string report = Assert.IsType<string>(OperationReport.ForClipboard(snapshot));
             Assert.Contains("Actual data processed: " + snapshot.DataBytesProcessed.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " bytes", report);
             Assert.Contains("Average transfer speed: " + expectedRate, report);
@@ -202,31 +203,31 @@ public sealed class OperationReportTests
     [Fact]
     public void Report_preserves_exact_paths_reasons_and_distinct_effects()
     {
-        var job = new Job(new JobRequest { Kind = JobKind.Move }, "Move", "local", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.Move }, LocalizedText.Rendered("Move"), "local", [], []);
         string source = "C:\\deep\\hidden\tname.txt";
         string target = "D:\\destination\\name.txt";
         string reason = "Could not remove source\r\nAccess denied";
-        job.AddIssue(new JobIssue(IssueSeverity.Info, source, "Chosen conflict policy: Skip", StepOutcome.Skipped)
+        job.AddIssue(new JobIssue(IssueSeverity.Info, source, LocalizedText.Rendered("Chosen conflict policy: Skip"), StepOutcome.Skipped)
         {
-            SourcePath = source, TargetPath = target, SourceIsLocal = false, TargetIsLocal = true, RequestedAction = "Move",
-            CommittedEffect = "No transfer attempted for this item", SourceDisposition = "Original kept",
-            TargetDisposition = "Existing destination kept", Certainty = "Confirmed before transfer",
+            SourcePath = source, TargetPath = target, SourceIsLocal = false, TargetIsLocal = true, RequestedAction = LocalizedText.Rendered("Move"),
+            CommittedEffect = LocalizedText.Rendered("No transfer attempted for this item"), SourceDisposition = LocalizedText.Rendered("Original kept"),
+            TargetDisposition = LocalizedText.Rendered("Existing destination kept"), Certainty = LocalizedText.Rendered("Confirmed before transfer"),
         });
-        job.AddIssue(new JobIssue(IssueSeverity.Error, source, "Copy failed", StepOutcome.Failed)
+        job.AddIssue(new JobIssue(IssueSeverity.Error, source, LocalizedText.Rendered("Copy failed"), StepOutcome.Failed)
         {
-            SourcePath = source, TargetPath = target, RequestedAction = "Move",
-            CommittedEffect = "Copy failed; no published copy confirmed", SourceDisposition = "Original kept",
-            TargetDisposition = "Target state not confirmed", Certainty = "Failure reported by copy",
+            SourcePath = source, TargetPath = target, RequestedAction = LocalizedText.Rendered("Move"),
+            CommittedEffect = LocalizedText.Rendered("Copy failed; no published copy confirmed"), SourceDisposition = LocalizedText.Rendered("Original kept"),
+            TargetDisposition = LocalizedText.Rendered("Target state not confirmed"), Certainty = LocalizedText.Rendered("Failure reported by copy"),
         });
-        job.AddIssue(new JobIssue(IssueSeverity.Warning, source, reason, StepOutcome.PartiallyApplied)
+        job.AddIssue(new JobIssue(IssueSeverity.Warning, source, LocalizedText.Rendered(reason), StepOutcome.PartiallyApplied)
         {
-            SourcePath = source, TargetPath = target, RequestedAction = "Move",
-            CommittedEffect = "Copy published; source deletion refused", SourceDisposition = "Original kept",
-            TargetDisposition = "Copy published", Certainty = "Observed at deletion check",
+            SourcePath = source, TargetPath = target, RequestedAction = LocalizedText.Rendered("Move"),
+            CommittedEffect = LocalizedText.Rendered("Copy published; source deletion refused"), SourceDisposition = LocalizedText.Rendered("Original kept"),
+            TargetDisposition = LocalizedText.Rendered("Copy published"), Certainty = LocalizedText.Rendered("Observed at deletion check"),
         });
 
         string report = Assert.IsType<string>(OperationReport.ForClipboard(OperationReport.Capture(job)));
-        Assert.Contains("Issues: 3 total; 1 info; 1 warnings; 1 errors", report);
+        Assert.Contains("Issues: 3 total; 1 info; 1 warning; 1 error", report);
         Assert.Contains("Details: first 3 retained; 0 omitted", report);
         Assert.Contains("Source: " + JsonSerializer.Serialize(source), report);
         Assert.Contains("Target: " + JsonSerializer.Serialize(target), report);
@@ -243,7 +244,7 @@ public sealed class OperationReportTests
     [Fact]
     public void Successful_command_output_is_visible_in_the_report_without_claiming_an_issue_or_full_log()
     {
-        var job = new Job(new JobRequest { Kind = JobKind.ApplyCommand }, "Run a tool", "local", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.ApplyCommand }, LocalizedText.Rendered("Run a tool"), "local", [], []);
         string path = "/owned/log one\t.txt";
         job.AddCommandResult(new JobCommandResult(path, 0, "hash=abc\n", "", false, false, false));
         for (int i = 1; i < 65; i++)
@@ -267,9 +268,9 @@ public sealed class OperationReportTests
         {
             string output = Path.Combine(root, "report.txt");
             File.WriteAllText(output, "previous report");
-            var job = new Job(new JobRequest { Kind = JobKind.Copy }, "Copy", "local", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.Copy }, LocalizedText.Rendered("Copy"), "local", [], []);
             for (int i = 0; i < 10_005; i++)
-                job.AddIssue(new JobIssue(IssueSeverity.Warning, $"source-{i}", $"reason-{i}", StepOutcome.Skipped));
+                job.AddIssue(new JobIssue(IssueSeverity.Warning, $"source-{i}", LocalizedText.Rendered($"reason-{i}"), StepOutcome.Skipped));
             var snapshot = OperationReport.Capture(job);
             using var canceled = new CancellationTokenSource();
             canceled.Cancel();
@@ -277,6 +278,12 @@ public sealed class OperationReportTests
             Assert.Equal("previous report", File.ReadAllText(output));
             Assert.Empty(Directory.EnumerateFiles(root, ".filecat-report-*.tmp"));
 
+            if (OperatingSystem.IsLinux())
+            {
+                Assert.Throws<IOException>(() => OperationReport.SaveAtomic(output, snapshot, CancellationToken.None));
+                Assert.Equal("previous report", File.ReadAllText(output));
+                output = Path.Combine(root, "new-report.txt");
+            }
             Assert.Null(OperationReport.SaveAtomic(output, snapshot, CancellationToken.None));
             string report = File.ReadAllText(output);
             Assert.Contains("Issues: 10,005 total", report);
@@ -295,7 +302,7 @@ public sealed class OperationReportTests
         try
         {
             string output = Path.Combine(root, "report.txt");
-            var job = new Job(new JobRequest { Kind = JobKind.Copy }, "Copy", "local", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.Copy }, LocalizedText.Rendered("Copy"), "local", [], []);
             var snapshot = OperationReport.Capture(job);
             Assert.Null(OperationReport.SaveAtomic(output, snapshot, TestContext.Current.CancellationToken));
             Assert.Contains("FileCat operation report", File.ReadAllText(output));
@@ -316,7 +323,7 @@ public sealed class OperationReportTests
             const string original = "Protected operation report";
             File.WriteAllText(output, original);
             File.Encrypt(output);
-            var job = new Job(new JobRequest { Kind = JobKind.Copy }, "Copy", "local", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.Copy }, LocalizedText.Rendered("Copy"), "local", [], []);
             Assert.ThrowsAny<IOException>(() => OperationReport.SaveAtomic(output, OperationReport.Capture(job),
                 TestContext.Current.CancellationToken));
             Assert.True(File.GetAttributes(output).HasFlag(FileAttributes.Encrypted));
@@ -353,7 +360,7 @@ public sealed class OperationReportTests
             Assert.Equal(source, issue.SourcePath);
             Assert.Equal(Path.Combine(targetDir, "deep-file.txt"), issue.TargetPath);
             Assert.Equal("No transfer attempted for this item", issue.CommittedEffect);
-            Assert.Contains("first 1 of 1 issues", center.IssueSummary);
+            Assert.Contains("first 1 of 1 issue", center.IssueSummary);
             center.SelectedIssue = issue;
             window.UpdateLayout();
             ButtonNamed("Issue details…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

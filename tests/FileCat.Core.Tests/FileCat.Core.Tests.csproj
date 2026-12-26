@@ -27,12 +27,24 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The runtime in FileCat's packages (Directory.Build.targets), for RuntimeVersionTests. -->
+    <AssemblyMetadata Include="FileCatServicedRuntimeVersion" Value="$(FileCatServicedRuntimeVersion)" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Sample archives from SharpCompress's test suite (MIT); see TestData/Archives/README.md. Disk images made by
          eng/make-recovery-fixtures.sh; see TestData/Recovery/README.md. -->
     <None Include="TestData\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What FileCat wrote or showed before texts became translatable. -->
+    <None Include="Baseline\**" Exclude="Baseline\**\*.cs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\TestCleanup.cs" Link="TestCleanup.cs" />
+    <Compile Include="..\TestUserFolders.cs" Link="TestUserFolders.cs" />
+    <Compile Include="..\CabUiText.cs" Link="CabUiText.cs" />
+    <Compile Include="..\Shared\InspectionTexts.cs" Link="Shared\InspectionTexts.cs" />
+    <Compile Include="..\Shared\MemoryStorageEvidence.cs" Link="Shared\MemoryStorageEvidence.cs" />
+    <Compile Include="..\Shared\BaselineFile.cs" Link="Shared\BaselineFile.cs" />
+    <Compile Include="..\Shared\CatalogForTests.cs" Link="Shared\CatalogForTests.cs" />
     <Compile Include="..\TemporaryLinkFixture.cs" Link="TemporaryLinkFixture.cs" />
     <Compile Include="..\ProcessAuthorityScopes.cs" Link="ProcessAuthorityScopes.cs" />
     <Compile Include="..\AnalysisScratchCrashFixture.cs" Link="AnalysisScratchCrashFixture.cs" />
@@ -68,6 +80,7 @@
     <Compile Include="..\ArchiveRar5NativeCases.cs" Link="ArchiveRar5NativeCases.cs" />
     <Compile Include="..\ArchiveSevenZipNativeCases.cs" Link="ArchiveSevenZipNativeCases.cs" />
     <Compile Include="..\ArchiveNativeJobCases.cs" Link="ArchiveNativeJobCases.cs" />
+    <Compile Include="..\CabNativeJobCases.cs" Link="CabNativeJobCases.cs" />
     <Compile Include="..\ArchiveCreationPublicationCases.cs" Link="ArchiveCreationPublicationCases.cs" />
     <Compile Include="..\ArchiveSidecarCrashAssertions.cs" Link="ArchiveSidecarCrashAssertions.cs" />
     <Compile Include="..\ArchiveCreationCrashAssertions.cs" Link="ArchiveCreationCrashAssertions.cs" />

@@ -4,7 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -37,13 +39,13 @@ internal sealed class WindowsArchiveOuterMetadata
         ArgumentNullException.ThrowIfNull(origin);
         if (descriptor.Length is < 20 or > MaxSecurityBytes || linkCount == 0 ||
             origin.Format != ArchiveOriginFormat.WindowsZoneIdentifier || origin.State == ArchiveOriginState.Unavailable)
-            throw new ArgumentException("Incomplete or unsupported Windows archive metadata evidence.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.IncompleteUnsupportedWindowsArchiveMetadataText);
         // Re-encode a bounded descriptor to a deterministic self-relative layout, preserving ACE order, flags, owner,
         // group and the returned label subset. No SID lookup, ACL sorting or semantic defaults are invented.
         var raw = new RawSecurityDescriptor(descriptor.ToArray(), 0);
-        OwnerSid = raw.Owner?.Value ?? throw new IOException("The archive owner is unavailable.");
-        GroupSid = raw.Group?.Value ?? throw new IOException("The archive primary group is unavailable.");
-        if (raw.BinaryLength > MaxSecurityBytes) throw new IOException("The archive descriptor exceeds its bound.");
+        OwnerSid = raw.Owner?.Value ?? throw Fault.New<IOException>(ArchivesMsg.ArchiveOwnerUnavailableText);
+        GroupSid = raw.Group?.Value ?? throw Fault.New<IOException>(ArchivesMsg.ArchivePrimaryGroupUnavailableText);
+        if (raw.BinaryLength > MaxSecurityBytes) throw Fault.New<IOException>(ArchivesMsg.ArchiveDescriptorExceedsItsBoundText);
         security = new byte[raw.BinaryLength]; raw.GetBinaryForm(security, 0);
         DaclProtected = (raw.ControlFlags & ControlFlags.DiscretionaryAclProtected) != 0;
         Identity = identity; CreationTime = basic.CreationTime; LastWriteTime = basic.LastWriteTime;

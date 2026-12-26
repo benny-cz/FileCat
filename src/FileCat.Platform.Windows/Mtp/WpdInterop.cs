@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Mtp;
 
@@ -16,6 +18,7 @@ internal static class Wpd
     public static readonly Guid CLSID_PortableDeviceKeyCollection = new("de2d022d-2480-43be-97f0-d1fa2cf98f4f");
     public static readonly Guid CLSID_PortableDevicePropVariantCollection = new("08a99e2f-6d6d-4b80-af5a-baf2bcbe4cb9");
 
+    [Technical]
     public const string DeviceObjectId = "DEVICE";
 
     private static readonly Guid ObjectProperties = new("EF6B490D-5CD8-437A-AFFC-DA8B60EE4A3C");
@@ -66,7 +69,7 @@ internal static class Wpd
     public static extern int PropVariantClear(ref PropVariant pvar);
 
     public static T Create<T>(Guid clsid) where T : class =>
-        (T)(Activator.CreateInstance(Type.GetTypeFromCLSID(clsid, throwOnError: true)!) ?? throw new COMException("The portable device service is unavailable."));
+        (T)(Activator.CreateInstance(Type.GetTypeFromCLSID(clsid, throwOnError: true)!) ?? throw Fault.New<COMException>(MtpMsg.DeviceServiceUnavailableText));
 }
 
 [StructLayout(LayoutKind.Sequential)]

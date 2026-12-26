@@ -1,14 +1,16 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows;
 using FileCat.Platform.Windows.Analysis;
 
 namespace FileCat.App.Services;
 
-internal sealed record AnalysisReviewedCopyRow(ulong PathId, string DisplayPath, string? Name, long Bytes, int Streams, string? Refusal);
+internal sealed record AnalysisReviewedCopyRow(ulong PathId, LocalizedText DisplayPath, string? Name, long Bytes, int Streams, LocalizedText? Refusal);
 
 internal sealed partial class AnalysisIndexedAcquisition
 {
@@ -16,16 +18,16 @@ internal sealed partial class AnalysisIndexedAcquisition
         string folder, CancellationToken cancellation)
     {
         if (paths.Count is 0 or > ReviewedAnalysisCopyOperation.MaximumEntries)
-            throw new ArgumentException($"Review between 1 and {ReviewedAnalysisCopyOperation.MaximumEntries} captured entries.");
+            throw Fault.New<ArgumentException>(DiskUsageServicesMsg.ReviewCapturedEntriesText(ReviewedAnalysisCopyOperation.MaximumEntries));
         AnalysisExportDestination.ValidateFolder(folder);
         if (AnalysisProtectedObjects.IsSystemManagedLocation(folder))
-            throw new NotSupportedException("Choose an output folder outside system locations.");
+            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ChooseOutputFolderOutsideSystemLocationsText);
         AnalysisSession session;
         IDisposable work;
         string[] locations;
         lock (_gate)
         {
-            if (!CanReviewContentReads) throw new NotSupportedException("Reviewed copy requires a finished live analysis on local NTFS.");
+            if (!CanReviewContentReads) throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ReviewedCopyRequiresFinishedLiveAnalysisText);
             session = _session!;
             locations = (string[])_runtimeLocations.Clone();
             work = _imports.Enter();
@@ -44,7 +46,7 @@ internal sealed partial class AnalysisIndexedAcquisition
                 {
                     cancellation.ThrowIfCancellationRequested();
                     lock (_gate) RequirePrimaryReadRuntime(session);
-                    string display = $"Captured entry {id:N0}";
+                    LocalizedText display = DiskUsageServicesMsg.CapturedEntryText(ViewModels.DiskSpaceViewModel.Counted(id));
                     try
                     {
                         var item = await PreparePrimaryReadTargetAsync(session, identity, id, cancellation).ConfigureAwait(false);
@@ -52,15 +54,15 @@ internal sealed partial class AnalysisIndexedAcquisition
                         string canonical = item.Root.CanonicalLocator;
                         if (!canonical.StartsWith(@"\\?\", StringComparison.Ordinal) ||
                             !location.Equals(Path.TrimEndingDirectorySeparator(canonical[4..]), StringComparison.OrdinalIgnoreCase))
-                            throw new NotSupportedException("Choose a source with a directly bound local NTFS path.");
+                            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ChooseSourceWithDirectlyBoundLocalText);
                         string path = item.Root.Kind == AnalysisKind.Directory ? Path.Join(location, item.RelativePath) : location;
-                        display = AnalysisNames.Display(path);
+                        display = ViewModels.DialogText.ShownPath(AnalysisNames.Display(path));
                         if (AnalysisProtectedObjects.IsSystemManagedLocation(path))
-                            throw new NotSupportedException("The source is within a protected system location.");
+                            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.SourceWithinProtectedSystemLocationText);
                         var reference = new ItemRef(Location.FileSystem(Path.GetDirectoryName(path)!), item.Target.Name,
                             EntryKind.File, item.Target.Bytes);
                         if (!path.Equals(reference.FileSystemPath, StringComparison.Ordinal))
-                            throw new NotSupportedException("The captured source spelling cannot be used as an exact job locator.");
+                            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.CapturedSourceSpellingCannotUsedAsText);
                         string device = PathUtil.GetDeviceKey(location);
                         var held = await AnalysisIo.Run(_services.Io, new AnalysisIoDevices(device, resources.OutputDevice),
                             token => HoldCopySource(location, device, reference, item, resources.Folder!, protectedIds, token),
@@ -70,11 +72,11 @@ internal sealed partial class AnalysisIndexedAcquisition
                     }
                     catch (AnalysisExportTargetExistsException)
                     {
-                        rows.Add(new(id, display, null, 0, 0, "A file with this output name already exists and will be kept."));
+                        rows.Add(new(id, display, null, 0, 0, DiskUsageServicesMsg.OutputNameExistsText));
                     }
                     catch (Exception error) when (IsCopyReviewRefusal(error) && !AnalysisCloseUnconfirmedException.IsPresent(error))
                     {
-                        rows.Add(new(id, display, null, 0, 0, AnalysisNames.Display(error.Message, 320)));
+                        rows.Add(new(id, display, null, 0, 0, ErrorText.ForPeople(error)));
                     }
                 }
                 cancellation.ThrowIfCancellationRequested();
@@ -126,12 +128,12 @@ internal sealed partial class AnalysisIndexedAcquisition
 
         internal async Task<Job> SubmitAsync(ImmutableHashSet<ulong> included, CancellationToken cancellation)
         {
-            var resources = Interlocked.Exchange(ref _resources, null) ?? throw new InvalidOperationException("This copy review has ended.");
+            var resources = Interlocked.Exchange(ref _resources, null) ?? throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.ThisCopyReviewHasEndedText);
             bool transferred = false;
             try
             {
                 if (included.Count == 0 || !included.IsSubsetOf(resources.Sources.Keys))
-                    throw new ArgumentException("Include only files eligible in this review.");
+                    throw Fault.New<ArgumentException>(DiskUsageServicesMsg.IncludeOnlyFilesEligibleThisReviewText);
                 foreach (ulong id in resources.Sources.Keys.Except(included).ToArray())
                 {
                     var skipped = resources.Sources[id];

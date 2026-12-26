@@ -2,7 +2,9 @@ using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -11,7 +13,7 @@ public sealed unsafe partial class WindowsFileRecords
 {
     internal const int AllocatedRangeRecordLimit = 100_000;
     internal const int AllocatedRangeQueryLimit = 256;
-    private const string RangeSource = "FSCTL_QUERY_ALLOCATED_RANGES on the held main stream";
+    private static LocalizedText RangeSource => WindowsMsg.CallOnHeldStreamText("FSCTL_QUERY_ALLOCATED_RANGES");
 
     internal static ObservedFact<IReadOnlyList<WindowsStorageTransforms.AllocatedRange>> ReadAllocatedRangePages(long eof,
         Func<long, long, byte[], (int Error, int Returned)> query, CancellationToken ct)
@@ -20,12 +22,12 @@ public sealed unsafe partial class WindowsFileRecords
         var ranges = new List<WindowsStorageTransforms.AllocatedRange>();
         var output = new byte[16 * 1024];
         long cursor = 0;
-        ObservedFact<IReadOnlyList<WindowsStorageTransforms.AllocatedRange>> Result(FactState state, string? reason = null) =>
+        ObservedFact<IReadOnlyList<WindowsStorageTransforms.AllocatedRange>> Result(FactState state, LocalizedText? reason = null) =>
             new(ranges.Count > 0 && state != FactState.Known ? FactState.Partial : state,
                 ranges.AsReadOnly(), FactScope.MainData, RangeSource, reason);
 
         ct.ThrowIfCancellationRequested();
-        if (eof < 0) return Result(FactState.Failed, "The main-stream logical size is invalid.");
+        if (eof < 0) return Result(FactState.Failed, WindowsMsg.StreamSizeInvalidText);
         if (eof == 0) return Result(FactState.Known);
         for (int call = 0; call < AllocatedRangeQueryLimit; call++)
         {
@@ -33,11 +35,11 @@ public sealed unsafe partial class WindowsFileRecords
             var (error, returned) = query(cursor, eof - cursor, output);
             ct.ThrowIfCancellationRequested();
             if (error is not (0 or ErrorMoreData))
-                return Result(RangeFailure(error), $"The range query failed with Windows error {error}. {new Win32Exception(error).Message}");
+                return Result(RangeFailure(error), Fmt.Sentences(WindowsMsg.RangeQueryFailedText(error), SystemText(error)));
             if (returned < 0 || returned > output.Length || returned % recordBytes != 0 || error == ErrorMoreData && returned == 0)
-                return Result(FactState.Failed, "Windows returned an invalid allocated-range response length.");
+                return Result(FactState.Failed, WindowsMsg.RangeLengthInvalidText);
             if (returned == 0 && cursor != 0)
-                return Result(FactState.Changed, "The range inventory ended after Windows reported more records.");
+                return Result(FactState.Changed, WindowsMsg.RangeInventoryEndedEarlyText);
             int count = returned / recordBytes;
             int pageStart = ranges.Count;
             int remaining = AllocatedRangeRecordLimit - pageStart;
@@ -49,22 +51,22 @@ public sealed unsafe partial class WindowsFileRecords
                 if (offset < cursor || offset >= eof || length <= 0 || length > long.MaxValue - offset)
                 {
                     ranges.RemoveRange(pageStart, ranges.Count - pageStart);
-                    return Result(FactState.Failed, "The inventory contains an overlapping, non-advancing or out-of-range record.");
+                    return Result(FactState.Failed, WindowsMsg.RangeInvalidText);
                 }
                 cursor = Math.Min(eof, offset + length); // The native terminal range can extend past logical EOF.
                 ranges.Add(new(offset, cursor - offset));
             }
             if (error == 0 && count <= remaining) return Result(FactState.Known);
             if (ranges.Count == AllocatedRangeRecordLimit)
-                return Result(FactState.Partial, $"The inventory exceeds the {AllocatedRangeRecordLimit:N0}-record inspection limit.");
-            if (cursor == eof) return Result(FactState.Failed, "Windows reported additional records after the requested range was exhausted.");
+                return Result(FactState.Partial, WindowsMsg.RangesExceedRecordLimitText(AllocatedRangeRecordLimit));
+            if (cursor == eof) return Result(FactState.Failed, WindowsMsg.RangesAfterEndText);
         }
-        return Result(FactState.Partial, $"The inventory exceeded the {AllocatedRangeQueryLimit}-query inspection limit.");
+        return Result(FactState.Partial, WindowsMsg.RangesExceededQueryLimitText(AllocatedRangeQueryLimit));
     }
 
     private static InspectionSection AllocatedRangesSection(SafeFileHandle item, ReadOnlySpan<byte> fileId, long eof, CancellationToken ct)
     {
-        ObservedFact<IReadOnlyList<WindowsStorageTransforms.AllocatedRange>> Unavailable(FactState state, string reason) =>
+        ObservedFact<IReadOnlyList<WindowsStorageTransforms.AllocatedRange>> Unavailable(FactState state, LocalizedText reason) =>
             new(state, Array.Empty<WindowsStorageTransforms.AllocatedRange>(), FactScope.MainData, RangeSource, reason);
 
         ObservedFact<IReadOnlyList<WindowsStorageTransforms.AllocatedRange>> Observe(ReadOnlySpan<byte> expectedId)
@@ -74,21 +76,21 @@ public sealed unsafe partial class WindowsFileRecords
             ct.ThrowIfCancellationRequested();
             Span<byte> initial = stackalloc byte[24];
             if (!TryRangeFacts(item, initial, eof, ct))
-                return Unavailable(FactState.Changed, "The stream's size or eligibility changed before the query.");
+                return Unavailable(FactState.Changed, WindowsMsg.StreamChangedBeforeQueryText);
             if (WindowsStorageTransforms.SyncRootProblem(item, ct) is { } cloud)
-                return Unavailable(FactState.NotInspected, cloud.Message);
+                return Unavailable(FactState.NotInspected, cloud.Text);
             // Local NTFS rejects FILE_FLAG_OPEN_NO_RECALL in ReOpenFile. No original pathname is reopened.
             using var file = ReOpenForRanges(item, FileReadData | FileReadAttributes | Synchronize, ShareAll, OpenReparsePoint);
             int error = file.IsInvalid ? Marshal.GetLastPInvokeError() : 0;
             ct.ThrowIfCancellationRequested();
-            if (file.IsInvalid) return Unavailable(RangeFailure(error), $"The held stream could not be reopened for the range query. {new Win32Exception(error).Message}");
+            if (file.IsInvalid) return Unavailable(RangeFailure(error), Fmt.Sentences(WindowsMsg.StreamNotReopenedText, SystemText(error)));
             Span<byte> before = stackalloc byte[24], after = stackalloc byte[24], id = stackalloc byte[24];
             bool sameFile = Info(file, 18 /* FileIdInfo */, id) && id.SequenceEqual(expectedId);
             ct.ThrowIfCancellationRequested();
             if (!sameFile)
-                return Unavailable(FactState.Changed, "The mapping descriptor did not identify the held file.");
+                return Unavailable(FactState.Changed, WindowsMsg.MappingDescriptorOtherText);
             if (!TryRangeFacts(file, before, eof, ct) || !initial.SequenceEqual(before))
-                return Unavailable(FactState.Changed, "The stream's size or eligibility changed before the query.");
+                return Unavailable(FactState.Changed, WindowsMsg.StreamChangedBeforeQueryText);
             var result = ReadAllocatedRangePages(eof, (cursor, length, output) =>
             {
                 Span<byte> input = stackalloc byte[16];
@@ -99,7 +101,7 @@ public sealed unsafe partial class WindowsFileRecords
             }, ct);
             if (!TryRangeFacts(file, after, eof, ct) || !before.SequenceEqual(after))
                 return result with { State = result.Value!.Count > 0 ? FactState.Partial : FactState.Changed,
-                    Reason = "The main stream's reported metadata changed during the inventory." };
+                    Reason = WindowsMsg.StreamChangedDuringInventoryText };
             return result;
         }
 
@@ -108,15 +110,15 @@ public sealed unsafe partial class WindowsFileRecords
         bool complete = observation.State == FactState.Known;
         bool available = complete || ranges.Count > 0;
         const int displayLimit = 40;
-        return new("Main-stream allocated byte ranges",
-            [("Returned ranges", available ? ranges.Count.ToString("N0") : "Unavailable"),
-             ("Bytes covered by returned ranges", available ? ranges.Sum(range => range.Length).ToString("N0") : "Unavailable"),
-             ("Inventory", complete ? "Complete" : observation.State.ToString()), ("Source", observation.Source)])
+        return new(WindowsMsg.SectionAllocatedRangesText,
+            [(WindowsMsg.FieldReturnedRangesText, available ? ReportValues.Count(ranges.Count) : WindowsMsg.ValueUnavailableText),
+             (WindowsMsg.FieldBytesInRangesText, available ? ReportValues.Count(ranges.Sum(range => range.Length)) : WindowsMsg.ValueUnavailableText),
+             (WindowsMsg.FieldInventoryText, InventoryState(observation.State)), (WindowsMsg.FieldSourceText, observation.Source)])
         {
-            Table = ranges.Count == 0 ? null : new InspectionTable(["Logical offset", "Length"],
-                ranges.Take(displayLimit).Select(range => new[] { range.Offset.ToString("N0"), range.Length.ToString("N0") }).ToArray())
-            { More = ranges.Count > displayLimit ? $"Showing the first {displayLimit} returned ranges." : null },
-            Lines = observation.Reason is { } reason ? [reason, "These ranges can contain zero bytes."] : ["These ranges can contain zero bytes."],
+            Table = ranges.Count == 0 ? null : new InspectionTable([WindowsMsg.ColumnLogicalOffsetText, WindowsMsg.ColumnLengthText],
+                [.. ranges.Take(displayLimit).Select(range => new[] { ReportValues.Count(range.Offset), ReportValues.Count(range.Length) })])
+            { More = ranges.Count > displayLimit ? WindowsMsg.ShowingFirstRangesText(displayLimit) : null },
+            Lines = observation.Reason is { } reason ? [reason, WindowsMsg.RangesCanHoldZerosText] : [WindowsMsg.RangesCanHoldZerosText],
         };
     }
 

@@ -1,4 +1,6 @@
 using System.IO.Enumeration;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Records;
 
 namespace FileCat.Core.FileSystem;
@@ -85,13 +87,12 @@ public sealed record FolderContents(long Files, long Folders, long Bytes, ulong 
     }
 
     /// <summary>"12 files and 3 folders, 4.5 MiB"; "nothing" for an empty folder.</summary>
-    public string Describe()
+    public LocalizedText Describe()
     {
-        if (Files == 0 && Folders == 0) return "nothing";
-        string folders = Folders == 1 ? "1 folder" : $"{Folders:N0} folders";
-        if (Files == 0) return folders + " with no files";
-        string files = Files == 1 ? "1 file" : $"{Files:N0} files";
-        return (Folders == 0 ? files : $"{files} and {folders}") + ", " + (Bytes == 1 ? "1 byte" : RecordText.Short(Bytes));
+        if (Files == 0) return Folders == 0 ? FileSystemMsg.FolderHoldsNothingText : FileSystemMsg.FoldersWithoutFilesText(Folders);
+        var items = new List<LocalizedText> { FileSystemMsg.FileCountText(Files) };
+        if (Folders > 0) items.Add(FileSystemMsg.FolderCountText(Folders));
+        return FileSystemMsg.FolderHoldsItemsText(Fmt.List(items, ListKind.And), RecordText.Short(Bytes));
     }
 
     /// <summary>One item's part of the fingerprint; the parts are added up, so the order a listing returns does not matter.</summary>

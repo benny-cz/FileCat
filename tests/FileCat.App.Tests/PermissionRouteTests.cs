@@ -8,6 +8,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Search;
 using FileCat.Core.Permissions;
 using FileCat.Core.Selection;
@@ -36,7 +37,7 @@ public sealed class PermissionRouteTests
             lock (_locators) _locators.Add(subject.RawLocator);
             Reading.Set();
             Gate?.Wait(TimeSpan.FromSeconds(20), cancellationToken);
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, "Route fixture reader.");
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, LocalizedText.Rendered("Route fixture reader."));
         }
 
         internal void Clear() { lock (_locators) _locators.Clear(); }

@@ -3,6 +3,10 @@ using FileCat.Core.FileSystem;
 using FileCat.Core.Permissions;
 using FileCat.Core.Threading;
 using FileCat.Remote.Sftp;
+using FileCat.App.Messages;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using System.Globalization;
 
 namespace FileCat.App.ViewModels;
 
@@ -26,17 +30,17 @@ public sealed partial class MainViewModel
         }
         catch (OperationCanceledException)
         {
-            if (!Services.Io.IsStopped) Notify("The selection changed while opening SFTP permissions.");
+            if (!Services.Io.IsStopped) Notify(PermissionSftpMsg.SelectionChangedText);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            if (!Services.Io.IsStopped) await dialogs.AlertAsync("SFTP permissions unavailable", Formatters.SafeName(error.Message));
+            if (!Services.Io.IsStopped) await dialogs.AlertAsync(PermissionSftpMsg.SftpUnavailableTitle, ErrorText.ForPeople(error));
         }
     }
 
-    private static string[] DescribeSftpPlan(SftpPermissionEdit edit, SftpPermissionPlan plan)
+    private static List<LocalizedText> DescribeSftpPlan(SftpPermissionEdit edit, SftpPermissionPlan plan)
     {
-        var rows = new List<string>();
+        var rows = new List<LocalizedText>();
         foreach (var stage in plan.Stages)
         {
             if (stage.Before == stage.After) continue;
@@ -44,20 +48,21 @@ public sealed partial class MainViewModel
             {
                 uint owner = stage.Before.UserId!.Value;
                 uint paired = edit.PairedUser(owner);
-                rows.Add($"Change server group ID {stage.Before.GroupId} → {stage.After.GroupId}");
-                rows.Add(paired == uint.MaxValue ? $"Paired UID · {paired} (keep server owner ID {owner})"
-                    : $"Paired UID · {paired} (current server owner ID)");
-                rows.Add("A group change may clear server-side file execution capabilities that SFTP cannot show.");
+                rows.Add(PermissionSftpMsg.ServerGroupChangeText(Id(stage.Before.GroupId), Id(stage.After.GroupId)));
+                rows.Add(paired == uint.MaxValue ? PermissionSftpMsg.PairedUidKeepsOwnerText(Id(paired), Id(owner)) : PermissionSftpMsg.PairedUidIsOwnerText(Id(paired)));
+                rows.Add(PermissionSftpMsg.CapabilitiesMayClearText);
             }
             else
             {
                 string before = UnixPermissions.Octal((UnixFileMode)(stage.Before.Permissions!.Value & 0xfff));
                 string after = UnixPermissions.Octal((UnixFileMode)(stage.After.Permissions!.Value & 0xfff));
-                rows.Add($"Mode {before} → {after}");
+                rows.Add(PermissionEditorMsg.ModeChangeText(before, after));
             }
         }
         if (plan.NeedsSetIdConsent)
-            rows.Add("The server may clear set-ID bits. Review the mode under the resulting owner and group before applying.");
-        return rows.ToArray();
+            rows.Add(PermissionSftpMsg.ServerMayClearSetIdText);
+        return rows;
+
+        static string Id(uint? id) => id?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
     }
 }

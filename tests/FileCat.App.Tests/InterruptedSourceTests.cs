@@ -59,11 +59,12 @@ public sealed class InterruptedSourceTests(ITestOutputHelper output)
     [InlineData("cancel", "move")]
     public async Task Changed_or_unavailable_sources_are_rejected_before_partial_cleanup(string change, string kind)
     {
-        using var f = await Fixture.Create(change == "directory-to-file", change);
+        using var f = await Fixture.Create(change == "directory-to-file", change, kind);
         var run = f.Start(kind); await Wait(() => f.HasDialog || run.IsCompleted); Assert.True(f.HasDialog);
         f.Change(change); if (change == "cancel") f.Escape(); else f.Approve(kind); await f.Drain(run);
         bool accepted = change == "unchanged"; Emit(f, "confirmation-source", new { change, kind, Started = await run, Retained = File.Exists(f.Staged), Ended = f.Ended, Jobs = f.Services.Jobs.Jobs.Count });
-        Assert.Equal(accepted, await run); Assert.Equal(!accepted, File.Exists(f.Staged)); Assert.Equal(accepted, f.Ended); Assert.Equal(accepted ? 2 : 1, f.Services.Jobs.Jobs.Count);
+        Assert.Equal(accepted, await run); Assert.Equal(!accepted, File.Exists(f.Staged));
+        Assert.Equal(accepted, f.Ended); Assert.Equal(accepted ? 2 : 1, f.Services.Jobs.Jobs.Count);
         if (change != "cancel") Workers(f);
     }
 
@@ -78,7 +79,7 @@ public sealed class InterruptedSourceTests(ITestOutputHelper output)
     [InlineData("unchanged", "move")]
     public async Task Sources_are_rechecked_after_the_kept_file_alert(string change, string kind)
     {
-        using var f = await Fixture.Create(outcome: change); var run = f.Start(kind); await Wait(() => f.HasDialog);
+        using var f = await Fixture.Create(outcome: change, kind: kind); var run = f.Start(kind); await Wait(() => f.HasDialog);
         File.WriteAllText(f.Staged, "new staged bytes"); f.Approve(kind); await Wait(() => f.Button("OK") is not null || run.IsCompleted); Assert.NotNull(f.Button("OK"));
         f.Change(change); f.Click("OK"); await f.Drain(run);
         Emit(f, "kept-alert-source", new { change, kind, Started = await run, Ended = f.Ended, Jobs = f.Services.Jobs.Jobs.Count });
@@ -152,7 +153,7 @@ public sealed class InterruptedSourceTests(ITestOutputHelper output)
     [InlineData("unchanged", "move")]
     public async Task A_submitted_recovery_checks_its_review_again_when_the_queued_job_starts(string change, string kind)
     {
-        using var f = await Fixture.Create(outcome: change); f.Services.Jobs.MaxConcurrent = 0;
+        using var f = await Fixture.Create(outcome: change, kind: kind); f.Services.Jobs.MaxConcurrent = 0;
         var run = f.Start(kind); await Wait(() => f.HasDialog); f.Approve(kind); await run.WaitAsync(TimeSpan.FromSeconds(10)); Assert.True(await run);
         var queued = f.Services.Jobs.Jobs.Last(); Assert.Equal(JobState.Queued, queued.State); f.Change(change); f.Services.Jobs.MaxConcurrent = 4; f.Services.Jobs.Schedule(); await Wait(() => queued.State.IsFinished());
         Emit(f, "queued-job-source", new { change, kind, queued.State, Issues = queued.Issues.Select(i => new { i.Message, i.Outcome }).ToArray(), TargetExists = File.Exists(Path.Join(f.Destination, "item")), SourceExists = File.Exists(f.Source) });
@@ -169,13 +170,17 @@ public sealed class InterruptedSourceTests(ITestOutputHelper output)
     {
         public required AppServices Services; public required MainViewModel Vm; public required MainWindow Window; public required string Root, Source, Staged, Destination; public required InterruptedJob Interrupted; public required Files Files; public required IFileSystemOperations Original;
         private const BindingFlags Fields = BindingFlags.NonPublic | BindingFlags.Instance;
-        public static async Task<Fixture> Create(bool directory = false, string outcome = "ordinary")
+        public static async Task<Fixture> Create(bool directory = false, string outcome = "ordinary", string kind = "copy")
         {
             var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(); await (Task)typeof(MainWindow).GetField("_interruptedStartup", Fields)!.GetValue(window)!;
             var source = Path.Join(Directory.CreateDirectory(Path.Join(root, "source")).FullName, "item"); var destination = Directory.CreateDirectory(Path.Join(root, "destination")).FullName;
             if (directory) { Directory.CreateDirectory(source); File.WriteAllText(Path.Join(source, "child.txt"), "source bytes"); } else File.WriteAllText(source, "source bytes");
-            var prior = services.Jobs.Submit(new JobRequest { Kind = JobKind.Copy, Sources = [ItemRef.ForFileSystemPath(source, directory ? EntryKind.Directory : EntryKind.File)], Destination = Location.FileSystem(destination) }); await Wait(() => prior.State.IsFinished()); Assert.Equal(JobState.Completed, prior.State);
-            var arrived = Path.Join(destination, "item"); if (directory) Directory.Delete(arrived, true); else File.Delete(arrived);
+            var prior = services.Jobs.Submit(new JobRequest { Kind = kind == "move" ? JobKind.Move : JobKind.Copy,
+                Sources = [ItemRef.ForFileSystemPath(source, directory ? EntryKind.Directory : EntryKind.File)], Destination = Location.FileSystem(destination) });
+            await Wait(() => prior.State.IsFinished()); Assert.Equal(JobState.Completed, prior.State);
+            var arrived = Path.Join(destination, "item");
+            if (kind == "move") { if (directory) Directory.Move(arrived, source); else File.Move(arrived, source); }
+            else if (directory) Directory.Delete(arrived, true); else File.Delete(arrived);
             var journal = Assert.Single(Directory.GetFiles(services.Paths.JournalDirectory, "job-*.fcj")); File.WriteAllLines(journal, File.ReadAllLines(journal).Where(l => !l.Contains("\"t\":\"end\"", StringComparison.Ordinal)));
             var interrupted = Assert.Single(JournalRecovery.Scan(services.Paths.JournalDirectory));
             var staged = Path.Join(destination, JournalRecovery.StagedPrefix + Path.GetFileNameWithoutExtension(journal)[^8..] + "-owned.tmp"); File.WriteAllText(staged, "stage"); interrupted = interrupted with { StagingDirectories = [destination], OpenIntents = [new PendingIntent(1, "copy", source, arrived, staged)] };
@@ -183,7 +188,11 @@ public sealed class InterruptedSourceTests(ITestOutputHelper output)
             services.Providers.Register(new Provider(services.Providers.Get(Schemes.FileSystem), source));
             return new Fixture { Services = services, Vm = vm, Window = window, Root = root, Source = source, Destination = destination, Staged = staged, Interrupted = interrupted, Files = files, Original = original };
         }
-        public Task<bool> Start(string kind = "copy") => Vm.RunInterruptedAgainAsync(Interrupted with { Kind = kind == "move" ? nameof(JobKind.Move) : nameof(JobKind.Copy), TransferIntent = Interrupted.TransferIntent! with { Kind = kind == "move" ? JobKind.Move : JobKind.Copy } });
+        public Task<bool> Start(string kind = "copy")
+        {
+            Assert.Equal(kind == "move" ? nameof(JobKind.Move) : nameof(JobKind.Copy), Interrupted.Kind);
+            return Vm.RunInterruptedAgainAsync(Interrupted);
+        }
         public bool Ended => !JournalRecovery.Scan(Services.Paths.JournalDirectory).Any(j => j.JournalPath == Interrupted.JournalPath);
         public Button? Button(string text) => Window.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Content as string == text && b.GetVisualAncestors().OfType<Border>().Any(a => a.Classes.Contains("backdrop")));
         public bool HasDialog => Window.GetVisualDescendants().OfType<Border>().Any(b => b.Classes.Contains("backdrop"));
@@ -208,7 +217,11 @@ public sealed class InterruptedSourceTests(ITestOutputHelper output)
         public async Task Drain(params Task[] tasks)
         {
             var clock = Stopwatch.StartNew(); while (tasks.Any(t => !t.IsCompleted)) { Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10)); if (Button("OK") is not null) Click("OK"); else if (HasDialog) Escape(); await Task.Delay(10, TestContext.Current.CancellationToken); }
-            await Task.WhenAll(tasks); await Wait(() => !Services.Jobs.HasActiveWork);
+            await Task.WhenAll(tasks);
+            var idle = Stopwatch.StartNew();
+            while (Services.Jobs.HasActiveWork && idle.Elapsed < TimeSpan.FromSeconds(10)) await Task.Delay(10, TestContext.Current.CancellationToken);
+            Assert.False(Services.Jobs.HasActiveWork, "Active after recovery: " + string.Join("; ", Services.Jobs.Jobs.Select(j =>
+                $"{j.State} decision={j.Decision?.Request.Title}: {j.Decision?.Request.Message} issues={string.Join(" | ", j.Issues.Select(i => i.Message))}")));
         }
         public void Dispose() { Files.Release.Set(); typeof(JobManager).GetField("_fs", Fields)!.SetValue(Services.Jobs, Original); AccessibilityTests.Close(Services, Window, Root); Files.Release.Dispose(); }
     }
@@ -223,7 +236,7 @@ public sealed class InterruptedSourceTests(ITestOutputHelper output)
             var info = inner.TryGetInfo(path); if (outcome == "link-target" && info is not null) return info with { IsLink = true, LinkTarget = Changed ? "changed-target" : "reviewed-target" };
             return info;
         }
-        public override string? GetFileIdentity(string path) { Invoke(path, "identity"); if (Changed && path == source && outcome == "identity-io") throw new IOException("Owned identity unavailable."); return path == source ? outcome == "identity" && Changed ? "owned-replacement-id" : "owned-reviewed-id" : inner.GetFileIdentity(path); }
+        public override string? GetFileIdentity(string path) { Invoke(path, "identity"); if (Changed && path == source && outcome == "identity-io") throw new IOException("Owned identity unavailable."); return path == source && outcome == "identity" && Changed ? "owned-replacement-id" : inner.GetFileIdentity(path); }
         public override string? GetFinalPath(string path) { Invoke(path, "final-path"); if (Changed && path == source && outcome == "final-path-access") throw new UnauthorizedAccessException("Owned resolution denied."); return path == source ? outcome == "final-path" && Changed ? source + "-other" : source : inner.GetFinalPath(path); }
     }
     private sealed class Provider(ResourceProvider inner, string source) : ResourceProvider

@@ -3,7 +3,9 @@ using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
 using FileCat.Archives.Writing;
 using FileCat.Core.Archives.Linux;
+using FileCat.Core.Localization;
 
+Loc.Start(null, StartKind.Worker);
 if (args is not ["--archive-linux-vm-worker"]) return 64;
 if (!OperatingSystem.IsLinux()) return 65;
 try

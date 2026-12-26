@@ -1,7 +1,9 @@
 using Avalonia.Platform.Storage;
 using System.Runtime.InteropServices;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 
 namespace FileCat.App.Services;
@@ -11,23 +13,33 @@ internal static partial class ClipboardVirtualStaging
 {
     internal const int MaximumFiles = 1_000;
     internal const long MaximumBytes = 4L * 1024 * 1024 * 1024;
+    [Technical]
     private const string Folder = "clipboard";
     private sealed record Entry(WindowsClipboardFileDrop.VirtualDescriptor Descriptor,
         string RelativePath, IStorageFile? File);
 
-    internal sealed class Prepared(string directory, IReadOnlyList<string> paths) : IDisposable
+    internal sealed class Prepared(string directory, IReadOnlyList<string> paths, JobManager? jobs) : IDisposable
     {
         private bool _handedOff;
         private bool _disposed;
         internal IReadOnlyList<string> Paths { get; } = paths;
+        internal bool CleanupDeferred { get; private set; }
         internal void HandOff() => _handedOff = true;
         internal void Complete() { _handedOff = false; Dispose(); }
         public void Dispose()
         {
             if (_disposed || _handedOff) return;
             _disposed = true;
-            // Never through a link: one in the folder's place, or inside it, is removed itself.
-            TemporarySweep.RemoveTree(directory);
+            try
+            {
+                using var owner = jobs?.BeginDirectMutation();
+                owner?.Verify();
+                // Never through a link: one in the folder's place, or inside it, is removed itself.
+                TemporarySweep.RemoveTree(directory);
+                owner?.Verify();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+            { CleanupDeferred = true; }
         }
     }
 
@@ -38,12 +50,12 @@ internal static partial class ClipboardVirtualStaging
     private static partial void OleUninitialize();
 
     internal static Task<Prepared> StageAsync(IReadOnlyList<IStorageItem> files,
-        IReadOnlyList<WindowsClipboardFileDrop.VirtualDescriptor> descriptors, string tempRoot)
+        IReadOnlyList<WindowsClipboardFileDrop.VirtualDescriptor> descriptors, string tempRoot, JobManager? jobs = null)
     {
         if (WindowsTokenAuthority.IsHighIntegrity)
-            throw new InvalidOperationException("Virtual clipboard files cannot be pasted by an elevated FileCat session. Run FileCat normally and paste again.");
+            throw Fault.New<InvalidOperationException>(ServicesMsg.VirtualFilesNotPastedElevatedText);
         if (descriptors.Count is 0 or > MaximumFiles || files.Count > descriptors.Count)
-            throw new InvalidOperationException("The clipboard's virtual-file selection is incomplete or too large. Nothing was pasted.");
+            throw Fault.New<InvalidOperationException>(ServicesMsg.VirtualSelectionIncompleteOrTooLargeText);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var entries = new List<Entry>(descriptors.Count);
@@ -55,7 +67,7 @@ internal static partial class ClipboardVirtualStaging
             if (descriptor.Name.Contains('/') || segments.Any(segment => SafeNames.Validate(segment) is not null)
                 || !names.Add(descriptor.Name)
                 || (segments.Length > 1 && !directories.Contains(string.Join('\\', segments[..^1]))))
-                throw new InvalidOperationException("The clipboard includes an unsafe or incomplete virtual-file path. Nothing was pasted; extract the complete selection in Explorer first.");
+                throw Fault.New<InvalidOperationException>(ServicesMsg.VirtualFilePathUnsafeText);
             IStorageFile? file = null;
             if (descriptor.IsDirectory)
             {
@@ -69,20 +81,20 @@ internal static partial class ClipboardVirtualStaging
             {
                 if (fileIndex >= files.Count || files[fileIndex] is not IStorageFile storage
                     || !string.Equals(storage.Name, descriptor.Name, StringComparison.Ordinal))
-                    throw new InvalidOperationException("The clipboard's virtual-file selection is incomplete or out of order. Nothing was pasted.");
+                    throw Fault.New<InvalidOperationException>(ServicesMsg.VirtualSelectionIncompleteOrOutOfOrderText);
                 file = storage;
                 fileIndex++;
                 if (descriptor.Size is { } size)
                 {
                     if (size > MaximumBytes - declaredTotal)
-                        throw new InvalidOperationException("Virtual clipboard files exceed the 4 GiB paste limit. Nothing was pasted; extract them in Explorer first.");
+                        throw Fault.New<InvalidOperationException>(ServicesMsg.VirtualClipboardFilesExceedLimitText(MaximumBytes));
                     declaredTotal += size;
                 }
             }
             entries.Add(new Entry(descriptor, Path.Combine(segments), file));
         }
         if (fileIndex != files.Count)
-            throw new InvalidOperationException("The clipboard's virtual-file selection is incomplete or out of order. Nothing was pasted.");
+            throw Fault.New<InvalidOperationException>(ServicesMsg.VirtualSelectionIncompleteOrOutOfOrderText);
 
         var completion = new TaskCompletionSource<Prepared>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -91,7 +103,7 @@ internal static partial class ClipboardVirtualStaging
             try
             {
                 if (initialized < 0) Marshal.ThrowExceptionForHR(initialized);
-                completion.TrySetResult(StageOnSta(entries, tempRoot));
+                completion.TrySetResult(StageOnSta(entries, tempRoot, jobs));
             }
             catch (Exception ex) { completion.TrySetException(ex); }
             finally { if (initialized >= 0) OleUninitialize(); }
@@ -101,14 +113,16 @@ internal static partial class ClipboardVirtualStaging
         return completion.Task;
     }
 
-    private static Prepared StageOnSta(IReadOnlyList<Entry> entries, string tempRoot)
+    private static Prepared StageOnSta(IReadOnlyList<Entry> entries, string tempRoot, JobManager? jobs)
     {
+        using var owner = jobs?.BeginDirectMutation();
+        owner?.Verify();
         string parent = Path.Combine(tempRoot, Folder);
         Directory.CreateDirectory(parent);
         string directory = Path.Combine(parent, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var paths = new List<string>();
-        var prepared = new Prepared(directory, paths);
+        var prepared = new Prepared(directory, paths, jobs);
         try
         {
             long total = 0;
@@ -132,14 +146,14 @@ internal static partial class ClipboardVirtualStaging
                     while ((read = input.Read(buffer)) != 0)
                     {
                         if (read > MaximumBytes - total)
-                            throw new InvalidOperationException("Virtual clipboard files exceed the 4 GiB paste limit. Nothing was pasted; extract them in Explorer first.");
+                            throw Fault.New<InvalidOperationException>(ServicesMsg.VirtualClipboardFilesExceedLimitText(MaximumBytes));
                         output.Write(buffer, 0, read);
                         total += read;
                         fileBytes += read;
                     }
                 }
                 if (entry.Descriptor.Size is { } expected && fileBytes != expected)
-                    throw new IOException("A virtual clipboard file did not match its declared size. Nothing was pasted.");
+                    throw Fault.New<IOException>(ServicesMsg.VirtualFileSizeMismatchText);
                 // The virtual stream does not expose its containing archive's provenance. Apply the
                 // conservative Internet mark so extraction cannot silently remove a download warning.
                 File.WriteAllText(target + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
@@ -147,6 +161,7 @@ internal static partial class ClipboardVirtualStaging
                     File.SetLastWriteTimeUtc(target, modified);
                 if (!entry.Descriptor.Name.Contains('\\')) paths.Add(target);
             }
+            owner?.Verify();
             return prepared;
         }
         catch

@@ -1,0 +1,368 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Permissions",
+  "messages": {
+    "ModeEditingUnavailable": {
+      "text": "Mode editing is unavailable until this platform can bind the reviewed object.",
+      "role": "error",
+      "note": "Mode: the Unix permission bits of a file.",
+      "safety": true
+    },
+    "TooManyForMode": {
+      "text": "Select at most {limit} objects to change mode.",
+      "args": { "limit": { "type": "count", "example": "128" } },
+      "role": "error",
+      "safety": true
+    },
+    "ApplyToBoundItemsOnly": {
+      "text": "Apply the combined change to bound items only",
+      "role": "choice",
+      "note": "Check box. Bound items: those that FileCat holds open, so that the change reaches exactly them.",
+      "safety": true
+    },
+    "ReviewBoundItemsOnly": {
+      "text": "Review only the bound items and their trees",
+      "role": "choice",
+      "note": "Check box. Bound items: those that FileCat holds open, so that the change reaches exactly them.",
+      "safety": true
+    },
+    "AcceptSetIdClear": {
+      "text": "Accept clearing the reviewed set-ID bits",
+      "role": "choice",
+      "note": "Check box. Set-ID bits: the set-user-ID and set-group-ID permission bits of Unix.",
+      "safety": true
+    },
+    "DiscardModeChanges": {
+      "text": "Discard mode changes",
+      "role": "button",
+      "note": "Button: gives up what was changed in the fields for the mode; the other fields stay.",
+      "safety": true
+    },
+    "ModeChanges": {
+      "text": "Mode and group-class changes",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "AffectedEntries": {
+      "text": "Affected ACL entries and effective rights",
+      "role": "accessibleName",
+      "note": "Name of a list. ACL: access control list.",
+      "safety": true
+    },
+    "HiddenInFinder": {
+      "text": "Hidden in Finder",
+      "role": "choice",
+      "note": "Check box on macOS: the Finder does not show the file.",
+      "safety": true
+    },
+    "TimesAndHiddenInside": {
+      "text": "Also apply timestamps and Finder Hidden inside folders",
+      "role": "choice",
+      "note": "Check box. “Finder Hidden” is the check box “Hidden in Finder”.",
+      "safety": true
+    },
+    "TimesInside": {
+      "text": "Also apply timestamps inside folders",
+      "role": "choice",
+      "note": "Check box.",
+      "safety": true
+    },
+    "ModeInside": {
+      "text": "Also change mode inside selected folders",
+      "role": "choice",
+      "note": "Check box.",
+      "safety": true
+    },
+    "ExactExecute": {
+      "text": "Set requested execute bits on regular files that have no execute bit",
+      "role": "choice",
+      "note": "Check box.",
+      "safety": true
+    },
+    "ApplyTimestamp": {
+      "text": "Apply timestamp separately",
+      "role": "button",
+      "note": "Button: applies the time in the field and leaves the mode for a review of its own.",
+      "safety": true
+    },
+    "StopOperation": {
+      "text": "Stop operation",
+      "role": "button",
+      "note": "Button: stops a running change of permissions.",
+      "safety": true
+    },
+    "ReviewCurrentState": {
+      "text": "Review current state…",
+      "role": "button",
+      "note": "Button: reads the permissions again and shows them.",
+      "safety": true
+    },
+    "ClosePermissions": {
+      "text": "Close permissions and times",
+      "role": "accessibleName",
+      "note": "Name of the button that closes the dialog.",
+      "safety": true
+    },
+    "CloseView": {
+      "text": "Close view",
+      "role": "button",
+      "note": "Button: closes the dialog while the operation goes on.",
+      "safety": true
+    },
+    "CloseViewName": {
+      "text": "Close view and continue in Operations",
+      "role": "accessibleName",
+      "note": "Operations: the name of a window.",
+      "safety": true,
+      "quotes": ["App.Permissions.CloseView", "Core.CommandTitles.Operations"]
+    },
+    "CloseViewHelp": {
+      "text": "This keeps the running operation in Operations.",
+      "role": "accessibleHelp",
+      "note": "Operations: the name of a window.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "PermissionsTitle": {
+      "text": "Permissions and times",
+      "role": "title",
+      "note": "Title of the window in which the permissions and the times of the marked items are changed.",
+      "safety": true
+    },
+    "SelectedObjects": {
+      "text": { "one": "{count} selected object", "other": "{count} selected objects" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Objects: files and folders.",
+      "safety": true,
+      "deferred": true
+    },
+    "ModeAppliesToSelected": {
+      "text": "Mode changes apply to the selected objects themselves. Bound objects {bound} of {total}.",
+      "args": { "bound": "number", "total": "number" },
+      "role": "dialogBody",
+      "note": "Bound objects: those that FileCat holds open, so that the change reaches exactly them.",
+      "safety": true
+    },
+    "RefusedObjects": {
+      "text": "Objects unavailable for mode changes",
+      "role": "accessibleName",
+      "note": "Name of a list.",
+      "safety": true
+    },
+    "Modified": {
+      "text": "Modified",
+      "role": "label",
+      "note": "Above a text box and its name: the time of the last change of a file.",
+      "safety": true
+    },
+    "Created": {
+      "text": "Created",
+      "role": "label",
+      "note": "Above a text box and its name: the time when a file was created.",
+      "safety": true
+    },
+    "CurrentStateUnreadable": {
+      "text": "Could not read the current state.",
+      "role": "status",
+      "note": "The reason follows as a sentence of its own.",
+      "deferred": true,
+      "safety": true
+    },
+    "DiscardTitle": {
+      "text": "Discard changes?",
+      "role": "title",
+      "note": "Title of the question before a window with unsaved changes closes.",
+      "safety": true
+    },
+    "DiscardQuestion": {
+      "text": "Discard the unsent changes to permissions and times?",
+      "role": "question",
+      "safety": true
+    },
+    "CorrectOctalOrDiscard": {
+      "text": "Correct the octal value or discard the mode changes.",
+      "role": "error",
+      "safety": true
+    },
+    "ReopenForFreshPermissions": {
+      "text": "Reopen this dialog to review fresh permissions, or discard the mode changes to apply timestamps separately.",
+      "role": "error",
+      "safety": true
+    },
+    "OneFileSystemAtATime": {
+      "text": "Review a mode tree on one mounted filesystem at a time.",
+      "role": "error",
+      "safety": true
+    },
+    "ConfirmBoundBeforeTrees": {
+      "text": "Confirm the bound objects above before reviewing their folder trees.",
+      "role": "error",
+      "safety": true
+    },
+    "UseFolderTreeOption": {
+      "text": "Use the folder-tree option for recursive mode changes, or turn off recursive timestamps.",
+      "role": "error",
+      "safety": true
+    },
+    "NoDescendantsHere": {
+      "text": "Mode changes cannot include descendants here. Turn off recursion or discard the mode changes.",
+      "role": "error",
+      "safety": true
+    },
+    "ConfirmBoundOrDiscard": {
+      "text": "Confirm the bound objects above or discard the mode changes to edit timestamps separately.",
+      "role": "error",
+      "safety": true
+    },
+    "AcceptSetIdClearance": {
+      "text": "Accept the reviewed set-ID clearance to apply these changes.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidModifiedTime": {
+      "text": "Enter a valid modified time or clear the field.",
+      "role": "error",
+      "safety": true
+    },
+    "ApplyTimestampFirst": {
+      "text": "Apply the timestamp separately or clear its field before reviewing tree mode.",
+      "role": "error",
+      "safety": true
+    },
+    "InvalidCreationTime": {
+      "text": "Enter a valid creation time or clear the field.",
+      "role": "error",
+      "safety": true
+    },
+    "ApplyCreationTimeFirst": {
+      "text": "Apply the creation time or Finder Hidden change separately before reviewing tree mode.",
+      "role": "error",
+      "safety": true
+    },
+    "ModifiedTimeNotVerified": {
+      "text": "The modified time cannot be verified in the combined change. Apply it separately.",
+      "role": "error",
+      "safety": true
+    },
+    "ApplyModeSeparately": {
+      "text": "Apply the mode change separately because it changes who can write a selected folder.",
+      "role": "error",
+      "safety": true
+    },
+    "SelectionChangedReopen": {
+      "text": "The original selection changed. Reopen the dialog to review it again.",
+      "role": "status",
+      "safety": true
+    },
+    "CheckingObjects": {
+      "text": "Checking the reviewed objects…",
+      "role": "status",
+      "safety": true
+    },
+    "SelectionChangedBeforeSubmission": {
+      "text": "The original selection changed before submission.",
+      "role": "error",
+      "safety": true
+    },
+    "ApplyingChanges": {
+      "text": "Applying changes. Follow progress in Operations.",
+      "role": "status",
+      "note": "Operations: the name of a window.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "CurrentPermissionsTitle": {
+      "text": "Current permissions and times",
+      "role": "title",
+      "safety": true
+    },
+    "OneNamePerHardLink": {
+      "text": "Select one name for each hard-linked object in the same permissions review.",
+      "role": "error",
+      "safety": true
+    },
+    "GroupClassLimit": {
+      "text": "group-class limit {before} → {after}",
+      "args": { "before": { "type": "code", "example": "rwx" }, "after": { "type": "code", "example": "r-x" } },
+      "role": "label",
+      "note": "Part of a line after a separator. The group-class limit is the mask of a POSIX ACL.",
+      "deferred": true,
+      "safety": true
+    },
+    "ConfiguredRights": {
+      "text": "configured {rights}",
+      "args": { "rights": { "type": "code", "example": "rwx" } },
+      "role": "label",
+      "note": "Part of a line after a separator: the rights that an entry of an ACL names.",
+      "deferred": true,
+      "safety": true
+    },
+    "EffectiveRights": {
+      "text": "effective {before} → {after}",
+      "args": { "before": { "type": "code", "example": "rwx" }, "after": { "type": "code", "example": "r-x" } },
+      "role": "label",
+      "note": "Part of a line after a separator: the rights that an entry of an ACL really gives.",
+      "deferred": true,
+      "safety": true
+    },
+    "UserEntry": {
+      "text": "User {id}",
+      "args": { "id": { "type": "code", "example": "1000" } },
+      "role": "label",
+      "note": "Entry of an access control list for one user account.",
+      "deferred": true,
+      "safety": true
+    },
+    "GroupEntry": {
+      "text": "Group {id}",
+      "args": { "id": { "type": "code", "example": "1000" } },
+      "role": "label",
+      "note": "Entry of an access control list for one group.",
+      "deferred": true,
+      "safety": true
+    },
+    "OwningGroup": {
+      "text": "Owning group",
+      "role": "label",
+      "note": "Entry of an access control list for the group that owns the file.",
+      "deferred": true,
+      "safety": true
+    },
+    "AuthorizationTitle": {
+      "text": "Inspect with authorization",
+      "role": "title",
+      "note": "Title of the question whether FileCat asks the system for an administrator’s authorization to read permissions.",
+      "safety": true
+    },
+    "VerdictCount": {
+      "text": "{verdict} {count}",
+      "args": { "verdict": { "type": "msg", "example": "Verified" }, "count": "number" },
+      "role": "label",
+      "note": "Part of a list of results, such as “Verified 3”.",
+      "deferred": true,
+      "safety": true
+    },
+    "ReviewServerPathResults": {
+      "text": "{results}. Review the server-path results in Operations.",
+      "args": { "results": { "type": "msg", "example": "Verified 3" } },
+      "role": "status",
+      "note": "{results}: a list such as “Verified 3 · Refused 1”. Operations: the name of a window.",
+      "deferred": true,
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "ReviewObjectDetails": {
+      "text": "{results}. Review object details in Operations.",
+      "args": { "results": { "type": "msg", "example": "Verified 3" } },
+      "role": "status",
+      "note": "{results}: a list such as “Verified 3 · Refused 1”. Operations: the name of a window.",
+      "deferred": true,
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    }
+  }
+}

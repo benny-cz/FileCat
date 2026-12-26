@@ -1,0 +1,14 @@
+guest=fc-ecryptfs-rebind arch=x86_64 kernel=6.8.0-155-generic
+before_upper=98 ecryptfs /mnt/filecat-ecryptfs-rebind-qa
+before_lower=31 ext4   /
+before_lower_inode=2049:262261
+after_upper=98 ecryptfs /mnt/filecat-ecryptfs-rebind-qa
+after_source_path=135 tmpfs  /var/lib/filecat-ecryptfs-rebind-qa/lower
+after_pinned_lower=31 ext4   /
+after_pinned_inode=2049:262261
+after_source_path_inode=48:1
+pinned_lower_encrypted_file_count=2
+rebound_source_path_file_count=0
+plaintext_lower_match=false
+readback_after_rebind=ok
+finished_utc=2026-12-15T05:58:32Z

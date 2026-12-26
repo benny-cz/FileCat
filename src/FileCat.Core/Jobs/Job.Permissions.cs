@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Permissions;
 
 namespace FileCat.Core.Jobs;
@@ -49,8 +51,8 @@ public sealed partial class JobManager
         operation.TransferToJob();
         try
         {
-            if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw new InvalidOperationException(refusal);
-            if (_createPermissionJournal is null) throw new InvalidOperationException("Private permissions history is unavailable.");
+            if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
+            if (_createPermissionJournal is null) throw Fault.New<InvalidOperationException>(JobsMsg.PrivatePermissionsHistoryUnavailableText);
             return Submit(new JobRequest
             {
                 Kind = JobKind.Permissions, Sources = operation.Targets.Select(target => target.Source).ToImmutableArray(), Mode = QueueMode.Queue
@@ -69,7 +71,7 @@ public sealed partial class JobManager
         catch (Exception error)
         {
             AppLog.Warn("Permission binding release could not be confirmed", error);
-            job.AddIssue(new(IssueSeverity.Error, "", "Release of the reviewed permission bindings could not be confirmed.", StepOutcome.Uncertain));
+            job.AddIssue(new(IssueSeverity.Error, "", JobsMsg.ReleaseReviewedPermissionBindingsCouldNotText, StepOutcome.Uncertain));
             return false;
         }
     }

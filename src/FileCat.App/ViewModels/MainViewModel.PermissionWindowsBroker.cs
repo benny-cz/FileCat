@@ -6,6 +6,9 @@ using FileCat.Core.FileSystem;
 using FileCat.Core.Permissions;
 using FileCat.Platform.Windows.Elevation;
 using FileCat.Platform.Windows.Permissions;
+using FileCat.App.Messages;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -32,7 +35,7 @@ public sealed partial class MainViewModel
         using var cancellation = new CancellationTokenSource();
         var closer = new DialogCloser();
         var waiting = ShowAuthorizationWaitAsync(dialogs, Formatters.SafeName(item.Snapshot.Subject.DisplayPath),
-            "Windows asks for administrator approval to read this item's security metadata.", closer);
+            PermissionWindowsBrokerMsg.WindowsAsks, closer);
         var inspect = Task.Run(() => WindowsPermissionService.InspectWithAuthorizationAsync(item.Inspection,
             WindowsPermissionService.DiscretionarySections | PermissionSections.Audit, Services.Paths.IsPortable,
             Services.Paths.ElevationExchangeDirectory, owner, cancellation.Token));
@@ -47,21 +50,21 @@ public sealed partial class MainViewModel
 
             var snapshot = observation.Snapshot;
             bool volumeRoot = Services.Permissions is WindowsPermissionService windows && windows.CanReviewVolumeRoot(snapshot);
-            string? refusal = WindowsPermissionService.EditRefusal(snapshot);
+            LocalizedText? refusal = WindowsPermissionService.EditRefusal(snapshot);
             var actions = new List<PermissionInspectorAction>();
             if (refusal is null)
             {
-                actions.Add(new("Change owner…", "owner", PermissionInspectorArea.Ownership, _ => true));
+                actions.Add(new(PermissionEditorMsg.ChangeOwner, "owner", PermissionInspectorArea.Ownership, _ => true));
                 if (snapshot.Access.Value?.Acl is WindowsDacl { Form: WindowsDaclForm.Entries, Revision: 2 or 4 })
-                    actions.Add(new("Edit access ACL…", "acl", PermissionInspectorArea.Access, _ => true));
+                    actions.Add(new(PermissionEditorMsg.EditAccessAcl, "acl", PermissionInspectorArea.Access, _ => true));
                 if (snapshot.Audit.Value?.Acl is WindowsSacl { Revision: null or 2 or 4 })
-                    actions.Add(new("Edit audit rules…", "audit", PermissionInspectorArea.Auditing, _ => true));
+                    actions.Add(new(PermissionEditorMsg.EditAuditRules, "audit", PermissionInspectorArea.Auditing, _ => true));
             }
-            if (volumeRoot) actions.Add(new("Edit volume root access rules…", "acl", PermissionInspectorArea.Access, _ => true));
+            if (volumeRoot) actions.Add(new(PermissionEditorMsg.EditVolumeRootRules, "acl", PermissionInspectorArea.Access, _ => true));
             var inspectorCloser = new DialogCloser();
             var view = new PermissionInspectorView([(item.Name, snapshot)], copy, [volumeRoot ? null : refusal], Services.PermissionPrincipalNames,
                 actions, inspectorCloser);
-            var choice = await dialogs.ShowCustomAsync("Authorized permissions and ownership", view, [new("Close", "close", IsDefault: true, IsCancel: true)],
+            var choice = await dialogs.ShowCustomAsync(PermissionLinuxBrokerMsg.AuthorizedTitle, view, [view.CloseButton()],
                 closer: inspectorCloser, resizable: true,
                 behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.authorized" });
             if (choice is string command && command is "owner" or "acl" or "audit" && actions.Any(action => action.Result == command) &&
@@ -74,7 +77,7 @@ public sealed partial class MainViewModel
             InvalidDataException or Win32Exception or TimeoutException)
         {
             if (!Services.Io.IsStopped && !cancellation.IsCancellationRequested)
-                await dialogs.AlertAsync("Authorized inspection unavailable", Formatters.SafeName(error.Message));
+                await dialogs.AlertAsync(PermissionLinuxBrokerMsg.AuthorizedUnavailableTitle, ErrorText.ForPeople(error));
         }
     }
 }

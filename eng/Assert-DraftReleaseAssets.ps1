@@ -10,24 +10,27 @@ param(
     [switch]$VerifyUpload,
     [string]$UploadedAssetsJson,
     [long]$ExpectedReleaseID,
-    # The signed-candidate path: a v1.0.0-rc.N tag whose Windows files the signing job signed. Previews never take it.
+    # The signed-candidate path: a vX.Y.Z-rc.N tag whose Windows files the signing job signed. Previews never take it.
     [switch]$SignedCandidate
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $Policy = & (Join-Path $PSScriptRoot 'Assert-ProducerReference.ps1') -Reference $Reference -EventName push
-if ($SignedCandidate) {
-    if ($Policy.Mode -cne 'prerelease' -or $Reference -cnotmatch '^refs/tags/v1\.0\.0-rc\.[1-9][0-9]*$') {
-        throw 'Signed-candidate asset upload requires a 1.0.0 RC tag; previews keep the unsigned draft path.'
-    }
-}
-elseif ($Policy.Mode -cne 'prerelease' -or $Reference -cnotmatch '^refs/tags/v1\.0\.0-preview\.[1-9][0-9]*$') {
-    throw 'Draft asset upload requires a 1.0.0 preview tag; RC artifacts need the separate signed-candidate path.'
-}
+$Release = '(?<release>(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))'
 $Tag = $Reference.Substring('refs/tags/'.Length)
-# A candidate's packages are FileCat 1.0.0 built from its RC tag (I634), and their manifest records that tag; a
-# preview's packages carry the preview's own version and no candidate reference.
-$Version = if ($SignedCandidate) { '1.0.0' } else { $Tag.Substring(1) }
+if ($SignedCandidate) {
+    if ($Policy.Mode -cne 'prerelease' -or $Reference -cnotmatch "^refs/tags/v$Release-rc\.[1-9][0-9]*$") {
+        throw 'Signed-candidate asset upload requires an RC tag vX.Y.Z-rc.N; previews keep the unsigned draft path.'
+    }
+    # A candidate's packages are its release version X.Y.Z built from its RC tag (I634), and their manifest records
+    # that tag.
+    $Version = $Matches.release
+}
+elseif ($Policy.Mode -cne 'prerelease' -or $Reference -cnotmatch "^refs/tags/v$Release-preview\.[1-9][0-9]*$") {
+    throw 'Draft asset upload requires a preview tag vX.Y.Z-preview.N; RC artifacts need the separate signed-candidate path.'
+}
+# A preview's packages carry the preview's own version and no candidate reference.
+else { $Version = $Tag.Substring(1) }
 $Path = [IO.Path]::GetFullPath($ManifestPath)
 $Directory = [IO.Path]::GetDirectoryName($Path)
 $Current = Get-Item -LiteralPath $Directory -Force
@@ -55,9 +58,30 @@ $Names = @(switch ($Manifest.Platform) {
         "FileCat-$NumericVersion-win-$Architecture-setup.exe"; "FileCat-$Version-win-$Architecture-portable.zip"
         "FileCat-$Version-win-$Architecture-fdd.zip"; "sbom-$Version-win-$Architecture-setup-payload.spdx.json"
         "sbom-$Version-win-$Architecture-portable.spdx.json"; "sbom-$Version-win-$Architecture-fdd.spdx.json"
+        "filecat-tui-$Version-win-$Architecture.zip"; "sbom-$Version-win-$Architecture-terminal-zip.spdx.json"
+        if ($SignedCandidate -and [version]$Version -gt [version]'1.1.1') {
+            "filecat-tui-$Version-win-$Architecture-setup.exe"
+            "sbom-$Version-win-$Architecture-terminal-setup-payload.spdx.json"
+        }
     } }
-    linux { "FileCat-$Version-linux-x64.tar.gz"; "filecat_${Version}_amd64.deb"; "FileCat-$Version-x86_64.AppImage"; "FileCat-$Version-linux-x64-appimage-runtime-source.tar.gz"; "sbom-$Version-linux-x64-tar.spdx.json"; "sbom-$Version-linux-x64-deb.spdx.json"; "sbom-$Version-linux-x64-appimage.spdx.json" }
-    macos { "FileCat-$Version-osx-arm64.zip"; "sbom-$Version-osx-arm64-macos-app.spdx.json" }
+    linux { "FileCat-$Version-linux-x64.tar.gz"; "filecat_${Version}_amd64.deb"; "FileCat-$Version-x86_64.AppImage"; "FileCat-$Version-linux-x64-appimage-runtime-source.tar.gz"; "sbom-$Version-linux-x64-tar.spdx.json"; "sbom-$Version-linux-x64-deb.spdx.json"; "sbom-$Version-linux-x64-appimage.spdx.json"
+        "filecat-tui-$Version-linux-x64.tar.gz"; "filecat-tui_${Version}_amd64.deb"; "sbom-$Version-linux-x64-terminal-tar.spdx.json"; "sbom-$Version-linux-x64-terminal-deb.spdx.json"
+        # From 1.2.0: the Fedora RPMs (a preview X.Y.Z-<pre> is RPM X.Y.Z-0.<pre>) and Linux arm64 packages.
+        if ([version](($Version -split '-')[0]) -ge [version]'1.2.0') {
+            $Rpm = if ($Version -cmatch '^(\d+\.\d+\.\d+)-([0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)$') { "$($Matches[1])-0.$($Matches[2])" } else { "$Version-1" }
+            "filecat-$Rpm.fc45.x86_64.rpm"; "filecat-tui-$Rpm.fc45.x86_64.rpm"; "filecat-launch-guard-$Rpm.fc45.x86_64.rpm"
+            "sbom-$Version-linux-x64-rpm.spdx.json"; "sbom-$Version-linux-x64-terminal-rpm.spdx.json"; "sbom-$Version-linux-x64-launch-guard-rpm.spdx.json"
+            "FileCat-$Version-linux-arm64.tar.gz"; "filecat_${Version}_arm64.deb"; "sbom-$Version-linux-arm64-tar.spdx.json"; "sbom-$Version-linux-arm64-deb.spdx.json"
+            "FileCat-$Version-aarch64.AppImage"; "FileCat-$Version-linux-arm64-appimage-runtime-source.tar.gz"; "sbom-$Version-linux-arm64-appimage.spdx.json"
+            "filecat-tui-$Version-linux-arm64.tar.gz"; "filecat-tui_${Version}_arm64.deb"; "sbom-$Version-linux-arm64-terminal-tar.spdx.json"; "sbom-$Version-linux-arm64-terminal-deb.spdx.json"
+        }
+        # After 1.2.0: the Flatpak, and the launch service that it needs on the system.
+        if ([version](($Version -split '-')[0]) -gt [version]'1.2.0') {
+            "FileCat-$Version-x86_64.flatpak"; "sbom-$Version-linux-x64-flatpak.spdx.json"
+            "filecat-flatpak-bridge_${Version}_all.deb"; "filecat-flatpak-bridge-$Rpm.fc45.noarch.rpm"
+            "sbom-$Version-linux-x64-flatpak-bridge-deb.spdx.json"; "sbom-$Version-linux-x64-flatpak-bridge-rpm.spdx.json"
+        } }
+    macos { "FileCat-$Version-osx-arm64.zip"; "sbom-$Version-osx-arm64-macos-app.spdx.json"; "filecat-tui-$Version-osx-arm64.tar.gz"; "sbom-$Version-osx-arm64-terminal-tar.spdx.json" }
 })
 if (($Manifest.Files.Name -join "`n") -cne ($Names -join "`n")) { throw 'Manifest asset names differ from the platform contract.' }
 $Pins = @(foreach ($Expected in $Manifest.Files) {
@@ -65,6 +89,38 @@ $Pins = @(foreach ($Expected in $Manifest.Files) {
     if ($Actual.Bytes -ne $Expected.Bytes -or $Actual.SHA256 -cne $Expected.SHA256) { throw 'Selected package bytes changed.' }
     $Actual
 }) + $ManifestPin
+if ($env:FILECAT_CI_PROVIDER -eq 'gitlab') {
+    # GitLab CI (eng/ci/gitlab): the draft is the generic package filecat-drafts/<tag> of the private project
+    # (GitLabDrafts.psm1). GitLab's pipeline variables pin the tag's commit. Before an upload, a selected name that already
+    # exists is refused; after it, every selected file is downloaded again and its size and SHA-256 compared.
+    Import-Module (Join-Path $PSScriptRoot 'ci/gitlab/GitLabDrafts.psm1') -Force
+    $Requests = [Collections.Generic.List[string]]::new()
+    if ($env:CI_COMMIT_TAG -cne $Tag -or $env:CI_COMMIT_SHA -cne $SourceCommit) { throw 'Remote tag differs from the selected source commit.' }
+    $ReleaseID = $null
+    $Assets = [Collections.Generic.List[object]]::new()
+    $RegistryFiles = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+    if ($VerifyUpload) {
+        foreach ($File in (Get-FileCatGitLabDraftInventory -Package 'filecat-drafts' -Version $Tag)) { $RegistryFiles.Add($File.name, $File) }
+    }
+    foreach ($Pin in $Pins) {
+        $Requests.Add("gitlab:filecat-drafts/$Tag/$($Pin.Name)")
+        if (-not $VerifyUpload) {
+            if (Test-FileCatGitLabDraftFile -Package 'filecat-drafts' -Version $Tag -Name $Pin.Name) { throw 'An existing release asset conflicts with the selected upload; preserve it even if its hash matches.' }
+            continue
+        }
+        $Remote = Get-FileCatGitLabDraftFile -Package 'filecat-drafts' -Version $Tag -Name $Pin.Name
+        if ($null -eq $Remote) { continue }
+        $RegistryFile = $null
+        if (-not $RegistryFiles.TryGetValue($Pin.Name, [ref]$RegistryFile) -or
+            $RegistryFile.size -ne $Remote.Size -or $RegistryFile.digest -cne "sha256:$($Remote.SHA256)" -or
+            $RegistryFile.package_id -ne $ExpectedReleaseID) {
+            throw "Registry identity, size or digest does not match the downloaded asset $($Pin.Name)."
+        }
+        $Assets.Add([pscustomobject]@{ id = $RegistryFile.id; name = $Remote.Name; label = ''
+            size = $Remote.Size; digest = "sha256:$($Remote.SHA256)" })
+    }
+    if ($VerifyUpload) { $ReleaseID = $ExpectedReleaseID }
+} else {
 if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) { throw 'Read-only GitHub preflight requires an authenticated token.' }
 $Headers = @{Authorization="Bearer $env:GH_TOKEN";Accept='application/vnd.github+json';'X-GitHub-Api-Version'='2022-11-28'}
 $Api = "https://api.github.com/repos/$Repository"
@@ -124,6 +180,7 @@ if ($Releases.Count -eq 1) {
             if (-not $VerifyUpload -and ($Asset.name -ieq $Pin.Name -or $Asset.label -ieq $Pin.Name)) { throw 'An existing release asset conflicts with the selected upload; preserve it even if its hash matches.' }
         }
     }
+}
 }
 $UploadedIDs = [Collections.Generic.HashSet[long]]::new()
 if ($VerifyUpload) {

@@ -1,0 +1,105 @@
+{
+  "new": "cab-fuzz-candidate-b446-shared-seeds.tar.gz",
+  "old": "shared-evidence.tar.gz",
+  "targets": {
+    "capture-record": {
+      "new": 6,
+      "old": 6,
+      "identical": 6,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "journal-record": {
+      "new": 6,
+      "old": 6,
+      "identical": 6,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "journal-state": {
+      "new": 12,
+      "old": 12,
+      "identical": 12,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "manifest-member": {
+      "new": 10,
+      "old": 10,
+      "identical": 10,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "publication-races": {
+      "new": 181,
+      "old": 181,
+      "identical": 181,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "repeated-cancel": {
+      "new": 3,
+      "old": 3,
+      "identical": 3,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "save-copy-intent": {
+      "new": 6,
+      "old": 6,
+      "identical": 6,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "save-copy-receipt": {
+      "new": 7,
+      "old": 7,
+      "identical": 7,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "session-record": {
+      "new": 10,
+      "old": 10,
+      "identical": 10,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "stream-faults": {
+      "new": 12,
+      "old": 12,
+      "identical": 12,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "worker-frames": {
+      "new": 13,
+      "old": 13,
+      "identical": 13,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    }
+  }
+}

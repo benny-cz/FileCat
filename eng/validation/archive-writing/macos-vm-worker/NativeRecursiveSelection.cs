@@ -2,6 +2,7 @@ using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 internal static class NativeRecursiveSelection
 {
@@ -26,7 +27,7 @@ internal static class NativeRecursiveSelection
                 var profile = new ArchiveWriteProfile(format); var plan = selection.CreatePlan(profile, null, [], true, ct);
                 string target = Path.Combine(root, "result-" + format);
                 using var journal = JobJournal.Create(Path.Combine(output, "journals-" + format), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                    Archive = new(target, null, [], Profile: profile) }, "owned VM recursive selection", "owned", [], []));
+                    Archive = new(target, null, [], Profile: profile) }, LocalizedText.Rendered("owned VM recursive selection"), "owned", [], []));
                 VmProcess Launch(byte role, Guid nonce)
                 { var worker = new VmProcess(native, kernel, initrd, nonce, role, Path.Combine(output, format + "-" + role + ".log")); workers.Add(worker); return worker; }
                 using var prepared = await ArchiveJournaledContainerPreparation.PrepareAsync(journal, target, plan, null, selection.Inputs.Bindings,

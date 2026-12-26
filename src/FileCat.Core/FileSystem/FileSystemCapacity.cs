@@ -5,10 +5,25 @@ namespace FileCat.Core.FileSystem;
 /// <summary>The volume actually queried, separate from the scheduler's device grouping key.</summary>
 public sealed record FileSystemCapacitySnapshot(string VolumeIdentity, long AvailableBytes);
 
+/// <summary>
+/// The space of the volume containing a directory: what the user may still write, and the volume's size as the system
+/// reports it to this user. On Windows that is GetDiskFreeSpaceEx's total for the caller, which a disk quota lowers;
+/// elsewhere it is the file system's size, root-reserved blocks included, so it can exceed available plus what files use.
+/// </summary>
+public sealed record FileSystemVolumeSpace(string VolumeIdentity, long AvailableBytes, long TotalBytes);
+
 /// <summary>Available-to-user bytes for the filesystem containing a directory, after resolving links.</summary>
 public static unsafe partial class FileSystemCapacity
 {
-    public static FileSystemCapacitySnapshot? Query(string path)
+    public static FileSystemCapacitySnapshot? Query(string path) =>
+        QuerySpace(path) is { } space ? new FileSystemCapacitySnapshot(space.VolumeIdentity, space.AvailableBytes) : null;
+
+    /// <summary>
+    /// The available bytes, as <see cref="Query"/> reads them, and the size of the same volume as
+    /// <see cref="FileSystemVolumeSpace"/> describes it (the caller's quota on Windows, reserved blocks included elsewhere).
+    /// A volume that reports no size (a pseudo filesystem) has a total of 0.
+    /// </summary>
+    public static FileSystemVolumeSpace? QuerySpace(string path)
     {
         try
         {
@@ -18,8 +33,8 @@ public static unsafe partial class FileSystemCapacity
                 // DriveInfo maps mounted folders to the enclosing drive and rejects UNC shares.
                 // The native calls use the volume containing this directory, including mount points.
                 string? volume = WindowsContainingVolume(resolved);
-                if (volume is null || !GetDiskFreeSpaceEx(volume, out ulong available, out _, out _)) return null;
-                return new FileSystemCapacitySnapshot(volume, (long)Math.Min(available, long.MaxValue));
+                if (volume is null || !GetDiskFreeSpaceEx(volume, out ulong available, out ulong total, out _)) return null;
+                return new FileSystemVolumeSpace(volume, (long)Math.Min(available, long.MaxValue), (long)Math.Min(total, long.MaxValue));
             }
             resolved = UnixFiles.RealPath(resolved) ?? resolved;
             var drives = DriveInfo.GetDrives();
@@ -27,7 +42,7 @@ public static unsafe partial class FileSystemCapacity
             DriveInfo? drive = drives.FirstOrDefault(d => d.Name == root);
             if (drive is null || !drive.IsReady) return null;
             long free = drive.AvailableFreeSpace;
-            return free < 0 ? null : new FileSystemCapacitySnapshot(drive.Name, free);
+            return free < 0 ? null : new FileSystemVolumeSpace(drive.Name, free, Math.Max(0, drive.TotalSize));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

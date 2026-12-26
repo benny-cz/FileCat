@@ -1,0 +1,23 @@
+post_install() {
+    cat <<'EOF'
+FileCat's Flatpak starts only while this service's socket is on. Turn it on with:
+    sudo systemctl enable --now filecat-account-bridge.socket
+EOF
+}
+
+post_upgrade() {
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload || :
+        # Ends a service that runs the previous version; the next FileCat starts this one. A socket that is off stays off.
+        systemctl try-restart filecat-account-bridge.socket || :
+    fi
+}
+
+pre_remove() {
+    if [ -d /run/systemd/system ]; then
+        systemctl disable --now filecat-account-bridge.socket || :
+        systemctl stop filecat-account-bridge.service || :
+    else
+        systemctl disable filecat-account-bridge.socket || :
+    fi
+}

@@ -9,6 +9,52 @@ public sealed class ResultSetBulkRemovalTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(12000)]
+    public void Batch_follow_of_completed_moves_keeps_order_notes_and_unmoved_members(int members)
+    {
+        var set = new ResultSet("moves", "Moved originals", "Synthetic references; no files opened");
+        var source = new Location("owned-test", "source");
+        var target = new Location("owned-test", "target");
+        var items = Enumerable.Range(0, members)
+            .Select(i => new ItemRef(source, $"member-{i:D6}", EntryKind.File)).ToArray();
+        foreach (var item in items) { set.Add(item, "old/folder"); set.SetNote(item, "reviewed"); }
+        var changes = items.Where((_, i) => i % 2 == 0).ToDictionary(
+            item => item, item => (Replacement: new ItemRef(target, item.Name, item.Kind), RelativeFolder: (string?)string.Empty));
+        changes[new ItemRef(source, "missing", EntryKind.File)] = (new ItemRef(target, "missing", EntryKind.File), string.Empty);
+        int notifications = 0;
+        set.Changed += () => notifications++;
+        Assert.Equal((members + 1) / 2, set.ReplaceRange(changes));
+        Assert.Equal(members == 0 ? 0 : 1, notifications);
+        var result = set.Snapshot();
+        Assert.Equal(members, result.Count);
+        for (int i = 0; i < members; i++)
+        {
+            Assert.Equal(items[i].Name, result[i].Item.Name);
+            Assert.Equal(i % 2 == 0 ? target : source, result[i].Item.Parent);
+            Assert.Equal(i % 2 == 0 ? string.Empty : "old/folder", result[i].Relative);
+            Assert.Equal("reviewed", set.NoteOf(result[i].Item));
+        }
+    }
+
+    [Fact]
+    public void Batch_follow_keeps_an_existing_destination_reference_and_its_note()
+    {
+        var set = new ResultSet("moves", "Moved originals", "Synthetic references");
+        var source = new ItemRef(new Location("owned-test", "source"), "same", EntryKind.File);
+        var destination = new ItemRef(new Location("owned-test", "target"), "same", EntryKind.File);
+        set.Add(source, "before"); set.SetNote(source, "old note");
+        set.Add(destination, "already here"); set.SetNote(destination, "keep this note");
+        Assert.Equal(1, set.ReplaceRange(new Dictionary<ItemRef, (ItemRef Replacement, string? RelativeFolder)>
+        { [source] = (destination, string.Empty) }));
+        var remaining = Assert.Single(set.Snapshot());
+        Assert.Equal(destination, remaining.Item);
+        Assert.Equal("already here", remaining.Relative);
+        Assert.Equal("keep this note", set.NoteOf(destination));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(12000)]
     public void Unordered_repeated_and_missing_selections_preserve_remaining_order_notes_and_folders(int members)
     {
         var set = new ResultSet("bulk", "Owned bulk removal", "Synthetic references; no files opened");

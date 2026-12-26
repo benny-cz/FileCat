@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -39,6 +41,7 @@ public sealed unsafe partial class WindowsHiddenData : IHiddenData, IHiddenValue
                 do
                 {
                     string name = new string(data.StreamName);
+                    // l10n: technical (the notation of a stream's name)
                     const string suffix = ":$DATA";
                     if (name.Length > suffix.Length + 1 && name[0] == ':' && name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
                         items.Add(new HiddenItem(name[1..^suffix.Length], HiddenKind.Stream, data.StreamSize));
@@ -54,7 +57,7 @@ public sealed unsafe partial class WindowsHiddenData : IHiddenData, IHiddenValue
     {
         if (max < 0) throw new ArgumentOutOfRangeException(nameof(max));
         if (item.Kind == HiddenKind.NtfsAttribute) return ReadExactEa(path, item, max);
-        if (item.Kind != HiddenKind.Stream) throw new NotSupportedException("This supplementary category does not belong to the Windows adapter.");
+        if (item.Kind != HiddenKind.Stream) throw Fault.New<NotSupportedException>(Windows2Msg.ThisSupplementaryCategoryDoesNotBelongText);
         using var stream = Open(path, item);
         var buffer = new byte[(int)Math.Min(max, stream.Length)];
         int read = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
@@ -64,13 +67,13 @@ public sealed unsafe partial class WindowsHiddenData : IHiddenData, IHiddenValue
     public Stream Open(string path, HiddenItem item) => item.Kind == HiddenKind.NtfsAttribute
         ? new MemoryStream(Read(path, item, int.MaxValue), writable: false)
         : item.Kind == HiddenKind.Stream ? new FileStream(OpenExactStream(path, item, 1 /* FILE_READ_DATA */), FileAccess.Read, 1 << 16)
-        : throw new NotSupportedException("This supplementary category does not belong to the Windows adapter.");
+        : throw Fault.New<NotSupportedException>(Windows2Msg.ThisSupplementaryCategoryDoesNotBelongText);
 
     Stream IHiddenValueRead.OpenReviewedValue(string path, HiddenItem item, FileIdentity reviewed) => item.Kind == HiddenKind.NtfsAttribute
         ? new MemoryStream(ReadExactEa(path, item, int.MaxValue, reviewed: reviewed), writable: false)
         : item.Kind == HiddenKind.Stream
             ? new FileStream(OpenExactStream(path, item, 1 /* FILE_READ_DATA */, reviewed: reviewed), FileAccess.Read, 1 << 16)
-            : throw new NotSupportedException("This supplementary category does not belong to the Windows adapter.");
+            : throw Fault.New<NotSupportedException>(Windows2Msg.ThisSupplementaryCategoryDoesNotBelongText);
 
     void IHiddenValueOutput.RequireClearSource(string path)
     {
@@ -85,7 +88,7 @@ public sealed unsafe partial class WindowsHiddenData : IHiddenData, IHiddenValue
     {
         if (item.Kind == HiddenKind.NtfsAttribute)
             return new MemoryStream(ReadExactEa(path, item, int.MaxValue, observation, reviewed), writable: false);
-        if (item.Kind != HiddenKind.Stream) throw new NotSupportedException("This supplementary category does not belong to the Windows adapter.");
+        if (item.Kind != HiddenKind.Stream) throw Fault.New<NotSupportedException>(Windows2Msg.ThisSupplementaryCategoryDoesNotBelongText);
         var file = OpenExactStream(path, item, 1 /* FILE_READ_DATA */);
         try
         {
@@ -100,7 +103,7 @@ public sealed unsafe partial class WindowsHiddenData : IHiddenData, IHiddenValue
     private static void RequireReviewedValue(SafeFileHandle file, FileIdentity? reviewed)
     {
         if (reviewed is { } expected && ProtectedHexFile.Identity(file) != expected)
-            throw new IOException("The supplementary value belongs to a different file. Refresh the inventory and try again.");
+            throw Fault.New<IOException>(Windows2Msg.SupplementaryValueBelongsToDifferentFileText);
     }
 
     public void Delete(string path, HiddenItem item) => DeleteCore(path, item, null, default);
@@ -119,16 +122,16 @@ public sealed unsafe partial class WindowsHiddenData : IHiddenData, IHiddenValue
             if (!SetInventoryInfo(stream, 4 /* FileDispositionInfo */, &disposition, 1)) throw Error(Marshal.GetLastPInvokeError(), path);
             return;
         }
-        if (item.Kind != HiddenKind.NtfsAttribute) throw new NotSupportedException("This supplementary category does not belong to the Windows adapter.");
+        if (item.Kind != HiddenKind.NtfsAttribute) throw Fault.New<NotSupportedException>(Windows2Msg.ThisSupplementaryCategoryDoesNotBelongText);
         // An EA written with no value is removed; the kernel's own ($KERNEL.*) refuse.
         using var handle = OpenForEas(path, FileReadEa | FileWriteEa | 0x80 | 0x100000);
         ct.ThrowIfCancellationRequested();
         RefuseManagedObject(handle);
         RequireReviewedValue(handle, reviewed);
         var inventory = ReadEaInventory(handle, ct);
-        if (inventory.State != HiddenInventoryState.Complete) throw new IOException("The EA category could not be completely resolved; refresh required.");
-        var current = inventory.Items.SingleOrDefault(i => i.Name == item.Name) ?? throw new FileNotFoundException("The exact EA is missing; refresh required.");
-        if (HiddenMetadataRoles.DeleteRefusal(current) is { } refusal) throw new NotSupportedException(refusal);
+        if (inventory.State != HiddenInventoryState.Complete) throw Fault.New<IOException>(Windows2Msg.EaCategoryCouldNotCompletelyResolvedText);
+        var current = inventory.Items.SingleOrDefault(i => i.Name == item.Name) ?? throw Fault.New<FileNotFoundException>(Windows2Msg.ExactEaMissingRefreshRequiredText);
+        if (HiddenMetadataRoles.DeleteRefusal(current) is { } refusal) throw Fault.New<NotSupportedException>(refusal);
         byte[] name = EaName(item.Name);
         var buffer = new byte[(9 + name.Length + 1 + 3) & ~3];
         buffer[5] = (byte)name.Length;
@@ -184,11 +187,13 @@ public sealed unsafe partial class WindowsHiddenData : IHiddenData, IHiddenValue
         return handle;
     }
 
+    [return: Technical]
     private static string Long(string path) =>
         path.Length >= 248 && !path.StartsWith(@"\\?\", StringComparison.Ordinal)
             ? path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..] : @"\\?\" + path
             : path;
 
+    // l10n: technical (the system's own message)
     private static Exception Error(int error, string path) => error switch
     {
         5 => new UnauthorizedAccessException($"{path}: {new Win32Exception(error).Message}"),

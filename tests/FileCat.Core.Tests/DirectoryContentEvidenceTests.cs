@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.Compare;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -130,12 +131,12 @@ public sealed class DirectoryContentEvidenceTests(ITestOutputHelper output)
                 return result.Same == 1;
             }
             using var io = new DeviceIoScheduler(hangThreshold: TimeSpan.FromMinutes(1));
-            var tree = await TreeCompare.CompareAsync(_providers, l, r, CompareCriteria.Content, TimeSpan.Zero, false, ct,
+            var tree = await TreeCompare.CompareAsync(_providers, l, r, CompareCriteria.Content, TimeSpan.Zero, ct,
                 io: route == "worker" ? new ComparisonIo(io, _providers) : null);
             Canceled = tree.Canceled;
             if (tree.Canceled) return null;
             var entry = Assert.Single(tree.Entries); TreeKind = entry.Kind.ToString();
-            SyncActions = SyncPlanner.Propose(tree, true, SyncMode.Mirror, false).Select(i => i.Action.ToString()).ToArray();
+            SyncActions = SyncPlanner.Propose(tree, true, SyncMode.Mirror).Select(i => i.Action.ToString()).ToArray();
             if (entry.Kind == TreeDiffKind.Unknown) { Assert.Equal(["None"], SyncActions); return null; }
             return entry.Kind == TreeDiffKind.Same;
         }
@@ -178,7 +179,7 @@ public sealed class DirectoryContentEvidenceTests(ITestOutputHelper output)
         public string DisplayName => _inner.DisplayName; public string? LocalPath => path; public bool CanSeek => true;
         public long Length { get { provider.Boundary(side, "length"); return _inner.Length; } }
         public IReadOnlyList<(long Offset, long Length)> MissingRanges => problem == "incomplete-before" || problem == "incomplete-after" && Reads > 0 ? [(16384L, 8192L)] : [];
-        public string? Caveat => problem == "caveat" ? "owned recovered start is uncertain" : null;
+        public LocalizedText? Caveat => problem == "caveat" ? LocalizedText.Rendered("owned recovered start is uncertain") : null;
         public ContentRevision? GetRevision()
         {
             provider.Boundary(side, "revision"); Revisions++;

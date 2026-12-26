@@ -1,5 +1,7 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -7,7 +9,7 @@ internal sealed partial class WindowsStorageReviewEvidence
 {
     private static StorageEvidenceCursor OpenCursor(string directory, bool artifacts, CancellationToken ct, bool qualifyNativeArm64)
     {
-        if (StorageNativeAllowance.Current is not null) throw new IOException("Release native observation ownership before opening evidence discovery.");
+        if (StorageNativeAllowance.Current is not null) throw Fault.New<IOException>(Windows2Msg.ReleaseNativeObservationOwnershipBeforeOpeningText);
         IDisposable? cursorCharge = StorageEvidenceLanes.EnterCursor(ct); NativeHandle? held = null;
         try
         {
@@ -31,7 +33,7 @@ internal sealed partial class WindowsStorageReviewEvidence
                         cursorCharge.Dispose(); cursorCharge = null;
                         return new EmptyCursor(identity);
                     }
-                    if (status < 0) throw NtFile.Error(status, "Open held storage artifact cursor");
+                    if (status < 0) throw NtFile.Error(status, Windows2Msg.OpenHeldStorageArtifactCursorText);
                     RequireNamespace(next, owner, ct);
                     var replacement = new NativeHandle(next, nextCharge); next = null; nextCharge = null;
                     held.Dispose(); held = replacement;

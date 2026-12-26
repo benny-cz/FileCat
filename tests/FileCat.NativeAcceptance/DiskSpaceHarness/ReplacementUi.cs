@@ -69,8 +69,8 @@ internal sealed partial class HarnessApp
                 string path = Path.Combine(services.Paths.AnalysisSnapshotsDirectory, name), before = Hash(path);
                 foreach (bool replace in new[] { false, true })
                 {
-                    await ReadyAsync(() => Button(indexed ? "Save named analysis" : "Save…")?.IsEnabled == true);
-                    Click(indexed ? "Save named analysis" : "Save…");
+                    await ReadyAsync(() => Button("Save…")?.IsEnabled == true);
+                    Click("Save…");
                     await ReadyAsync(() => Button("Save new inventory") is not null);
                     Control<TextBox>("Inventory filename").Text = name[..^6].ToUpperInvariant() + ".fcdsa";
                     await ReadyAsync(() => Button("Save new inventory")?.IsEnabled == true);

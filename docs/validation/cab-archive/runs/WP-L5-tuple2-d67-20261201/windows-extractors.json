@@ -1,0 +1,3156 @@
+{
+  "schema": "filecat-cab-lzx-extractors/1",
+  "matrixRoot": "{repo}\\.tmp\\cab-lzx-tuple2-d67-size",
+  "corpusRecordSha256": "91c91ca53f0062d6472dc0a41b3998caf52331e9cb218ab8bd383cc9c728fdd0",
+  "selectedExtractors": [
+    "expand",
+    "extrac32",
+    "explorer",
+    "7zip"
+  ],
+  "extractors": {
+    "expand": "5.00 (WinBuild.160101.0800)",
+    "extrac32": "5.00 (WinBuild.160101.0800)",
+    "explorer": "10.0.26100.10002 (WinBuild.160101.0800)",
+    "bsdtar": "bsdtar 3.8.9 - libarchive 3.8.9 zlib/1.2.13.1-motley liblzma/5.8.3 bz2lib/1.0.8 libzstd/1.5.7 cng/2.0 libb2/bundled ",
+    "sevenZip": "24.01"
+  },
+  "rows": [
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "9d3c9bc429ee7e4bf223ba42766677153c35287ee879dd728c9f90d7a0ed092a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "9d3c9bc429ee7e4bf223ba42766677153c35287ee879dd728c9f90d7a0ed092a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "9d3c9bc429ee7e4bf223ba42766677153c35287ee879dd728c9f90d7a0ed092a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "9d3c9bc429ee7e4bf223ba42766677153c35287ee879dd728c9f90d7a0ed092a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "a71e955c833da2a041646b6cf27e1acb6647c98286e736ad9fb78d204455b6e7",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "a71e955c833da2a041646b6cf27e1acb6647c98286e736ad9fb78d204455b6e7",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "a71e955c833da2a041646b6cf27e1acb6647c98286e736ad9fb78d204455b6e7",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "a71e955c833da2a041646b6cf27e1acb6647c98286e736ad9fb78d204455b6e7",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "ef38b6955e3f7d9d68080f65573956f58de417f2a460e116d0f2d24e497185c2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "ef38b6955e3f7d9d68080f65573956f58de417f2a460e116d0f2d24e497185c2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "ef38b6955e3f7d9d68080f65573956f58de417f2a460e116d0f2d24e497185c2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "ef38b6955e3f7d9d68080f65573956f58de417f2a460e116d0f2d24e497185c2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "e3ea8eb7a6a86f27855aa9f513682f1f32308b04e4ccb775c038f832988fc0cc",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "e3ea8eb7a6a86f27855aa9f513682f1f32308b04e4ccb775c038f832988fc0cc",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "e3ea8eb7a6a86f27855aa9f513682f1f32308b04e4ccb775c038f832988fc0cc",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "e3ea8eb7a6a86f27855aa9f513682f1f32308b04e4ccb775c038f832988fc0cc",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "2054eb3c5424f6c3f9616950836948d13a7d4e0c7ec8f3019162e051c48a09d5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "2054eb3c5424f6c3f9616950836948d13a7d4e0c7ec8f3019162e051c48a09d5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "2054eb3c5424f6c3f9616950836948d13a7d4e0c7ec8f3019162e051c48a09d5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "2054eb3c5424f6c3f9616950836948d13a7d4e0c7ec8f3019162e051c48a09d5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "ed18d4ffdb99ea38f5e1e103aa4b5175a447f3d7a8aa36ea9a4446d6a8c3fd16",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "ed18d4ffdb99ea38f5e1e103aa4b5175a447f3d7a8aa36ea9a4446d6a8c3fd16",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "ed18d4ffdb99ea38f5e1e103aa4b5175a447f3d7a8aa36ea9a4446d6a8c3fd16",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "ed18d4ffdb99ea38f5e1e103aa4b5175a447f3d7a8aa36ea9a4446d6a8c3fd16",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "39319cef5a65cc89a4acf00272f2891255d0b1b5d9672eacb9bd54a4743d0913",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "39319cef5a65cc89a4acf00272f2891255d0b1b5d9672eacb9bd54a4743d0913",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "39319cef5a65cc89a4acf00272f2891255d0b1b5d9672eacb9bd54a4743d0913",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l2-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "39319cef5a65cc89a4acf00272f2891255d0b1b5d9672eacb9bd54a4743d0913",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "092175a4522e28cd6eb4c14a4ff1f03728093b6dd2d277cf307ca033876dc66c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "092175a4522e28cd6eb4c14a4ff1f03728093b6dd2d277cf307ca033876dc66c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "092175a4522e28cd6eb4c14a4ff1f03728093b6dd2d277cf307ca033876dc66c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "092175a4522e28cd6eb4c14a4ff1f03728093b6dd2d277cf307ca033876dc66c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "c0e6a449e2fcd40c785f1991569f43f0ce49090f901a9e389aa608db25b75b02",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "c0e6a449e2fcd40c785f1991569f43f0ce49090f901a9e389aa608db25b75b02",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "c0e6a449e2fcd40c785f1991569f43f0ce49090f901a9e389aa608db25b75b02",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "c0e6a449e2fcd40c785f1991569f43f0ce49090f901a9e389aa608db25b75b02",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "67b8bbc85bb117d253a7e5188efe23b7b36bda674ef49b9dd001a61a792636aa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "67b8bbc85bb117d253a7e5188efe23b7b36bda674ef49b9dd001a61a792636aa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "67b8bbc85bb117d253a7e5188efe23b7b36bda674ef49b9dd001a61a792636aa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "67b8bbc85bb117d253a7e5188efe23b7b36bda674ef49b9dd001a61a792636aa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "3593e2087d3095517582c61cba99f649872474c7acb7d94ac65336c05f2d8d4d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "3593e2087d3095517582c61cba99f649872474c7acb7d94ac65336c05f2d8d4d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "3593e2087d3095517582c61cba99f649872474c7acb7d94ac65336c05f2d8d4d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "3593e2087d3095517582c61cba99f649872474c7acb7d94ac65336c05f2d8d4d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "03c4b14cde2684ed78a46d0333a82fad735a120e3273614659c458f4921954c5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "03c4b14cde2684ed78a46d0333a82fad735a120e3273614659c458f4921954c5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "03c4b14cde2684ed78a46d0333a82fad735a120e3273614659c458f4921954c5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "03c4b14cde2684ed78a46d0333a82fad735a120e3273614659c458f4921954c5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "b9a5785b95cf2146e29c079706f9831ed375aab476dcb6435088ded3cecaf529",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "b9a5785b95cf2146e29c079706f9831ed375aab476dcb6435088ded3cecaf529",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "b9a5785b95cf2146e29c079706f9831ed375aab476dcb6435088ded3cecaf529",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "b9a5785b95cf2146e29c079706f9831ed375aab476dcb6435088ded3cecaf529",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "36c3f85af957a118b90a22b368081dab4c5b3bf8d653150256e7c3dad1b0189a",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "36c3f85af957a118b90a22b368081dab4c5b3bf8d653150256e7c3dad1b0189a",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "36c3f85af957a118b90a22b368081dab4c5b3bf8d653150256e7c3dad1b0189a",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w15-l3-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "36c3f85af957a118b90a22b368081dab4c5b3bf8d653150256e7c3dad1b0189a",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "22c1356fceb4292e6b4ae770f2f2bdc269c0a133dfd66869d45e041c4fa89e12",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "22c1356fceb4292e6b4ae770f2f2bdc269c0a133dfd66869d45e041c4fa89e12",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "22c1356fceb4292e6b4ae770f2f2bdc269c0a133dfd66869d45e041c4fa89e12",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "22c1356fceb4292e6b4ae770f2f2bdc269c0a133dfd66869d45e041c4fa89e12",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "04c7c3bb65b9831594fad64d55f526a1a287362956002c2b10ec8551ea8e915a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "04c7c3bb65b9831594fad64d55f526a1a287362956002c2b10ec8551ea8e915a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "04c7c3bb65b9831594fad64d55f526a1a287362956002c2b10ec8551ea8e915a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "04c7c3bb65b9831594fad64d55f526a1a287362956002c2b10ec8551ea8e915a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "f95d9a2e98d9b259472b02bdc0fc21bee27184452bd82e5d4e922836bf22935c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "f95d9a2e98d9b259472b02bdc0fc21bee27184452bd82e5d4e922836bf22935c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "f95d9a2e98d9b259472b02bdc0fc21bee27184452bd82e5d4e922836bf22935c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "f95d9a2e98d9b259472b02bdc0fc21bee27184452bd82e5d4e922836bf22935c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "69a4be5fe6a80f7dfceacb594269d77ac3d875a7f3f98c27685611fcba79f9a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "69a4be5fe6a80f7dfceacb594269d77ac3d875a7f3f98c27685611fcba79f9a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "69a4be5fe6a80f7dfceacb594269d77ac3d875a7f3f98c27685611fcba79f9a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "69a4be5fe6a80f7dfceacb594269d77ac3d875a7f3f98c27685611fcba79f9a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "1246bfb0349504eaab88e1f4c277a69f21e6794a26bd708e5a3e8b822395e368",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "1246bfb0349504eaab88e1f4c277a69f21e6794a26bd708e5a3e8b822395e368",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "1246bfb0349504eaab88e1f4c277a69f21e6794a26bd708e5a3e8b822395e368",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "1246bfb0349504eaab88e1f4c277a69f21e6794a26bd708e5a3e8b822395e368",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "bce1fccea3cac577f5b85c5e26a5d6270f4e6f2ba419971ab40062c632e28a21",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "bce1fccea3cac577f5b85c5e26a5d6270f4e6f2ba419971ab40062c632e28a21",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "bce1fccea3cac577f5b85c5e26a5d6270f4e6f2ba419971ab40062c632e28a21",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "bce1fccea3cac577f5b85c5e26a5d6270f4e6f2ba419971ab40062c632e28a21",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "f2090c43f9a9079c5adcc97ab06510354c684cf48f3e2b9d4b5ba4b43708116b",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "f2090c43f9a9079c5adcc97ab06510354c684cf48f3e2b9d4b5ba4b43708116b",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "f2090c43f9a9079c5adcc97ab06510354c684cf48f3e2b9d4b5ba4b43708116b",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l2-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "f2090c43f9a9079c5adcc97ab06510354c684cf48f3e2b9d4b5ba4b43708116b",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "e7150ba4e12874f469eea468c99cb174b1b17bd42fd0d87c3e3736e8f9a9acf2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "e7150ba4e12874f469eea468c99cb174b1b17bd42fd0d87c3e3736e8f9a9acf2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "e7150ba4e12874f469eea468c99cb174b1b17bd42fd0d87c3e3736e8f9a9acf2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "e7150ba4e12874f469eea468c99cb174b1b17bd42fd0d87c3e3736e8f9a9acf2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "7d2ecc052b86211fd88867e3c3d4c8beb35d0769ac3eaf34ac9ec26c8fc810d1",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "7d2ecc052b86211fd88867e3c3d4c8beb35d0769ac3eaf34ac9ec26c8fc810d1",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "7d2ecc052b86211fd88867e3c3d4c8beb35d0769ac3eaf34ac9ec26c8fc810d1",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "7d2ecc052b86211fd88867e3c3d4c8beb35d0769ac3eaf34ac9ec26c8fc810d1",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "0b39feea0de5872bbc7156d2e72ea35efb62ffd0f434173815ac0958a9b8a477",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "0b39feea0de5872bbc7156d2e72ea35efb62ffd0f434173815ac0958a9b8a477",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "0b39feea0de5872bbc7156d2e72ea35efb62ffd0f434173815ac0958a9b8a477",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "0b39feea0de5872bbc7156d2e72ea35efb62ffd0f434173815ac0958a9b8a477",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "6e7524d9a65504d3499a93e591130243cd50f1cbb1ba935f3a00a8358930de10",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "6e7524d9a65504d3499a93e591130243cd50f1cbb1ba935f3a00a8358930de10",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "6e7524d9a65504d3499a93e591130243cd50f1cbb1ba935f3a00a8358930de10",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "6e7524d9a65504d3499a93e591130243cd50f1cbb1ba935f3a00a8358930de10",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "854d63440b059859dbf3956abad1c86008d52d5bc35a1079155825beca9e901c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "854d63440b059859dbf3956abad1c86008d52d5bc35a1079155825beca9e901c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "854d63440b059859dbf3956abad1c86008d52d5bc35a1079155825beca9e901c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "854d63440b059859dbf3956abad1c86008d52d5bc35a1079155825beca9e901c",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "5d0fc05b678ec9f483442eb58b42dae6e35ec16dafe5c3811dcf7ff7d09de10d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "5d0fc05b678ec9f483442eb58b42dae6e35ec16dafe5c3811dcf7ff7d09de10d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "5d0fc05b678ec9f483442eb58b42dae6e35ec16dafe5c3811dcf7ff7d09de10d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "5d0fc05b678ec9f483442eb58b42dae6e35ec16dafe5c3811dcf7ff7d09de10d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "69c5c6abae84b363aaf7d423e6b9e240224a0e1e90a0d04b7c64c9c8da4fe679",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "69c5c6abae84b363aaf7d423e6b9e240224a0e1e90a0d04b7c64c9c8da4fe679",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "69c5c6abae84b363aaf7d423e6b9e240224a0e1e90a0d04b7c64c9c8da4fe679",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w16-l3-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "69c5c6abae84b363aaf7d423e6b9e240224a0e1e90a0d04b7c64c9c8da4fe679",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "0b1a422396b20f54582c0574e0624c7861c6ed4d6c08f91b277557d28c930f60",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "0b1a422396b20f54582c0574e0624c7861c6ed4d6c08f91b277557d28c930f60",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "0b1a422396b20f54582c0574e0624c7861c6ed4d6c08f91b277557d28c930f60",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "0b1a422396b20f54582c0574e0624c7861c6ed4d6c08f91b277557d28c930f60",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "a13e2886eb78f070ec5558d116c1fd4bad076d7849f9383534798c927a5e9683",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "a13e2886eb78f070ec5558d116c1fd4bad076d7849f9383534798c927a5e9683",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "a13e2886eb78f070ec5558d116c1fd4bad076d7849f9383534798c927a5e9683",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "a13e2886eb78f070ec5558d116c1fd4bad076d7849f9383534798c927a5e9683",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "b86382ac950d880fdb374d4f2f273fc7a439fe9b53372b29697894d06eb62b41",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "b86382ac950d880fdb374d4f2f273fc7a439fe9b53372b29697894d06eb62b41",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "b86382ac950d880fdb374d4f2f273fc7a439fe9b53372b29697894d06eb62b41",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "b86382ac950d880fdb374d4f2f273fc7a439fe9b53372b29697894d06eb62b41",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "247d2cf39ceb7a23c7abc28b8bdf7f606defbebd316d18a5d28c91b4038904ea",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "247d2cf39ceb7a23c7abc28b8bdf7f606defbebd316d18a5d28c91b4038904ea",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "247d2cf39ceb7a23c7abc28b8bdf7f606defbebd316d18a5d28c91b4038904ea",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "247d2cf39ceb7a23c7abc28b8bdf7f606defbebd316d18a5d28c91b4038904ea",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "4aed08397cc7a621c6200a9b94248436e55676a41b6201814b8dbc27cf1edf37",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "4aed08397cc7a621c6200a9b94248436e55676a41b6201814b8dbc27cf1edf37",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "4aed08397cc7a621c6200a9b94248436e55676a41b6201814b8dbc27cf1edf37",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "4aed08397cc7a621c6200a9b94248436e55676a41b6201814b8dbc27cf1edf37",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "936f38b60fe97f56b4a504ac645bdce21b448c1ac7f8ed5dfb8c5a0084ae3a02",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "936f38b60fe97f56b4a504ac645bdce21b448c1ac7f8ed5dfb8c5a0084ae3a02",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "936f38b60fe97f56b4a504ac645bdce21b448c1ac7f8ed5dfb8c5a0084ae3a02",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "936f38b60fe97f56b4a504ac645bdce21b448c1ac7f8ed5dfb8c5a0084ae3a02",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "26c44c8fa65cdba823330bd661d331f4f6813be306b1a16ca983f34fd0102f61",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "26c44c8fa65cdba823330bd661d331f4f6813be306b1a16ca983f34fd0102f61",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "26c44c8fa65cdba823330bd661d331f4f6813be306b1a16ca983f34fd0102f61",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l2-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "26c44c8fa65cdba823330bd661d331f4f6813be306b1a16ca983f34fd0102f61",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "bd2c23cf4da9ec8a713443c69ddfafcbbeef7b6ca0c510c4385b55521eef3cac",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "bd2c23cf4da9ec8a713443c69ddfafcbbeef7b6ca0c510c4385b55521eef3cac",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "bd2c23cf4da9ec8a713443c69ddfafcbbeef7b6ca0c510c4385b55521eef3cac",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "bd2c23cf4da9ec8a713443c69ddfafcbbeef7b6ca0c510c4385b55521eef3cac",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "95dd8eef8e3d9a6fb6c4d365442d1506e932f421e455ef812271c4bd7448dd76",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "95dd8eef8e3d9a6fb6c4d365442d1506e932f421e455ef812271c4bd7448dd76",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "95dd8eef8e3d9a6fb6c4d365442d1506e932f421e455ef812271c4bd7448dd76",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "95dd8eef8e3d9a6fb6c4d365442d1506e932f421e455ef812271c4bd7448dd76",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "2f2c3f95285748ecf4147ee262178a701470fbd83ee261b3d07ddf69d49d6393",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "2f2c3f95285748ecf4147ee262178a701470fbd83ee261b3d07ddf69d49d6393",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "2f2c3f95285748ecf4147ee262178a701470fbd83ee261b3d07ddf69d49d6393",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "2f2c3f95285748ecf4147ee262178a701470fbd83ee261b3d07ddf69d49d6393",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "77932417eb40ece91cb455acf0dc78fdc28577b933b45db8b382a5e50a6564fb",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "77932417eb40ece91cb455acf0dc78fdc28577b933b45db8b382a5e50a6564fb",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "77932417eb40ece91cb455acf0dc78fdc28577b933b45db8b382a5e50a6564fb",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "77932417eb40ece91cb455acf0dc78fdc28577b933b45db8b382a5e50a6564fb",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "cd1b33793bc50682eb33bd4d4b19ef86472aee3c5c6add75bf0ebc588cb34d27",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "cd1b33793bc50682eb33bd4d4b19ef86472aee3c5c6add75bf0ebc588cb34d27",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "cd1b33793bc50682eb33bd4d4b19ef86472aee3c5c6add75bf0ebc588cb34d27",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "cd1b33793bc50682eb33bd4d4b19ef86472aee3c5c6add75bf0ebc588cb34d27",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "6950d6aebe45533a06e64efd4273e13b355a7c8d37a19c179c7696751a2d4c42",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "6950d6aebe45533a06e64efd4273e13b355a7c8d37a19c179c7696751a2d4c42",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "6950d6aebe45533a06e64efd4273e13b355a7c8d37a19c179c7696751a2d4c42",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "6950d6aebe45533a06e64efd4273e13b355a7c8d37a19c179c7696751a2d4c42",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "a8d95aeb21228fddbeee8dd624c2eb3acefaadcdcb6408f206b4d72821709cf4",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "a8d95aeb21228fddbeee8dd624c2eb3acefaadcdcb6408f206b4d72821709cf4",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "a8d95aeb21228fddbeee8dd624c2eb3acefaadcdcb6408f206b4d72821709cf4",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w17-l3-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "a8d95aeb21228fddbeee8dd624c2eb3acefaadcdcb6408f206b4d72821709cf4",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "81f3306bf65ff9408933b4d742a162de4418435c2aa263068d17b71f34e31e61",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "81f3306bf65ff9408933b4d742a162de4418435c2aa263068d17b71f34e31e61",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "81f3306bf65ff9408933b4d742a162de4418435c2aa263068d17b71f34e31e61",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "81f3306bf65ff9408933b4d742a162de4418435c2aa263068d17b71f34e31e61",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "a51bf10c9aeb624335c8c5e6a1234b7c4292c31b113535a72b33bb5c0c661fa8",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "a51bf10c9aeb624335c8c5e6a1234b7c4292c31b113535a72b33bb5c0c661fa8",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "a51bf10c9aeb624335c8c5e6a1234b7c4292c31b113535a72b33bb5c0c661fa8",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "a51bf10c9aeb624335c8c5e6a1234b7c4292c31b113535a72b33bb5c0c661fa8",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "b62c08c3c05fcb954e765705185238721ba87c01e2bb84fdc8713ca36cfbd623",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "b62c08c3c05fcb954e765705185238721ba87c01e2bb84fdc8713ca36cfbd623",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "b62c08c3c05fcb954e765705185238721ba87c01e2bb84fdc8713ca36cfbd623",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "b62c08c3c05fcb954e765705185238721ba87c01e2bb84fdc8713ca36cfbd623",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "cbea858f25ee7b296b07465f8bb6235c61f971c56cb96d98adaba8a45c129c1d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "cbea858f25ee7b296b07465f8bb6235c61f971c56cb96d98adaba8a45c129c1d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "cbea858f25ee7b296b07465f8bb6235c61f971c56cb96d98adaba8a45c129c1d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "cbea858f25ee7b296b07465f8bb6235c61f971c56cb96d98adaba8a45c129c1d",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "689c7704f39f9eff5836887953fa4fa72f465154993552a6b095ccbc5b80ac4e",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "689c7704f39f9eff5836887953fa4fa72f465154993552a6b095ccbc5b80ac4e",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "689c7704f39f9eff5836887953fa4fa72f465154993552a6b095ccbc5b80ac4e",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "689c7704f39f9eff5836887953fa4fa72f465154993552a6b095ccbc5b80ac4e",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "15323f0e350aa73033613077382f47ad7b506d4178845db555e8defb94d2a9e4",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "15323f0e350aa73033613077382f47ad7b506d4178845db555e8defb94d2a9e4",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "15323f0e350aa73033613077382f47ad7b506d4178845db555e8defb94d2a9e4",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "15323f0e350aa73033613077382f47ad7b506d4178845db555e8defb94d2a9e4",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "0e5adbb2816a074e795dcd6fcde794be8e00364b991d8679afcb407b67f5a761",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "0e5adbb2816a074e795dcd6fcde794be8e00364b991d8679afcb407b67f5a761",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "0e5adbb2816a074e795dcd6fcde794be8e00364b991d8679afcb407b67f5a761",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l2-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "0e5adbb2816a074e795dcd6fcde794be8e00364b991d8679afcb407b67f5a761",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "038497a71092b69ca67b83eeee479205bc857f756cdcc080baf2a2bf4eb04f24",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "038497a71092b69ca67b83eeee479205bc857f756cdcc080baf2a2bf4eb04f24",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "038497a71092b69ca67b83eeee479205bc857f756cdcc080baf2a2bf4eb04f24",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "038497a71092b69ca67b83eeee479205bc857f756cdcc080baf2a2bf4eb04f24",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "911bf168480f8f5b70e81f4f8ad7c5ab7a64c01e8d1d7daac1096b91dc59be53",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "911bf168480f8f5b70e81f4f8ad7c5ab7a64c01e8d1d7daac1096b91dc59be53",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "911bf168480f8f5b70e81f4f8ad7c5ab7a64c01e8d1d7daac1096b91dc59be53",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "911bf168480f8f5b70e81f4f8ad7c5ab7a64c01e8d1d7daac1096b91dc59be53",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "30e771f9516a82781e5aab5361223651ee12500b34bff51912dfa29be75e8511",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "30e771f9516a82781e5aab5361223651ee12500b34bff51912dfa29be75e8511",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "30e771f9516a82781e5aab5361223651ee12500b34bff51912dfa29be75e8511",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "30e771f9516a82781e5aab5361223651ee12500b34bff51912dfa29be75e8511",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "3a3c21ca2d955986658f28781b08d80e8ccaf72d5334c8713c455050566136e6",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "3a3c21ca2d955986658f28781b08d80e8ccaf72d5334c8713c455050566136e6",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "3a3c21ca2d955986658f28781b08d80e8ccaf72d5334c8713c455050566136e6",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "3a3c21ca2d955986658f28781b08d80e8ccaf72d5334c8713c455050566136e6",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "e50d577ec05e518552d1363931a182075d750dd5d5b2e6d8c31ce624b6d79fea",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "e50d577ec05e518552d1363931a182075d750dd5d5b2e6d8c31ce624b6d79fea",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "e50d577ec05e518552d1363931a182075d750dd5d5b2e6d8c31ce624b6d79fea",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "e50d577ec05e518552d1363931a182075d750dd5d5b2e6d8c31ce624b6d79fea",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "1f123aed0253fd77f23d5c18b571ec31ef034be9b96f61175ba5c9b3cabfad59",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "1f123aed0253fd77f23d5c18b571ec31ef034be9b96f61175ba5c9b3cabfad59",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "1f123aed0253fd77f23d5c18b571ec31ef034be9b96f61175ba5c9b3cabfad59",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "1f123aed0253fd77f23d5c18b571ec31ef034be9b96f61175ba5c9b3cabfad59",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "dfc676fe21eeb9fc94fbcc8192a60a00b2731b06ea4038bfe84c85c083d9397a",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "dfc676fe21eeb9fc94fbcc8192a60a00b2731b06ea4038bfe84c85c083d9397a",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "dfc676fe21eeb9fc94fbcc8192a60a00b2731b06ea4038bfe84c85c083d9397a",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w18-l3-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "dfc676fe21eeb9fc94fbcc8192a60a00b2731b06ea4038bfe84c85c083d9397a",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "9c0e9fd5ae29fde804f15d3c600953e34d758d1643c140ede3801066c1db92a0",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "9c0e9fd5ae29fde804f15d3c600953e34d758d1643c140ede3801066c1db92a0",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "9c0e9fd5ae29fde804f15d3c600953e34d758d1643c140ede3801066c1db92a0",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "9c0e9fd5ae29fde804f15d3c600953e34d758d1643c140ede3801066c1db92a0",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "21a8205cde1e32abe9f96fec59ff065ede1dcab34ef1f4c49c898c3433cbf722",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "21a8205cde1e32abe9f96fec59ff065ede1dcab34ef1f4c49c898c3433cbf722",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "21a8205cde1e32abe9f96fec59ff065ede1dcab34ef1f4c49c898c3433cbf722",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "21a8205cde1e32abe9f96fec59ff065ede1dcab34ef1f4c49c898c3433cbf722",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "4a62d51502922a6a27d1671223e49745591ae500e452e4eec599d7273f1946be",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "4a62d51502922a6a27d1671223e49745591ae500e452e4eec599d7273f1946be",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "4a62d51502922a6a27d1671223e49745591ae500e452e4eec599d7273f1946be",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "4a62d51502922a6a27d1671223e49745591ae500e452e4eec599d7273f1946be",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "582dd642391e6aa9fcf66c9d50559c70f078d586f5a5a0d6f5ff80dd8e4efae8",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "582dd642391e6aa9fcf66c9d50559c70f078d586f5a5a0d6f5ff80dd8e4efae8",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "582dd642391e6aa9fcf66c9d50559c70f078d586f5a5a0d6f5ff80dd8e4efae8",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "582dd642391e6aa9fcf66c9d50559c70f078d586f5a5a0d6f5ff80dd8e4efae8",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "e78802f42e2b50776551df23d552df802614daf32da14a640ac2d6c655e52253",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "e78802f42e2b50776551df23d552df802614daf32da14a640ac2d6c655e52253",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "e78802f42e2b50776551df23d552df802614daf32da14a640ac2d6c655e52253",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "e78802f42e2b50776551df23d552df802614daf32da14a640ac2d6c655e52253",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "06bb80eeca5c935f07ab64534d8e03dba846564b51f5e271363be2be5c2d37d9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "06bb80eeca5c935f07ab64534d8e03dba846564b51f5e271363be2be5c2d37d9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "06bb80eeca5c935f07ab64534d8e03dba846564b51f5e271363be2be5c2d37d9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "06bb80eeca5c935f07ab64534d8e03dba846564b51f5e271363be2be5c2d37d9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "3f920841d31dae34b693510c4e0bf9e92c0b2612e78d1cb07984b8c44b57c7f5",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "3f920841d31dae34b693510c4e0bf9e92c0b2612e78d1cb07984b8c44b57c7f5",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "3f920841d31dae34b693510c4e0bf9e92c0b2612e78d1cb07984b8c44b57c7f5",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l2-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "3f920841d31dae34b693510c4e0bf9e92c0b2612e78d1cb07984b8c44b57c7f5",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "63262b026463013b334d7793d976db5bef82c36a0d31d19b3bc379306a198715",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "63262b026463013b334d7793d976db5bef82c36a0d31d19b3bc379306a198715",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "63262b026463013b334d7793d976db5bef82c36a0d31d19b3bc379306a198715",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "63262b026463013b334d7793d976db5bef82c36a0d31d19b3bc379306a198715",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "4cbed61dc689540093d621ed57c02dcb0e9bdb266b9ab75f02fcd7aa35892abe",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "4cbed61dc689540093d621ed57c02dcb0e9bdb266b9ab75f02fcd7aa35892abe",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "4cbed61dc689540093d621ed57c02dcb0e9bdb266b9ab75f02fcd7aa35892abe",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "4cbed61dc689540093d621ed57c02dcb0e9bdb266b9ab75f02fcd7aa35892abe",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "8583f16bda8c727f448b951be7799812f4dde737c72944f69858c569b1cfcdfa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "8583f16bda8c727f448b951be7799812f4dde737c72944f69858c569b1cfcdfa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "8583f16bda8c727f448b951be7799812f4dde737c72944f69858c569b1cfcdfa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "8583f16bda8c727f448b951be7799812f4dde737c72944f69858c569b1cfcdfa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "b6a49f86593785dc0bd7ac5022c4ac27529264bae076581d8f1dc62e573b412a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "b6a49f86593785dc0bd7ac5022c4ac27529264bae076581d8f1dc62e573b412a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "b6a49f86593785dc0bd7ac5022c4ac27529264bae076581d8f1dc62e573b412a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "b6a49f86593785dc0bd7ac5022c4ac27529264bae076581d8f1dc62e573b412a",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "ac69433dabd1a404f2d1331ff9455822fc62117aac0a323c7e2e3187d44484af",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "ac69433dabd1a404f2d1331ff9455822fc62117aac0a323c7e2e3187d44484af",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "ac69433dabd1a404f2d1331ff9455822fc62117aac0a323c7e2e3187d44484af",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "ac69433dabd1a404f2d1331ff9455822fc62117aac0a323c7e2e3187d44484af",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "5670b0bfb1e59152be61366ac5aa75595fc56d1e76c3901a3aa25e2efeb128a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "5670b0bfb1e59152be61366ac5aa75595fc56d1e76c3901a3aa25e2efeb128a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "5670b0bfb1e59152be61366ac5aa75595fc56d1e76c3901a3aa25e2efeb128a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "5670b0bfb1e59152be61366ac5aa75595fc56d1e76c3901a3aa25e2efeb128a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "800478d345bee68568d2751c4305260a32981c0fc9c461f31210f6e314d0db7b",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "800478d345bee68568d2751c4305260a32981c0fc9c461f31210f6e314d0db7b",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "800478d345bee68568d2751c4305260a32981c0fc9c461f31210f6e314d0db7b",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w19-l3-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "800478d345bee68568d2751c4305260a32981c0fc9c461f31210f6e314d0db7b",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "a19609a98ead077d75fbac3ad4990256792528db1350056176774241108db3d2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "a19609a98ead077d75fbac3ad4990256792528db1350056176774241108db3d2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "a19609a98ead077d75fbac3ad4990256792528db1350056176774241108db3d2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "a19609a98ead077d75fbac3ad4990256792528db1350056176774241108db3d2",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "6da99701b87ec45d418718fe05166f87d7cfe31e01d20257a5e39f63ebaed7cf",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "6da99701b87ec45d418718fe05166f87d7cfe31e01d20257a5e39f63ebaed7cf",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "6da99701b87ec45d418718fe05166f87d7cfe31e01d20257a5e39f63ebaed7cf",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "6da99701b87ec45d418718fe05166f87d7cfe31e01d20257a5e39f63ebaed7cf",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "1225de1eff5b00b9308130c569b87dea8a141b3da74e3025cf2cd6da4b656725",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "1225de1eff5b00b9308130c569b87dea8a141b3da74e3025cf2cd6da4b656725",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "1225de1eff5b00b9308130c569b87dea8a141b3da74e3025cf2cd6da4b656725",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "1225de1eff5b00b9308130c569b87dea8a141b3da74e3025cf2cd6da4b656725",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "32cd0910c7cafde8b1e8682ca941b8e569ef304d35bf0adf11052f787526d739",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "32cd0910c7cafde8b1e8682ca941b8e569ef304d35bf0adf11052f787526d739",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "32cd0910c7cafde8b1e8682ca941b8e569ef304d35bf0adf11052f787526d739",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "32cd0910c7cafde8b1e8682ca941b8e569ef304d35bf0adf11052f787526d739",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "2e705d1b0321c757fc5ca7cc315d95fe507e8349abde0a40f0dcb5036ebc3544",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "2e705d1b0321c757fc5ca7cc315d95fe507e8349abde0a40f0dcb5036ebc3544",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "2e705d1b0321c757fc5ca7cc315d95fe507e8349abde0a40f0dcb5036ebc3544",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "2e705d1b0321c757fc5ca7cc315d95fe507e8349abde0a40f0dcb5036ebc3544",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "9e5ab7f81de7205d6618e7353a685227186e81806c42a973120f3c085f88d14b",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "9e5ab7f81de7205d6618e7353a685227186e81806c42a973120f3c085f88d14b",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "9e5ab7f81de7205d6618e7353a685227186e81806c42a973120f3c085f88d14b",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "9e5ab7f81de7205d6618e7353a685227186e81806c42a973120f3c085f88d14b",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "18669aef1e2acbd646ce75292186b6eef59974502d2e8d9e2a83e578b84d288d",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "18669aef1e2acbd646ce75292186b6eef59974502d2e8d9e2a83e578b84d288d",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "18669aef1e2acbd646ce75292186b6eef59974502d2e8d9e2a83e578b84d288d",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l2-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "18669aef1e2acbd646ce75292186b6eef59974502d2e8d9e2a83e578b84d288d",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "9d209399d53f11e3b33332fbe97a92065c4c15ccfe77d30b1aec3a3a15998579",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "9d209399d53f11e3b33332fbe97a92065c4c15ccfe77d30b1aec3a3a15998579",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "9d209399d53f11e3b33332fbe97a92065c4c15ccfe77d30b1aec3a3a15998579",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "9d209399d53f11e3b33332fbe97a92065c4c15ccfe77d30b1aec3a3a15998579",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "15a24d7824b792c889adf76a651cb8ac2ce36d0f4aea036631b9d3628dc956fa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "15a24d7824b792c889adf76a651cb8ac2ce36d0f4aea036631b9d3628dc956fa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "15a24d7824b792c889adf76a651cb8ac2ce36d0f4aea036631b9d3628dc956fa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "15a24d7824b792c889adf76a651cb8ac2ce36d0f4aea036631b9d3628dc956fa",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "82399f1ffd1347bb23b768ea495e2dc64453b93cb996d95dd9af40698ba89125",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "82399f1ffd1347bb23b768ea495e2dc64453b93cb996d95dd9af40698ba89125",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "82399f1ffd1347bb23b768ea495e2dc64453b93cb996d95dd9af40698ba89125",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "82399f1ffd1347bb23b768ea495e2dc64453b93cb996d95dd9af40698ba89125",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "78ef6b88a164447124c065b39510036a7fc8fb64a40a0706d674369f76219a36",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "78ef6b88a164447124c065b39510036a7fc8fb64a40a0706d674369f76219a36",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "78ef6b88a164447124c065b39510036a7fc8fb64a40a0706d674369f76219a36",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "78ef6b88a164447124c065b39510036a7fc8fb64a40a0706d674369f76219a36",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "76aad6b7e1a578ff4e1aaf4c6fe4d8b4aa76bbc451054b73edd52ecd1a130228",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "76aad6b7e1a578ff4e1aaf4c6fe4d8b4aa76bbc451054b73edd52ecd1a130228",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "76aad6b7e1a578ff4e1aaf4c6fe4d8b4aa76bbc451054b73edd52ecd1a130228",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "76aad6b7e1a578ff4e1aaf4c6fe4d8b4aa76bbc451054b73edd52ecd1a130228",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "e05197f9c6259129738fda9523e8fe89b03ba0677871ca2e7592336991ff50a9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "e05197f9c6259129738fda9523e8fe89b03ba0677871ca2e7592336991ff50a9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "e05197f9c6259129738fda9523e8fe89b03ba0677871ca2e7592336991ff50a9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "e05197f9c6259129738fda9523e8fe89b03ba0677871ca2e7592336991ff50a9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "79417cb0bba7c48ee72a3672b0ebf6cabe1ae25d1ff15133464cf088178ab185",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "79417cb0bba7c48ee72a3672b0ebf6cabe1ae25d1ff15133464cf088178ab185",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "79417cb0bba7c48ee72a3672b0ebf6cabe1ae25d1ff15133464cf088178ab185",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w20-l3-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "79417cb0bba7c48ee72a3672b0ebf6cabe1ae25d1ff15133464cf088178ab185",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "b018a608f6ea6e51671185719cd9479d7bb658506ee019a6640b7a24ebab80e9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "b018a608f6ea6e51671185719cd9479d7bb658506ee019a6640b7a24ebab80e9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "b018a608f6ea6e51671185719cd9479d7bb658506ee019a6640b7a24ebab80e9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "b018a608f6ea6e51671185719cd9479d7bb658506ee019a6640b7a24ebab80e9",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "dc0ef034f8ce59b5dc93dcaefa840058fec247edbff2f18c68f609facafc3f23",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "dc0ef034f8ce59b5dc93dcaefa840058fec247edbff2f18c68f609facafc3f23",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "dc0ef034f8ce59b5dc93dcaefa840058fec247edbff2f18c68f609facafc3f23",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "dc0ef034f8ce59b5dc93dcaefa840058fec247edbff2f18c68f609facafc3f23",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "f407e71c14d4a9b2924ddba505ff1bac6faa7a3304b7a258af32244297533604",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "f407e71c14d4a9b2924ddba505ff1bac6faa7a3304b7a258af32244297533604",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "f407e71c14d4a9b2924ddba505ff1bac6faa7a3304b7a258af32244297533604",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "f407e71c14d4a9b2924ddba505ff1bac6faa7a3304b7a258af32244297533604",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "b4d9e3ed423ce46a33e3057abc72a0b03e508345a657b905916c014b469c3a30",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "b4d9e3ed423ce46a33e3057abc72a0b03e508345a657b905916c014b469c3a30",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "b4d9e3ed423ce46a33e3057abc72a0b03e508345a657b905916c014b469c3a30",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "b4d9e3ed423ce46a33e3057abc72a0b03e508345a657b905916c014b469c3a30",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "58b8b430c10379f9e857ffe7d13c036080bcfd63dd2fd4381a8ac0dc09b931a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "58b8b430c10379f9e857ffe7d13c036080bcfd63dd2fd4381a8ac0dc09b931a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "58b8b430c10379f9e857ffe7d13c036080bcfd63dd2fd4381a8ac0dc09b931a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "58b8b430c10379f9e857ffe7d13c036080bcfd63dd2fd4381a8ac0dc09b931a5",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "1b657c4199580ad3b85585fe6d0259bc75c9e0d500e7c8ba7884bf72b461b943",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "1b657c4199580ad3b85585fe6d0259bc75c9e0d500e7c8ba7884bf72b461b943",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "1b657c4199580ad3b85585fe6d0259bc75c9e0d500e7c8ba7884bf72b461b943",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "1b657c4199580ad3b85585fe6d0259bc75c9e0d500e7c8ba7884bf72b461b943",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "e0026c0bccf1c233fbfb7145eb81fd030ef8ebae6b78e8a6ee7b97bbfba51407",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "e0026c0bccf1c233fbfb7145eb81fd030ef8ebae6b78e8a6ee7b97bbfba51407",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "e0026c0bccf1c233fbfb7145eb81fd030ef8ebae6b78e8a6ee7b97bbfba51407",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l2-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "e0026c0bccf1c233fbfb7145eb81fd030ef8ebae6b78e8a6ee7b97bbfba51407",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "expand",
+      "cabinetSha256": "2d54fd5df5b088105a3ba950461baa579b11c44db5316ae95d9ee14e17b70c50",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "extrac32",
+      "cabinetSha256": "2d54fd5df5b088105a3ba950461baa579b11c44db5316ae95d9ee14e17b70c50",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "explorer",
+      "cabinetSha256": "2d54fd5df5b088105a3ba950461baa579b11c44db5316ae95d9ee14e17b70c50",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C1",
+      "extractor": "7zip",
+      "cabinetSha256": "2d54fd5df5b088105a3ba950461baa579b11c44db5316ae95d9ee14e17b70c50",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "expand",
+      "cabinetSha256": "8647641e19852dc7ed23fb50ecf955d60a805a210b0d67f5c9a6937f526527f0",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "extrac32",
+      "cabinetSha256": "8647641e19852dc7ed23fb50ecf955d60a805a210b0d67f5c9a6937f526527f0",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "explorer",
+      "cabinetSha256": "8647641e19852dc7ed23fb50ecf955d60a805a210b0d67f5c9a6937f526527f0",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C2",
+      "extractor": "7zip",
+      "cabinetSha256": "8647641e19852dc7ed23fb50ecf955d60a805a210b0d67f5c9a6937f526527f0",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "expand",
+      "cabinetSha256": "f301ce7a92d0252e789cf87e4d473b22d33354f14decc09ef7dfc98bf37bef96",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "extrac32",
+      "cabinetSha256": "f301ce7a92d0252e789cf87e4d473b22d33354f14decc09ef7dfc98bf37bef96",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "explorer",
+      "cabinetSha256": "f301ce7a92d0252e789cf87e4d473b22d33354f14decc09ef7dfc98bf37bef96",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C3",
+      "extractor": "7zip",
+      "cabinetSha256": "f301ce7a92d0252e789cf87e4d473b22d33354f14decc09ef7dfc98bf37bef96",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "expand",
+      "cabinetSha256": "2d362918e64dbfb398e358e94511187e1c6d479c9469fe65656233fd8eb00331",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "extrac32",
+      "cabinetSha256": "2d362918e64dbfb398e358e94511187e1c6d479c9469fe65656233fd8eb00331",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "explorer",
+      "cabinetSha256": "2d362918e64dbfb398e358e94511187e1c6d479c9469fe65656233fd8eb00331",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C4",
+      "extractor": "7zip",
+      "cabinetSha256": "2d362918e64dbfb398e358e94511187e1c6d479c9469fe65656233fd8eb00331",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "expand",
+      "cabinetSha256": "433bd3005f5e7fae859fddc71597b7dcd964a93d00c3ba56e6035982dd7cfb11",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "extrac32",
+      "cabinetSha256": "433bd3005f5e7fae859fddc71597b7dcd964a93d00c3ba56e6035982dd7cfb11",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "explorer",
+      "cabinetSha256": "433bd3005f5e7fae859fddc71597b7dcd964a93d00c3ba56e6035982dd7cfb11",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C5",
+      "extractor": "7zip",
+      "cabinetSha256": "433bd3005f5e7fae859fddc71597b7dcd964a93d00c3ba56e6035982dd7cfb11",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "expand",
+      "cabinetSha256": "bd9ad4127a2169ea83435c5a303dc214191f6542a0517b38f2c91f26927dfc9f",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "extrac32",
+      "cabinetSha256": "bd9ad4127a2169ea83435c5a303dc214191f6542a0517b38f2c91f26927dfc9f",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "explorer",
+      "cabinetSha256": "bd9ad4127a2169ea83435c5a303dc214191f6542a0517b38f2c91f26927dfc9f",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C6",
+      "extractor": "7zip",
+      "cabinetSha256": "bd9ad4127a2169ea83435c5a303dc214191f6542a0517b38f2c91f26927dfc9f",
+      "members": 1,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-solid",
+      "cabinet": "solid",
+      "extractor": "expand",
+      "cabinetSha256": "102735bde2d709a12372300b96721367510d5e7ad6bc924f6202b358b747e220",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-solid",
+      "cabinet": "solid",
+      "extractor": "extrac32",
+      "cabinetSha256": "102735bde2d709a12372300b96721367510d5e7ad6bc924f6202b358b747e220",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-solid",
+      "cabinet": "solid",
+      "extractor": "explorer",
+      "cabinetSha256": "102735bde2d709a12372300b96721367510d5e7ad6bc924f6202b358b747e220",
+      "members": 6,
+      "result": "passed"
+    },
+    {
+      "case": "w21-l3-solid",
+      "cabinet": "solid",
+      "extractor": "7zip",
+      "cabinetSha256": "102735bde2d709a12372300b96721367510d5e7ad6bc924f6202b358b747e220",
+      "members": 6,
+      "result": "passed"
+    }
+  ]
+}

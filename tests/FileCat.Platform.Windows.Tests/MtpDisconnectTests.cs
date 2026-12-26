@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Jobs;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Mtp;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -19,7 +20,7 @@ public sealed class MtpDisconnectTests
     {
         var before = WpdSession.Listed;
         WpdSession.Listed = _ => listed;
-        try { return WpdSession.Explain("device", ex, "read the file", out broken, () => answers); }
+        try { return WpdSession.Explain("device", ex, MtpMsg.CouldNotReadFileText, out broken, () => answers); }
         finally { WpdSession.Listed = before; }
     }
 

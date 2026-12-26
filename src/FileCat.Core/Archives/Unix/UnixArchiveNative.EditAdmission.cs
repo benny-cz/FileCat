@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Unix;
@@ -16,7 +18,7 @@ internal static unsafe partial class UnixArchiveNative
         if(EditFlock(Fd(file),2|4)==0)return true; // LOCK_EX | LOCK_NB; close releases this open-description lock.
         int error=Marshal.GetLastPInvokeError();
         if(error==4||error==(Mac?35:11))return false;
-        throw new IOException("The native edit storage gate could not be locked.",error);
+        throw Fault.Attach(new IOException(ArchivesMsg.NativeEditStorageGateCouldNot,error), ArchivesMsg.NativeEditStorageGateCouldNotText);
     }
     /// <summary>
     /// The lock a native edit creation holds on its session folder while it runs (exclusive), and that a reviewer takes to
@@ -34,7 +36,7 @@ internal static unsafe partial class UnixArchiveNative
             if(EditFlock(Fd(file),(exclusive?2:1)|4)==0)return true; // LOCK_EX or LOCK_SH, | LOCK_NB.
             int error=Marshal.GetLastPInvokeError();
             if(error==(Mac?35:11))return false;
-            if(error!=4||attempt>=1024)throw new IOException("The native edit creation folder could not be locked.",error);
+            if(error!=4||attempt>=1024)throw Fault.Attach(new IOException(ArchivesMsg.NativeEditCreationFolderCouldNot,error), ArchivesMsg.NativeEditCreationFolderCouldNotText);
         }
     }
     internal static void UnlockEditCreation(SafeFileHandle file)=>_=EditFlock(Fd(file),8); // LOCK_UN

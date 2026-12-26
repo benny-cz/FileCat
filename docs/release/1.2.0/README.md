@@ -1,0 +1,5 @@
+# FileCat 1.2.0
+
+`RELEASE_NOTES_1.2.0.md` is the draft for the 1.2.0 feature release (work packages A–R of the [post-1.1.0 plan](../../design/FILECAT_POST_1_1_IMPLEMENTATION_PLAN.md)); the website and promotion tools read it by that name. The [release plan](FILECAT_1_2_0_RELEASE_PLAN.md) lists the steps from the candidate to publication and who takes each. [Linux as a stable platform](FILECAT_1_2_LINUX_STABLE.md) records the owner's decision of 18 December 2026, the Linux systems and routes it covers and the evidence each needs.
+
+The `FILECAT_1_2_RELEASE_*` files are the retired CAB writing register. CAB writing shipped in FileCat 1.1.0, so the register was retired on 10 December 2026. Its gates G-LZX-1 to G-LZX-5, G-WRITE (a) to (f), G-REQUAL and ROUTE-FINAL, with their evidence, are tracked in [the 1.1.0 register](../1.1.0/FILECAT_1_1_RELEASE_ISSUES.md) as I6 to I18. Those files are kept unchanged as the writing campaign's register up to candidate `347b1632e`, which run records cite; CI no longer validates them. The register's own release-notes draft is preserved at that commit.

@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 // Test-only wrappers around the actual fresh restoration recipe and confined native workers.
 // The driver kills this parent externally; production has no checkpoint callbacks.
@@ -25,7 +26,7 @@ internal static class ArchiveContentRestorationCrash
         var open = type.GetMethod("Open", BindingFlags.Static | BindingFlags.NonPublic) ?? throw new MissingMethodException(type.FullName, "Open");
         using var native = (IArchiveContentRestorationLease)open.Invoke(null, [job.JournalPath, digest, content.Nonce, CancellationToken.None])!;
         using var fresh = JobJournal.Create(Path.Combine(root, "restore-journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(Path.Combine(root, "original.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned fresh restoration crash", "owned", [], []));
+            Archive = new(Path.Combine(root, "original.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned fresh restoration crash"), "owned", [], []));
         File.WriteAllText(Path.Combine(root, "restore-job.txt"), fresh.Path);
         var workerType = assembly.GetType("FileCat.Platform.Windows.Shell.ArchiveAppContainer", true)!;
         string assets = Environment.GetEnvironmentVariable("FILECAT_ARCHIVE_PROBE_ASSETS") ?? throw new IOException("Supply complete confined probe assets.");

@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Permissions;
 
@@ -17,12 +19,12 @@ internal static unsafe partial class DarwinPrincipalNames
     internal static PrincipalName LookUp(Principal principal, IOwnership accounts)
     {
         if (!OperatingSystem.IsMacOS() || principal.Kind != PrincipalKind.DarwinUuid || !Guid.TryParseExact(principal.Id, "D", out var uuid))
-            return new(NameStatus.Unavailable, Reason: "This account does not have an available Darwin UUID lookup.");
+            return new(NameStatus.Unavailable, Reason: PermissionsMsg.ThisAccountDoesNotHaveAvailableText);
         byte* bytes = stackalloc byte[16];
         _ = uuid.TryWriteBytes(new Span<byte>(bytes, 16), bigEndian: true, out _);
         int error = UuidToId(bytes, out uint id, out int type);
         if (error == 2) return new(NameStatus.NotFound);
-        if (error != 0 || type is not (0 or 1)) return new(NameStatus.Unavailable, Reason: "The Darwin account service could not identify this UUID.");
+        if (error != 0 || type is not (0 or 1)) return new(NameStatus.Unavailable, Reason: PermissionsMsg.DarwinAccountServiceCouldNotIdentifyText);
 
         // Directory Services can synthesize a transient numeric ID for an unknown UUID. Verify an account exists
         // and that its current UUID still agrees before using the label.

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using Scripted = FileCat.Core.Tests.ArchiveAssessmentClientTests.Scripted;
 
 namespace FileCat.Core.Tests;
 
@@ -74,6 +75,9 @@ public sealed class ArchiveTransformWireTests
     [InlineData("nanos-overflow")]
     [InlineData("schema")]
     [InlineData("mode")]
+    [InlineData("dos-negative")]
+    [InlineData("dos-high")]
+    [InlineData("dos-reserved")]
     [InlineData("trailing")]
     public void Bad_input_descriptors_refuse_without_exposing_input_or_stage_authority(string field)
     {
@@ -86,13 +90,83 @@ public sealed class ArchiveTransformWireTests
             case "time": BinaryPrimitives.WriteInt64LittleEndian(input.AsSpan(46), long.MaxValue); break;
             case "nanos-negative": BinaryPrimitives.WriteInt32LittleEndian(input.AsSpan(54), -1); break;
             case "nanos-overflow": BinaryPrimitives.WriteInt32LittleEndian(input.AsSpan(54), 1_000_000_000); break;
-            case "schema": input[0] = 1; break;
+            case "schema": input[0] = 3; break;
             case "mode": BinaryPrimitives.WriteInt32LittleEndian(input.AsSpan(58), -1); break;
+            case "dos-negative": BinaryPrimitives.WriteInt32LittleEndian(input.AsSpan(66), -2); break;
+            case "dos-high": BinaryPrimitives.WriteInt32LittleEndian(input.AsSpan(66), 0x28); break;
+            case "dos-reserved": BinaryPrimitives.WriteInt32LittleEndian(input.AsSpan(66), 0x08); break;
             case "trailing": input = [.. input, 0]; break;
         }
         using var bytes = new MemoryStream(); var records = new ArchiveWorkerRecords(new(Nonce, ArchiveWritePolicy.MaxWorkerWireBytes), bytes, writing: true);
         records.Write(ArchiveControlRecord.TransformRequest, header); records.Write(ArchiveControlRecord.TransformInput, input);
         Assert.Equal(ArchiveWriteReason.ProtocolViolation, Assert.Throws<ArchiveWriteException>(() => Read(bytes.ToArray())).Reason);
+    }
+
+    [Fact]
+    public void The_input_record_is_70_bytes_with_DosAttributes_last()
+    {
+        Assert.Equal(new byte[] { 1, 0, 5, 0, 2, 0, 0, 0 }, ArchiveTransformWire.Hello.ToArray());
+        Assert.Equal(new byte[] { 2, 0, 5, 0, 2, 0, 0, 0 }, ArchiveTransformWire.HelloFor(ArchiveWorkerProtocol.SecretVersion).ToArray());
+        foreach (int? attributes in new int?[] { null, 0, 0x27 })
+        {
+            var input = new ArchiveTransformInput(37, 1, Hash([1]), (ArchiveTimestamp)DateTimeOffset.UnixEpoch,
+                dosAttributes: attributes);
+            var plan = ArchiveTarTransformPlan.Create(null, [input], [],
+                [new("one", ArchiveMemberType.File, 37)], TestContext.Current.CancellationToken);
+            var request = ArchiveTransformWire.Prepare(plan, TestContext.Current.CancellationToken).Request;
+            using var raw = new MemoryStream(Write(request));
+            var records = new ArchiveWorkerRecords(new(Nonce, ArchiveWritePolicy.MaxWorkerWireBytes), raw, writing: false);
+            _ = records.Read(ArchiveControlRecord.TransformRequest);
+            byte[] record = records.Read(ArchiveControlRecord.TransformInput);
+            Assert.Equal(70, record.Length);
+            Assert.Equal((ushort)4, BinaryPrimitives.ReadUInt16LittleEndian(record));
+            Assert.Equal(attributes ?? -1, BinaryPrimitives.ReadInt32LittleEndian(record.AsSpan(66)));
+            Assert.Equal(attributes, Assert.Single(Read(Write(request)).Inputs.Values).DosAttributes);
+
+            record[0] = 3;
+            using var invalid = new MemoryStream();
+            var writer = new ArchiveWorkerRecords(new(Nonce, ArchiveWritePolicy.MaxWorkerWireBytes), invalid, writing: true);
+            using var source = new MemoryStream(Write(request));
+            var sourceRecords = new ArchiveWorkerRecords(new(Nonce, ArchiveWritePolicy.MaxWorkerWireBytes), source, writing: false);
+            writer.Write(ArchiveControlRecord.TransformRequest, sourceRecords.Read(ArchiveControlRecord.TransformRequest));
+            writer.Write(ArchiveControlRecord.TransformInput, record);
+            Assert.Equal(ArchiveWriteReason.ProtocolViolation, Assert.Throws<ArchiveWriteException>(() => Read(invalid.ToArray())).Reason);
+        }
+    }
+
+    [Fact]
+    public void Input_attributes_outside_0x27_are_refused_by_the_constructor()
+    {
+        foreach (int invalid in new[] { -1, 0x08, 0x10, 0x40, 0x80, 0x100 })
+            Assert.Throws<ArchiveWriteException>(() => new ArchiveTransformInput(1, 1, Hash([1]),
+                (ArchiveTimestamp)DateTimeOffset.UnixEpoch, dosAttributes: invalid));
+        Assert.Null(new ArchiveTransformInput(1, 1, Hash([1]), (ArchiveTimestamp)DateTimeOffset.UnixEpoch).DosAttributes);
+        for (int value = 0; value <= 0x27; value++)
+            if ((value & ~0x27) == 0)
+                Assert.Equal(value, new ArchiveTransformInput(1, 1, Hash([1]),
+                    (ArchiveTimestamp)DateTimeOffset.UnixEpoch, dosAttributes: value).DosAttributes);
+    }
+
+    [Fact]
+    public async Task The_transform_hello_carries_generation_5()
+    {
+        Assert.Equal(new byte[] { 1, 0, 5, 0, 2, 0, 0, 0 }, ArchiveTransformWire.Hello.ToArray());
+        Assert.Equal(new byte[] { 2, 0, 5, 0, 2, 0, 0, 0 }, ArchiveTransformWire.HelloFor(ArchiveWorkerProtocol.SecretVersion).ToArray());
+        var invocation = Creation();
+        using var stage = new MemoryStream();
+        Scripted? child = null;
+        var client = new ArchiveTransformClient((nonce, _) =>
+        {
+            using var bytes = new MemoryStream();
+            new ArchiveWorkerProtocol(nonce, ArchiveWritePolicy.MaxWorkerWireBytes).Write(bytes,
+                ArchiveWorkerMessage.Hello, [1, 0, 4, 0, 2, 0, 0, 0]);
+            return child = new Scripted(bytes.ToArray());
+        });
+        var refusal = await Assert.ThrowsAsync<ArchiveWriteException>(() => client.RebuildAsync(invocation, stage,
+            () => throw new InvalidOperationException(), _ => throw new InvalidOperationException(), TestContext.Current.CancellationToken));
+        Assert.Equal(ArchiveWriteReason.ProtocolViolation, refusal.Reason);
+        Assert.Equal(0, stage.Length);
+        Assert.True(child!.Disposed);
     }
 
     [Theory]

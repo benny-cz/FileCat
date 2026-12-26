@@ -1,0 +1,17 @@
+{
+  "component": "FileCat.App",
+  "area": "Sample",
+  "messages": {
+    "CopyStarted": { "text": "The copy has started.", "role": "status" },
+    "CopyStopped": { "text": "The copy has stopped.", "role": "notification" },
+    "NameWasCopied": { "text": "The file “{name}” was copied.", "args": { "name": "name" }, "role": "status" },
+    "FileIsAt": { "text": "The file is at {path}.", "args": { "path": "path" }, "role": "status" },
+    "ProgramAnswered": {
+      "text": "The program answered: {answer}",
+      "args": { "answer": "text" },
+      "role": "status",
+      "note": "{answer}: what another program wrote."
+    },
+    "VersionIs": { "text": "The version is {version}.", "args": { "version": "code" }, "role": "status", "note": "{version}: a version number." }
+  }
+}

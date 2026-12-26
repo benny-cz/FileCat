@@ -3,6 +3,8 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -48,10 +50,10 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
     private UnixAnalysisPrivateDirectory(string parent, string name, bool permissionJournal)
     {
         if (!OperatingSystem.IsLinux() && !_mac) throw new PlatformNotSupportedException();
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         if (!Path.IsPathFullyQualified(parent) || parent.Contains('\0') || !AnalysisPrivateInventoryStore.WellFormedText(parent) ||
             parent.Split('/').Any(p => p is "." or "..") || !AnalysisNames.IsOrdinaryChild(name, windows: true))
-            throw new ArgumentException("An absolute local parent and a single private directory name are required.");
+            throw Fault.New<ArgumentException>(Analysis2Msg.AbsoluteLocalParentSinglePrivateDirectoryText);
         _permissionJournal = permissionJournal;
         _owner = GetEuid();
         try
@@ -61,7 +63,7 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
                 Add(component, OpenOwned(Root, component, DirectoryFlags, 0));
             _ = ReadSpace(Root, _mac, _permissionJournal);
             if (MkdirAt(Root, name, 0x1c0) != 0 && Marshal.GetLastPInvokeError() != 17) // 0700; EEXIST
-                throw Error("The private analysis directory could not be created.");
+                throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateAnalysisDirectoryCouldNotCreatedText);
             Add(name, OpenOwned(Root, name, DirectoryFlags, 0));
             Verify();
             _ = Space(); // Qualify the filesystem before any payload is written.
@@ -74,7 +76,7 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         try
         {
             var stat = Stat(handle.Handle);
-            if (!stat.IsDirectory || stat.IsLink) throw new IOException("An analysis storage ancestor is not an ordinary directory.");
+            if (!stat.IsDirectory || stat.IsLink) throw Fault.New<IOException>(Analysis2Msg.AnalysisStorageAncestorNotOrdinaryDirectoryText);
             _chain.Add((name, handle, stat));
         }
         catch { handle.Dispose(); throw; }
@@ -87,10 +89,10 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         {
             var item = _chain[i]; var current = Stat(item.Handle.Handle);
             if (!Same(item.Identity, current) || !current.IsDirectory || current.IsLink)
-                throw new IOException("The private analysis storage ancestry changed.");
+                throw Fault.New<IOException>(Analysis2Msg.PrivateAnalysisStorageAncestryChangedText);
             if (i == 0) continue;
             using var probe = OpenOwned(_chain[i - 1].Handle.Handle, item.Name, DirectoryFlags, 0);
-            if (!Same(current, Stat(probe.Handle))) throw new IOException("The selected analysis storage directory moved or changed.");
+            if (!Same(current, Stat(probe.Handle))) throw Fault.New<IOException>(Analysis2Msg.SelectedAnalysisStorageDirectoryMovedChangedText);
         }
         Private(Root, directory: true, links: null);
     }
@@ -112,13 +114,13 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         byte* fs = stackalloc byte[4096]; new Span<byte>(fs, 4096).Clear();
         int result = mac && RuntimeInformation.ProcessArchitecture != Architecture.Arm64
             ? FstatFsMac64(root, fs) : FstatFs(root, fs);
-        if (result != 0) throw Error("Private destination free space could not be verified.");
+        if (result != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateDestinationFreeSpaceCouldNotText);
         ulong blockSize, blocks, available;
         if (mac)
         {
             var type = new ReadOnlySpan<byte>(fs + 72, 16); int end = type.IndexOf((byte)0);
             if (end <= 0 || Encoding.ASCII.GetString(type[..end]) != "apfs")
-                throw new IOException("Private analysis publication requires a qualified local APFS volume.");
+                throw Fault.New<IOException>(Analysis2Msg.PrivateAnalysisPublicationRequiresQualifiedLocalText);
             // Darwin statfs64 starts with bsize/iosize, then blocks/bfree/bavail at 8/16/24.
             blockSize = *(uint*)fs; blocks = *(ulong*)(fs + 8); available = *(ulong*)(fs + 24);
         }
@@ -127,11 +129,11 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
             ulong type = *(ulong*)fs;
             bool btrfsJournal = permissionJournal && type == 0x9123683e && RuntimeInformation.ProcessArchitecture == Architecture.X64;
             if (type is not (0xEF53 or 0x58465342) && !btrfsJournal)
-                throw new IOException(permissionJournal ? "Private permissions history is unavailable on this filesystem."
-                    : "Private analysis publication is unavailable on this filesystem.");
+                throw Fault.New<IOException>(permissionJournal ? Analysis2Msg.PrivatePermissionsHistoryUnavailableThisText
+                    : Analysis2Msg.PrivateAnalysisPublicationUnavailableThisText);
             blockSize = *(ulong*)(fs + 8); blocks = *(ulong*)(fs + 16); available = *(ulong*)(fs + 32);
         }
-        if (blockSize == 0) throw new IOException("Private destination capacity is unknown.");
+        if (blockSize == 0) throw Fault.New<IOException>(Analysis2Msg.PrivateDestinationCapacityUnknownText);
         return (checked((UInt128)blockSize * blocks), checked((UInt128)blockSize * available));
     }
 
@@ -164,14 +166,15 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         {
             // Darwin has no O_TMPFILE. Unlink a create-new, random, empty file before writing any payload.
             // This is a local transaction in the verified owner-private directory, never a catalog/manifest cleanup.
+            // l10n: technical (the name of a temporary file)
             string temporary = ".staging-" + Guid.NewGuid().ToString("N");
             owned = OpenOwned(Root, temporary, FileFlags | 2 | 0x200 | 0x800, 0x180);
             try
             {
                 Private(owned.Handle, directory: false, links: 1); Verify();
                 using var probe = OpenOwned(Root, temporary, FileFlags, 0);
-                if (!Same(Stat(owned.Handle), Stat(probe.Handle))) throw new IOException("The empty private staging entry changed.");
-                if (UnlinkAt(Root, temporary, 0) != 0) throw Error("The empty private staging entry could not be unlinked.");
+                if (!Same(Stat(owned.Handle), Stat(probe.Handle))) throw Fault.New<IOException>(Analysis2Msg.EmptyPrivateStagingEntryChangedText);
+                if (UnlinkAt(Root, temporary, 0) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.EmptyPrivateStagingEntryCouldNotText);
             }
             catch { owned.Dispose(); throw; }
         }
@@ -185,7 +188,7 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         OwnedHandle owned;
         try { owned = OpenOwned(Root, name, FileFlags, 0); }
         catch (IOException error) when ((name is AnalysisPrivateNames.PrivateState or AnalysisPrivateNames.CatalogWriteLock || AnalysisPrivateNames.IsCapacityToken(name)) && error.InnerException is Win32Exception { NativeErrorCode: 2 })
-        { throw new FileNotFoundException("The private analysis entry is missing.", error); }
+        { throw Fault.New<FileNotFoundException>(Analysis2Msg.PrivateAnalysisEntryMissingText, error); }
         try
         {
             Private(owned.Handle, directory: false, links: 1);
@@ -201,10 +204,10 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         {
             if (Flock(handle, 1 | 4) == 0) return; // LOCK_SH | LOCK_NB, retained until actual descriptor close.
             int error = Marshal.GetLastPInvokeError();
-            if (error == (_mac ? 35 : 11)) throw new IOException("The saved inventory is in use by a private-store operation. Try again when it finishes.");
-            if (error != 4) throw Error("Private inventory reader locking is unavailable.");
+            if (error == (_mac ? 35 : 11)) throw Fault.New<IOException>(Analysis2Msg.SavedInventoryUseByPrivateStoreText);
+            if (error != 4) throw Error(error, Analysis2Msg.PrivateInventoryReaderLockingUnavailableText);
         }
-        throw new IOException("Private inventory reader locking was repeatedly interrupted.");
+        throw Fault.New<IOException>(Analysis2Msg.PrivateInventoryReaderLockingRepeatedlyText);
     }
 
     internal override string[] Entries(CancellationToken cancellation)
@@ -212,9 +215,9 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         Verify(); cancellation.ThrowIfCancellationRequested();
         var names = new List<string>(); var utf8 = new UTF8Encoding(false, true); long bytes = 0;
         using var cursor = OpenOwned(Root, ".", DirectoryFlags, 0);
-        if (!Same(Stat(cursor.Handle), Stat(Root))) throw new IOException("The private catalog directory changed.");
+        if (!Same(Stat(cursor.Handle), Stat(Root))) throw Fault.New<IOException>(Analysis2Msg.PrivateCatalogDirectoryChangedText);
         nint nativeStream = FdOpenDir(Fd(cursor.Handle));
-        if (nativeStream == 0) throw Error("The private catalog could not be enumerated.");
+        if (nativeStream == 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateCatalogCouldNotEnumeratedText);
         var stream = cursor.Handle.TransferToDirectory(nativeStream);
         try
         {
@@ -224,16 +227,16 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
                 nint record = _mac && RuntimeInformation.ProcessArchitecture != Architecture.Arm64 ? ReadDirMac(stream) : ReadDir(stream);
                 if (record == 0)
                 {
-                    if (Marshal.GetLastPInvokeError() != 0) throw Error("The private catalog enumeration did not finish.");
+                    if (Marshal.GetLastPInvokeError() != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateCatalogEnumerationDidNotFinishText);
                     break;
                 }
                 byte[] raw = UnixAnalysisBackend.ReadName(record, _mac);
                 if (raw.AsSpan().SequenceEqual("."u8) || raw.AsSpan().SequenceEqual(".."u8)) continue;
-                if (raw.Length == 0 || raw.Contains((byte)0) || raw.Contains((byte)'/')) throw new InvalidDataException("Invalid private catalog entry name.");
+                if (raw.Length == 0 || raw.Contains((byte)0) || raw.Contains((byte)'/')) throw Fault.New<InvalidDataException>(Analysis2Msg.InvalidPrivateCatalogEntryNameText);
                 if (names.Count >= AnalysisPrivateNames.DirectoryEntries || (bytes += raw.Length * 4L + 128) > AnalysisPrivateNames.DirectoryNameBytes)
-                    throw new InvalidDataException("The private catalog directory exceeds its enumeration limit.");
+                    throw Fault.New<InvalidDataException>(Analysis2Msg.PrivateCatalogDirectoryExceedsItsEnumerationText);
                 try { names.Add(utf8.GetString(raw)); }
-                catch (DecoderFallbackException) { throw new InvalidDataException("The private catalog contains an unsupported entry name."); }
+                catch (DecoderFallbackException) { throw Fault.New<InvalidDataException>(Analysis2Msg.PrivateCatalogContainsUnsupportedEntryNameText); }
                 if ((names.Count & 255) == 0) Verify();
             }
             Verify(); return names.ToArray();
@@ -244,18 +247,18 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
     private void Private(SafeHandle handle, bool directory, uint? links)
     {
         var stat = Stat(handle);
-        if (stat.Owner != _owner) throw new IOException("The analysis storage owner does not match this ordinary user.");
-        if (stat.Mode != (directory ? 0x1c0u : 0x180u)) throw new IOException("Analysis storage permissions are not owner-private.");
+        if (stat.Owner != _owner) throw Fault.New<IOException>(Analysis2Msg.AnalysisStorageOwnerDoesNotMatchText);
+        if (stat.Mode != (directory ? 0x1c0u : 0x180u)) throw Fault.New<IOException>(Analysis2Msg.AnalysisStoragePermissionsNotOwnerPrivateText);
         if ((directory ? !stat.IsDirectory : !stat.IsRegular) || stat.IsLink)
-            throw new IOException("Analysis storage is not an ordinary directory or file.");
-        if (links.HasValue && stat.LinkCount != links) throw new IOException("The analysis storage hard-link count changed.");
+            throw Fault.New<IOException>(Analysis2Msg.AnalysisStorageNotOrdinaryDirectoryFileText);
+        if (links.HasValue && stat.LinkCount != links) throw Fault.New<IOException>(Analysis2Msg.AnalysisStorageHardLinkCountChangedText);
         if (!directory && (stat.Size < 0 || stat.Size > AnalysisLimits.InventoryBytes))
-            throw new IOException("The private inventory exceeds the supported file-size limit.");
+            throw Fault.New<IOException>(Analysis2Msg.PrivateInventoryExceedsSupportedFileSizeText);
         if (!_mac) return; // A zero POSIX group-class mask also denies named-user/group ACL grants.
         // acl_get_fd_np conflates an absent ACL with failed inspection. Query the successful descriptor stat's
         // property presence explicitly instead of treating NULL/ENOENT as evidence of privacy.
         nint security = FileSecInit();
-        if (security == 0) throw Error("Private analysis ACL inspection could not be initialized.");
+        if (security == 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateAnalysisAclInspectionCouldNotText);
         try
         {
             byte* buffer = stackalloc byte[256];
@@ -264,14 +267,14 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
             if (result != 0 || (uint)*(int*)buffer != stat.Device || *(ulong*)(buffer + 8) != stat.Inode ||
                 *(uint*)(buffer + 16) != stat.Owner || (*(ushort*)(buffer + 4) & 0xfff) != stat.Mode ||
                 FileSecQuery(security, 5, out int present) != 0 || present is not (0 or 1))
-                throw Error("Private analysis ACLs could not be checked.");
+                throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateAnalysisACLsCouldNotCheckedText);
             if (present == 0) return;
             if (FileSecGetAcl(security, 5, out nint acl) != 0 || acl == 0)
-                throw Error("Private analysis ACLs could not be read.");
+                throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateAnalysisACLsCouldNotReadText);
             try
             {
                 if (AclValid(acl) != 0 || AclGetEntry(acl, 0, out _) != -1 || Marshal.GetLastPInvokeError() != 22)
-                    throw new IOException("Analysis storage requires no extended ACL entries.");
+                    throw Fault.New<IOException>(Analysis2Msg.AnalysisStorageRequiresNoExtendedAclText);
             }
             finally { AclFree(acl); }
         }
@@ -295,19 +298,19 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         }
         public override Stream Stream => _stream;
         internal override string Identity { get { Verify(); return FileIdentity(_owned.Handle); } }
-        internal override string PublishedIdentity => _publishedIdentity ?? throw new InvalidOperationException("Publication has not been confirmed.");
+        internal override string PublishedIdentity => _publishedIdentity ?? throw Fault.New<InvalidOperationException>(Analysis2Msg.PublicationHasNotConfirmedText);
         internal override bool TryLockCapacity()
         {
-            if (_writable) throw new InvalidOperationException("Capacity requires an immutable published file.");
+            if (_writable) throw Fault.New<InvalidOperationException>(Analysis2Msg.CapacityRequiresImmutablePublishedFileText);
             _directory.Verify(); Verify();
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 if (Flock(_owned.Handle, 2 | 4) == 0) return true; // LOCK_EX | LOCK_NB
                 int error = Marshal.GetLastPInvokeError();
                 if (error == (_directory._mac ? 35 : 11)) return false;
-                if (error != 4) throw Error("Private profile capacity locking is unavailable.");
+                if (error != 4) throw Error(error, Analysis2Msg.PrivateProfileCapacityLockingUnavailableText);
             }
-            throw new IOException("Private profile capacity locking was repeatedly interrupted.");
+            throw Fault.New<IOException>(Analysis2Msg.PrivateProfileCapacityLockingRepeatedlyText);
         }
         public override void Verify()
         {
@@ -317,17 +320,17 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         public override void Flush()
         {
             _stream.Flush(flushToDisk: true);
-            if (_directory._mac && Fcntl(_owned.Handle, 51) != 0) throw Error("Private inventory data durability could not be confirmed.");
+            if (_directory._mac && Fcntl(_owned.Handle, 51) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateInventoryDataDurabilityCouldNotText);
         }
         public override void PublishNew(string name)
         {
-            if (!_writable || _published) throw new InvalidOperationException("This private file cannot be published.");
+            if (!_writable || _published) throw Fault.New<InvalidOperationException>(Analysis2Msg.ThisPrivateFileCannotPublishedText);
             AnalysisPrivateNames.Entry(name); _directory.Verify(); Verify();
             if (_directory._mac)
             {
                 // APFS clones the held source, atomically refusing an existing destination. No source-path rename race.
                 if (CloneFileAt(_owned.Handle, _directory.Root, name, 0) != 0)
-                    throw Error("The inventory could not be published under a new name. Keep any existing file and choose another name.");
+                    throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.InventoryCouldNotPublishedUnderNewText);
             }
             else
             {
@@ -335,7 +338,7 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
                 // procfs descriptor route names our held file, not a substitutable staging entry.
                 using var proc = OpenOwned(null, "/proc", _directory.DirectoryFlags, 0);
                 byte* fs = stackalloc byte[512]; new Span<byte>(fs, 512).Clear();
-                if (FstatFs(proc.Handle, fs) != 0 || *(ulong*)fs != 0x9fa0) throw new IOException("The kernel descriptor publication route is unavailable.");
+                if (FstatFs(proc.Handle, fs) != 0 || *(ulong*)fs != 0x9fa0) throw Fault.New<IOException>(Analysis2Msg.KernelDescriptorPublicationRouteUnavailableText);
                 using var process = OpenOwned(proc.Handle, Environment.ProcessId.ToString(CultureInfo.InvariantCulture), _directory.DirectoryFlags, 0);
                 using var descriptors = OpenOwned(process.Handle, "fd", _directory.DirectoryFlags, 0);
                 bool sourceHeld = false;
@@ -343,7 +346,7 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
                 {
                     _owned.Handle.DangerousAddRef(ref sourceHeld);
                     if (LinkAt(descriptors.Handle, Fd(_owned.Handle).ToString(CultureInfo.InvariantCulture), _directory.Root, name, 0x400) != 0)
-                        throw Error("The inventory could not be published under a new name. Keep any existing file and choose another name.");
+                        throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.InventoryCouldNotPublishedUnderNewText);
                 }
                 finally { if (sourceHeld) _owned.Handle.DangerousRelease(); }
             }
@@ -353,10 +356,10 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
                 using var committed = OpenOwned(_directory.Root, name, _directory.FileFlags | 2, 0);
                 _directory.Private(committed.Handle, false, 1);
                 if (!_directory._mac && !Same(Stat(committed.Handle), Stat(_owned.Handle)))
-                    throw new IOException("The newly published private inventory changed.");
+                    throw Fault.New<IOException>(Analysis2Msg.NewlyPublishedPrivateInventoryChangedText);
                 if (Fsync(committed.Handle) != 0 || _directory._mac && Fcntl(committed.Handle, 51) != 0)
-                    throw Error("The newly published private inventory durability could not be confirmed.");
-                if (Fsync(_directory.Root) != 0) throw Error("Private inventory directory durability could not be confirmed.");
+                    throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.NewlyPublishedPrivateInventoryDurabilityCouldText);
+                if (Fsync(_directory.Root) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateInventoryDirectoryDurabilityCouldNotText);
                 _directory.Verify();
                 _publishedIdentity = FileIdentity(committed.Handle);
             }
@@ -373,9 +376,10 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
     }
     private static bool Same(UnixStat a, UnixStat b) => a.Device == b.Device && a.Inode == b.Inode;
     [LibraryImport("libc", EntryPoint = "flock", SetLastError = true)] private static partial int Flock(SafeHandle handle, int operation);
-    private static UnixStat Stat(SafeHandle handle) => UnixFiles.StatHandle(handle) ?? throw new IOException("Private analysis storage identity is unavailable.");
+    private static UnixStat Stat(SafeHandle handle) => UnixFiles.StatHandle(handle) ?? throw Fault.New<IOException>(Analysis2Msg.PrivateAnalysisStorageIdentityUnavailableText);
     private static int Fd(SafeHandle handle) => checked((int)handle.DangerousGetHandle());
-    private static IOException Error(string message) => new(message, new Win32Exception(Marshal.GetLastPInvokeError()));
+    /// <param name="code">Read by the caller, before it names the text: the first text of a process changes the last error.</param>
+    private static IOException Error(int code, LocalizedText message) => Fault.New<IOException>(message, new Win32Exception(code));
 
     private sealed class OwnedHandle : IDisposable
     {
@@ -383,7 +387,7 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
         public OwnedHandle(int fd, IDisposable reservation) { Handle = AnalysisNativeHandle.UnixFile(fd, reservation); }
         public void Dispose() => Handle.CloseChecked();
     }
-    private static OwnedHandle OpenOwned(SafeHandle? parent, string name, int flags, uint mode)
+    private static OwnedHandle OpenOwned(SafeHandle? parent, [Technical] string name, int flags, uint mode)
     {
         var reservation = AnalysisNativeHandles.Acquire();
         bool parentHeld = false;
@@ -395,7 +399,7 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory : AnalysisPrivat
                 ? OpenAtDarwinArm64(parentFd, name, flags, 0, 0, 0, 0, 0, mode)
                 : OpenAt(parentFd, name, flags, mode);
             if (fd >= 0) return new(fd, reservation);
-            throw Error("A private analysis storage handle could not be opened.");
+            throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivateAnalysisStorageHandleCouldNotText);
         }
         catch { reservation.Dispose(); throw; }
         finally { if (parentHeld) parent!.DangerousRelease(); }

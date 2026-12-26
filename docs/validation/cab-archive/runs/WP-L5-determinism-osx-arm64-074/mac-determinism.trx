@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="def50ef8-e0f6-4c56-b98d-c92fcee361fd" name="@macos-test 2026-12-01 18:45:15" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-01T18:45:15.1100010+01:00" queuing="2026-12-01T18:45:15.1100010+01:00" start="2026-12-01T18:37:56.3519790+01:00" finish="2026-12-01T18:45:15.1122990+01:00" />
+  <TestSettings name="default" id="6e74f46d-80f7-4fbb-acb5-0b4ce1f34de2">
+    <Deployment runDeploymentRoot="_macos-test_2026-12-01_18_45_15" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="e35f227e-be83-4ccc-bdf8-63eaebb43111" testId="baa44f7d-3a08-41fe-f1c1-b4e4bd84edcb" testName="FileCat.Core.Tests.CabLzxEncoderTests.Output_is_identical_across_runs_and_platforms" computerName="macos-test" duration="00:07:14.9287930" startTime="2026-12-01T18:38:00.1018390+01:00" endTime="2026-12-01T18:45:15.0341020+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e35f227e-be83-4ccc-bdf8-63eaebb43111" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.Core.Tests.CabLzxEncoderTests.Output_is_identical_across_runs_and_platforms" storage="{mac-home}/filecatvalidation/aw-claude/cab-lzx-determinism-074-mac-1/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="baa44f7d-3a08-41fe-f1c1-b4e4bd84edcb">
+      <Execution id="e35f227e-be83-4ccc-bdf8-63eaebb43111" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/aw-claude/cab-lzx-determinism-074-mac-1/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabLzxEncoderTests" name="Output_is_identical_across_runs_and_platforms" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="baa44f7d-3a08-41fe-f1c1-b4e4bd84edcb" executionId="e35f227e-be83-4ccc-bdf8-63eaebb43111" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="1" executed="1" passed="1" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.12)
+[xUnit.net 00:00:00.58]   Discovering: FileCat.Core.Tests
+[xUnit.net 00:00:03.18]   Discovered:  FileCat.Core.Tests
+[xUnit.net 00:00:03.32]   Starting:    FileCat.Core.Tests
+[xUnit.net 00:07:18.30]   Finished:    FileCat.Core.Tests (ID = '4e97185596438b432c683357d9eef6ddb508511685afd02ef6a8f02d0bfe7bef')
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="macos-test" outcome="Warning" timestamp="2026-12-01T18:45:15.0880090+01:00">
+        <Text>Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

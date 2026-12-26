@@ -1,4 +1,5 @@
 using System.Formats.Tar;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives;
 
@@ -22,7 +23,7 @@ internal sealed class TarHeaderGuard(Stream inner, int maximumMetadata = TarHead
     private long _next;
     private int _filled;
     // Once a header is refused, the reader is left mid-header: nothing more is read through it.
-    private string? _refusal;
+    private LocalizedText? _refusal;
 
     public override bool CanRead => true;
     public override bool CanSeek => inner.CanSeek;
@@ -43,7 +44,7 @@ internal sealed class TarHeaderGuard(Stream inner, int maximumMetadata = TarHead
 
     public override int Read(Span<byte> buffer)
     {
-        if (_refusal is not null) throw new InvalidDataException(_refusal);
+        if (_refusal is not null) throw Fault.New<InvalidDataException>(_refusal);
         long at = Position;
         int n = inner.Read(buffer);
         _read = at + n;
@@ -79,10 +80,10 @@ internal sealed class TarHeaderGuard(Stream inner, int maximumMetadata = TarHead
         if (_header[156] is not ((byte)'x' or (byte)'g' or (byte)'L' or (byte)'K')) return;
         if (Size(_header.AsSpan(124, 12)) is not long size) return;
         if (size > maximumMetadata)
-            _refusal = $"A member's header gives it {size:N0} bytes of metadata, more than FileCat reads ({maximumMetadata >> 20} MiB): the archive is damaged.";
+            _refusal = WritingMsg.MemberMetadataTooLargeText(size, maximumMetadata);
         else if (inner.CanSeek && size > inner.Length - start - Block)
-            _refusal = "A member's metadata runs past the end of the archive: it is damaged or cut short.";
-        if (_refusal is not null) throw new InvalidDataException(_refusal);
+            _refusal = WritingMsg.MemberMetadataPastEndText;
+        if (_refusal is not null) throw Fault.New<InvalidDataException>(_refusal);
         _next = start + Block + Blocks(size);
     }
 

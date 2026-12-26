@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -68,7 +70,7 @@ internal sealed partial class AnalysisInventoryStage
             result = new(build.Revision, _io, _devices); build.Revision = null;
             return result;
         }
-        catch (OverflowException error) { throw new InvalidDataException("Imported inventory accounting exceeds its numeric limits.", error); }
+        catch (OverflowException error) { throw Fault.New<InvalidDataException>(AnalysisMsg.ImportedInventoryAccountingExceedsItsNumericText, error); }
         finally
         {
             try

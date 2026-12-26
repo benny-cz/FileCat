@@ -42,11 +42,13 @@ public sealed partial class AnalysisRenderingTests
                 catch { await owner.DisposeAsync(); throw; }
             });
             Frame(window);
-            var review = window.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.IsEffectivelyVisible && Equals(button.Content, "Review duplicate candidates…"));
-            Assert.False(review.IsEnabled);
+            // H-01: the memory view's marks panel shows once something is marked; until then its review is out of reach.
+            Button? Review() => window.GetVisualDescendants().OfType<Button>()
+                .SingleOrDefault(button => button.IsEffectivelyVisible && Equals(button.Content, "Review duplicate candidates…"));
+            if (indexed) Assert.False(Review()!.IsEnabled);
+            else Assert.Null(Review());
             Click(window, "Mark matching files in this scope");
-            await Until(() => review.IsEnabled && (indexed ? IndexedSelectionCount(window, 4, 0) : opened.Memory!.Selection.Marks.Count == 4),
+            await Until(() => Review() is { IsEnabled: true } && (indexed ? IndexedSelectionCount(window, 4, 0) : opened.Memory!.Selection.Marks.Count == 4),
                 () => ComparisonText(window));
             if (indexed)
             {
@@ -67,7 +69,7 @@ public sealed partial class AnalysisRenderingTests
             Assert.Single(rows, row => row.Contains("Additional name for the same recorded file", StringComparison.Ordinal));
             Assert.Single(rows, row => row.Contains("No separate marked object with this size", StringComparison.Ordinal));
             var description = ComparisonText(window);
-            Assert.Contains("8 B for 2 distinct candidate objects", description);
+            Assert.Contains("8 bytes for 2 distinct candidate objects", description);
             Assert.Contains("0 marked file paths have unknown", description);
             Assert.Contains("streams, forks and other metadata would remain unexamined", description);
             if (OperatingSystem.IsWindows()) Assert.Contains("Review the exact eligible locations", description);

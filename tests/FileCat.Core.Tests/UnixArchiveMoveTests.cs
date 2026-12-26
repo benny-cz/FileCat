@@ -45,7 +45,7 @@ public sealed partial class UnixArchiveStorageTests
         await ArchiveNativeJobCases.Completed(job);
         Assert.Equal(new[] { 0, 1, 2 }, job.CompletedRootIndices); Assert.Equal(0, job.FailedRootCount);
         Assert.False(File.Exists(a)); Assert.False(File.Exists(b)); Assert.False(Directory.Exists(tree));
-        Assert.Equal("Archive saved; moved 3 original files and 3 folders.", job.Summary);
+        Assert.Equal("Archive saved; moved: 3 original files and 3 folders.", job.Summary);
         // The clean scope destroyed its sidecars; read the published archive itself.
         Assert.Equal(new Dictionary<string, string?>
         {
@@ -185,7 +185,7 @@ public sealed partial class UnixArchiveStorageTests
             Assert.True(job.State == JobState.CompletedWithIssues, job.State + ": " + issues);
             Assert.True(File.Exists(inside)); Assert.False(File.Exists(free));
             Assert.Equal(new[] { 1 }, job.CompletedRootIndices); Assert.Equal(new[] { 0 }, job.FailedRootIndices);
-            Assert.Contains(job.Issues, issue => issue.Message.StartsWith("Archive saved; The original could not be set aside for removal", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().StartsWith("Archive saved; The original could not be set aside for removal", StringComparison.Ordinal));
             Assert.Empty(Directory.GetFileSystemEntries(locked, ".filecat-*"));
             var entries = Entries(target); Assert.Equal("0909", entries["kept"]); Assert.Equal("08", entries["free"]);
         }

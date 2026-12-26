@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -9,7 +11,7 @@ public sealed unsafe partial class UnixFileRecords
     private const uint MacVolumeType = 0x00100000; // ATTR_VOL_FSTYPENAME
     private const uint MacVolumeCapabilities = 0x00020000; // ATTR_VOL_CAPABILITIES
     private const uint MacVolumeSubtype = 0x00200000; // ATTR_VOL_FSSUBTYPE
-    private const string MacNamespaceSource = "Darwin volume capabilities on the observed device";
+    private static LocalizedText MacNamespaceSource => RecordsMsg.DarwinVolumeCapabilitiesText;
 
     private static FileDetailsReport AddMacVolumeDetails(FileDetailsReport report, ReadOnlySpan<byte> initial, CancellationToken ct)
     {
@@ -26,29 +28,27 @@ public sealed unsafe partial class UnixFileRecords
         var (sensitive, preserving, volumeVerified) = ReadMacVolumeFields(path, requested, buffer, ct) switch
         {
             0 => ParseMacVolumeNamespace(buffer, device, apfs),
-            1 or 13 => MacNamespaceUnavailable(FactState.Denied, "The volume capabilities could not be read with this access."),
-            2 or 20 => MacNamespaceUnavailable(FactState.Changed, "The path disappeared during the volume observation."),
-            22 or 45 => MacNamespaceUnavailable(FactState.Unsupported, "The volume did not support the capability query."),
-            _ => MacNamespaceUnavailable(FactState.Failed, "The volume capability query failed."),
+            1 or 13 => MacNamespaceUnavailable(FactState.Denied, RecordsMsg.VolumeCapabilitiesDeniedText),
+            2 or 20 => MacNamespaceUnavailable(FactState.Changed, RecordsMsg.PathDisappearedDuringObservationText),
+            22 or 45 => MacNamespaceUnavailable(FactState.Unsupported, RecordsMsg.CapabilityQueryUnsupportedText),
+            _ => MacNamespaceUnavailable(FactState.Failed, RecordsMsg.CapabilityQueryFailedText),
         };
-        const string apfsNormalization = "Canonically equivalent names match and the stored spelling is preserved (documented APFS behavior).";
-        const string hfsNormalization = "Names are stored in a decomposed Unicode form under HFS Plus rules.";
-        string normalization = "Not inspected";
+        var normalization = RecordsMsg.NotInspectedText;
         if (volumeVerified)
         {
-            if (apfs && OperatingSystem.IsMacOSVersionAtLeast(10, 13)) normalization = apfsNormalization;
+            if (apfs && OperatingSystem.IsMacOSVersionAtLeast(10, 13)) normalization = RecordsMsg.ApfsNormalizationText;
             else if (!apfs && (BinaryPrimitives.ReadUInt32LittleEndian(buffer[8..]) & MacVolumeSubtype) != 0 &&
-                BinaryPrimitives.ReadUInt32LittleEndian(buffer[68..]) <= 3) normalization = hfsNormalization;
+                BinaryPrimitives.ReadUInt32LittleEndian(buffer[68..]) <= 3) normalization = RecordsMsg.HfsNormalizationText;
         }
-        var section = new InspectionSection(apfs ? "APFS volume namespace" : "HFS volume namespace", [
-            ("Case sensitive", sensitive.Describe(YesNo)), ("Case preserving", preserving.Describe(YesNo)),
-            ("Unicode normalization", normalization), ("Observation", MacNamespaceSource)]);
+        var section = new InspectionSection(RecordsMsg.VolumeNamespaceOfText(apfs ? "APFS" : "HFS"), [
+            (RecordsMsg.CaseSensitiveText, sensitive.Describe(YesNo)), (RecordsMsg.CasePreservingText, preserving.Describe(YesNo)),
+            (RecordsMsg.UnicodeNormalizationText, normalization), (RecordsMsg.ObservationText, MacNamespaceSource)]);
         report = report with { Technical = report.Technical with { Sections = [.. report.Technical.Sections, section] } };
         if (!apfs) return report;
         report = AddMacApfsProtection(report, device, ct);
         return report.Summary.Kind == FileObjectKind.File ? AddMacApfsSharing(report, initial, ct) : report;
 
-        static string YesNo(bool value) => value ? "Yes" : "No";
+        static LocalizedText YesNo(bool value) => value ? RecordsMsg.YesText : RecordsMsg.NoText;
     }
 
     private static int ReadMacVolumeFields(string path, uint requested, Span<byte> buffer, CancellationToken ct)
@@ -71,13 +71,13 @@ public sealed unsafe partial class UnixFileRecords
         ReadOnlySpan<byte> fields, uint device, bool apfs)
     {
         if (!MatchesMacVolume(fields, device, apfs ? "apfs\0"u8 : "hfs\0"u8, capabilities: true, subtype: !apfs))
-            return MacNamespaceUnavailable(FactState.Partial, "The second response did not establish the capabilities of the observed volume.");
+            return MacNamespaceUnavailable(FactState.Partial, RecordsMsg.SecondResponseWithoutCapabilitiesText);
         // vol_capabilities_attr_t contains four capability words followed by four validity words.
         uint flags = BinaryPrimitives.ReadUInt32LittleEndian(fields[28..]);
         uint valid = BinaryPrimitives.ReadUInt32LittleEndian(fields[44..]);
         ObservedFact<bool> Flag(uint bit) => (valid & bit) != 0
             ? ObservedFact<bool>.Known((flags & bit) != 0, FactScope.Volume, MacNamespaceSource)
-            : ObservedFact<bool>.Unavailable(FactState.Unsupported, FactScope.Volume, MacNamespaceSource, "The capability bit is not valid on this volume.");
+            : ObservedFact<bool>.Unavailable(FactState.Unsupported, FactScope.Volume, MacNamespaceSource, RecordsMsg.CapabilityBitNotValidText);
         return (Flag(0x100), Flag(0x200), true); // VOL_CAP_FMT_CASE_SENSITIVE | VOL_CAP_FMT_CASE_PRESERVING
     }
 
@@ -100,7 +100,7 @@ public sealed unsafe partial class UnixFileRecords
             fields.Slice(reference + offset, name.Length).SequenceEqual(name);
     }
 
-    private static (ObservedFact<bool>, ObservedFact<bool>, bool) MacNamespaceUnavailable(FactState state, string reason)
+    private static (ObservedFact<bool>, ObservedFact<bool>, bool) MacNamespaceUnavailable(FactState state, LocalizedText reason)
     {
         var fact = ObservedFact<bool>.Unavailable(state, FactScope.Volume, MacNamespaceSource, reason);
         return (fact, fact, false);

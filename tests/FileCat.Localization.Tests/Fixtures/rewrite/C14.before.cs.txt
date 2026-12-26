@@ -1,0 +1,14 @@
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C14
+{
+    static string Verb(bool isMove) => isMove ? "Move the files" : "Copy the files";
+
+    static void Show(TextBlock block, bool isMove, string detail)
+    {
+        block.Text = $"FileCat cannot {Verb(isMove).ToLowerInvariant()} now.";
+        block.Text = $"The copy stopped: {detail.TrimEnd('.')}.";
+    }
+}

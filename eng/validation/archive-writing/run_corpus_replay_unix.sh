@@ -5,15 +5,23 @@
 # Usage: run_corpus_replay_unix.sh WORK HARNESS_DLL CORPORA_TGZ CORPORA_SHA256 [JOBS]
 set -uo pipefail
 W=$1; H=$2; C=$3; CS=$4; JOBS=${5:-1}
+[[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "JOBS must be positive"; exit 2; }
+[[ ! -e "$W" && ! -L "$W" ]] || { echo "work directory already exists; choose a fresh replay path"; exit 2; }
 case "$(uname -s)" in Darwin) export DOTNET_ROOT=$HOME/.dotnet;; *) export DOTNET_ROOT=$HOME/FileCatValidation/archive-writing-42829297/dotnet;; esac
 export PATH=$DOTNET_ROOT:/usr/bin:/bin:/usr/sbin:/sbin DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 [ "$(shasum -a 256 "$C" | cut -d' ' -f1)" = "$CS" ] || { echo "corpora hash mismatch"; exit 2; }
-rm -rf "$W"; mkdir -p "$W/reports"; tar -xzf "$C" -C "$W"
+mkdir "$W" || exit 2
+mkdir "$W/reports" || exit 2
+tar -xzf "$C" -C "$W" || exit 2
 order=$(for d in "$W"/corpora/*; do echo "$(find "$d" -type f | wc -l | tr -d ' ') ${d##*/}"; done | sort -rn | cut -d' ' -f2)
+pids=()
 for t in $order; do
   while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 2; done
   ( DOTNET_GCHeapHardLimit=20000000 dotnet "$H" replay-corpus "$t" "$W/corpora/$t" "$W/reports/$t.json" > "$W/reports/$t.out" 2>&1
-    echo "$t exit=$?" >> "$W/replay.log" ) &
+    status=$?; echo "$t exit=$status" >> "$W/replay.log"; exit "$status" ) &
+  pids+=("$!")
 done
-wait
+failed=0
+for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+[[ "$failed" = 0 ]] || { echo "one or more corpus replays failed"; exit 1; }
 date -u +%FT%TZ > "$W/done.txt"

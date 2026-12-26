@@ -1,0 +1,357 @@
+linux	about	app.about
+linux	add	find.addNew	panel.addBelow	file.addToWorkingSet	panel.add	view.focusFilter
+linux	advanced	find.advanced
+linux	analyze	view.analyze	tools.diskSpace
+linux	attr	file.hiddenData	file.attributes	file.fileRecord
+linux	back	nav.back	file.efsFileBackup	app.operations	app.themePrevious	file.undo
+linux	bookmarks	nav.bookmarks	view.driveButtons	nav.bookmarkGo0	nav.bookmarkGo1	nav.bookmarkGo2
+linux	browse	nav.ancestors
+linux	bulk	file.bulkRename
+linux	calculate	file.checksum	mark.countFolderSizes	mark.toggle
+linux	cancel	diskSpace.reviewCancel
+linux	change	app.changeShortcut	nav.locationLeft	nav.locationRight	file.attributes	tools.changeJournal
+linux	check	app.checkUpdates	file.testarchive	file.checksum	file.verifyChecksums
+linux	choose	panel.chooseTarget	file.openWith
+linux	clear	app.clearHistory	mark.none
+linux	close	panel.close	tab.close	diskSpace.close	net.sftpDisconnect	find.stopOrClose
+linux	column	view.columns0	view.columns1	view.columns2	view.columns3	view.columns4
+linux	command	cmdline.history	cmdline.focus	app.palette	terminal.open	cmdline.insertName
+linux	compare	compare.dirs	compare.files	file.storageAttributes	file.pack
+linux	connect	net.connect	net.sftpConnect	net.sftpDisconnect
+linux	context	file.contextMenu
+linux	copy	file.copy	clipboard.copyNames	clipboard.copyPaths	clipboard.copyUnc	clipboard.copy
+linux	count	mark.countFolderSizes	file.contextMenu	file.fileRecord
+linux	create	file.mkdir	file.createLink	file.createList	file.editNew	file.pack
+linux	ctrl	find.addNew	file.addToWorkingSet	find.advanced	nav.bookmarks	file.bulkRename
+linux	cut	clipboard.cut
+linux	del	file.delete	file.deletePermanent	tools.findDeleted	diskSpace.review	file.removeFromSet
+linux	delete	file.delete	file.deletePermanent	tools.findDeleted	diskSpace.review
+linux	disconnect	net.disconnect	net.sftpDisconnect
+linux	disk	tools.diskSpace	mark.countFolderSizes	tools.findDeleted	net.sftpDisconnect	net.disconnect
+linux	duplicate	file.duplicate	tab.duplicate
+linux	edit	file.edit	file.editsessions	file.editNew	view.focusFilter	hex.edit
+linux	efs	file.efsProtection	file.efsFileBackup
+linux	enter	nav.enter	file.hiddenData	file.fileRecord	cmdline.insertName	cmdline.insertPath
+linux	equalize	panel.equalize
+linux	exit	app.exit	file.edit	view.focusFilter	hex.edit	file.editNew
+linux	export	app.diagnostics	registry.export	file.createList
+linux	extended	file.hiddenData
+linux	f5	file.copy	file.duplicate	file.pack	diskSpace.copy	sort.time
+linux	file	nav.fileHistory	file.fileRecord	file.reveal	clipboard.copyPaths	clipboard.copyNames
+linux	filter	diskSpace.filter	view.filter	view.focusFilter	mark.unmarkHidden	file.fileRecord
+linux	find	search.find	nav.findFolder	tools.findDeleted	file.reveal	find.stopOrClose
+linux	find files	search.find	tools.findDeleted	file.reveal
+linux	flat	view.flat
+linux	focus	panel.focusPicker	cmdline.focus	find.open	find.showInPanel	cmdline.insertName
+linux	folder	nav.folderHistory	mark.countFolderSizes	mark.toggle	tools.diskSpace	view.analyze
+linux	forward	nav.forward	diskSpace.forward
+linux	go	nav.parent	nav.goto	nav.root	nav.bookmarkGo0	nav.bookmarkGo1
+linux	hex	file.viewAlternate	hex.recovery	hex.edit
+linux	hide	find.hideSelected	view.pictures	nav.toggleHidden	panel.rotate	mark.unmarkHidden
+linux	import	registry.import
+linux	insert	cmdline.insertName	cmdline.insertPath	mark.invertAll	mark.invert
+linux	inspect	diskSpace.enter	file.efsFileBackup	file.checksum	file.attributes	file.efsProtection
+linux	invert	mark.invert	mark.invertAll	cmdline.insertName	cmdline.insertPath	file.createList
+linux	keep	find.keepAgain	diskSpace.reviewCancel	file.removeFromSet
+linux	keyboard	app.help	panel.resize
+linux	load	registry.loaddata	app.loadWorkspace
+linux	lock	tab.lock	nav.locationLeft	nav.locationRight	registry.writable	nav.bookmarkSet0
+linux	mark	mark.toggleDown	mark.toggle	file.hiddenData	mark.all	mark.select
+linux	maximize	panel.maximize
+linux	menu	app.menu	file.contextMenu
+linux	move	file.move	panel.moveDown	panel.moveLeft	panel.moveRight	panel.moveUp
+linux	new	tab.new	file.editNew	panel.addBelow	panel.add	app.checkUpdates
+linux	new folder	file.mkdir	tab.openFolderInNewTab	tab.openFolderInNewTargetTab
+linux	next	tab.next	app.themeCycle	diskSpace.forward	net.connect	net.disconnect
+linux	ntfs	file.storageAttributes	file.efsProtection
+linux	open	file.open	file.openWith	app.loadWorkspace	find.open	terminal.open
+linux	open with the system	file.openWithSystem
+linux	operations	app.operations	file.undo
+linux	pack	file.pack	nav.back	file.efsFileBackup	app.operations	diskSpace.parent
+linux	parent	diskSpace.parent	nav.ancestors	nav.parent
+linux	paste	clipboard.paste
+linux	perm	file.permissionsOwnership	file.deletePermanent	terminal.open
+linux	permissions	file.permissionsOwnership
+linux	preview	diskSpace.preview	panel.quickView	file.view	diskSpace.reviewCancel	diskSpace.copy
+linux	previous	tab.prev	app.themePrevious	diskSpace.back	app.restorePreviousWorkspace	mark.restore
+linux	properties	file.properties
+linux	quick	view.filter	panel.quickView
+linux	quit	view.filter	panel.quickView
+linux	recent	app.recentNotifications	tools.changeJournal	nav.fileHistory	nav.folderHistory
+linux	recover	tools.findDeleted	hex.recovery
+linux	recovry	tools.findDeleted	hex.recovery
+linux	remove	find.removeAgain	file.removeFromSet	panel.close	file.deletePermanent	file.delete
+linux	rename	tab.rename	file.rename	file.bulkRename	file.move
+linux	reopen	tab.reopen
+linux	reread	nav.refresh
+linux	resize	panel.resize
+linux	restore	mark.restore	app.restorePreviousWorkspace	app.loadWorkspace	tools.findDeleted	panel.maximize
+linux	reveal	file.reveal
+linux	review	diskSpace.copy	diskSpace.review	diskSpace.move	mark.review	diskSpace.reviewCancel
+linux	run	file.applyCommand	tools.openAdministratorWindow	app.palette
+linux	save	app.saveWorkspace	registry.savedata	hex.recovery	mark.sameExt	mark.sameName
+linux	search	app.palette	find.search	search.find	find.skipCurrent	find.stopOrClose
+linux	select	mark.all	mark.select	mark.sameExt	mark.sameName	mark.allComplete
+linux	set	app.settings	nav.bookmarkSet0	nav.bookmarkSet1	nav.bookmarkSet2	nav.bookmarkSet3
+linux	settings	app.settings
+linux	show	view.toolbar	view.pictures	view.driveButtons	find.showInPanel	nav.toggleHidden
+linux	skip	find.skipCurrent	app.themePick
+linux	sort	sort.ext	sort.name	sort.size	sort.time	app.changeShortcut
+linux	stop	find.stopOrClose	registry.import	diskSpace.forward	diskSpace.parent	diskSpace.back
+linux	swap	panel.swap	panel.swapPlaces
+linux	switch	panel.switchBack	panel.switch	registry.view	app.themeCycle	app.themePrevious
+linux	sync	compare.dirs
+linux	tab	tab.list	tab.moveLeft	tab.moveRight	tab.close	tab.duplicate
+linux	test	file.testarchive	panel.maximize	mark.restore	app.restorePreviousWorkspace	compare.files
+linux	theme	app.themePick	app.themePrevious	app.themeCycle
+linux	toggle	diskSpace.mark	mark.toggle	mark.toggleDown	nav.toggleHidden
+linux	turn	panel.rotate
+linux	undo	file.undo	sort.none	file.storageAttributes	tools.findDeleted
+linux	unmark	mark.unmarkHidden	mark.none	mark.unselect
+linux	unpack	file.unpack
+linux	unselect	mark.none	mark.unselect	mark.sameExtUnselect	mark.sameNameUnselect	registry.export
+linux	unsorted	sort.none
+linux	user	app.userMenu	net.sftpConnect	net.sftpDisconnect	tools.findDeleted
+linux	verify	file.verifyChecksums	file.testarchive
+linux	view	file.view	file.viewAlternate	app.viewerWindows	panel.quickView	view.flat
+linux	viewer	app.viewerWindows	file.viewAlternate
+linux	working	navigate.workingSets	file.addToWorkingSet	file.removeFromSet
+linux	zip	file.pack	file.testarchive
+macos	about	app.about
+macos	add	find.addNew	panel.addBelow	file.addToWorkingSet	panel.add	view.focusFilter
+macos	advanced	find.advanced
+macos	analyze	view.analyze	tools.diskSpace
+macos	attr	file.attributes	file.hiddenData	file.fileRecord
+macos	back	nav.back	file.efsFileBackup	app.operations	app.themePrevious	file.undo
+macos	bookmarks	nav.bookmarks	view.driveButtons	nav.bookmarkGo0	nav.bookmarkGo1	nav.bookmarkGo2
+macos	browse	nav.ancestors
+macos	bulk	file.bulkRename
+macos	calculate	file.checksum	mark.countFolderSizes	mark.toggle
+macos	cancel	diskSpace.reviewCancel
+macos	change	app.changeShortcut	nav.locationLeft	nav.locationRight	file.attributes	tools.changeJournal
+macos	check	app.checkUpdates	file.testarchive	file.checksum	file.verifyChecksums
+macos	choose	panel.chooseTarget	file.openWith
+macos	clear	app.clearHistory	mark.none
+macos	close	panel.close	tab.close	diskSpace.close	net.sftpDisconnect	find.stopOrClose
+macos	column	view.columns0	view.columns1	view.columns2	view.columns3	view.columns4
+macos	command	cmdline.history	cmdline.focus	app.palette	terminal.open	cmdline.insertName
+macos	compare	compare.dirs	compare.files	file.storageAttributes	file.pack
+macos	connect	net.connect	net.sftpConnect	net.sftpDisconnect
+macos	context	file.contextMenu
+macos	copy	file.copy	clipboard.copyNames	clipboard.copyPaths	clipboard.copyUnc	clipboard.copy
+macos	count	mark.countFolderSizes	file.contextMenu	file.fileRecord
+macos	create	file.mkdir	file.createLink	file.createList	file.editNew	file.pack
+macos	ctrl	find.addNew	file.addToWorkingSet	find.advanced	nav.bookmarks	file.bulkRename
+macos	cut	clipboard.cut
+macos	del	file.delete	file.deletePermanent	tools.findDeleted	diskSpace.review	file.removeFromSet
+macos	delete	file.delete	file.deletePermanent	tools.findDeleted	diskSpace.review
+macos	disconnect	net.disconnect	net.sftpDisconnect
+macos	disk	tools.diskSpace	mark.countFolderSizes	tools.findDeleted	net.sftpDisconnect	net.disconnect
+macos	duplicate	file.duplicate	tab.duplicate
+macos	edit	file.edit	file.editsessions	file.editNew	view.focusFilter	hex.edit
+macos	efs	file.efsProtection	file.efsFileBackup
+macos	enter	nav.enter	file.hiddenData	file.fileRecord	cmdline.insertName	cmdline.insertPath
+macos	equalize	panel.equalize
+macos	exit	app.exit	file.edit	view.focusFilter	hex.edit	file.editNew
+macos	export	app.diagnostics	registry.export	file.createList
+macos	extended	file.hiddenData
+macos	f5	file.copy	file.duplicate	file.pack	diskSpace.copy	sort.time
+macos	file	nav.fileHistory	file.fileRecord	file.reveal	clipboard.copyPaths	clipboard.copyNames
+macos	filter	diskSpace.filter	view.filter	view.focusFilter	mark.unmarkHidden	file.fileRecord
+macos	find	search.find	nav.findFolder	tools.findDeleted	file.reveal	find.stopOrClose
+macos	find files	search.find	tools.findDeleted	file.reveal
+macos	flat	view.flat
+macos	focus	panel.focusPicker	cmdline.focus	find.open	find.showInPanel	cmdline.insertName
+macos	folder	nav.folderHistory	mark.countFolderSizes	mark.toggle	tools.diskSpace	view.analyze
+macos	forward	nav.forward	diskSpace.forward
+macos	go	nav.parent	nav.goto	nav.root	nav.bookmarkGo0	nav.bookmarkGo1
+macos	hex	file.viewAlternate	hex.recovery	hex.edit
+macos	hide	find.hideSelected	view.pictures	nav.toggleHidden	panel.rotate	mark.unmarkHidden
+macos	import	registry.import
+macos	insert	cmdline.insertName	cmdline.insertPath	mark.invertAll	mark.invert
+macos	inspect	diskSpace.enter	file.efsFileBackup	file.checksum	file.attributes	file.efsProtection
+macos	invert	mark.invert	mark.invertAll	cmdline.insertName	cmdline.insertPath	file.createList
+macos	keep	find.keepAgain	diskSpace.reviewCancel	file.removeFromSet
+macos	keyboard	app.help	panel.resize
+macos	load	registry.loaddata	app.loadWorkspace
+macos	lock	tab.lock	nav.locationLeft	nav.locationRight	registry.writable	nav.bookmarkSet0
+macos	mark	mark.toggleDown	mark.toggle	file.hiddenData	mark.all	mark.select
+macos	maximize	panel.maximize
+macos	menu	app.menu	file.contextMenu
+macos	move	file.move	panel.moveDown	panel.moveLeft	panel.moveRight	panel.moveUp
+macos	new	tab.new	file.editNew	panel.addBelow	panel.add	app.checkUpdates
+macos	new folder	file.mkdir	tab.openFolderInNewTab	tab.openFolderInNewTargetTab
+macos	next	tab.next	app.themeCycle	diskSpace.forward	net.connect	net.disconnect
+macos	ntfs	file.storageAttributes	file.efsProtection
+macos	open	file.open	file.openWith	app.loadWorkspace	find.open	terminal.open
+macos	open with the system	file.openWithSystem
+macos	operations	app.operations	file.undo
+macos	pack	file.pack	nav.back	file.efsFileBackup	app.operations	diskSpace.parent
+macos	parent	diskSpace.parent	nav.ancestors	nav.parent
+macos	paste	clipboard.paste
+macos	perm	file.permissionsOwnership	file.deletePermanent	terminal.open
+macos	permissions	file.permissionsOwnership
+macos	preview	diskSpace.preview	panel.quickView	file.view	diskSpace.reviewCancel	diskSpace.copy
+macos	previous	tab.prev	app.themePrevious	diskSpace.back	app.restorePreviousWorkspace	mark.restore
+macos	properties	file.properties
+macos	quick	view.filter	panel.quickView
+macos	quit	view.filter	panel.quickView
+macos	recent	app.recentNotifications	tools.changeJournal	nav.fileHistory	nav.folderHistory
+macos	recover	tools.findDeleted	hex.recovery
+macos	recovry	tools.findDeleted	hex.recovery
+macos	remove	find.removeAgain	file.removeFromSet	panel.close	file.deletePermanent	file.delete
+macos	rename	tab.rename	file.rename	file.bulkRename	file.move
+macos	reopen	tab.reopen
+macos	reread	nav.refresh
+macos	resize	panel.resize
+macos	restore	mark.restore	app.restorePreviousWorkspace	app.loadWorkspace	tools.findDeleted	panel.maximize
+macos	reveal	file.reveal
+macos	review	diskSpace.copy	diskSpace.review	diskSpace.move	mark.review	diskSpace.reviewCancel
+macos	run	file.applyCommand	tools.openAdministratorWindow	app.palette
+macos	save	app.saveWorkspace	registry.savedata	hex.recovery	mark.sameExt	mark.sameName
+macos	search	app.palette	find.search	search.find	find.skipCurrent	find.stopOrClose
+macos	select	mark.all	mark.select	mark.sameExt	mark.sameName	mark.allComplete
+macos	set	app.settings	nav.bookmarkSet0	nav.bookmarkSet1	nav.bookmarkSet2	nav.bookmarkSet3
+macos	settings	app.settings
+macos	show	view.toolbar	view.pictures	view.driveButtons	find.showInPanel	nav.toggleHidden
+macos	skip	find.skipCurrent	app.themePick
+macos	sort	sort.ext	sort.name	sort.size	sort.time	app.changeShortcut
+macos	stop	find.stopOrClose	registry.import	diskSpace.forward	diskSpace.parent	diskSpace.back
+macos	swap	panel.swap	panel.swapPlaces
+macos	switch	panel.switchBack	panel.switch	registry.view	app.themeCycle	app.themePrevious
+macos	sync	compare.dirs
+macos	tab	tab.list	tab.moveLeft	tab.moveRight	tab.close	tab.duplicate
+macos	test	file.testarchive	panel.maximize	mark.restore	app.restorePreviousWorkspace	compare.files
+macos	theme	app.themePick	app.themePrevious	app.themeCycle
+macos	toggle	diskSpace.mark	mark.toggle	mark.toggleDown	nav.toggleHidden
+macos	turn	panel.rotate
+macos	undo	file.undo	sort.none	file.storageAttributes	tools.findDeleted
+macos	unmark	mark.unmarkHidden	mark.none	mark.unselect
+macos	unpack	file.unpack
+macos	unselect	mark.none	mark.unselect	mark.sameExtUnselect	mark.sameNameUnselect	registry.export
+macos	unsorted	sort.none
+macos	user	app.userMenu	net.sftpConnect	net.sftpDisconnect	tools.findDeleted
+macos	verify	file.verifyChecksums	file.testarchive
+macos	view	file.view	file.viewAlternate	app.viewerWindows	panel.quickView	view.flat
+macos	viewer	app.viewerWindows	file.viewAlternate
+macos	working	navigate.workingSets	file.addToWorkingSet	file.removeFromSet
+macos	zip	file.pack	file.testarchive
+windows	about	app.about
+windows	add	find.addNew	panel.addBelow	file.addToWorkingSet	panel.add	view.focusFilter
+windows	advanced	find.advanced
+windows	analyze	view.analyze	tools.diskSpace
+windows	attr	file.hiddenData	file.attributes	file.fileRecord
+windows	back	nav.back	file.efsFileBackup	app.operations	app.themePrevious	file.undo
+windows	bookmarks	nav.bookmarks	view.driveButtons	nav.bookmarkGo0	nav.bookmarkGo1	nav.bookmarkGo2
+windows	browse	nav.ancestors
+windows	bulk	file.bulkRename
+windows	calculate	file.checksum	mark.countFolderSizes	mark.toggle
+windows	cancel	diskSpace.reviewCancel
+windows	change	app.changeShortcut	nav.locationLeft	nav.locationRight	file.attributes	tools.changeJournal
+windows	check	app.checkUpdates	file.testarchive	file.checksum	file.verifyChecksums
+windows	choose	panel.chooseTarget	file.openWith
+windows	clear	app.clearHistory	mark.none
+windows	close	panel.close	tab.close	diskSpace.close	net.sftpDisconnect	find.stopOrClose
+windows	column	view.columns0	view.columns1	view.columns2	view.columns3	view.columns4
+windows	command	cmdline.history	cmdline.focus	app.palette	terminal.open	cmdline.insertName
+windows	compare	compare.dirs	compare.files	file.storageAttributes	file.pack
+windows	connect	net.connect	net.sftpConnect	net.sftpDisconnect
+windows	context	file.contextMenu
+windows	copy	file.copy	clipboard.copyNames	clipboard.copyPaths	clipboard.copyUnc	clipboard.copy
+windows	count	mark.countFolderSizes	file.contextMenu	file.fileRecord
+windows	create	file.mkdir	file.createLink	file.createList	file.editNew	file.pack
+windows	ctrl	find.addNew	file.addToWorkingSet	find.advanced	nav.bookmarks	file.bulkRename
+windows	cut	clipboard.cut
+windows	del	file.delete	file.deletePermanent	tools.findDeleted	diskSpace.review	file.removeFromSet
+windows	delete	file.delete	file.deletePermanent	tools.findDeleted	diskSpace.review
+windows	disconnect	net.disconnect	net.sftpDisconnect
+windows	disk	tools.diskSpace	mark.countFolderSizes	tools.findDeleted	net.sftpDisconnect	net.disconnect
+windows	duplicate	file.duplicate	tab.duplicate
+windows	edit	file.edit	file.editsessions	file.editNew	view.focusFilter	hex.edit
+windows	efs	file.efsProtection	file.efsFileBackup
+windows	enter	nav.enter	file.fileRecord	cmdline.insertName	cmdline.insertPath	diskSpace.enter
+windows	equalize	panel.equalize
+windows	exit	app.exit	file.edit	view.focusFilter	hex.edit	file.editNew
+windows	export	app.diagnostics	registry.export	file.createList
+windows	f5	file.copy	file.duplicate	file.pack	diskSpace.copy	sort.time
+windows	file	nav.fileHistory	file.fileRecord	clipboard.copyPaths	clipboard.copyNames	file.properties
+windows	filter	diskSpace.filter	view.filter	view.focusFilter	mark.unmarkHidden	file.fileRecord
+windows	find	search.find	nav.findFolder	tools.findDeleted	file.reveal	find.stopOrClose
+windows	find files	search.find	tools.findDeleted	file.reveal
+windows	flat	view.flat
+windows	focus	panel.focusPicker	cmdline.focus	find.open	find.showInPanel	cmdline.insertName
+windows	folder	nav.folderHistory	mark.countFolderSizes	mark.toggle	tools.diskSpace	view.analyze
+windows	forward	nav.forward	diskSpace.forward
+windows	go	nav.parent	nav.goto	nav.root	nav.bookmarkGo0	nav.bookmarkGo1
+windows	hex	file.viewAlternate	hex.recovery	hex.edit
+windows	hide	find.hideSelected	view.pictures	nav.toggleHidden	panel.rotate	mark.unmarkHidden
+windows	import	registry.import
+windows	insert	cmdline.insertName	cmdline.insertPath	mark.invertAll	mark.invert
+windows	inspect	diskSpace.enter	file.efsFileBackup	file.checksum	file.attributes	file.efsProtection
+windows	invert	mark.invert	mark.invertAll	cmdline.insertName	cmdline.insertPath	file.createList
+windows	keep	find.keepAgain	diskSpace.reviewCancel	file.removeFromSet
+windows	keyboard	app.help	panel.resize
+windows	load	registry.loaddata	app.loadWorkspace
+windows	lock	tab.lock	nav.locationLeft	nav.locationRight	registry.writable	nav.bookmarkSet0
+windows	mark	mark.toggleDown	mark.toggle	mark.all	mark.select	file.hiddenData
+windows	maximize	panel.maximize
+windows	menu	app.menu	file.contextMenu
+windows	move	file.move	panel.moveDown	panel.moveLeft	panel.moveRight	panel.moveUp
+windows	new	tab.new	file.editNew	panel.addBelow	panel.add	app.checkUpdates
+windows	new folder	file.mkdir	tab.openFolderInNewTab	tab.openFolderInNewTargetTab
+windows	next	tab.next	app.themeCycle	diskSpace.forward	net.connect	net.disconnect
+windows	ntfs	file.storageAttributes	file.efsProtection
+windows	open	file.open	file.openWith	app.loadWorkspace	find.open	terminal.open
+windows	open with the system	file.openWithSystem
+windows	operations	app.operations	file.undo
+windows	pack	file.pack	nav.back	file.efsFileBackup	app.operations	diskSpace.parent
+windows	parent	diskSpace.parent	nav.ancestors	nav.parent
+windows	paste	clipboard.paste
+windows	perm	file.permissionsOwnership	file.deletePermanent	terminal.open
+windows	permissions	file.permissionsOwnership
+windows	preview	diskSpace.preview	panel.quickView	file.view	diskSpace.reviewCancel	diskSpace.copy
+windows	previous	tab.prev	app.themePrevious	diskSpace.back	app.restorePreviousWorkspace	mark.restore
+windows	properties	file.properties
+windows	quick	view.filter	panel.quickView
+windows	quit	view.filter	panel.quickView
+windows	recent	app.recentNotifications	tools.changeJournal	nav.fileHistory	nav.folderHistory
+windows	recover	tools.findDeleted	hex.recovery
+windows	recovry	tools.findDeleted	hex.recovery
+windows	remove	find.removeAgain	file.removeFromSet	panel.close	file.deletePermanent	file.delete
+windows	rename	tab.rename	file.rename	file.bulkRename	file.move
+windows	reopen	tab.reopen
+windows	reread	nav.refresh
+windows	resize	panel.resize
+windows	restore	mark.restore	app.restorePreviousWorkspace	app.loadWorkspace	tools.findDeleted	panel.maximize
+windows	reveal	file.reveal
+windows	review	diskSpace.copy	diskSpace.review	diskSpace.move	mark.review	diskSpace.reviewCancel
+windows	run	file.applyCommand	tools.openAdministratorWindow	app.palette
+windows	save	app.saveWorkspace	registry.savedata	hex.recovery	mark.sameExt	mark.sameName
+windows	search	app.palette	find.search	search.find	find.skipCurrent	find.stopOrClose
+windows	select	mark.all	mark.select	mark.sameExt	mark.sameName	mark.allComplete
+windows	set	app.settings	nav.bookmarkSet0	nav.bookmarkSet1	nav.bookmarkSet2	nav.bookmarkSet3
+windows	settings	app.settings
+windows	show	view.toolbar	view.pictures	view.driveButtons	find.showInPanel	nav.toggleHidden
+windows	skip	find.skipCurrent	app.themePick
+windows	sort	sort.ext	sort.name	sort.size	sort.time	app.changeShortcut
+windows	stop	find.stopOrClose	registry.import	diskSpace.forward	diskSpace.parent	diskSpace.back
+windows	streams	file.hiddenData	file.fileRecord
+windows	swap	panel.swap	panel.swapPlaces
+windows	switch	panel.switchBack	panel.switch	registry.view	app.themeCycle	app.themePrevious
+windows	sync	compare.dirs
+windows	tab	tab.list	tab.moveLeft	tab.moveRight	tab.close	tab.duplicate
+windows	test	file.testarchive	panel.maximize	mark.restore	app.restorePreviousWorkspace	compare.files
+windows	theme	app.themePick	app.themePrevious	app.themeCycle
+windows	toggle	diskSpace.mark	mark.toggle	mark.toggleDown	nav.toggleHidden
+windows	turn	panel.rotate
+windows	undo	file.undo	sort.none	file.storageAttributes	tools.findDeleted
+windows	unmark	mark.unmarkHidden	mark.none	mark.unselect
+windows	unpack	file.unpack
+windows	unselect	mark.none	mark.unselect	mark.sameExtUnselect	mark.sameNameUnselect	registry.export
+windows	unsorted	sort.none
+windows	user	app.userMenu	net.sftpConnect	net.sftpDisconnect	tools.findDeleted
+windows	verify	file.verifyChecksums	file.testarchive
+windows	view	file.view	file.viewAlternate	app.viewerWindows	panel.quickView	view.flat
+windows	viewer	app.viewerWindows	file.viewAlternate
+windows	working	navigate.workingSets	file.addToWorkingSet	file.removeFromSet
+windows	zip	file.pack	file.testarchive

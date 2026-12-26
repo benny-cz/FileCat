@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.State;
 
 /// <summary>Where a panel goes beside another, or which way it moves.</summary>
@@ -35,6 +38,7 @@ public sealed class PanelLayoutNode
 
     public PanelLayoutNode Clone() => new() { PanelId = PanelId, Stacked = Stacked, Size = Size, Children = [.. Children.Select(c => c.Clone())] };
 
+    [return: Technical]
     public override string ToString() =>
         IsPanel ? PanelId! : (Stacked ? "rows(" : "cols(") + string.Join(",", Children.Select(c => c.ToString())) + ")";
 }
@@ -61,7 +65,7 @@ public static class PanelLayout
     /// <summary>The panels in one split, side by side or stacked, with their sizes (P2's flat layouts).</summary>
     public static PanelLayoutNode Default(IReadOnlyList<string> ids, bool stacked = false, IReadOnlyList<double>? sizes = null)
     {
-        if (ids.Count == 0) throw new ArgumentException("A layout needs a panel.", nameof(ids));
+        if (ids.Count == 0) throw Fault.Attach(new ArgumentException(StateMsg.LayoutNeedsPanel, nameof(ids)), StateMsg.LayoutNeedsPanelText);
         var leaves = ids.Select((id, i) => PanelLayoutNode.Panel(id, sizes is not null && i < sizes.Count && sizes[i] > 0 ? sizes[i] : 1));
         return Normalize(PanelLayoutNode.Split(stacked, leaves));
     }
@@ -121,7 +125,7 @@ public static class PanelLayout
     public static PanelLayoutNode Remove(PanelLayoutNode root, string id)
     {
         var copy = root.Clone();
-        if (copy.IsPanel) return copy.PanelId == id ? throw new InvalidOperationException("The last panel stays.") : copy;
+        if (copy.IsPanel) return copy.PanelId == id ? throw Fault.New<InvalidOperationException>(StateMsg.LastPanelStaysText) : copy;
         void Walk(PanelLayoutNode n)
         {
             n.Children.RemoveAll(c => c.PanelId == id);
@@ -142,7 +146,7 @@ public static class PanelLayout
         bool after = side is DockSide.Right or DockSide.Bottom;
         var (parent, index) = FindParent(copy, besideId);
         var beside = parent is null ? copy : parent.Children[index];
-        if (beside.PanelId != besideId) throw new ArgumentException($"No panel {besideId} in the layout.", nameof(besideId));
+        if (beside.PanelId != besideId) throw Fault.Attach(new ArgumentException(StateMsg.NoPanelIdLayout(besideId), nameof(besideId)), StateMsg.NoPanelIdLayoutText(besideId));
         if (parent is not null && parent.Stacked == stacked)
         {
             beside.Size /= 2;
@@ -185,7 +189,7 @@ public static class PanelLayout
         var copy = root.Clone();
         bool stacked = direction is DockSide.Top or DockSide.Bottom;
         bool forward = direction is DockSide.Right or DockSide.Bottom;
-        var path = PathTo(copy, id) ?? throw new ArgumentException($"No panel {id} in the layout.", nameof(id));
+        var path = PathTo(copy, id) ?? throw Fault.Attach(new ArgumentException(StateMsg.NoPanelIdLayout(id), nameof(id)), StateMsg.NoPanelIdLayoutText(id));
         // path[i] is (split, index of the child on the way to the panel), from the root down to the panel's split.
         for (int level = path.Count - 1; level >= 0; level--)
         {
@@ -349,7 +353,7 @@ public static class PanelLayout
     private static PanelLayoutNode Detach(PanelLayoutNode root, string id)
     {
         var (parent, index) = FindParent(root, id);
-        if (parent is null) throw new InvalidOperationException("The last panel stays.");
+        if (parent is null) throw Fault.New<InvalidOperationException>(StateMsg.LastPanelStaysText);
         var node = parent.Children[index];
         parent.Children.RemoveAt(index);
         return node;

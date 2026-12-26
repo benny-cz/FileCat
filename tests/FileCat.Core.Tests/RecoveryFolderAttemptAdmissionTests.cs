@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 
@@ -76,7 +77,7 @@ public sealed class RecoveryFolderAttemptAdmissionTests(ITestOutputHelper output
                 Assert.Equal(JobState.Failed, job.State); Assert.Equal(0, provider.Enumerations); Assert.Empty(folders);
                 if (moment is "root-retry" or "backing-review") Assert.False(Directory.Exists(destination));
                 Assert.Contains(provider.Checks, c => c.Source == "protected" && c.Changed && c.Refusal is not null);
-                Assert.Contains(job.Issues, i => i.Message.Contains(same == true ? "same physical disk" : "cannot tell", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains(same == true ? "same physical disk" : "cannot tell", StringComparison.Ordinal));
             }
             Assert.Equal(moment == "folder-auto" ? (same == false ? 0 : 1)
                 : moment is "root-retry" or "folder-retry" ? (same == false ? 1 : 2) : (same == false ? 0 : 1), decisions.Count);
@@ -120,9 +121,9 @@ public sealed class RecoveryFolderAttemptAdmissionTests(ITestOutputHelper output
         public override Location? GetChildLocation(Location parent, in EntryData entry) => parent.WithPath(parent.Path + "/" + entry.Name);
         public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.ReadContent | LocationCapabilities.Enumerate;
         public override Task EnumerateAsync(Location location, IEnumerationSink sink, CancellationToken ct) { Enumerations++; return Task.CompletedTask; }
-        public override string? CheckTransferDestination(Location source, string folder)
+        public override LocalizedText? CheckTransferDestination(Location source, string folder)
         {
-            string? refusal = Changed && source.Path == "protected" ? _guard.CheckTransferDestination(_device, folder) : null;
+            var refusal = Changed && source.Path == "protected" ? _guard.CheckTransferDestination(_device, folder) : null;
             Checks.Add((source.Path, folder, Changed, refusal)); return refusal;
         }
     }

@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App;
 
@@ -15,7 +17,9 @@ namespace FileCat.App;
 /// </summary>
 internal static class RecoveryProcessCensus
 {
+    [Technical]
     internal const string Argument = "--filecat-recovery-process-census";
+    [Technical]
     private const string ReplyPrefix = "FileCatRecoveryProcessCensusV1";
     private const int ReplyLimit = 4096;
     private static readonly TimeSpan AuthorizationLimit = TimeSpan.FromSeconds(90);
@@ -97,15 +101,25 @@ internal static class RecoveryProcessCensus
 
     private static bool? AskAdministrator()
     {
-        if (!File.Exists("/usr/bin/pkexec") || Environment.ProcessPath is not { } executable) return null;
+        // l10n: technical (where Linux keeps PolicyKit's program)
+        string elevator = FileCat.Core.Platform.SystemPrograms.FindSetuid("pkexec") ?? "/usr/bin/pkexec";
+#if FILECAT_TEST_HOOKS
+        // Release-test-only (terminal gate 1's traces on a VM with no polkit agent): the same root census through sudo -n.
+        bool sudo = Environment.GetEnvironmentVariable("FILECAT_TRACE_ROOT_CENSUS") == "sudo";
+        if (sudo) elevator = FileCat.Core.Platform.SystemPrograms.FindSetuid("sudo") ?? "/usr/bin/sudo";
+#endif
+        if (!File.Exists(elevator) || Environment.ProcessPath is not { } executable) return null;
         string nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        var start = new ProcessStartInfo("/usr/bin/pkexec")
+        var start = new ProcessStartInfo(elevator)
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
+#if FILECAT_TEST_HOOKS
+        if (sudo) start.ArgumentList.Add("-n");
+#endif
         start.ArgumentList.Add(executable);
         // Framework-dependent developer builds are launched through dotnet; packages use the apphost directly.
         if (Path.GetFileName(executable) == "dotnet")
@@ -144,7 +158,7 @@ internal static class RecoveryProcessCensus
         int count;
         while ((count = await reader.ReadAsync(buffer.AsMemory(), cancellation)) != 0)
         {
-            if (result.Length + count > ReplyLimit) throw new InvalidDataException("Recovery census reply exceeded its bound.");
+            if (result.Length + count > ReplyLimit) throw Fault.New<InvalidDataException>(StartupMsg.RecoveryCensusReplyTooLongText);
             result.Append(buffer, 0, count);
         }
         return result.ToString();

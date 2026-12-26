@@ -2,6 +2,8 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -14,11 +16,12 @@ internal sealed unsafe partial class WindowsEditDirectoryLease
     {
         lock(Gate)
         {
-            RequireOpen();ReviewCore(ct);if(!isPrivate)throw new IOException("Edit admission needs a private root.");
+            RequireOpen();ReviewCore(ct);if(!isPrivate)throw Fault.New<IOException>(ArchivesMsg.EditAdmissionNeedsPrivateRootText);
+            // l10n: technical (a security descriptor in its text form)
             var descriptor=new RawSecurityDescriptor($"O:{owner}D:P(A;;FA;;;{owner})(A;;FA;;;SY)");
             byte[] fileSecurity=new byte[descriptor.BinaryLength];descriptor.GetBinaryForm(fileSecurity,0);
             var handle=OpenOrThrow(directory,EditStorageAdmission.GateName,GenericRead|GenericWrite|0x20000|Synchronize,ShareAll,3 /* OPEN_IF */,
-                NonDirectoryFile|OpenReparsePoint,"Open native edit storage gate",(uint)FileAttributes.Normal,fileSecurity);
+                NonDirectoryFile|OpenReparsePoint,ArchivesMsg.OpenNativeEditStorageGateText,(uint)FileAttributes.Normal,fileSecurity);
             try
             {
                 WindowsArchiveNative.Regular(handle,0,true,false);WindowsArchiveNative.RequirePrivateSecurity(handle,owner);
@@ -32,7 +35,7 @@ internal sealed unsafe partial class WindowsEditDirectoryLease
         ct.ThrowIfCancellationRequested();GateOffset offset=default;
         if(LockAdmissionFile(file.SafeFileHandle,1|2,0,1,0,&offset))return true;
         int error=Marshal.GetLastPInvokeError();if(error==33)return false;
-        throw new IOException("The native edit storage gate could not be locked.",new System.ComponentModel.Win32Exception(error));
+        throw Fault.New<IOException>(ArchivesMsg.NativeEditStorageGateCouldNotText,new System.ComponentModel.Win32Exception(error));
     }
     internal override FileSystemCapacitySnapshot? StorageCapacity(CancellationToken ct)
     {

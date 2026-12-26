@@ -3,9 +3,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using FileCat.App.Controls;
-using FileCat.App.Services;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -31,7 +32,7 @@ internal sealed class OperationHistoryRetirement
         job.IssueTotals is { Warning: > 0 } or { Error: > 0 } or { Omitted: > 0 } ||
         job.ItemsFailed > 0 || job.State is JobState.Failed or JobState.Interrupted or JobState.Canceled;
 
-    internal async Task<bool> ConfirmAsync(MainViewModel main, string action)
+    internal async Task<bool> ConfirmAsync(MainViewModel main, [DisplayText] string action)
     {
         if (Jobs.Count == 0) return false;
         if (!NeedsConfirmation) return true;
@@ -39,70 +40,59 @@ internal sealed class OperationHistoryRetirement
         var body = new StackPanel { Spacing = 9 };
         body.Children.Add(new TextBlock
         {
-            Text = $"Remove {Jobs.Count:N0} finished operation{(Jobs.Count == 1 ? "" : "s")} from this session's history?",
+            Text = OperationDialogsMsg.RemoveHistoryQuestion(Jobs.Count),
             FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
         });
-        string spokenConsequence = $"Clearing history removes {AvailableUndoCount:N0} unused Undo " +
-            (AvailableUndoCount == 1 ? "record" : "records") +
-            " and the selected operation reports; it does not change files. " +
-            (ActiveUndoCount > 0 ? "Already running Undo work continues. " : string.Empty) +
-            "Keep history preserves the available Undo and reports.";
+        var spokenConsequence = Fmt.Sentences(OperationDialogsMsg.ClearingRemovesText(AvailableUndoCount),
+            ActiveUndoCount > 0 ? OperationDialogsMsg.RunningUndoContinuesText : null, OperationDialogsMsg.KeepingPreservesText);
         var keyPoints = new StackPanel { Spacing = 5 };
         keyPoints.Children.Add(new TextBlock
         {
-            Text = "Important effects", FontWeight = FontWeight.SemiBold,
+            Text = OperationDialogsMsg.ImportantEffects, FontWeight = FontWeight.SemiBold,
             TextWrapping = TextWrapping.Wrap,
         });
-        keyPoints.Children.Add(OverlayDialogService.ReviewLine(
-            $"Unused Undo: {AvailableUndoCount:N0} eligible record{(AvailableUndoCount == 1 ? "" : "s")} removed if approved"));
-        keyPoints.Children.Add(OverlayDialogService.ReviewLine(
-            "Reports: selected operation reports leave this session's history if approved"));
-        keyPoints.Children.Add(OverlayDialogService.ReviewLine("File changes: none"));
-        if (ActiveUndoCount > 0)
-            keyPoints.Children.Add(OverlayDialogService.ReviewLine(
-                "Active Undo: already admitted inverse work continues independently"));
+        keyPoints.Children.Add(OverlayDialogService.ReviewLine(OperationDialogsMsg.UnusedUndoRemovedText(AvailableUndoCount)));
+        keyPoints.Children.Add(OverlayDialogService.ReviewLine(OperationDialogsMsg.ReportsLeaveText));
+        keyPoints.Children.Add(OverlayDialogService.ReviewLine(OperationDialogsMsg.FileChangesNoneText));
+        if (ActiveUndoCount > 0) keyPoints.Children.Add(OverlayDialogService.ReviewLine(OperationDialogsMsg.ActiveUndoContinuesText));
         body.Children.Add(new Border { Classes = { "reviewWarnings" }, Child = keyPoints });
         body.Children.Add(new TextBlock
         {
-            Text = $"{AvailableUndoCount:N0} unused Undo record{(AvailableUndoCount == 1 ? "" : "s")}; " +
-                   $"{ReportCount:N0} operation{(ReportCount == 1 ? "" : "s")} with retained results or problems. " +
-                   "Removing these rows also removes their reports and unused Undo steps. It does not change files.",
+            Text = OperationDialogsMsg.RemovedWithRows(Fmt.Clauses(
+                OperationDialogsMsg.UnusedUndoRecordsText(AvailableUndoCount), OperationDialogsMsg.OperationsWithReportsText(ReportCount))),
             TextWrapping = TextWrapping.Wrap,
         });
         if (ActiveUndoCount > 0)
             body.Children.Add(new TextBlock
             {
-                Text = $"{ActiveUndoCount:N0} Undo attempt{(ActiveUndoCount == 1 ? " is" : "s are")} being reviewed or run. " +
-                       "Removing the original row does not cancel active Undo work; its result remains in Operations.",
+                Text = OperationDialogsMsg.UndoRunsOn(ActiveUndoCount),
                 TextWrapping = TextWrapping.Wrap,
             });
         body.Children.Add(new TextBlock
         {
-            Text = $"History is kept only for this session. FileCat is configured to keep {Math.Max(0, main.Services.Jobs.KeepFinished):N0} finished operations; older records retire as new work is submitted. " +
-                   "Copy or save a report you need before clearing it or closing FileCat.",
+            Text = OperationDialogsMsg.HistoryLimit(Math.Max(0, main.Services.Jobs.KeepFinished)),
             TextWrapping = TextWrapping.Wrap,
         });
         var rows = new ListBox
         {
-            ItemsSource = Jobs.Select(Describe).ToArray(), MinHeight = 80, MaxHeight = 230,
+            ItemsSource = Jobs.Select(job => Describe(job).ToString()).ToArray(), MinHeight = 80, MaxHeight = 230,
             ItemTemplate = DialogLayout.WrappingListText,
         };
-        AutomationProperties.SetName(rows, "Finished operations and records to remove");
+        AutomationProperties.SetName(rows, OperationDialogsMsg.RowsToRemoveName);
         AutomationProperties.SetHelpText(rows, spokenConsequence);
         ScrollViewer.SetHorizontalScrollBarVisibility(rows, ScrollBarVisibility.Disabled);
         body.Children.Add(rows);
-        return await main.Dialogs.ShowCustomAsync("Remove operation history", body,
-            [new("Keep history", false, IsDefault: true, IsCancel: true) { HelpText = spokenConsequence },
+        return await main.Dialogs.ShowCustomAsync(OperationDialogsMsg.RemoveHistoryTitle, body,
+            [new(OperationDialogsMsg.KeepHistory, false, IsDefault: true, IsCancel: true) { HelpText = spokenConsequence },
              new(action, true, IsDanger: true)], rows,
             resizable: true, behavior: new DialogBehavior { SizeKey = "operations.remove-history" }) is true;
     }
 
-    private static string Describe(Job job)
+    private static LocalizedText Describe(Job job)
     {
-        var tags = new List<string>();
-        if (job.CanUndo) tags.Add("unused Undo available");
-        if (job.UndoState is UndoAttemptState.Reviewing or UndoAttemptState.Attempting) tags.Add("Undo in progress");
-        if (HasReviewableReport(job)) tags.Add("report or problem details");
-        return Formatters.SafeName(job.Title) + " — " + (tags.Count == 0 ? "finished" : string.Join("; ", tags));
+        var state = Fmt.Clauses(job.CanUndo ? OperationDialogsMsg.UnusedUndoAvailableText : null,
+            job.UndoState is UndoAttemptState.Reviewing or UndoAttemptState.Attempting ? OperationDialogsMsg.UndoInProgressText : null,
+            HasReviewableReport(job) ? OperationDialogsMsg.ReportOrProblemsText : null);
+        return OperationDialogsMsg.HistoryRowText(job.TitleText, state.IsEmpty ? OperationDialogsMsg.FinishedText : state);
     }
 }

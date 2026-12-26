@@ -1,0 +1,98 @@
+{
+  "replay": "replay-3480-linux-x64-shared.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 11,
+  "skipped": [],
+  "files": 23748,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "capture-record",
+      "files": 914,
+      "accepted": 62,
+      "refused": 852,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "journal-record",
+      "files": 1540,
+      "accepted": 13,
+      "refused": 1527,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.4
+    },
+    {
+      "target": "journal-state",
+      "files": 2383,
+      "accepted": 19,
+      "refused": 2364,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.8
+    },
+    {
+      "target": "manifest-member",
+      "files": 135,
+      "accepted": 9,
+      "refused": 126,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.0
+    },
+    {
+      "target": "publication-races",
+      "files": 1864,
+      "accepted": 752,
+      "refused": 1112,
+      "rid": "linux-x64",
+      "cpu_seconds": 111.9
+    },
+    {
+      "target": "repeated-cancel",
+      "files": 3829,
+      "accepted": 1299,
+      "refused": 2530,
+      "rid": "linux-x64",
+      "cpu_seconds": 112.8
+    },
+    {
+      "target": "save-copy-intent",
+      "files": 1184,
+      "accepted": 25,
+      "refused": 1159,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "save-copy-receipt",
+      "files": 1050,
+      "accepted": 48,
+      "refused": 1002,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "session-record",
+      "files": 3182,
+      "accepted": 78,
+      "refused": 3104,
+      "rid": "linux-x64",
+      "cpu_seconds": 1.3
+    },
+    {
+      "target": "stream-faults",
+      "files": 5447,
+      "accepted": 4159,
+      "refused": 1288,
+      "rid": "linux-x64",
+      "cpu_seconds": 44.8
+    },
+    {
+      "target": "worker-frames",
+      "files": 2220,
+      "accepted": 25,
+      "refused": 2195,
+      "rid": "linux-x64",
+      "cpu_seconds": 1.7
+    }
+  ]
+}

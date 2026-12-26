@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -202,6 +203,6 @@ public sealed class ZipListingRevisionTests
         public void WhileShown(IDisposable work) { if (shown) showing.Add(work); else work.Dispose(); }
         internal readonly List<EntryData> Items = [];
         public void AddBatch(ReadOnlySpan<EntryData> batch) { foreach (var entry in batch) Items.Add(entry); }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

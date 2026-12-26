@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Tests;
 
 namespace FileCat.App.Tests;
 
@@ -52,6 +53,7 @@ public sealed class RecoveryProcessImageTests
         using var process = Run(image);
         try
         {
+            WaitUntilMapped(process, image);
             File.Delete(image);
             string name = image + " (deleted)";
             // The premise: the runtime names the deleted image by a path that the folder's writers control.
@@ -323,10 +325,17 @@ public sealed class RecoveryProcessImageTests
         return UnixFiles.RealPath(folder) ?? folder;
     }
 
-    // A copy of sleep. With the binding appended, which ELF loaders ignore, the census must call it FileCat.
+    // Not FileCat: a copy of sleep. FileCat: on Linux a program that holds the binding where a published apphost does,
+    // in its writable data (bytes after an ELF image's segments are no binding); on macOS a copy of sleep with the
+    // binding appended, which Mach-O loaders ignore and the census reads.
     private static string CopyImage(string folder, bool fileCat)
     {
         string image = Path.Combine(folder, "i646-image");
+        if (fileCat && OperatingSystem.IsLinux())
+        {
+            ElfTestImage.WriteSleeper(image, ElfTestImage.AppHostData("FileCat.dll"));
+            return image;
+        }
         File.Copy(File.Exists("/usr/bin/sleep") ? "/usr/bin/sleep" : "/bin/sleep", image);
         // With System Integrity Protection on, macOS kills a copy of its own sleep started outside the system volume
         // (AMFI: Launch Constraint Violation). Signed ad hoc, the copy is an ordinary program.
@@ -365,6 +374,20 @@ public sealed class RecoveryProcessImageTests
                 // ETXTBSY: another test's fork can briefly hold the new image's write descriptor.
                 Thread.Sleep(50);
             }
+        }
+    }
+
+    // Process.Start returns once the child is past exec's point of no return, which on Linux comes before the kernel maps
+    // the new image: until then /proc/<pid>/maps, which Process.MainModule reads, names no image at all. A loaded host can
+    // show the test that moment (R3-2), so the image is deleted only once the child runs it.
+    private static void WaitUntilMapped(Process process, string image)
+    {
+        for (var clock = Stopwatch.StartNew(); ; Thread.Sleep(10))
+        {
+            Assert.False(process.HasExited, "The copy exited before the kernel mapped its image.");
+            using (var named = Process.GetProcessById(process.Id))
+                if (named.MainModule?.FileName == image) return;
+            Assert.True(clock.Elapsed < CensusLimit, $"The kernel mapped no image within {CensusLimit.TotalSeconds:0} s.");
         }
     }
 

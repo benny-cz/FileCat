@@ -10,6 +10,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -93,7 +94,8 @@ public sealed class FolderCountLowerBoundTests
                 var stats = listing.GetMarkStats();
                 string Caption() => ((TextBlock)typeof(QuickViewPane).GetField("_info", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pane)!).Text ?? "";
                 // The pane was attached before counting: its real debounce/event route must update the caption.
-                await Wait(() => deny ? Caption().Contains("lower bound", StringComparison.Ordinal) : Caption() == $"Folder · {Formatters.SizeWithUnit(visibleBytes + 234)}");
+                await Wait(() => deny ? Caption().Contains("lower bound", StringComparison.Ordinal) : Caption() == $"Folder · {Fmt.Size(visibleBytes + 234)}",
+                    () => State(stage, tab, listing, pane, Caption(), counted, files));
                 string info = ((TextBlock)typeof(QuickViewPane).GetField("_info", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pane)!).Text ?? "";
                 string column = Formatters.SizeCell(e);
                 if (deny)
@@ -133,7 +135,7 @@ public sealed class FolderCountLowerBoundTests
             var final = listing.Store[listing.FindStoreIndex("counted")];
             if (final.Size != visibleBytes + 234) problems.Add("Restored access: retry did not count all bytes");
             if (tab.StatusMarked.Contains("lower bound", StringComparison.Ordinal)) problems.Add("Restored access: complete retry retains lower-bound label");
-            await Wait(() => ((TextBlock)typeof(QuickViewPane).GetField("_info", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pane)!).Text == $"Folder · {Formatters.SizeWithUnit(visibleBytes + 234)}");
+            await Wait(() => ((TextBlock)typeof(QuickViewPane).GetField("_info", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pane)!).Text == $"Folder · {Fmt.Size(visibleBytes + 234)}");
         }
         finally
         {
@@ -150,9 +152,16 @@ public sealed class FolderCountLowerBoundTests
             var afterHashes = new[] { Hash(visibleFile), Hash(hiddenFile) };
 
             // The real-file/ACL probe retains observations separately; this regression owns only its verified temp root.
-            Directory.Delete(root, recursive: true);
             Assert.Equal(beforeHashes, afterHashes);
             Assert.True(restored, $"Owned ACL differs during cleanup. Expected: {originalAcl}; actual: {actualAcl}");
+            // A just-retired native folder watcher can release its handle after the tab closes.
+            var cleanup = System.Diagnostics.Stopwatch.StartNew();
+            while (Directory.Exists(root))
+            {
+                try { Directory.Delete(root, recursive: true); }
+                catch (IOException) when (cleanup.Elapsed < TimeSpan.FromSeconds(5))
+                { await Task.Delay(50); }
+            }
         }
         Assert.True(problems.Count == 0, string.Join("; ", problems));
     }
@@ -166,9 +175,44 @@ public sealed class FolderCountLowerBoundTests
         return descriptor.GetSddlForm(AccessControlSections.Access);
     }
 
-    private static async Task Wait(Func<bool> ready)
+    private static async Task Wait(Func<bool> ready, Func<string>? describe = null)
     {
-        for (int i = 0; i < 500 && !ready(); i++) await Task.Delay(20, TestContext.Current.CancellationToken);
-        Assert.True(ready(), "Owned folder count did not settle within ten seconds.");
+        // Thirty seconds on the test's own clock; a case settles in about half a second. The zero-byte refreshed variants
+        // have stuck instead, for the whole wait, on CI and guest VMs only (1.0.0, 1.1.0, release issue R4-1 in 1.2.0)
+        // while the cases around them took half a second: a lost state rather than a slow one. The caption wait then
+        // names the state it stuck in.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!ready() && clock.Elapsed < TimeSpan.FromSeconds(30)) await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.True(ready(), $"Owned folder count did not settle within {clock.Elapsed.TotalSeconds:0.0} seconds.{(describe is null ? "" : " " + describe())}");
+    }
+
+    // The counted row, the sizes the listing keeps for a refresh, the folder's own time and its time in the parent's
+    // listing (a refresh keeps a size only while they match the time the count began with), the quick view's keys and
+    // the tab's watching: what decides the caption after a refresh.
+    private static string State(string stage, TabViewModel tab, ListingModel listing, QuickViewPane pane, string caption,
+        string counted, string files)
+    {
+        static object? Field(object owner, string name) =>
+            owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(owner);
+        static string Sizes(object? map) => map is IDictionary<string, (long Size, long Modified, bool LowerBound)> sizes
+            ? "{" + string.Join(", ", sizes.Select(s => $"{s.Key}: {s.Value.Size} B at {s.Value.Modified}{(s.Value.LowerBound ? " lower bound" : "")}")) + "}"
+            : "none";
+        try
+        {
+            int si = listing.FindStoreIndex("counted");
+            string row = si >= 0 && listing.Store[si] is var e ? $"{e.Size} B, {e.Flags}, time {e.Modified}" : "absent";
+            string focus = listing.TryGetFocused(out var focused) ? focused.Name : "none";
+            long own = Directory.GetLastWriteTimeUtc(counted).Ticks;
+            long listed = new DirectoryInfo(files).EnumerateDirectories("counted").Select(d => d.LastWriteTimeUtc.Ticks).FirstOrDefault();
+            return $"State at {stage}: listing {listing.State}, refreshing {listing.IsRefreshing}; row {row}; focus {focus}; " +
+                $"caption \"{caption}\"; kept {Sizes(Field(listing, "_computedSizes"))}, pending {Sizes(Field(listing, "_pendingSizes"))}; " +
+                $"folder time own {own}, listed {listed}; quick view shown {Field(pane, "_shownKey") ?? "none"}, " +
+                $"demand {Field(pane, "_folderDemandKey") ?? "none"}; watcher {(Field(tab, "_monitor") is null ? "none" : "active")}, " +
+                $"pending {(Field(tab, "_pendingMonitor") is null ? "no" : "yes")}, dirty {Field(tab, "_folderDirty")}.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return $"State at {stage} unreadable: {ex.Message}";
+        }
     }
 }

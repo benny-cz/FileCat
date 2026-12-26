@@ -1,0 +1,5 @@
+2026-12-16T16:01:36.6528722Z Info    FileCat starting on Linux, profile default
+2026-12-16T16:01:37.2117890Z Warning User notification: Workspace autosave is paused because its private local slot could not be claimed: Workspace autosave needs a verified local state volume. State directory: path#0eba77c6. Choose a private, verified local location with --data <directory> or XDG_CONFIG_HOME and XDG_DATA_HOME before launch. State moved to an unencrypted location will be stored unencrypted.
+2026-12-16T16:01:38.2105820Z Info    Update check completed.
+2026-12-16T16:01:38.2173430Z Error   Saving settings failed | IOException: Workspace autosave needs a verified local state volume.
+2026-12-16T16:01:38.2188675Z Warning User notification: FileCat could not save its settings: Workspace autosave needs a verified local state volume. It keeps trying; until it can, changes to them will not survive a restart. State directory: path#0eba77c6. Choose a private, verified local location with --data <directory> or XDG_CONFIG_HOME and XDG_DATA_HOME before launch. State moved to an unencrypted location will be stored unencrypted.

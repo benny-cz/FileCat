@@ -1,4 +1,5 @@
 using System.Globalization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -17,12 +18,12 @@ public sealed partial class AnalysisSavedCatalog
     }
     private static AnalysisSavedView ViewForInventory(System.Collections.Immutable.ImmutableArray<RootBinding> roots, AnalysisSavedView view)
     {
-        if (view.Scope is null || view.Scope.Length > 4096) throw Invalid("The runtime aggregation scope is too long.");
+        if (view.Scope is null || view.Scope.Length > 4096) throw Invalid(AnalysisMsg.RuntimeAggregationScopeTooLongText);
         var aggregate = SplitAggregationScope(view.Scope);
         view = view with { Scope = aggregate.Skipped == 0 ? aggregate.Scope : AnalysisTree.OtherKey(aggregate.Scope, aggregate.Skipped) };
         ValidateView(view);
         if (view.RootDisplayIds is { } existing && (existing.Count != roots.Length || roots.Any(r => !existing.ContainsKey(r.Id))))
-            throw Invalid("The saved root identifiers do not match the captured locations.");
+            throw Invalid(AnalysisMsg.SavedRootIdentifiersDoNotMatchText);
         var ids = System.Collections.Immutable.ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal);
         string? root = view.Root; string scope = aggregate.Scope;
         for (int index = 0; index < roots.Length; index++)
@@ -35,7 +36,7 @@ public sealed partial class AnalysisSavedCatalog
         var result = view with { Root = root, Scope = aggregate.Skipped == 0 ? scope : AnalysisTree.OtherKey(scope, aggregate.Skipped), RootDisplayIds = new(ids) };
         ValidateView(result); return result;
     }
-    private static string LocationKey(string root) => AnalysisGroupingRules.Create("location:" + root, "", "folder").Key;
+    private static string LocationKey(string root) => AnalysisGroupingRules.Create("location:" + root, "folder").Key;
     public static bool IsGroupScope(string scope) => scope.Length == 72 && scope.StartsWith("group:1:", StringComparison.Ordinal) &&
         scope.AsSpan(8).IndexOfAnyExcept("0123456789abcdef".AsSpan()) < 0;
     public static (string Scope, int Skipped) SplitAggregationScope(string key)
@@ -43,7 +44,7 @@ public sealed partial class AnalysisSavedCatalog
         ArgumentNullException.ThrowIfNull(key); int skip = 0, depth = 0;
         while (AnalysisTree.Other(key, out int amount, out string parent))
         {
-            if (++depth > AnalysisLimits.NavigationHistory) throw Invalid("The saved aggregation scope is too deep.");
+            if (++depth > AnalysisLimits.NavigationHistory) throw Invalid(AnalysisMsg.SavedAggregationScopeTooDeepText);
             skip = checked(skip + amount); key = parent;
         }
         return (key, skip);

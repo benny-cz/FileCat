@@ -1,0 +1,240 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Platform",
+  "messages": {
+    "FileReplacedOpenMenuAgainCurrent": {
+      "text": "The file was replaced. Open the menu again for the current file.",
+      "role": "error"
+    },
+    "SelectedPathNoLongerAvailableAs": {
+      "text": "The selected path is no longer available as a regular file.",
+      "role": "error"
+    },
+    "NoTerminalFoundSetTerminalEnvironment": {
+      "text": "No terminal was found. Set the TERMINAL environment variable to your terminal program.",
+      "role": "error"
+    },
+    "ThisSystemHasNoRecycleBin": {
+      "text": "This system has no recycle bin window FileCat can open.",
+      "role": "error"
+    },
+    "ConnectNetworkDrive": {
+      "text": "Mount network shares with your desktop's tools; they then appear under Computer.",
+      "role": "status",
+      "deferred": true
+    },
+    "DisconnectNetworkDrive": {
+      "text": "Unmount network shares with your desktop's tools.",
+      "role": "status",
+      "deferred": true
+    },
+    "SignIn": {
+      "text": "Direct sign-in to servers is not available on this platform; mount the share first.",
+      "role": "status",
+      "deferred": true
+    },
+    "GLibGioDesktopLibraryRequiredTo": {
+      "text": "The GLib/GIO desktop library is required to choose an application on Linux.",
+      "role": "error"
+    },
+    "FileTypeCouldNotDetermined": {
+      "text": "The file type could not be determined.",
+      "role": "error"
+    },
+    "SelectedApplicationNoLongerAvailableFiles": {
+      "text": "The selected application is no longer available for files.",
+      "role": "error"
+    },
+    "DesktopCouldNotOpenFileThat": {
+      "text": "The desktop could not open the file in that application.",
+      "role": "error"
+    },
+    "MacOSAppKitFrameworkUnavailable": {
+      "text": "The macOS AppKit framework is unavailable.",
+      "role": "error"
+    },
+    "ChooseInstalledMacOSApplicationAppSelected": {
+      "text": "Choose an installed macOS application (.app). The selected application is unavailable.",
+      "role": "error"
+    },
+    "MacOSCouldNotStartOpenCommand": {
+      "text": "macOS could not start the open command.",
+      "role": "error",
+      "note": "open: the program of macOS that opens a file with an app; its name stays."
+    },
+    "NameElevated": {
+      "text": "{name} (elevated)",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "The account that FileCat runs as, in the title of its window. Elevated: with the rights of an administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "NameAdministratorNotElevated": {
+      "text": "{name} (administrator, not elevated)",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "The account that FileCat runs as, in the title of its window: an administrator's, but without those rights.",
+      "safety": true,
+      "deferred": true
+    },
+    "NameStandardUser": {
+      "text": "{name} (standard user)",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "The account that FileCat runs as, in the title of its window: one without the rights of an administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "ProgramExeNotFound": {
+      "text": "The program “{exe}” was not found.",
+      "args": { "exe": { "type": "name", "example": "smbclient" } },
+      "role": "error",
+      "note": "{exe}: the program's file name."
+    },
+    "SystemProgramExeNotFound": {
+      "text": "The system program “{exe}” was not found.",
+      "args": { "exe": { "type": "name", "example": "sudo" } },
+      "role": "error",
+      "note": "{exe}: the program's file name. System program: one that belongs to the operating system."
+    },
+    "ApplicationSelectionUnavailableWhileFileCatRuns": {
+      "text": {
+        "administrator": "Application selection is unavailable while FileCat runs as administrator. Reopen it without elevation.",
+        "root": "Application selection is unavailable while FileCat runs as root. Start it as your usual user."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error"
+    },
+    "SystemFileAssociationsUnavailableWhileFileCat": {
+      "text": {
+        "administrator": "System file associations are unavailable while FileCat runs as administrator. Reopen it without elevation.",
+        "root": "System file associations are unavailable while FileCat runs as root. Start it as your usual user."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error"
+    },
+    "TerminalsUnavailableWhileFileCatRuns": {
+      "text": {
+        "administrator": "Terminals are unavailable while FileCat runs as administrator. Reopen it without elevation.",
+        "root": "Terminals are unavailable while FileCat runs as root. Start it as your usual user."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error"
+    },
+    "TypeFolder": {
+      "text": "Folder",
+      "role": "label",
+      "note": "What kind of item a row is: a folder."
+    },
+    "TypeFile": {
+      "text": "File",
+      "role": "label",
+      "note": "What kind of item a row is: a file without an extension."
+    },
+    "TypeNamedFile": {
+      "text": "{extension} file",
+      "args": { "extension": { "type": "code", "example": "TXT" } },
+      "role": "label",
+      "note": "What kind of item a row is, for example “TXT file”. {extension}: the file's extension in capitals."
+    },
+    "MacOSCouldNotOpenFile": {
+      "text": "macOS could not open the file in that application.",
+      "role": "error",
+      "note": "“macOS” is the name of the system and keeps its lower-case beginning."
+    },
+    "NameSudoFrom": {
+      "text": "{name} (sudo from {user})",
+      "args": { "name": "name", "user": "name" },
+      "role": "label",
+      "note": "The account that FileCat runs as, in the title of its window, for example “root (sudo from jane)”. sudo: the command that started FileCat with these rights. {user}: who ran it.",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowTitle": {
+      "text": "FileCat — {account}",
+      "args": { "account": "msg" },
+      "role": "title",
+      "note": "The title of FileCat's window. {account}: the account that it runs as, for example “jane (standard user)”."
+    },
+    "WindowTitlePlaceLast": {
+      "text": "FileCat — {place} — {account}",
+      "args": { "place": { "type": "name", "max": 255 }, "account": "msg" },
+      "role": "title",
+      "note": "The title of FileCat's window on Windows, where the program's name comes first. {place}: the folder that it shows. {account}: the account that it runs as, for example “jane (standard user)”."
+    },
+    "WindowTitlePlaceFirst": {
+      "text": "{place} — FileCat — {account}",
+      "args": { "place": { "type": "name", "max": 255 }, "account": "msg" },
+      "role": "title",
+      "note": "The title of FileCat's window on Linux and macOS. {place}: the folder that it shows. {account}: the account that it runs as."
+    },
+    "DesktopRefusedRequest": {
+      "text": "The desktop refused the request.",
+      "role": "error",
+      "note": "Follows \"Could not open “photo.jpg”: \". The desktop: the desktop environment of a Linux system, which FileCat asked to open something."
+    },
+    "DesktopDidNotAnswer": {
+      "text": "The desktop did not answer.",
+      "role": "error",
+      "note": "Follows \"Could not open “photo.jpg”: \". The desktop: the desktop environment of a Linux system, which FileCat asked to open something."
+    },
+    "DesktopHasNoPortal": {
+      "text": "This desktop has no portal for it (xdg-desktop-portal is missing or too old).",
+      "role": "error",
+      "note": "Follows \"Could not open “photo.jpg”: \". A portal is the desktop's service that does something for a program in a Flatpak; \"it\" is what was asked for. xdg-desktop-portal is a program's name."
+    },
+    "GLibGioRequiredToReachDesktop": {
+      "text": "The GLib/GIO desktop library is required to reach the desktop.",
+      "role": "error"
+    },
+    "FileOperationsRunning": {
+      "text": "File operations are running",
+      "role": "status",
+      "note": "Why the computer stays awake. The desktop shows it beside the program's name, so it has no final period."
+    },
+    "CouldNotOpenItem": {
+      "text": "Could not open “{name}”: {reason}",
+      "args": { "name": "name", "reason": "msg" },
+      "role": "error",
+      "note": "{name}: a file, a folder or a web address. {reason}: what went wrong, a whole sentence."
+    },
+    "CouldNotShowInFileManager": {
+      "text": "Could not show “{name}” in the file manager: {reason}",
+      "args": { "name": "name", "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: what went wrong, a whole sentence. The file manager is the desktop's own, not FileCat."
+    },
+    "FlatpakStartsNoHostPrograms": {
+      "text": {
+        "terminals": "Terminals are unavailable in FileCat's Flatpak, which cannot start the system's programs.",
+        "commandLine": "The command line is unavailable in FileCat's Flatpak, which cannot start the system's programs.",
+        "markedItemCommands": "Commands on the marked items are unavailable in FileCat's Flatpak, which cannot start the system's programs.",
+        "ownTools": "Your own tools are unavailable in FileCat's Flatpak, which cannot start the system's programs.",
+        "editors": "Editors are unavailable in FileCat's Flatpak, which cannot start the system's programs.",
+        "editorsAndTools": "Editors and other tools are unavailable in FileCat's Flatpak, which cannot start the system's programs."
+      },
+      "args": {
+        "use": {
+          "type": "enum",
+          "of": "FileCat.Core.Platform.HostProgramUse",
+          "members": ["terminals", "commandLine", "markedItemCommands", "ownTools", "editors", "editorsAndTools"]
+        }
+      },
+      "select": "use",
+      "role": "error",
+      "note": "A Flatpak is a package of a Linux program that runs apart from the system. \"Commands on the marked items\": a command line that FileCat runs on the marked files. \"Your own tools\": programs that the person added to FileCat."
+    },
+    "FolderIsFlatpaksOwn": {
+      "text": "FileCat's Flatpak has a {folder} of its own: this is not the system's.",
+      "args": { "folder": { "type": "code", "example": "/tmp" } },
+      "role": "status",
+      "note": "A note above the list of a folder. {folder}: the folder's path. A Flatpak is a package of a Linux program that runs apart from the system.",
+      "deferred": true
+    }
+  }
+}

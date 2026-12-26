@@ -3,6 +3,8 @@ using System.Collections.ObjectModel;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives;
@@ -31,7 +33,7 @@ internal sealed partial class ArchiveUnixExtendedAttributes
         var frozen = new Attribute[attributes.Count]; int namesBytes = 0, total = 12;
         for (int i = 0; i < frozen.Length; i++)
         {
-            var attribute = attributes[i] ?? throw new ArgumentException("A native attribute is missing.");
+            var attribute = attributes[i] ?? throw Fault.New<ArgumentException>(ArchivesMsg.NativeAttributeMissingText);
             int length = NameLength(attribute.Name);
             if (i != 0 && string.CompareOrdinal(attributes[i - 1].Name, attribute.Name) >= 0) throw Invalid();
             namesBytes = checked(namesBytes + length + 1); total = checked(total + 8 + length + attribute.Value.Length);
@@ -65,7 +67,7 @@ internal sealed partial class ArchiveUnixExtendedAttributes
 
     internal bool MatchesOrigin(ArchiveOriginSnapshot origin)
     {
-        string name = origin.Format switch { ArchiveOriginFormat.MacQuarantine => "com.apple.quarantine", ArchiveOriginFormat.LinuxOriginUrl => "user.xdg.origin.url", _ => throw Invalid() };
+        string name = origin.Format switch { ArchiveOriginFormat.MacQuarantine => FileSystem.UnixFileOperations.QuarantineAttribute, ArchiveOriginFormat.LinuxOriginUrl => FileSystem.UnixFileOperations.OriginAttribute, _ => throw Invalid() };
         var attribute = Attributes.FirstOrDefault(a => a.Name == name);
         return origin.State == ArchiveOriginState.Absent ? attribute is null : origin.State == ArchiveOriginState.Present && attribute is not null && attribute.Value.SequenceEqual(origin.Bytes);
     }
@@ -145,10 +147,10 @@ internal sealed partial class ArchiveUnixExtendedAttributes
         try { int length = Utf8.GetByteCount(name); if (length > 255) throw Invalid(); return length; }
         catch (EncoderFallbackException) { throw Invalid(); }
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.UnsupportedFeature, "The native extended-attribute name inventory is unsupported or ambiguous.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The native extended-attribute inventory or values changed during capture.");
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The native extended-attribute inventory exceeds its metadata bound.");
-    private static ArchiveWriteException Unavailable() => new(ArchiveWriteReason.PublicationUnavailable, "The native extended attributes could not be fully read; absence must not be assumed.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.NativeExtendedAttributeNameInventoryUnsupportedText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.NativeExtendedAttributeInventoryValuesChangedText);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, ArchivesMsg.NativeExtendedAttributeInventoryExceedsItsText);
+    private static ArchiveWriteException Unavailable() => new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.NativeExtendedAttributesCouldNotFullyText);
     [LibraryImport("libc", EntryPoint = "flistxattr", SetLastError = true)]
     private static partial nint LinuxList(int fd, byte[]? value, nint size);
     [LibraryImport("libc", EntryPoint = "flistxattr", SetLastError = true)]

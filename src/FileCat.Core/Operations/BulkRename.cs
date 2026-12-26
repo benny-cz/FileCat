@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Operations;
@@ -19,7 +21,7 @@ public sealed record RenameRules(
     bool MatchCase = false, RenameCase Case = RenameCase.Unchanged, long CounterStart = 1, long CounterStep = 1, int CounterDigits = 1);
 
 /// <summary>One row of the preview; <see cref="Problem"/> blocks the whole plan until it is resolved.</summary>
-public sealed record RenamePreview(ItemRef Item, string OldName, string NewName, string? Problem)
+public sealed record RenamePreview(ItemRef Item, string OldName, string NewName, LocalizedText? Problem)
 {
     public bool Changes => Problem is null && !string.Equals(OldName, NewName, StringComparison.Ordinal);
 }
@@ -43,7 +45,7 @@ public sealed class BulkRenamePreparation
         var result = Rows.ToArray();
         foreach (var candidate in Candidates)
             if (occupied.Contains(candidate.Index))
-                result[candidate.Index] = result[candidate.Index] with { Problem = "An item with this name exists and is not renamed." };
+                result[candidate.Index] = result[candidate.Index] with { Problem = OperationsMsg.ItemWithThisNameExistsNotText };
         return result;
     }
 }
@@ -71,11 +73,11 @@ public static partial class BulkRenamePlanner
         IReadOnlyList<string>? explicitNames = null, CancellationToken cancellationToken = default)
     {
         Regex? regex = null;
-        string? regexError = null;
+        LocalizedText? regexError = null;
         if (rules.Regex && rules.Search.Length > 0)
         {
             try { regex = new Regex(rules.Search, rules.MatchCase ? RegexOptions.None : RegexOptions.IgnoreCase, RegexTimeout); }
-            catch (ArgumentException ex) { regexError = "Invalid regular expression: " + ex.Message; }
+            catch (ArgumentException ex) { regexError = OperationsMsg.InvalidRegularExpressionDetailText(ErrorText.ForPeople(ex)); }
         }
         var rows = new List<RenamePreview>(items.Count);
         for (int i = 0; i < items.Count; i++)
@@ -83,13 +85,13 @@ public static partial class BulkRenamePlanner
             cancellationToken.ThrowIfCancellationRequested();
             var item = items[i];
             string name;
-            string? problem = explicitNames is null ? regexError : null;
+            LocalizedText? problem = explicitNames is null ? regexError : null;
             if (explicitNames is not null) name = explicitNames[i];
             else
             {
                 try { name = NewName(item, i, rules, regex); }
-                catch (RegexMatchTimeoutException) { name = item.Name; problem = "The regular expression took too long for this name."; }
-                catch (OverflowException) { name = item.Name; problem = "The counter exceeds the supported 64-bit range for this item."; }
+                catch (RegexMatchTimeoutException) { name = item.Name; problem = OperationsMsg.RegularExpressionTookTooLongThisText; }
+                catch (OverflowException) { name = item.Name; problem = OperationsMsg.CounterExceedsSupported64BitRangeText; }
             }
             problem ??= name == item.Name ? null : PathUtil.ValidateNewName(name);
             rows.Add(new RenamePreview(item, item.Name, name, problem));
@@ -119,7 +121,7 @@ public static partial class BulkRenamePlanner
             if (!r.Changes || r.Item.FileSystemPath is not { } path) continue;
             string target = Path.Combine(Path.GetDirectoryName(path)!, r.NewName);
             bool caseOnly = string.Equals(path, target, StringComparison.OrdinalIgnoreCase);
-            if (targets[target] > 1) rows[i] = r with { Problem = "Another item gets the same name." };
+            if (targets[target] > 1) rows[i] = r with { Problem = OperationsMsg.AnotherItemGetsSameNameText };
             else if (!caseOnly && !leaving.Contains(target)) candidates.Add(new RenameExistenceCandidate(i, target));
         }
         return new BulkRenamePreparation(rows, candidates);
@@ -201,9 +203,10 @@ public static partial class BulkRenamePlanner
 /// </summary>
 public static class BulkRenameRunner
 {
+    [Technical]
     public const string TempPrefix = ".~fcren-";
     public sealed record Pair(string Source, string Target);
-    public sealed record Outcome(string Source, string Target, bool Done, string? Error, long Size, long ModifiedTicks)
+    public sealed record Outcome(string Source, string Target, bool Done, LocalizedText? Error, long Size, long ModifiedTicks)
     {
         public bool Kept { get; init; }
         public bool NotAttempted { get; init; }
@@ -215,11 +218,16 @@ public static class BulkRenameRunner
     /// <param name="journal">Temporary rename intents are flushed before the first move. A failed rollback leaves its
     /// intent open and the journal unfinished, so interrupted-operation recovery can still find it.</param>
     /// <param name="completed">One notification per outcome, including outcomes completed before cancellation.</param>
+    /// <param name="verifyStaged">With <paramref name="alwaysStage"/>, checks the object set aside under its temporary name
+    /// (and again just before it takes its new name); a refusal puts it back under its old name, unrenamed. Together they
+    /// bind each rename to the reviewed object rather than to whatever occupies its path.</param>
     public static IReadOnlyList<Outcome> Run(IReadOnlyList<Pair> pairs, IFileSystemOperations fs, Action checkpoint,
-        Func<Pair, FileSystemItemInfo, string?>? guard = null, JobJournal? journal = null, Action<int, Outcome>? completed = null)
+        Func<Pair, FileSystemItemInfo, LocalizedText?>? guard = null, JobJournal? journal = null, Action<int, Outcome>? completed = null,
+        Func<int, string, LocalizedText?>? verifyStaged = null, bool alwaysStage = false)
     {
         var sources = new HashSet<string>(pairs.Select(p => p.Source), PathUtil.SafetyComparer);
-        bool dependent = pairs.Any(p => sources.Contains(p.Target) && !string.Equals(p.Source, p.Target, StringComparison.OrdinalIgnoreCase));
+        bool dependent = alwaysStage ||
+            pairs.Any(p => sources.Contains(p.Target) && !string.Equals(p.Source, p.Target, StringComparison.OrdinalIgnoreCase));
         var outcomes = new Outcome?[pairs.Count];
         var staged = new string?[pairs.Count];
         var steps = new int[pairs.Count];
@@ -234,10 +242,15 @@ public static class BulkRenameRunner
             if (outcome.UnresolvedTemporaryPath is not null) journal?.RequireRecovery();
             completed?.Invoke(i, outcome);
             if (steps[i] > 0 && outcome.UnresolvedTemporaryPath is null)
-                journal!.Done(steps[i], outcome.Done ? StepOutcome.Committed : StepOutcome.Failed, outcome.Error);
+                journal!.Done(steps[i], outcome.Done ? StepOutcome.Committed : StepOutcome.Failed, outcome.Error?.ToEnglish());
         }
-        Outcome Refused(int i, string reason) => new(pairs[i].Source, pairs[i].Target, false, reason, 0, 0) { Kept = true };
-        Outcome RollBack(int i, string reason, bool canceled)
+        Outcome Refused(int i, LocalizedText reason) => new(pairs[i].Source, pairs[i].Target, false, reason, 0, 0) { Kept = true };
+        Outcome KeptBack(int i, LocalizedText reason)
+        {
+            var back = RollBack(i, reason, false);
+            return back.UnresolvedTemporaryPath is null ? back with { Kept = true } : back;
+        }
+        Outcome RollBack(int i, LocalizedText reason, bool canceled)
         {
             var p = pairs[i];
             if (staged[i] is { } temp)
@@ -246,13 +259,14 @@ public static class BulkRenameRunner
                 catch (Exception back)
                 {
                     journal?.RequireRecovery();
-                    return new(p.Source, p.Target, false,
-                        reason + $" It could not get its original name back: {ErrorText.Describe(back)} The item remains at \"{temp}\". Review interrupted operations.", 0, 0)
+                    return new(p.Source, p.Target, false, Fmt.Sentences(reason,
+                        OperationsMsg.OriginalNameNotRestoredText(ErrorText.Describe(back)), Remains(temp)), 0, 0)
                         { UnresolvedTemporaryPath = temp };
                 }
             }
             return new(p.Source, p.Target, false, reason, 0, 0) { NotAttempted = canceled };
         }
+        static LocalizedText Remains(string temp) => OperationsMsg.ItemRemainsAtText(PathValue.Local(temp));
         try
         {
             if (dependent)
@@ -267,11 +281,12 @@ public static class BulkRenameRunner
                     checkpoint(); current = i;
                     var p = pairs[i];
                     var info = fs.TryGetInfo(p.Source);
-                    if (info is null) { Finish(i, Refused(i, "The item no longer exists.")); continue; }
+                    if (info is null) { Finish(i, Refused(i, OperationsMsg.ItemNoLongerExistsText)); continue; }
                     if (guard?.Invoke(p, info) is { } refused) { Finish(i, Refused(i, refused)); continue; }
                     try { fs.Move(p.Source, TempOf(i), false); staged[i] = TempOf(i); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    { Finish(i, new(p.Source, p.Target, false, ErrorText.Describe(ex), 0, 0)); }
+                    { Finish(i, new(p.Source, p.Target, false, ErrorText.Describe(ex), 0, 0)); continue; }
+                    if (verifyStaged?.Invoke(i, TempOf(i)) is { } changed) Finish(i, KeptBack(i, changed));
                 }
             }
             publishing = true;
@@ -286,15 +301,16 @@ public static class BulkRenameRunner
                 if (info is null)
                 {
                     staged[i] = null;
-                    Finish(i, Refused(i, "The item no longer exists.")); continue;
+                    Finish(i, Refused(i, OperationsMsg.ItemNoLongerExistsText)); continue;
                 }
                 if (staged[i] is null && guard?.Invoke(p, info) is { } refused) { Finish(i, Refused(i, refused)); continue; }
+                if (staged[i] is { } set && verifyStaged?.Invoke(i, set) is { } replaced) { Finish(i, KeptBack(i, replaced)); continue; }
                 bool caseOnly = string.Equals(from, p.Target, StringComparison.OrdinalIgnoreCase);
                 try
                 {
                     if (!caseOnly && fs.TryGetInfo(p.Target) is not null)
                     {
-                        var occupied = RollBack(i, "An item with the new name exists now; it was not replaced.", false);
+                        var occupied = RollBack(i, OperationsMsg.ItemWithNewNameExistsNowText, false);
                         Finish(i, occupied.UnresolvedTemporaryPath is null ? occupied with { Kept = true } : occupied);
                         continue;
                     }
@@ -313,15 +329,15 @@ public static class BulkRenameRunner
             for (int i = 0; i < pairs.Count; i++)
             {
                 if (outcomes[i] is not null) continue;
-                string reason = canceled ? "Canceled before the rename completed." : "The rename stopped unexpectedly: " + ErrorText.Describe(ex);
+                var reason = canceled ? OperationsMsg.CanceledBeforeRenameCompletedText
+                    : OperationsMsg.RenameStoppedUnexpectedlyDetailText(ErrorText.Describe(ex));
                 Outcome outcome;
                 if (canceled && !publishing) outcome = RollBack(i, reason, true);
                 else if (staged[i] is { } temp)
                 {
                     // Once publication has begun, putting a chain back piecemeal can occupy another pending name.
                     // Unexpected failures retain every still-owned temporary name for explicit journal recovery.
-                    outcome = new(pairs[i].Source, pairs[i].Target, false,
-                        reason + $" The item remains at \"{temp}\". Review interrupted operations.", 0, 0) { UnresolvedTemporaryPath = temp };
+                    outcome = new(pairs[i].Source, pairs[i].Target, false, Fmt.Sentences(reason, Remains(temp)), 0, 0) { UnresolvedTemporaryPath = temp };
                 }
                 else outcome = new(pairs[i].Source, pairs[i].Target, false, reason, 0, 0) { NotAttempted = canceled || i != current };
                 Finish(i, outcome);
@@ -342,20 +358,44 @@ internal sealed class BulkRenameExecutor(Job job, IFileSystemOperations fs, JobJ
     public override void Execute()
     {
         var sources = Job.Request.Sources;
-        var names = Job.Request.NewNames ?? throw new InvalidOperationException("New names are required.");
-        if (names.Count != sources.Count) throw new InvalidOperationException("Every item needs exactly one new name.");
+        var names = Job.Request.NewNames ?? throw Fault.New<InvalidOperationException>(OperationsMsg.NewNamesRequiredText);
+        if (names.Count != sources.Count) throw Fault.New<InvalidOperationException>(OperationsMsg.EveryItemNeedsExactlyOneNewText);
         var pairs = new List<BulkRenameRunner.Pair>();
         var index = new List<int>();
         for (int i = 0; i < sources.Count; i++)
         {
-            var path = sources[i].FileSystemPath ?? throw new NotSupportedException("Bulk rename works on files and folders on disk.");
-            if (PathUtil.ValidateNewName(names[i]) is { } bad && names[i] != sources[i].Name) throw new ArgumentException($"\"{names[i]}\": {bad}");
+            var path = sources[i].FileSystemPath ?? throw Fault.New<NotSupportedException>(OperationsMsg.BulkRenameWorksFilesFoldersDiskText);
+            if (PathUtil.ValidateNewName(names[i]) is { } bad && names[i] != sources[i].Name) throw Fault.New<ArgumentException>(OperationsMsg.NameRefusedText(names[i], bad));
             if (names[i] == sources[i].Name) continue;
             pairs.Add(new BulkRenameRunner.Pair(path, Path.Combine(Path.GetDirectoryName(path)!, names[i])));
             index.Add(i);
         }
         Job.AddTotals(pairs.Count, 0);
-        var outcomes = BulkRenameRunner.Run(pairs, Fs, Job.Checkpoint, journal: Journal);
+        // A reviewed request (the terminal's) binds each rename to the object it reviewed: the path must still match the
+        // review, the object is set aside under a FileCat temporary name first, and only an object with the reviewed
+        // identity there takes its new name; anything else is put back under its old name.
+        Func<BulkRenameRunner.Pair, FileSystemItemInfo, LocalizedText?>? guard = null;
+        Func<int, string, LocalizedText?>? verifyStaged = null;
+        if (Job.Request.ExpectedSources is { } expected)
+        {
+            SourcePathReview? ReviewOf(int pair) => expected.TryGetValue(sources[index[pair]], out var review) ? review : null;
+            guard = (pair, _) =>
+            {
+                int k = pairs.IndexOf(pair);
+                return k >= 0 && ReviewOf(k) is { } review && review.Matches(pair.Source, Fs, Job.Checkpoint) ? null
+                    : OperationsMsg.ItChangedAfterReviewSoItText;
+            };
+            verifyStaged = (k, temp) =>
+            {
+                if (ReviewOf(k) is not { Identity: { } identity } review) return OperationsMsg.ItsReviewedIdentityUnavailableSoItText;
+                var info = Fs.TryGetInfo(temp);
+                return info is not null && Fs.GetFileIdentity(temp) == identity && info.IsDirectory == review.Info.IsDirectory &&
+                    info.IsLink == review.Info.IsLink && info.Size == review.Info.Size && info.ModifiedUtc == review.Info.ModifiedUtc
+                    ? null : OperationsMsg.AnotherObjectTookItsPlaceAfterText;
+            };
+        }
+        var outcomes = BulkRenameRunner.Run(pairs, Fs, Job.Checkpoint, guard, Journal, verifyStaged: verifyStaged,
+            alwaysStage: verifyStaged is not null);
         var undo = new List<UndoStep>();
         for (int k = 0; k < outcomes.Count; k++)
         {
@@ -371,7 +411,7 @@ internal sealed class BulkRenameExecutor(Job job, IFileSystemOperations fs, JobJ
             {
                 Job.ItemFailed();
                 Job.RootFailed(index[k]);
-                Issue(IssueSeverity.Error, o.Source, $"Not renamed to \"{Path.GetFileName(o.Target)}\": {o.Error}", StepOutcome.Failed);
+                Issue(IssueSeverity.Error, o.Source, OperationsMsg.NotRenamedToNameErrorText(Path.GetFileName(o.Target), o.Error ?? LocalizedText.Empty), StepOutcome.Failed);
             }
         }
         foreach (var u in undo) Job.AddUndo(u);

@@ -2,20 +2,23 @@ using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
 
 internal sealed record WindowsAclEstimate(DateTimeOffset CheckedAt, string UserSid, int EnabledGroups, bool Restricted,
-    uint? GrantedMask, int? NativeError, string? Reason, ImmutableArray<PermissionAccessCheck> Checks)
+    uint? GrantedMask, int? NativeError, LocalizedText? Reason, ImmutableArray<PermissionAccessCheck> Checks)
 {
     /// <summary>The object's mandatory integrity RID (0x2000 is Medium) and label policy, and this process's integrity RID.</summary>
     internal uint ObjectIntegrity { get; init; } = MediumIntegrity;
     internal uint ObjectPolicy { get; init; } = NoWriteUp;
     internal uint ProcessIntegrity { get; init; } = MediumIntegrity;
     /// <summary>The checked rights the discretionary ACL grants but the object's mandatory label refuses this process.</summary>
-    internal ImmutableArray<string> MandatoryRefusals { get; init; } = [];
+    internal ImmutableArray<LocalizedText> MandatoryRefusals { get; init; } = [];
 
     internal const uint MediumIntegrity = 0x2000, NoWriteUp = 1, NoReadUp = 2, NoExecuteUp = 4;
 }
@@ -39,12 +42,12 @@ internal sealed unsafe partial class WindowsPermissionService
         using var initial = Inspect(subject, DiscretionarySections, ct);
         var snapshot = initial.Snapshot;
         if (!CanEstimateAccess(snapshot))
-            throw new NotSupportedException(snapshot.BindingProblem ?? "A verified local NTFS discretionary descriptor is required.");
+            throw Fault.New<NotSupportedException>(snapshot.BindingProblem ?? PermissionsMsg.VerifiedLocalNtfsDiscretionaryDescriptorRequiredText);
 
         using var actor = WindowsPermissionToken.OrdinaryIdentity();
         var actorToken = actor.AccessToken;
         var stamp = WindowsPermissionToken.ReadStamp(actorToken);
-        string sid = actor.User?.Value ?? throw new UnauthorizedAccessException("The current Windows token has no user SID.");
+        string sid = actor.User?.Value ?? throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.CurrentWindowsTokenHasNoUserText);
         int enabledGroups = actor.Groups?.Count ?? 0;
         bool restricted = IsTokenRestricted(actorToken);
         var dacl = (WindowsDacl)snapshot.Access.Value!.Value.Acl;
@@ -55,9 +58,9 @@ internal sealed unsafe partial class WindowsPermissionService
         var checkedAt = DateTimeOffset.UtcNow;
         uint? discretionary = null;
         int? error = null;
-        string? reason = null;
+        LocalizedText? reason = null;
         if (dacl.Entries.Any(entry => entry.Kind == WindowsAceKind.Opaque))
-            reason = "This ACL contains a rule whose conditions or object types FileCat cannot evaluate.";
+            reason = PermissionsMsg.ThisAclContainsRuleWhoseConditionsText;
         else
             (discretionary, error) = EvaluateDiscretionaryMask(actorToken, dacl, ct);
         uint? granted = discretionary & ~mandatory;
@@ -66,17 +69,17 @@ internal sealed unsafe partial class WindowsPermissionService
         if (WindowsPermissionToken.ReadStamp(actorToken) != stamp || current.Snapshot.Binding != binding ||
             PermissionRevision.Read(current.Snapshot, DiscretionarySections) != PermissionRevision.Read(snapshot, DiscretionarySections) ||
             ReadMandatoryLabel(subject, binding, ct) != label)
-            throw new PermissionBindingConflictException("The Windows token, original object or its security changed during the estimate.");
+            throw new PermissionBindingConflictException(PermissionsMsg.WindowsTokenOriginalObjectItsSecurityText);
 
         bool directory = binding.Identity.Kind is PermissionObjectKind.Directory or PermissionObjectKind.VolumeRoot;
-        (string Right, FileSystemRights Access)[] rights =
+        (LocalizedText Right, FileSystemRights Access)[] rights =
         [
-            (directory ? "List names" : "Read content", FileSystemRights.ReadData),
-            (directory ? "Add a file" : "Write content", FileSystemRights.WriteData),
-            (directory ? "Add a subfolder" : "Append content", FileSystemRights.AppendData),
-            (directory ? "Traverse this directory" : "Execute this file", FileSystemRights.ExecuteFile),
-            ("Read permissions", FileSystemRights.ReadPermissions),
-            ("Change access rules", FileSystemRights.ChangePermissions)
+            (directory ? PermissionsMsg.ListNamesText : PermissionsMsg.ReadContentText, FileSystemRights.ReadData),
+            (directory ? PermissionsMsg.AddFileText : PermissionsMsg.WriteContentText, FileSystemRights.WriteData),
+            (directory ? PermissionsMsg.AddSubfolderText : PermissionsMsg.AppendContentText, FileSystemRights.AppendData),
+            (directory ? PermissionsMsg.TraverseThisDirectoryText : PermissionsMsg.ExecuteThisFileText, FileSystemRights.ExecuteFile),
+            (PermissionsMsg.MayReadPermissionsText, FileSystemRights.ReadPermissions),
+            (PermissionsMsg.ChangeAccessRulesText, FileSystemRights.ChangePermissions)
         ];
         return new(checkedAt, sid, enabledGroups, restricted, granted, error, reason, [.. rights.Select(right => Check(right.Right, right.Access))])
         {
@@ -87,7 +90,7 @@ internal sealed unsafe partial class WindowsPermissionService
                 (mandatory & (uint)right.Access) != 0).Select(right => right.Right)]
         };
 
-        PermissionAccessCheck Check(string right, FileSystemRights access) =>
+        PermissionAccessCheck Check(LocalizedText right, FileSystemRights access) =>
             new(right, granted is not { } mask ? PermissionReadStatus.Incomplete :
                 (mask & (uint)access) == (uint)access ? PermissionReadStatus.Present : PermissionReadStatus.Denied, error);
     }
@@ -115,22 +118,22 @@ internal sealed unsafe partial class WindowsPermissionService
                 allowRefs: qualifyRefsReads, allowRemovable: qualifyRemovableReads);
             using (parent)
             {
-                if (current != binding) throw new PermissionBindingConflictException("The original object changed while reading its mandatory label.");
+                if (current != binding) throw new PermissionBindingConflictException(PermissionsMsg.OriginalObjectChangedWhileReadingItsText);
                 bool volumeRoot = chain[^1].Identity.Kind == PermissionObjectKind.VolumeRoot;
                 bool checkCloud = binding.FileSystem != "ReFS";
                 using var security = Open(parent, names.Length == 0 ? @"\??\" + root : names[^1], security: true, ct);
                 if (Screen(security, chain[^1].Identity.MountInstance, volumeRoot, subject.Authority, ct, checkCloud,
                         parentOutsideSyncRoot: checkCloud && !volumeRoot) != chain[^1])
-                    throw new PermissionBindingConflictException("The security handle did not match the original object.");
-                return QuerySecurityDescriptor(security, LabelInformation, "Read the held object's mandatory label", ct, ParseMandatoryLabel);
+                    throw new PermissionBindingConflictException(PermissionsMsg.SecurityHandleDidNotMatchOriginalText);
+                return QuerySecurityDescriptor(security, LabelInformation, PermissionsMsg.ReadHeldObjectsMandatoryLabelText, ct, ParseMandatoryLabel);
             }
         }
         catch (ReadFailure failure) when (failure.Status is PermissionReadStatus.Stale or PermissionReadStatus.Gone)
         {
-            throw new PermissionBindingConflictException(failure.Message);
+            throw new PermissionBindingConflictException(ErrorText.ForPeople(failure));
         }
-        catch (ReadFailure failure) { throw new IOException(failure.Message); }
-        catch (InvalidDataException failure) { throw new IOException(failure.Message, failure); }
+        catch (ReadFailure failure) { throw Fault.New<IOException>(ErrorText.ForPeople(failure)); }
+        catch (InvalidDataException failure) { throw Fault.New<IOException>(ErrorText.ForPeople(failure), failure); }
     }
 
     // SYSTEM_MANDATORY_LABEL_ACE (type 0x11) in the SACL of a self-relative descriptor read with LABEL_SECURITY_INFORMATION.
@@ -138,25 +141,25 @@ internal sealed unsafe partial class WindowsPermissionService
     {
         const ushort SaclPresent = 0x10;
         var medium = (WindowsAclEstimate.MediumIntegrity, WindowsAclEstimate.NoWriteUp);
-        if (descriptor.Length < 20) throw new InvalidDataException("The mandatory label descriptor is truncated.");
+        if (descriptor.Length < 20) throw Fault.New<InvalidDataException>(PermissionsMsg.MandatoryLabelDescriptorTruncatedText);
         ushort control = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(descriptor[2..]);
         int offset = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(descriptor[12..]);
         if ((control & SaclPresent) == 0 || offset == 0) return medium;
-        if (offset < 20 || offset + 8 > descriptor.Length) throw new InvalidDataException("The mandatory label ACL is outside the descriptor.");
+        if (offset < 20 || offset + 8 > descriptor.Length) throw Fault.New<InvalidDataException>(PermissionsMsg.MandatoryLabelAclOutsideDescriptorText);
         var acl = descriptor[offset..];
         int count = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(acl[4..]);
         for (int i = 0, cursor = 8; i < count; i++)
         {
-            if (cursor + 4 > acl.Length) throw new InvalidDataException("A mandatory label entry is truncated.");
+            if (cursor + 4 > acl.Length) throw Fault.New<InvalidDataException>(PermissionsMsg.MandatoryLabelEntryTruncatedText);
             byte type = acl[cursor], flags = acl[cursor + 1];
             int size = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(acl[(cursor + 2)..]);
-            if (size < 4 || cursor + size > acl.Length) throw new InvalidDataException("A mandatory label entry is truncated.");
+            if (size < 4 || cursor + size > acl.Length) throw Fault.New<InvalidDataException>(PermissionsMsg.MandatoryLabelEntryTruncatedText);
             var entry = acl.Slice(cursor, size);
             cursor += size;
             if (type != 0x11 || (flags & 0x08 /* INHERIT_ONLY_ACE */) != 0) continue;
             // Mask, then the SID S-1-16-<RID>: revision 1, one subauthority, authority 16.
             if (size < 20 || entry[8] != 1 || entry[9] != 1 || !entry.Slice(10, 6).SequenceEqual((ReadOnlySpan<byte>)[0, 0, 0, 0, 0, 16]))
-                throw new InvalidDataException("The mandatory label names an unexpected integrity SID.");
+                throw Fault.New<InvalidDataException>(PermissionsMsg.MandatoryLabelNamesUnexpectedIntegritySidText);
             uint policy = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(entry[4..]);
             uint level = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(entry[16..]);
             return (level, policy);

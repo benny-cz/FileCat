@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Remote.Messages;
 
 namespace FileCat.Remote.Sftp;
 
@@ -20,10 +22,10 @@ internal sealed class RetainedEditUploadStream(Stream input,ArchiveObjectVersion
         if(buffer.IsEmpty||ended)return 0;
         int count=input.Read(buffer);
         if(count<0||count>buffer.Length||count>expected.Length-position)
-            throw new IOException("The retained edit upload exceeded its captured length.");
+            throw Fault.New<IOException>(SftpMsg.RetainedEditExceededLengthText);
         if(count>0){hash.AppendData(buffer[..count]);position+=count;return count;}
         if(position!=expected.Length||!string.Equals(Convert.ToHexString(hash.GetHashAndReset()),expected.Sha256,StringComparison.Ordinal))
-            throw new IOException("The retained edit upload differs from its captured bytes.");
+            throw Fault.New<IOException>(SftpMsg.RetainedEditDiffersText);
         ended=true;return 0;
     }
     protected override void Dispose(bool disposing){if(disposing){try{input.Dispose();}finally{hash.Dispose();}}base.Dispose(disposing);}

@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Jobs;
@@ -59,7 +61,7 @@ public sealed class ReviewedStorageRoots : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 using var inspection = StorageReviewResources.EnterRootInspection(targets[i]);
-                var lease = adapter.InspectRoot(targets[i], action, ct) ?? throw new InvalidOperationException("The storage adapter returned no lifetime pin.");
+                var lease = adapter.InspectRoot(targets[i], action, ct) ?? throw Fault.New<InvalidOperationException>(JobsMsg.StorageAdapterReturnedNoLifetimePinText);
                 bool adopted = false;
                 try
                 {
@@ -72,7 +74,7 @@ public sealed class ReviewedStorageRoots : IDisposable
             }
             var facts = roots.MoveToImmutable();
             RequireMetadataBound(new { Targets = targets, Roots = facts });
-            if (leases.Any(l => !l.IsAlive)) throw new InvalidOperationException("A storage lifetime pin retired during inspection.");
+            if (leases.Any(l => !l.IsAlive)) throw Fault.New<InvalidOperationException>(JobsMsg.StorageLifetimePinRetiredDuringInspectionText);
             ct.ThrowIfCancellationRequested();
             return new(adapter, action, targets, facts, new(leases.ToImmutableArray(), allowance));
         }
@@ -93,7 +95,7 @@ public sealed class ReviewedStorageRoots : IDisposable
 
     public StorageReviewApproval ApproveEfs(StorageAction action, StorageScope scope, StorageEfsAcknowledgments acknowledgments)
     {
-        if (!StorageJournalPolicy.IsEfs(action)) throw new ArgumentException("Choose an EFS action.", nameof(action));
+        if (!StorageJournalPolicy.IsEfs(action)) throw Fault.Attach(new ArgumentException(JobsMsg.ChooseEfsAction, nameof(action)), JobsMsg.ChooseEfsActionText);
         var consent = StorageEfsConsent.Capture(Revision, action, scope, Roots.Select(r => r.Observation.Identity).ToImmutableArray(), acknowledgments);
         var approval = new StorageReviewApproval(action, scope, Revision) { EfsConsent = consent };
         lock (_lock) ValidateLocked(_adapter, approval);
@@ -122,27 +124,27 @@ public sealed class ReviewedStorageRoots : IDisposable
         RequireAction(adapter, approval.Action);
         RequireScope(adapter, approval.Action, approval.Scope);
         if (!ReferenceEquals(_adapter, adapter) || approval.ReviewRevision != Revision || _inspectedAction != approval.Action)
-            throw new InvalidOperationException("The action or review changed; inspect this exact selection again.");
-        if (_owner is null || !_owner.IsAlive) throw new InvalidOperationException("The reviewed lifetime pins were released or already consumed.");
-        if (Roots.Any(r => r.Observation.Ineligible is not null)) throw new InvalidOperationException("Every selected root must be eligible before submission.");
+            throw Fault.New<InvalidOperationException>(JobsMsg.ActionReviewChangedInspectThisExactText);
+        if (_owner is null || !_owner.IsAlive) throw Fault.New<InvalidOperationException>(JobsMsg.ReviewedLifetimePinsReleasedAlreadyConsumedText);
+        if (Roots.Any(r => r.Observation.Ineligible is not null)) throw Fault.New<InvalidOperationException>(JobsMsg.EverySelectedRootMustEligibleBeforeText);
         StorageEfsConsent.Require(approval.EfsConsent, Revision, approval.Action, approval.Scope, Roots.Select(r => r.Observation.Identity).ToImmutableArray());
         var captured = StoragePaths.Capture(Sources);
-        if (!captured.SequenceEqual(Targets)) throw new InvalidOperationException("The captured storage sources no longer match the review.");
+        if (!captured.SequenceEqual(Targets)) throw Fault.New<InvalidOperationException>(JobsMsg.CapturedStorageSourcesNoLongerMatchText);
     }
 
     internal static void RequireAction(IStorageTransforms adapter, StorageAction action)
     {
-        if (!Enum.IsDefined(action)) throw new ArgumentOutOfRangeException(nameof(action), "Choose an explicit storage action.");
+        if (!Enum.IsDefined(action)) throw Fault.Attach(new ArgumentOutOfRangeException(nameof(action), JobsMsg.ChooseExplicitStorageAction), JobsMsg.ChooseExplicitStorageActionText);
         if (StorageJournalPolicy.IsEfs(action) && adapter is not IStorageEfsJobAdapter)
-            throw new NotSupportedException("EFS execution requires its qualified identity, key and output protocol.");
-        if (adapter.Unavailable(action) is { } reason) throw new NotSupportedException(reason.Message);
+            throw Fault.New<NotSupportedException>(JobsMsg.EfsExecutionRequiresItsQualifiedIdentityText);
+        if (adapter.Unavailable(action) is { } reason) throw Fault.New<NotSupportedException>(reason.Text);
     }
 
     internal static void RequireScope(IStorageTransforms adapter, StorageAction? action, StorageScope scope)
     {
-        if (!Enum.IsDefined(scope)) throw new ArgumentOutOfRangeException(nameof(scope), "Choose an explicit storage scope.");
+        if (!Enum.IsDefined(scope)) throw Fault.Attach(new ArgumentOutOfRangeException(nameof(scope), JobsMsg.ChooseExplicitStorageScope), JobsMsg.ChooseExplicitStorageScopeText);
         if (action is StorageAction.EncryptEfs or StorageAction.DecryptEfs && adapter is IStorageEfsJobAdapter efs &&
-            efs.ScopeUnavailable(scope) is { } refused) throw new NotSupportedException(refused.Message);
+            efs.ScopeUnavailable(scope) is { } refused) throw Fault.New<NotSupportedException>(refused.Text);
     }
 
     internal static void RequireLease(IStorageReviewLease lease, StorageTarget target)
@@ -153,9 +155,8 @@ public sealed class ReviewedStorageRoots : IDisposable
             observation.Identity.VolumeBinding is { Length: > 128 } ||
             observation.IsDirectory != (target.Source.Kind == EntryKind.Directory) ||
             !Enum.IsDefined(observation.Compression) || !Enum.IsDefined(observation.Efs) ||
-            observation.Ineligible is { } problem && (!Enum.IsDefined(problem.Kind) || problem.Code is null || problem.Code.Length > 128 ||
-                problem.Message is null || problem.Message.Length > 2000))
-            throw new InvalidOperationException("The storage adapter did not return a bound, valid observation.");
+            observation.Ineligible is { } problem && (!Enum.IsDefined(problem.Kind) || problem.Code is null || problem.Code.Length > 128))
+            throw Fault.New<InvalidOperationException>(JobsMsg.StorageAdapterDidNotReturnBoundText);
     }
 
     internal static void RequireMetadataBound<T>(T value)
@@ -169,7 +170,7 @@ public sealed class ReviewedStorageRoots : IDisposable
         private long _bytes;
         public override void Write(ReadOnlySpan<byte> buffer)
         {
-            if (buffer.Length > MetadataByteLimit - _bytes) throw new ArgumentException("The captured storage review exceeds the 2 MiB metadata limit.");
+            if (buffer.Length > MetadataByteLimit - _bytes) throw Fault.New<ArgumentException>(JobsMsg.CapturedStorageReviewExceedsSizeMetadataText(2L << 20));
             _bytes += buffer.Length;
         }
         public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
@@ -225,14 +226,14 @@ internal static class StorageReviewResources
     {
         lock (PinLock)
         {
-            if (count is < 1 or > 64 || count > PinLimit - _pins) throw new InvalidOperationException("The storage review pin allowance is in use; close another review or wait for its job.");
+            if (count is < 1 or > 64 || count > PinLimit - _pins) throw Fault.New<InvalidOperationException>(JobsMsg.StorageReviewPinAllowanceUseCloseText);
             _pins += count;
         }
         return new Once(() => { lock (PinLock) _pins -= count; });
     }
     internal static IDisposable EnterNative(CancellationToken ct, Job? owner = null)
     {
-        if (StorageNativeAllowance.Current is not null) throw new InvalidOperationException("Borrow the existing storage native allowance; do not reacquire it.");
+        if (StorageNativeAllowance.Current is not null) throw Fault.New<InvalidOperationException>(JobsMsg.BorrowExistingStorageNativeAllowanceDoText);
         Native.Wait(ct);
         Volatile.Write(ref _nativeJob, owner);
         using var reserved = new StorageNativeReservation(ReleaseNative);
@@ -241,7 +242,7 @@ internal static class StorageReviewResources
     /// <summary>Reserve before entering the device queue, so no device worker waits for global native capacity.</summary>
     internal static async Task<StorageNativeReservation> ReserveNativeAsync(CancellationToken ct)
     {
-        if (StorageNativeAllowance.Current is not null) throw new InvalidOperationException("Release the current native allowance before another reservation.");
+        if (StorageNativeAllowance.Current is not null) throw Fault.New<InvalidOperationException>(JobsMsg.ReleaseCurrentNativeAllowanceBeforeAnotherText);
         await Native.WaitAsync(ct).ConfigureAwait(false);
         return new StorageNativeReservation(ReleaseNative);
     }
@@ -253,14 +254,14 @@ internal static class StorageReviewResources
     internal static IDisposable EnterRootInspection(StorageTarget target)
     {
         _ = StorageNativeAllowance.RequireCurrent();
-        if (_inspecting is not null) throw new InvalidOperationException("A root inspection is already active.");
+        if (_inspecting is not null) throw Fault.New<InvalidOperationException>(JobsMsg.RootInspectionAlreadyActiveText);
         _inspecting = target;
         return new Once(() => _inspecting = null);
     }
     internal static void RequireRootInspection(StorageTarget target)
     {
         _ = StorageNativeAllowance.RequireCurrent();
-        if (!ReferenceEquals(_inspecting, target)) throw new InvalidOperationException("Root inspection requires its reserved review pin allowance.");
+        if (!ReferenceEquals(_inspecting, target)) throw Fault.New<InvalidOperationException>(JobsMsg.RootInspectionRequiresItsReservedReviewText);
     }
     private sealed class Once(Action release) : IDisposable
     {
@@ -278,8 +279,8 @@ internal sealed class StorageNativeReservation(Action release) : IDisposable
     {
         lock (_gate)
         {
-            if (StorageNativeAllowance.Current is not null) throw new InvalidOperationException("A native allowance is already bound to this thread.");
-            var owned = _release ?? throw new InvalidOperationException("This native reservation was disposed or consumed.");
+            if (StorageNativeAllowance.Current is not null) throw Fault.New<InvalidOperationException>(JobsMsg.NativeAllowanceAlreadyBoundToThisText);
+            var owned = _release ?? throw Fault.New<InvalidOperationException>(JobsMsg.ThisNativeReservationDisposedConsumedText);
             var allowance = new StorageNativeAllowance(owned); _release = null; return allowance;
         }
     }

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Verification;
 using Org.BouncyCastle.Math.EC.Rfc8032;
@@ -96,14 +97,14 @@ public sealed class VerificationTests : IDisposable
         var a = Check("a.txt");
         Assert.Equal(VerificationState.Matches, a.State);
         Assert.Equal("✓ SHA-256", a.Text);
-        Assert.Contains(a.Details, d => d.Contains("proves nothing against tampering", StringComparison.Ordinal));
+        Assert.Contains(a.Details, d => d.ToString().Contains("proves nothing against tampering", StringComparison.Ordinal));
         var b = Check("b.txt");
         Assert.Equal(VerificationState.Differs, b.State);
         Assert.Equal("✗ SHA-256 differs", b.Text);
-        Assert.Contains(b.Details, d => d.Contains($"the file's is {Sha256("b")}", StringComparison.Ordinal));
+        Assert.Contains(b.Details, d => d.ToString().Contains($"the file's is {Sha256("b")}", StringComparison.Ordinal));
         var c = Check("c.txt");
         Assert.Equal("✓ MD5 (integrity only)", c.Text);
-        Assert.Contains(c.Details, d => d.StartsWith("MD5, SHA-1, and CRC-32 show", StringComparison.Ordinal));
+        Assert.Contains(c.Details, d => d.ToString().StartsWith("MD5, SHA-1, and CRC-32 show", StringComparison.Ordinal));
         // Not covered, and a sidecar's own row.
         Write("plain.txt", "p");
         Assert.Null(Service().Automatic(Path.Combine(_dir, "plain.txt"), TestContext.Current.CancellationToken));
@@ -174,7 +175,7 @@ public sealed class VerificationTests : IDisposable
         var good = Check("app.zip", service);
         Assert.Equal(VerificationState.SignatureGood, good.State);
         Assert.Equal("✓ signed by release", good.Text);
-        Assert.Contains(good.Details, d => d.Contains("trusted comment: timestamp:1700000000", StringComparison.Ordinal));
+        Assert.Contains(good.Details, d => d.ToString().Contains("trusted comment: timestamp:1700000000", StringComparison.Ordinal));
 
         // The legacy form (the whole file signed).
         File.WriteAllBytes(Path.Combine(_dir, "old.zip"), content);
@@ -186,7 +187,7 @@ public sealed class VerificationTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, "release.pub"), key.PublicFile);
         var beside = Check("old.zip");
         Assert.Equal((VerificationState.SignatureUnknownKey, "? signed by a key found beside it"), (beside.State, beside.Text));
-        Assert.Contains(beside.Details, d => d.Contains("not among your trusted keys", StringComparison.Ordinal));
+        Assert.Contains(beside.Details, d => d.ToString().Contains("not among your trusted keys", StringComparison.Ordinal));
         Assert.Equal(VerificationState.SignatureGood, Check("old.zip", Service(keys: [keys])).State);
         File.Delete(Path.Combine(_dir, "release.pub"));
 
@@ -197,12 +198,12 @@ public sealed class VerificationTests : IDisposable
         Write("app.zip.minisig", key.Sign(content, "original").Replace("trusted comment: original", "trusted comment: forged"));
         var forged = Check("app.zip", Service(keys: [keys]));
         Assert.Equal(VerificationState.SignatureBad, forged.State);
-        Assert.Contains(forged.Details, d => d.Contains("trusted comment was changed", StringComparison.Ordinal));
+        Assert.Contains(forged.Details, d => d.ToString().Contains("trusted comment was changed", StringComparison.Ordinal));
         var stranger = new MinisignKey();
         Write("app.zip.minisig", stranger.Sign(content, "someone else"));
         var unknown = Check("app.zip", Service(keys: [keys]));
         Assert.Equal(VerificationState.SignatureUnknownKey, unknown.State);
-        Assert.Contains(unknown.Details, d => d.Contains($"minisign key {BinaryPrimitives.ReadUInt64LittleEndian(stranger.Id):X16}", StringComparison.Ordinal));
+        Assert.Contains(unknown.Details, d => d.ToString().Contains($"minisign key {BinaryPrimitives.ReadUInt64LittleEndian(stranger.Id):X16}", StringComparison.Ordinal));
 
         // Trusting the key later (copying it into the keys folder) is noticed: the kept result is worked out again.
         string cacheFile = Path.Combine(_dir, "cache", "trust.jsonl");
@@ -337,6 +338,12 @@ public sealed class VerificationTests : IDisposable
         Assert.Equal(VerificationState.SignatureUnknownKey, unsure.State);
         Assert.Equal("✓ SHA-256 · manifest ? signed by an unknown key", unsure.Text);
     }
+
+    [Theory]
+    [InlineData("[GNUPG:] TRUST_UNDEFINED 0 pgp\n", "? signed by a key you have not certified")]
+    [InlineData("[GNUPG:] NEWSIG\n", "? signed by a key gpg did not vouch for")]
+    public void A_row_shows_the_mark_of_an_uncertain_signature_once(string trustLine, string row) =>
+        Assert.Equal(row, Verifier.Short(OpenPgp.Interpret("[GNUPG:] GOODSIG 0123 Someone\n" + trustLine)));
 
     [Fact]
     public void GnuPG_status_lines_read_as_good_bad_untrusted_or_unknown()
@@ -561,7 +568,7 @@ public sealed class VerificationTests : IDisposable
         Assert.Contains("verify current file", waiting.Text, StringComparison.Ordinal);
         var checkedNow = md5.OnRequest(path, TestContext.Current.CancellationToken)!;
         Assert.Equal((VerificationState.Differs, "✗ SHA-256 differs"), (checkedNow.State, checkedNow.Text));
-        Assert.Contains("MD5 matches big.bin.md5, line 1.", checkedNow.Details);
+        Assert.Contains("MD5 matches big.bin.md5, line 1.", checkedNow.Details.Select(detail => detail.ToString()));
     }
 
     [Fact]
@@ -716,7 +723,7 @@ public sealed class VerificationTests : IDisposable
             canceled.Cancel();
             while (!canceled.State.IsFinished()) await Task.Delay(10, TestContext.Current.CancellationToken);
             Assert.Equal(JobState.Canceled, canceled.State);
-            Assert.StartsWith("canceled after 0 of 1 files", canceled.Summary, StringComparison.Ordinal);
+            Assert.StartsWith("canceled after 0 of 1 file", canceled.Summary, StringComparison.Ordinal);
             Assert.Equal(VerificationState.NotChecked, service.Automatic(path, TestContext.Current.CancellationToken)!.State);
 
             // To the end: progress reaches the size, and the result is kept.
@@ -787,7 +794,7 @@ public sealed class VerificationTests : IDisposable
             var failed = Assert.Single(job.Issues, i => i.Severity == IssueSeverity.Error);
             Assert.Equal((bad, VerifyBesideExecutor.FailedCause), (failed.Path, failed.Cause));
             Assert.StartsWith("✗ SHA-256 differs. SHA-256 differs: SHA256SUMS, line 2 says", failed.Message, StringComparison.Ordinal);
-            Assert.Contains(job.Issues, i => i.Path == lonely && i.Message.StartsWith("Nothing beside it says what it should be", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => i.Path == lonely && i.Message.ToString().StartsWith("Nothing beside it says what it should be", StringComparison.Ordinal));
             Assert.Equal(job.BytesTotal, job.BytesDone);
 
             // A kept match is historical until the current bytes are read again; a kept mismatch stays one (R-M13).
@@ -842,14 +849,14 @@ public sealed class VerificationTests : IDisposable
         var match = Assert.Single(a.Checksums);
         Assert.Equal((ChecksumKind.Sha256, Sha256("a"), sums, 1, Sha256("a"), true),
             (match.Claim.Kind, match.Claim.Expected, match.Claim.Source, match.Claim.Line, match.Actual, match.Matches));
-        Assert.Contains(a.Notes, n => n.Contains("proves nothing against tampering", StringComparison.Ordinal));
+        Assert.Contains(a.Notes, n => n.ToString().Contains("proves nothing against tampering", StringComparison.Ordinal));
         var b = Check("b.txt");
         var differs = Assert.Single(b.Checksums);
         Assert.Equal((Sha256("not b"), Sha256("b"), 2, false), (differs.Claim.Expected, differs.Actual, differs.Claim.Line, differs.Matches));
-        Assert.Contains(b.Notes, n => n.StartsWith("It is not the file the checksum describes", StringComparison.Ordinal));
-        Assert.DoesNotContain(b.Notes, n => n.Contains("proves nothing against tampering", StringComparison.Ordinal));
+        Assert.Contains(b.Notes, n => n.ToString().StartsWith("It is not the file the checksum describes", StringComparison.Ordinal));
+        Assert.DoesNotContain(b.Notes, n => n.ToString().Contains("proves nothing against tampering", StringComparison.Ordinal));
         // The row's tooltip says the same (the notes are among the details).
-        Assert.Contains(b.Details, d => d.StartsWith("It is not the file the checksum describes", StringComparison.Ordinal));
+        Assert.Contains(b.Details, d => d.ToString().StartsWith("It is not the file the checksum describes", StringComparison.Ordinal));
         var entry = VerificationReport.Entry(Path.Combine(_dir, "b.txt"), "b.txt", b);
         Assert.Equal((VerifiedOutcome.Failed, "✗ SHA-256 differs", false), (entry.Outcome, entry.Text, entry.Authentic));
         Assert.Same(b.Checksums, entry.Checksums);
@@ -881,7 +888,8 @@ public sealed class VerificationTests : IDisposable
             // A file gone since it was chosen is reported as such.
             File.Delete(lonely);
             var gone = await RunAsync(Jobs(), JobKind.VerifyBeside, lonely);
-            Assert.Equal(VerifiedOutcome.Missing, Assert.Single(gone.VerificationReport!.Files).Outcome);
+            var entry = Assert.Single(gone.VerificationReport!.Files);
+            Assert.Equal((VerifiedOutcome.Missing, VerificationFindingKind.NotThereAnyMore, "not there any more"), (entry.Outcome, entry.FindingKind, entry.Text));
         }
         finally
         {
@@ -909,7 +917,7 @@ public sealed class VerificationTests : IDisposable
             var file = Assert.Single(signed.VerificationReport!.Files);
             Assert.Equal((VerifiedOutcome.Good, true, "image.iso", "✓ SHA-256 · manifest signed by publisher"), (file.Outcome, file.Authentic, file.Name, file.Text));
             Assert.Equal(("SHA256SUMS", VerificationState.SignatureGood), (Assert.Single(file.Signatures).Manifest, file.Signatures[0].Result.State));
-            Assert.Contains(signed.VerificationReport.Notes, n => n.StartsWith("SHA256SUMS.minisig (over SHA256SUMS): good minisign signature", StringComparison.Ordinal));
+            Assert.Contains(signed.VerificationReport.Notes, n => n.ToString().StartsWith("SHA256SUMS.minisig (over SHA256SUMS): good minisign signature", StringComparison.Ordinal));
 
             // Without the key among the trusted ones, the list vouches for no more than its checksums: unsure, said once.
             VerificationService.Current = Service();
@@ -924,7 +932,7 @@ public sealed class VerificationTests : IDisposable
             File.AppendAllText(sums, "# added later\n");
             var bad = await RunAsync(jobs, JobKind.VerifyChecksums, sums);
             Assert.Equal(JobState.Failed, bad.State);
-            Assert.Equal("1 match, SHA256SUMS: ✗ bad signature", bad.Summary);
+            Assert.Equal("1 matches, SHA256SUMS: ✗ bad signature", bad.Summary);
             var failed = Assert.Single(bad.VerificationReport!.Files);
             Assert.Equal((VerifiedOutcome.Failed, true), (failed.Outcome, Assert.Single(failed.Checksums).Matches));
             Assert.Contains(bad.Issues, i => i.Path == image && i.Cause == VerifyChecksumsExecutor.SignatureCause);
@@ -940,7 +948,7 @@ public sealed class VerificationTests : IDisposable
     {
         // A list of hundreds of thousands of files, most of them missing (planned first) and a few corrupt (read last).
         var report = new VerificationReport(_dir);
-        static VerifiedFile Entry(string name, VerifiedOutcome outcome) => new(null, name, outcome, "");
+        static VerifiedFile Entry(string name, VerifiedOutcome outcome) => new(null, name, outcome, LocalizedText.Empty);
         for (int i = 0; i < VerificationReport.MaxListed; i++) report.Add(Entry($"missing{i}", VerifiedOutcome.Missing));
         report.Add(Entry("nothing", VerifiedOutcome.NotChecked)); // worth less than everything listed: counted, not listed
         report.Add(Entry("unsure", VerifiedOutcome.Unsure));      // worth more: takes the place of the last missing one
@@ -980,7 +988,7 @@ public sealed class VerificationTests : IDisposable
             var result = Check(file, service);
             Assert.Equal(VerificationState.Matches, result.State);
             Assert.Contains("can be forged", result.Text, StringComparison.Ordinal);
-            Assert.Contains(result.Notes, n => n.EndsWith("the file is intact, not proven authentic.", StringComparison.Ordinal));
+            Assert.Contains(result.Notes, n => n.ToString().EndsWith("the file is intact, not proven authentic.", StringComparison.Ordinal));
             Assert.Equal(VerificationState.SignatureGood, Assert.Single(result.Signatures).Result.State); // the list itself is the publisher's
             Assert.False(VerificationReport.Entry(Path.Combine(_dir, file), file, result).Authentic);
         }
@@ -1205,7 +1213,7 @@ public sealed class VerificationTests : IDisposable
     public void Results_list_problems_before_matches_and_count_what_they_cannot_list()
     {
         var report = new VerificationReport(_dir);
-        static VerifiedFile Entry(string name, VerifiedOutcome outcome) => new(null, name, outcome, "");
+        static VerifiedFile Entry(string name, VerifiedOutcome outcome) => new(null, name, outcome, LocalizedText.Empty);
         for (int i = 0; i < VerificationReport.MaxListed; i++) report.Add(Entry($"f{i}", i % 2 == 0 ? VerifiedOutcome.Good : VerifiedOutcome.NotChecked));
         report.Add(Entry("failed", VerifiedOutcome.Failed));        // takes the place of a file nothing was compared for
         report.Add(Entry("good", VerifiedOutcome.Good));            // so does a match
@@ -1219,11 +1227,11 @@ public sealed class VerificationTests : IDisposable
         // The results of checks one command started, as one: counts add up, and problems still come first.
         var other = new VerificationReport(_dir);
         other.Add(Entry("gone", VerifiedOutcome.Missing));
-        other.Note("a note");
+        other.Note(LocalizedText.Rendered("a note"));
         var all = VerificationReport.Combine([report, other]);
         Assert.Equal((report.Total + 1, 1), (all.Total, all.Count(VerifiedOutcome.Missing)));
         Assert.Equal(["failed", "gone"], all.Files.Take(2).Select(f => f.Name));
-        Assert.Equal(["a note"], all.Notes);
+        Assert.Equal(["a note"], all.Notes.Select(note => note.ToString()));
         // Always a report of its own: what the dialog adds to it is not added to the job's.
         var alone = VerificationReport.Combine([other]);
         Assert.NotSame(other, alone);
@@ -1238,30 +1246,30 @@ public sealed class VerificationTests : IDisposable
         var claimThere = new ChecksumComparison(new ChecksumClaim(ChecksumKind.Sha256, Sha256("old disc"), Path.Combine(_dir, "up", "SHA256SUMS"), 3), Sha256("disc"));
         // The check beside the files found it intact (and found nothing for another file); a list elsewhere says it differs.
         var beside = new VerificationReport(_dir);
-        beside.Add(new VerifiedFile(iso, "disc.iso", VerifiedOutcome.Good, "intact") { Checksums = [claimHere], Notes = ["unsigned"] });
-        beside.Add(new VerifiedFile(other, "other.bin", VerifiedOutcome.NotChecked, "nothing to check against") { Notes = ["Nothing beside it says what it should be."] });
+        beside.Add(new VerifiedFile(iso, "disc.iso", VerifiedOutcome.Good, LocalizedText.Rendered("intact")) { Checksums = [claimHere], Notes = [LocalizedText.Rendered("unsigned")] });
+        beside.Add(new VerifiedFile(other, "other.bin", VerifiedOutcome.NotChecked, LocalizedText.Rendered("nothing to check against")) { Notes = [LocalizedText.Rendered("Nothing beside it says what it should be.")] });
         beside.IsComplete = true;
         var lists = new VerificationReport(_dir);
         // Listed in another spelling: on Windows the same file (an ordinary folder ignores letter case), elsewhere exactly as named.
-        lists.Add(new VerifiedFile(OperatingSystem.IsWindows() ? Path.Combine(_dir, "DISC.ISO") : iso, "DISC.ISO", VerifiedOutcome.Failed, "differs")
+        lists.Add(new VerifiedFile(OperatingSystem.IsWindows() ? Path.Combine(_dir, "DISC.ISO") : iso, "DISC.ISO", VerifiedOutcome.Failed, LocalizedText.Rendered("differs"))
         {
             Checksums = [claimThere],
         });
-        lists.Add(new VerifiedFile(other, "other.bin", VerifiedOutcome.Good, "intact") { Authentic = true });
+        lists.Add(new VerifiedFile(other, "other.bin", VerifiedOutcome.Good, LocalizedText.Rendered("intact")) { Authentic = true });
         lists.IsComplete = true;
 
         var all = VerificationReport.Combine([beside, lists]);
         // Each file once: the worse result wins, and keeps every claim; why nothing was compared is moot once something was.
         Assert.Equal([("disc.iso", VerifiedOutcome.Failed), ("other.bin", VerifiedOutcome.Good)], all.Files.Select(f => (f.Name, f.Outcome)));
         Assert.Equal([claimThere, claimHere], all.Files[0].Checksums);
-        Assert.Equal(["unsigned"], all.Files[0].Notes);
+        Assert.Equal(["unsigned"], all.Files[0].Notes.Select(note => note.ToString()));
         Assert.Empty(all.Files[1].Notes);
         Assert.Equal((2, 1, 1, 0, 1), (all.Total, all.Count(VerifiedOutcome.Failed), all.Count(VerifiedOutcome.Good), all.Count(VerifiedOutcome.NotChecked), all.Authentic));
         Assert.True(all.IsComplete);
 
         // A file elsewhere with the same name is another file; one check that did not end leaves the whole incomplete.
         var elsewhere = new VerificationReport(_dir);
-        elsewhere.Add(new VerifiedFile(Path.Combine(_dir, "sub", "disc.iso"), "sub/disc.iso", VerifiedOutcome.Good, "intact"));
+        elsewhere.Add(new VerifiedFile(Path.Combine(_dir, "sub", "disc.iso"), "sub/disc.iso", VerifiedOutcome.Good, LocalizedText.Rendered("intact")));
         var three = VerificationReport.Combine([beside, lists, elsewhere]);
         Assert.Equal((3, false), (three.Total, three.IsComplete));
     }

@@ -1,3 +1,4 @@
+using FileCat.App.Messages;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows;
 
@@ -19,7 +20,7 @@ public sealed partial class MainViewModel
         };
         if (tab is null || folder is null)
         {
-            Notify("Open a folder on the drive whose change journal you want to see.", true);
+            Notify(JournalMsg.OpenFolderFirstText, true);
             return;
         }
         var (journal, problem) = await Task.Run(() => UsnJournalProvider.Resolve(folder));

@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -14,10 +16,10 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         internal ulong Owners = inherited, Selected;
         internal bool? Directory = directory;
         internal int Receipt = -1;
-        internal bool Started, Settled, Complete = true, Descend;
+        internal bool Started, Settled, Complete = true, Descend, Estimated;
         internal IEnumerator<StorageTraversalEntry>? Entries;
     }
-    private readonly StorageTransformRequest _request = job.Request.StorageTransform ?? throw new InvalidOperationException("Missing storage approval.");
+    private readonly StorageTransformRequest _request = job.Request.StorageTransform ?? throw Fault.New<InvalidOperationException>(JobsMsg.MissingStorageApprovalText);
     private readonly StorageEfsRecoverySession? _recovery = job.Request.StorageTransform?.EfsConsent is { } consent ? new(consent) : null;
     private readonly Stack<Frame> _frames = new();
     private readonly StorageVisitLedger _visited = new(observationLimit, byteLimit);
@@ -27,11 +29,12 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
     private bool _stop;
     private int _source;
     private StorageObjectIdentity _volumeRoot = null!;
+    private long _bytesDone, _bytesDropped;
 
     public void Execute()
     {
         ReviewedStorageRoots.RequireAction(adapter, _request.Action);
-        if (!owner.IsAlive || writer.Header.JobId != job.Id) throw new InvalidOperationException("Execution requires its reviewed owner and durable writer.");
+        if (!owner.IsAlive || writer.Header.JobId != job.Id) throw Fault.New<InvalidOperationException>(JobsMsg.ExecutionRequiresItsReviewedOwnerDurableText);
         _account = new(_request);
         var pins = owner.Leases;
         foreach (var root in _request.Roots)
@@ -39,8 +42,10 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
             var id = root.Observation.Identity;
             _selected[id] = _selected.TryGetValue(id, out var prior) ? (root.PinIndex, prior.Sources | (1UL << root.SourceIndex)) : (root.PinIndex, 1UL << root.SourceIndex);
         }
+        IDisposable? count = null;
         try
         {
+            count = StartCount(pins);
             _plan = StorageExecutionPlan.Build(owner, _request, OpenRoot, job.Checkpoint, job.Token);
             foreach (var root in _plan.Roots)
             {
@@ -52,7 +57,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
                 try
                 {
                     using var traversal = OpenRoot(pins[root.PinIndex]);
-                    if (traversal.Root.Identity != pins[root.PinIndex].Observation.Identity) throw Changed("The reviewed root no longer has its pinned identity.");
+                    if (traversal.Root.Identity != pins[root.PinIndex].Observation.Identity) throw Changed(JobsMsg.ReviewedRootNoLongerHasItsText);
                     _volumeRoot = traversal.Root.Identity;
                     _frames.Push(new(traversal.Root, root.Sources, pins[root.PinIndex].Observation.IsDirectory));
                     try { Walk(traversal); }
@@ -71,11 +76,12 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         }
         finally
         {
+            StopCount(count);
             Drain();
             _account.Canceled |= job.IsCancellationRequested;
             for (int pin = 0; pin < pins.Length; pin++)
                 if (!_account.Reached(_selected[pins[pin].Observation.Identity].Sources))
-                    KnownRoot(pin, new(StorageReasonKind.FileCatBoundary, "root-not-reached", "This reviewed root was not reached; its descendants were not counted.", false));
+                    KnownRoot(pin, new(StorageReasonKind.FileCatBoundary, "root-not-reached", JobsMsg.ThisReviewedRootNotReachedItsText, false));
             if (!writer.IsFaulted && writer.Collector.Pending is null)
             {
                 try { for (int i = 0; i < _request.Roots.Length; i++) writer.RootSummary(_account.RootSummary(i)); }
@@ -84,6 +90,44 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
             else { _account.PersistenceFault = true; _account.ReviewPending = true; }
             job.SetCurrent(null); Publish();
         }
+    }
+
+    /// <summary>
+    /// The adapter's advisory scope count, the time estimate's denominator (plan §6.4.1 as amended 2026-12-08). It feeds
+    /// the estimate only, so failing to start or stop it never changes the job or its outcome.
+    /// </summary>
+    private IDisposable? StartCount(IReadOnlyList<IStorageReviewLease> pins)
+    {
+        var progress = job.StorageProgress!;
+        progress.BeginCount();
+        try
+        {
+            var count = adapter.StartScopeCount(pins, _request.Action, _request.Scope, progress);
+            if (count is null) progress.NoCount();
+            return count;
+        }
+        catch (Exception error) when (Operational(error) || error is InvalidOperationException or ArgumentException)
+        {
+            ((IStorageScopeCountSink)progress).End(false);
+            return null;
+        }
+    }
+    private static void StopCount(IDisposable? count)
+    {
+        try { count?.Dispose(); }
+        catch (Exception error) when (Operational(error) || error is InvalidOperationException) { }
+    }
+
+    /// <summary>
+    /// Moves this item's expected rewrite out of the estimate's remaining work, once: done when its native call ran, else
+    /// dropped from the total (refused, already in that state, not processed).
+    /// </summary>
+    private void Estimate(Frame frame, bool called)
+    {
+        if (frame.Estimated) return;
+        frame.Estimated = true;
+        long bytes = Math.Max(0, frame.Held.RewrittenBytes(_request.Action));
+        if (called) _bytesDone += bytes; else _bytesDropped += bytes;
     }
 
     private IStorageTraversal OpenRoot(IStorageReviewLease pin) => StorageExecutionRetry.Run(job, pin.Target.Path,
@@ -106,7 +150,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
                 }
                 if (_frames.Count >= 64)
                 {
-                    ScopeProblem(frame, new(StorageReasonKind.FileCatBoundary, "depth-limit", "The 64-level traversal limit was reached; additional contents were not discovered.", false));
+                    ScopeProblem(frame, new(StorageReasonKind.FileCatBoundary, "depth-limit", JobsMsg.N64LevelTraversalLimitReachedAdditionalText, false));
                     Pop(); continue;
                 }
                 try { frame.Entries = traversal.Entries(frame.Held, job.Token).GetEnumerator(); }
@@ -128,17 +172,17 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
                 {
                     _stop = true;
                     _account.Outcome(frame.Owners, entry.Path, StorageEffect.NotProcessed,
-                        new(StorageReasonKind.FileCatBoundary, "observation-limit", "The bounded observation limit was reached; this known entry was not admitted.", true), false);
+                        new(StorageReasonKind.FileCatBoundary, "observation-limit", JobsMsg.BoundedObservationLimitReachedThisKnownText, true), false);
                     _account.Incomplete(frame.Owners, true); frame.Complete = false; Publish();
                     break;
                 }
-                var problem = entry.Problem ?? new(StorageReasonKind.Unknown, "child-unavailable", "A discovered child could not be admitted.", true);
+                var problem = entry.Problem ?? new(StorageReasonKind.Unknown, "child-unavailable", JobsMsg.DiscoveredChildCouldNotAdmittedText, true);
                 _account.Outcome(frame.Owners, entry.Path, problem.Code == StorageExecutionRetry.SharingSkipped ? StorageEffect.Skipped : StorageEffect.Failed, problem, false);
                 _account.Incomplete(frame.Owners, entry.IsDirectory != false); frame.Complete = false; Publish(); continue;
             }
             if (entry.Problem is not null || entry.Path != held.Path)
             {
-                held.Dispose(); ScopeProblem(frame, Changed("The discovered lease did not match its cursor entry.").Problem); continue;
+                held.Dispose(); ScopeProblem(frame, Changed(JobsMsg.DiscoveredLeaseDidNotMatchItsText).Problem); continue;
             }
             _frames.Push(new(held, frame.Owners, entry.IsDirectory));
         }
@@ -168,7 +212,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         {
             _account.ObservationCounts = true;
             if (!_visited.ObserveUnbound()) _stop = true;
-            NoCall(frame, StorageEffect.NotProcessed, Changed("A discovered object crossed the admitted root's volume binding.").Problem); return;
+            NoCall(frame, StorageEffect.NotProcessed, Changed(JobsMsg.DiscoveredObjectCrossedAdmittedRootsVolumeText).Problem); return;
         }
         frame.Selected = _selected.TryGetValue(identity, out var selected) ? selected.Sources : 0;
         frame.Owners |= frame.Selected;
@@ -178,13 +222,14 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         {
             frame.Owners = frame.Inherited; frame.Selected = 0;
             _account.ObservationCounts = true; _account.AmbiguousDuplicates++;
-            NoCall(frame, StorageEffect.NotProcessed, Changed("This identity was already encountered; its earlier outcome cannot establish this scope's current subtree.").Problem); return;
+            frame.Estimated = true; // its expected rewrite was settled where it was first encountered
+            NoCall(frame, StorageEffect.NotProcessed, Changed(JobsMsg.ThisIdentityAlreadyEncounteredItsEarlierText).Problem); return;
         }
         _account.Reach(frame.Selected);
         if (admitted == StorageVisitAdmission.Limit)
         {
             _stop = true;
-            NoCall(frame, StorageEffect.NotProcessed, new(StorageReasonKind.FileCatBoundary, "observation-limit", "The bounded observation ledger is full; additional work was not admitted.", true)); return;
+            NoCall(frame, StorageEffect.NotProcessed, new(StorageReasonKind.FileCatBoundary, "observation-limit", JobsMsg.BoundedObservationLedgerFullAdditionalWorkText, true)); return;
         }
         frame.Receipt = receipt;
         if (selected.Sources != 0 && _plan!.Roots[selected.Pin].Problem is { } blocked) { NoCall(frame, StorageEffect.NotProcessed, blocked); return; }
@@ -195,6 +240,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         frame.Directory = result.Result.Before.IsDirectory;
         _account.ObservationCounts |= result.Result.Problem?.Kind == StorageReasonKind.IdentityChanged;
         _account.Outcome(frame.Owners, frame.Held.Path, result.Result.Effect, result.Result.Problem, result.Result.NativeCallAttempted);
+        Estimate(frame, result.Result.NativeCallAttempted);
         _visited.Settle(receipt, result.Result.Effect); frame.Settled = true;
         bool success = result.Result.Effect is StorageEffect.Changed or StorageEffect.AlreadySatisfied;
         frame.Complete &= success;
@@ -211,6 +257,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
     private void NoCall(Frame frame, StorageEffect effect, StorageProblem? problem)
     {
         _account.Outcome(frame.Owners, frame.Held.Path, effect, problem, false);
+        Estimate(frame, false);
         if (frame.Receipt >= 0) { _visited.Settle(frame.Receipt, effect); frame.Settled = true; }
         frame.Complete = false; frame.Descend = false;
         _account.Incomplete(frame.Owners, RecursiveDirectory(frame)); Publish();
@@ -274,10 +321,14 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         _account.Incomplete(owners, _request.Scope == StorageScope.ExistingDescendants && lease.Observation.IsDirectory);
         _account.Finish(selected, false);
     }
-    private void Publish() => job.SetStorageResult(_account.Snapshot(writer.Prefix) with { CurrentPath = job.CurrentItem, ObservedUtc = DateTime.UtcNow });
+    private void Publish()
+    {
+        job.SetStorageResult(_account.Snapshot(writer.Prefix) with { CurrentPath = job.Current?.Path, ObservedUtc = DateTime.UtcNow });
+        job.StorageProgress!.Settled(_account.Counts.Observed, _bytesDone, _bytesDropped);
+    }
     private static bool Operational(Exception error) => error is IOException or UnauthorizedAccessException or NotSupportedException;
-    private static StorageInspectionException Changed(string message) => new(new(StorageReasonKind.IdentityChanged, "scope-changed", message, true));
+    private static StorageInspectionException Changed(LocalizedText text) => new(new(StorageReasonKind.IdentityChanged, "scope-changed", text, true));
     private static StorageProblem Problem(Exception error, string code) => error is StorageInspectionException inspection ? inspection.Problem :
         new(error is UnauthorizedAccessException ? StorageReasonKind.PermissionOrPolicy : StorageReasonKind.TransientFailure,
-            code, error.Message.Length <= 2000 ? error.Message : error.Message[..2000], true);
+            code, ErrorText.ForPeople(error), true);
 }

@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "StorageCalls",
+  "messages": {
+    "UnavailableForOperation": {
+      "text": "Recorded storage calls are unavailable for this operation on this host.",
+      "role": "notification",
+      "note": "Host: the computer."
+    },
+    "UnavailableForHistory": {
+      "text": "Recorded storage calls are unavailable for this history on this host.",
+      "role": "notification",
+      "note": "Host: the computer."
+    }
+  }
+}

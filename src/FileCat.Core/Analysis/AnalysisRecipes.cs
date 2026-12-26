@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -9,15 +11,15 @@ public enum AnalysisMetadataRecipe
     AllocationDifference, ManySmallFiles, UnmeasuredLocations, LargeExtraData, LargestFolders
 }
 
-public sealed record AnalysisRecipeDefinition(AnalysisMetadataRecipe Recipe, string Id, int Version, string Title,
-    string Rule, string Limitations);
+public sealed record AnalysisRecipeDefinition(AnalysisMetadataRecipe Recipe, [Technical] string Id, int Version, LocalizedText Title,
+    LocalizedText Rule, LocalizedText Limitations);
 
 public sealed record AnalysisRecipeRequest(AnalysisMetadataRecipe Recipe, ImmutableArray<string> RootIds,
     UInt128? MinimumBytes = null, int? MinimumAgeDays = null);
 
 public enum AnalysisRecipeMatch { OutsideScope, Excluded, NoMatch, Unknown, Candidate }
 
-public readonly record struct AnalysisRecipeFinding(AnalysisRecipeMatch Match, string? Evidence = null,
+public readonly record struct AnalysisRecipeFinding(AnalysisRecipeMatch Match, LocalizedText? Evidence = null,
     ulong? ContextPath = null, ulong? MarkerPath = null, ulong? AdditionalMarkerPath = null);
 
 /// <summary>Uses captured metadata only. Findings carry no permission to read content or modify a source.</summary>
@@ -25,41 +27,32 @@ public sealed class AnalysisRecipes
 {
     public const ulong DefaultOldLargeBytes = 1_073_741_824;
     public const int DefaultOldLargeDays = 180;
+    private const int MaximumAgeDays = 36_500;
     private readonly ImmutableHashSet<string> _rootIds;
     private readonly AnalysisFilter? _olderThan;
 
     public static ImmutableArray<AnalysisRecipeDefinition> Definitions { get; } =
     [
-        new(AnalysisMetadataRecipe.LargestFiles, "largest-files", 1, "Largest files",
-            "Rank recorded regular files by the selected byte measure.",
-            "Partial observations may change the ranking. Observed size does not establish recoverable space."),
-        new(AnalysisMetadataRecipe.LargestFolders, "largest-folders", 1, "Largest folders",
-            "Rank captured folders by their known subtree totals in the selected measure. This includes entries hidden by the table filter.",
-            "Use the totals for each folder individually because ancestor and descendant rows overlap. Partial observations may change the ranking."),
-        new(AnalysisMetadataRecipe.OldLargeFiles, "old-large-files", 1, "Old large files",
-            "Match recorded file size and modification age at the observation time.",
-            "Size and modification time must both be known. Modification time does not establish when a file was last used."),
-        new(AnalysisMetadataRecipe.DownloadsInstallers, "downloads-installers", 1, "Downloads and installers",
-            "Look for installer and archive extensions within the one captured location you designate as Downloads.",
-            "The extension is a hint. Other locations are outside this preview."),
-        new(AnalysisMetadataRecipe.GeneratedBuildOutput, "generated-build-output", 1, ".NET restore output",
-            "Look for project.assets.json and project.nuget.cache in an obj directory beside a recorded .NET project file.",
-            "A same-named C#, F#, or Visual Basic project file supplies context. Review the exact files and whether they can be rebuilt."),
-        new(AnalysisMetadataRecipe.ApplicationCache, "app-cache", 1, "Chrome HTTP cache records",
-            "Look for known cache entry names in Google/Chrome/User Data/Default/Cache/Cache_Data, with recorded Local State and Preferences files.",
-            "The rule covers the Default profile in this recorded layout. The browser may use these files. Synchronized or offline content can have other side effects."),
-        new(AnalysisMetadataRecipe.AllocationDifference, "allocation-difference", 1, "Logical and allocated size differences",
-            "Rank files by the absolute difference between their logical size and reported file allocation. Each row identifies its allocation basis.",
-            "Sparse data, compression, sharing, and measurement basis can affect the difference. Shared objects can appear under more than one name."),
-        new(AnalysisMetadataRecipe.ManySmallFiles, "many-small-files", 1, "Folders with many small files",
-            "Rank folders with at least 32 directly observed files of 64 KiB or less by their small-file count.",
-            "Allocation shown is the known reported portion for verified single-link files. Folder metadata, shared objects, and unmeasured allocation stay outside that portion."),
-        new(AnalysisMetadataRecipe.UnmeasuredLocations, "unmeasured-locations", 1, "Unmeasured and unreadable locations",
-            "Show recorded issues for failed, unsupported, pending, or changed observations in the selected locations.",
-            "Issue records can be sampled. Unknown size remains unknown, and a measurement issue alone gives no reason to remove an entry."),
-        new(AnalysisMetadataRecipe.LargeExtraData, "large-extra-data", 1, "Large extra data",
-            "Rank files by separately reported extra-data allocation.",
-            "Allocation can be shared. Streams and forks can be required by an application or record its provenance.")
+        new(AnalysisMetadataRecipe.LargestFiles, "largest-files", 1, AnalysisMsg.RecipeLargestFilesText,
+            AnalysisMsg.RecipeLargestFilesRuleText, AnalysisMsg.RecipeLargestFilesLimitationsText),
+        new(AnalysisMetadataRecipe.LargestFolders, "largest-folders", 1, AnalysisMsg.RecipeLargestFoldersText,
+            AnalysisMsg.RecipeLargestFoldersRuleText, AnalysisMsg.RecipeLargestFoldersLimitationsText),
+        new(AnalysisMetadataRecipe.OldLargeFiles, "old-large-files", 1, AnalysisMsg.RecipeOldLargeFilesText,
+            AnalysisMsg.RecipeOldLargeFilesRuleText, AnalysisMsg.RecipeOldLargeFilesLimitationsText),
+        new(AnalysisMetadataRecipe.DownloadsInstallers, "downloads-installers", 1, AnalysisMsg.RecipeDownloadsInstallersText,
+            AnalysisMsg.RecipeDownloadsInstallersRuleText, AnalysisMsg.RecipeDownloadsInstallersLimitationsText),
+        new(AnalysisMetadataRecipe.GeneratedBuildOutput, "generated-build-output", 1, AnalysisMsg.RecipeGeneratedBuildOutputText,
+            AnalysisMsg.RecipeGeneratedBuildOutputRuleText, AnalysisMsg.RecipeGeneratedBuildOutputLimitationsText),
+        new(AnalysisMetadataRecipe.ApplicationCache, "app-cache", 1, AnalysisMsg.RecipeApplicationCacheText,
+            AnalysisMsg.RecipeApplicationCacheRuleText, AnalysisMsg.RecipeApplicationCacheLimitationsText),
+        new(AnalysisMetadataRecipe.AllocationDifference, "allocation-difference", 1, AnalysisMsg.RecipeAllocationDifferenceText,
+            AnalysisMsg.RecipeAllocationDifferenceRuleText, AnalysisMsg.RecipeAllocationDifferenceLimitationsText),
+        new(AnalysisMetadataRecipe.ManySmallFiles, "many-small-files", 1, AnalysisMsg.RecipeManySmallFilesText,
+            AnalysisMsg.RecipeManySmallFilesRuleText((long)AnalysisRecipePreviews.SmallFileBytes), AnalysisMsg.RecipeManySmallFilesLimitationsText),
+        new(AnalysisMetadataRecipe.UnmeasuredLocations, "unmeasured-locations", 1, AnalysisMsg.RecipeUnmeasuredLocationsText,
+            AnalysisMsg.RecipeUnmeasuredLocationsRuleText, AnalysisMsg.RecipeUnmeasuredLocationsLimitationsText),
+        new(AnalysisMetadataRecipe.LargeExtraData, "large-extra-data", 1, AnalysisMsg.RecipeLargeExtraDataText,
+            AnalysisMsg.RecipeLargeExtraDataRuleText, AnalysisMsg.RecipeLargeExtraDataLimitationsText)
     ];
 
     public AnalysisRecipeDefinition Definition { get; }
@@ -74,24 +67,25 @@ public sealed class AnalysisRecipes
         if (request.RootIds.IsDefaultOrEmpty || request.RootIds.Length > AnalysisLimits.Roots ||
             request.RootIds.Distinct(StringComparer.Ordinal).Count() != request.RootIds.Length ||
             request.RootIds.Any(id => !roots.Any(root => root.Id == id && root.Disposition == AnalysisRootDisposition.Active)))
-            throw new ArgumentException("Choose distinct, captured locations with recorded entries.", nameof(request));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.ChooseDistinctCapturedLocationsWithRecorded, nameof(request)), AnalysisMsg.ChooseDistinctCapturedLocationsWithRecordedText);
         if (request.Recipe == AnalysisMetadataRecipe.DownloadsInstallers &&
             (request.RootIds.Length != 1 || !roots.Any(root => root.Id == request.RootIds[0] && root.Kind == AnalysisKind.Directory)))
-            throw new ArgumentException("Choose one captured Downloads folder.", nameof(request));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.ChooseOneCapturedDownloadsFolder, nameof(request)), AnalysisMsg.ChooseOneCapturedDownloadsFolderText);
         _rootIds = request.RootIds.ToImmutableHashSet(StringComparer.Ordinal);
 
         if (request.Recipe == AnalysisMetadataRecipe.OldLargeFiles)
         {
             MinimumBytes = request.MinimumBytes ?? DefaultOldLargeBytes;
             MinimumAgeDays = request.MinimumAgeDays ?? DefaultOldLargeDays;
-            if (MinimumAgeDays is < 1 or > 36_500 || TimeSpan.FromDays(MinimumAgeDays.Value).Ticks > observedUtc.UtcTicks)
-                throw new ArgumentOutOfRangeException(nameof(request), "Choose an age within 1–36,500 days and the recorded calendar range.");
+            if (MinimumAgeDays is < 1 or > MaximumAgeDays || TimeSpan.FromDays(MinimumAgeDays.Value).Ticks > observedUtc.UtcTicks)
+                throw Fault.Attach(new ArgumentOutOfRangeException(nameof(request), AnalysisMsg.ChooseAgeWithinLimit(MaximumAgeDays)), AnalysisMsg.ChooseAgeWithinLimitText(MaximumAgeDays));
             string instant = observedUtc.ToUniversalTime().AddDays(-MinimumAgeDays.Value).ToString("O", CultureInfo.InvariantCulture);
+            // l10n: technical (a query of the filter language)
             _olderThan = AnalysisFilter.Parse($"modified<{instant}", TimeZoneInfo.Utc);
         }
         else if (request.MinimumBytes.HasValue || request.MinimumAgeDays.HasValue)
         {
-            throw new ArgumentException("Size and age thresholds apply to Old large files.", nameof(request));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.SizeAgeThresholdsApplyToOld, nameof(request)), AnalysisMsg.SizeAgeThresholdsApplyToOldText);
         }
     }
 
@@ -109,13 +103,13 @@ public sealed class AnalysisRecipes
         return Definition.Recipe switch
         {
             AnalysisMetadataRecipe.LargestFiles => rankingBytes.IsKnown
-                ? new(AnalysisRecipeMatch.Candidate, "Known recorded size in the selected measure.")
+                ? new(AnalysisRecipeMatch.Candidate, AnalysisMsg.KnownSizeInSelectedMeasureText)
                 : new(AnalysisRecipeMatch.Unknown),
             AnalysisMetadataRecipe.OldLargeFiles => OldLarge(node, recordedObject),
             AnalysisMetadataRecipe.DownloadsInstallers => Downloads(node),
             AnalysisMetadataRecipe.GeneratedBuildOutput => Generated(node, readPath, readChild),
             AnalysisMetadataRecipe.ApplicationCache => Cache(node, readPath, readChild),
-            _ => throw new InvalidOperationException("Invalid metadata recipe.")
+            _ => throw Fault.New<InvalidOperationException>(AnalysisMsg.InvalidMetadataRecipeText)
         };
     }
 
@@ -126,7 +120,7 @@ public sealed class AnalysisRecipes
         var item = new AnalysisFilterItem(node, recordedObject, "", AnalysisMeasurement.Missing(MeasurementState.Unsupported));
         return _olderThan!.Evaluate(item) switch
         {
-            AnalysisTruth.True => new(AnalysisRecipeMatch.Candidate, "Recorded file size and modification age meet the thresholds."),
+            AnalysisTruth.True => new(AnalysisRecipeMatch.Candidate, AnalysisMsg.SizeAndAgeMeetThresholdsText),
             AnalysisTruth.False => new(AnalysisRecipeMatch.NoMatch),
             _ => new(AnalysisRecipeMatch.Unknown)
         };
@@ -138,7 +132,7 @@ public sealed class AnalysisRecipes
         string extension = AnalysisNames.Extension(node.Name);
         return AnalysisClassification.Family(node.Name) == "archive" ||
             extension.ToLowerInvariant() is "exe" or "msi" or "msix" or "appx" or "deb" or "rpm" or "pkg" or "appimage"
-            ? new(AnalysisRecipeMatch.Candidate, "Extension matches an archive or installer in the selected Downloads location.")
+            ? new(AnalysisRecipeMatch.Candidate, AnalysisMsg.ArchiveOrInstallerExtensionText)
             : new(AnalysisRecipeMatch.NoMatch);
     }
 
@@ -156,12 +150,13 @@ public sealed class AnalysisRecipes
         {
             var marker = Marker(project, project.Name + extension, readChild);
             if (marker is not null)
-                return new(AnalysisRecipeMatch.Candidate, "Known .NET restore filename in obj with a recorded project file beside the folder.",
+                return new(AnalysisRecipeMatch.Candidate, AnalysisMsg.KnownRestoreFileText,
                     output!.Id, marker.Id);
         }
         return new(AnalysisRecipeMatch.Unknown);
     }
 
+    [Technical]
     private static readonly ImmutableArray<string> ProjectExtensions = [".csproj", ".fsproj", ".vbproj"];
 
     private static AnalysisRecipeFinding Cache(AnalysisNode node, Func<ulong, AnalysisNode?> readPath,
@@ -183,7 +178,7 @@ public sealed class AnalysisRecipes
         var localState = Marker(userData!, "Local State", readChild);
         var preferences = Marker(profile!, "Preferences", readChild);
         return localState is not null && preferences is not null
-            ? new(AnalysisRecipeMatch.Candidate, "Known cache entry filename in Chrome's recorded Default profile layout.",
+            ? new(AnalysisRecipeMatch.Candidate, AnalysisMsg.KnownCacheEntryFileText,
                 data!.Id, localState.Id, preferences.Id)
             : new(AnalysisRecipeMatch.Unknown);
     }
@@ -207,9 +202,9 @@ public sealed class AnalysisRecipes
         return Observed(parent, AnalysisKind.Directory) && parent!.Id == node.ParentId && parent.RootId == node.RootId ? parent : null;
     }
 
-    private static bool NamedDirectory(AnalysisNode? node, string name) => node is not null && node.Name == name && AnalysisRawNames.HasLosslessText(node);
+    private static bool NamedDirectory(AnalysisNode? node, [Technical] string name) => node is not null && node.Name == name && AnalysisRawNames.HasLosslessText(node);
 
-    private static AnalysisNode? Marker(AnalysisNode parent, string name, Func<AnalysisNode, string, AnalysisNode?> readChild)
+    private static AnalysisNode? Marker(AnalysisNode parent, [Technical] string name, Func<AnalysisNode, string, AnalysisNode?> readChild)
     {
         var child = readChild(parent, name);
         return Observed(child, AnalysisKind.File) && child!.ParentId == parent.Id && child.RootId == parent.RootId &&

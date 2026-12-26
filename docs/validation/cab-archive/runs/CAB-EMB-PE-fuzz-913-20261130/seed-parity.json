@@ -1,0 +1,14 @@
+{
+  "schema": "filecat-fuzz-seed-parity/1",
+  "target": "pe-cabinet-locator",
+  "candidate": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+  "image": "cab-fuzz-913",
+  "transportSha256": "60a6d85d414918cab7c7adc87b8aaae415d8e5aaa13aab84c0625b25a1db29a3",
+  "seedArchiveSha256": "1daa93b1d6d0142e07cd1c14edaf701b591521bc2935181351b2f4402a62d525",
+  "recordedCount": 7,
+  "generatedCount": 7,
+  "missingFromImage": [],
+  "extraInImage": [],
+  "changed": [],
+  "match": true
+}

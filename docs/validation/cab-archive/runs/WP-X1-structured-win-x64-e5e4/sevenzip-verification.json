@@ -1,0 +1,39 @@
+{
+  "passes": [
+    "sevenzip-evidence.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 5.206,
+  "calls": 100973054,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "sevenzip-evidence.tar.gz",
+      "target": "sevenzip-password",
+      "calls": 1056616,
+      "cpu_seconds": 6113.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "sevenzip-evidence.tar.gz",
+      "target": "sevenzip-strict",
+      "calls": 99765626,
+      "cpu_seconds": 6096.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "sevenzip-evidence.tar.gz",
+      "target": "sevenzip-writer",
+      "calls": 150812,
+      "cpu_seconds": 6530.4,
+      "oracle_skipped": 0
+    }
+  ]
+}

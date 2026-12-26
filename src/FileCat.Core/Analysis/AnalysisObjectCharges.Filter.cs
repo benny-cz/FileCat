@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class AnalysisObjectChargeIndex
@@ -58,7 +61,7 @@ public sealed partial class AnalysisObjectChargeIndex
                             !old.Includes.Order(StringComparer.Ordinal).SequenceEqual(fact.Includes.Order(StringComparer.Ordinal))) throw Invalid();
                         return bytes;
                     }
-                    if (_queryFacts.Count >= AnalysisLimits.Components || bytes > AnalysisLimits.PendingBytes / 4 - _queryFactBytes) throw new IOException("The filter allocation buffer limit was reached.");
+                    if (_queryFacts.Count >= AnalysisLimits.Components || bytes > AnalysisLimits.PendingBytes / 4 - _queryFactBytes) throw Fault.New<IOException>(AnalysisMsg.FilterAllocationBufferLimitReachedText);
                     _queryFacts.Add(fact.ComponentId, fact); _queryFactBytes += bytes; return bytes;
                 case Stage.MatchAliases:
                     if (_matchAlias == _matchAliases.Count) { _stage = Stage.MatchObjects; return 1; }

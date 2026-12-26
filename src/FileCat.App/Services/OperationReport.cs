@@ -1,7 +1,9 @@
-using System.Text;
-using System.Text.Json;
 using System.Globalization;
+using System.Text;
+using FileCat.App.Messages;
+using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 
 namespace FileCat.App.Services;
@@ -50,14 +52,14 @@ internal static partial class OperationReport
         void Line(string value = "")
         {
             cancellationToken.ThrowIfCancellationRequested();
-            writer.WriteLine(value);
+            writer.WriteLine(TextDirection.StripIsolates(value));
             if (writer is StringWriter s && s.GetStringBuilder().Length > maximumCharacters)
                 throw new ReportTooLargeException();
         }
 
         if (snapshot.Job.Kind == JobKind.StorageTransform)
         {
-            WriteStorage(snapshot, Line);
+            WriteStorage(snapshot, Line, cancellationToken);
             return;
         }
         if (snapshot.Job.Kind == JobKind.Permissions)
@@ -66,28 +68,29 @@ internal static partial class OperationReport
                 snapshot.Permissions, Line, snapshot.Job.ReviewedTreeSummary, snapshot.Job.PermissionTreeTemplate, snapshot.Job.PermissionUsesServerPath);
             return;
         }
-        Line("FileCat operation report");
-        Line("Title: " + Quoted(snapshot.Job.Title));
-        Line("Captured (UTC): " + snapshot.CapturedUtc.ToString("O"));
-        Line("State: " + snapshot.State.Describe());
-        Line("Requested action: " + snapshot.Job.Kind);
-        Line("Destination: " + (snapshot.Job.Request.Destination is { } destination ? Quoted(destination.ToString()) : "none"));
-        Line($"Items: {Count(snapshot.ItemsDone)} done; {Count(snapshot.ItemsSkipped)} skipped; {Count(snapshot.ItemsFailed)} failed; " +
-             (snapshot.TotalsFinal ? $"{Count(snapshot.ItemsTotal)} planned" : "total scope was still being counted"));
-        Line($"Actual data processed: {Count(snapshot.DataBytesProcessed)} bytes (copy/write and verification reads; excludes skipped bytes and same-volume rename credit)");
-        string? average = Formatters.AverageDataRate(snapshot.DataBytesProcessed, snapshot.ElapsedSinceStart);
-        Line("Average transfer speed" + (snapshot.State.IsFinished() ? "" : " so far") + ": " +
-             (average ?? (snapshot.DataBytesProcessed == 0 ? "not applicable (no actual data processed)" : "unavailable (no elapsed run time)")) +
-             " (actual data processed over elapsed run time, including pauses, decisions and verification)");
-        Line($"Issues: {Count(snapshot.Issues.Total)} total; {Count(snapshot.Issues.Info)} info; {Count(snapshot.Issues.Warning)} warnings; {Count(snapshot.Issues.Error)} errors");
-        Line($"Details: first {Count(snapshot.Issues.Retained)} retained; {Count(snapshot.Issues.Omitted)} omitted after the retention limit");
-        Line("Quoted paths and reasons use JSON escaping; decoding the quoted value recovers the exact text.");
+        Line(ReportTextMsg.FileCatOperationReport);
+        if (Fmt.LanguageLine() is { } language) Line(language);
+        Line(ReportTextMsg.TitleLine(ReportQuotes.Text(snapshot.Job.TitleText)));
+        Line(ReportTextMsg.CapturedUtc(snapshot.CapturedUtc.ToString("O", CultureInfo.InvariantCulture)));
+        Line(ReportTextMsg.StateLine(snapshot.State.Describe()));
+        Line(Fmt.LabelValue(ReportTextMsg.RequestedActionText, snapshot.Job.Kind.DisplayName()));
+        Line(snapshot.Job.Request.Destination is { } destination ? ReportTextMsg.DestinationLine(PathValue.Local(destination.ToString())) : ReportTextMsg.DestinationNone);
+        Line(Fmt.LabelValue(ReportTextMsg.ItemsText, Fmt.Clauses(ReportTextMsg.ItemsDoneText(snapshot.ItemsDone),
+            ReportTextMsg.ItemsSkippedText(snapshot.ItemsSkipped), ReportTextMsg.ItemsFailedText(snapshot.ItemsFailed),
+            snapshot.TotalsFinal ? ReportTextMsg.ItemsPlannedText(snapshot.ItemsTotal) : ReportTextMsg.TotalScopeStillBeingCountedText)));
+        Line(ReportTextMsg.ActualDataProcessed(snapshot.DataBytesProcessed));
+        LocalizedText speed = Formatters.AverageBytesPerSecond(snapshot.DataBytesProcessed, snapshot.ElapsedSinceStart) is { } average
+            ? LocalizedText.Of(MessageArg.Rate(average, average: true))
+            : snapshot.DataBytesProcessed == 0 ? ReportTextMsg.SpeedNotApplicableText : ReportTextMsg.SpeedUnavailableText;
+        Line(snapshot.State.IsFinished() ? ReportTextMsg.AverageTransferSpeedLine(speed) : ReportTextMsg.AverageTransferSpeedSoFarLine(speed));
+        WriteIssueTotals(snapshot, Line);
+        Line(ReportTextMsg.QuotedPathsAndReasonsUseJsonEscaping);
 
         if (snapshot.Job.Kind == JobKind.ApplyCommand)
         {
-            Line($"Command results: first {Count(snapshot.CommandResults.Retained)} retained; " +
-                 $"{Count(snapshot.CommandResults.Omitted)} omitted after the {Job.CommandResultLimit}-result limit");
-            Line($"Text output is a bounded tail of at most {Count(JobCommandResult.StreamTailCharacterLimit)} characters per stream and item; it is not a complete log.");
+            Line(Fmt.LabelValue(ReportTextMsg.CommandResultsText, Fmt.Clauses(ReportTextMsg.FirstRetainedText(snapshot.CommandResults.Retained),
+                ReportTextMsg.OmittedAfterResultLimitText(snapshot.CommandResults.Omitted, Job.CommandResultLimit))));
+            Line(ReportTextMsg.TextOutputBoundedTail(JobCommandResult.StreamTailCharacterLimit));
             int commandWritten = 0;
             while (commandWritten < snapshot.CommandResults.Retained)
             {
@@ -98,21 +101,36 @@ internal static partial class OperationReport
                 foreach (var result in batch)
                 {
                     Line();
-                    Line($"Command [{Count(commandWritten + 1)}]: " +
-                         (result.ExitCode is { } code ? $"exit code {code}" : "not started or no exit code"));
-                    Line("Path: " + Quoted(result.Path));
-                    Line("Standard output" + (result.StandardOutputTruncated ? " (earlier text omitted)" : "") +
-                         ": " + (result.StandardOutputTail.Length == 0 ? "none" : Quoted(result.StandardOutputTail)));
-                    Line("Standard error" + (result.StandardErrorTruncated ? " (earlier text omitted)" : "") +
-                         ": " + (result.StandardErrorTail.Length == 0 ? "none" : Quoted(result.StandardErrorTail)));
-                    if (result.OutputIncomplete) Line("Output collection: incomplete after the process exited; a descendant kept a pipe open.");
+                    Line(result.ExitCode is { } code ? ReportTextMsg.CommandExitCode(commandWritten + 1, code) : ReportTextMsg.CommandWithoutExitCode(commandWritten + 1));
+                    Line(ReportTextMsg.PathLine(PathValue.Local(result.Path)));
+                    Line(Fmt.LabelValue(result.StandardOutputTruncated ? ReportTextMsg.StandardOutputEarlierTextOmittedText : ReportTextMsg.StandardOutputText,
+                        Output(result.StandardOutputTail)));
+                    Line(Fmt.LabelValue(result.StandardErrorTruncated ? ReportTextMsg.StandardErrorEarlierTextOmittedText : ReportTextMsg.StandardErrorText,
+                        Output(result.StandardErrorTail)));
+                    if (result.OutputIncomplete) Line(ReportTextMsg.OutputCollectionIncomplete);
                     commandWritten++;
                 }
             }
             if (commandWritten != snapshot.CommandResults.Retained)
-                Line($"Report warning: only {Count(commandWritten)} of {Count(snapshot.CommandResults.Retained)} retained command results were readable at export time.");
+                Line(ReportTextMsg.OnlySomeCommandResultsReadable(commandWritten, snapshot.CommandResults.Retained));
         }
 
+        WriteIssueDetails(snapshot, Line, snapshot.Job.Kind.DisplayName(), cancellationToken);
+    }
+
+    private static LocalizedText Output(string tail) => tail.Length == 0 ? ReportTextMsg.NoOutputText : LocalizedText.Of(MessageArg.Code(ReportQuotes.Code(tail)));
+
+    private static void WriteIssueTotals(Snapshot snapshot, Action<string> line)
+    {
+        line(Fmt.LabelValue(ReportTextMsg.IssuesText, Fmt.Clauses(ReportTextMsg.IssuesTotalText(snapshot.Issues.Total), ReportTextMsg.IssuesInfoText(snapshot.Issues.Info),
+            ReportTextMsg.IssuesWarningsText(snapshot.Issues.Warning), ReportTextMsg.IssuesErrorsText(snapshot.Issues.Error))));
+        line(Fmt.LabelValue(ReportTextMsg.DetailsText, Fmt.Clauses(ReportTextMsg.FirstRetainedText(snapshot.Issues.Retained),
+            ReportTextMsg.OmittedAfterRetentionLimitText(snapshot.Issues.Omitted))));
+    }
+
+    /// <summary>The captured count of retained issues, each read from the job in bounded batches.</summary>
+    private static void WriteIssueDetails(Snapshot snapshot, Action<string> line, LocalizedText requestedAction, CancellationToken cancellationToken)
+    {
         int written = 0;
         while (written < snapshot.Issues.Retained)
         {
@@ -121,30 +139,46 @@ internal static partial class OperationReport
             if (batch.Count == 0) break;
             foreach (var issue in batch)
             {
-                Line();
-                Line($"[{Count(written + 1)}] {issue.Severity} · {issue.Outcome}");
-                Line("Path: " + Quoted(issue.Path));
-                Line("Source: " + (issue.SourcePath is { } source ? Quoted(source) : "not established by this issue"));
-                if (issue.SourcePath is not null) Line("Source location: " + LocationKind(issue.SourceIsLocal));
-                Line("Target: " + (issue.TargetPath is { } target ? Quoted(target) : "not established by this issue"));
-                if (issue.TargetPath is not null) Line("Target location: " + LocationKind(issue.TargetIsLocal));
-                Line("Requested action: " + (issue.RequestedAction ?? snapshot.Job.Kind.ToString()));
-                Line("Committed effect: " + (issue.CommittedEffect ?? "not established by this issue"));
-                Line("Source disposition: " + (issue.SourceDisposition ?? "not established by this issue"));
-                Line("Target disposition: " + (issue.TargetDisposition ?? "not established by this issue"));
-                Line("Certainty: " + (issue.Certainty ?? "see outcome and reason; no further claim"));
-                Line("Reason: " + Quoted(issue.Message));
-                if (issue.Cause is { } cause) Line("Cause: " + Quoted(cause));
+                line("");
+                line(ReportTextMsg.IssueHeading(written + 1, issue.Severity.DisplayName(), issue.Outcome.DisplayName()));
+                line(ReportTextMsg.PathLine(PathValue.Local(issue.Path)));
+                Fact(ReportTextMsg.SourceText, issue.SourcePath is { } source ? ReportQuotes.Path(source) : null);
+                if (issue.SourcePath is not null) Fact(ReportTextMsg.SourceLocationText, LocationKind(issue.SourceIsLocal));
+                Fact(ReportTextMsg.TargetText, issue.TargetPath is { } target ? ReportQuotes.Path(target) : null);
+                if (issue.TargetPath is not null) Fact(ReportTextMsg.TargetLocationText, LocationKind(issue.TargetIsLocal));
+                Fact(ReportTextMsg.RequestedActionText, issue.RequestedAction ?? requestedAction);
+                Fact(ReportTextMsg.CommittedEffectText, issue.CommittedEffect);
+                Fact(ReportTextMsg.SourceDispositionText, issue.SourceDisposition);
+                Fact(ReportTextMsg.TargetDispositionText, issue.TargetDisposition);
+                Fact(ReportTextMsg.CertaintyText, issue.Certainty ?? ReportTextMsg.SeeOutcomeAndReasonText);
+                Fact(ReportTextMsg.ReasonText, ReportQuotes.Text(issue.Message));
+                if (issue.Cause is { } cause) Fact(ReportTextMsg.CauseText, LocalizedText.Of(MessageArg.Code(ReportQuotes.Code(cause))));
                 written++;
             }
         }
         if (written != snapshot.Issues.Retained)
-            Line($"Report warning: only {Count(written)} of {Count(snapshot.Issues.Retained)} retained details were readable at export time.");
+            line(ReportTextMsg.OnlySomeDetailsReadable(written, snapshot.Issues.Retained));
+
+        void Fact(LocalizedText label, LocalizedText? value) => line(Fmt.LabelValue(label, value ?? ReportTextMsg.NotEstablishedByThisIssueText));
     }
 
-    internal static string? SaveAtomic(string destination, Snapshot snapshot, CancellationToken cancellationToken)
+    internal static LocalizedText? SaveAtomic(string destination, Snapshot snapshot, CancellationToken cancellationToken)
+        => SaveAtomicCore(destination, snapshot, cancellationToken, () => { });
+
+    private static LocalizedText? SaveAtomicCore(string destination, Snapshot snapshot, CancellationToken cancellationToken,
+        Action checkpoint)
     {
-        if (!Path.IsPathFullyQualified(destination)) throw new ArgumentException("A local absolute report path is required.", nameof(destination));
+        if (!Path.IsPathFullyQualified(destination))
+        {
+            var problem = ReportTextMsg.LocalAbsoluteReportPathRequiredText;
+            throw Fault.Attach(new ArgumentException(problem.ToString(), nameof(destination)), problem);
+        }
+        if (OperatingSystem.IsLinux())
+        {
+            LinuxReviewedTextOutput.SaveNewLines(destination, writer => Write(writer, snapshot, cancellationToken),
+                checkpoint, () => { }, cancellationToken);
+            return null;
+        }
         string directory = Path.GetDirectoryName(destination)!;
         string temp = Path.Combine(directory, ".filecat-report-" + Guid.NewGuid().ToString("N") + ".tmp");
         try
@@ -169,13 +203,23 @@ internal static partial class OperationReport
         }
     }
 
-    private static string Quoted(string value) => JsonSerializer.Serialize(value);
-    private static string Count(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
-    private static string LocationKind(bool? local) => local switch
+    /// <summary>Keep account mutation authority through the staged report, publication and stage cleanup.</summary>
+    internal static LocalizedText? SaveAtomic(string destination, Snapshot snapshot, CancellationToken cancellationToken,
+        JobManager jobs)
     {
-        true => "local filesystem",
-        false => "non-local provider",
-        null => "not established by this issue",
+        ArgumentNullException.ThrowIfNull(jobs);
+        using var owner = jobs.BeginDirectMutation();
+        owner?.Verify();
+        var warning = SaveAtomicCore(destination, snapshot, cancellationToken, () => owner?.Verify());
+        owner?.Verify();
+        return warning;
+    }
+
+    private static LocalizedText? LocationKind(bool? local) => local switch
+    {
+        true => ReportTextMsg.LocalFilesystemText,
+        false => ReportTextMsg.NonLocalProviderText,
+        null => null,
     };
 
     private sealed class ReportTooLargeException : Exception { }

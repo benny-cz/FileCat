@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -40,7 +41,7 @@ public sealed class ArchiveStandaloneTransformPlan : ArchiveContainerTransformPl
         ArgumentNullException.ThrowIfNull(profile); ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(edits); ArgumentNullException.ThrowIfNull(additions); ct.ThrowIfCancellationRequested();
         if (!ArchiveStandalone.IsStandalone(profile.Format) || profile.Encryption.Mode != ArchiveEncryptionMode.None)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This compressed-file profile is not offered.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ThisCompressedFileProfileNotOfferedText);
         if (inputs.Count != 1 || inputs[0] is not { } input) throw ArchiveStandalone.OneFileOnly();
         byte[] features;
         if (source is not null)
@@ -73,11 +74,11 @@ public sealed class ArchiveStandaloneTransformPlan : ArchiveContainerTransformPl
     {
         ArgumentNullException.ThrowIfNull(profile); ArgumentNullException.ThrowIfNull(source); ArgumentNullException.ThrowIfNull(source.Manifest);
         if (!ArchiveStandalone.IsStandalone(profile.Format) || profile.Encryption.Mode != ArchiveEncryptionMode.None)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This compressed-file profile is not offered.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ThisCompressedFileProfileNotOfferedText);
         ArchiveAssessmentWire.Validate(new(profile, source.SourceLength, source.SourceSha256));
         if (source.Manifest.Profile.Format != profile.Format || source.Manifest.Members.Count != 1 ||
             source.Manifest.Members[0] is not { Name: ArchiveStandalone.MemberName, Type: ArchiveMemberType.File, Occurrence: 0 })
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, "The compressed file's assessment does not describe one payload.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, ArchivesMsg.CompressedFilesAssessmentDoesNotDescribeText);
         byte[] features = source.Manifest.Features.ToArray(); ArchiveStandalone.Validate(profile, features);
         return features;
     }

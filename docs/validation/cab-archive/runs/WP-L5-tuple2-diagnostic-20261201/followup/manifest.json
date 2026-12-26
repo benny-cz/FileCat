@@ -1,0 +1,177 @@
+{
+  "schema": "filecat-cab-lzx-tuple-diagnostic/1",
+  "tuple": "(4,8,32; 48/2; 2048/4)",
+  "fastPath": "skip NormalizeReports when used == 0",
+  "runs": [
+    {
+      "name": "normal-solid-no-match-fastpath",
+      "reportSha256": "b032db9d14b4129e31cb5c5122baec5b59d01338e72ede0e16e2ecc2dee98a3d",
+      "window": 21,
+      "level": 2,
+      "layout": "solid",
+      "referencePayload": 11771784,
+      "fileCatPayload": 11763098,
+      "processorSeconds": [
+        25.546875
+      ],
+      "cabinetSha256": [
+        "0068365694cb63efa5a4ae52f5667b512af7283b17e1eac26515669c3161b448"
+      ],
+      "variant": "first-tuple-fastpath"
+    },
+    {
+      "name": "normal-solid-original-control-2",
+      "reportSha256": "f12a89acd43c0fce79fc17d3f701ae9d174e67e43ab77d9a01481e865edee3c0",
+      "window": 21,
+      "level": 2,
+      "layout": "solid",
+      "referencePayload": 11771784,
+      "fileCatPayload": 11763098,
+      "processorSeconds": [
+        28.15625
+      ],
+      "cabinetSha256": [
+        "0068365694cb63efa5a4ae52f5667b512af7283b17e1eac26515669c3161b448"
+      ],
+      "variant": "first-tuple-control"
+    },
+    {
+      "name": "normal-solid-tuple2-fastpath",
+      "reportSha256": "9f19b7463cd57358b2b81825fd0ab1208d530c41715aa1f647d2a2a8a71727b5",
+      "window": 21,
+      "level": 2,
+      "layout": "solid",
+      "referencePayload": 11771784,
+      "fileCatPayload": 11763286,
+      "processorSeconds": [
+        23
+      ],
+      "cabinetSha256": [
+        "e0026c0bccf1c233fbfb7145eb81fd030ef8ebae6b78e8a6ee7b97bbfba51407"
+      ],
+      "variant": "combined"
+    },
+    {
+      "name": "normal-solid-tuple2-fastpath-repeat-2",
+      "reportSha256": "2652edbe36e95f582e856c6fb72a44ec82e2c714221117af1ed6d3ccdee6f133",
+      "window": 21,
+      "level": 2,
+      "layout": "solid",
+      "referencePayload": 11771784,
+      "fileCatPayload": 11763286,
+      "processorSeconds": [
+        27.578125
+      ],
+      "cabinetSha256": [
+        "e0026c0bccf1c233fbfb7145eb81fd030ef8ebae6b78e8a6ee7b97bbfba51407"
+      ],
+      "variant": "combined"
+    },
+    {
+      "name": "normal-solid-tuple2-fastpath-idle-1",
+      "reportSha256": "d2072a801a4e71c39f6002b567f42bb91d56d7e7567d9d2bcb84c83f9eb57b25",
+      "window": 21,
+      "level": 2,
+      "layout": "solid",
+      "referencePayload": 11771784,
+      "fileCatPayload": 11763286,
+      "processorSeconds": [
+        22.390625
+      ],
+      "cabinetSha256": [
+        "e0026c0bccf1c233fbfb7145eb81fd030ef8ebae6b78e8a6ee7b97bbfba51407"
+      ],
+      "variant": "combined"
+    },
+    {
+      "name": "best-solid-tuple2-fastpath",
+      "reportSha256": "6eedc73e15f7c1863a1b04fd8452fc100cb5835f579ae22a5ef2ec7ac077950d",
+      "window": 21,
+      "level": 3,
+      "layout": "solid",
+      "referencePayload": 11771784,
+      "fileCatPayload": 11715296,
+      "processorSeconds": [
+        50.921875
+      ],
+      "cabinetSha256": [
+        "102735bde2d709a12372300b96721367510d5e7ad6bc924f6202b358b747e220"
+      ],
+      "variant": "combined"
+    },
+    {
+      "name": "best-solid-w15-tuple2-fastpath",
+      "reportSha256": "64a33959dfbc31a648c3136692c1b30aa564cb74ff7882431d178c66a4a1bdd3",
+      "window": 15,
+      "level": 3,
+      "layout": "solid",
+      "referencePayload": 13536282,
+      "fileCatPayload": 13496212,
+      "processorSeconds": [
+        40.328125
+      ],
+      "cabinetSha256": [
+        "36c3f85af957a118b90a22b368081dab4c5b3bf8d653150256e7c3dad1b0189a"
+      ],
+      "variant": "combined"
+    },
+    {
+      "name": "best-per-file-w15-tuple2-fastpath",
+      "reportSha256": "4598a4a8d18243cfca23e157485f64b2baadbbe2e9b08f1ca898b1fff88e350d",
+      "window": 15,
+      "level": 3,
+      "layout": "per-file",
+      "referencePayload": 13533466,
+      "fileCatPayload": 13485612,
+      "processorSeconds": [
+        9.734375,
+        3.828125,
+        19.640625,
+        3.59375,
+        6.90625,
+        4.78125
+      ],
+      "cabinetSha256": [
+        "092175a4522e28cd6eb4c14a4ff1f03728093b6dd2d277cf307ca033876dc66c",
+        "c0e6a449e2fcd40c785f1991569f43f0ce49090f901a9e389aa608db25b75b02",
+        "67b8bbc85bb117d253a7e5188efe23b7b36bda674ef49b9dd001a61a792636aa",
+        "3593e2087d3095517582c61cba99f649872474c7acb7d94ac65336c05f2d8d4d",
+        "03c4b14cde2684ed78a46d0333a82fad735a120e3273614659c458f4921954c5",
+        "b9a5785b95cf2146e29c079706f9831ed375aab476dcb6435088ded3cecaf529"
+      ],
+      "variant": "combined"
+    },
+    {
+      "name": "best-per-file-w21-tuple2-fastpath",
+      "reportSha256": "c84f94aada9995d911c20ba9d2e67c13f81c351393186dd1d71abda7f8226757",
+      "window": 21,
+      "level": 3,
+      "layout": "per-file",
+      "referencePayload": 11772888,
+      "fileCatPayload": 11714638,
+      "processorSeconds": [
+        13.59375,
+        5.796875,
+        27.1875,
+        4.890625,
+        1.5,
+        3.6875
+      ],
+      "cabinetSha256": [
+        "2d54fd5df5b088105a3ba950461baa579b11c44db5316ae95d9ee14e17b70c50",
+        "8647641e19852dc7ed23fb50ecf955d60a805a210b0d67f5c9a6937f526527f0",
+        "f301ce7a92d0252e789cf87e4d473b22d33354f14decc09ef7dfc98bf37bef96",
+        "2d362918e64dbfb398e358e94511187e1c6d479c9469fe65656233fd8eb00331",
+        "433bd3005f5e7fae859fddc71597b7dcd964a93d00c3ba56e6035982dd7cfb11",
+        "bd9ad4127a2169ea83435c5a303dc214191f6542a0517b38f2c91f26927dfc9f"
+      ],
+      "variant": "combined"
+    }
+  ],
+  "baseCommit": "118f42a93ca2702a7eff59a137c3bc5065a31731",
+  "combinedVariantBinaries": {
+    "benchmarkDllSha256": "972abdf4fb99dcc97b5856d59d20791e14620bd5fefc5d74895ff4227800f9f9",
+    "writingDllSha256": "d371f72227696e4bfbf1ce0b382e48c4100624c4acf8a1a048fab38d1ee02639"
+  },
+  "fastPathOnlyWritingDllSha256": "295fcee0e64726233909df22dffdc99214f5dbc7733b6ce2f1c27163ef40377f"
+}

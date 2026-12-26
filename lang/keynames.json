@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "tables": {
+    "en": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Meta", "macos": "Cmd", "spoken": "Windows key", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Escape": { "name": "Esc", "spoken": "Escape" },
+        "Back": { "name": "Backspace", "terminal": "Bksp" },
+        "Insert": { "name": "Ins", "spoken": "Insert" },
+        "Delete": { "name": "Del", "spoken": "Delete" },
+        "PageUp": { "name": "PgUp", "spoken": "Page Up" },
+        "PageDown": { "name": "PgDn", "spoken": "Page Down" },
+        "Up": { "name": "Up", "spoken": "Up Arrow" },
+        "Down": { "name": "Down", "spoken": "Down Arrow" },
+        "Left": { "name": "Left", "spoken": "Left Arrow" },
+        "Right": { "name": "Right", "spoken": "Right Arrow" },
+        "Add": { "name": "Num+", "spoken": "Numpad Plus" },
+        "Subtract": { "name": "Num-", "spoken": "Numpad Minus" },
+        "Multiply": { "name": "Num*", "spoken": "Numpad Asterisk" },
+        "Divide": { "name": "Num/", "spoken": "Numpad Slash" },
+        "Backslash": { "name": "\\", "spoken": "Backslash" },
+        "Backtick": { "name": "`", "spoken": "Backtick" },
+        "Comma": { "name": ",", "spoken": "Comma" },
+        "OemPeriod": { "name": ".", "spoken": "Period" },
+        "Tilde": { "name": "~", "spoken": "Tilde" },
+        "D0": { "name": "0" },
+        "D1": { "name": "1" },
+        "D2": { "name": "2" },
+        "D3": { "name": "3" },
+        "D4": { "name": "4" },
+        "D5": { "name": "5" },
+        "D6": { "name": "6" },
+        "D7": { "name": "7" },
+        "D8": { "name": "8" },
+        "D9": { "name": "9" }
+      }
+    },
+    "es": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Mayús", "spoken": "Mayúsculas" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Enter": { "name": "Entrar" },
+        "Tab": { "name": "Tab", "spoken": "Tabulación" },
+        "Space": { "name": "Espacio", "spoken": "Barra espaciadora" },
+        "Back": { "name": "Retroceso" },
+        "Insert": { "name": "Ins", "spoken": "Insertar" },
+        "Delete": { "name": "Supr", "spoken": "Suprimir" },
+        "Home": { "name": "Inicio" },
+        "End": { "name": "Fin" },
+        "PageUp": { "name": "Re Pág", "spoken": "Retroceder página" },
+        "PageDown": { "name": "Av Pág", "spoken": "Avanzar página" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "Flecha arriba" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "Flecha abajo" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "Flecha izquierda" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "Flecha derecha" },
+        "CapsLock": { "name": "Bloq Mayús" },
+        "NumLock": { "name": "Bloq Num" },
+        "PrintScreen": { "name": "Imp Pant" },
+        "Pause": { "name": "Pausa" },
+        "Apps": { "name": "Menú" }
+      }
+    },
+    "pt-BR": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Space": { "name": "Espaço", "spoken": "Barra de espaços" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "Seta para cima" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "Seta para baixo" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "Seta para a esquerda" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "Seta para a direita" }
+      }
+    },
+    "de": {
+      "modifiers": {
+        "Ctrl": { "name": "Strg", "macos": "Ctrl", "spoken": "Steuerung", "spokenMacos": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Umschalt" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Befehlstaste" }
+      },
+      "keys": {
+        "Enter": { "name": "Eingabe", "spoken": "Eingabetaste" },
+        "Escape": { "name": "Esc", "spoken": "Esc-Taste" },
+        "Tab": { "name": "Tab", "spoken": "Tabulatortaste" },
+        "Space": { "name": "Leertaste" },
+        "Back": { "name": "Rücktaste" },
+        "Insert": { "name": "Einfg", "spoken": "Einfügen" },
+        "Delete": { "name": "Entf", "spoken": "Entfernen" },
+        "Home": { "name": "Pos1" },
+        "End": { "name": "Ende" },
+        "PageUp": { "name": "Bild-auf", "spoken": "Bild auf" },
+        "PageDown": { "name": "Bild-ab", "spoken": "Bild ab" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "Nach-oben-Taste" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "Nach-unten-Taste" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "Nach-links-Taste" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "Nach-rechts-Taste" },
+        "CapsLock": { "name": "Feststelltaste" },
+        "NumLock": { "name": "Num" },
+        "PrintScreen": { "name": "Druck" },
+        "Apps": { "name": "Menütaste" }
+      }
+    },
+    "fr": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Contrôle" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Maj", "spoken": "Majuscule" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Enter": { "name": "Entrée" },
+        "Escape": { "name": "Échap" },
+        "Tab": { "name": "Tab", "spoken": "Tabulation" },
+        "Space": { "name": "Espace", "spoken": "Barre d’espace" },
+        "Back": { "name": "Retour arrière" },
+        "Insert": { "name": "Inser", "spoken": "Insérer" },
+        "Delete": { "name": "Suppr", "spoken": "Supprimer" },
+        "Home": { "name": "Origine" },
+        "End": { "name": "Fin" },
+        "PageUp": { "name": "Pg préc", "spoken": "Page précédente" },
+        "PageDown": { "name": "Pg suiv", "spoken": "Page suivante" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "Flèche haut" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "Flèche bas" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "Flèche gauche" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "Flèche droite" },
+        "CapsLock": { "name": "Verr maj" },
+        "NumLock": { "name": "Verr num" },
+        "PrintScreen": { "name": "Impr. écran", "spoken": "Impression écran" },
+        "Apps": { "name": "Menu" }
+      }
+    },
+    "cs": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Tab": { "name": "Tab", "spoken": "Tabulátor" },
+        "Space": { "name": "Mezerník" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "Šipka nahoru" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "Šipka dolů" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "Šipka vlevo" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "Šipka vpravo" }
+      }
+    },
+    "pl": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Space": { "name": "Spacja" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "Strzałka w górę" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "Strzałka w dół" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "Strzałka w lewo" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "Strzałka w prawo" }
+      }
+    },
+    "sk": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Space": { "name": "Medzerník" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "Šípka nahor" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "Šípka nadol" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "Šípka doľava" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "Šípka doprava" }
+      }
+    },
+    "uk": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Space": { "name": "Пробіл" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "Стрілка вгору" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "Стрілка вниз" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "Стрілка вліво" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "Стрілка вправо" }
+      }
+    },
+    "ru": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Space": { "name": "Пробел" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "Стрелка вверх" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "Стрелка вниз" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "Стрелка влево" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "Стрелка вправо" }
+      }
+    },
+    "zh-Hans": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Escape": { "name": "Esc" },
+        "Space": { "name": "空格", "spoken": "空格键" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "向上键" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "向下键" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "向左键" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "向右键" }
+      }
+    },
+    "he": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Win", "linux": "Super", "macos": "Cmd", "spoken": "Windows", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Space": { "name": "רווח", "spoken": "מקש רווח" },
+        "Up": { "name": "↑", "terminal": "↑", "spoken": "חץ למעלה" },
+        "Down": { "name": "↓", "terminal": "↓", "spoken": "חץ למטה" },
+        "Left": { "name": "←", "terminal": "←", "spoken": "חץ שמאלה" },
+        "Right": { "name": "→", "terminal": "→", "spoken": "חץ ימינה" }
+      }
+    }
+  }
+}

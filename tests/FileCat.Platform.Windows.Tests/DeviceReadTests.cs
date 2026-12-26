@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Security.Principal;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 using FileCat.Platform.Windows.Recovery;
 using FileCat.Recovery;
@@ -30,7 +31,7 @@ public sealed class DeviceReadTests : IDisposable
     }
 
     /// <summary>A pipe session serving <paramref name="file"/> as a device with the given sector size, and FileCat's end of it.</summary>
-    private static (PipeDeviceSource Client, Task<string> Server) Session(string file, int sector)
+    private static (PipeDeviceSource Client, Task<LocalizedText> Server) Session(string file, int sector)
     {
         string name = "FileCat-test-" + Guid.NewGuid().ToString("N");
         var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.None);
@@ -226,7 +227,7 @@ public sealed class DeviceReadTests : IDisposable
     {
         if (!OperatingSystem.IsWindows()) Assert.Skip("Physical disks are listed by FileCat for Windows.");
         var disks = DeviceTopology.Disks();
-        foreach (var disk in disks) TestContext.Current.TestOutputHelper?.WriteLine($"{disk.Device}: {disk.Model} · {disk.Bus} · {disk.Length:N0} bytes · {string.Join(", ", disk.Drives)}{(disk.Removable ? " · removable" : "")}");
+        foreach (var disk in disks) TestContext.Current.TestOutputHelper?.WriteLine($"{disk.Device}: {disk.Model} · {disk.BusText} · {disk.Length:N0} bytes · {string.Join(", ", disk.Drives)}{(disk.Removable ? " · removable" : "")}");
         Assert.NotEmpty(disks);
         Assert.All(disks, d => Assert.True(d.Length > 0));
         Assert.All(disks, d =>
@@ -282,7 +283,7 @@ public sealed class DeviceReadTests : IDisposable
         string diskInterface = DeviceTopology.Disks().First().InterfacePath!;
         Assert.Empty(ElevationPlanCodec.Validate(Plan(new ElevatedStep(ElevatedVerb.ReadDevice) { Path = diskInterface, Name = session }), DateTime.UtcNow));
         Refused(Plan(new ElevatedStep(ElevatedVerb.ReadDevice) { Path = diskInterface + "X", Name = session }));
-        Assert.Contains("Nothing on it", ElevationPlanCodec.Describe(good.Steps[0], good.UserSid).Replace("nothing on it", "Nothing on it"), StringComparison.Ordinal);
+        Assert.Contains("Nothing on it", ElevationPlanCodec.Describe(good.Steps[0], good.UserSid).ToString().Replace("nothing on it", "Nothing on it"), StringComparison.Ordinal);
 
         void Refused(ElevationPlan plan) => Assert.NotEmpty(ElevationPlanCodec.Validate(plan, DateTime.UtcNow));
         Refused(Plan(new ElevatedStep(ElevatedVerb.ReadDevice) { Path = volume + @"\Windows", Name = session }));

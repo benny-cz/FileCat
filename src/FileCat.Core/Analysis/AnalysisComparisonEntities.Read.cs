@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -44,7 +46,7 @@ internal sealed partial class AnalysisComparisonEntities
         internal ulong FindMemberOffset(ulong entity, ulong path, CancellationToken token)
         {
             ulong pathRow = _graph!.FindPathRow(path, token) ?? throw new ArgumentOutOfRangeException(nameof(path));
-            if (EntityForPathRow(pathRow, token) != entity) throw new ArgumentException("The path does not belong to this captured accounting entity.", nameof(path));
+            if (EntityForPathRow(pathRow, token) != entity) throw Fault.Attach(new ArgumentException(AnalysisMsg.PathDoesNotBelongToThis, nameof(path)), AnalysisMsg.PathDoesNotBelongToThisText);
             var row = Decode(_rows!.Read(entity, token));
             // Members share an entity key, then sort by captured graph row.
             ulong low = 0, high = row.Count;
@@ -88,7 +90,7 @@ internal sealed partial class AnalysisComparisonEntities
             while (offset + (ulong)rows.Count < Count && rows.Count < maximum)
             {
                 token.ThrowIfCancellationRequested(); var row = Read(offset + (ulong)rows.Count + 1, token, out long cost);
-                if (cost > AnalysisLimits.BatchBytes) throw new IOException("A comparison accounting row exceeds the bounded page payload.");
+                if (cost > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.ComparisonAccountingRowExceedsBoundedPageText);
                 if (cost > AnalysisLimits.BatchBytes - bytes) break;
                 rows.Add(row); bytes += cost;
             }
@@ -103,7 +105,7 @@ internal sealed partial class AnalysisComparisonEntities
             {
                 token.ThrowIfCancellationRequested(); var path = _graph!.ReadPathRow(Members!.Read(row.First + offset + (ulong)paths.Count, token).Value, token);
                 long cost = PathBytes(path);
-                if (cost > AnalysisLimits.BatchBytes) throw new IOException("A comparison alias exceeds the bounded page payload.");
+                if (cost > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.ComparisonAliasExceedsBoundedPagePayloadText);
                 if (cost > AnalysisLimits.BatchBytes - bytes) break;
                 paths.Add(AnalysisPathMetadata.From(path)); bytes += cost;
             }
@@ -119,7 +121,7 @@ internal sealed partial class AnalysisComparisonEntities
                 token.ThrowIfCancellationRequested();
                 var path = _graph!.ReadPathRow(Members!.Read(row.First + before - (ulong)paths.Count - 1, token).Value, token);
                 long cost = PathBytes(path);
-                if (cost > AnalysisLimits.BatchBytes) throw new IOException("A comparison alias exceeds the bounded page payload.");
+                if (cost > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.ComparisonAliasExceedsBoundedPagePayloadText);
                 if (cost > AnalysisLimits.BatchBytes - bytes) break;
                 paths.Add(AnalysisPathMetadata.From(path)); bytes += cost;
             }

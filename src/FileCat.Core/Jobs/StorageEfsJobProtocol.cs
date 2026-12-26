@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -31,7 +33,7 @@ internal sealed class StorageEfsRecoverySession(StorageEfsConsent consent)
         ct.ThrowIfCancellationRequested();
         if (choice is null || !choice.Matches(Consent, invokerSid))
             throw new StorageInspectionException(new(StorageReasonKind.IdentityChanged, "efs-recovery-scope",
-                "The EFS recovery choice belongs to a different invoking user or review.", true));
+                JobsMsg.EfsRecoveryChoiceBelongsToDifferentText, true));
         return _approval = choice;
     }
 }

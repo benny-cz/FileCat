@@ -1,0 +1,1190 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Analysis2",
+  "messages": {
+    "InvalidAnalysisRecordRelationship": {
+      "text": "Invalid analysis record or relationship.",
+      "role": "error"
+    },
+    "NativeObservationTimestampsHaveInconsistent": {
+      "text": "Native observation timestamps have inconsistent precision evidence.",
+      "role": "error"
+    },
+    "ThisComparisonReviewBelongsToAnother": {
+      "text": "This comparison review belongs to another private-store capability.",
+      "role": "error"
+    },
+    "ThisComparisonReviewAlreadyUsedObtain": {
+      "text": "This comparison review was already used. Obtain a fresh review.",
+      "role": "error"
+    },
+    "SelectedComparisonAbsentFromThisPrivate": {
+      "text": "The selected comparison is absent from this private profile.",
+      "role": "error"
+    },
+    "SavedComparisonExceedsItsSizeLimit": {
+      "text": "The saved comparison exceeds its size limit.",
+      "role": "error"
+    },
+    "SavedComparisonSizeChangedDuringReview": {
+      "text": "The saved comparison size changed during review.",
+      "role": "error"
+    },
+    "SelectedComparisonObjectChangedObtainFresh": {
+      "text": "The selected comparison object changed. Obtain a fresh review.",
+      "role": "error"
+    },
+    "ReviewedComparisonObjectChangedObtainFresh": {
+      "text": "The reviewed comparison object changed. Obtain a fresh review.",
+      "role": "error"
+    },
+    "ReviewedComparisonBytesChangedObtainFresh": {
+      "text": "The reviewed comparison bytes changed. Obtain a fresh review.",
+      "role": "error"
+    },
+    "SavedComparisonDeleted": {
+      "text": "The saved comparison, its two captured inputs and its saved view were deleted. Source files and independent open observations were not changed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NamedCopiesRequireNamedStoreOwner": {
+      "text": "Named copies require a named-store owner.",
+      "role": "error"
+    },
+    "OnlyPendingAnalysisWhoseSavedFile": {
+      "text": "Only a pending analysis whose saved file is present can be restored.",
+      "role": "error",
+      "safety": true
+    },
+    "RestoreRequiresFreshValidInventoryReview": {
+      "text": "Restore requires a fresh valid-inventory review.",
+      "role": "error"
+    },
+    "OpaqueRemovalRequiresIsolatedHistoryOwner": {
+      "text": "Opaque removal requires an isolated history owner.",
+      "role": "error"
+    },
+    "OpaqueRemovalLimitedToGeneratedHistory": {
+      "text": "Opaque removal is limited to generated history names.",
+      "role": "error"
+    },
+    "ReviewedSavedAnalysisChangedObtainFresh": {
+      "text": "The reviewed saved analysis changed. Obtain a fresh review.",
+      "role": "error"
+    },
+    "ReviewedMetadataObjectBytesChangedObtain": {
+      "text": "The reviewed metadata object or bytes changed. Obtain a fresh review.",
+      "role": "error"
+    },
+    "ReviewedInventoryObjectChangedObtainFresh": {
+      "text": "The reviewed inventory object changed. Obtain a fresh review.",
+      "role": "error"
+    },
+    "ReviewedPrivateHistoryBytesChangedReview": {
+      "text": "The reviewed private history bytes changed. Review them again.",
+      "role": "error"
+    },
+    "ReviewedSavedBytesChangedObtainFresh": {
+      "text": "The reviewed saved bytes changed. Obtain a fresh review.",
+      "role": "error"
+    },
+    "NamedAnalysisRestored": {
+      "text": "The named analysis was restored. Its saved file was kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NamedAnalysisDeleted": {
+      "text": "The named analysis and its private catalog record were deleted. Source files were not changed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "StoreOutcomeUnconfirmed": {
+      "text": "The private-store outcome could not be confirmed. Keep remaining files and inspect pending maintenance before retrying.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedInventoryRemovedCleanupIncomplete": {
+      "text": "The saved inventory was removed, but its private catalog cleanup is incomplete. Select its pending entry to finish deletion.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedInventoryKeptNeedsAttention": {
+      "text": "The saved inventory was kept. Its catalog record needs attention; select the pending entry to restore it or review deletion again.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedAnalysisKept": {
+      "text": "The saved analysis was kept; deletion was not completed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedFileAppearedAfterReviewObtain": {
+      "text": "A saved file appeared after review. Obtain a fresh review; no replacement is permitted.",
+      "role": "error"
+    },
+    "NoCompletedRemovalClaimed": {
+      "text": "No completed removal is claimed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewedPrivatePayloadRemoved": {
+      "text": "The reviewed private payload was removed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CatalogEntryRestored": {
+      "text": "The private catalog entry was restored and its saved bytes were kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NoCompletedPayloadRemovalClaimed": {
+      "text": "No completed payload removal is claimed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "StoreCleanupUnconfirmed": {
+      "text": "Private store cleanup could not be confirmed. Keep remaining files and inspect the current store before retrying.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "GeneratedHistoryIdentityRequired": {
+      "text": "A generated history identity is required.",
+      "role": "error"
+    },
+    "AutomaticRetentionRequiresApplicationPrepared": {
+      "text": "Automatic retention requires an application-prepared isolated history store.",
+      "role": "error"
+    },
+    "RollingHistoryOff": {
+      "text": "Rolling history is off. Existing history was kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CompletePreparedHistoryInventoryDoesNot": {
+      "text": "The complete prepared history inventory does not match its captured revision.",
+      "role": "error"
+    },
+    "HistoryCaptureDeferred": {
+      "text": "History capture was deferred because the current retention limits, clock or protected entries could not be confirmed. Existing history was kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryChangedWhileIncomingInventoryPrepared": {
+      "text": "History changed while the incoming inventory was prepared.",
+      "role": "error"
+    },
+    "NewlyPublishedHistoryObjectChangedBefore": {
+      "text": "The newly published history object changed before retention.",
+      "role": "error"
+    },
+    "NewlyPublishedCompleteHistoryBytesCould": {
+      "text": "The newly published complete history bytes could not be confirmed.",
+      "role": "error"
+    },
+    "CompleteHistoryPublicationHasNoReceipt": {
+      "text": "The complete history publication has no receipt.",
+      "role": "error"
+    },
+    "HistoryRetentionRemovalNotConfirmed": {
+      "text": "A history retention removal was not confirmed.",
+      "role": "error",
+      "safety": true
+    },
+    "FinalHistoryCatalogDoesNotMatch": {
+      "text": "The final history catalog does not match the complete retention proposal.",
+      "role": "error"
+    },
+    "AnalysisSavedInHistory": {
+      "text": "The complete analysis was saved in rolling history. Retention affects only this private history store.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "AnalysisExceedsHistoryLimit": {
+      "text": "The complete analysis exceeds the history byte cap. No partial inventory was saved; existing history was kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryPublishedRetentionUnconfirmed": {
+      "text": "The complete history payload was published, but retention or private cleanup was not confirmed. Keep remaining files and review history before another capture.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryCaptureUnconfirmedFilesKept": {
+      "text": "History capture was not confirmed. Existing history and any remaining private files were kept; review them before retrying.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryCaptureUnconfirmed": {
+      "text": "History capture was not confirmed.",
+      "role": "status",
+      "deferred": true
+    },
+    "HistoryPublishedCleanupUnconfirmed": {
+      "text": "The complete history payload was published, but private cleanup could not be confirmed. Keep remaining files and review history before another capture.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryCleanupUnconfirmed": {
+      "text": "Private history cleanup could not be confirmed. Keep remaining files and review history before another capture.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisOwnerNotIsolatedHistoryStore": {
+      "text": "This owner is not an isolated history store.",
+      "role": "error"
+    },
+    "HistoryHasPendingPrivateMaintenanceFresh": {
+      "text": "History has pending private maintenance. Fresh explicit recovery is required before automatic capture.",
+      "role": "error",
+      "safety": true
+    },
+    "ExistingHistoryExceedsItsAbsoluteByte": {
+      "text": "Existing history exceeds its absolute byte bound. Review it before automatic capture.",
+      "role": "error"
+    },
+    "HistoryStoreContainsNonHistoryUnresolved": {
+      "text": "The history store contains non-history or unresolved inventory data. Existing files were preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "HistoryDirectoryContainsUnrelatedPrivateFiles": {
+      "text": "The history directory contains unrelated private files. Automatic capture was stopped without removing them.",
+      "role": "error",
+      "safety": true
+    },
+    "IsolatedHistoryOwnerRequired": {
+      "text": "An isolated history owner is required.",
+      "role": "error"
+    },
+    "HistoryOff": {
+      "text": "History is off. Existing history was kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryMaintenanceDeferredForLimits": {
+      "text": "Automatic history maintenance was deferred because the clock, limits or protected entries could not be confirmed. Existing history was kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryChangedWhileRetentionPreparedExisting": {
+      "text": "History changed while retention was prepared. Existing entries were kept.",
+      "role": "error",
+      "safety": true
+    },
+    "HistoryRemovalNotConfirmed": {
+      "text": "History removal was not confirmed.",
+      "role": "error",
+      "safety": true
+    },
+    "HistoryCatalogNoLongerMatchesRetention": {
+      "text": "The history catalog no longer matches the retention proposal.",
+      "role": "error"
+    },
+    "HistoryWithinLimits": {
+      "text": "History is within its enabled retention limits.",
+      "role": "status",
+      "deferred": true
+    },
+    "ObtainFreshReviewThisHistoryCopy": {
+      "text": "Obtain a fresh review of this history copy.",
+      "role": "error"
+    },
+    "GeneratedHistoryCopyRequired": {
+      "text": "A generated history copy is required.",
+      "role": "error"
+    },
+    "HistoryFilenameCompleteInventoryIdentityDisagree": {
+      "text": "The history filename and complete inventory identity disagree. Existing data was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "HistoryChangedDuringInspectionInspectIt": {
+      "text": "History changed during inspection. Inspect it again.",
+      "role": "error"
+    },
+    "RecoveryRequiresGraphValidationExactReviewed": {
+      "text": "Recovery requires graph validation of the exact reviewed complete bytes.",
+      "role": "error"
+    },
+    "HistoryChangedAfterRecoveryReview": {
+      "text": "History changed after recovery review.",
+      "role": "error"
+    },
+    "RecoveringThisEntryWouldExceedAbsolute": {
+      "text": "Recovering this entry would exceed the absolute history byte bound. Keep it and save an independent named copy before reviewing removal.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedHistoryObjectChanged": {
+      "text": "The reviewed history object changed.",
+      "role": "error"
+    },
+    "CompleteHistoryBytesChangedAfterReview": {
+      "text": "The complete history bytes changed after review. Inspect them again.",
+      "role": "error"
+    },
+    "HistoryChangedDuringRecovery": {
+      "text": "History changed during recovery.",
+      "role": "error"
+    },
+    "CopyAddedToHistory": {
+      "text": "The complete copy was added to history with default display settings. Retention uses its new catalog time; no other history or source file was removed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryRecoveryUnconfirmed": {
+      "text": "History recovery was not fully confirmed. Keep remaining files and inspect the current catalog state before retrying.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThatCopyNoLongerUnindexedRefresh": {
+      "text": "That copy is no longer unindexed. Refresh history before reviewing it.",
+      "role": "error"
+    },
+    "ObtainFreshPrivateHistoryRemovalReview": {
+      "text": "Obtain a fresh private history removal review.",
+      "role": "error"
+    },
+    "PrivateHistoryBytesExceedBoundedReview": {
+      "text": "Private history bytes exceed the bounded review or are not at their beginning.",
+      "role": "error"
+    },
+    "PrivateHistoryLengthChangedDuringReview": {
+      "text": "The private history length changed during review.",
+      "role": "error"
+    },
+    "PrivateHistoryBytesGrewDuringReview": {
+      "text": "The private history bytes grew during review.",
+      "role": "error"
+    },
+    "PrivateHistoryBytesEndedEarly": {
+      "text": "The private history bytes ended early.",
+      "role": "error"
+    },
+    "GeneratedHistoryFilenameRequired": {
+      "text": "A generated history filename is required.",
+      "role": "error"
+    },
+    "PayloadAlreadyAbsentReviewCompletionIts": {
+      "text": "The payload is already absent. Review completion of its pending metadata instead.",
+      "role": "error"
+    },
+    "HistoryChangedDuringReview": {
+      "text": "History changed during review.",
+      "role": "error"
+    },
+    "ReviewedPrivateHistoryObjectChanged": {
+      "text": "The reviewed private history object changed.",
+      "role": "error"
+    },
+    "UnindexedHistoryCopyRemoved": {
+      "text": "The exact reviewed unindexed history copy was removed. Other history, named analyses and source files were unchanged. This is logical deletion, not secure erasure.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryChangedAfterRemovalReview": {
+      "text": "History changed after removal review.",
+      "role": "error"
+    },
+    "RequestedRecoveryNeedsCompleteVerifiedVersion": {
+      "text": "The requested recovery needs a complete verified version. Leave the remaining files pending.",
+      "role": "error",
+      "safety": true
+    },
+    "NewFilenameUsedOnlyWhenCopying": {
+      "text": "A new filename is used only when copying a previous inventory.",
+      "role": "error"
+    },
+    "PendingReplacementChangedObtainFreshReview": {
+      "text": "The pending replacement changed. Obtain a fresh review.",
+      "role": "error"
+    },
+    "PendingMetadataObjectBytesChanged": {
+      "text": "The pending metadata object or bytes changed.",
+      "role": "error"
+    },
+    "CurrentCatalogRecordChanged": {
+      "text": "The current catalog record changed.",
+      "role": "error"
+    },
+    "CompletePreviousVersionNotConfirmedAt": {
+      "text": "The complete previous version is not confirmed at the original name.",
+      "role": "error"
+    },
+    "CompleteIncomingVersionNotConfirmedAt": {
+      "text": "The complete incoming version is not confirmed at the original name.",
+      "role": "error"
+    },
+    "PreviousCopiedToNewFile": {
+      "text": "The previous inventory was copied to a new filename. Open it by filename using the default view. The pending replacement and its remaining files were kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "PreviousAnalysisRestored": {
+      "text": "The previous named analysis was restored. The explicitly reviewed incoming version and replacement copies were discarded.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "IncomingConfirmedDefaultView": {
+      "text": "The incoming named analysis was confirmed. Previous-version cleanup finished. Reconstructed display settings use the default view.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "IncomingConfirmedViewKept": {
+      "text": "The incoming named analysis was confirmed. Previous-version cleanup finished. Its saved display settings were kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "IncomingSavedCleanupPending": {
+      "text": "The incoming named analysis was saved. Remaining previous-version cleanup is pending; inspect it again before maintenance.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoveryNotApplied": {
+      "text": "Recovery was not applied. Remaining files were kept.",
+      "role": "error",
+      "safety": true
+    },
+    "IncomingSavedCleanupUnconfirmed": {
+      "text": "The incoming named analysis was saved, but cleanup could not be confirmed. Keep remaining files and inspect them again.",
+      "role": "error",
+      "safety": true
+    },
+    "RecoveryOutcomeUnconfirmed": {
+      "text": "The recovery outcome could not be confirmed. Keep remaining files and inspect them again.",
+      "role": "error",
+      "safety": true
+    },
+    "RecoveryIncomplete": {
+      "text": "Recovery is incomplete. Remaining versions and recovery metadata need fresh inspection.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedRecoveryFileSubstitutedChangedIts": {
+      "text": "A reviewed recovery file was substituted or changed. Its current occupant was preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "CompleteReviewedRecoveryBytesChangedObtain": {
+      "text": "The complete reviewed recovery bytes changed. Obtain a fresh review.",
+      "role": "error"
+    },
+    "RecoveryPayloadNoLongerHasIts": {
+      "text": "The recovery payload no longer has its reviewed generated name.",
+      "role": "error"
+    },
+    "PreviousInventoryEndedDuringRecoveryCopying": {
+      "text": "The previous inventory ended during recovery copying.",
+      "role": "error"
+    },
+    "CompleteCopiedInventoryDidNotMatch": {
+      "text": "The complete copied inventory did not match its reviewed bytes.",
+      "role": "error"
+    },
+    "PublishedRecoveryNameSubstitutedItsCurrent": {
+      "text": "The published recovery name was substituted. Its current occupant was preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedRecoveryBytesChanged": {
+      "text": "The published recovery bytes changed.",
+      "role": "error"
+    },
+    "RemainingFileNotUsable": {
+      "text": "A remaining file is damaged, unavailable, or belongs to a different inventory. It will be preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "RemainingFilesDiffer": {
+      "text": "Remaining files with the same inventory identity contain different bytes. Keep them for inspection.",
+      "role": "error",
+      "safety": true
+    },
+    "NoCompleteInventoryAvailable": {
+      "text": "No complete previous or incoming inventory is available. Keep the pending record and remaining files.",
+      "role": "error",
+      "safety": true
+    },
+    "InventoryDoesNotMatchExpected": {
+      "text": "This inventory does not match the expected identity or recorded provenance. It will be preserved.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisRecoveryReviewBelongsToAnother": {
+      "text": "This recovery review belongs to another private store.",
+      "role": "error"
+    },
+    "ThisRecoveryReviewAlreadyUsedInspect": {
+      "text": "This recovery review was already used. Inspect the remaining files again.",
+      "role": "error"
+    },
+    "PendingReplacementNoLongerThisPrivate": {
+      "text": "The pending replacement is no longer in this private catalog.",
+      "role": "error"
+    },
+    "GeneratedPendingOperationIdentityRequired": {
+      "text": "A generated pending-operation identity is required.",
+      "role": "error"
+    },
+    "PendingReplacementChangedDuringInspectionReview": {
+      "text": "The pending replacement changed during inspection. Review it again.",
+      "role": "error"
+    },
+    "RecoveryMetadataObjectBytesChangedDuring": {
+      "text": "The recovery metadata object or bytes changed during inspection.",
+      "role": "error"
+    },
+    "ReviewedSavedAnalysisChangedPrepareNew": {
+      "text": "The reviewed saved analysis changed. Prepare a new replacement review.",
+      "role": "error"
+    },
+    "ReviewedMetadataObjectBytesChanged": {
+      "text": "The reviewed metadata object or bytes changed.",
+      "role": "error"
+    },
+    "ReviewedSavedInventoryObjectChanged": {
+      "text": "The reviewed saved inventory object changed.",
+      "role": "error"
+    },
+    "ReviewedSavedBytesChanged": {
+      "text": "The reviewed saved bytes changed.",
+      "role": "error"
+    },
+    "IncomingPrivateNameSubstitutedAfterPublication": {
+      "text": "The incoming private name was substituted after publication.",
+      "role": "error"
+    },
+    "PublishedIncomingInventoryNoLongerMatches": {
+      "text": "The published incoming inventory no longer matches the prepared bytes.",
+      "role": "error"
+    },
+    "PreviousInventoryEndedDuringBackup": {
+      "text": "The previous inventory ended during backup.",
+      "role": "error"
+    },
+    "CompletePreviousVersionBackupCouldNot": {
+      "text": "The complete previous-version backup could not be verified.",
+      "role": "error"
+    },
+    "PreviousPrivateNameSubstitutedAfterPublication": {
+      "text": "The previous private name was substituted after publication.",
+      "role": "error"
+    },
+    "NamedAnalysisReplaced": {
+      "text": "The named analysis was replaced. The previous private copy was removed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NewSavedPreviousCleanupIncomplete": {
+      "text": "The new named analysis was saved. Previous-version cleanup is incomplete; review its pending replacement before further maintenance.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ExistingKeptReplacementNotCompleted": {
+      "text": "The existing saved analysis was kept. Replacement was not completed.",
+      "role": "error",
+      "safety": true
+    },
+    "NewAnalysisSavedCleanupUnconfirmed": {
+      "text": "The new analysis was saved, but private cleanup could not be confirmed. Keep remaining files and inspect pending maintenance.",
+      "role": "error",
+      "safety": true
+    },
+    "ReplacementOutcomeUnconfirmed": {
+      "text": "The replacement outcome could not be confirmed. Keep remaining files and inspect pending maintenance before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "ReplacementIncomplete": {
+      "text": "The replacement is incomplete. Remaining versions were preserved; inspect its pending replacement before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "VerifiedPreviousCopyUnavailableRollback": {
+      "text": "The verified previous copy is unavailable for rollback.",
+      "role": "error",
+      "safety": true
+    },
+    "CurrentNameChangedItsNewOccupant": {
+      "text": "The current name changed. Its new occupant was preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "IncomingPrivatePublicationNeedsFreshRecovery": {
+      "text": "The incoming private publication needs fresh recovery inspection.",
+      "role": "error",
+      "safety": true
+    },
+    "PreviousPrivatePublicationNeedsFreshRecovery": {
+      "text": "The previous private publication needs fresh recovery inspection.",
+      "role": "error",
+      "safety": true
+    },
+    "PreviousCatalogRecordCouldNotRestored": {
+      "text": "The previous catalog record could not be restored.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisPreparedReviewBelongsToAnother": {
+      "text": "This prepared review belongs to another private store.",
+      "role": "error"
+    },
+    "ThisPreparedReplacementAlreadyDecided": {
+      "text": "This prepared replacement was already decided.",
+      "role": "error"
+    },
+    "FinishPendingMaintenanceBeforeReplacingThis": {
+      "text": "Finish pending maintenance before replacing this analysis.",
+      "role": "error",
+      "safety": true
+    },
+    "PreparedInventoryDoesNotMatchIts": {
+      "text": "The prepared inventory does not match its complete encoded bytes.",
+      "role": "error"
+    },
+    "SavedAnalysisChangedDuringPreparationReview": {
+      "text": "The saved analysis changed during preparation. Review it again.",
+      "role": "error"
+    },
+    "PreviousSavedFileChangedDuringPreparation": {
+      "text": "The previous saved file changed during preparation.",
+      "role": "error"
+    },
+    "ExistingKeptPreparedDiscarded": {
+      "text": "The existing saved analysis was kept. The prepared inventory was discarded.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NewNamedAnalysisSavedCleanupUnconfirmed": {
+      "text": "The new named analysis was saved, but private cleanup could not be confirmed. Keep these observations and inspect the saved name before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "ReplacementCleanupUnconfirmed": {
+      "text": "Private replacement cleanup could not be confirmed. Keep remaining files and inspect the saved name before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisReviewBelongsToAnotherPrivate": {
+      "text": "This review belongs to another private-store capability.",
+      "role": "error"
+    },
+    "ThisReviewAlreadyUsedInspectReview": {
+      "text": "This review was already used. Inspect and review the current analysis again.",
+      "role": "error"
+    },
+    "FinishRestorePendingReplacementBeforeAnother": {
+      "text": "Finish or restore the pending replacement before another named-analysis operation.",
+      "role": "error",
+      "safety": true
+    },
+    "SelectedSavedAnalysisAbsentFromThis": {
+      "text": "The selected saved analysis is absent from this private catalog.",
+      "role": "error"
+    },
+    "SelectedCatalogEntryExceedsItsMetadata": {
+      "text": "The selected catalog entry exceeds its metadata limit.",
+      "role": "error"
+    },
+    "PrivateCatalogIdentityChangedReviewCurrent": {
+      "text": "The private catalog identity changed. Review the current analysis again.",
+      "role": "error"
+    },
+    "GeneratedInventoryIdentityRequired": {
+      "text": "A generated inventory identity is required.",
+      "role": "error"
+    },
+    "OpaqueRemovalLimitedToIsolatedHistory": {
+      "text": "Opaque removal is limited to an isolated history owner.",
+      "role": "error"
+    },
+    "SavedAnalysisSizeChangedReviewIt": {
+      "text": "The saved analysis size changed. Review it again.",
+      "role": "error"
+    },
+    "SelectedCatalogEntryChangedReviewIt": {
+      "text": "The selected catalog entry changed. Review it again.",
+      "role": "error"
+    },
+    "SelectedMetadataObjectChangedReviewIt": {
+      "text": "The selected metadata object changed. Review it again.",
+      "role": "error"
+    },
+    "SelectedSavedFileChangedReviewIt": {
+      "text": "The selected saved file changed. Review it again.",
+      "role": "error"
+    },
+    "SavedAnalysisIdentityProvenanceDoesNot": {
+      "text": "The saved analysis identity or provenance does not match its private catalog.",
+      "role": "error"
+    },
+    "GeneratedSavedInventoryIdentityRequired": {
+      "text": "A generated saved-inventory identity is required.",
+      "role": "error"
+    },
+    "ThatSavedInventoryAbsentFromCurrent": {
+      "text": "That saved inventory is absent from the current private catalog.",
+      "role": "error"
+    },
+    "SavedInventorySizeNoLongerMatches": {
+      "text": "The saved inventory size no longer matches its catalog entry.",
+      "role": "error"
+    },
+    "SavedInventoryIdentityProvenanceNoLonger": {
+      "text": "The saved inventory identity or provenance no longer matches its catalog entry.",
+      "role": "error"
+    },
+    "SavedInventoryCatalogChangedDuringInspection": {
+      "text": "The saved inventory catalog changed during inspection. Inspect it again.",
+      "role": "error"
+    },
+    "PrivateProfileIdentityChangedExistingData": {
+      "text": "The private profile identity changed. Existing data was preserved.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisSourceCannotVerifyBranchRefresh": {
+      "text": "This source cannot verify a branch refresh.",
+      "role": "error"
+    },
+    "BranchNeedsAtLeastOneDirectory": {
+      "text": "A branch needs at least one directory component.",
+      "role": "error"
+    },
+    "SelectedRootCouldNotResolved": {
+      "text": "The selected root could not be resolved.",
+      "role": "error"
+    },
+    "SelectedDirectoryCouldNotOpenedWithout": {
+      "text": "The selected directory could not be opened without following a link.",
+      "role": "error"
+    },
+    "SelectRegularFileFolderAnalysis": {
+      "text": "Select a regular file or folder for analysis.",
+      "role": "error"
+    },
+    "RecursiveIdentityBindingUnavailableThis": {
+      "text": "Recursive identity binding is unavailable on this filesystem. Only shallow observations are supported.",
+      "role": "error"
+    },
+    "InvalidNativeDirectoryName": {
+      "text": "Invalid native directory name.",
+      "role": "error"
+    },
+    "RecursiveScopeChangeDetectionUnqualifiedThis": {
+      "text": "Recursive scope-change detection is unqualified on this timestamp basis.",
+      "role": "error"
+    },
+    "AnalysisPathLimitReached": {
+      "text": "Analysis path limit reached.",
+      "role": "error"
+    },
+    "ThisRawNameEncodingHasNo": {
+      "text": "This raw-name encoding has no qualified macOS traversal route.",
+      "role": "error"
+    },
+    "DirectoryDescriptorCouldNotDuplicated": {
+      "text": "A directory descriptor could not be duplicated.",
+      "role": "error"
+    },
+    "FileMetadataUnavailable": {
+      "text": "File metadata is unavailable.",
+      "role": "error"
+    },
+    "RequiredMetadataFieldsUnavailable": {
+      "text": "Required metadata fields are unavailable.",
+      "role": "error"
+    },
+    "FilesystemBindingUnavailable": {
+      "text": "Filesystem binding is unavailable.",
+      "role": "error"
+    },
+    "FilesystemTypeUnavailable": {
+      "text": "Filesystem type is unavailable.",
+      "role": "error"
+    },
+    "InvalidNativeDirectoryRecord": {
+      "text": "Invalid native directory record.",
+      "role": "error"
+    },
+    "ChooseDirectlyAccessibleLocalFolder": {
+      "text": "Choose a directly accessible local folder.",
+      "role": "error"
+    },
+    "ProtectedOutputBoundaryExceedsItsFinite": {
+      "text": "The protected output boundary exceeds its finite limit.",
+      "role": "error"
+    },
+    "ExportsIntoProtectedFileCatArtifactsUnavailable": {
+      "text": "Exports into protected FileCat artifacts are unavailable. Choose another folder.",
+      "role": "error"
+    },
+    "ApfsExportRequiresQualifiedPrivateStaging": {
+      "text": "APFS export requires qualified private staging on the output volume.",
+      "role": "error"
+    },
+    "ApfsNativePrivateStagingRequired": {
+      "text": "APFS native private staging is required.",
+      "role": "error"
+    },
+    "NativeApfsStagingOwnershipRequired": {
+      "text": "Native APFS staging ownership is required.",
+      "role": "error"
+    },
+    "ChooseApfsOutputFolderPrivateStaging": {
+      "text": "Choose an APFS output folder on the private staging volume; cross-volume publication is unavailable.",
+      "role": "error"
+    },
+    "OutputAncestryNotOrdinaryDirectory": {
+      "text": "Output ancestry is not an ordinary directory.",
+      "role": "error"
+    },
+    "ChosenOutputAncestryChanged": {
+      "text": "The chosen output ancestry changed.",
+      "role": "error"
+    },
+    "ChosenOutputFolderMovedChanged": {
+      "text": "The chosen output folder moved or changed.",
+      "role": "error"
+    },
+    "UnpublishedExportBytesNoLongerHave": {
+      "text": "Unpublished export bytes no longer have qualified private native ownership.",
+      "role": "error"
+    },
+    "ExportDataDurabilityCouldNotConfirmed": {
+      "text": "Export data durability could not be confirmed.",
+      "role": "error"
+    },
+    "ChooseFreshOutputOwnerAfterAny": {
+      "text": "Choose a fresh output owner after any publication attempt.",
+      "role": "error"
+    },
+    "KernelDescriptorPublicationRouteUnavailable": {
+      "text": "The kernel descriptor publication route is unavailable.",
+      "role": "error"
+    },
+    "NewOutputBindingChanged": {
+      "text": "The new output binding changed.",
+      "role": "error"
+    },
+    "OutputPublicationDurabilityCouldNotConfirmed": {
+      "text": "Output publication durability could not be confirmed.",
+      "role": "error"
+    },
+    "NewOutputNameReplaced": {
+      "text": "The new output name was replaced.",
+      "role": "error"
+    },
+    "CreateNewOutputPublicationFailedExisting": {
+      "text": "Create-new output publication failed. Existing files were kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ChooseLocalInventoryPath": {
+      "text": "Choose a local inventory path.",
+      "role": "error"
+    },
+    "ChooseReadableInventoryWithinSize": {
+      "text": "Choose an ordinary readable inventory no larger than {size}; links and special files are unavailable.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "SelectedInventoryBusyNativeReaderLocking": {
+      "text": "The selected inventory is busy or native reader locking is unavailable.",
+      "role": "error"
+    },
+    "SelectedInventoryAncestryNotOrdinaryLocal": {
+      "text": "The selected inventory ancestry is not an ordinary local directory.",
+      "role": "error"
+    },
+    "SelectedInventoryAncestryChanged": {
+      "text": "The selected inventory ancestry changed.",
+      "role": "error"
+    },
+    "SelectedInventoryFolderMovedChanged": {
+      "text": "The selected inventory folder moved or changed.",
+      "role": "error"
+    },
+    "SelectedInventoryChangedDuringImport": {
+      "text": "The selected inventory changed during import.",
+      "role": "error"
+    },
+    "SelectedInventoryNameReplacedDuringImport": {
+      "text": "The selected inventory name was replaced during import.",
+      "role": "error"
+    },
+    "SavedAnalysisUseExclusiveMaintenanceLocking": {
+      "text": "The saved analysis is in use or exclusive maintenance locking is unavailable. Try again when its readers finish.",
+      "role": "error"
+    },
+    "PrivateMaintenanceEntryReplacedNoMutation": {
+      "text": "The private maintenance entry was replaced. No mutation was authorized for its replacement.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivateMaintenanceDirectoryDurabilityCouldNot": {
+      "text": "Private maintenance directory durability could not be confirmed.",
+      "role": "error"
+    },
+    "PrivateMaintenanceDurabilityCouldNotConfirmed": {
+      "text": "Private maintenance durability could not be confirmed.",
+      "role": "error"
+    },
+    "BothReplacementLeasesMustBelongTo": {
+      "text": "Both replacement leases must belong to this exact private directory capability.",
+      "role": "error"
+    },
+    "AtomicPrivateInventoryReplacementFailed": {
+      "text": "Atomic private inventory replacement failed.",
+      "role": "error"
+    },
+    "AtomicCreateNewPrivateMetadataRenaming": {
+      "text": "Atomic create-new private metadata renaming is unavailable.",
+      "role": "error"
+    },
+    "PrivateMetadataCouldNotMoveWithout": {
+      "text": "Private metadata could not move without replacing an existing entry.",
+      "role": "error"
+    },
+    "PrivateEntryCouldNotRemoved": {
+      "text": "The private entry could not be removed.",
+      "role": "error"
+    },
+    "PrivatePermissionsJournalLockingUnavailable": {
+      "text": "Private permissions journal locking is unavailable.",
+      "role": "error"
+    },
+    "PermissionsJournalDirectoryEntryCouldNot": {
+      "text": "The permissions journal directory entry could not be flushed.",
+      "role": "error"
+    },
+    "PrivatePermissionsDirectoryNameCouldNot": {
+      "text": "The private permissions directory name could not be flushed.",
+      "role": "error"
+    },
+    "PrivatePermissionsJournalDurabilityCouldNot": {
+      "text": "Private permissions journal durability could not be confirmed.",
+      "role": "error"
+    },
+    "PermissionsJournalNameChanged": {
+      "text": "The permissions journal name changed.",
+      "role": "error"
+    },
+    "AbsoluteLocalParentSinglePrivateDirectory": {
+      "text": "An absolute local parent and a single private directory name are required.",
+      "role": "error"
+    },
+    "PrivateAnalysisDirectoryCouldNotCreated": {
+      "text": "The private analysis directory could not be created.",
+      "role": "error"
+    },
+    "AnalysisStorageAncestorNotOrdinaryDirectory": {
+      "text": "An analysis storage ancestor is not an ordinary directory.",
+      "role": "error"
+    },
+    "PrivateAnalysisStorageAncestryChanged": {
+      "text": "The private analysis storage ancestry changed.",
+      "role": "error"
+    },
+    "SelectedAnalysisStorageDirectoryMovedChanged": {
+      "text": "The selected analysis storage directory moved or changed.",
+      "role": "error"
+    },
+    "PrivateDestinationFreeSpaceCouldNot": {
+      "text": "Private destination free space could not be verified.",
+      "role": "error"
+    },
+    "PrivateAnalysisPublicationRequiresQualifiedLocal": {
+      "text": "Private analysis publication requires a qualified local APFS volume.",
+      "role": "error"
+    },
+    "PrivatePermissionsHistoryUnavailableThis": {
+      "text": "Private permissions history is unavailable on this filesystem.",
+      "role": "error"
+    },
+    "PrivateAnalysisPublicationUnavailableThis": {
+      "text": "Private analysis publication is unavailable on this filesystem.",
+      "role": "error"
+    },
+    "PrivateDestinationCapacityUnknown": {
+      "text": "Private destination capacity is unknown.",
+      "role": "error"
+    },
+    "EmptyPrivateStagingEntryChanged": {
+      "text": "The empty private staging entry changed.",
+      "role": "error"
+    },
+    "EmptyPrivateStagingEntryCouldNot": {
+      "text": "The empty private staging entry could not be unlinked.",
+      "role": "error"
+    },
+    "PrivateAnalysisEntryMissing": {
+      "text": "The private analysis entry is missing.",
+      "role": "error"
+    },
+    "SavedInventoryUseByPrivateStore": {
+      "text": "The saved inventory is in use by a private-store operation. Try again when it finishes.",
+      "role": "error"
+    },
+    "PrivateInventoryReaderLockingUnavailable": {
+      "text": "Private inventory reader locking is unavailable.",
+      "role": "error"
+    },
+    "PrivateInventoryReaderLockingRepeatedly": {
+      "text": "Private inventory reader locking was repeatedly interrupted.",
+      "role": "error"
+    },
+    "PrivateCatalogDirectoryChanged": {
+      "text": "The private catalog directory changed.",
+      "role": "error"
+    },
+    "PrivateCatalogCouldNotEnumerated": {
+      "text": "The private catalog could not be enumerated.",
+      "role": "error"
+    },
+    "PrivateCatalogEnumerationDidNotFinish": {
+      "text": "The private catalog enumeration did not finish.",
+      "role": "error"
+    },
+    "InvalidPrivateCatalogEntryName": {
+      "text": "Invalid private catalog entry name.",
+      "role": "error"
+    },
+    "PrivateCatalogDirectoryExceedsItsEnumeration": {
+      "text": "The private catalog directory exceeds its enumeration limit.",
+      "role": "error"
+    },
+    "PrivateCatalogContainsUnsupportedEntryName": {
+      "text": "The private catalog contains an unsupported entry name.",
+      "role": "error"
+    },
+    "AnalysisStorageOwnerDoesNotMatch": {
+      "text": "The analysis storage owner does not match this ordinary user.",
+      "role": "error"
+    },
+    "AnalysisStoragePermissionsNotOwnerPrivate": {
+      "text": "Analysis storage permissions are not owner-private.",
+      "role": "error"
+    },
+    "AnalysisStorageNotOrdinaryDirectoryFile": {
+      "text": "Analysis storage is not an ordinary directory or file.",
+      "role": "error"
+    },
+    "AnalysisStorageHardLinkCountChanged": {
+      "text": "The analysis storage hard-link count changed.",
+      "role": "error"
+    },
+    "PrivateInventoryExceedsSupportedFileSize": {
+      "text": "The private inventory exceeds the supported file-size limit.",
+      "role": "error"
+    },
+    "PrivateAnalysisAclInspectionCouldNot": {
+      "text": "Private analysis ACL inspection could not be initialized.",
+      "role": "error"
+    },
+    "PrivateAnalysisACLsCouldNotChecked": {
+      "text": "Private analysis ACLs could not be checked.",
+      "role": "error"
+    },
+    "PrivateAnalysisACLsCouldNotRead": {
+      "text": "Private analysis ACLs could not be read.",
+      "role": "error"
+    },
+    "AnalysisStorageRequiresNoExtendedAcl": {
+      "text": "Analysis storage requires no extended ACL entries.",
+      "role": "error"
+    },
+    "PublicationHasNotConfirmed": {
+      "text": "Publication has not been confirmed.",
+      "role": "error"
+    },
+    "CapacityRequiresImmutablePublishedFile": {
+      "text": "Capacity requires an immutable published file.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityLockingUnavailable": {
+      "text": "Private profile capacity locking is unavailable.",
+      "role": "error"
+    },
+    "PrivateProfileCapacityLockingRepeatedly": {
+      "text": "Private profile capacity locking was repeatedly interrupted.",
+      "role": "error"
+    },
+    "PrivateInventoryDataDurabilityCouldNot": {
+      "text": "Private inventory data durability could not be confirmed.",
+      "role": "error"
+    },
+    "ThisPrivateFileCannotPublished": {
+      "text": "This private file cannot be published.",
+      "role": "error"
+    },
+    "InventoryCouldNotPublishedUnderNew": {
+      "text": "The inventory could not be published under a new name. Keep any existing file and choose another name.",
+      "role": "error",
+      "safety": true
+    },
+    "NewlyPublishedPrivateInventoryChanged": {
+      "text": "The newly published private inventory changed.",
+      "role": "error"
+    },
+    "NewlyPublishedPrivateInventoryDurabilityCould": {
+      "text": "The newly published private inventory durability could not be confirmed.",
+      "role": "error"
+    },
+    "PrivateInventoryDirectoryDurabilityCouldNot": {
+      "text": "Private inventory directory durability could not be confirmed.",
+      "role": "error"
+    },
+    "PrivateAnalysisStorageIdentityUnavailable": {
+      "text": "Private analysis storage identity is unavailable.",
+      "role": "error"
+    },
+    "PrivateAnalysisStorageHandleCouldNot": {
+      "text": "A private analysis storage handle could not be opened.",
+      "role": "error"
+    },
+    "DirectoryEnumerationUnavailable": {
+      "text": "Directory enumeration is unavailable.",
+      "role": "error"
+    },
+    "DirectoryEnumerationDidNotFinish": {
+      "text": "Directory enumeration did not finish.",
+      "role": "error"
+    }
+  }
+}

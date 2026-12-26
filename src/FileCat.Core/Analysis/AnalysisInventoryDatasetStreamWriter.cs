@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -9,7 +11,7 @@ public static partial class AnalysisInventoryFormat
     internal static async Task<long> WriteDatasetStreamAsync(AnalysisIndexedGraphReader reader, Guid inventoryId,
         Stream destination, DeviceIoScheduler io, AnalysisIoDevices devices, CancellationToken cancellation)
     {
-        if (inventoryId == Guid.Empty || !destination.CanWrite) throw new ArgumentException("A generated inventory identity and writable stream are required.");
+        if (inventoryId == Guid.Empty || !destination.CanWrite) throw Fault.New<ArgumentException>(AnalysisMsg.GeneratedInventoryIdentityWritableStreamRequiredText);
         await DatasetSaves.WaitAsync(cancellation).ConfigureAwait(false);
         long reservation = 0, total = 0;
         try

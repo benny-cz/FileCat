@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'eng/winget/**'
+      - 'eng/localization/messages/FileCat.System/**'
       - '.github/workflows/winget.yml'
   workflow_dispatch:
     inputs:
@@ -26,6 +27,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+
 jobs:
   validate:
     if: github.event_name != 'release' || !github.event.release.prerelease
@@ -36,6 +40,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+        with:
+          global-json-file: global.json
+      - name: Build the localization tool, which writes the manifest's texts
+        run: dotnet build eng/localization/tool -c Release -v:q -clp:NoSummary
       - name: Verify release, validate manifests and test ${{ inputs.install_method || 'DirectInstaller' }}
         shell: pwsh
         env:

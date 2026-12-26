@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C01a",
+  "messages": {
+    "TrailingData": {
+      "text": "The archive has data after its end.",
+      "role": "label"
+    },
+    "Choose": {
+      "text": "Choose a folder to open.",
+      "role": "label"
+    },
+    "ThisCannotUndone": {
+      "text": "This cannot be undone.",
+      "role": "label"
+    },
+    "AllFiles": {
+      "text": "All files",
+      "role": "label",
+      "note": "Label in the window of rule C01a."
+    },
+    "TextFiles": {
+      "text": "Text files",
+      "role": "label",
+      "note": "Label in the window of rule C01a."
+    }
+  }
+}

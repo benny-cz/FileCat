@@ -2,8 +2,8 @@ using FileCat.App.Services;
 
 namespace FileCat.App.Tests;
 
-// Plan §16.1: ordinary startup registers only qualified writing routes: those listed for this runtime, and nothing on a
-// runtime with none (win-arm64, linux-arm64).
+// Plan §16.1: ordinary startup registers only qualified writing routes: those listed for this runtime, nothing on a
+// runtime with none (win-arm64, linux-arm64), and no native writer in the Flatpak.
 public sealed class ArchiveProductionCompositionTests
 {
     [Fact]
@@ -12,6 +12,15 @@ public sealed class ArchiveProductionCompositionTests
         string runtime = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier;
         bool listed = FileCat.Core.Archives.ArchiveWriteRoutes.Qualified.Any(route => route.RuntimeIdentifier == runtime);
         var backends = AppServices.ProductionArchiveBackends();
+        string? expectedFlatpakRoute = Environment.GetEnvironmentVariable("FILECAT_EXPECT_FLATPAK_ROUTE");
+        if (expectedFlatpakRoute is not null)
+            Assert.Equal(expectedFlatpakRoute == "1", DesktopReleaseFeatures.FlatpakRoute);
+        if (DesktopReleaseFeatures.FlatpakRoute)
+        {
+            Assert.True(OperatingSystem.IsLinux());
+            Assert.Null(backends);
+            return;
+        }
         Assert.Equal(listed, backends is not null);
         if (backends is null) return;
         // Every listed format is composed. A target is covered where its file system is listed and the writer can write it
@@ -22,8 +31,12 @@ public sealed class ArchiveProductionCompositionTests
         string? problem = AppServices.PlatformTargetProblem(target);
         foreach (var route in FileCat.Core.Archives.ArchiveWriteRoutes.Qualified.Where(route => route.RuntimeIdentifier == runtime))
         {
-            var plan = new FileCat.Core.Archives.ArchivePlan(target, null, [],
-                Profile: route.Format == FileCat.Core.Archives.ArchiveWriteFormat.Rar5 ? FileCat.Core.Archives.ArchiveWriteProfile.ForRar5() : new(route.Format));
+            var plan = new FileCat.Core.Archives.ArchivePlan(target, null, [], Profile: route.Format switch
+            {
+                FileCat.Core.Archives.ArchiveWriteFormat.Rar5 => FileCat.Core.Archives.ArchiveWriteProfile.ForRar5(),
+                FileCat.Core.Archives.ArchiveWriteFormat.Cab => FileCat.Core.Archives.ArchiveWriteProfile.ForCab(FileCat.Core.Archives.ArchiveCabMethod.Lzx, 21, 2),
+                _ => new(route.Format),
+            });
             Assert.Equal(listedHere && problem is null, backends.Covers(plan));
             if (listedHere && problem is not null) Assert.Equal(problem, backends.Availability(plan).Reason);
         }

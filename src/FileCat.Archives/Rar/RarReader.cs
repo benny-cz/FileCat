@@ -1,5 +1,7 @@
 using FileCat.Archives.Rar15;
 using FileCat.Core.Content;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Rar;
 
@@ -38,7 +40,7 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
         _bitReaders.Add(_bits);
     }
 
-    public string Format => _volumes.Count > 1 ? $"RAR ({_volumes.Count} volumes)" : "RAR";
+    public LocalizedText Format => _volumes.Count > 1 ? RarMsg.RarVolumesText(_volumes.Count) : ArchiveFormats.NameText(ArchiveKind.Rar);
 
     public bool SharesCursor => _archive.Solid;
 
@@ -81,7 +83,7 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
         }
         catch (Exception ex) when (ex is not (IOException or UnauthorizedAccessException or InvalidDataException or OperationCanceledException))
         {
-            throw new InvalidDataException("The archive cannot be read: " + ex.Message, ex);
+            throw Fault.New<InvalidDataException>(FormatsMsg.ArchiveCannotBeReadText(ErrorText.ForPeople(ex)), ex);
         }
     }
 
@@ -105,12 +107,12 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
         }
     }
 
-    public IEnumerable<MemberInfo> List(Action<string> warn, CancellationToken ct)
+    public IEnumerable<MemberInfo> List(Action<LocalizedText> warn, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var warnings = new List<string>(_archive.Warnings);
+        var warnings = new List<LocalizedText>(_archive.Warnings);
         if (_numberedVolumeGap && !warnings.Contains(RarArchiveWarnings.MissingVolumes)) warnings.Add(RarArchiveWarnings.MissingVolumes);
-        foreach (string warning in warnings) warn(warning);
+        foreach (var warning in warnings) warn(warning);
         for (int i = 0; i < _archive.Members.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
@@ -123,12 +125,14 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
     public Stream Open(int index, CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if ((uint)index >= (uint)_archive.Members.Count) throw new FileNotFoundException("The member is no longer in the archive.");
+        if ((uint)index >= (uint)_archive.Members.Count) throw Fault.New<FileNotFoundException>(FormatsMsg.MemberNoLongerInArchiveText);
         var member = _archive.Members[index];
         if (member.Kind != MemberKind.File) return Stream.Null;
-        if (member.Encrypted && !CanDecrypt(member)) throw new InvalidDataException(_password is null
-            ? "This member is encrypted; FileCat does not ask for archive passwords." : member.EncryptionError ?? "Password reading for this older RAR encryption format is not implemented.");
-        if (!member.Complete) throw new InvalidDataException("This member continues in a volume that is missing.");
+        // RAR5 parameters parsed and no password held: Reread asks for it. Older RAR encryption has no reader here.
+        if (member.Encrypted && !CanDecrypt(member)) throw Fault.New<InvalidDataException>(_password is null && member.Encryption is not null
+            ? Core.Archives.ArchiveReadPasswords.LockedMember
+            : member.EncryptionError ?? RarMsg.PasswordReadingThisOlderRarEncryptionText);
+        if (!member.Complete) throw Fault.New<InvalidDataException>(RarMsg.ThisMemberContinuesVolumeThatMissingText);
         try
         {
             var stream = member.Method == 0
@@ -138,7 +142,7 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
         }
         catch (Exception ex) when (ex is not (IOException or OperationCanceledException or InvalidDataException))
         {
-            throw new InvalidDataException("The archive cannot be read: " + ex.Message, ex);
+            throw Fault.New<InvalidDataException>(FormatsMsg.ArchiveCannotBeReadText(ErrorText.ForPeople(ex)), ex);
         }
     }
 
@@ -182,8 +186,8 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
         {
             var earlier = _archive.Members[i];
             if (!IsCompressedFile(earlier)) continue;
-            if (earlier.Encrypted && !CanDecrypt(earlier) || !earlier.Complete) throw new InvalidDataException("An earlier member of this solid archive cannot be decoded, so this one cannot either.");
-            if (DecoderFamily(earlier.Version) != DecoderFamily(member.Version)) throw RarData.Unsupported("a solid run that changes compression version");
+            if (earlier.Encrypted && !CanDecrypt(earlier) || !earlier.Complete) throw Fault.New<InvalidDataException>(RarMsg.EarlierMemberThisSolidArchiveCannotText);
+            if (DecoderFamily(earlier.Version) != DecoderFamily(member.Version)) throw RarData.Unsupported(RarMsg.SolidRunChangesCompressionVersionText);
             Prepare(Start(i, solid: i != runStart || earlier.SolidContinuation, ct), earlier);
         }
         return Start(index, solid: true, ct);
@@ -235,15 +239,16 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
         var member = _archive.Members[index];
         if (member.Version == 15)
         {
-            if (_rar15 is null) throw RarData.Unsupported("a solid run that changes compression version");
+            if (_rar15 is null) throw RarData.Unsupported(RarMsg.SolidRunChangesCompressionVersionText);
             // RAR 1.5 has no end marker: the decoder needs the size, and a member without one cannot be decoded.
-            if (member.UnpackedSize < 0) throw RarData.Unsupported("a RAR 1.5 member whose size the archive does not record");
-            _rar15.StartMember(new RarPackedStream(_volumes, member.Segments), member.UnpackedSize, solid);
+            if (member.UnpackedSize < 0) throw RarData.Unsupported(RarMsg.Rar15MemberWithoutRecordedSizeText);
+            try { _rar15.StartMember(new RarPackedStream(_volumes, member.Segments), member.UnpackedSize, solid); }
+            catch (InvalidDataException ex) when (Rar15Errors.IsUnworded(ex)) { throw Rar15Errors.Word(ex); }
             _decoded = RarMemberStream.External(member, _rar15.Read, ct);
         }
         else
         {
-            if (_decoder is null) throw RarData.Unsupported("a solid run that changes compression version");
+            if (_decoder is null) throw RarData.Unsupported(RarMsg.SolidRunChangesCompressionVersionText);
             var packed = OpenPacked(member);
             _bits.Reset(packed);
             _decoder.StartMember(_bits, solid, member.UnpackedSize);
@@ -269,7 +274,7 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
         50 => new Rar5Decoder(rar7: false),
         70 => new Rar5Decoder(rar7: true),
         29 => new Rar3Decoder(),
-        _ => throw RarData.Unsupported($"compression version {version}"),
+        _ => throw RarData.Unsupported(RarMsg.CompressionVersionText(version)),
     };
 
     public void Dispose()
@@ -294,7 +299,22 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
     }
 }
 
+/// <summary>
+/// The RAR 1.5 library is independent of FileCat and words its errors in English. Where they can reach a person they become
+/// texts of FileCat; the library's error stays as the cause, for the technical details.
+/// </summary>
+internal static class Rar15Errors
+{
+    /// <summary>The library's own error, not one that FileCat's reading of the volumes raised underneath it.</summary>
+    public static bool IsUnworded(InvalidDataException error) => LocalizedText.Of(error) is null;
+
+    public static InvalidDataException Word(InvalidDataException error) => Fault.New<InvalidDataException>(
+        error.Message.Contains("ends early", StringComparison.Ordinal) // l10n: technical (the library's exception text)
+            ? WritingMsg.ArchivesCompressedDataEndsEarlyText
+            : RarMsg.CompressedDataDamagedText, error);
+}
+
 internal static class RarArchiveWarnings
 {
-    public const string MissingVolumes = "Some volumes of this archive are missing; members that continue in them cannot be extracted.";
+    public static LocalizedText MissingVolumes => FormatsMsg.MissingVolumesText;
 }

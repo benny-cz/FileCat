@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Resources;
@@ -35,24 +37,28 @@ public interface IPartialContent
     IReadOnlyList<(long Offset, long Length)> MissingRanges { get; }
 
     /// <summary>Why even the bytes that are there may not be the item's (a recovered file whose start is a guess), or null.</summary>
-    string? Caveat => null;
+    LocalizedText? Caveat => null;
 }
 
 public static class PartialContent
 {
-    /// <summary>"24 KiB of 40 KiB are lost (bytes 16,384–40,959) and are zeros in this copy."</summary>
-    public static string Describe(IReadOnlyList<(long Offset, long Length)> missing, long total)
+    /// <summary>"24 KiB of 40 KiB are lost (bytes 16,384–40,959) and are zeros here, not the file's data."</summary>
+    public static LocalizedText Describe(IReadOnlyList<(long Offset, long Length)> missing, long total)
     {
         long lost = missing.Sum(m => m.Length);
-        var ranges = string.Join(", ", missing.Take(3).Select(m => $"{m.Offset:N0}–{m.Offset + m.Length - 1:N0}")) + (missing.Count > 3 ? $", and {missing.Count - 3} more" : "");
-        return $"{Size(lost)} of {Size(total)} are lost (bytes {ranges}) and are zeros here, not the file's data.";
+        var ranges = missing.Select(range => Fmt.Range(Position(range.Offset), Position(range.Offset + range.Length - 1)));
+        return ResourcesMsg.PartsLostText(lost, total,
+            Fmt.List(ranges, missing.Count > Shown ? ListKind.And : ListKind.Plain, Shown, missing.Count - Shown));
     }
 
-    private static string Size(long n) => n < 1024 ? $"{n} bytes" : n < 1024 * 1024 ? $"{n / 1024.0:0.#} KiB" : $"{n / (1024.0 * 1024):0.#} MiB";
+    /// <summary>The ranges that are named; the rest is counted.</summary>
+    private const int Shown = 3;
+
+    private static LocalizedText Position(long offset) => LocalizedText.Of(MessageArg.Number(offset));
 }
 
 /// <summary>Weak revision evidence: length + modification time (+ native file id when known).</summary>
-public readonly record struct ContentRevision(long Length, long ModifiedTicks, string? NativeId = null);
+public readonly record struct ContentRevision(long Length, long ModifiedTicks, [Technical] string? NativeId = null);
 
 /// <summary>Local file content opened with full sharing so viewers never block other programs (§9.5).</summary>
 public sealed class FileContentSource : IContentSource
@@ -117,7 +123,7 @@ public sealed class MemoryContentSource : IContentSource
     /// <summary>Borrow a logical slice without copying unused capacity from an extraction buffer.</summary>
     public MemoryContentSource(string displayName, ArraySegment<byte> data)
     {
-        _data = data.Array ?? throw new ArgumentException("A backing array is required.", nameof(data));
+        _data = data.Array ?? throw Fault.Attach(new ArgumentException(ResourcesMsg.BackingArrayRequired, nameof(data)), ResourcesMsg.BackingArrayRequiredText);
         _offset = data.Offset;
         _length = data.Count;
         DisplayName = displayName;

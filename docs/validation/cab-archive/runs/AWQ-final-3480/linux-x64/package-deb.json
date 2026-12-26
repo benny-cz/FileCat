@@ -1,0 +1,53 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-deb",
+  "rid": "linux-x64",
+  "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "result": "passed",
+  "routeOutcome": "passed",
+  "packageKind": "deb",
+  "packageSha256": "f0faefb505a5c920397444ee3d5012a12fe6035c43c0f83b54283b5b83588571",
+  "workerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+  "appAssemblySha256": "5560b7e7d1cf022d79828116142b39121249eae4f182486b3ef8251b1c1273e2",
+  "extractionInventory": {
+    "packageSha256": "f0faefb505a5c920397444ee3d5012a12fe6035c43c0f83b54283b5b83588571",
+    "workerFile": "FileCat",
+    "workerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+    "verification": "passed",
+    "workerPath": "/opt/filecat/FileCat",
+    "method": "data.tar member hashed (7-Zip 24.01 opened the zstd member); the installed route lane hashed the same bytes at the install path",
+    "appAssemblySha256": "5560b7e7d1cf022d79828116142b39121249eae4f182486b3ef8251b1c1273e2",
+    "appAssemblyPath": "/opt/filecat/FileCat.dll",
+    "appAssemblyFile": "FileCat.dll"
+  },
+  "sources": [
+    {
+      "file": "filecat_1.0.0-dev_amd64.deb",
+      "sha256": "f0faefb505a5c920397444ee3d5012a12fe6035c43c0f83b54283b5b83588571"
+    },
+    {
+      "file": "FileCat",
+      "sha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927"
+    },
+    {
+      "file": "FileCat.dll",
+      "sha256": "5560b7e7d1cf022d79828116142b39121249eae4f182486b3ef8251b1c1273e2"
+    },
+    {
+      "file": "linux-package-route-3480.trx",
+      "sha256": "7cb7e5e386e98012f6fcdef2eee84f4efd988b0c65a31acc707972578924cfe3"
+    },
+    {
+      "file": "linux-deb-location-3480.trx",
+      "sha256": "554e8ee8b121a254e0362fbb9787f61171bb10afccf9c635878fc4fd7c6c27d5"
+    },
+    {
+      "file": "linux-package-route-3480.json",
+      "sha256": "cf18d888cc53d52eb20321f53b1c9f401097efd6267b365a8d2706433a185d02"
+    },
+    {
+      "file": "sbom-1.0.0-dev-linux-x64-deb.spdx.json",
+      "sha256": "4eca0bc153695c0ea5a9747f619e7d56c0227a9efb46d8ffc2c9102d50e0a99c"
+    }
+  ]
+}

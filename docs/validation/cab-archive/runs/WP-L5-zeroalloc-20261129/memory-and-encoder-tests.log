@@ -1,0 +1,6 @@
+Encoder source commit: eeb246fc3
+Encoder test commit: b0db5ba0a
+Windows Release net10.0 FileCat.Core.Tests.dll SHA-256: 71113b30acc98e3b06cfd4abeffe8559fd560e7cbd8ac229c39bfd82ac6a25c8
+CabLzxEncoderTests: 43 passed, 0 failed, 0 skipped (encoder-tests.trx).
+LZX retained arrays: 83000436 bytes; limit: 83886080 bytes.
+Warm Encode allocations: zero bytes in the ordinary, frame guard, and cost split tests.

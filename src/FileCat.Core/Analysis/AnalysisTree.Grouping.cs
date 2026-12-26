@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -19,7 +21,7 @@ public sealed partial class AnalysisTree
         {
             cancellation.ThrowIfCancellationRequested();
             depth.Add(node.Id, node.ParentId == 0 ? 1 : checked(depth[node.ParentId] + 1));
-            if (depth[node.Id] > AnalysisLimits.Depth + 1) throw new InvalidDataException("Invalid captured grouping depth.");
+            if (depth[node.Id] > AnalysisLimits.Depth + 1) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidCapturedGroupingDepthText);
             if (node.Kind == AnalysisKind.File && node.IncludedByPolicy)
                 definitions.Add(node.Id, AnalysisGroupingRules.Classify(dimension, node, Object(node), snapshot.Identity, snapshot.Roots));
         }
@@ -72,6 +74,7 @@ public sealed partial class AnalysisTree
                 var row = new AnalysisDatasetGroupRow(Member(node, group.Kind != AnalysisGroupKind.Entries), amount.Export(node.Kind == AnalysisKind.File ? 1UL : 0, group.Totals.CompatibleBasis), shared.Contains(id));
                 var item = AnalysisGroupedChart.MemberItem(row, group.Definition.Key, projection.Metric);
                 bool reference = group.Kind == AnalysisGroupKind.SharedAcrossGroups;
+                // l10n: technical (keys of tree items)
                 string key = reference ? "group-reference:" + group.Definition.Key + ":" + Key(id) : Key(id);
                 item = item with { Key = key, NameEvidence = AnalysisNames.NameEvidence(node), CapturedNode = node,
                     Unknown = item.Unknown || node.MetadataState != MeasurementState.Known || incomplete.Contains(id),
@@ -83,9 +86,10 @@ public sealed partial class AnalysisTree
             var bucket = Amount(group.Definition.Key, 0); total.Add(bucket);
             if (bucket.Charges != 0)
             {
+                // l10n: technical (keys of tree items)
                 string key = "group-shared:" + group.Definition.Key;
                 var totals = bucket.Export(0, group.Totals.CompatibleBasis); UInt128 value = AnalysisGroupedChart.Area(totals, projection.Metric);
-                items.Add(key, new(key, group.Definition.Key, "Shared files — charged once", null, AnalysisKind.Special, true, true,
+                items.Add(key, new(key, group.Definition.Key, AnalysisMsg.SharedFilesChargedOnceText, null, AnalysisKind.Special, true, true,
                     value, 0, 0, bucket.Missing.Count != 0 || projection.Metric == AnalysisMetric.UniqueFileSize && bucket.Unverified != 0, false, "shared", [], references[group.Definition.Key].Order().ToImmutableArray())
                     { IdentityUnverified = bucket.Unverified, LogicalUnknown = true,
                         ReportTotals = retainReportStatistics ? totals : null, ReportLogical = retainReportStatistics ? new(0, 0, ImmutableDictionary<MeasurementState, ulong>.Empty) : null });
@@ -93,7 +97,7 @@ public sealed partial class AnalysisTree
             }
             if (total.Known != group.Totals.Known || total.Unverified != group.Totals.IdentityUnverified ||
                 total.Missing.Count != group.Totals.Missing.Count || total.Missing.Any(p => group.Totals.Missing.GetValueOrDefault(p.Key) != p.Value) || assigned != group.ChartArea(projection.Metric))
-                throw new InvalidDataException("Grouped member display does not match its accounting scope.");
+                throw Fault.New<InvalidDataException>(AnalysisMsg.GroupedMemberDisplayDoesNotMatchText);
             var summary = new AnalysisDatasetGroup(group.Definition, group.Kind, group.Totals, group.Logical, (ulong)group.Members.Length, total.Charges)
                 { Shared = bucket.Export(0, group.Totals.CompatibleBasis), SharedCharges = bucket.Charges };
             if (group.Kind == AnalysisGroupKind.SharedAcrossGroups)
@@ -115,7 +119,7 @@ public sealed partial class AnalysisTree
         UInt128 logical = 0; ulong files = 0, unknown = 0;
         foreach (var group in grouped.Groups)
         { cancellation.ThrowIfCancellationRequested(); logical = checked(logical + group.Logical.KnownBytes); files = checked(files + group.Logical.Files); unknown = checked(unknown + group.Logical.UnknownFiles); }
-        items.Add(RootKey, new(RootKey, "", "All groups — " + AnalysisGroupingRules.Title(dimension), null, AnalysisKind.Directory, true, true,
+        items.Add(RootKey, new(RootKey, "", AnalysisMsg.AllGroupsByText(AnalysisGroupingRules.Title(dimension)), null, AnalysisKind.Directory, true, true,
             AnalysisGroupedChart.Area(projection.Totals, projection.Metric), logical, files,
             !projection.Totals.CompatibleBasis || projection.Totals.Missing.Count != 0 || snapshot.Coverage != NamespaceCoverage.CompleteUnderPolicy || projection.Metric == AnalysisMetric.UniqueFileSize && projection.Totals.IdentityUnverified != 0,
             false, "folder", grouped.Groups.Select(g => g.Definition.Key).ToImmutableArray(), rootMembers)
@@ -136,7 +140,7 @@ public sealed partial class AnalysisTree
         GroupAmount Amount(string group, ulong owner)
         {
             if (ledger.TryGetValue((group, owner), out var amount)) return amount;
-            if (!groups.ContainsKey(group) || owner != 0) throw new InvalidDataException("The grouped owner is absent from its captured members.");
+            if (!groups.ContainsKey(group) || owner != 0) throw Fault.New<InvalidDataException>(AnalysisMsg.GroupedOwnerAbsentFromItsCapturedText);
             ledger.Add((group, owner), amount = new()); return amount;
         }
         void SharedReferences(string group, ImmutableArray<ulong> aliases)
@@ -146,7 +150,7 @@ public sealed partial class AnalysisTree
         }
         string ChargeGroup(ImmutableArray<ulong> aliases)
         {
-            if (aliases.IsEmpty) throw new InvalidDataException("A grouped charge has no captured aliases.");
+            if (aliases.IsEmpty) throw Fault.New<InvalidDataException>(AnalysisMsg.GroupedChargeHasNoCapturedAliasesText);
             var first = definitions[aliases[0]]; bool different = false;
             foreach (ulong id in aliases) { cancellation.ThrowIfCancellationRequested(); different |= definitions[id].Key != first.Key; }
             return different ? AnalysisGroupingRules.Shared.Key : first.Key;

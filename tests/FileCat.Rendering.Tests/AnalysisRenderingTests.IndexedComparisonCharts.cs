@@ -84,7 +84,7 @@ public sealed partial class AnalysisRenderingTests
             Assert.Contains("Observed net change:", await ClipboardExtensions.TryGetTextAsync(window.Clipboard!));
             await Until(() => apply.IsEnabled);
             if (metric == AnalysisMetric.FileSize)
-                foreach (string theme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander" })
+                foreach (string theme in ThemePalette.All.Select(palette => palette.Name))
                     foreach (int mode in new[] { 1, 2 })
                     {
                         ThemeManager.Apply(theme); choice.SelectedIndex = mode; Click(window, "Apply comparison chart"); await Until(() => apply.IsEnabled);
@@ -100,7 +100,7 @@ public sealed partial class AnalysisRenderingTests
                     }
             var metricChoice = ComparisonControl<ComboBox>(window, "Comparison metric")!;
             metricChoice.SelectedIndex = (int)(metric == AnalysisMetric.Files ? AnalysisMetric.FileSize : AnalysisMetric.Files);
-            await Until(() => metricChoice.IsEnabled && ComparisonControl<ListBox>(window, "Captured comparison rows")!.ItemCount > 0, () => ComparisonText(window));
+            await Until(() => !window.ComparisonReading && metricChoice.IsEnabled && ComparisonControl<ListBox>(window, "Captured comparison rows")!.ItemCount > 0, () => ComparisonText(window));
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<AnalysisChartControl>(), control => control.IsEffectivelyVisible);
             choice.SelectedIndex = 2; side.SelectedIndex = 0; Click(window, "Apply comparison chart");
             await Until(() => apply.IsEnabled && window.GetVisualDescendants().OfType<SunburstControl>().Any(control => control.IsEffectivelyVisible), () => ComparisonText(window));

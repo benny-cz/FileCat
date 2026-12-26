@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -19,7 +21,7 @@ internal sealed class EditPreparedSaveCopy(ArchiveRetainedBinding source,Archive
     internal void Review(CancellationToken ct)
     {Source.File.Review(Source.Reviewed,ct);Output.File.Review(Output.Reviewed,ct);}
     internal void ClaimPublication()
-    {if(Interlocked.Exchange(ref publicationClaimed,1)!=0)throw new IOException("The saved-copy preparation already has a publication owner.");}
+    {if(Interlocked.Exchange(ref publicationClaimed,1)!=0)throw Fault.New<IOException>(EditMsg.SavedCopyPreparationAlreadyHasPublicationText);}
 }
 
 internal static class EditSaveCopyPreparation
@@ -36,14 +38,14 @@ internal static class EditSaveCopyPreparation
             observed.MemberModified is not {FitsTicks:true}||source.ObjectIdentity!=observed.Version.Identity||
             stage.ObjectIdentity==source.ObjectIdentity||reservation.Kind!=ArchiveArtifactKind.Stage||
             reservation.MaximumLength!=observed.Version.Length)
-            throw new IOException("The saved edit needs complete bounded retained bytes, metadata and a distinct exact-size private stage.");
+            throw Fault.New<IOException>(EditMsg.SavedEditNeedsCompleteBoundedRetainedText);
         // The shared accounting type reserves at least one KiB, conservatively covering empty/small files too.
         var estimate=new ArchiveSpaceEstimate(0,Math.Max(1024,observed.Version.Length),0,0);
         var space=destination.ReviewSpace(reservation.ParentIdentity,estimate,ct);
         if(space.ParentIdentity!=reservation.ParentIdentity||space.Estimate!=estimate)throw Changed();
         space.RequireAvailable();
         try{if(stage.ReviewCreation(reservation,ct)!=stage.ObjectIdentity)throw Changed();}
-        catch(NotSupportedException error){throw new IOException("Saved-copy preparation requires an unused creator-owned private stage.",error);}
+        catch(NotSupportedException error){throw Fault.New<IOException>(EditMsg.SavedCopyPreparationRequiresUnusedCreatorText,error);}
         source.Review(observed,ct);Check();
         bool attempted=false;
         try
@@ -80,5 +82,5 @@ internal static class EditSaveCopyPreparation
         }
         finally{if(attempted)stage.StopWrites();}
     }
-    private static IOException Changed()=>new("The private saved-copy bytes or native ownership changed; retain the unpublished output for review.");
+    private static IOException Changed()=>Fault.New<IOException>(EditMsg.PrivateSavedCopyBytesNativeOwnershipText);
 }

@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Analysis;
@@ -63,15 +65,15 @@ public sealed unsafe partial class WindowsAnalysisBackend
         ArgumentNullException.ThrowIfNull(target);
         Guard();
         cancellation.ThrowIfCancellationRequested();
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         if (_nativeTimePrecisionTicks != 1 || Root.Assurance != IdentityAssurance.Verified || RootEntry.Cloud != false)
-            throw new NotSupportedException("A local NTFS source with verified identity is required for a stable primary-content read.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.LocalNtfsSourceWithVerifiedIdentityText);
         if (target.PathId == 0 || target.Bytes < 0 || target.Parents.IsDefault ||
             target.CreatedPrecisionTicks != 1 || string.IsNullOrEmpty(target.Identity) || !HasPrimaryVersion(target.Version) ||
             !AnalysisNames.IsOrdinaryChild(target.Name, windows: true) ||
             target.Parents.Length >= AnalysisBranchComponent.MaximumDepth ||
             target.Parents.Sum(component => (long)component.Name.Length + 1) + target.Name.Length > 8192)
-            throw new NotSupportedException("The requested file has no qualified native content binding.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.RequestedFileHasNoQualifiedNativeText);
         if (!target.Parents.IsEmpty) AnalysisBranchComponent.Validate(target.Parents, windows: true);
         if (target.RootDirectory is null && (!target.Parents.IsEmpty || RootEntry.Kind != AnalysisKind.File))
             throw new AnalysisSourceChangedException();
@@ -138,7 +140,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
                     { Length = (uint)sizeof(ObjectAttributes), Root = parent.DangerousGetHandle(), Name = (nint)(&empty) };
                 int status = NtCreateFile(out handle, ContentAccess, &attributes, out _, 0, 0, NtFile.ShareRead, NtFile.Open,
                     NtFile.NonDirectoryFile | NtFile.OpenReparsePoint | NtOpenNoRecall | 0x20u, 0, 0);
-                if (status < 0) throw NtFile.Error(status, "Open held primary content");
+                if (status < 0) throw NtFile.Error(status, AnalysisMsg.OpenHeldPrimaryContentText);
             }
             else
             {
@@ -146,7 +148,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
                     NtFile.NonDirectoryFile | NtFile.OpenReparsePoint | NtOpenNoRecall, out handle, caseSensitive: true);
                 if (status is NtFile.NameNotFound or NtFile.PathNotFound or NtFile.NotADirectory)
                     throw new AnalysisSourceChangedException();
-                if (status < 0) throw NtFile.Error(status, "Open recorded primary content");
+                if (status < 0) throw NtFile.Error(status, AnalysisMsg.OpenRecordedPrimaryContentText);
             }
             return new(handle, reservation, RecordCloseFailure, _nativeClose);
         }
@@ -186,7 +188,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
     private static void RequireResidentContent(SafeHandle handle)
     {
         byte* basic = stackalloc byte[40];
-        if (!GetInfo(handle, 0, basic, 40)) throw new IOException("File attributes are unavailable for the primary-content read.");
+        if (!GetInfo(handle, 0, basic, 40)) throw Fault.New<IOException>(AnalysisMsg.FileAttributesUnavailablePrimaryContentReadText);
         if ((*(uint*)(basic + 32) & BlockedContentAttributes) != 0) throw new AnalysisSourceChangedException();
     }
 
@@ -245,7 +247,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
         public AnalysisPrimaryContentProof Complete(CancellationToken cancellation)
         {
             CheckActive(cancellation);
-            if (BytesRead != target.Bytes) throw new InvalidOperationException("Wait for the whole reviewed primary stream.");
+            if (BytesRead != target.Bytes) throw Fault.New<InvalidOperationException>(AnalysisMsg.WaitWholeReviewedPrimaryStreamText);
             try
             {
                 owner.RequirePrimaryBinding(target, handles, cancellation);
@@ -259,7 +261,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
         private void CheckActive(CancellationToken cancellation)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_completed || _invalidated) throw new InvalidOperationException("This content read has ended.");
+            if (_completed || _invalidated) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisContentReadHasEndedText);
             if (cancellation.IsCancellationRequested) { _invalidated = true; cancellation.ThrowIfCancellationRequested(); }
             owner.Guard();
         }

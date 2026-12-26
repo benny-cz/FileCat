@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 
@@ -13,7 +14,7 @@ public sealed class NativeSearchPredicateTests
         public bool IsArchive(string name) => name.EndsWith(".zip", StringComparison.Ordinal);
         public IEnumerable<ItemRef> List(string archivePath, CancellationToken ct)
         { Listings++; return [new(Parent, "member.txt", EntryKind.File, 8), new(Parent, "folder", EntryKind.Directory)]; }
-        public IReadOnlyDictionary<ItemRef, ItemRef> Revalidate(Location parent, IReadOnlySet<ItemRef> wanted, Action<string> issue, CancellationToken ct)
+        public IReadOnlyDictionary<ItemRef, ItemRef> Revalidate(Location parent, IReadOnlySet<ItemRef> wanted, Action<LocalizedText> issue, CancellationToken ct)
         { Lookups++; return wanted.ToDictionary(i => i, i => i); }
     }
 

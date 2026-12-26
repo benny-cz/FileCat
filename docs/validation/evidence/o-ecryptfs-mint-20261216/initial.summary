@@ -1,0 +1,14 @@
+stage=initial
+start_utc=2026-12-16T15:36:18Z
+end_utc=2026-12-16T15:37:04Z
+host=filecat-mint-qa kernel=6.14.0-37-generic arch=x86_64 user=uid=1000(fcqa) gid=1000(fcqa) groups=1000(fcqa),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),100(users),105(lpadmin),125(sambashare)
+package=filecat	1.1.1
+home_fs=585 ecryptfs /home/fcqa/.Private /home/fcqa
+lower_fs=33 ext4   /dev/sda2 /
+window_id=2097171
+window_name=fcqa — FileCat — fcqa
+settings_exists=no
+settings_sha256=absent
+log_exists=yes
+settings_errors=2
+workspace_pauses=1

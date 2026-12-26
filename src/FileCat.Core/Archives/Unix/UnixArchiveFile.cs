@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Unix;
@@ -63,12 +65,12 @@ internal sealed partial class UnixArchiveFile : Stream, IArchiveCreatePublicatio
         { Writeable(); writable = false; ct.ThrowIfCancellationRequested(); Validate(); parent.CheckPrivate(held); UnixArchiveNative.SyncFile(held); return CaptureVersion(ct); }
     }
     internal ArchiveUnixOuterMetadata CaptureOuterMetadata(CancellationToken ct = default)
-    { lock (parent.Gate) { Live(); if (writable) throw new InvalidOperationException("Seal the private artifact before reviewing metadata."); Validate(); return ArchiveUnixOuterMetadata.Capture(held, ct); } }
+    { lock (parent.Gate) { Live(); if (writable) throw Fault.New<InvalidOperationException>(ArchivesMsg.SealPrivateArtifactBeforeReviewingMetadataText); Validate(); return ArchiveUnixOuterMetadata.Capture(held, ct); } }
     internal ArchiveObjectVersion CaptureVersion(CancellationToken ct = default)
     {
         lock (parent.Gate)
         {
-            Live(); if (writable) throw new InvalidOperationException("Seal the private artifact before reviewing its version.");
+            Live(); if (writable) throw Fault.New<InvalidOperationException>(ArchivesMsg.SealPrivateArtifactBeforeReviewingItsText);
             var before = CaptureOuterMetadata(ct); long length = before.Native.Length; long offset = 0;
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); byte[] bytes = new byte[1 << 20];
             while (offset < length)
@@ -85,8 +87,8 @@ internal sealed partial class UnixArchiveFile : Stream, IArchiveCreatePublicatio
         UnixArchiveNative.Leaf(leaf); ArgumentNullException.ThrowIfNull(version); ArgumentNullException.ThrowIfNull(metadata);
         lock (parent.Gate)
         {
-            Live(); if (!artifact || writable) throw new InvalidOperationException("Only a sealed private artifact has namespace authority.");
-            if (leaf == KnownName) throw new ArgumentException("A distinct publication name is required.");
+            Live(); if (!artifact || writable) throw Fault.New<InvalidOperationException>(ArchivesMsg.OnlySealedPrivateArtifactHasNamespaceText);
+            if (leaf == KnownName) throw Fault.New<ArgumentException>(ArchivesMsg.DistinctPublicationNameRequiredText);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(held); Validate();
             if (version.Identity != Identity.ToString() || metadata.Identity != Identity || CaptureOuterMetadata(ct).Digest != metadata.Digest || CaptureVersion(ct) != version || CaptureOuterMetadata(ct).Digest != metadata.Digest)
                 throw Changed();
@@ -98,7 +100,7 @@ internal sealed partial class UnixArchiveFile : Stream, IArchiveCreatePublicatio
             {
                 int error = Marshal.GetLastPInvokeError();
                 if (error == 17 /* EEXIST: another object has the name; the no-replace rename changed nothing */) throw ArchiveWriteMessages.NameTaken(leaf);
-                throw new IOException("The exclusive archive name could not be claimed (errno " + error + ").");
+                throw Fault.New<IOException>(ArchivesMsg.ExclusiveArchiveNameNotClaimedText(error));
             }
             KnownName = leaf; namespaceChanged = true; // The syscall happened. Never hide this fact if post-review/durability fails.
             try
@@ -114,13 +116,13 @@ internal sealed partial class UnixArchiveFile : Stream, IArchiveCreatePublicatio
                 UnixArchiveNative.SyncDirectory(parent.Handle);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive rename occurred but requires reconciliation; retain the held object and both names: " + DisplayPath); }
+            { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RenamedArchiveRequiresReconciliationText(PathValue.Local(DisplayPath))); }
         }
     }
     internal void DeleteReviewed(ArchiveObjectVersion version, ArchiveUnixOuterMetadata metadata)
     {
         ArgumentNullException.ThrowIfNull(version); ArgumentNullException.ThrowIfNull(metadata);
-        lock (parent.Gate) { Live(); throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "No qualified exact-object Unix unlink primitive is available; retain this artifact for review."); }
+        lock (parent.Gate) { Live(); throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.NoQualifiedExactObjectUnixUnlinkText); }
     }
     private UnixStat Validate()
     {
@@ -136,14 +138,14 @@ internal sealed partial class UnixArchiveFile : Stream, IArchiveCreatePublicatio
         ObjectDisposedException.ThrowIf(disposed, this);
         if (crossParentTerminal)
             throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                "This held archive participated in a cross-directory exchange; reconcile both names before reopening either binding.");
+                ArchivesMsg.ThisHeldArchiveParticipatedCrossDirectoryText);
         if (removed)
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "This transaction object's name was removed; it cannot be used again.");
+            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ThisTransactionObjectsNameRemovedItText);
     }
-    private void Writeable() { Live(); if (!writable) throw new NotSupportedException("The held Unix archive is read-only."); }
+    private void Writeable() { Live(); if (!writable) throw Fault.New<NotSupportedException>(ArchivesMsg.HeldUnixArchiveReadOnlyText); }
     private void Range(long offset, int count) { if (offset < 0 || offset > maximum || count < 0 || count > maximum - offset) throw Budget(); }
-    private static ArchiveWriteException Budget() => new(ArchiveWriteReason.BudgetExceeded, "The Unix archive request exceeds its physical byte bound.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The held Unix archive content or metadata changed; retain it for review.");
+    private static ArchiveWriteException Budget() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, ArchivesMsg.UnixArchiveRequestExceedsItsPhysicalText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.HeldUnixArchiveContentMetadataChangedText);
     protected override void Dispose(bool disposing)
     {
         UnixArchiveFile? moved = null;

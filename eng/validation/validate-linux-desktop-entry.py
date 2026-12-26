@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the tar launcher with GNOME's real parser and spawned argv oracle.
+"""Check the tar launcher with GNOME's real parser and spawned argv oracle, and its removal.
 
 Run on a Linux desktop with PyGObject/Gio and desktop-file-validate. Fixtures and
 results are retained in a new evidence directory; no user menu entry is replaced.
@@ -74,16 +74,66 @@ def main():
             result["actual_argv"] = argv
             if argv != [str(executable), str(selected)]:
                 raise RuntimeError("native spawned executable/arguments differ")
+            removed = subprocess.run([str(helper), "--remove"], env=env, capture_output=True, text=True)
+            result["remove_exit"] = removed.returncode
+            if removed.returncode or entry.exists():
+                raise RuntimeError("--remove left this copy's menu entry: " + removed.stderr)
             result["passed"] = True
         except Exception as error:
             result["error"] = str(error)
         results.append(result)
         print(json.dumps(result, ensure_ascii=False), flush=True)
+    results.append(check_removal_ownership(args.helper, args.evidence_dir / "ownership"))
+    print(json.dumps(results[-1], ensure_ascii=False), flush=True)
     manifest = {"helper_sha256": hashlib.sha256(args.helper.read_bytes()).hexdigest(), "results": results,
                 "passed": sum(r["passed"] for r in results), "total": len(results)}
     (args.evidence_dir / "results.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
     print(f"{manifest['passed']}/{manifest['total']} passed")
     return 0 if all(r["passed"] for r in results) else 1
+
+
+def check_removal_ownership(source, root):
+    """--remove takes only the entry its own copy wrote; an unknown option writes nothing."""
+    result = {"case": "removal ownership", "passed": False}
+    menu = root / "isolated menu"
+    env = {**os.environ, "XDG_DATA_HOME": str(menu)}
+    entry = menu / "applications/filecat.desktop"
+    helpers = []
+    for name in ("first copy", "second copy"):
+        app_dir = root / name
+        app_dir.mkdir(parents=True)
+        helper = app_dir / "install-desktop-entry.sh"
+        shutil.copyfile(source, helper)
+        helper.chmod(0o700)
+        (app_dir / "filecat.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=FileCat\nExec=filecat %F\nIcon=filecat\nTerminal=false\n")
+        helpers.append(helper)
+
+    def run(helper, *arguments):
+        return subprocess.run([str(helper), *arguments], env=env, capture_output=True, text=True)
+    try:
+        refused = run(helpers[0], "--bogus")
+        result["unknown_option_exit"] = refused.returncode
+        if refused.returncode != 2 or entry.exists():
+            raise RuntimeError("an unknown option was not refused before writing")
+        absent = run(helpers[0], "--remove")
+        if absent.returncode or "No FileCat menu entry" not in absent.stdout:
+            raise RuntimeError("--remove without an entry did not say so")
+        for helper in helpers:
+            if run(helper).returncode:
+                raise RuntimeError("install failed")
+        second = entry.read_bytes()
+        kept = run(helpers[0], "--remove")
+        result["other_copy_remove_exit"] = kept.returncode
+        if kept.returncode != 1 or not entry.exists() or entry.read_bytes() != second:
+            raise RuntimeError("--remove took another copy's entry")
+        removed = run(helpers[1], "--remove")
+        if removed.returncode or entry.exists():
+            raise RuntimeError("--remove left its own copy's entry")
+        result["passed"] = True
+    except Exception as error:
+        result["error"] = str(error)
+    return result
 
 
 if __name__ == "__main__":

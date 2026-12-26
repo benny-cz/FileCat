@@ -1,5 +1,7 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using System.Globalization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Permissions;
 
@@ -8,6 +10,9 @@ public sealed class PermissionPrincipalNames : IDisposable
 {
     private readonly PrincipalNames _local;
 
+    /// <summary>A bounded, asynchronous name resolver for a local permissions snapshot.</summary>
+    public static PermissionPrincipalNames ForLocal(IOwnership ownership) => new(ownership);
+
     internal PermissionPrincipalNames(IOwnership ownership, Func<Principal, PrincipalName>? darwinUuidLookup = null) =>
         _local = new PrincipalNames(new LookupSource(ownership, darwinUuidLookup), () => Environment.TickCount64, maxQueued: 25, maxWorkers: 2);
 
@@ -15,9 +20,9 @@ public sealed class PermissionPrincipalNames : IDisposable
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (authority.Kind != PermissionAuthorityKind.Local || principal.Authority != authority.Id)
-            return new(NameStatus.Unavailable, Reason: "A name must be resolved by the authority that returned the principal.");
+            return new(NameStatus.Unavailable, Reason: PermissionsMsg.NameMustResolvedByAuthorityThatText);
         if (principal.Id.Length is 0 or > 184)
-            return new(NameStatus.Unavailable, Reason: "The principal exceeds the lookup limit.");
+            return new(NameStatus.Unavailable, Reason: PermissionsMsg.PrincipalExceedsLookupLimitText);
         var key = new Principal(principal.Kind, principal.Id,
             authority.Generation.ToString(CultureInfo.InvariantCulture) + ":" + authority.Id);
 
@@ -35,7 +40,7 @@ public sealed class PermissionPrincipalNames : IDisposable
             if (requested.Status != NameStatus.Pending) return requested;
             return await completion.Task.WaitAsync(TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false);
         }
-        catch (TimeoutException) { return new(NameStatus.Unavailable, Reason: "The account service did not return a name in time."); }
+        catch (TimeoutException) { return new(NameStatus.Unavailable, Reason: PermissionsMsg.AccountServiceDidNotReturnNameText); }
         finally { _local.Changed -= Publish; }
     }
 
@@ -51,7 +56,7 @@ public sealed class PermissionPrincipalNames : IDisposable
             // Only ResolveAsync can enqueue a key, after checking the snapshot's authority.
             var local = new Principal(key.Kind, key.Id);
             return key.Kind == PrincipalKind.DarwinUuid
-                ? darwinUuidLookup?.Invoke(local) ?? new(NameStatus.Unavailable, Reason: "The Darwin UUID resolver is unavailable.")
+                ? darwinUuidLookup?.Invoke(local) ?? new(NameStatus.Unavailable, Reason: PermissionsMsg.DarwinUuidResolverUnavailableText)
                 : ownership.LookUp(local);
         }
     }

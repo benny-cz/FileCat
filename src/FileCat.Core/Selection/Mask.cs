@@ -1,5 +1,8 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Selection;
 
@@ -38,20 +41,20 @@ public sealed partial class Mask
     /// <summary>Resolves <c>@name</c> to a saved filter's mask text, or null when there is none (set by the app).</summary>
     public static Func<string, string?>? SavedFilters { get; set; }
 
-    public static bool TryParse(string? text, out Mask mask, out string? error) => TryParse(text, false, SavedFilters, out mask, out error);
+    public static bool TryParse(string? text, out Mask mask, out LocalizedText? error) => TryParse(text, false, SavedFilters, out mask, out error);
 
     /// <summary>Parses with an explicit saved-filter resolver, without replacing the process-wide default.</summary>
-    public static bool TryParse(string? text, Func<string, string?>? savedFilters, out Mask mask, out string? error) =>
+    public static bool TryParse(string? text, Func<string, string?>? savedFilters, out Mask mask, out LocalizedText? error) =>
         TryParse(text, false, savedFilters, out mask, out error);
 
     /// <param name="plainMeansContains">
     /// Find's rule, as in Salamander: a mask without <c>*</c>, <c>?</c>, or <c>.</c> (and not quoted) matches the names
     /// that contain it, so <c>report</c> finds <c>Q3 report.pdf</c>.
     /// </param>
-    public static bool TryParse(string? text, bool plainMeansContains, out Mask mask, out string? error) =>
+    public static bool TryParse(string? text, bool plainMeansContains, out Mask mask, out LocalizedText? error) =>
         TryParse(text, plainMeansContains, SavedFilters, out mask, out error);
 
-    private static bool TryParse(string? text, bool plainMeansContains, Func<string, string?>? savedFilters, out Mask mask, out string? error)
+    private static bool TryParse(string? text, bool plainMeansContains, Func<string, string?>? savedFilters, out Mask mask, out LocalizedText? error)
     {
         error = null;
         try
@@ -61,7 +64,7 @@ public sealed partial class Mask
         }
         catch (ArgumentException ex)
         {
-            error = ex.Message;
+            error = ErrorText.ForPeople(ex);
             mask = All;
             return false;
         }
@@ -79,7 +82,7 @@ public sealed partial class Mask
         token.Length > 1 && token[0] == '@' && token.AsSpan(1).IndexOfAny('*', '?') < 0;
 
     public static Mask Parse(string text) =>
-        TryParse(text, out var m, out var error) ? m : throw new FormatException(error);
+        TryParse(text, out var m, out var error) ? m : throw Fault.New<FormatException>(error!);
 
     /// <summary>Matches a single item name.</summary>
     public bool IsMatch(string name, bool isDirectory = false) => IsMatch(name.AsSpan(), isDirectory);
@@ -188,8 +191,8 @@ public sealed partial class Mask
             }
             sb.Append(c);
         }
-        if (inQuotes) throw new ArgumentException("Unclosed quote in mask.");
-        if (inRegex) throw new ArgumentException("Unclosed regular expression in mask.");
+        if (inQuotes) throw Fault.New<ArgumentException>(SelectionMsg.UnclosedQuoteMaskText);
+        if (inRegex) throw Fault.New<ArgumentException>(SelectionMsg.UnclosedRegularExpressionMaskText);
         Flush(sb, current);
         return (include, exclude);
 
@@ -206,8 +209,8 @@ public sealed partial class Mask
         if (IsSavedFilterReference(token))
         {
             var name = token[1..];
-            if (depth >= 8) throw new ArgumentException($"Saved filters refer to each other in a loop (at \"@{name}\").");
-            var text = savedFilters?.Invoke(name) ?? throw new ArgumentException($"There is no saved filter named \"{name}\".");
+            if (depth >= 8) throw Fault.New<ArgumentException>(SelectionMsg.SavedFiltersReferToEachOtherText(name));
+            var text = savedFilters?.Invoke(name) ?? throw Fault.New<ArgumentException>(SelectionMsg.ThereNoSavedFilterNamedNameText(name));
             return new MaskPart(null, null, false) { Nested = ParseAt(text, depth + 1, false, savedFilters) };
         }
         if (token.Length >= 2 && token[0] == '/')

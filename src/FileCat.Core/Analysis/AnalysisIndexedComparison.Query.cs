@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -11,7 +13,7 @@ internal sealed partial class AnalysisIndexedComparison
         AnalysisRootDisplayIds? currentRootDisplayIds = null, CancellationToken cancellation = default)
     {
         AnalysisComparisonView.Validate(view);
-        if (view.Metric != Metric) throw new ArgumentException("Choose the metric of these comparison rows.", nameof(view));
+        if (view.Metric != Metric) throw Fault.Attach(new ArgumentException(AnalysisMsg.ChooseMetricTheseComparisonRows, nameof(view)), AnalysisMsg.ChooseMetricTheseComparisonRowsText);
         cancellation.ThrowIfCancellationRequested(); var lease = Retain(); bool transferred = false;
         try
         {
@@ -24,7 +26,7 @@ internal sealed partial class AnalysisIndexedComparison
         AnalysisRootDisplayIds? oldIds, AnalysisRootDisplayIds? newIds, CancellationToken cancellation)
     {
         var state = new QueryState(source); bool transferred = false;
-        if (Interlocked.CompareExchange(ref s_queryBuild, 1, 0) != 0) throw new InvalidOperationException("The comparison query builder is in use. Keep the applied view and retry.");
+        if (Interlocked.CompareExchange(ref s_queryBuild, 1, 0) != 0) throw Fault.New<InvalidOperationException>(AnalysisMsg.ComparisonQueryBuilderUseKeepAppliedText);
         try
         {
             bool before = view.QuerySide is AnalysisComparisonSide.Previous or AnalysisComparisonSide.Either || view.QuerySide == AnalysisComparisonSide.CurrentOrPrevious && source.HasPreviousOnlyRows;
@@ -159,7 +161,7 @@ internal sealed partial class AnalysisIndexedComparison
             while (offset + (ulong)rows.Count < Order.Count && rows.Count < maximum)
             {
                 token.ThrowIfCancellationRequested(); var row = source.ReadRow(Order.Read(offset + (ulong)rows.Count + 1, token).Value, token, out long cost);
-                if (cost > AnalysisLimits.BatchBytes) throw new IOException("A comparison scalar row exceeds the bounded page payload.");
+                if (cost > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.ComparisonScalarRowExceedsBoundedPageText);
                 if (cost > AnalysisLimits.BatchBytes - bytes) break;
                 rows.Add(row); bytes += cost;
             }

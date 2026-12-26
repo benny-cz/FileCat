@@ -1,0 +1,5 @@
+start_utc=2026-12-16T16:11:59Z
+uid=1000(marek) gid=1000(marek) groups=1000(marek),27(sudo)
+Linux BENNY-WORKSTATION 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+10.0.101
+end_utc=2026-12-16T16:14:49Z

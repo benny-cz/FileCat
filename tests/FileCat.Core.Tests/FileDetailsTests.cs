@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 
 namespace FileCat.Core.Tests;
@@ -14,8 +15,8 @@ public sealed class FileDetailsTests
         Assert.Equal(FactState.Unsupported, summary.Allocated.State);
         Assert.Equal(FactState.Unsupported, summary.Compression.State);
         Assert.Equal(FactState.Unsupported, summary.FileEncryption.State);
-        Assert.DoesNotContain("Off", summary.Compression.Describe());
-        Assert.DoesNotContain("0", summary.Allocated.Describe());
+        Assert.DoesNotContain("Off", summary.Compression.Describe(on => LocalizedText.Rendered(on ? "On" : "Off")));
+        Assert.DoesNotContain("0", summary.Allocated.Describe(value => LocalizedText.Rendered(value.ToString())));
         Assert.Throws<InvalidDataException>(() => UnixFileRecords.ParseLinuxDetails("/synthetic", new byte[255]));
     }
 
@@ -72,7 +73,7 @@ public sealed class FileDetailsTests
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(28), 0x81A4);
         BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(8), 0x10_0070);
 
-        ObservedFact<string> Restrictions(ulong mask)
+        ObservedFact<LocalizedText> Restrictions(ulong mask)
         {
             BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(56), mask);
             return UnixFileRecords.ParseLinuxDetails("/synthetic", bytes).Summary.Restrictions;
@@ -145,7 +146,7 @@ public sealed class FileDetailsTests
         Assert.Equal(state, fact.State);
         Assert.Equal(default, fact.Value);
         Assert.False(string.IsNullOrEmpty(fact.Reason));
-        Assert.StartsWith(state.ToString(), fact.Describe());
+        Assert.StartsWith(state.DisplayName(), fact.Describe(_ => LocalizedText.Rendered("a value")));
     }
 
     [Theory]
@@ -219,7 +220,7 @@ public sealed class FileDetailsTests
         Assert.Equal(0, empty.LogicalSize.Value);
         Assert.Equal(FactState.Known, empty.Allocated.State);
         Assert.Equal(0, empty.Allocated.Value);
-        Assert.Equal("0", empty.Allocated.Describe());
+        Assert.Equal("0", empty.Allocated.Describe(value => LocalizedText.Rendered(value.ToString())));
 
         // The same zero bytes without the returned bits are unsupported, never a measured zero.
         var unreturned = UnixFileRecords.ParseMacDetails("/synthetic", MacFields(140, files: 1, size: 0, allocated: 0)).Summary;
@@ -252,14 +253,30 @@ public sealed class FileDetailsTests
         Assert.False(Directory.Exists(Path.GetDirectoryName(missing)));
     }
 
+    /// <summary>An item whose reparse type could not be read is still said to be a reparse point; code does not read that out of a source's words.</summary>
+    [Fact]
+    public void A_reparse_point_without_a_known_type_is_said_to_be_one()
+    {
+        var item = new FileDetailsSnapshot("/synthetic", DateTimeOffset.UtcNow, Guid.NewGuid())
+        {
+            Kind = FileObjectKind.File,
+            ReparseTag = ObservedFact<uint>.Unavailable(FactState.Failed, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("fixture")),
+        };
+        static string Kind(FileDetailsSnapshot item) => item.ToReport().Sections[0].Fields.Single(field => field.Name == "Kind").Value.ToString();
+
+        Assert.Equal("Reparse point · type unavailable", Kind(item with { ReparsePoint = true }));
+        Assert.Equal("File", Kind(item));
+        Assert.Equal("Symbolic link", Kind(item with { Kind = FileObjectKind.SymbolicLink }));
+    }
+
     [Fact]
     public void Target_navigation_only_accepts_qualified_filesystem_names()
     {
         var summary = new FileDetailsSnapshot(OperatingSystem.IsWindows() ? @"C:\folder\link" : "/folder/link", DateTimeOffset.UtcNow, Guid.NewGuid())
         {
             Kind = FileObjectKind.SymbolicLink,
-            ReparseTag = ObservedFact<uint>.Known(FileSystem.ReparseLinks.SymbolicLinkTag, FactScope.Entry, "fixture"),
-            Target = ObservedFact<FileSystem.StoredLinkTarget>.Known(new("../target", "display must not be used", true), FactScope.Entry, "fixture"),
+            ReparseTag = ObservedFact<uint>.Known(FileSystem.ReparseLinks.SymbolicLinkTag, FactScope.Entry, LocalizedText.Rendered("fixture")),
+            Target = ObservedFact<FileSystem.StoredLinkTarget>.Known(new("../target", "display must not be used", true), FactScope.Entry, LocalizedText.Rendered("fixture")),
         };
         Assert.True(FileDetailsTargets.TryResolve(summary, false, out string relative, out bool network));
         Assert.EndsWith("target", relative);
@@ -291,7 +308,7 @@ public sealed class FileDetailsTests
         var observed = new FileDetailsSnapshot(@"C:\target", DateTimeOffset.UtcNow, Guid.NewGuid())
         {
             Kind = kind,
-            ReparseTag = new(state, tag, FactScope.Entry, "fixture"),
+            ReparseTag = new(state, tag, FactScope.Entry, LocalizedText.Rendered("fixture")),
         };
         Assert.Equal(allowed, FileDetailsTargets.IsOrdinaryNavigationTarget(observed, windows: true));
     }

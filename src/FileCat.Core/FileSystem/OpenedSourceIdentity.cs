@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.FileSystem;
@@ -10,6 +12,6 @@ public static class OpenedSourceIdentity
         if (string.IsNullOrEmpty(expected)) return;
         string? opened = identify(handle);
         if (!string.Equals(expected, opened, StringComparison.Ordinal))
-            throw new IOException("The source changed or its open-file identity could not be checked. Open it again.");
+            throw Fault.New<IOException>(FileSystemMsg.SourceChangedItsOpenFileIdentityText);
     }
 }

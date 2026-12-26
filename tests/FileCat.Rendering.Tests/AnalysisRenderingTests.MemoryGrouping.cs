@@ -106,7 +106,8 @@ public sealed partial class AnalysisRenderingTests
         await model.RebuildAsync(true); var beforeWindow = model.Tree; var window = new DiskSpaceWindow(); window.AddSession(model); window.Show(); Frame(window);
         try
         {
-            await Until(() => !ReferenceEquals(beforeWindow, model.Tree)); var original = model.Tree;
+            // L-21: showing the tab keeps its projection; no rebuild runs at attach to wait for.
+            Frame(window); Assert.Same(beforeWindow, model.Tree); var original = model.Tree;
             model.Focus("n:4", true); model.StageSelection(); model.Interaction(true);
             model.Grouping = AnalysisGroupingDimension.Extension; await model.RebuildAsync(true); Assert.Same(original, model.Tree);
             block = 1; model.Grouping = AnalysisGroupingDimension.FileType; model.Query = "name:picture.png";
@@ -129,14 +130,15 @@ public sealed partial class AnalysisRenderingTests
         await model.RebuildAsync(true); var window = new DiskSpaceWindow(); window.AddSession(model); window.Show(); Frame(window);
         try
         {
-            Assert.Contains(DiskSpaceViewModel.Bytes(32768) + " known with verified identities", model.ScopeSummary);
-            Assert.Contains("identity-unverified path bytes excluded from unique chart area", model.ScopeSummary);
+            // M-03: the plain summary keeps the amount and says what the unique size leaves out.
+            Assert.StartsWith(DiskSpaceViewModel.Bytes(32768) + " in unique files", model.ScopeSummary);
+            Assert.Contains("left out: identity not verified", model.ScopeSummary);
             Assert.DoesNotContain("YiB", model.ScopeSummary);
             var chart = window.GetVisualDescendants().OfType<TreemapControl>().Single();
             var point = chart.TranslatePoint(new Point(20, 18), window)!.Value; window.MouseMove(point); Frame(window);
             var tip = Assert.IsType<RichTip>(ToolTip.GetTip(chart));
-            Assert.Contains("65636 identity-unverified path bytes are excluded", tip.Text);
-            Assert.DoesNotContain("Includes 65636", tip.Text);
+            Assert.Contains("65,636 identity-unverified path bytes are excluded", tip.Text);
+            Assert.DoesNotContain("Includes 65,636", tip.Text);
             var group = Assert.Single(model.Tree!.ChildrenOf(AnalysisTree.RootKey));
             Assert.Equal((UInt128)32768, group.Value); Assert.Equal((UInt128)65636, group.IdentityUnverified);
         }
@@ -155,7 +157,7 @@ public sealed partial class AnalysisRenderingTests
             foreach (int mode in new[] { 0, 1, 2 })
             {
                 ThemeManager.Apply(theme.Name); window.Width = width;
-                window.GetVisualDescendants().OfType<ComboBox>().Single(combo => AutomationLabel(combo) == "Chart view").SelectedIndex = mode;
+                window.GetVisualDescendants().OfType<FileCat.App.Controls.DiskSpace.AnalysisViewSwitch>().Single(view => AutomationLabel(view) == "Chart view").SelectedIndex = mode;
                 Frame(window); Assert.Equal((UInt128)98304, model.Tree!.ScopeValue(AnalysisTree.RootKey));
                 Assert.Equal(new ulong[] { 4, 5, 6 }, model.Tree.CaptureMembers(AnalysisTree.RootKey));
                 var list = window.GetVisualDescendants().OfType<ListBox>().Single(); Assert.True(list.Bounds.Width > 100 && list.Bounds.Height > 40);
@@ -167,7 +169,7 @@ public sealed partial class AnalysisRenderingTests
             var reveal = window.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible && button.Content as string == "Show in captured folder");
             reveal.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             await Until(() => model.Tree!.GroupingDimension == AnalysisGroupingDimension.FolderHierarchy && model.Selection.Scope == "n:2"); Frame(window);
-            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible && button.Content as string == "Close details");
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible && button.Content as string == "Close");
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); await model.CloseCompletion; }
     }

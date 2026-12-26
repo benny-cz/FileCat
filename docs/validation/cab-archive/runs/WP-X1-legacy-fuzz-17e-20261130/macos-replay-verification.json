@@ -1,0 +1,34 @@
+{
+  "replay": "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/macos-replay.tar.gz",
+  "image": "cab-fuzz-17e",
+  "targets": 3,
+  "skipped": [],
+  "files": 42841,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "sevenzip-password",
+      "files": 196,
+      "accepted": 21,
+      "refused": 175,
+      "rid": "osx-arm64",
+      "cpu_seconds": 2.0
+    },
+    {
+      "target": "sevenzip-strict",
+      "files": 178,
+      "accepted": 7,
+      "refused": 171,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "sevenzip-writer",
+      "files": 42467,
+      "accepted": 39233,
+      "refused": 3234,
+      "rid": "osx-arm64",
+      "cpu_seconds": 2385.5
+    }
+  ]
+}

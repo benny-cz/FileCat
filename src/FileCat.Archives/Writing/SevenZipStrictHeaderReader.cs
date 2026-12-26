@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -10,12 +11,12 @@ internal ref struct SevenZipStrictHeaderReader(ReadOnlySpan<byte> bytes)
     internal int Remaining => _remaining.Length;
     internal byte Byte()
     {
-        if (_remaining.IsEmpty) throw Invalid("The 7z metadata ends inside a field.");
+        if (_remaining.IsEmpty) throw Invalid(WritingMsg.N7zMetadataEndsInsideFieldText);
         byte value = _remaining[0]; _remaining = _remaining[1..]; return value;
     }
     internal ReadOnlySpan<byte> Bytes(int count)
     {
-        if (count < 0 || count > _remaining.Length) throw Invalid("The 7z metadata field exceeds its containing record.");
+        if (count < 0 || count > _remaining.Length) throw Invalid(WritingMsg.N7zMetadataFieldExceedsItsContainingText);
         var value = _remaining[..count]; _remaining = _remaining[count..]; return value;
     }
     internal ulong Number()
@@ -31,13 +32,13 @@ internal ref struct SevenZipStrictHeaderReader(ReadOnlySpan<byte> bytes)
     internal long Size()
     {
         ulong value = Number();
-        if (value > long.MaxValue) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "A 7z extent exceeds the strict write profile's supported range.");
+        if (value > long.MaxValue) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.N7zExtentExceedsStrictWriteProfilesText);
         return (long)value;
     }
     internal int Count(int maximum)
     {
         ulong value = Number();
-        if (value > (ulong)maximum) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "A 7z metadata count exceeds the strict write profile budget.");
+        if (value > (ulong)maximum) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.N7zMetadataCountExceedsStrictWriteText);
         return (int)value;
     }
     internal uint UInt32() => BinaryPrimitives.ReadUInt32LittleEndian(Bytes(4));
@@ -45,16 +46,16 @@ internal ref struct SevenZipStrictHeaderReader(ReadOnlySpan<byte> bytes)
     internal byte Tag()
     {
         ulong value = Number();
-        if (value > byte.MaxValue) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The 7z record identifier needs a preservation implementation.");
+        if (value > byte.MaxValue) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.N7zRecordIdentifierNeedsPreservationText);
         return (byte)value;
     }
     internal void Require(byte tag)
     {
-        if (Tag() != tag) throw Invalid("The 7z metadata records are missing, repeated or out of order.");
+        if (Tag() != tag) throw Invalid(WritingMsg.N7zMetadataRecordsMissingRepeatedOutText);
     }
     internal void End()
     {
-        if (Remaining != 0) throw Invalid("The 7z metadata record contains unaccounted bytes.");
+        if (Remaining != 0) throw Invalid(WritingMsg.N7zMetadataRecordContainsUnaccountedBytesText);
     }
     internal bool[] Bits(int count, bool optional = false)
     {
@@ -62,7 +63,7 @@ internal ref struct SevenZipStrictHeaderReader(ReadOnlySpan<byte> bytes)
         if (optional)
         {
             byte all = Byte();
-            if (all > 1) throw Invalid("The 7z defined-vector flag is invalid.");
+            if (all > 1) throw Invalid(WritingMsg.N7zDefinedVectorFlagInvalidText);
             if (all == 1) { var complete = new bool[count]; Array.Fill(complete, true); return complete; }
         }
         var raw = Bytes((count + 7) / 8); var result = new bool[count];
@@ -70,5 +71,5 @@ internal ref struct SevenZipStrictHeaderReader(ReadOnlySpan<byte> bytes)
         // Bits outside the declared vector have no semantic value; do not invent a zero-padding requirement.
         return result;
     }
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidArchive, message);
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidArchive, message);
 }

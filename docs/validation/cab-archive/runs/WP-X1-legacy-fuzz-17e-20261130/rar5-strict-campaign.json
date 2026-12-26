@@ -1,0 +1,57 @@
+{
+  "candidate": "17e6440816a9e3a4148b3992008003341c7c3392",
+  "transports": 2,
+  "cpu_hours_by_family": {
+    "rar5": 11.656
+  },
+  "cpu_hours_by_target": {
+    "rar5-strict": 11.656,
+    "rar5-password": 0.0,
+    "rar5-writer": 0.0
+  },
+  "executions": 191361550,
+  "targets_below_floor": [
+    "rar5-password",
+    "rar5-writer"
+  ],
+  "families_below_floor": [
+    "rar5"
+  ],
+  "reach": {},
+  "reach_below_floor": {},
+  "floors_met": false,
+  "runs": [
+    {
+      "image": "cab-fuzz-17e",
+      "run": "rar5-strict-long-17e-1",
+      "target": "rar5-strict",
+      "family": "rar5",
+      "cpu_seconds": 21017.820469,
+      "executions": 98055502,
+      "accepted": 270601,
+      "refused": 97784901,
+      "oracle_skipped": 0,
+      "methods": 95,
+      "seeds": 14,
+      "slow_units": 0,
+      "reach": {},
+      "transport_sha256": "882141bcd7929db524df9ed1b511b5129ba627b1bb4e828141d146cba42ffa59"
+    },
+    {
+      "image": "cab-fuzz-17e",
+      "run": "rar5-strict-long-17e-2",
+      "target": "rar5-strict",
+      "family": "rar5",
+      "cpu_seconds": 20942.982062,
+      "executions": 93306048,
+      "accepted": 244742,
+      "refused": 93061306,
+      "oracle_skipped": 0,
+      "methods": 95,
+      "seeds": 14,
+      "slow_units": 0,
+      "reach": {},
+      "transport_sha256": "0e1ef21e8c2dbe663fbfc389b1af980d452efc1df5e40216aef4367138f73f8d"
+    }
+  ]
+}

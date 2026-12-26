@@ -1,5 +1,6 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 internal static class ArchiveSidecarCrash
 {
@@ -15,7 +16,7 @@ internal static class ArchiveSidecarCrash
         var sidecarName = store.Reserve(nonce, role == "manifest" ? ArchiveArtifactKind.Manifest : ArchiveArtifactKind.Provenance, length);
         var sidecarRole = role == "manifest" ? ArchiveSidecarRole.ExpectedOutput : ArchiveSidecarRole.OriginEvidence;
         using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: manifest.Profile) }, "owned sidecar crash", "owned", [], []));
+            Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: manifest.Profile) }, LocalizedText.Rendered("owned sidecar crash"), "owned", [], []));
         var initial = new ArchiveTransactionFacts(nonce, 1, manifest.Profile, ArchiveTransactionPhase.Reserved, Path.Combine(root, "result.tar"),
             stageName.ParentIdentity, null, stageName.Path, null, stageMaximumLength: 1024,
             sidecars: [new(sidecarRole, sidecarName.Path, length, originSources: role == "origin" ? 0 : null)]);

@@ -1,105 +1,120 @@
-using System.Collections.Immutable;
-using System.Diagnostics;
-using System.Text;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Core.Threading;
+using FileCat.Platform.Windows.Analysis;
 
 namespace FileCat.App.Services;
 
-internal sealed record AnalysisPanelFolder(string DisplayPath, ImmutableArray<EntryData> Entries, string? FocusName,
-    bool IsResultSet = false, AnalysisTaint Taint = AnalysisTaint.OrdinarySensitive)
-{
-    internal const int MaximumEntries = 4096;
-    internal const int MaximumNameBytes = 2 * 1024 * 1024;
-    internal const string LimitMessage = "This folder exceeds the read-only panel limit of 4,096 entries or 2 MiB of displayed names.";
-}
-
 internal sealed partial class AnalysisIndexedAcquisition
 {
-    internal async Task<AnalysisPanelFolder> ReadPanelListingAsync(SessionIdentity expected, ulong path, CancellationToken cancellation)
+    /// <summary>
+    /// Verifies the entry against the current filesystem and names it for the workspace: a file in its folder, a folder
+    /// as itself, or with <paramref name="selectFolder"/> a folder in the folder that holds it (M-05), which works
+    /// even when the folder itself cannot be listed.
+    /// </summary>
+    internal async Task<ItemRef> ReadPanelTargetAsync(SessionIdentity expected, ulong path, CancellationToken cancellation, bool selectFolder = false)
     {
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
-        var runtime = await CaptureRuntimeBranchAsync(expected, path, cancellation, includeFile: true).ConfigureAwait(false);
-        var folder = await OpenRuntimeBranchAsync(runtime, cancellation).ConfigureAwait(false);
-        AnalysisPanelFolder listing;
-        try
-        {
-            listing = await ReadCurrentPanelAsync(folder, runtime, cancellation).ConfigureAwait(false);
-        }
-        finally { await AnalysisIo.ReleaseAsync(_services.Io, folder).ConfigureAwait(false); }
-
-        cancellation.ThrowIfCancellationRequested();
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
+        var runtime = await CaptureRuntimeBranchAsync(expected, path, cancellation, includeFile: true, selectFolder: selectFolder).ConfigureAwait(false);
+        if (runtime.Session.IsPrivateAnalysisIdentity(runtime.Selection.SelectedFile?.ObservedIdentity))
+            throw new AnalysisSourceChangedException();
+        var target = await VerifyPanelTargetAsync(_services.Io, runtime.Location, runtime.Selection, cancellation).ConfigureAwait(false);
         lock (_gate) ObjectDisposedException.ThrowIf(_close is not null, this);
-        return listing;
+        return target;
     }
 
-    private async Task<AnalysisPanelFolder> ReadCurrentPanelAsync(IAnalysisBackend folder, RuntimeBranch runtime, CancellationToken cancellation)
+    internal async Task<PanelTarget?> CapturePanelTargetAsync(SessionIdentity revision, IReadOnlyList<RootBinding> roots,
+        AnalysisPathMetadata path, Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> read, CancellationToken cancellation)
     {
-        var exclusions = new AnalysisFolderExclusions([folder], runtime.Session.ExclusionsForBranch(runtime.RootIndex, runtime.Selection.Children));
-        var encoded = exclusions.EncodePaths([folder.Root], 0);
-        var rows = ImmutableArray.CreateBuilder<EntryData>();
-        int nameBytes = 0;
-        var selectedFile = runtime.Selection.SelectedFile;
-        string? focusName = null;
-        AnalysisIoDevices device = folder.IoDeviceKey;
-        var cursor = await AnalysisIo.Run(_services.Io, device,
-            _ => folder.Children(folder.RootEntry, cancellation).GetEnumerator(), cancellation).ConfigureAwait(false);
-        await using var cursorOwner = AnalysisIo.OwnCursor(_services.Io, device, cursor);
-        bool finished;
-        do { finished = await AnalysisIo.Run(_services.Io, device, ReadBatch, cancellation).ConfigureAwait(false); }
-        while (!finished);
+        string[] locations;
+        lock (_gate)
+        {
+            if (_close is not null || _runtimeLocations.Length == 0 || _session is not { SourceCloseFailures: 0 } session ||
+                !session.OwnsObservation(revision) || session.IsPrivateAnalysisIdentity(path.ObservedIdentity))
+                return null;
+            locations = _runtimeLocations;
+        }
+
+        try
+        {
+            // Read the same captured rows the user saw. The producer may move on to another revision while we verify.
+            var selection = await ReadBranchSelectionAsync(roots, path, includeFile: true, read, cancellation).ConfigureAwait(false);
+            return new(_services.Io, locations[RuntimeRootIndex(selection.Root, locations.Length)], selection);
+        }
+        catch (Exception error) when (UnavailablePanelTarget(error)) { return null; }
+    }
+
+    internal sealed class PanelTarget(DeviceIoScheduler io, string location, BranchSelection selection)
+    {
+        internal async Task<ItemRef?> TryVerifyAsync(CancellationToken cancellation)
+        {
+            if (AnalysisAdmission.Refusal() is not null) return null;
+            try { return await VerifyPanelTargetAsync(io, location, selection, cancellation).ConfigureAwait(false); }
+            catch (Exception error) when (UnavailablePanelTarget(error)) { return null; }
+        }
+    }
+
+    private static bool UnavailablePanelTarget(Exception error) =>
+        !AnalysisCloseUnconfirmedException.IsPresent(error) &&
+        error is IOException or UnauthorizedAccessException or NotSupportedException;
+
+    private static async Task<ItemRef> VerifyPanelTargetAsync(DeviceIoScheduler io, string location, BranchSelection selection,
+        CancellationToken cancellation)
+    {
+        var branch = await OpenRuntimeBranchAsync(io, location, selection, cancellation).ConfigureAwait(false);
+        ItemRef target;
+        try
+        {
+            target = await AnalysisIo.Run(io, branch.IoDeviceKey,
+                token => ReadTarget(branch, selection.SelectedFile, token), cancellation).ConfigureAwait(false);
+        }
+        finally { await AnalysisIo.ReleaseAsync(io, branch).ConfigureAwait(false); }
 
         cancellation.ThrowIfCancellationRequested();
-        if (selectedFile is not null && focusName is null) throw new AnalysisSourceChangedException();
-        if (focusName is not null && rows.Count(row => row.Name == focusName) != 1)
-            throw new NotSupportedException("Two entries have the same displayed name. Reveal cannot focus the exact file here.");
-        return new(AnalysisNames.DisplayPath(RuntimeReopenLocator(folder), folder.Root.NameRules), rows.ToImmutable(), focusName);
+        return target;
+    }
 
-        bool ReadBatch(CancellationToken token)
+    private static ItemRef ReadTarget(IAnalysisBackend branch, AnalysisPathMetadata? selected, CancellationToken cancellation)
+    {
+        branch.ValidateReadScope(branch.RootEntry);
+        string folderPath = RuntimeReopenLocator(branch);
+        PathUtil.RefuseAmbiguousUnixName(folderPath);
+        if (OperatingSystem.IsWindows())
         {
-            folder.ValidateReadScope(folder.RootEntry);
-            var clock = Stopwatch.StartNew();
-            bool atEnd = false;
-            for (int read = 0; read < AnalysisLimits.BatchRecords; read++)
-            {
-                token.ThrowIfCancellationRequested();
-                if (!cursor.MoveNext()) { atEnd = true; break; }
-                var observed = cursor.Current;
-                if (!runtime.Session.IsPrivateAnalysisEntry(observed)) Append(AnalysisFolderExclusions.Apply(observed, encoded));
-                if (clock.ElapsedMilliseconds >= 20) break;
-            }
-            folder.ValidateReadScope(folder.RootEntry);
-            return atEnd;
+            string root = Path.GetPathRoot(folderPath)!;
+            if (folderPath[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries)
+                .Any(name => PathUtil.ValidateNewName(name) is not null))
+                throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ContainingFolderHasNoOrdinaryWindowsText);
         }
+        if (selected is null)
+            return ItemRef.ForFileSystemPath(folderPath, EntryKind.Directory);
 
-        void Append(AnalysisEntry entry)
+        PathUtil.RefuseAmbiguousUnixName(selected.Name);
+        if (PathUtil.ValidateNewName(selected.Name) is not null ||
+            !selected.RawName.AsSpan().SequenceEqual(AnalysisRawNames.Encode(selected.NameEncoding, selected.Name)))
+            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.SelectedFileHasNoLosslessFilesystemText);
+
+        cancellation.ThrowIfCancellationRequested();
+        var current = branch switch
         {
-            var node = new AnalysisNode(0, folder.Root.Id, 0, entry.Name, entry.Kind) { NameEncoding = entry.NameEncoding, RawName = entry.RawName };
-            string name = AnalysisNames.DisplayName(node, AnalysisLimits.RawNameBytes);
-            if (selectedFile is not null && selectedFile.NameEncoding == entry.NameEncoding &&
-                selectedFile.RawName.AsSpan().SequenceEqual(entry.RawName.AsSpan()))
-            {
-                var times = selectedFile.Times!;
-                if (entry is not { Kind: AnalysisKind.File, IncludedByPolicy: true, MetadataState: MeasurementState.Known, Cloud: not true } ||
-                    entry.Identity != selectedFile.ObservedIdentity || entry.CreatedUtc != times.CreatedUtc ||
-                    entry.CreatedPrecisionTicks != times.CreatedPrecisionTicks)
-                    throw new AnalysisSourceChangedException();
-                focusName = name;
-            }
-            nameBytes = checked(nameBytes + Encoding.UTF8.GetByteCount(name));
-            if (rows.Count >= AnalysisPanelFolder.MaximumEntries || nameBytes > AnalysisPanelFolder.MaximumNameBytes)
-                throw new NotSupportedException(AnalysisPanelFolder.LimitMessage);
+            WindowsAnalysisBackend windows => windows.ReadPanelChild(selected.Name),
+            UnixAnalysisBackend unix => unix.ReadPanelChild(selected.Name),
+            _ => throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ThisSourceHasNoQualifiedLiveText)
+        };
+        var times = selected.Times!;
+        if (current is not { MetadataState: MeasurementState.Known, Cloud: not true } || current.Kind != selected.Kind ||
+            current.Kind is not (AnalysisKind.File or AnalysisKind.Directory) ||
+            current.Identity != selected.ObservedIdentity || current.CreatedUtc != times.CreatedUtc ||
+            current.CreatedPrecisionTicks != times.CreatedPrecisionTicks)
+            throw new AnalysisSourceChangedException();
 
-            long length = entry.LogicalLength.Value is { } size && size <= (UInt128)long.MaxValue ? (long)size : -1;
-            var flags = EntryFlags.ReadOnly | EntryTimes.FlagFor(TimeSpan.FromTicks((long)Math.Min(entry.ModifiedPrecisionTicks, (ulong)long.MaxValue)));
-            if (entry.Kind == AnalysisKind.Link) flags |= EntryFlags.Link;
-            if (entry.Cloud == true) flags |= EntryFlags.Offline;
-            if (entry.MetadataState != MeasurementState.Known) flags |= EntryFlags.Unavailable;
-            rows.Add(new(name, entry.Kind == AnalysisKind.Directory ? EntryKind.Directory : EntryKind.File, length, entry.ModifiedUtc?.UtcTicks ?? 0)
-            {
-                Created = entry.CreatedUtc?.UtcTicks ?? 0,
-                Flags = flags
-            });
-        }
+        branch.ValidateReadScope(branch.RootEntry);
+        if (current.Kind == AnalysisKind.Directory)
+            return new ItemRef(Location.FileSystem(folderPath), selected.Name, EntryKind.Directory, -1, current.ModifiedUtc?.UtcTicks ?? 0);
+        long length = current.LogicalLength.Value is { } size && size <= (UInt128)long.MaxValue ? (long)size : -1;
+        return new ItemRef(Location.FileSystem(folderPath), selected.Name, EntryKind.File, length, current.ModifiedUtc?.UtcTicks ?? 0);
     }
 }

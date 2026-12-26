@@ -514,7 +514,7 @@ def main() -> int:
     run("project-licenses", True, projects=("FileCat.Core", "FileCat.Archives", "FileCat.Archives.Writing", "FileCat.Archives.Rar15", "FileCat.SharpCompress"),
         expected_project_licenses={
             "FileCat.Archives.Rar15": "LGPL-2.1-or-later",
-            "FileCat.Core": "MIT",
+            "FileCat.Core": "MIT AND Unicode-3.0",
             "FileCat.Archives": "MIT AND BSD-2-Clause",
             "FileCat.Archives.Writing": "MIT AND BSD-2-Clause",
             "FileCat.SharpCompress": "MIT AND Apache-2.0 AND MS-PL AND BSD-2-Clause AND BSD-3-Clause AND Zlib",

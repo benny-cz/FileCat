@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Recovery.Messages;
 
 namespace FileCat.Recovery;
 
@@ -52,15 +54,15 @@ internal sealed class NtfsScanner
         _whole = slot.WholeFileSystem;
         _sectorSize = BinaryPrimitives.ReadUInt16LittleEndian(boot.AsSpan(11));
         int perCluster = boot[13];
-        if (_sectorSize is not (512 or 1024 or 2048 or 4096)) throw new InvalidDataException("the NTFS boot sector has an impossible sector size.");
+        if (_sectorSize is not (512 or 1024 or 2048 or 4096)) throw Fault.New<InvalidDataException>(RecoveryMsg.NtfsSectorSizeImpossibleText);
         _clusterSize = (long)_sectorSize * (perCluster <= 0x80 ? perCluster : 1 << (256 - perCluster));
-        if (_clusterSize is <= 0 or > 2 * 1024 * 1024) throw new InvalidDataException("the NTFS boot sector has an impossible cluster size.");
+        if (_clusterSize is <= 0 or > 2 * 1024 * 1024) throw Fault.New<InvalidDataException>(RecoveryMsg.NtfsClusterSizeImpossibleText);
         long totalSectors = BinaryPrimitives.ReadInt64LittleEndian(boot.AsSpan(40));
         _totalClusters = totalSectors * _sectorSize / _clusterSize;
         MftCluster = BinaryPrimitives.ReadInt64LittleEndian(boot.AsSpan(48));
         sbyte perRecord = (sbyte)boot[64];
         _recordSize = perRecord > 0 ? (int)(perRecord * _clusterSize) : 1 << -perRecord;
-        if (_recordSize is < 256 or > 65536 || MftCluster <= 0 || MftCluster >= _totalClusters) throw new InvalidDataException("the NTFS boot sector points outside the volume.");
+        if (_recordSize is < 256 or > 65536 || MftCluster <= 0 || MftCluster >= _totalClusters) throw Fault.New<InvalidDataException>(RecoveryMsg.NtfsBootSectorPointsOutsideText);
         _result = new RecoveryVolume
         {
             FileSystem = FileSystems.Ntfs,
@@ -79,17 +81,17 @@ internal sealed class NtfsScanner
     {
         _scanCancellation = ct;
         // $MFT describes where the MFT itself lies; its first record sits at the cluster the boot sector names.
-        var mftRecord = ReadRecordAt(MftCluster * _clusterSize) ?? throw new InvalidDataException("the MFT's own record is damaged.");
+        var mftRecord = ReadRecordAt(MftCluster * _clusterSize) ?? throw Fault.New<InvalidDataException>(RecoveryMsg.MftRecordDamagedText);
         _mftRuns = [(0, MftCluster, Math.Max(1, (_recordSize + _clusterSize - 1) / _clusterSize) * 16)];
-        var mft = Parse(0, mftRecord, followLists: true) ?? throw new InvalidDataException("the MFT's own record is damaged.");
-        if (mft.Stream is not { Resident: null } stream || stream.Runs.Count == 0) throw new InvalidDataException("the MFT's own data runs are missing.");
+        var mft = Parse(0, mftRecord, followLists: true) ?? throw Fault.New<InvalidDataException>(RecoveryMsg.MftRecordDamagedText);
+        if (mft.Stream is not { Resident: null } stream || stream.Runs.Count == 0) throw Fault.New<InvalidDataException>(RecoveryMsg.MftRunsMissingText);
         _mftRuns = stream.Runs;
         long records = Math.Min(stream.Size / _recordSize, MaxRecords);
         // A bit for each cluster of the volume as it exists: a damaged $Bitmap record claiming more (up to MaxBitmapBytes)
         // was read whole, 512 MiB for a volume of a few megabytes (release issue I37).
         if (Record(6) is { } bitmapRecord && Parse(6, bitmapRecord, followLists: true)?.Stream is { Resident: null } bitmap)
             _bitmap = ReadStream(bitmap, Math.Min(MaxBitmapBytes, (Math.Min(_totalClusters, _volume.Length / _clusterSize) + 63) / 64 * 8));
-        if (_bitmap.Length < _totalClusters / 8) _result.Warnings.Add("The volume's $Bitmap could not be read completely; unread clusters count as in use.");
+        if (_bitmap.Length < _totalClusters / 8) _result.Warnings.Add(RecoveryMsg.BitmapNotReadCompletelyText);
         if (Record(3) is { } volumeRecord) _result.Label = VolumeName(volumeRecord);
 
         var directories = new Dictionary<long, Parsed>();
@@ -114,8 +116,10 @@ internal sealed class NtfsScanner
         {
             // The parent must be the folder the item was in: same record, and the sequence it had then.
             if (depth > 256 || !directories.TryGetValue(item.ParentRecord, out var parent) || !SameGeneration(parent, item.ParentSequence) || parent.Number == item.Number)
+                // l10n: stored-form (a name in the paths of deleted items, which hold it)
                 return orphans ??= new RecoveryItem { Name = "Orphans", IsDirectory = true };
             if (nodes.TryGetValue(parent.Number, out var existing)) return existing;
+            // l10n: stored-form (a name in the paths of deleted items, which hold it)
             var node = new RecoveryItem
             {
                 Name = parent.Name ?? $"Record {parent.Number}",
@@ -125,7 +129,7 @@ internal sealed class NtfsScanner
                 CreatedUtc = parent.Created,
                 RecordNumber = parent.Number,
             };
-            if (node.IsDeleted) node.Evidence.Add("Its record survives; FileCat lists what it held from the records that point to it.");
+            if (node.IsDeleted) node.Evidence.Add(RecoveryNotes.FolderRecordSurvives);
             nodes[parent.Number] = node;
             Folder(parent, depth + 1).Children.Add(node);
             return node;
@@ -139,7 +143,7 @@ internal sealed class NtfsScanner
                 if (!nodes.ContainsKey(item.Number))
                 {
                     var node = new RecoveryItem { Name = item.Name!, IsDirectory = true, IsDeleted = true, ModifiedUtc = item.Modified, CreatedUtc = item.Created, RecordNumber = item.Number };
-                    node.Evidence.Add("Its record survives; FileCat lists what it held from the records that point to it.");
+                    node.Evidence.Add(RecoveryNotes.FolderRecordSurvives);
                     nodes[item.Number] = node;
                     Folder(item, 0).Children.Add(node);
                 }
@@ -160,7 +164,7 @@ internal sealed class NtfsScanner
         }
         if (orphans is not null)
         {
-            orphans.Evidence.Add("Deleted items whose folder is unknown: its record was reused or is damaged.");
+            orphans.Evidence.Add(RecoveryMsg.ItemsOfUnknownFolderText);
             _result.Orphans = orphans;
             _result.Root.Children.Add(orphans);
         }
@@ -174,16 +178,16 @@ internal sealed class NtfsScanner
     private void Describe(RecoveryItem file, Parsed item)
     {
         var stream = item.Stream;
-        if (item.NamedStreams > 0) file.Evidence.Add($"It also had {item.NamedStreams} alternate data stream(s), which are not recovered.");
+        if (item.NamedStreams > 0) file.Evidence.Add(RecoveryMsg.AlternateStreamsNotRecoveredText(item.NamedStreams));
         if (stream is null)
         {
-            file.Evidence.Add("Its record has no data stream.");
+            file.Evidence.Add(RecoveryNotes.RecordHasNoDataStream);
             file.Classify(_clusterSize);
             return;
         }
         if (stream.Encrypted)
         {
-            file.Evidence.Add("It was encrypted with EFS: its content cannot be read without the owner's keys.");
+            file.Evidence.Add(RecoveryNotes.EncryptedWithEfs);
             file.State = RecoveryState.NameOnly;
             return;
         }
@@ -194,11 +198,11 @@ internal sealed class NtfsScanner
         }
         if (stream.Resident is not null)
         {
-            file.Evidence.Add("Its content is kept inside its MFT record, which has not been reused.");
+            file.Evidence.Add(RecoveryNotes.ContentInsideRecord);
             file.Classify(_clusterSize);
             return;
         }
-        if (!stream.RunsComplete) file.Evidence.Add("Its record no longer lists all of its pieces; the missing part comes back as zeros.");
+        if (!stream.RunsComplete) file.Evidence.Add(RecoveryNotes.RecordNoLongerListsAllPieces);
         // Windows may clear a deleted record's valid-data length while leaving its
         // runlist and file size. The bytes in those runs may still be the old
         // content, or the device may already have discarded them (for example,
@@ -234,11 +238,12 @@ internal sealed class NtfsScanner
         if (remaining > 0) Add(extents, 0, remaining, ExtentState.Unreadable, ref remaining);
         file.Extents = extents;
         if (extents.Count(e => e.State is ExtentState.Free or ExtentState.InUse) > 1 && stream.Runs.Count > 1)
-            file.Evidence.Add($"Its record lists its {stream.Runs.Count} pieces.");
+            file.Evidence.Add(RecoveryMsg.RecordListsPiecesText(stream.Runs.Count));
         file.Classify(_clusterSize);
         if (deletedValidDataUncertain)
         {
-            file.Evidence.Insert(0, RecoveryItem.NtfsDeletedValidData);
+            file.IsValidDataUnknown = true;
+            file.Evidence.Insert(0, RecoveryNotes.NtfsDeletedValidData);
             if (file.State == RecoveryState.Recoverable) file.State = RecoveryState.Uncertain;
         }
     }
@@ -252,7 +257,7 @@ internal sealed class NtfsScanner
     {
         if (stream.UnitClusters == 0 || stream.Resident is not null)
         {
-            file.Evidence.Add("NTFS stored it compressed, but its compression unit is not recorded.");
+            file.Evidence.Add(RecoveryNotes.CompressionUnitNotRecorded);
             file.State = RecoveryState.NameOnly;
             return;
         }
@@ -267,7 +272,7 @@ internal sealed class NtfsScanner
         long scanUnits = Math.Clamp(volumeClusters, MinCompressedUnitsPerScan, MaxCompressedUnitsPerScan);
         if (count > 10_000_000 || unitBytes > MaxCompressionUnitBytes)
         {
-            file.Evidence.Add("Its compressed layout is larger than FileCat reads.");
+            file.Evidence.Add(RecoveryNotes.CompressedLayoutTooLarge);
             file.State = RecoveryState.NameOnly;
             return;
         }
@@ -280,7 +285,7 @@ internal sealed class NtfsScanner
         long describedUnits = Math.Min(count, (described + stream.UnitClusters - 1) / stream.UnitClusters);
         if (describedUnits > maxDescribedUnits || describedUnits > scanUnits - _describedCompressedUnits)
         {
-            file.Evidence.Add("Its compressed layout describes more units than this image can safely index.");
+            file.Evidence.Add(RecoveryNotes.CompressedLayoutTooManyUnits);
             file.State = RecoveryState.NameOnly;
             return;
         }
@@ -329,7 +334,7 @@ internal sealed class NtfsScanner
         }
         file.Compression = new CompressedLayout((int)unitBytes, units);
         file.Extents = extents;
-        file.Evidence.Add($"NTFS stored it compressed in {units.Count} unit{(units.Count == 1 ? "" : "s")} of {RecoveryItem.Bytes(unitBytes)}; FileCat decompresses them (LZNT1).");
+        file.Evidence.Add(RecoveryMsg.StoredCompressedText(units.Count, unitBytes));
         file.Classify(_clusterSize);
     }
 

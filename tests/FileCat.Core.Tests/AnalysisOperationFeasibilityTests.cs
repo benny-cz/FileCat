@@ -44,7 +44,9 @@ public sealed partial class AnalysisOperationFeasibilityTests
     private static UnixStat Facts(SafeFileHandle handle) => Assert.IsType<UnixStat>(UnixFiles.Stat(handle));
     private static SafeFileHandle DirectoryDescriptor(string path)
     {
-        int flags = OperatingSystem.IsMacOS() ? 0x1000000 | 0x100000 | 0x100 : 0x80000 | 0x10000 | 0x20000;
+        // Linux's O_DIRECTORY and O_NOFOLLOW differ by architecture: x64's values mean O_DIRECT and O_LARGEFILE on ARM64.
+        int flags = OperatingSystem.IsMacOS() ? 0x1000000 | 0x100000 | 0x100
+            : LinuxOpenFlags.CloseOnExec | LinuxOpenFlags.Current.Directory | LinuxOpenFlags.Current.NoFollow;
         int fd = Open(path, flags); Assert.True(fd >= 0, "Open fixture directory errno=" + Marshal.GetLastPInvokeError());
         return new SafeFileHandle(fd, ownsHandle: true);
     }

@@ -1,0 +1,20 @@
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C01a
+{
+    internal const string TrailingData = "The archive has data after its end.";
+    private static readonly string s_choose = "Choose a folder to open.";
+    private static readonly string[] s_kinds = ["All files", "Text files"];
+
+    static void Show(TextBlock block, string confirmText = "Copy all files")
+    {
+        const string hint = "This cannot be undone.";
+        block.Text = confirmText;
+        block.Text = hint;
+        block.Text = TrailingData;
+        block.Text = s_choose;
+        block.Text = s_kinds[0];
+    }
+}

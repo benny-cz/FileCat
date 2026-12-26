@@ -1,0 +1,39 @@
+{
+  "schema": "filecat-cab-current-selections/1",
+  "rid": "win-x64",
+  "testedCommit": "82ff9165dd9b53d07a4d8f046698b828fe5736e8",
+  "testedTree": "c32c8030bdede3249a39b7a07e5cfb562970fa8f",
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.Core.Tests",
+  "testAssemblySha256": "ece1028ce442ef37d5dbe9a059274e64dfb94c2727ae7abf59c3c74b94526dec",
+  "testSources": [
+    {
+      "path": "tests/FileCat.Core.Tests/ArchiveWitnessWireTests.cs",
+      "sha256": "258e49ffa3cfd6785145d3c2e2de8169501db10b30adca63d350fcf6a6048d8f"
+    },
+    {
+      "path": "tests/FileCat.Core.Tests/CabLzxEncoderTests.Parse.cs",
+      "sha256": "328a426f5c2cb42e4e695913b8c9575368ce2ba5cdbb6ec1fc1548c330085005"
+    }
+  ],
+  "selections": [
+    {
+      "name": "WP-W3 strict catalog, refusal wording and witness wire",
+      "filter": "StrictCabCatalogTests | CabRefusalWordingTests | ArchiveWitnessWireTests",
+      "passed": 53,
+      "skipped": 0,
+      "failed": 0,
+      "trxSha256": "1f693461358a06dc59e5830802d226672c9a8db6f0ffe1a2f6fdfeeb86b18b07",
+      "retainedTrx": "{repo}/.tmp/cab-621-win-full/w3-selection-new-win.trx"
+    },
+    {
+      "name": "WP-L3 parser invariants",
+      "filter": "The_parse_never_costs_more_than_literals_under_its_own_prices | The_emitted_elements_are_the_elements_the_parser_counted | A_token_stores_the_parser_s_choice | A_full_length_match_is_taken_and_its_positions_are_not_expanded",
+      "passed": 5,
+      "skipped": 0,
+      "failed": 0,
+      "trxSha256": "0ee24ae9522ceb8ff692c1ffbdb67534535ef41ca50ec87761103a7f2626566a",
+      "retainedTrx": "{repo}/.tmp/cab-621-win-full/lzx-parser-82ff-win.trx"
+    }
+  ]
+}

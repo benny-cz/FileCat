@@ -2,8 +2,11 @@ using FileCat.App.Services;
 using FileCat.Core.Commands;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
+using FileCat.App.Messages;
+using FileCat.Core.Jobs;
 
 namespace FileCat.App.ViewModels;
 
@@ -28,12 +31,12 @@ public sealed partial class MainViewModel
         var letters = new Dictionary<char, int>();
         for (int i = 0; i < shown.Count; i++)
             if (shown[i].Letter is { } letter) letters[letter] = i;
-        string role = Workspace.Panels.Count < 2 ? ""
-            : ReferenceEquals(panel, Workspace.ActivePanel) ? " (source)"
-            : ReferenceEquals(panel, Workspace.ActiveTarget) ? " (target)" : "";
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions($"Location for panel {panel.Number}{role}", items)
+        string title = Workspace.Panels.Count >= 2 && ReferenceEquals(panel, Workspace.ActivePanel) ? ListsMsg.LocationTitleSource(panel.Number)
+            : Workspace.Panels.Count >= 2 && ReferenceEquals(panel, Workspace.ActiveTarget) ? ListsMsg.LocationTitleTarget(panel.Number)
+            : ListsMsg.LocationTitle(panel.Number);
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(title, items)
         {
-            Hint = (letters.Count > 0 ? "A drive letter opens that drive · " : "") + "Type to filter · Enter opens · Shift+Enter opens in a new tab",
+            Hint = Fmt.Parts(letters.Count > 0 ? ListsMsg.DriveLetterHintText : null, ListsMsg.LocationHintText()),
             Icons = Services.Icons,
             Accelerators = letters,
         });
@@ -75,8 +78,8 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            AppLog.Error($"Opening {place.Title} failed", ex);
-            Notify($"{place.Title} could not be opened: {ex.Message}", true);
+            AppLog.Error($"Opening {place.Title.ToEnglish()} failed", ex);
+            Notify(ListsMsg.PlaceNotOpenedText(place.Title, ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -110,55 +113,55 @@ public sealed partial class MainViewModel
             string name = PathUtil.IsWindows ? tag.RootPath.TrimEnd('\\') : tag.RootPath;
             var drive = new EntryData(name, EntryKind.Drive) { Tag = tag };
             bool lettered = PathUtil.IsWindows && name.Length == 2 && name[1] == ':' && char.IsAsciiLetter(name[0]);
-            places.Add(new Place(name, DriveDetail(tag), Location.FileSystem(tag.RootPath), () => icons.GetIcon(drive))
+            places.Add(new Place(LocalizedText.Foreign(name), DriveDetail(tag), Location.FileSystem(tag.RootPath), () => icons.GetIcon(drive))
             {
                 Group = PlaceGroup.Drives,
                 Drive = tag,
                 Letter = lettered ? char.ToUpperInvariant(name[0]) : null,
-                BarLabel = lettered ? name[..1].ToUpperInvariant() : name == "/" ? "/" : Path.GetFileName(name.TrimEnd('/')),
+                BarLabel = LocalizedText.Foreign(lettered ? name[..1].ToUpperInvariant() : name == "/" ? "/" : Path.GetFileName(name.TrimEnd('/'))),
             });
         }
-        var thisPc = new Location(Schemes.Computer, string.Empty); // "This PC" on Windows, "Computer" elsewhere
-        places.Add(new Place(Services.Providers.Display(thisPc), "All drives", thisPc, () => icons.GetPlaceIcon(IconKind.Computer)) { Group = PlaceGroup.Devices });
+        places.Add(new Place(ComputerProvider.PlaceName, ListsMsg.AllDrivesText, new Location(Schemes.Computer, string.Empty), () => icons.GetPlaceIcon(IconKind.Computer)) { Group = PlaceGroup.Devices });
         // The computers and file servers on the local network, and their shares (D-54).
         if (Services.Providers.IsRegistered(Schemes.Network))
-            places.Add(new Place("Network", "Computers and file servers on this network, and their shares", new Location(Schemes.Network, string.Empty),
+            places.Add(new Place(Core.Network.NetworkDiscovery.PlaceName, ListsMsg.NetworkDetailText, new Location(Schemes.Network, string.Empty),
                 () => icons.GetPlaceIcon(IconKind.Network)) { Group = PlaceGroup.Devices });
         if (Services.Providers.IsRegistered(Schemes.Mtp))
-            places.Add(new Place("Phones and cameras", "Portable devices over MTP (unlock a phone; on an iPhone trust this computer, on an Android phone choose File transfer)", FileCat.Platform.Windows.Mtp.MtpProvider.Devices,
+            places.Add(new Place(FileCat.Platform.Windows.Mtp.MtpProvider.PlaceName, ListsMsg.DevicesDetailText, FileCat.Platform.Windows.Mtp.MtpProvider.Devices,
                 () => icons.GetPlaceIcon(IconKind.Phone)) { Group = PlaceGroup.Devices });
         int workingSets = Services.WorkingSets.All.Count;
-        places.Add(new Place("Working sets", workingSets == 0 ? "Collect items from many folders (references, never copies)" : $"{Formatters.Plural(workingSets, "set", "sets")} of items collected from many folders",
+        places.Add(new Place(ListsMsg.WorkingSetsText, workingSets == 0 ? ListsMsg.NoWorkingSetsText : ListsMsg.WorkingSetCountText(workingSets),
             Core.Search.ResultSetProvider.WorkingSetList, () => icons.GetPlaceIcon(IconKind.Collection)) { Group = PlaceGroup.Collections });
         if (Services.Providers.IsRegistered(Schemes.Registry))
         {
-            var views = new[] { "default", "64", "32" }.Select(view => new Place($"Registry ({FileCat.Platform.Windows.WindowsRegistryProvider.ViewLabel(view)})",
-                "Local Registry · keys and typed values", FileCat.Platform.Windows.WindowsRegistryProvider.Home(view),
+            // l10n: technical (the views of the Registry, as a location keeps them)
+            var views = new[] { "default", "64", "32" }.Select(view => new Place(ListsMsg.RegistryText(FileCat.Platform.Windows.WindowsRegistryProvider.ViewLabel(view)),
+                ListsMsg.RegistryDetailText, FileCat.Platform.Windows.WindowsRegistryProvider.Home(view),
                 () => icons.GetPlaceIcon(IconKind.RegistryKey)) { Group = PlaceGroup.Collections }).ToList();
             places.Add(views[0] with { Variants = views.Skip(1).ToList() });
         }
         foreach (var (name, folder) in new[]
                  {
-                     ("Home", Environment.SpecialFolder.UserProfile), ("Desktop", Environment.SpecialFolder.DesktopDirectory),
-                     ("Documents", Environment.SpecialFolder.MyDocuments),
+                     (ListsMsg.HomeText, Environment.SpecialFolder.UserProfile), (ListsMsg.DesktopText, Environment.SpecialFolder.DesktopDirectory),
+                     (ListsMsg.DocumentsText, Environment.SpecialFolder.MyDocuments),
                  })
         {
-            var p = Environment.GetFolderPath(folder);
-            if (!string.IsNullOrEmpty(p)) places.Add(new Place(name, p, Location.FileSystem(p), FolderIcon(Location.FileSystem(p))) { Group = PlaceGroup.Folders });
+            var p = Core.Platform.FlatpakSandbox.UserFolder(folder);
+            if (!string.IsNullOrEmpty(p)) places.Add(new Place(name, DialogText.WholePath(p), Location.FileSystem(p), FolderIcon(Location.FileSystem(p))) { Group = PlaceGroup.Folders });
         }
         var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        if (Directory.Exists(downloads)) places.Add(new Place("Downloads", downloads, Location.FileSystem(downloads), FolderIcon(Location.FileSystem(downloads))) { Group = PlaceGroup.Folders });
+        if (Directory.Exists(downloads)) places.Add(new Place(ListsMsg.DownloadsText, DialogText.WholePath(downloads), Location.FileSystem(downloads), FolderIcon(Location.FileSystem(downloads))) { Group = PlaceGroup.Folders });
         // Windows' Recycle Bin, beside Downloads (the owner's choice): FileCat's read-only view of it in the panel, and
         // Windows' own window, where items are restored to where they were or removed for good, as its second entry.
         if (Services.Shell.CanOpenRecycleBin)
         {
             var bin = Services.Shell.RecycleBinHasItems() == true ? IconKind.RecycleBinFull : IconKind.RecycleBin;
-            var window = new Place("Recycle Bin in Windows", "Opens Windows' Recycle Bin, where deleted items are restored or removed for good", null,
+            var window = new Place(ListsMsg.BinInWindowsText, ListsMsg.BinInWindowsDetailText, null,
                 () => icons.GetPlaceIcon(bin)) { Group = PlaceGroup.Folders, Opens = Services.Shell.OpenRecycleBin };
             places.Add(Services.Providers.IsRegistered(Schemes.RecycleBin)
-                ? new Place("Recycle Bin", "Deleted items, read-only: view them and copy them out; restore or empty them in Windows' Recycle Bin",
+                ? new Place(ListsMsg.BinText, ListsMsg.BinDetailText,
                     new Location(Schemes.RecycleBin, string.Empty), () => icons.GetPlaceIcon(bin)) { Group = PlaceGroup.Folders, Variants = [window] }
-                : window with { Title = "Recycle Bin" });
+                : window with { Title = ListsMsg.BinText });
         }
         // The cloud providers' folders (OneDrive, Dropbox, iCloud Drive, …) by the names they give them, with the icon
         // their folder carries (OneDrive's is a known folder's; the others name theirs in desktop.ini, which is read only
@@ -171,31 +174,32 @@ public sealed partial class MainViewModel
             var cloud = Location.FileSystem(root.Path);
             var entry = new EntryData(Path.GetFileName(root.Path), EntryKind.Directory) { Attributes = (uint)attributes };
             var holder = Path.GetDirectoryName(root.Path) is { } parent ? Location.FileSystem(parent) : null;
-            places.Add(new Place(root.Provider, root.Path, cloud, () => icons.GetIcon(entry, holder)) { Group = PlaceGroup.Folders });
+            places.Add(new Place(LocalizedText.Foreign(root.Provider), DialogText.WholePath(root.Path), cloud, () => icons.GetIcon(entry, holder)) { Group = PlaceGroup.Folders });
         }
         foreach (var b in Services.History.Bookmarks.Where(b => b.Location is not null).OrderBy(b => b.Slot ?? 99))
         {
             string display = Services.Providers.Display(b.Location!);
             // A bookmark set with Ctrl+Shift+digit is named by its whole path: on its button, its folder's name says enough.
             string name = string.IsNullOrEmpty(b.Name) || b.Name == display ? Services.Providers.For(b.Location!).GetDisplayName(b.Location!) : b.Name;
-            places.Add(new Place((b.Slot is { } s ? $"[{s}] " : "★ ") + (string.IsNullOrEmpty(b.Name) ? display : b.Name), display, b.Location!, FolderIcon(b.Location!))
+            places.Add(new Place(LocalizedText.Foreign((b.Slot is { } s ? $"[{s}] " : "★ ") + (string.IsNullOrEmpty(b.Name) ? display : b.Name)), DialogText.ShownPath(display), b.Location!, FolderIcon(b.Location!))
             {
                 Group = PlaceGroup.Bookmarks,
-                BarLabel = name,
-                BarTip = b.Slot is { } slot ? $"Ctrl+{slot} opens it too" : null,
+                BarLabel = LocalizedText.Foreign(name),
+                BarTip = b.Slot is { } slot ? ListsMsg.BookmarkKeyTipText(LocalizedText.Of(MessageArg.Command(CommandIds.BookmarkGoPrefix + slot))) : null,
             });
         }
         foreach (var p in Services.Settings.RemoteProfiles)
         {
             string name = p.Name.Length > 0 ? p.Name : p.Display;
-            places.Add(new Place(RemoteProtocols.Describe(p.Protocol).Split(' ', ':')[0] + ": " + name, p.Display + (p.InitialPath is { Length: > 0 } ip ? " · " + ip : ""), Remote.Sftp.SftpProvider.At(p, p.InitialPath),
-                () => icons.GetPlaceIcon(IconKind.Server)) { Group = PlaceGroup.Servers, BarLabel = name });
+            places.Add(new Place(Fmt.LabelValue(LocalizedText.Of(MessageArg.Code(RemoteProtocols.ShortName(p.Protocol))), LocalizedText.Foreign(name)),
+                Fmt.Parts(LocalizedText.Foreign(p.Display), p.InitialPath is { Length: > 0 } ip ? LocalizedText.Foreign(ip) : null), Remote.Sftp.SftpProvider.At(p, p.InitialPath),
+                () => icons.GetPlaceIcon(IconKind.Server)) { Group = PlaceGroup.Servers, BarLabel = LocalizedText.Foreign(name) });
         }
-        places.Add(new Place("Connect to a server…", "SFTP, FTPS, or FTP: new or saved connection", null, () => icons.GetPlaceIcon(IconKind.Server))
+        places.Add(new Place(ListsMsg.ConnectToServerText, ListsMsg.ConnectDetailText, null, () => icons.GetPlaceIcon(IconKind.Server))
         {
             Group = PlaceGroup.Servers,
             Connects = true,
-            BarLabel = "Connect…",
+            BarLabel = ListsMsg.ConnectShortText,
         });
         return places;
     }
@@ -221,12 +225,13 @@ public sealed partial class MainViewModel
     /// "SYSTEM · 214 GB free": the label (on Linux and macOS, where the label is the mount point, the file system
     /// instead), then free space; or why the drive says nothing.
     /// </summary>
-    internal static string DriveDetail(DriveTag tag)
+    internal static LocalizedText DriveDetail(DriveTag tag)
     {
-        if (tag.DriveType is "Not responding" or "Unavailable") return tag.DriveType;
-        if (!tag.Ready) return tag.DriveType == "CDRom" ? "No disc" : "Not ready";
-        string name = !string.IsNullOrEmpty(tag.Label) && tag.Label != tag.RootPath ? tag.Label : tag.Format ?? tag.DriveType;
-        return tag.FreeBytes >= 0 ? $"{name} · {Formatters.Size(tag.FreeBytes)} free" : name;
+        if (tag.Kind is DriveKind.NotResponding or DriveKind.Unavailable) return tag.DriveTypeText;
+        if (!tag.Ready) return tag.Kind == DriveKind.CDRom ? ListsMsg.NoDiscText : ListsMsg.NotReadyText;
+        var name = !string.IsNullOrEmpty(tag.Label) && tag.Label != tag.RootPath ? LocalizedText.Foreign(tag.Label)
+            : tag.Format is { } format ? LocalizedText.Foreign(format) : tag.DriveTypeText;
+        return Fmt.Parts(name, tag.FreeBytes >= 0 ? ListsMsg.FreeOnDriveText(tag.FreeBytes) : null);
     }
 
     private async Task ShowFolderHistoryAsync(bool findFolder = false)
@@ -238,7 +243,7 @@ public sealed partial class MainViewModel
         var locs = new List<Location>();
         foreach (var h in entries)
         {
-            items.Add(new ChoiceItem(Services.Providers.Display(h.Location!), Formatters.Date(h.LastUsedUtc.ToUniversalTime().Ticks), h.Pinned ? "pinned" : null) { Pinned = h.Pinned });
+            items.Add(new ChoiceItem(Services.Providers.Display(h.Location!), Formatters.Date(h.LastUsedUtc.ToUniversalTime().Ticks), h.Pinned ? ListsMsg.Pinned : null) { Pinned = h.Pinned });
             locs.Add(h.Location!);
         }
         int scanIndex = -1;
@@ -246,19 +251,19 @@ public sealed partial class MainViewModel
         {
             foreach (var b in bookmarks)
             {
-                items.Add(new ChoiceItem(Services.Providers.Display(b.Location!), "bookmark"));
+                items.Add(new ChoiceItem(Services.Providers.Display(b.Location!), ListsMsg.Bookmark));
                 locs.Add(b.Location!);
             }
             if (ActiveTab?.Location is { IsFileSystem: true } here)
             {
                 scanIndex = items.Count;
-                items.Add(new ChoiceItem("Scan folders below this folder…", Services.Providers.Display(here), "bounded"));
+                items.Add(new ChoiceItem(ListsMsg.ScanEntry, Services.Providers.Display(here), ListsMsg.Bounded));
                 locs.Add(here);
             }
         }
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions(findFolder ? "Find folder (history, bookmarks, or a folder scan)" : "Folder history", items)
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(findFolder ? ListsMsg.FindFolderTitle : ListsMsg.FolderHistoryTitle, items)
         {
-            Hint = "Type to filter · Enter opens · Shift+Enter opens in the target panel · Insert pins · Ctrl+Del removes",
+            Hint = ListsMsg.FolderHistoryHint(),
             AllowDelete = true,
             AllowPin = true,
         });
@@ -279,19 +284,18 @@ public sealed partial class MainViewModel
     /// </summary>
     private async Task ScanFoldersAsync(Location root)
     {
-        Notify($"Scanning folders below {Services.Providers.Display(root)}…");
+        var shownRoot = PathValue.Shown(Services.Providers.Display(root));
+        Notify(ListsMsg.ScanningText(shownRoot));
         var (folders, stopped, unreadable) = await Task.Run(() => FolderScan.Run(root.Path, FolderScan.DefaultLimit, TimeSpan.FromSeconds(5)));
         if (folders.Count == 0)
         {
-            Notify(stopped ? "The folder scan stopped before finding a folder." : "There are no folders below this one.");
+            Notify(stopped ? ListsMsg.ScanFoundNothingText : ListsMsg.NoFoldersBelowText);
             return;
         }
         var items = folders.Select(f => new ChoiceItem(Path.GetRelativePath(root.Path, f), null)).ToList();
-        var scope = stopped ? $"the first {folders.Count:N0} found (the scan stopped at its limit)" : $"{folders.Count:N0}";
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions($"Folders below {Services.Providers.Display(root)}: {scope}", items)
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(stopped ? ListsMsg.FirstFoldersBelowTitle(shownRoot, folders.Count) : ListsMsg.FoldersBelowTitle(shownRoot, folders.Count), items)
         {
-            Hint = "Type parts of the path · Enter opens · Shift+Enter opens in the target panel"
-                + (unreadable > 0 ? $" · {Formatters.Plural(unreadable, "folder", "folders")} could not be read" : string.Empty),
+            Hint = Fmt.Parts(ListsMsg.ScanHintText(), unreadable > 0 ? ListsMsg.ScanUnreadableText(unreadable) : null),
         });
         if (r.Index < 0) return;
         var panel = r.Alternate ? RequireTarget() : Workspace.ActivePanel;
@@ -306,13 +310,13 @@ public sealed partial class MainViewModel
         if (entries.Count == 0)
         {
             // An empty list would say nothing about what it will hold.
-            Notify("No files yet: the files you open (Enter), view (F3), or edit (F4) are listed here, the latest first.");
+            Notify(ListsMsg.NoFilesYetText());
             return;
         }
         var items = entries.Select(h => new ChoiceItem(h.Name!, Services.Providers.Display(h.Location!)) { Pinned = h.Pinned }).ToList();
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions("File history", items)
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(ListsMsg.FileHistoryTitle, items)
         {
-            Hint = "Type to filter · Enter focuses the file · Insert pins · Ctrl+Del removes",
+            Hint = ListsMsg.FileHistoryHint(),
             AllowDelete = true,
             AllowPin = true,
         });
@@ -339,13 +343,12 @@ public sealed partial class MainViewModel
     private async Task ShowBookmarksAsync()
     {
         var list = Services.History.Bookmarks.Where(b => b.Location is not null).OrderBy(b => b.Slot ?? 99).ThenBy(b => b.Name).ToList();
-        var items = list.Select(b => new ChoiceItem((b.Slot is { } s ? $"[{s}] " : string.Empty) + b.Name, Services.Providers.Display(b.Location!), b.Slot is { } sl ? $"Ctrl+{sl}" : null)).ToList();
+        var items = list.Select(b => new ChoiceItem((b.Slot is { } s ? $"[{s}] " : string.Empty) + b.Name, Services.Providers.Display(b.Location!), b.Slot is { } sl ? LocalizedText.Of(MessageArg.Command(CommandIds.BookmarkGoPrefix + sl)) : null)).ToList();
         bool analysisListing = ActiveTab?.Location?.Scheme == Schemes.AnalysisFolder;
-        if (!analysisListing) items.Add(new ChoiceItem("+ Add current location", "Adds an unnumbered bookmark"));
-        const string keys = "Enter opens · Shift+Enter opens in the target panel · Ctrl+Del removes · Ctrl+Shift+0–9 sets numbered slots, Ctrl+0–9 opens them, Alt+Shift+0–9 opens them in the target panel";
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions("Bookmarks", items)
+        if (!analysisListing) items.Add(new ChoiceItem(ListsMsg.AddLocation, ListsMsg.AddLocationDetail));
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(ListsMsg.BookmarksTitle, items)
         {
-            Hint = analysisListing ? AnalysisPanelFolderProvider.BookmarkRefusal : keys,
+            Hint = analysisListing ? AnalysisPanelFolderProvider.BookmarkRefusal : ListsMsg.BookmarksHint(),
             AllowDelete = true,
         });
         foreach (var d in r.Deleted.OrderByDescending(i => i)) if (d < list.Count) Services.History.Bookmarks.Remove(list[d]);
@@ -356,7 +359,7 @@ public sealed partial class MainViewModel
             var loc = ActiveTab?.Location;
             if (loc is null) return;
             if (loc.Scheme == Schemes.AnalysisFolder) { Notify(AnalysisPanelFolderProvider.BookmarkRefusal); return; }
-            var name = await Dialogs.PromptAsync(new PromptOptions("Add bookmark", "Name:") { Text = Services.Providers.For(loc).GetDisplayName(loc) });
+            var name = await Dialogs.PromptAsync(new PromptOptions(ListsMsg.AddBookmarkTitle, ListsMsg.BookmarkName) { Text = Services.Providers.For(loc).GetDisplayName(loc) });
             if (name is null) return;
             Services.History.Bookmarks.Add(new BookmarkEntry { Name = name.Text, Location = loc });
             Services.SaveHistory();
@@ -369,11 +372,11 @@ public sealed partial class MainViewModel
     private async Task ShowTabListAsync()
     {
         var all = Workspace.Panels.SelectMany(p => p.Tabs.Select(t => (Panel: p, Tab: t))).ToList();
-        var items = all.Select(x => new ChoiceItem(x.Tab.TabHeader, x.Tab.DisplayPath, $"panel {x.Panel.Number}")).ToList();
+        var items = all.Select(x => new ChoiceItem(x.Tab.TabHeader, x.Tab.DisplayPath, ListsMsg.PanelNumber(x.Panel.Number))).ToList();
         int current = all.FindIndex(x => ReferenceEquals(x.Tab, ActiveTab));
         var closed = Workspace.RecentlyClosed.Where(s => s.Location is not null).ToList();
-        items.AddRange(closed.Select(s => new ChoiceItem("↺ " + Services.Providers.For(s.Location!).GetDisplayName(s.Location!), Services.Providers.Display(s.Location!), "recently closed")));
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions("Tabs", items) { SelectedIndex = Math.Max(0, current), Hint = "Type to filter · Enter switches · closed tabs reopen" });
+        items.AddRange(closed.Select(s => new ChoiceItem("↺ " + Services.Providers.For(s.Location!).GetDisplayName(s.Location!), Services.Providers.Display(s.Location!), ListsMsg.RecentlyClosed)));
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(ListsMsg.TabsTitle, items) { SelectedIndex = Math.Max(0, current), Hint = ListsMsg.TabsHint() });
         if (r.Index < 0) return;
         if (r.Index < all.Count)
         {
@@ -395,23 +398,23 @@ public sealed partial class MainViewModel
         var candidates = Workspace.Panels.Where(p => focus || !ReferenceEquals(p, source)).ToList();
         if (candidates.Count == 0)
         {
-            Notify("There is no other panel. Add one from the Panels menu.");
+            Notify(ListsMsg.NoOtherPanelText);
             return;
         }
-        var items = candidates.Select(p => new ChoiceItem($"{p.Number}: {p.ActiveTab?.Title}", p.ActiveTab?.DisplayPath, p.IsActive ? "active" : p.IsTarget ? "target" : null)).ToList();
+        var items = candidates.Select(p => new ChoiceItem($"{p.Number}: {p.ActiveTab?.Title}", p.ActiveTab?.DisplayPath, p.IsActive ? ListsMsg.Active : p.IsTarget ? ListsMsg.Target : null)).ToList();
         // The current target is chosen: to keep it, or as the panel to go to (the active panel would change nothing).
         var target = Workspace.GetTarget(source);
         int preselected = target is null ? -1 : candidates.IndexOf(target);
         if (preselected < 0 && focus) preselected = (candidates.IndexOf(source) + 1) % candidates.Count;
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions(focus ? "Focus panel" : $"Target for panel {source.Number}", items)
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(focus ? ListsMsg.FocusPanelTitle : ListsMsg.TargetTitle(source.Number), items)
         {
-            Hint = focus ? "Type the panel number or filter · Enter focuses" : "The chosen panel receives F5/F6 from this panel",
+            Hint = focus ? ListsMsg.FocusPanelHint() : ListsMsg.TargetHint(),
             SelectedIndex = Math.Max(0, preselected),
         });
         if (r.Index < 0) return;
         var chosen = candidates[r.Index];
         if (focus) Workspace.Activate(chosen);
-        else if (Workspace.Panels.Count <= 2) Notify("With two panels the target is always the other panel.");
+        else if (Workspace.Panels.Count <= 2) Notify(ListsMsg.OtherPanelIsTargetText);
         else
         {
             SetPanelTarget(source, chosen);
@@ -428,7 +431,7 @@ public sealed partial class MainViewModel
     {
         if (Workspace.Panels.Count <= 2 || ReferenceEquals(source, target) || !Workspace.Panels.Contains(source) || !Workspace.Panels.Contains(target)) return;
         Workspace.SetTarget(source, target);
-        Notify($"Panel {source.Number} now copies and moves to panel {target.Number} (F5, F6).");
+        Notify(ListsMsg.TargetSetText(source.Number, target.Number));
         View.FocusActivePanel();
     }
 
@@ -438,11 +441,12 @@ public sealed partial class MainViewModel
         var entries = CommandSearchEntries();
         var indexes = entries.Select((e, i) => (e.Id, i)).ToDictionary(x => x.Id, x => x.i);
         var items = entries.Select(e => new ChoiceItem(e.Title, CommandSearch.Detail(e), e.Gesture, e.Id)).ToList();
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions("Search commands", items)
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(ListsMsg.PaletteTitle, items)
         {
-            Hint = "Type what you want to do (\"recover\", \"new folder\", \"zip\") · Enter runs · Esc closes",
+            Hint = ListsMsg.PaletteHint(),
             Search = q => CommandSearch.Rank(q, entries, Services.History.RecentCommands, int.MaxValue, allWhenEmpty: true)
-                .Select(e => indexes[e.Id]).ToList(),
+                .Select(e => (Entry: e, Index: indexes[e.Id]))
+                .Select(found => new ChoiceMatch(found.Index, ReferenceEquals(found.Entry, entries[found.Index]) ? null : found.Entry.Title)).ToList(),
         });
         if (r.Index < 0) return;
         View.FocusActivePanel();
@@ -463,15 +467,20 @@ public sealed partial class MainViewModel
                 || d.Id.StartsWith(CommandIds.BookmarkGoPrefix, StringComparison.Ordinal)
                 || d.Id.StartsWith(CommandIds.BookmarkTargetPrefix, StringComparison.Ordinal))
                 continue;
-            string title = d.Title;
+            string title = d.ShownTitle;
+            string? englishTitle = d.OwnTitle is null ? d.EnglishTitle : null;
             if (d.Id.StartsWith(CommandIds.ColumnProfilePrefix, StringComparison.Ordinal))
             {
                 if (!int.TryParse(d.Id.AsSpan(CommandIds.ColumnProfilePrefix.Length), out int profile) || profile >= Services.Columns.Count) continue;
-                title = "Columns: " + Services.Columns.NameOf(profile);
+                var columns = ListsMsg.ColumnsCommandText(Services.Columns.NameOf(profile));
+                (title, englishTitle) = (columns.ToString(), columns.ToEnglish());
             }
+            // Who has given a command a name of their own finds it by FileCat's too.
+            IReadOnlyList<string> keywords = Loc.Keywords(d.Keywords), english = d.EnglishKeywords;
+            if (d.OwnTitle is not null) (keywords, english) = ([d.Title.ToString(), .. keywords], [d.EnglishTitle, .. english]);
             var availability = GetAvailability(d.Id);
-            entries.Add(new CommandSearch.Entry(d.Id, title, d.Category, Services.Keymap.GetGestureText(d.Id),
-                MainMenuModel.PathOf(d.Id), d.Keywords, availability.Enabled, availability.Reason, d.Description));
+            entries.Add(new CommandSearch.Entry(d.Id, title, d.Category.DisplayName(), Services.Keymap.GetGestureText(d.Id),
+                MainMenuModel.PathOf(d.Id), keywords, availability.Enabled, availability.Reason, d.Description, englishTitle, english));
         }
         return entries;
     }
@@ -527,10 +536,10 @@ public sealed partial class MainViewModel
             .Select(d =>
             {
                 var availability = GetAvailability(d.Id);
-                return new KeyboardHelpEntry(d.Id, d.Title, d.Category,
+                return new KeyboardHelpEntry(d.Id, d.ShownTitle, d.Category,
                     Services.Keymap.GetGestureText(d.Id), d.Description, availability.Enabled, availability.Reason,
-                    CommandContextNames.Display(d.Context),
-                    d.DefaultGestures.Length == 0 ? "unbound" : string.Join(", ", d.DefaultGestures));
+                    d.Context.DisplayName(),
+                    d.DefaultGestures.Length == 0 ? ListsMsg.Unbound : KeyNames.DisplayList(d.DefaultGestures));
             })
             .ToArray();
     }
@@ -543,7 +552,7 @@ public enum PlaceGroup { Drives, Devices, Collections, Folders, Bookmarks, Serve
 /// A place the location menu (Alt+F1, Alt+F2) offers and the place buttons above each panel show (D-52, D-53).
 /// <see cref="Location"/> is null only for a new connection and for a place that opens outside FileCat (<see cref="Opens"/>).
 /// </summary>
-public sealed record Place(string Title, string? Detail, Location? Location, Func<Avalonia.Media.IImage?> Icon)
+public sealed record Place(LocalizedText Title, LocalizedText? Detail, Location? Location, Func<Avalonia.Media.IImage?> Icon)
 {
     public PlaceGroup Group { get; init; }
 
@@ -554,10 +563,10 @@ public sealed record Place(string Title, string? Detail, Location? Location, Fun
     public char? Letter { get; init; }
 
     /// <summary>What its button says beside the icon, where the icon alone would not tell it apart (a drive's letter, a bookmark's name).</summary>
-    public string? BarLabel { get; init; }
+    public LocalizedText? BarLabel { get; init; }
 
     /// <summary>More for its button's tip (a bookmark's key).</summary>
-    public string? BarTip { get; init; }
+    public LocalizedText? BarTip { get; init; }
 
     /// <summary>Other views of the place (the Registry's 64-bit and 32-bit views): listed after it in the menu, on its button's menu.</summary>
     public IReadOnlyList<Place> Variants { get; init; } = [];

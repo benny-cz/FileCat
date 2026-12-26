@@ -52,7 +52,7 @@ public sealed class EfsRemoteUploadTests
             Assert.Equal(["secret.bin"], fixture.Names);
             Assert.Equal(reviewedStage, writtenStage);
             Assert.Equal(payload, fixture.Server.Lookup("/upload/secret.bin", true)!.Data);
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("Uploaded without Windows EFS", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("Uploaded without Windows EFS", StringComparison.Ordinal));
         }
         else Assert.Empty(fixture.Names);
         Assert.Equal(approve && sparse, HasSparseNotice(job));
@@ -133,8 +133,8 @@ public sealed class EfsRemoteUploadTests
         {
             Assert.Empty(fixture.Names);
             Assert.Empty(fixture.Server.WritesAt);
-            Assert.DoesNotContain(job.Issues, issue => issue.Message.Contains("Uploaded without Windows EFS", StringComparison.Ordinal));
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("earlier attempt", StringComparison.Ordinal));
+            Assert.DoesNotContain(job.Issues, issue => issue.Message.ToString().Contains("Uploaded without Windows EFS", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("earlier attempt", StringComparison.Ordinal));
             Assert.False(HasSparseNotice(job));
             Assert.True(File.GetAttributes(source).HasFlag(FileAttributes.Encrypted));
             Assert.Equal(payload, File.ReadAllBytes(source));
@@ -165,7 +165,7 @@ public sealed class EfsRemoteUploadTests
         Assert.Equal(payload, fixture.Server.Lookup("/upload/secret.bin", true)!.Data);
         Assert.True(File.GetAttributes(source).HasFlag(FileAttributes.Encrypted));
         Assert.Equal(payload, File.ReadAllBytes(source));
-        Assert.Contains(job.Issues, issue => issue.Message.Contains("no matching approval", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("no matching approval", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public sealed class EfsRemoteUploadTests
         if (encrypted)
         {
             Assert.Equal(JobState.Failed, job.State);
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("archive uses Windows EFS", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("archive uses Windows EFS", StringComparison.Ordinal));
             Assert.Empty(fixture.Names);
         }
         else
@@ -242,7 +242,7 @@ public sealed class EfsRemoteUploadTests
     }
 
     private static bool HasSparseNotice(Job job) => job.Issues.Any(issue => issue.Outcome == StepOutcome.Committed &&
-        issue.Message.Contains("server copy may use more disk space", StringComparison.Ordinal));
+        issue.Message.ToString().Contains("server copy may use more disk space", StringComparison.Ordinal));
 
     [DllImport("kernel32.dll", EntryPoint = "DeviceIoControl", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -1,12 +1,14 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Metadata;
 using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Listing;
 
 [Flags]
 public enum MetadataCapacity { None = 0, Rows = 1, Characters = 2, SharedMemory = 4, UnsupportedPayload = 8 }
-public sealed record MetadataOrderCoverage(int Count, MetadataCapacity Capacity, string? Names);
+public sealed record MetadataOrderCoverage(int Count, MetadataCapacity Capacity, LocalizedText? Names);
 
 /// <summary>Append during capture, then memory-only lookups. Storage grows only for admitted store indices.
 /// Every buffer and bounded immutable payload is reserved before retention; the last actual user releases it.</summary>
@@ -45,7 +47,7 @@ public sealed class MetadataOrderSnapshot : IDisposable
     public long ReservedBytes => _bytes;
     public int RetainedCharacters => _chars;
     public void Limit(MetadataCapacity capacity) => Stop(capacity);
-    public string? NameSummary { get; set; }
+    public LocalizedText? NameSummary { get; set; }
     public IReadOnlyDictionary<Principal, (NameStatus Status, PrincipalOrderKey Key)>? PrincipalNames => _principals;
     internal int CanonicalNumberCount => _numbers?.Count ?? 0;
     public MetadataOrderCoverage Coverage => new(Count, Capacity, NameSummary);
@@ -56,7 +58,7 @@ public sealed class MetadataOrderSnapshot : IDisposable
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _references) == 0, this);
-        if (_sealed) throw new InvalidOperationException("An ordering snapshot is immutable after capture.");
+        if (_sealed) throw Fault.New<InvalidOperationException>(ListingMsg.OrderingSnapshotImmutableAfterCaptureText);
         if (_stopped) return false;
         if (Count >= _maxRows) return Stop(MetadataCapacity.Rows);
         if (!Payload(value.Value, out long valueBytes, out long valueChars) ||
@@ -108,7 +110,7 @@ public sealed class MetadataOrderSnapshot : IDisposable
             else (_chunks ??= []).Add(index / ChunkSize, entries);
         }
         int slot = index % ChunkSize;
-        if (entries.Contains(slot)) throw new InvalidOperationException("Duplicate snapshot index.");
+        if (entries.Contains(slot)) throw Fault.New<InvalidOperationException>(ListingMsg.DuplicateSnapshotIndexText);
         if (value.Value is Principal p && principalName is { } n)
         {
             key = capturedPrincipal ?? new PrincipalOrderKey(p, n, comparison ?? CultureInfo.CurrentCulture.CompareInfo);
@@ -241,6 +243,6 @@ internal sealed class MetadataTextKey(string text, CompareInfo comparison) : ICo
 {
     public int RetainedCharacters => text.Length;
     public int CompareTo(object? other) => other is MetadataTextKey key ? comparison.Compare(text, key.Text, CompareOptions.None)
-        : throw new ArgumentException("Expected a captured text key.");
+        : throw Fault.New<ArgumentException>(ListingMsg.ExpectedCapturedTextKeyText);
     private string Text => text;
 }

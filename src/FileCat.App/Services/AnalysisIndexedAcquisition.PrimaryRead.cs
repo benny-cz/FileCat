@@ -1,14 +1,16 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Analysis;
 
 namespace FileCat.App.Services;
 
-internal sealed record AnalysisPrimaryPreview(AnalysisPrimaryReadItem Item, int BytesShown, string Format, string Content);
+internal sealed record AnalysisPrimaryPreview(AnalysisPrimaryReadItem Item, int BytesShown, LocalizedText Format, string Content);
 
 internal sealed partial class AnalysisIndexedAcquisition
 {
@@ -20,7 +22,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         lock (_gate)
         {
             if (!CanReviewContentReads)
-                throw new NotSupportedException("Preview requires a finished live analysis on local NTFS.");
+                throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.PreviewRequiresFinishedLiveAnalysisLocalText);
             session = _session!;
             locations = (string[])_runtimeLocations.Clone();
             work = _imports.Enter();
@@ -41,7 +43,7 @@ internal sealed partial class AnalysisIndexedAcquisition
                     if (AnalysisProtectedObjects.IsSystemManagedLocation(displayScope) || HasProtectedAncestor(location, protectedIds, token) ||
                         item.Target.RootDirectory is { } root && protectedIds.Contains(root.Identity) ||
                         item.Target.Parents.Any(parent => protectedIds.Contains(parent.Identity)))
-                        throw new NotSupportedException("The selected file is within a protected FileCat or system location.");
+                        throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.SelectedFileWithinProtectedFileCatSystemText);
                     lock (_gate) RequirePrimaryReadRuntime(session);
                     var bytes = source.ReadPrimaryPreview(item.Target, token);
                     try { return FormatPreview(item, bytes); }
@@ -65,7 +67,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         if (session.DatasetDescriptor is not null)
         {
             await using var owner = await session.AcquireDatasetAsync(cancellation).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("The finished indexed revision is unavailable.");
+                ?? throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.FinishedIndexedRevisionUnavailableText);
             var descriptor = owner.Descriptor;
             CheckPreviewRevision(descriptor.Identity, descriptor.Origin, descriptor.Phase, descriptor.Freshness, descriptor.Taint);
             return await TargetAsync(descriptor.Roots, owner.ReadPathAsync, owner.ReadObjectAsync, cancellation).ConfigureAwait(false);
@@ -101,7 +103,7 @@ internal sealed partial class AnalysisIndexedAcquisition
             if (current != identity) throw new AnalysisSourceChangedException();
             RequireLiveDuplicateRevision(origin, phase, taint);
             if (freshness != AnalysisFreshness.Observed)
-                throw new NotSupportedException("This action requires a fresh captured file version.");
+                throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ThisActionRequiresFreshCapturedFileText);
         }
 
         async Task<AnalysisPrimaryReadItem> TargetAsync(IEnumerable<RootBinding> roots,
@@ -113,7 +115,7 @@ internal sealed partial class AnalysisIndexedAcquisition
             if (leaf.Id == path && root is not null &&
                 await ReadPrimaryTargetAsync(root, leaf, readPath, readObject, token).ConfigureAwait(false) is { } target)
                 return target;
-            throw new NotSupportedException("This entry has no qualified current primary-content binding.");
+            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ThisEntryHasNoQualifiedCurrentText);
         }
     }
 
@@ -175,7 +177,7 @@ internal sealed partial class AnalysisIndexedAcquisition
     {
         if (!int.TryParse(root.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int ordinal) ||
             ordinal < 1 || ordinal > locations.Length || ordinal.ToString(CultureInfo.InvariantCulture) != root.Id)
-            throw new InvalidDataException("The reviewed location has no matching runtime binding.");
+            throw Fault.New<InvalidDataException>(DiskUsageServicesMsg.ReviewedLocationHasNoMatchingRuntimeText);
         return locations[ordinal - 1];
     }
 
@@ -197,13 +199,13 @@ internal sealed partial class AnalysisIndexedAcquisition
 
     private static AnalysisPrimaryPreview FormatPreview(AnalysisPrimaryReadItem item, byte[] bytes)
     {
-        if (bytes.Length == 0) return new(item, 0, "", "");
+        if (bytes.Length == 0) return new(item, 0, LocalizedText.Empty, "");
         var guess = TextDecoding.Detect(bytes);
         if (!guess.LooksBinary)
         {
             string text = guess.Encoding.GetString(bytes, guess.PreambleLength, bytes.Length - guess.PreambleLength)
                 .ReplaceLineEndings("\n").Replace("\t", "    ", StringComparison.Ordinal);
-            return new(item, bytes.Length, guess.Encoding.WebName,
+            return new(item, bytes.Length, LocalizedText.Of(MessageArg.Code(guess.Encoding.WebName)),
                 string.Join("\n", text.Split('\n').Select(line => AnalysisNames.Display(line, AnalysisPrimaryContentTarget.PreviewBytes * 4))));
         }
         var hex = new StringBuilder();
@@ -215,6 +217,6 @@ internal sealed partial class AnalysisIndexedAcquisition
                 hex.Append(bytes[offset + i].ToString("X2", CultureInfo.InvariantCulture)).Append(' ');
             hex.AppendLine();
         }
-        return new(item, bytes.Length, "Hexadecimal", hex.ToString());
+        return new(item, bytes.Length, DiskUsageServicesMsg.HexadecimalPreviewText, hex.ToString());
     }
 }

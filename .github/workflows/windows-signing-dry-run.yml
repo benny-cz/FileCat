@@ -30,6 +30,9 @@ concurrency:
   group: windows-signing-dry-run
   cancel-in-progress: false
 
+env:
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+
 jobs:
   build:
     name: Build the unsigned payload (${{ inputs.runtimes }})
@@ -44,6 +47,10 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           global-json-file: global.json
+      # The terminal payload's notice check (eng/TerminalNotices) runs on Python.
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.12"
       - name: Publish the unsigned payload and its manifest
         id: build
         shell: pwsh
@@ -102,21 +109,7 @@ jobs:
         run: ./eng/signing/Invoke-WindowsSigningRun.ps1 -Phase SignInstaller -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')
       - name: Verify every signature, a silent install round trip and the negative controls
         shell: pwsh
-        run: |
-          $work = Join-Path $env:RUNNER_TEMP 'signing-run'
-          $run = Get-Content -LiteralPath (Join-Path $work 'run.json') -Raw | ConvertFrom-Json
-          # The uninstaller is verified as installed (unins000.exe): Inno Setup's signed-uninstaller folder holds only its
-          # signature cache, which Setup applies when it writes the uninstaller.
-          $verify = @{
-            Path = @($run.Outputs.Payload) + @($run.Outputs.Zips) + @($run.Outputs.Installers)
-            ExpectedSignerSha256 = $run.ExpectedSignerSHA256
-            SigningManifest = @(@($run.Runtimes) | ForEach-Object { Join-Path $work "artifacts/signing/$_/signed-outputs.json" })
-            # The silent install round trip needs a Setup this x64 runner can run; an arm64 Setup is verified as a file.
-            Installer = @($run.Outputs.Installers) | Where-Object { $_ -like '*-win-x64-setup.exe' } | Select-Object -First 1
-            ReportPath = Join-Path $work 'verification.json'
-          }
-          if ($run.TrustedRootFile) { $verify.TrustedRootFile = $run.TrustedRootFile }
-          ./eng/signing/Test-WindowsSignatures.ps1 @verify
+        run: ./eng/signing/Test-WindowsSigningRun.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'signing-run')
       - name: Keep manifests, receipts and the report (never signed bytes)
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -125,7 +118,7 @@ jobs:
           path: |
             ${{ runner.temp }}/signing-run/run.json
             ${{ runner.temp }}/signing-run/payload-manifest.json
-            ${{ runner.temp }}/signing-run/verification.json
+            ${{ runner.temp }}/signing-run/verification*.json
             ${{ runner.temp }}/signing-run/artifacts/signing/*/*.json
             ${{ runner.temp }}/signing-run/artifacts/toolchains/inno-setup/*.json
             ${{ runner.temp }}/signing-run/artifacts/toolchains/inno-setup/*.log

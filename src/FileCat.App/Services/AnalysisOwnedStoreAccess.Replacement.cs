@@ -1,4 +1,6 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -10,9 +12,9 @@ internal static partial class AnalysisOwnedStoreAccess
         await using var owned = await OpenAsync(services, cancellation); using var catalog = await owned.ReadCatalogAsync(cancellation);
         if (catalog.PendingReplacements.Any(p => p.Previous.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ||
             catalog.PendingDeletions.Any(p => p.Entry.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("This name has pending maintenance. Open saved analyses and review the pending entry, or choose a new name.");
+            throw Fault.New<IOException>(DiskUsageServicesMsg.ThisNameHasPendingMaintenanceOpenText);
         if (catalog.UnindexedNames.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("An unindexed inventory already uses this name. Keep it and choose a new name.");
+            throw Fault.New<IOException>(DiskUsageServicesMsg.UnindexedInventoryAlreadyUsesThisNameText);
         return catalog.Entries.SingleOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
     }
     internal static Task<AnalysisOwnedReplacementCapture> PrepareReplacementAsync(AppServices services, Guid previous, AnalysisSnapshot snapshot,

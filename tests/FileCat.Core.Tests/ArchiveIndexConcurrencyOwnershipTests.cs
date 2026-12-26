@@ -6,6 +6,7 @@ using System.Text.Json;
 using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -122,6 +123,6 @@ public sealed class ArchiveIndexConcurrencyOwnershipTests(ITestOutputHelper outp
     {
         public int Count;
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Count += entries.Length;
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

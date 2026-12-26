@@ -1,0 +1,74 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.Setup",
+  "area": "Desktop",
+  "messages": {
+    "CreateDesktopShortcut": {
+      "text": "Create a desktop shortcut",
+      "role": "installer",
+      "note": "A check box of the installer."
+    },
+    "ShortcutsGroup": {
+      "text": "Shortcuts:",
+      "role": "installer",
+      "note": "The heading over the check box “Create a desktop shortcut”."
+    },
+    "StartFileCat": {
+      "text": "Start FileCat",
+      "role": "installer",
+      "note": "A check box on the installer's last page: FileCat starts when the installer closes."
+    },
+    "WindowsTooOldX64": {
+      "text": "FileCat Setup requires Windows 10 version 1607 or later, or Windows Server 2016 or later.",
+      "role": "installer",
+      "note": "The installer shows it on an older Windows and ends. FileCat Setup is this installer."
+    },
+    "WindowsTooOldArm64": {
+      "text": "FileCat Setup for ARM64 requires Windows 11.",
+      "role": "installer",
+      "note": "The installer for ARM64 processors shows it on an older Windows and ends. FileCat Setup is this installer."
+    },
+    "WindowsCheckingFileCatsFilesSoThat": {
+      "text": "Windows is checking FileCat's files, so that FileCat starts faster…",
+      "role": "installer",
+      "note": "What the installer does after it has copied the files, for two minutes at most."
+    },
+    "ClosingFileCat": {
+      "text": "Closing FileCat…",
+      "role": "installer",
+      "note": "What the uninstaller does before it removes the files, when FileCat is open."
+    },
+    "FileCatStillRunning": {
+      "text": "FileCat is still running",
+      "role": "installer",
+      "note": "The heading of the uninstaller's question whether to wait for FileCat or to end it.",
+      "safety": true
+    },
+    "ItMayAskingAboutRunningOperations": {
+      "text": "It may be asking about running operations or unsaved changes. Answer it in FileCat, then choose Check again.",
+      "role": "installer",
+      "note": "Under the heading “FileCat is still running”. “It” is FileCat, whose window may wait for an answer. Check again is one of the two buttons.",
+      "safety": true,
+      "quotes": ["Setup.Desktop.CheckAgain"]
+    },
+    "EndFileCatStopsItsRunningOperations": {
+      "text": "End FileCat stops its running operations at once, and unsaved changes are lost.",
+      "role": "installer",
+      "note": "The second paragraph under the heading “FileCat is still running”. End FileCat is the other button.",
+      "safety": true,
+      "quotes": ["Setup.Desktop.EndFileCat"]
+    },
+    "CheckAgain": {
+      "text": "Check again",
+      "role": "installer",
+      "note": "The button with which the uninstaller looks once more whether FileCat has closed.",
+      "safety": true
+    },
+    "EndFileCat": {
+      "text": "End FileCat",
+      "role": "installer",
+      "note": "The button with which the uninstaller ends FileCat by force. Unsaved changes are lost.",
+      "safety": true
+    }
+  }
+}

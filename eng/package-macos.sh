@@ -7,7 +7,7 @@ set -euo pipefail
 # Files the script creates get 644 and folders 755 whatever the caller's umask (see the bundle's chmod below).
 umask 022
 
-VERSION="${1:-1.0.0-dev}"
+VERSION="${1:-1.1.0-dev}"
 PRODUCT_VERSION="${2:-$VERSION}"
 CANDIDATE_REF="${3:-}"
 RID="osx-arm64"
@@ -21,19 +21,23 @@ if [[ ! "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ || -z "$CREATED_UTC" ]]; then
   exit 2
 fi
 if [[ -n "$CANDIDATE_REF" ]]; then
-  if [[ ! "$VERSION" =~ ^1\.0\.0-rc\.[1-9][0-9]*$ || "$CANDIDATE_REF" != "refs/tags/v$VERSION" || "$PRODUCT_VERSION" != 1.0.0 ]]; then
-    echo "An RC package requires its exact candidate ref and explicit product version 1.0.0." >&2; exit 2
+  # A release candidate X.Y.Z-rc.N is built as product version X.Y.Z, the numeric part of its own version (I634).
+  RELEASE_VERSION=""
+  CANDIDATE_RX='^((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))-rc\.[1-9][0-9]*$'
+  if [[ "$VERSION" =~ $CANDIDATE_RX ]]; then RELEASE_VERSION="${BASH_REMATCH[1]}"; fi
+  if [[ -z "$RELEASE_VERSION" || "$CANDIDATE_REF" != "refs/tags/v$VERSION" || "$PRODUCT_VERSION" != "$RELEASE_VERSION" ]]; then
+    echo "An RC package requires its exact candidate ref and explicit product version (the numeric part of the RC version)." >&2; exit 2
   fi
   if [[ "${GITHUB_ACTIONS:-}" == true && ( "${GITHUB_REF:-}" != "$CANDIDATE_REF" || "${GITHUB_SHA:-}" != "$SOURCE_COMMIT" ) ]]; then
     echo "The RC ref and source must match the checked-out GitHub event." >&2; exit 2
   fi
   VERSION_ARGS=(-p:Version="$PRODUCT_VERSION" -p:VersionPrefix="$PRODUCT_VERSION" \
     -p:InformationalVersion="$PRODUCT_VERSION+$SOURCE_COMMIT" -p:IncludeSourceRevisionInInformationalVersion=false)
-  # A candidate is FileCat 1.0.0 built from its RC reference, and its bytes say so throughout (I634): the app's
-  # informational version and every file name carry 1.0.0, so the qualified ZIP can be published as 1.0.0 unchanged.
-  # The reference stays in the producer manifest and the candidate's draft.
+  # A candidate is its release version built from its RC reference, and its bytes say so throughout (I634): the app's
+  # informational version and every file name carry the release version, so the qualified ZIP can be published
+  # unchanged. The reference stays in the producer manifest and the candidate's draft.
   VERSION="$PRODUCT_VERSION"
-elif [[ "$VERSION" == 1.0.0-rc.* || "$PRODUCT_VERSION" != "$VERSION" ]]; then
+elif [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\. || "$PRODUCT_VERSION" != "$VERSION" ]]; then
   echo "An RC package requires an explicit candidate ref and product version; other packages cannot override their version." >&2; exit 2
 else
   VERSION_ARGS=(-p:Version="$VERSION" -p:VersionPrefix="${VERSION%%-*}")
@@ -41,7 +45,7 @@ fi
 PREFIX="${PRODUCT_VERSION%%-*}"
 # The SBOMs name their source. Uncommitted build inputs are refused in CI and named by a state hash elsewhere,
 # so an SBOM never claims a clean commit it was not built from.
-BUILD_INPUTS=(src eng licenses Directory.Build.props Directory.Build.targets Directory.Packages.props global.json THIRD-PARTY-NOTICES.md LICENSE FileCat.slnx)
+BUILD_INPUTS=(src eng lang licenses Directory.Build.props Directory.Build.targets Directory.Packages.props global.json THIRD-PARTY-NOTICES.md LICENSE FileCat.slnx)
 SOURCE_IDENTITY="$SOURCE_COMMIT"
 if [ -n "$(git -C "$ROOT" status --porcelain=v1 --untracked-files=all -- "${BUILD_INPUTS[@]}")" ]; then
   if [ "${GITHUB_ACTIONS:-}" = "true" ]; then echo "Release packaging needs a clean checkout of every build input." >&2; exit 1; fi
@@ -50,10 +54,18 @@ if [ -n "$(git -C "$ROOT" status --porcelain=v1 --untracked-files=all -- "${BUIL
   echo "warning: packaging uncommitted changes; the SBOMs record source $SOURCE_IDENTITY" >&2
 fi
 
+# J's account-only Flatpak bridge is not a macOS package route; prevent inherited development properties.
+if [[ "${FileCatFlatpakBridgeQualification:-false}" != false ||
+      "${FILECAT_FLATPAK_BRIDGE_QUALIFICATION:-0}" != 0 ]]; then
+  echo "macOS packages cannot select development Flatpak bridge qualification." >&2
+  exit 2
+fi
+
 rm -rf "$PUB"
 mkdir -p "$OUT"
 dotnet publish "$ROOT/src/FileCat.App/FileCat.App.csproj" -c Release -r "$RID" --self-contained true \
-  -p:PublishReadyToRun=true "${VERSION_ARGS[@]}" -p:DebugType=embedded -o "$PUB"
+  -p:PublishReadyToRun=true -p:FileCatFlatpakBridgeQualification=false -p:FileCatTestLanguages=false \
+  "${VERSION_ARGS[@]}" -p:DebugType=embedded -o "$PUB"
 rm -f "$PUB"/FileCat.ShellHost* "$PUB"/FileCat.PrivilegedHost*
 
 APP="$OUT/FileCat.app"
@@ -64,8 +76,16 @@ cp -a "$PUB/." "$APP/Contents/MacOS/"
 # executable or launcher anyone but its owner can change. Folders and executables 755, other files 644 (before signing).
 chmod -R u=rwX,go=rX "$APP"
 cp "$ROOT/LICENSE" "$ROOT/THIRD-PARTY-NOTICES.md" "$APP/Contents/Resources/"
+# Both hosts use the same pre-provisioned machine guard. Keep the provisioning script inside the signed bundle so a
+# clean extracted desktop app carries the exact installer that matches its startup admission contract.
+cp "$ROOT/eng/macos/filecat-tui-install-launch-guard.sh" "$APP/Contents/Resources/install-launch-guard.sh"
+chmod 755 "$APP/Contents/Resources/install-launch-guard.sh"
+cp "$ROOT/eng/macos/desktop-launch-guard.txt" "$APP/Contents/Resources/LAUNCH-GUARD.txt"
 mkdir -p "$APP/Contents/Resources/licenses/sshnet"
 cp "$ROOT/licenses/sshnet/LICENSE" "$ROOT/licenses/sshnet/LICENSE-bcrypt" "$APP/Contents/Resources/licenses/sshnet/"
+# FileCat.Core.dll holds plural rules compiled from Unicode CLDR data: the data's license ships with it.
+mkdir -p "$APP/Contents/Resources/licenses/cldr"
+cp "$ROOT/licenses/cldr/LICENSE" "$ROOT/licenses/cldr/README.md" "$APP/Contents/Resources/licenses/cldr/"
 dotnet run --project "$ROOT/eng/DependencyNotices" -c Release -- \
   "$ROOT/licenses/dependencies" "$ROOT/src/FileCat.App/packages.lock.json" "$PUB" "$APP/Contents/Resources/licenses/dependencies"
 # FileCat.Archives.Rar15.dll is LGPL-2.1-or-later (ported XADMaster code): its full license text ships with it.
@@ -81,6 +101,8 @@ cp -R "$ROOT/licenses/sharpcompress" "$APP/Contents/Resources/licenses/"
   && shasum -a 256 -c SHA256SUMS >/dev/null \
   && [ "$(find . -type f ! -name SHA256SUMS | sed 's|^\./||' | LC_ALL=C sort)" = "$(cut -c67- SHA256SUMS | LC_ALL=C sort)" ] ) \
   || { echo "licenses/sharpcompress differs from its pinned notice set." >&2; exit 2; }
+# Every language that people can choose is in the bundle, and no test language.
+dotnet "$ROOT/eng/localization/tool/bin/Release/net10.0/filecat-l10n.dll" payload "$APP/Contents/MacOS" --root "$ROOT"
 
 # Icon: every size macOS asks for, from the frames drawn for each size (the 16-pixel one by hand) rather than the
 # 256-pixel artwork shrunk, which reads poorly small. 512 and up are left out: macOS scales the 256 for them.

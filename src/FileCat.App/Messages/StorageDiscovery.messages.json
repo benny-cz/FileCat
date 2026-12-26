@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "StorageDiscovery",
+  "messages": {
+    "Stopping": {
+      "text": "Stopping history work; waiting for the current read to retire…",
+      "role": "status"
+    },
+    "Reading": {
+      "text": "Reading a bounded storage history page; accounting/verification is still in progress…",
+      "role": "status",
+      "note": "Storage history: the records of storage operations (NTFS compression, EFS). A bounded page: a limited number of rows at a time."
+    },
+    "RetainedHistory": {
+      "text": "Retained storage history",
+      "role": "title",
+      "note": "Title of a row in the list of operations: the summary that FileCat kept of a storage operation.",
+      "deferred": true
+    },
+    "Changes": {
+      "text": "Storage changes — {action}",
+      "args": { "action": "msg" },
+      "role": "title",
+      "note": "Title of a row in the list of operations. {action}: what the operation did, such as “Compress”.",
+      "deferred": true
+    },
+    "ChangesNotVerified": {
+      "text": "Storage changes — verification required",
+      "role": "title",
+      "note": "Title of a row in the list of operations: FileCat must read the record again before it can say what the operation did.",
+      "deferred": true
+    },
+    "RowsRetained": {
+      "text": {
+        "one": "{count} storage history row retained (maximum {limit}).",
+        "other": "{count} storage history rows retained (maximum {limit})."
+      },
+      "args": { "count": "count", "limit": "number" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "OpeningVerifies": {
+      "text": "Opening a row verifies its exact evidence; the accounting result is shown separately.",
+      "role": "status",
+      "note": "Accounting: FileCat adds up the space that the records of storage operations take.",
+      "deferred": true
+    },
+    "OlderRowsRemain": {
+      "text": "Older rows remain in evidence; use More or Refresh to browse again.",
+      "role": "status",
+      "note": "“More” and “Refresh” stand for the buttons “More storage history” and “Refresh storage history” in the list of operations. Evidence: the files in which FileCat keeps its records.",
+      "deferred": true
+    },
+    "Stopped": {
+      "text": "Storage history discovery stopped; retained evidence is unchanged. More resumes the last completed page.",
+      "role": "status",
+      "note": "“More” stands for the button “More storage history” in the list of operations."
+    },
+    "NotFinished": {
+      "text": "Storage history discovery could not finish: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: one or more whole sentences.",
+      "deferred": true
+    },
+    "RefreshRescans": {
+      "text": "Use Refresh to rescan; retained evidence is unchanged.",
+      "role": "status",
+      "note": "“Refresh” stands for the button “Refresh storage history” in the list of operations.",
+      "deferred": true
+    }
+  }
+}

@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -147,7 +149,7 @@ public sealed class ArchiveZipTransformPlan : ArchiveContainerTransformPlan
         }
         void RequestName(string name)
         { budget.AddNameChars(name.Length); budget.AddMetadata(ArchiveWritePolicy.Utf8.GetByteCount(name), 2L * name.Length + 128); }
-        void Add(string name, ArchiveMemberType type, long length, string digest, ReadOnlySpan<byte> metadata, string? originalName)
+        void Add(string name, ArchiveMemberType type, long length, [Technical] string digest, ReadOnlySpan<byte> metadata, string? originalName)
         {
             budget.AddMember(); budget.AddNameChars(name.Length); budget.AddLogicalBytes(length);
             int nameBytes = ArchiveWritePolicy.Utf8.GetByteCount(name);
@@ -207,9 +209,9 @@ public sealed class ArchiveZipTransformPlan : ArchiveContainerTransformPlan
     }
 
     private static ArchiveWriteException Unsupported() =>
-        new(ArchiveWriteReason.UnsupportedFeature, "The ZIP profile, metadata or requested changes cannot be represented by this writer.");
+        new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ZipProfileMetadataRequestedChangesCannotText);
     private static ArchiveWriteException Changed() =>
-        new(ArchiveWriteReason.SourceChanged, "The exact reviewed ZIP member occurrence is no longer available.");
+        new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.ExactReviewedZipMemberOccurrenceNoText);
     private static ArchiveWriteException NameTooLong() =>
-        new(ArchiveWriteReason.InvalidRequest, "A ZIP archive stores names of at most 65,535 bytes. Choose a shorter name or another format.");
+        new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ZipArchiveStoresNamesAtMostText(65_535));
 }

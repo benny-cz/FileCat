@@ -208,7 +208,7 @@ public sealed class ErasedFatStartTests
         {
             var item = sources.Children.Single(c => c.Name.EndsWith(name[1..], StringComparison.Ordinal));
             Assert.True(item.State == RecoveryState.Recoverable, Explain(item));
-            Assert.Contains(item.Evidence, e => e.Contains("listed before it ends", StringComparison.Ordinal));
+            Assert.Contains(item.Evidence, e => e.ToString().Contains("listed before it ends", StringComparison.Ordinal));
             Assert.Equal(content, Recover(image, volume, item));
         }
     }
@@ -228,7 +228,7 @@ public sealed class ErasedFatStartTests
         var volume = Scan(image);
         var item = RecoveryFixtures.Find(volume.Root, "_IRST.DAT")!;
         Assert.True(item.State == RecoveryState.Recoverable, Explain(item));
-        Assert.Contains(item.Evidence, e => e.Contains("listed after it starts", StringComparison.Ordinal));
+        Assert.Contains(item.Evidence, e => e.ToString().Contains("listed after it starts", StringComparison.Ordinal));
         Assert.Equal(data, Recover(image, volume, item));
     }
 
@@ -245,7 +245,7 @@ public sealed class ErasedFatStartTests
         var volume = Scan(image);
         var item = RecoveryFixtures.Find(volume.Root, "_HOTO.JPG")!;
         Assert.True(item.State == RecoveryState.Recoverable, Explain(item));
-        Assert.Contains(item.Evidence, e => e.Contains("only one holds data that begins like a .jpg file", StringComparison.Ordinal));
+        Assert.Contains(item.Evidence, e => e.ToString().Contains("only one holds data that begins like a .jpg file", StringComparison.Ordinal));
         Assert.Equal(jpeg, Recover(image, volume, item));
     }
 
@@ -263,9 +263,9 @@ public sealed class ErasedFatStartTests
         var volume = Scan(image);
         var item = RecoveryFixtures.Find(volume.Root, "_ONE.BIN")!;
         Assert.True(item.State == RecoveryState.Uncertain, Explain(item));
-        Assert.Equal(RecoveryItem.UncertainStart, item.Evidence[0]);
+        Assert.Equal(RecoveryNotes.UncertainStart, item.Evidence[0]);
         using var content = new RecoveryContent(new WindowSource(image, volume.Offset, volume.Length, "volume"), item);
-        Assert.Equal(RecoveryItem.UncertainStart, content.Caveat);
+        Assert.Equal(RecoveryNotes.UncertainStart, content.Caveat);
         Assert.Empty(content.MissingRanges);
     }
 
@@ -283,7 +283,7 @@ public sealed class ErasedFatStartTests
 
         var item = RecoveryFixtures.Find(Scan(image).Root, "_OST.BIN")!;
         Assert.True(item.State == RecoveryState.NameOnly, Explain(item));
-        Assert.Equal(RecoveryItem.ClearedEntry, item.Evidence[0]);
+        Assert.Equal(RecoveryNotes.ClearedEntry, item.Evidence[0]);
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public sealed class ErasedFatStartTests
         var volume = Scan(image);
         var item = RecoveryFixtures.Find(volume.Root, "_ONE.TXT")!;
         Assert.Equal(RecoveryState.Overwritten, item.State);
-        Assert.Contains(item.Evidence, e => e.Contains("All 3 places", StringComparison.Ordinal));
+        Assert.Contains(item.Evidence, e => e.ToString().Contains("All 3 places", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -354,7 +354,7 @@ public sealed class ErasedFatStartTests
         var volume = Scan(image);
         var big = Assert.Single(volume.Root.Children);
         Assert.Equal(16, big.Children.Count);
-        Assert.Contains("Its list of contents survives.", big.Evidence);
+        Assert.Contains("Its list of contents survives.", big.Evidence.Select(e => e.ToString()));
         for (int i = 0; i < 16; i++)
         {
             var item = big.Children[i];
@@ -403,7 +403,7 @@ public sealed class ErasedFatStartTests
         Assert.Null(deep.Orphans);
         big = Assert.Single(deep.Root.Children);
         Assert.Equal(17, big.Children.Count);
-        Assert.Contains("Its list of contents survives; FileCat found more of it in free space.", big.Evidence);
+        Assert.Contains("Its list of contents survives; FileCat found more of it in free space.", big.Evidence.Select(e => e.ToString()));
         for (int i = 0; i < 16; i++)
         {
             var item = big.Children.Single(c => c.Name == "_" + files[i].Name[1..3] + ".BIN");
@@ -497,7 +497,7 @@ public sealed class ErasedFatStartTests
         var volume = Scan(image);
         var item = RecoveryFixtures.Find(volume.Root, "_AIL.EXE")!;
         Assert.True(item.State == RecoveryState.Partial, Explain(item));
-        Assert.Contains(item.Evidence, e => e.Contains("past the end of the volume", StringComparison.Ordinal));
+        Assert.Contains(item.Evidence, e => e.ToString().Contains("past the end of the volume", StringComparison.Ordinal));
         using var content = new RecoveryContent(new WindowSource(image, volume.Offset, volume.Length, "volume"), item);
         Assert.Equal([(512L, 988L)], content.MissingRanges);
     }

@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 
@@ -13,7 +14,7 @@ public sealed class RecoverySourceCaseTests(ITestOutputHelper output)
     private sealed class Sink : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries) { }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private async Task Observe(string mode, bool first)

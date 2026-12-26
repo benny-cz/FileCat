@@ -1,4 +1,6 @@
 using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
@@ -17,7 +19,7 @@ public readonly record struct Principal : IComparable<Principal>, IComparable
         {
             string[] parts = id.Split('-');
             if (parts.Length is < 3 or > 18 || !parts[0].Equals("S", StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Invalid SID.", nameof(id));
+                throw Fault.Attach(new ArgumentException(FileSystemMsg.InvalidSid, nameof(id)), FileSystemMsg.InvalidSidText);
             for (int i = 1; i < parts.Length; i++)
                 parts[i] = ulong.Parse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
             Id = "S-" + string.Join('-', parts.AsSpan(1).ToArray());
@@ -32,8 +34,10 @@ public readonly record struct Principal : IComparable<Principal>, IComparable
     }
 
     public PrincipalKind Kind { get; }
+    [Technical]
     public string Id { get; }
     public string Authority { get; }
+    [Technical]
     public string DisplayId => Kind == PrincipalKind.WindowsSid && Id.StartsWith("S-1-5-21-", StringComparison.Ordinal) && Id.Count(c => c == '-') == 7
         ? "S-1-5-21-…-" + Id[(Id.LastIndexOf('-') + 1)..] : Id;
 
@@ -64,13 +68,13 @@ public readonly record struct Principal : IComparable<Principal>, IComparable
     private static int CompareNumber(ReadOnlySpan<char> a, ReadOnlySpan<char> b) =>
         a.Length != b.Length ? a.Length.CompareTo(b.Length) : a.SequenceCompareTo(b);
 
-    public int CompareTo(object? obj) => obj is Principal other ? CompareTo(other) : throw new ArgumentException("Expected a principal.", nameof(obj));
+    public int CompareTo(object? obj) => obj is Principal other ? CompareTo(other) : throw Fault.Attach(new ArgumentException(FileSystemMsg.ExpectedPrincipal, nameof(obj)), FileSystemMsg.ExpectedPrincipalText);
 }
 
 public enum NameStatus { NotRequested, Pending, Resolved, NotFound, Unavailable }
-public sealed record PrincipalName(NameStatus Status, string? Name = null, string? Type = null, string? Reason = null);
+public sealed record PrincipalName(NameStatus Status, string? Name = null, LocalizedText? Type = null, LocalizedText? Reason = null);
 public enum OwnerReadStatus { Ok, Denied, Unsupported, Gone, Failed }
-public readonly record struct OwnerRead(OwnerReadStatus Status, Principal? Principal = null, string? Reason = null);
+public readonly record struct OwnerRead(OwnerReadStatus Status, Principal? Principal = null, LocalizedText? Reason = null);
 
 public interface IOwnership
 {
@@ -83,9 +87,9 @@ public interface IOwnership
 public sealed class NoOwnership : IOwnership
 {
     public bool IsSupported => false;
-    public OwnerRead ReadOwner(string path) => new(OwnerReadStatus.Unsupported, Reason: "Ownership is not available on this platform.");
+    public OwnerRead ReadOwner(string path) => new(OwnerReadStatus.Unsupported, Reason: FileSystemMsg.OwnershipNotAvailableThisPlatformText);
     public OwnerRead ReadGroup(string path) => ReadOwner(path);
-    public PrincipalName LookUp(Principal principal) => new(NameStatus.Unavailable, Reason: "Account lookup is not available on this platform.");
+    public PrincipalName LookUp(Principal principal) => new(NameStatus.Unavailable, Reason: FileSystemMsg.AccountLookupNotAvailableThisPlatformText);
 }
 
 /// <summary>A fixed culture/name answer captured for one ordering operation.</summary>
@@ -96,7 +100,7 @@ public sealed class PrincipalOrderKey(Principal principal, PrincipalName name, C
     public long RetainedCharacters => Principal.Id.Length + (long)Principal.Authority.Length + (_name?.Length ?? 0);
     public int CompareTo(object? obj)
     {
-        if (obj is not PrincipalOrderKey other) throw new ArgumentException("Expected an ownership key.", nameof(obj));
+        if (obj is not PrincipalOrderKey other) throw Fault.Attach(new ArgumentException(FileSystemMsg.ExpectedOwnershipKey, nameof(obj)), FileSystemMsg.ExpectedOwnershipKeyText);
         if (_name is null != (other._name is null)) return _name is null ? 1 : -1;
         int order = _name is null ? 0 : comparison.Compare(_name, other._name, CompareOptions.IgnoreCase);
         return order != 0 ? order : Principal.CompareTo(other.Principal);

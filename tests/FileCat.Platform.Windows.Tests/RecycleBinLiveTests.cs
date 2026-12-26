@@ -1,5 +1,6 @@
 using System.Text;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -54,7 +55,7 @@ public sealed class RecycleBinLiveTests : IDisposable
 
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
 
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 
     [Fact]
@@ -148,7 +149,11 @@ public sealed class RecycleBinLiveTests : IDisposable
         int purged = 0;
         foreach (var record in Directory.Exists(bin) ? Directory.GetFiles(bin, "$I*") : [])
         {
-            var parsed = Core.FileSystem.RecycleBinRecords.Parse(File.ReadAllBytes(record), out _);
+            // Another test's item can leave the bin between the listing and this read (test classes run in parallel).
+            byte[] bytes;
+            try { bytes = File.ReadAllBytes(record); }
+            catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { continue; }
+            var parsed = Core.FileSystem.RecycleBinRecords.Parse(bytes, out _);
             if (parsed is null || !parsed.OriginalPath.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
             string data = Path.Combine(bin, Core.FileSystem.RecycleBinRecords.DataName(Path.GetFileName(record))!);
             if (Directory.Exists(data)) Directory.Delete(data, recursive: true);

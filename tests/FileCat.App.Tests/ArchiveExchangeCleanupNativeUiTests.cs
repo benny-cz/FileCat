@@ -69,7 +69,7 @@ public sealed class ArchiveExchangeCleanupNativeUiTests
             Assert.Equal(before, Hash(archive)); Assert.Equal(journalInfo, Stat(journal));
             Assert.Equal(privateBefore, Directory.GetFiles(privateDirectory).Order(StringComparer.Ordinal).ToArray());
             Assert.Equal(published, Text("Removal includes the backup from before this operation."));
-            Assert.Equal(point == "before:Cleaned:3", Text("1 retained file(s) were already absent"));
+            Assert.Equal(point == "before:Cleaned:3", Text("1 retained file was already absent; its absence will be recorded."));
             Assert.IsType<Button>(Button(approve ? "Keep archive and clean up" : "Cancel")).RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
             Assert.Equal(approve, await operation);
 

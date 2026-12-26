@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Permissions;
 
@@ -64,11 +66,11 @@ internal readonly record struct PermissionRevision(PermissionSections Sections, 
                     if (windows.Form != WindowsDaclForm.Entries) return;
                     // The self-relative descriptor also contains independently editable principals. Compare only the ACL here.
                     var descriptor = windows.SecurityDescriptor.AsSpan();
-                    if (descriptor.Length < 20) throw new InvalidDataException("The bound descriptor is incomplete.");
+                    if (descriptor.Length < 20) throw Fault.New<InvalidDataException>(PermissionsMsg.BoundDescriptorIncompleteText);
                     uint offset = BinaryPrimitives.ReadUInt32LittleEndian(descriptor[16..]);
-                    if (offset < 20 || offset > descriptor.Length - 8) throw new InvalidDataException("The bound ACL offset is invalid.");
+                    if (offset < 20 || offset > descriptor.Length - 8) throw Fault.New<InvalidDataException>(PermissionsMsg.BoundAclOffsetInvalidText);
                     ushort length = BinaryPrimitives.ReadUInt16LittleEndian(descriptor[((int)offset + 2)..]);
-                    if (length < 8 || length > descriptor.Length - offset) throw new InvalidDataException("The bound ACL size is invalid.");
+                    if (length < 8 || length > descriptor.Length - offset) throw Fault.New<InvalidDataException>(PermissionsMsg.BoundAclSizeInvalidText);
                     bytes = descriptor.Slice((int)offset, length);
                     break;
                 case PosixAcl posix:
@@ -92,9 +94,9 @@ internal readonly record struct PermissionRevision(PermissionSections Sections, 
                     writer.Write((byte)3);
                     bytes = darwin.FileSecurity.AsSpan();
                     break;
-                default: throw new InvalidDataException("This ACL does not have revision evidence.");
+                default: throw Fault.New<InvalidDataException>(PermissionsMsg.ThisAclDoesNotHaveRevisionText);
             }
-            if (bytes.Length > PermissionSnapshots.MaxSectionBytes) throw new InvalidDataException("The ACL exceeds the revision budget.");
+            if (bytes.Length > PermissionSnapshots.MaxSectionBytes) throw Fault.New<InvalidDataException>(PermissionsMsg.AclExceedsRevisionBudgetText);
             writer.Write(bytes.Length);
             writer.Write(bytes);
         }

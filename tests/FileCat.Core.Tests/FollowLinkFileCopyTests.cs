@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -94,7 +95,7 @@ public sealed class FollowLinkFileCopyTests(ITestOutputHelper output)
         public override bool CopyPreservesMetadata => fastEligible;
         public override string GetVolumeRoot(string path) => path.StartsWith(sourceRoot, StringComparison.Ordinal) ? "<owned-source-volume>" : "<owned-target-volume>";
         public override VolumeInfo GetVolumeInfo(string path) => VolumeInfo.Unknown(path) with { SupportsNamedStreams = fastEligible };
-        public override bool TryCopyLink(string source, string destination, bool isDirectory, out string? error) { error = "Owned forced literal-link creation failure"; return false; }
+        public override bool TryCopyLink(string source, string destination, bool isDirectory, out LocalizedText? error) { error = LocalizedText.Rendered("Owned forced literal-link creation failure"); return false; }
         public override void CopyFile(string source, string destination, FileCopyOptions options, CopyProgressCallback? progress, CancellationToken ct)
         {
             Copies.Enqueue(new(source, destination, options.CopyLinkAsLink, options.DisablePreallocation)); base.CopyFile(source, destination, options, progress, ct);

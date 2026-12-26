@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using FileCat.Core.Records;
+using FileCat.Tests;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -66,7 +68,7 @@ public sealed partial class WindowsFileRecordsTests
             Assert.StartsWith("$ObjId, record ", Field(objectIds, "Index"), StringComparison.Ordinal);
             // The file has no reparse point, and $R has nothing for it.
             Assert.StartsWith("matches: it has no reparse point", Field(Section(report, "Reparse index ($Reparse:$R)"), "Compared"), StringComparison.Ordinal);
-            Assert.DoesNotContain(report.Warnings, w => w.Contains("index does not agree", StringComparison.Ordinal) || w.Contains("problem", StringComparison.Ordinal));
+            Assert.DoesNotContain(report.Warnings, w => w.ToString().Contains("index does not agree", StringComparison.Ordinal) || w.ToString().Contains("problem", StringComparison.Ordinal));
 
             // A junction: its $R entry carries the junction's tag and the folder's record.
             string target = Directory.CreateDirectory(Path.Combine(dir, "target")).FullName;
@@ -83,12 +85,12 @@ public sealed partial class WindowsFileRecordsTests
             TestContext.Current.TestOutputHelper?.WriteLine(Excerpt(report, "Object ID index", "Reparse index"));
 
             // Read with a cap of one block: an index larger than that says plainly that the rest was not searched.
-            string index = Field(reparse, "Index");
+            string index = Field(reparse, "Index"), oneBlock = RecordText.Short(4096);
             var capped = Section(new WindowsFileRecords { ViewIndexReadLimit = 4096 }.Read(junction, TestContext.Current.CancellationToken), "Reparse index ($Reparse:$R)");
-            if (System.Text.RegularExpressions.Regex.Match(index, @"· ([\d\s  ,.']+) blocks of 4 KiB") is { Success: true } blocks
+            if (System.Text.RegularExpressions.Regex.Match(index, @"· ([\d\s  ,.']+) blocks of " + System.Text.RegularExpressions.Regex.Escape(oneBlock)) is { Success: true } blocks
                 && int.Parse(blocks.Groups[1].Value.Where(char.IsAsciiDigit).ToArray(), CultureInfo.InvariantCulture) > 1)
             {
-                Assert.Contains("only the first 4 KiB of its ", Field(capped, "Index"), StringComparison.Ordinal);
+                Assert.Contains($"only the first {oneBlock} of its ", Field(capped, "Index"), StringComparison.Ordinal);
                 Assert.Contains("the rest was not searched", Field(capped, "Index"), StringComparison.Ordinal);
             }
             else Assert.DoesNotContain("not searched", Field(capped, "Index"), StringComparison.Ordinal);
@@ -143,10 +145,10 @@ public sealed partial class WindowsFileRecordsTests
                 Assert.StartsWith("matches: Windows reports no object ID for it", Field(objectIds, "Compared"), StringComparison.Ordinal);
                 var reparsePoints = Section(after, "Reparse index ($Reparse:$R)");
                 Assert.StartsWith("matches: it has no reparse point", Field(reparsePoints, "Compared"), StringComparison.Ordinal);
-                bool idLeft = objectIds.Children.Any(c => c.Title.StartsWith("Left behind in $O for this record (", StringComparison.Ordinal)
+                bool idLeft = objectIds.Children.Any(c => c.Title.ToString().StartsWith("Left behind in $O for this record (", StringComparison.Ordinal)
                     && c.Table!.Rows.Any(r => r[0] == top.ToString("B") && r[4] == "this item"));
-                bool tagLeft = reparsePoints.Children.Any(c => c.Title.StartsWith("Left behind in $R for this record (", StringComparison.Ordinal)
-                    && c.Table!.Rows.Any(r => r[0].StartsWith("0xA000FFFF", StringComparison.Ordinal) && r[2] == "this item"));
+                bool tagLeft = reparsePoints.Children.Any(c => c.Title.ToString().StartsWith("Left behind in $R for this record (", StringComparison.Ordinal)
+                    && c.Table!.Rows.Any(r => r[0].ToString().StartsWith("0xA000FFFF", StringComparison.Ordinal) && r[2] == "this item"));
                 if (idLeft && tagLeft) break;
                 TestContext.Current.TestOutputHelper?.WriteLine($"Attempt {attempt + 1}: $O's left behind {idLeft}, $R's {tagLeft}.");
                 Assert.True(attempt < 2, "The indexes did not both show what the item left behind, in three attempts:\n" + excerpt);
@@ -225,22 +227,22 @@ public sealed partial class WindowsFileRecordsTests
             var report = Read(file);
             var record = Section(report, "MFT record");
             var runs = record.Children.Single(c => c.Title == "Runs of its non-resident attributes");
-            var data = runs.Children.Single(c => c.Title.StartsWith("$DATA (", StringComparison.Ordinal));
-            var extra = runs.Children.Single(c => c.Title.StartsWith("$DATA:extra (", StringComparison.Ordinal));
-            Assert.Equal(["VCN", "LCN", "Clusters", "Where"], extra.Table!.Columns);
+            var data = runs.Children.Single(c => c.Title.ToString().StartsWith("$DATA (", StringComparison.Ordinal));
+            var extra = runs.Children.Single(c => c.Title.ToString().StartsWith("$DATA:extra (", StringComparison.Ordinal));
+            Assert.Equal(["VCN", "LCN", "Clusters", "Where"], extra.Table!.Columns.Shown());
             Assert.NotEmpty(extra.Table.Rows);
             Assert.All(extra.Table.Rows, r => Assert.StartsWith("at byte ", r[3], StringComparison.Ordinal));
-            Assert.Contains(record.Table!.Rows, r => r[1] == "$DATA" && r[2] == "extra" && r[3].EndsWith("from VCN 0", StringComparison.Ordinal));
+            Assert.Contains(record.Table!.Rows, r => r[1] == "$DATA" && r[2] == "extra" && r[3].ToString().EndsWith("from VCN 0", StringComparison.Ordinal));
             // The record's runs of its content are the clusters Windows reports for it (FSCTL_GET_RETRIEVAL_POINTERS).
             var layout = Section(report, "Layout on disk").Table!;
             Assert.Equal(layout.Rows.Select(r => (r[0], r[1], r[2])), data.Table!.Rows.Select(r => (r[0], r[1], r[2])));
-            Assert.DoesNotContain(report.Warnings, w => w.StartsWith("MFT record:", StringComparison.Ordinal));
+            Assert.DoesNotContain(report.Warnings, w => w.ToString().StartsWith("MFT record:", StringComparison.Ordinal));
 
             // A folder large enough to need index blocks: their runs, and those of its index's bitmap when it has them.
             string folder = Directory.CreateDirectory(Path.Combine(dir, "many")).FullName;
             for (int i = 0; i < 200; i++) File.WriteAllText(Path.Combine(folder, $"entry-{i:000}-with-a-longer-name.txt"), "x");
             var folderRuns = Section(Read(folder), "MFT record").Children.Single(c => c.Title == "Runs of its non-resident attributes");
-            Assert.Contains(folderRuns.Children, c => c.Title.StartsWith("$INDEX_ALLOCATION:$I30 (", StringComparison.Ordinal) && c.Table!.Rows.Count > 0);
+            Assert.Contains(folderRuns.Children, c => c.Title.ToString().StartsWith("$INDEX_ALLOCATION:$I30 (", StringComparison.Ordinal) && c.Table!.Rows.Count > 0);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }

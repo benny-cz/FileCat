@@ -5,6 +5,7 @@ using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -47,7 +48,7 @@ public sealed class ArchiveSourceReplacementTests(ITestOutputHelper output)
     private sealed class Sink(List<EntryData> entries) : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> batch) { foreach (var e in batch) entries.Add(e); }
-        public void ReportIssue(string message) => Assert.Fail(message);
+        public void ReportIssue(LocalizedText message) => Assert.Fail(message);
     }
 
     [Theory]

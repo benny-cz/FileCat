@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Collections.ObjectModel;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -131,7 +132,7 @@ public sealed class ArchiveSevenZipMetadata
         ulong? created = reader.Time(), accessed = reader.Time(), modified = reader.Time();
         var graph = reader.Flag() ? ArchiveSevenZipGraph.Read(ref reader) : null; reader.End(); return new(type, attrs, created, accessed, modified, graph);
     }
-    internal static ArchiveWriteException Invalid() => new(ArchiveWriteReason.UnsupportedFeature, "The complete 7z semantic metadata or coder graph is invalid or unsupported.");
+    internal static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.Complete7zSemanticMetadataCoderGraphText);
 }
 
 internal ref struct SevenZipMetadataPacket

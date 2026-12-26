@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>FileCat</AssemblyName>
+    <RootNamespace>FileCat.Terminal.CompatHost</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FileCat.Terminal/FileCat.Terminal.csproj" />
+  </ItemGroup>
+  <!-- The confined macOS archive worker launches this exact console apphost after admission. -->
+  <Import Project="../FileCat.App/MacOS/ArchiveWorkerLauncher.targets" />
+  <!-- The implementation library has no entry point. Remove stale prototype hosts if a publish directory
+       is reused, then expose only the launcher whose embedded entry binding is FileCat.dll. -->
+  <Target Name="NameCompatibleTerminalAppHost" AfterTargets="Publish">
+    <Delete Files="$(PublishDir)filecat-tui;$(PublishDir)filecat-tui.exe;$(PublishDir)filecat-tui.dll;$(PublishDir)filecat-tui.deps.json;$(PublishDir)filecat-tui.runtimeconfig.json" />
+    <Move SourceFiles="$(PublishDir)FileCat" DestinationFiles="$(PublishDir)filecat-tui"
+          Condition="Exists('$(PublishDir)FileCat')" />
+    <Move SourceFiles="$(PublishDir)FileCat.exe" DestinationFiles="$(PublishDir)filecat-tui.exe"
+          Condition="Exists('$(PublishDir)FileCat.exe')" />
+    <Error Condition="!Exists('$(PublishDir)filecat-tui') and !Exists('$(PublishDir)filecat-tui.exe')"
+           Text="The paired FileCat terminal apphost was not published." />
+  </Target>
+</Project>

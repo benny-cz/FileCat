@@ -1,0 +1,35 @@
+{
+  "schema": "filecat-cab-requalification-fuzz-pair/1",
+  "candidate": "17e6440816a9e3a4148b3992008003341c7c3392",
+  "image": "cab-fuzz-17e",
+  "packetSha256": "3d9e6f77a32f9b6e1d2368c8ff3850419a8a821f930def19447be7ccbf1131c1",
+  "target": "sevenzip-writer",
+  "family": "sevenzip",
+  "minimumCpuSecondsPerRun": 15120,
+  "hostVerifier": "eng/validation/archive-writing/verify_fuzz_candidate_transport.py",
+  "runs": [
+    {
+      "id": "sevenzip-writer-long-17e-1",
+      "cpuSeconds": 15856.421589,
+      "executions": 220548,
+      "accepted": 203465,
+      "refused": 17083,
+      "slowUnitReports": 1,
+      "transportSha256": "ed3817874bcc024bd6afe6228b49f0b4081404a92a78fbfc4a5e30f022abef57",
+      "retainedTransport": "{repo}/.tmp/worktrees/cab-archive/.tmp/storage-evidence/ubuntu/cab-fuzz-17e-sevenzip-writer-long-17e-1-evidence.tar.gz"
+    },
+    {
+      "id": "sevenzip-writer-long-17e-2",
+      "cpuSeconds": 15955.236542,
+      "executions": 209270,
+      "accepted": 186076,
+      "refused": 23194,
+      "slowUnitReports": 1,
+      "transportSha256": "f8a2020b5bcea4006bde2cc6c7660e7eb723cb36b56c817c6f6a064097300ea1",
+      "retainedTransport": "{repo}/.tmp/worktrees/cab-archive/.tmp/storage-evidence/ubuntu/cab-fuzz-17e-sevenzip-writer-long-17e-2-evidence.tar.gz"
+    }
+  ],
+  "pairCpuSeconds": 31811.658131,
+  "pairExecutions": 429818,
+  "familyGatePassed": false
+}

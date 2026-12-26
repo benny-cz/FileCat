@@ -1,0 +1,60 @@
+{
+  "SchemaVersion": 1,
+  "Name": "Default",
+  "Panels": [
+    {
+      "Id": "left",
+      "Tabs": [
+        {
+          "Location": {
+            "s": "fs",
+            "p": "C:\\Work"
+          },
+          "CustomName": "Notes",
+          "Locked": false,
+          "ReturnToRoot": false,
+          "SortField": "Modified",
+          "SortDescending": true,
+          "Filter": "*.txt",
+          "ColumnProfile": 0,
+          "PictureView": false,
+          "BackHistory": [],
+          "ForwardHistory": []
+        }
+      ],
+      "ActiveTab": 0,
+      "Size": 1
+    },
+    {
+      "Id": "right",
+      "Tabs": [
+        {
+          "Location": {
+            "s": "fs",
+            "p": "D:\\Archive"
+          },
+          "Locked": true,
+          "ReturnToRoot": true,
+          "SortField": "Name",
+          "SortDescending": false,
+          "ColumnProfile": 0,
+          "PictureView": false,
+          "BackHistory": [],
+          "ForwardHistory": []
+        }
+      ],
+      "ActiveTab": 0,
+      "Size": 1.5
+    }
+  ],
+  "ActivePanelId": "left",
+  "Layout": "Columns",
+  "Window": {
+    "X": 10,
+    "Y": 20,
+    "Width": 1000,
+    "Height": 700,
+    "Maximized": false
+  },
+  "OperationsPaneOpen": false
+}

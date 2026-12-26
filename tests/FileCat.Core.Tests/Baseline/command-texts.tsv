@@ -1,0 +1,687 @@
+app.about	linux	About FileCat			version
+app.about	macos	About FileCat			version
+app.about	windows	About FileCat			version
+app.changeShortcut	linux	Change shortcut…		Choose a command, then assign or reset its keyboard shortcut.	edit shortcut;remap key;customize shortcut;assign shortcut;change hotkey
+app.changeShortcut	macos	Change shortcut…		Choose a command, then assign or reset its keyboard shortcut.	edit shortcut;remap key;customize shortcut;assign shortcut;change hotkey
+app.changeShortcut	windows	Change shortcut…		Choose a command, then assign or reset its keyboard shortcut.	edit shortcut;remap key;customize shortcut;assign shortcut;change hotkey
+app.checkUpdates	linux	Check for updates…			update;new version
+app.checkUpdates	macos	Check for updates…			update;new version
+app.checkUpdates	windows	Check for updates…			update;new version
+app.clearHistory	linux	Clear history…			
+app.clearHistory	macos	Clear history…			
+app.clearHistory	windows	Clear history…			
+app.diagnostics	linux	Export diagnostics…			logs;bug report;crash report
+app.diagnostics	macos	Export diagnostics…			logs;bug report;crash report
+app.diagnostics	windows	Export diagnostics…			logs;bug report;crash report
+app.exit	linux	Exit	Quit		
+app.exit	macos	Exit	Quit		
+app.exit	windows	Exit	Quit		
+app.help	linux	Keyboard reference	Help	Browse commands and their current keys; press F2 on a selected row to assign a key.	shortcuts;keyboard;hotkeys;keys;key bindings
+app.help	macos	Keyboard reference	Help	Browse commands and their current keys; press F2 on a selected row to assign a key.	shortcuts;keyboard;hotkeys;keys;key bindings
+app.help	windows	Keyboard reference	Help	Browse commands and their current keys; press F2 on a selected row to assign a key.	shortcuts;keyboard;hotkeys;keys;key bindings
+app.loadWorkspace	linux	Open workspace…			session;restore layout
+app.loadWorkspace	macos	Open workspace…			session;restore layout
+app.loadWorkspace	windows	Open workspace…			session;restore layout
+app.menu	linux	Menu bar	Menu		
+app.menu	macos	Menu bar	Menu		
+app.menu	windows	Menu bar	Menu		
+app.operations	linux	Operations			jobs;progress;transfers;queue;tasks;background
+app.operations	macos	Operations			jobs;progress;transfers;queue;tasks;background
+app.operations	windows	Operations			jobs;progress;transfers;queue;tasks;background
+app.palette	linux	Search commands…			command palette;commands;actions;run command
+app.palette	macos	Search commands…			command palette;commands;actions;run command
+app.palette	windows	Search commands…			command palette;commands;actions;run command
+app.recentNotifications	linux	Recent notifications…			
+app.recentNotifications	macos	Recent notifications…			
+app.recentNotifications	windows	Recent notifications…			
+app.restorePreviousWorkspace	linux	Restore previous workspace			previous workspace;restore previous layout
+app.restorePreviousWorkspace	macos	Restore previous workspace			previous workspace;restore previous layout
+app.restorePreviousWorkspace	windows	Restore previous workspace			previous workspace;restore previous layout
+app.saveWorkspace	linux	Save workspace as…			session;save layout
+app.saveWorkspace	macos	Save workspace as…			session;save layout
+app.saveWorkspace	windows	Save workspace as…			session;save layout
+app.settings	linux	Settings…		Appearance, behavior, keys, columns, programs, and more.	options;preferences;configuration;configure;setup;columns
+app.settings	macos	Settings…		Appearance, behavior, keys, columns, programs, and more.	options;preferences;configuration;configure;setup;columns
+app.settings	windows	Settings…		Appearance, behavior, keys, columns, programs, and more.	options;preferences;configuration;configure;setup;columns
+app.themeCycle	linux	Next theme			switch theme;change theme
+app.themeCycle	macos	Next theme			switch theme;change theme
+app.themeCycle	windows	Next theme			switch theme;change theme
+app.themePick	linux	Theme…			appearance;colors;colours;dark mode;light mode;skin;look
+app.themePick	macos	Theme…			appearance;colors;colours;dark mode;light mode;skin;look
+app.themePick	windows	Theme…			appearance;colors;colours;dark mode;light mode;skin;look
+app.themePrevious	linux	Previous theme			switch theme;change theme;theme back
+app.themePrevious	macos	Previous theme			switch theme;change theme;theme back
+app.themePrevious	windows	Previous theme			switch theme;change theme;theme back
+app.userMenu	linux	User commands…	User		custom commands;tools
+app.userMenu	macos	User commands…	User		custom commands;tools
+app.userMenu	windows	User commands…	User		custom commands;tools
+app.viewerWindows	linux	Viewer and editor windows…			
+app.viewerWindows	macos	Viewer and editor windows…			
+app.viewerWindows	windows	Viewer and editor windows…			
+clipboard.copy	linux	Copy items to clipboard		Puts the marked items (or the one under the cursor) on the clipboard, to be copied where you paste them.	
+clipboard.copy	macos	Copy items to clipboard		Puts the marked items (or the one under the cursor) on the clipboard, to be copied where you paste them.	
+clipboard.copy	windows	Copy items to clipboard		Puts the marked items (or the one under the cursor) on the clipboard, to be copied where you paste them.	
+clipboard.copyNames	linux	Copy names			file names;copy name
+clipboard.copyNames	macos	Copy names			file names;copy name
+clipboard.copyNames	windows	Copy names			file names;copy name
+clipboard.copyPaths	linux	Copy full paths			full path;file path;copy path
+clipboard.copyPaths	macos	Copy full paths			full path;file path;copy path
+clipboard.copyPaths	windows	Copy full paths			full path;file path;copy path
+clipboard.copyUnc	linux	Copy UNC paths			
+clipboard.copyUnc	macos	Copy UNC paths			
+clipboard.copyUnc	windows	Copy UNC paths			
+clipboard.cut	linux	Cut items to clipboard		Puts the marked items (or the one under the cursor) on the clipboard, to be moved where you paste them.	
+clipboard.cut	macos	Cut items to clipboard		Puts the marked items (or the one under the cursor) on the clipboard, to be moved where you paste them.	
+clipboard.cut	windows	Cut items to clipboard		Puts the marked items (or the one under the cursor) on the clipboard, to be moved where you paste them.	
+clipboard.paste	linux	Paste items or go to pasted path		Copies or moves the items on the clipboard into this folder; a path on the clipboard is opened instead.	
+clipboard.paste	macos	Paste items or go to pasted path		Copies or moves the items on the clipboard into this folder; a path on the clipboard is opened instead.	
+clipboard.paste	windows	Paste items or go to pasted path		Copies or moves the items on the clipboard into this folder; a path on the clipboard is opened instead.	
+cmdline.focus	linux	Focus command line			prompt;command line
+cmdline.focus	macos	Focus command line			prompt;command line
+cmdline.focus	windows	Focus command line			prompt;command line
+cmdline.history	linux	Command history…	Cmd hist		
+cmdline.history	macos	Command history…	Cmd hist		
+cmdline.history	windows	Command history…	Cmd hist		
+cmdline.insertName	linux	Insert focused name into command line			
+cmdline.insertName	macos	Insert focused name into command line			
+cmdline.insertName	windows	Insert focused name into command line			
+cmdline.insertPath	linux	Insert focused path into command line			
+cmdline.insertPath	macos	Insert focused path into command line			
+cmdline.insertPath	windows	Insert focused path into command line			
+compare.dirs	linux	Compare directories…	Compare	Marks what differs between the two panels' folders; Include subfolders lists every difference below and can synchronize.	diff;differences;synchronize;sync;compare folders
+compare.dirs	macos	Compare directories…	Compare	Marks what differs between the two panels' folders; Include subfolders lists every difference below and can synchronize.	diff;differences;synchronize;sync;compare folders
+compare.dirs	windows	Compare directories…	Compare	Marks what differs between the two panels' folders; Include subfolders lists every difference below and can synchronize.	diff;differences;synchronize;sync;compare folders
+compare.files	linux	Compare files…		Two marked files, one marked in each panel, or the file under the cursor and the file of the same name in the other panel.	diff;differences;compare two files;same name;text compare;binary compare
+compare.files	macos	Compare files…		Two marked files, one marked in each panel, or the file under the cursor and the file of the same name in the other panel.	diff;differences;compare two files;same name;text compare;binary compare
+compare.files	windows	Compare files…		Two marked files, one marked in each panel, or the file under the cursor and the file of the same name in the other panel.	diff;differences;compare two files;same name;text compare;binary compare
+diskSpace.back	linux	Previous analysis scope			
+diskSpace.back	macos	Previous analysis scope			
+diskSpace.back	windows	Previous analysis scope			
+diskSpace.close	linux	Close current analysis tab			
+diskSpace.close	macos	Close current analysis tab			
+diskSpace.close	windows	Close current analysis tab			
+diskSpace.copy	linux	Review analysis copy…			
+diskSpace.copy	macos	Review analysis copy…			
+diskSpace.copy	windows	Review analysis copy…			
+diskSpace.enter	linux	Inspect file or drill into analysis folder/group			
+diskSpace.enter	macos	Inspect file or drill into analysis folder/group			
+diskSpace.enter	windows	Inspect file or drill into analysis folder/group			
+diskSpace.filter	linux	Filter analysis observations			
+diskSpace.filter	macos	Filter analysis observations			
+diskSpace.filter	windows	Filter analysis observations			
+diskSpace.forward	linux	Next analysis scope			
+diskSpace.forward	macos	Next analysis scope			
+diskSpace.forward	windows	Next analysis scope			
+diskSpace.mark	linux	Toggle analysis mark			
+diskSpace.mark	macos	Toggle analysis mark			
+diskSpace.mark	windows	Toggle analysis mark			
+diskSpace.move	linux	Review analysis move…			
+diskSpace.move	macos	Review analysis move…			
+diskSpace.move	windows	Review analysis move…			
+diskSpace.parent	linux	Parent analysis scope			
+diskSpace.parent	macos	Parent analysis scope			
+diskSpace.parent	windows	Parent analysis scope			
+diskSpace.preview	linux	Preview analysis file			
+diskSpace.preview	macos	Preview analysis file			
+diskSpace.preview	windows	Preview analysis file			
+diskSpace.review	linux	Review analysis deletion…			
+diskSpace.review	macos	Review analysis deletion…			
+diskSpace.review	windows	Review analysis deletion…			
+diskSpace.reviewCancel	linux	Cancel analysis review / Keep files			
+diskSpace.reviewCancel	macos	Cancel analysis review / Keep files			
+diskSpace.reviewCancel	windows	Cancel analysis review / Keep files			
+file.addToWorkingSet	linux	Add to working set…			
+file.addToWorkingSet	macos	Add to working set…			
+file.addToWorkingSet	windows	Add to working set…			
+file.applyCommand	linux	Run a command for each item…			run for each;batch;execute for each
+file.applyCommand	macos	Run a command for each item…			run for each;batch;execute for each
+file.applyCommand	windows	Run a command for each item…			run for each;batch;execute for each
+file.attributes	linux	Change attributes and times…			read-only;hidden;timestamps;dates;touch;modified time
+file.attributes	macos	Change attributes and times…			read-only;hidden;timestamps;dates;touch;modified time
+file.attributes	windows	Change attributes and times…			read-only;hidden;timestamps;dates;touch;modified time
+file.bulkRename	linux	Bulk rename…			multi rename;mass rename;batch rename;renamer
+file.bulkRename	macos	Bulk rename…			multi rename;mass rename;batch rename;renamer
+file.bulkRename	windows	Bulk rename…			multi rename;mass rename;batch rename;renamer
+file.checksum	linux	Calculate checksums…			hash;sha256;sha1;md5;crc
+file.checksum	macos	Calculate checksums…			hash;sha256;sha1;md5;crc
+file.checksum	windows	Calculate checksums…			hash;sha256;sha1;md5;crc
+file.contextMenu	linux	Context menu	Context		
+file.contextMenu	macos	Context menu	Context		
+file.contextMenu	windows	Context menu	Context		
+file.copy	linux	Copy…	Copy	Copies the marked items (or the one under the cursor) to the target panel's folder, or to a place you choose.	
+file.copy	macos	Copy…	Copy	Copies the marked items (or the one under the cursor) to the target panel's folder, or to a place you choose.	
+file.copy	windows	Copy…	Copy	Copies the marked items (or the one under the cursor) to the target panel's folder, or to a place you choose.	
+file.createLink	linux	Create link…			symlink;symbolic link;junction;hard link;shortcut
+file.createLink	macos	Create link…			symlink;symbolic link;junction;hard link;shortcut
+file.createLink	windows	Create link…			symlink;symbolic link;junction;hard link;shortcut
+file.createList	linux	Create file list…		List all or selected items, optionally including subfolders; format fields and send the result to a viewer, clipboard, or text file.	make file list;directory listing;export filenames;inventory;recursive list
+file.createList	macos	Create file list…		List all or selected items, optionally including subfolders; format fields and send the result to a viewer, clipboard, or text file.	make file list;directory listing;export filenames;inventory;recursive list
+file.createList	windows	Create file list…		List all or selected items, optionally including subfolders; format fields and send the result to a viewer, clipboard, or text file.	make file list;directory listing;export filenames;inventory;recursive list
+file.delete	linux	Delete…	Delete	Moves the marked items (or the one under the cursor) to the Trash; Shift+Del deletes permanently.	remove;erase;trash;recycle bin
+file.delete	macos	Delete…	Delete	Moves the marked items (or the one under the cursor) to the Trash; Shift+Del deletes permanently.	remove;erase;trash;recycle bin
+file.delete	windows	Delete…	Delete	Moves the marked items (or the one under the cursor) to the Recycle Bin; Shift+Del deletes permanently.	remove;erase;trash;recycle bin
+file.deletePermanent	linux	Delete permanently…	Delete!		remove permanently;erase permanently;wipe
+file.deletePermanent	macos	Delete permanently…	Delete!		remove permanently;erase permanently;wipe
+file.deletePermanent	windows	Delete permanently…	Delete!		remove permanently;erase permanently;wipe
+file.duplicate	linux	Duplicate here…	Duplicate		
+file.duplicate	macos	Duplicate here…	Duplicate		
+file.duplicate	windows	Duplicate here…	Duplicate		
+file.edit	linux	Edit	Edit		editor;notepad
+file.edit	macos	Edit	Edit		editor;notepad
+file.edit	windows	Edit	Edit		editor;notepad
+file.editNew	linux	Edit new file…	New file		new file;create file;touch
+file.editNew	macos	Edit new file…	New file		new file;create file;touch
+file.editNew	windows	Edit new file…	New file		new file;create file;touch
+file.editsessions	linux	Edit sessions…			remote edits;pending uploads;edited files
+file.editsessions	macos	Edit sessions…			remote edits;pending uploads;edited files
+file.editsessions	windows	Edit sessions…			remote edits;pending uploads;edited files
+file.efsFileBackup	linux	Back up EFS key…		Reviews the certificates associated with selected encrypted files and opens the Windows key export wizard.	EFS;key backup;certificate;private key;EFS encryption key
+file.efsFileBackup	macos	Back up EFS key…		Reviews the certificates associated with selected encrypted files and opens the Windows key export wizard.	EFS;key backup;certificate;private key;EFS encryption key
+file.efsFileBackup	windows	Back up EFS key…		Reviews the certificates associated with selected encrypted files and opens the Windows key export wizard.	EFS;key backup;certificate;private key;EFS encryption key
+file.efsProtection	linux	EFS protection…		Reviews the selected files and folders before changing Windows EFS protection.	EFS;encrypt;decrypt;encryption;decryption;NTFS encryption
+file.efsProtection	macos	EFS protection…		Reviews the selected files and folders before changing Windows EFS protection.	EFS;encrypt;decrypt;encryption;decryption;NTFS encryption
+file.efsProtection	windows	EFS protection…		Reviews the selected files and folders before changing Windows EFS protection.	EFS;encrypt;decrypt;encryption;decryption;NTFS encryption
+file.fileRecord	linux	File-system details…		Shows metadata for the focused file or folder. Read full record adds qualified filesystem details. Read file-system record shows what the file system itself records: IDs, every time with timestamp checks, journal entries, links, reparse and cloud data, clusters, streams and attributes, and security. In an administrator window, or as root, it adds the raw records: the MFT record and its runs, $LogFile, $Secure, index entries and journal history on NTFS; ext4 inodes, FAT entries and HFS+'s journal. Use the supplementary-data tab to read stream, attribute and fork values.	file-system record;reparse;junction;symlink;mount;streams;xattr;resource fork;hard links;sparse;allocation;WOF;inode;APFS;MFT;USN;change journal;timestomping;inode;forensics;file ID;hard links;clusters;fragments;SDDL
+file.fileRecord	macos	File-system details…		Shows metadata for the focused file or folder. Read full record adds qualified filesystem details. Read file-system record shows what the file system itself records: IDs, every time with timestamp checks, journal entries, links, reparse and cloud data, clusters, streams and attributes, and security. In an administrator window, or as root, it adds the raw records: the MFT record and its runs, $LogFile, $Secure, index entries and journal history on NTFS; ext4 inodes, FAT entries and HFS+'s journal. Use the supplementary-data tab to read stream, attribute and fork values.	file-system record;reparse;junction;symlink;mount;streams;xattr;resource fork;hard links;sparse;allocation;WOF;inode;APFS;MFT;USN;change journal;timestomping;inode;forensics;file ID;hard links;clusters;fragments;SDDL
+file.fileRecord	windows	File-system details…		Shows metadata for the focused file or folder. Read full record adds qualified filesystem details. Read file-system record shows what the file system itself records: IDs, every time with timestamp checks, journal entries, links, reparse and cloud data, clusters, streams and attributes, and security. In an administrator window, or as root, it adds the raw records: the MFT record and its runs, $LogFile, $Secure, index entries and journal history on NTFS; ext4 inodes, FAT entries and HFS+'s journal. Use the supplementary-data tab to read stream, attribute and fork values.	file-system record;reparse;junction;symlink;mount;streams;xattr;resource fork;hard links;sparse;allocation;WOF;inode;APFS;MFT;USN;change journal;timestomping;inode;forensics;file ID;hard links;clusters;fragments;SDDL
+file.hiddenData	linux	Extended attributes		Lists supplementary-data names, categories and available lengths. F3 reads a selected value, F5 exports an allowed selection, and F8 requests deletion. Windows extended attribute inventory requires explicit approval.	alternate data streams;ADS;xattr;extended attributes;resource fork;Zone.Identifier;Mark of the Web;quarantine;capabilities
+file.hiddenData	macos	Extended attributes and resource fork		Lists supplementary-data names, categories and available lengths. F3 reads a selected value, F5 exports an allowed selection, and F8 requests deletion. Windows extended attribute inventory requires explicit approval.	alternate data streams;ADS;xattr;extended attributes;resource fork;Zone.Identifier;Mark of the Web;quarantine;capabilities
+file.hiddenData	windows	Streams and attributes		Lists supplementary-data names, categories and available lengths. F3 reads a selected value, F5 exports an allowed selection, and F8 requests deletion. Windows extended attribute inventory requires explicit approval.	alternate data streams;ADS;xattr;extended attributes;resource fork;Zone.Identifier;Mark of the Web;quarantine;capabilities
+file.mkdir	linux	Create folder…	MkDir	Creates a new folder in this panel's folder.	new folder;mkdir;create folder;new directory
+file.mkdir	macos	Create folder…	MkDir	Creates a new folder in this panel's folder.	new folder;mkdir;create folder;new directory
+file.mkdir	windows	Create folder…	MkDir	Creates a new folder in this panel's folder.	new folder;mkdir;create folder;new directory
+file.move	linux	Move / rename…	Move	Moves the marked items (or the one under the cursor) to the target panel's folder, or renames them.	relocate;rename
+file.move	macos	Move / rename…	Move	Moves the marked items (or the one under the cursor) to the target panel's folder, or renames them.	relocate;rename
+file.move	windows	Move / rename…	Move	Moves the marked items (or the one under the cursor) to the target panel's folder, or renames them.	relocate;rename
+file.open	linux	Open			
+file.open	macos	Open			
+file.open	windows	Open			
+file.openWith	linux	Open with…			choose application;choose program;other application
+file.openWith	macos	Open with…			choose application;choose program;other application
+file.openWith	windows	Open with…			choose application;choose program;other application
+file.openWithSystem	linux	Open with system application			open with;default program;associated program
+file.openWithSystem	macos	Open with system application			open with;default program;associated program
+file.openWithSystem	windows	Open with system application			open with;default program;associated program
+file.pack	linux	Pack into archive…	Pack	Packs the marked items (or the one under the cursor) into a new archive, or adds them to an existing one.	zip;cab;compress;create archive
+file.pack	macos	Pack into archive…	Pack	Packs the marked items (or the one under the cursor) into a new archive, or adds them to an existing one.	zip;cab;compress;create archive
+file.pack	windows	Pack into archive…	Pack	Packs the marked items (or the one under the cursor) into a new archive, or adds them to an existing one.	zip;cab;compress;create archive
+file.permissionsOwnership	linux	Permissions and ownership…		Inspect ownership and configured access on the selected filesystem objects.	permissions;security;ACL;owner;ownership;access;inheritance
+file.permissionsOwnership	macos	Permissions and ownership…		Inspect ownership and configured access on the selected filesystem objects.	permissions;security;ACL;owner;ownership;access;inheritance
+file.permissionsOwnership	windows	Permissions and ownership…		Inspect ownership and configured access on the selected filesystem objects.	permissions;security;ACL;owner;ownership;access;inheritance
+file.properties	linux	Properties		Shows the properties of the marked item (or the one under the cursor); with several marked, it asks you to select one.	info;details;file properties
+file.properties	macos	Properties		Shows the properties of the marked item (or the one under the cursor); with several marked, it asks you to select one.	info;details;file properties
+file.properties	windows	Properties		Shows the properties of the marked item (or the one under the cursor); with several marked, it asks you to select one.	info;details;file properties
+file.removeFromSet	linux	Remove from set (keeps the items)			
+file.removeFromSet	macos	Remove from set (keeps the items)			
+file.removeFromSet	windows	Remove from set (keeps the items)			
+file.rename	linux	Rename in place	Rename	Renames the item under the cursor right in the list.	rename file
+file.rename	macos	Rename in place	Rename	Renames the item under the cursor right in the list.	rename file
+file.rename	windows	Rename in place	Rename	Renames the item under the cursor right in the list.	rename file
+file.reveal	linux	Reveal in file manager	Reveal		explorer;show in folder;finder;file manager
+file.reveal	macos	Reveal in file manager	Reveal		explorer;show in folder;finder;file manager
+file.reveal	windows	Reveal in Explorer	Reveal		explorer;show in folder;finder;file manager
+file.storageAttributes	linux	NTFS compression…		Changes NTFS compression in place for the captured selected items: main file data or folder defaults. Optional folder scope includes existing contents. Alternate data streams keep their own compression settings.	NTFS;compression;remove compression;uncompress
+file.storageAttributes	macos	NTFS compression…		Changes NTFS compression in place for the captured selected items: main file data or folder defaults. Optional folder scope includes existing contents. Alternate data streams keep their own compression settings.	NTFS;compression;remove compression;uncompress
+file.storageAttributes	windows	NTFS compression…		Changes NTFS compression in place for the captured selected items: main file data or folder defaults. Optional folder scope includes existing contents. Alternate data streams keep their own compression settings.	NTFS;compression;remove compression;uncompress
+file.testarchive	linux	Test archive integrity		Checks the selected ZIP or CAB archives, or the archive that is open: every file is decoded and checked against the checksums the archive stores; where a cabinet stores none, Test says so.	verify archive;integrity;check archive;test cab;test zip
+file.testarchive	macos	Test archive integrity		Checks the selected ZIP or CAB archives, or the archive that is open: every file is decoded and checked against the checksums the archive stores; where a cabinet stores none, Test says so.	verify archive;integrity;check archive;test cab;test zip
+file.testarchive	windows	Test archive integrity		Checks the selected ZIP or CAB archives, or the archive that is open: every file is decoded and checked against the checksums the archive stores; where a cabinet stores none, Test says so.	verify archive;integrity;check archive;test cab;test zip
+file.undo	linux	Undo last operation…			revert;take back
+file.undo	macos	Undo last operation…			revert;take back
+file.undo	windows	Undo last operation…			revert;take back
+file.unpack	linux	Unpack…	Unpack	Unpacks the archive under the cursor, or the marked archives.	extract;unzip;decompress;unpack archive;cab
+file.unpack	macos	Unpack…	Unpack	Unpacks the archive under the cursor, or the marked archives.	extract;unzip;decompress;unpack archive;cab
+file.unpack	windows	Unpack…	Unpack	Unpacks the archive under the cursor, or the marked archives.	extract;unzip;decompress;unpack archive;cab
+file.verifyChecksums	linux	Verify checksums and signatures			verify;hash;sfv;md5sum;sha256sums;manifest;signature;gpg;pgp;minisign;asc;sig
+file.verifyChecksums	macos	Verify checksums and signatures			verify;hash;sfv;md5sum;sha256sums;manifest;signature;gpg;pgp;minisign;asc;sig
+file.verifyChecksums	windows	Verify checksums and signatures			verify;hash;sfv;md5sum;sha256sums;manifest;signature;gpg;pgp;minisign;asc;sig
+file.view	linux	View	View		preview;lister;read
+file.view	macos	View	View		preview;lister;read
+file.view	windows	View	View		preview;lister;read
+file.viewAlternate	linux	View as hex / alternate viewer	Hex		hex view
+file.viewAlternate	macos	View as hex / alternate viewer	Hex		hex view
+file.viewAlternate	windows	View as hex / alternate viewer	Hex		hex view
+find.addNew	linux	Add new finds		In Find criteria or results: add new matches to this result list.	
+find.addNew	macos	Add new finds		In Find criteria or results: add new matches to this result list.	
+find.addNew	windows	Add new finds		In Find criteria or results: add new matches to this result list.	
+find.advanced	linux	Advanced criteria		In Find: edit size, date, attribute and other advanced criteria.	
+find.advanced	macos	Advanced criteria		In Find: edit size, date, attribute and other advanced criteria.	
+find.advanced	windows	Advanced criteria		In Find: edit size, date, attribute and other advanced criteria.	
+find.hideSelected	linux	Hide selected result items		In Find results: hide selected entries from this list without deleting their files.	
+find.hideSelected	macos	Hide selected result items		In Find results: hide selected entries from this list without deleting their files.	
+find.hideSelected	windows	Hide selected result items		In Find results: hide selected entries from this list without deleting their files.	
+find.keepAgain	linux	Keep only items found again		In Find criteria or results: keep only results matching a new search. Original files are not deleted.	
+find.keepAgain	macos	Keep only items found again		In Find criteria or results: keep only results matching a new search. Original files are not deleted.	
+find.keepAgain	windows	Keep only items found again		In Find criteria or results: keep only results matching a new search. Original files are not deleted.	
+find.open	linux	Open focused result		In Find results: open the focused item.	
+find.open	macos	Open focused result		In Find results: open the focused item.	
+find.open	windows	Open focused result		In Find results: open the focused item.	
+find.removeAgain	linux	Remove items found again		In Find criteria or results: remove new matches from this result list. Original files are not deleted.	
+find.removeAgain	macos	Remove items found again		In Find criteria or results: remove new matches from this result list. Original files are not deleted.	
+find.removeAgain	windows	Remove items found again		In Find criteria or results: remove new matches from this result list. Original files are not deleted.	
+find.search	linux	Search with current criteria		In Find criteria: search using the visible fields. Does not affect the current panel.	
+find.search	macos	Search with current criteria		In Find criteria: search using the visible fields. Does not affect the current panel.	
+find.search	windows	Search with current criteria		In Find criteria: search using the visible fields. Does not affect the current panel.	
+find.showInPanel	linux	Show focused result in panel		In Find results: show the focused item in the active file panel.	
+find.showInPanel	macos	Show focused result in panel		In Find results: show the focused item in the active file panel.	
+find.showInPanel	windows	Show focused result in panel		In Find results: show the focused item in the active file panel.	
+find.skipCurrent	linux	Skip current search folder		In Find: skip the folder being searched now.	
+find.skipCurrent	macos	Skip current search folder		In Find: skip the folder being searched now.	
+find.skipCurrent	windows	Skip current search folder		In Find: skip the folder being searched now.	
+find.stopOrClose	linux	Stop search or close Find		In Find: stop a running search, or close an idle Find window. An open dialog handles Esc first.	
+find.stopOrClose	macos	Stop search or close Find		In Find: stop a running search, or close an idle Find window. An open dialog handles Esc first.	
+find.stopOrClose	windows	Stop search or close Find		In Find: stop a running search, or close an idle Find window. An open dialog handles Esc first.	
+hex.edit	linux	Edit file bytes in hex…			binary;bytes;patch
+hex.edit	macos	Edit file bytes in hex…			binary;bytes;patch
+hex.edit	windows	Edit file bytes in hex…			binary;bytes;patch
+hex.recovery	linux	Recover interrupted hex save…			recover hex save;interrupted save
+hex.recovery	macos	Recover interrupted hex save…			recover hex save;interrupted save
+hex.recovery	windows	Recover interrupted hex save…			recover hex save;interrupted save
+mark.all	linux	Select all		Marks every item in the list.	mark all
+mark.all	macos	Select all		Marks every item in the list.	mark all
+mark.all	windows	Select all		Marks every item in the list.	mark all
+mark.allComplete	linux	Select all once the listing is complete			
+mark.allComplete	macos	Select all once the listing is complete			
+mark.allComplete	windows	Select all once the listing is complete			
+mark.countFolderSizes	linux	Count folder sizes		Counts the sizes of the marked folders (or of the folder under the cursor) in the background; the status line adds them up. Esc stops it.	folder size;folder sizes;calculate size;occupied space;disk usage;how big
+mark.countFolderSizes	macos	Count folder sizes		Counts the sizes of the marked folders (or of the folder under the cursor) in the background; the status line adds them up. Esc stops it.	folder size;folder sizes;calculate size;occupied space;disk usage;how big
+mark.countFolderSizes	windows	Count folder sizes		Counts the sizes of the marked folders (or of the folder under the cursor) in the background; the status line adds them up. Esc stops it.	folder size;folder sizes;calculate size;occupied space;disk usage;how big
+mark.invert	linux	Invert selection (files)		Marks the files that are not marked, and unmarks those that are.	invert marks
+mark.invert	macos	Invert selection (files)		Marks the files that are not marked, and unmarks those that are.	invert marks
+mark.invert	windows	Invert selection (files)		Marks the files that are not marked, and unmarks those that are.	invert marks
+mark.invertAll	linux	Invert selection (files and folders)			
+mark.invertAll	macos	Invert selection (files and folders)			
+mark.invertAll	windows	Invert selection (files and folders)			
+mark.none	linux	Unselect all			unmark all;clear marks;deselect all;select none
+mark.none	macos	Unselect all			unmark all;clear marks;deselect all;select none
+mark.none	windows	Unselect all			unmark all;clear marks;deselect all;select none
+mark.restore	linux	Restore previous selection			
+mark.restore	macos	Restore previous selection			
+mark.restore	windows	Restore previous selection			
+mark.review	linux	Review marked items…		Reviews every marked item in accessible pages, including marks hidden by filtering or outside the visible rows. This does not change the selection.	
+mark.review	macos	Review marked items…		Reviews every marked item in accessible pages, including marks hidden by filtering or outside the visible rows. This does not change the selection.	
+mark.review	windows	Review marked items…		Reviews every marked item in accessible pages, including marks hidden by filtering or outside the visible rows. This does not change the selection.	
+mark.sameExt	linux	Select same extension			
+mark.sameExt	macos	Select same extension			
+mark.sameExt	windows	Select same extension			
+mark.sameExtUnselect	linux	Unselect same extension			
+mark.sameExtUnselect	macos	Unselect same extension			
+mark.sameExtUnselect	windows	Unselect same extension			
+mark.sameName	linux	Select same name			
+mark.sameName	macos	Select same name			
+mark.sameName	windows	Select same name			
+mark.sameNameUnselect	linux	Unselect same name			
+mark.sameNameUnselect	macos	Unselect same name			
+mark.sameNameUnselect	windows	Unselect same name			
+mark.select	linux	Select by mask…		Marks the items whose names match a mask, such as *.txt.	mark by mask;mark group
+mark.select	macos	Select by mask…		Marks the items whose names match a mask, such as *.txt.	mark by mask;mark group
+mark.select	windows	Select by mask…		Marks the items whose names match a mask, such as *.txt.	mark by mask;mark group
+mark.toggle	linux	Mark and move down, sizing folders			folder size;folder sizes;calculate size
+mark.toggle	macos	Mark and move down, sizing folders			folder size;folder sizes;calculate size
+mark.toggle	windows	Mark and move down, sizing folders			folder size;folder sizes;calculate size
+mark.toggleDown	linux	Mark and move down			
+mark.toggleDown	macos	Mark and move down			
+mark.toggleDown	windows	Mark and move down			
+mark.unmarkHidden	linux	Unmark items hidden by the filter			
+mark.unmarkHidden	macos	Unmark items hidden by the filter			
+mark.unmarkHidden	windows	Unmark items hidden by the filter			
+mark.unselect	linux	Unselect by mask…		Unmarks the items whose names match a mask, such as *.txt.	unmark by mask
+mark.unselect	macos	Unselect by mask…		Unmarks the items whose names match a mask, such as *.txt.	unmark by mask
+mark.unselect	windows	Unselect by mask…		Unmarks the items whose names match a mask, such as *.txt.	unmark by mask
+nav.ancestors	linux	Browse path ancestors…			breadcrumb;parent folders;path segments;copy ancestor;open ancestor
+nav.ancestors	macos	Browse path ancestors…			breadcrumb;parent folders;path segments;copy ancestor;open ancestor
+nav.ancestors	windows	Browse path ancestors…			breadcrumb;parent folders;path segments;copy ancestor;open ancestor
+nav.back	linux	Back		Goes back to the folder this tab showed before.	
+nav.back	macos	Back		Goes back to the folder this tab showed before.	
+nav.back	windows	Back		Goes back to the folder this tab showed before.	
+nav.bookmarkGo0	linux	Go to bookmark 0			
+nav.bookmarkGo0	macos	Go to bookmark 0			
+nav.bookmarkGo0	windows	Go to bookmark 0			
+nav.bookmarkGo1	linux	Go to bookmark 1			
+nav.bookmarkGo1	macos	Go to bookmark 1			
+nav.bookmarkGo1	windows	Go to bookmark 1			
+nav.bookmarkGo2	linux	Go to bookmark 2			
+nav.bookmarkGo2	macos	Go to bookmark 2			
+nav.bookmarkGo2	windows	Go to bookmark 2			
+nav.bookmarkGo3	linux	Go to bookmark 3			
+nav.bookmarkGo3	macos	Go to bookmark 3			
+nav.bookmarkGo3	windows	Go to bookmark 3			
+nav.bookmarkGo4	linux	Go to bookmark 4			
+nav.bookmarkGo4	macos	Go to bookmark 4			
+nav.bookmarkGo4	windows	Go to bookmark 4			
+nav.bookmarkGo5	linux	Go to bookmark 5			
+nav.bookmarkGo5	macos	Go to bookmark 5			
+nav.bookmarkGo5	windows	Go to bookmark 5			
+nav.bookmarkGo6	linux	Go to bookmark 6			
+nav.bookmarkGo6	macos	Go to bookmark 6			
+nav.bookmarkGo6	windows	Go to bookmark 6			
+nav.bookmarkGo7	linux	Go to bookmark 7			
+nav.bookmarkGo7	macos	Go to bookmark 7			
+nav.bookmarkGo7	windows	Go to bookmark 7			
+nav.bookmarkGo8	linux	Go to bookmark 8			
+nav.bookmarkGo8	macos	Go to bookmark 8			
+nav.bookmarkGo8	windows	Go to bookmark 8			
+nav.bookmarkGo9	linux	Go to bookmark 9			
+nav.bookmarkGo9	macos	Go to bookmark 9			
+nav.bookmarkGo9	windows	Go to bookmark 9			
+nav.bookmarkSet0	linux	Set bookmark 0 to this location			
+nav.bookmarkSet0	macos	Set bookmark 0 to this location			
+nav.bookmarkSet0	windows	Set bookmark 0 to this location			
+nav.bookmarkSet1	linux	Set bookmark 1 to this location			
+nav.bookmarkSet1	macos	Set bookmark 1 to this location			
+nav.bookmarkSet1	windows	Set bookmark 1 to this location			
+nav.bookmarkSet2	linux	Set bookmark 2 to this location			
+nav.bookmarkSet2	macos	Set bookmark 2 to this location			
+nav.bookmarkSet2	windows	Set bookmark 2 to this location			
+nav.bookmarkSet3	linux	Set bookmark 3 to this location			
+nav.bookmarkSet3	macos	Set bookmark 3 to this location			
+nav.bookmarkSet3	windows	Set bookmark 3 to this location			
+nav.bookmarkSet4	linux	Set bookmark 4 to this location			
+nav.bookmarkSet4	macos	Set bookmark 4 to this location			
+nav.bookmarkSet4	windows	Set bookmark 4 to this location			
+nav.bookmarkSet5	linux	Set bookmark 5 to this location			
+nav.bookmarkSet5	macos	Set bookmark 5 to this location			
+nav.bookmarkSet5	windows	Set bookmark 5 to this location			
+nav.bookmarkSet6	linux	Set bookmark 6 to this location			
+nav.bookmarkSet6	macos	Set bookmark 6 to this location			
+nav.bookmarkSet6	windows	Set bookmark 6 to this location			
+nav.bookmarkSet7	linux	Set bookmark 7 to this location			
+nav.bookmarkSet7	macos	Set bookmark 7 to this location			
+nav.bookmarkSet7	windows	Set bookmark 7 to this location			
+nav.bookmarkSet8	linux	Set bookmark 8 to this location			
+nav.bookmarkSet8	macos	Set bookmark 8 to this location			
+nav.bookmarkSet8	windows	Set bookmark 8 to this location			
+nav.bookmarkSet9	linux	Set bookmark 9 to this location			
+nav.bookmarkSet9	macos	Set bookmark 9 to this location			
+nav.bookmarkSet9	windows	Set bookmark 9 to this location			
+nav.bookmarks	linux	Bookmarks…			favorites;favourites;hotlist;hot paths
+nav.bookmarks	macos	Bookmarks…			favorites;favourites;hotlist;hot paths
+nav.bookmarks	windows	Bookmarks…			favorites;favourites;hotlist;hot paths
+nav.enter	linux	Enter folder or archive		Enters the folder or archive under the cursor. A file that is not an archive by its name is opened by its content: an archive under another name, or the cabinets inside a Windows program or installer package.	open as archive;look inside;cabinet;installer;msi;exe
+nav.enter	macos	Enter folder or archive		Enters the folder or archive under the cursor. A file that is not an archive by its name is opened by its content: an archive under another name, or the cabinets inside a Windows program or installer package.	open as archive;look inside;cabinet;installer;msi;exe
+nav.enter	windows	Enter folder or archive		Enters the folder or archive under the cursor. A file that is not an archive by its name is opened by its content: an archive under another name, or the cabinets inside a Windows program or installer package.	open as archive;look inside;cabinet;installer;msi;exe
+nav.fileHistory	linux	File history…	File hist		recent files
+nav.fileHistory	macos	File history…	File hist		recent files
+nav.fileHistory	windows	File history…	File hist		recent files
+nav.findFolder	linux	Find folder…	Find dir		jump to folder;go to folder;cd
+nav.findFolder	macos	Find folder…	Find dir		jump to folder;go to folder;cd
+nav.findFolder	windows	Find folder…	Find dir		jump to folder;go to folder;cd
+nav.folderHistory	linux	Folder history…	Dir hist		recent folders
+nav.folderHistory	macos	Folder history…	Dir hist		recent folders
+nav.folderHistory	windows	Folder history…	Dir hist		recent folders
+nav.forward	linux	Forward		Goes forward again after going back.	
+nav.forward	macos	Forward		Goes forward again after going back.	
+nav.forward	windows	Forward		Goes forward again after going back.	
+nav.goto	linux	Go to path…	Go to		path;address;location;cd
+nav.goto	macos	Go to path…	Go to		path;address;location;cd
+nav.goto	windows	Go to path…	Go to		path;address;location;cd
+nav.home	linux	Go to home folder			
+nav.home	macos	Go to home folder			
+nav.home	windows	Go to home folder			
+nav.locationLeft	linux	Change source location…	Source	Drives, places, bookmarks, and servers for the source panel (the one you work in); a drive letter opens that drive at once.	drives;change drive;locations;left
+nav.locationLeft	macos	Change source location…	Source	Drives, places, bookmarks, and servers for the source panel (the one you work in); a drive letter opens that drive at once.	drives;change drive;locations;left
+nav.locationLeft	windows	Change source location…	Source	Drives, places, bookmarks, and servers for the source panel (the one you work in); a drive letter opens that drive at once.	drives;change drive;locations;left
+nav.locationRight	linux	Change target location…	Target	Drives, places, bookmarks, and servers for the target panel (where F5 and F6 go), while you stay in the source; a drive letter opens that drive at once.	drives;change drive;locations;right;other panel
+nav.locationRight	macos	Change target location…	Target	Drives, places, bookmarks, and servers for the target panel (where F5 and F6 go), while you stay in the source; a drive letter opens that drive at once.	drives;change drive;locations;right;other panel
+nav.locationRight	windows	Change target location…	Target	Drives, places, bookmarks, and servers for the target panel (where F5 and F6 go), while you stay in the source; a drive letter opens that drive at once.	drives;change drive;locations;right;other panel
+nav.parent	linux	Go to parent		Goes up to the folder that holds this one (Backspace too).	
+nav.parent	macos	Go to parent		Goes up to the folder that holds this one (Backspace too).	
+nav.parent	windows	Go to parent		Goes up to the folder that holds this one (Backspace too).	
+nav.refresh	linux	Reread		Reads the folder again, with whatever changed in it.	reload;rescan;reread
+nav.refresh	macos	Reread		Reads the folder again, with whatever changed in it.	reload;rescan;reread
+nav.refresh	windows	Reread		Reads the folder again, with whatever changed in it.	reload;rescan;reread
+nav.root	linux	Go to root		Goes to the top of this drive or location.	
+nav.root	macos	Go to root		Goes to the top of this drive or location.	
+nav.root	windows	Go to root		Goes to the top of this drive or location.	
+nav.targetBookmark0	linux	Open bookmark 0 in the target panel			
+nav.targetBookmark0	macos	Open bookmark 0 in the target panel			
+nav.targetBookmark0	windows	Open bookmark 0 in the target panel			
+nav.targetBookmark1	linux	Open bookmark 1 in the target panel			
+nav.targetBookmark1	macos	Open bookmark 1 in the target panel			
+nav.targetBookmark1	windows	Open bookmark 1 in the target panel			
+nav.targetBookmark2	linux	Open bookmark 2 in the target panel			
+nav.targetBookmark2	macos	Open bookmark 2 in the target panel			
+nav.targetBookmark2	windows	Open bookmark 2 in the target panel			
+nav.targetBookmark3	linux	Open bookmark 3 in the target panel			
+nav.targetBookmark3	macos	Open bookmark 3 in the target panel			
+nav.targetBookmark3	windows	Open bookmark 3 in the target panel			
+nav.targetBookmark4	linux	Open bookmark 4 in the target panel			
+nav.targetBookmark4	macos	Open bookmark 4 in the target panel			
+nav.targetBookmark4	windows	Open bookmark 4 in the target panel			
+nav.targetBookmark5	linux	Open bookmark 5 in the target panel			
+nav.targetBookmark5	macos	Open bookmark 5 in the target panel			
+nav.targetBookmark5	windows	Open bookmark 5 in the target panel			
+nav.targetBookmark6	linux	Open bookmark 6 in the target panel			
+nav.targetBookmark6	macos	Open bookmark 6 in the target panel			
+nav.targetBookmark6	windows	Open bookmark 6 in the target panel			
+nav.targetBookmark7	linux	Open bookmark 7 in the target panel			
+nav.targetBookmark7	macos	Open bookmark 7 in the target panel			
+nav.targetBookmark7	windows	Open bookmark 7 in the target panel			
+nav.targetBookmark8	linux	Open bookmark 8 in the target panel			
+nav.targetBookmark8	macos	Open bookmark 8 in the target panel			
+nav.targetBookmark8	windows	Open bookmark 8 in the target panel			
+nav.targetBookmark9	linux	Open bookmark 9 in the target panel			
+nav.targetBookmark9	macos	Open bookmark 9 in the target panel			
+nav.targetBookmark9	windows	Open bookmark 9 in the target panel			
+nav.toggleHidden	linux	Show hidden files and folders		Shows or hides Windows Hidden and System items or Unix names beginning with a dot in every panel. Settings → Behavior has the same option.	hidden files;show hidden;dotfiles;system files
+nav.toggleHidden	macos	Show hidden files and folders		Shows or hides Windows Hidden and System items or Unix names beginning with a dot in every panel. Settings → Behavior has the same option.	hidden files;show hidden;dotfiles;system files
+nav.toggleHidden	windows	Show hidden files and folders		Shows or hides Windows Hidden and System items or Unix names beginning with a dot in every panel. Settings → Behavior has the same option.	hidden files;show hidden;dotfiles;system files
+navigate.workingSets	linux	Working sets			collections;basket
+navigate.workingSets	macos	Working sets			collections;basket
+navigate.workingSets	windows	Working sets			collections;basket
+net.connect	linux	Connect network drive…			map drive;network share;smb;map network drive
+net.connect	macos	Connect network drive…			map drive;network share;smb;map network drive
+net.connect	windows	Connect network drive…			map drive;network share;smb;map network drive
+net.disconnect	linux	Disconnect network drive…			unmap drive;disconnect share
+net.disconnect	macos	Disconnect network drive…			unmap drive;disconnect share
+net.disconnect	windows	Disconnect network drive…			unmap drive;disconnect share
+net.sftpConnect	linux	Connect to a server (SFTP, FTPS, FTP)…			ssh;ftp;ftps;server;remote;connect
+net.sftpConnect	macos	Connect to a server (SFTP, FTPS, FTP)…			ssh;ftp;ftps;server;remote;connect
+net.sftpConnect	windows	Connect to a server (SFTP, FTPS, FTP)…			ssh;ftp;ftps;server;remote;connect
+net.sftpDisconnect	linux	Disconnect from the server			disconnect server;close connection
+net.sftpDisconnect	macos	Disconnect from the server			disconnect server;close connection
+net.sftpDisconnect	windows	Disconnect from the server			disconnect server;close connection
+panel.add	linux	Add panel to the right			new panel;split;third panel;vertical split;dock
+panel.add	macos	Add panel to the right			new panel;split;third panel;vertical split;dock
+panel.add	windows	Add panel to the right			new panel;split;third panel;vertical split;dock
+panel.addBelow	linux	Add panel below			new panel;split;horizontal split;stack;dock
+panel.addBelow	macos	Add panel below			new panel;split;horizontal split;stack;dock
+panel.addBelow	windows	Add panel below			new panel;split;horizontal split;stack;dock
+panel.chooseTarget	linux	Choose target panel…	Target	Where F5 and F6 copy and move to, with three or more panels; “Set as target” on a panel's header does the same.	
+panel.chooseTarget	macos	Choose target panel…	Target	Where F5 and F6 copy and move to, with three or more panels; “Set as target” on a panel's header does the same.	
+panel.chooseTarget	windows	Choose target panel…	Target	Where F5 and F6 copy and move to, with three or more panels; “Set as target” on a panel's header does the same.	
+panel.close	linux	Close panel			remove panel
+panel.close	macos	Close panel			remove panel
+panel.close	windows	Close panel			remove panel
+panel.equalize	linux	Equalize panel sizes			same size;even;balance;reset sizes;layout
+panel.equalize	macos	Equalize panel sizes			same size;even;balance;reset sizes;layout
+panel.equalize	windows	Equalize panel sizes			same size;even;balance;reset sizes;layout
+panel.focusPicker	linux	Focus panel…	Panels		
+panel.focusPicker	macos	Focus panel…	Panels		
+panel.focusPicker	windows	Focus panel…	Panels		
+panel.maximize	linux	Maximize or restore panel	Maximize		zoom;full screen;maximize
+panel.maximize	macos	Maximize or restore panel	Maximize		zoom;full screen;maximize
+panel.maximize	windows	Maximize or restore panel	Maximize		zoom;full screen;maximize
+panel.moveDown	linux	Move panel down			dock;arrange;layout;rearrange;move panel
+panel.moveDown	macos	Move panel down			dock;arrange;layout;rearrange;move panel
+panel.moveDown	windows	Move panel down			dock;arrange;layout;rearrange;move panel
+panel.moveLeft	linux	Move panel left			dock;arrange;layout;rearrange;move panel
+panel.moveLeft	macos	Move panel left			dock;arrange;layout;rearrange;move panel
+panel.moveLeft	windows	Move panel left			dock;arrange;layout;rearrange;move panel
+panel.moveRight	linux	Move panel right			dock;arrange;layout;rearrange;move panel
+panel.moveRight	macos	Move panel right			dock;arrange;layout;rearrange;move panel
+panel.moveRight	windows	Move panel right			dock;arrange;layout;rearrange;move panel
+panel.moveUp	linux	Move panel up			dock;arrange;layout;rearrange;move panel
+panel.moveUp	macos	Move panel up			dock;arrange;layout;rearrange;move panel
+panel.moveUp	windows	Move panel up			dock;arrange;layout;rearrange;move panel
+panel.openInTarget	linux	Open focused folder in target panel			
+panel.openInTarget	macos	Open focused folder in target panel			
+panel.openInTarget	windows	Open focused folder in target panel			
+panel.quickView	linux	Quick view in target panel		The target panel shows the file under the cursor as you move through the list.	preview pane;thumbnail
+panel.quickView	macos	Quick view in target panel		The target panel shows the file under the cursor as you move through the list.	preview pane;thumbnail
+panel.quickView	windows	Quick view in target panel		The target panel shows the file under the cursor as you move through the list.	preview pane;thumbnail
+panel.resize	linux	Resize panel boundary…			splitter;panel width;panel height;proportion;keyboard resize;layout
+panel.resize	macos	Resize panel boundary…			splitter;panel width;panel height;proportion;keyboard resize;layout
+panel.resize	windows	Resize panel boundary…			splitter;panel width;panel height;proportion;keyboard resize;layout
+panel.rotate	linux	Turn panels side by side or stacked			vertical;horizontal;stacked;side by side;orientation;rotate;layout
+panel.rotate	macos	Turn panels side by side or stacked			vertical;horizontal;stacked;side by side;orientation;rotate;layout
+panel.rotate	windows	Turn panels side by side or stacked			vertical;horizontal;stacked;side by side;orientation;rotate;layout
+panel.swap	linux	Swap source and target locations		The source and target panels trade their folders.	exchange panels;switch sides
+panel.swap	macos	Swap source and target locations		The source and target panels trade their folders.	exchange panels;switch sides
+panel.swap	windows	Swap source and target locations		The source and target panels trade their folders.	exchange panels;switch sides
+panel.swapPlaces	linux	Swap places with the target panel			exchange panels;switch places;dock;layout;arrange
+panel.swapPlaces	macos	Swap places with the target panel			exchange panels;switch places;dock;layout;arrange
+panel.swapPlaces	windows	Swap places with the target panel			exchange panels;switch places;dock;layout;arrange
+panel.switch	linux	Switch to target panel			
+panel.switch	macos	Switch to target panel			
+panel.switch	windows	Switch to target panel			
+panel.switchBack	linux	Switch to previous panel			
+panel.switchBack	macos	Switch to previous panel			
+panel.switchBack	windows	Switch to previous panel			
+panel.targetToSource	linux	Set target panel to this location			
+panel.targetToSource	macos	Set target panel to this location			
+panel.targetToSource	windows	Set target panel to this location			
+registry.export	linux	Export Registry selection to .reg…			reg file;export registry;regedit
+registry.export	macos	Export Registry selection to .reg…			reg file;export registry;regedit
+registry.export	windows	Export Registry selection to .reg…			reg file;export registry;regedit
+registry.import	linux	Import .reg into selected Registry scope…			reg file;import registry;regedit
+registry.import	macos	Import .reg into selected Registry scope…			reg file;import registry;regedit
+registry.import	windows	Import .reg into selected Registry scope…			reg file;import registry;regedit
+registry.loaddata	linux	Load Registry value data from a file…			
+registry.loaddata	macos	Load Registry value data from a file…			
+registry.loaddata	windows	Load Registry value data from a file…			
+registry.savedata	linux	Save Registry value data to a file…			
+registry.savedata	macos	Save Registry value data to a file…			
+registry.savedata	windows	Save Registry value data to a file…			
+registry.view	linux	Switch Registry view (default, 64-bit, 32-bit)…			
+registry.view	macos	Switch Registry view (default, 64-bit, 32-bit)…			
+registry.view	windows	Switch Registry view (default, 64-bit, 32-bit)…			
+registry.writable	linux	Open writable Registry location…			
+registry.writable	macos	Open writable Registry location…			
+registry.writable	windows	Open writable Registry location…			
+search.find	linux	Find files…	Find	Searches local folders by name, content, size, and date, or searches within a result set. From another provider, choose local folders explicitly before searching.	search;locate;look for;grep;find in files
+search.find	macos	Find files…	Find	Searches local folders by name, content, size, and date, or searches within a result set. From another provider, choose local folders explicitly before searching.	search;locate;look for;grep;find in files
+search.find	windows	Find files…	Find	Searches local folders by name, content, size, and date, or searches within a result set. From another provider, choose local folders explicitly before searching.	search;locate;look for;grep;find in files
+sort.ext	linux	Sort by extension	Ext		
+sort.ext	macos	Sort by extension	Ext		
+sort.ext	windows	Sort by extension	Ext		
+sort.name	linux	Sort by name	Name		
+sort.name	macos	Sort by name	Name		
+sort.name	windows	Sort by name	Name		
+sort.none	linux	Unsorted	Unsorted		
+sort.none	macos	Unsorted	Unsorted		
+sort.none	windows	Unsorted	Unsorted		
+sort.size	linux	Sort by size	Size		largest files;biggest files
+sort.size	macos	Sort by size	Size		largest files;biggest files
+sort.size	windows	Sort by size	Size		largest files;biggest files
+sort.time	linux	Sort by time	Time		
+sort.time	macos	Sort by time	Time		
+sort.time	windows	Sort by time	Time		
+tab.close	linux	Close tab			
+tab.close	macos	Close tab			
+tab.close	windows	Close tab			
+tab.copyToTarget	linux	Copy tab to target panel			
+tab.copyToTarget	macos	Copy tab to target panel			
+tab.copyToTarget	windows	Copy tab to target panel			
+tab.duplicate	linux	Duplicate tab			
+tab.duplicate	macos	Duplicate tab			
+tab.duplicate	windows	Duplicate tab			
+tab.list	linux	Tab list…			
+tab.list	macos	Tab list…			
+tab.list	windows	Tab list…			
+tab.lock	linux	Lock tab			
+tab.lock	macos	Lock tab			
+tab.lock	windows	Lock tab			
+tab.moveLeft	linux	Move tab left		Moves the active tab one place left. Dragging a tab along the strip moves it too, or onto another panel's tabs.	reorder tabs;tab order;drag tab
+tab.moveLeft	macos	Move tab left		Moves the active tab one place left. Dragging a tab along the strip moves it too, or onto another panel's tabs.	reorder tabs;tab order;drag tab
+tab.moveLeft	windows	Move tab left		Moves the active tab one place left. Dragging a tab along the strip moves it too, or onto another panel's tabs.	reorder tabs;tab order;drag tab
+tab.moveRight	linux	Move tab right		Moves the active tab one place right. Dragging a tab along the strip moves it too, or onto another panel's tabs.	reorder tabs;tab order;drag tab
+tab.moveRight	macos	Move tab right		Moves the active tab one place right. Dragging a tab along the strip moves it too, or onto another panel's tabs.	reorder tabs;tab order;drag tab
+tab.moveRight	windows	Move tab right		Moves the active tab one place right. Dragging a tab along the strip moves it too, or onto another panel's tabs.	reorder tabs;tab order;drag tab
+tab.new	linux	New tab		Opens another tab in this panel, at the same folder.	
+tab.new	macos	New tab		Opens another tab in this panel, at the same folder.	
+tab.new	windows	New tab		Opens another tab in this panel, at the same folder.	
+tab.next	linux	Next tab			
+tab.next	macos	Next tab			
+tab.next	windows	Next tab			
+tab.openFolderInNewTab	linux	Open focused folder in new tab			
+tab.openFolderInNewTab	macos	Open focused folder in new tab			
+tab.openFolderInNewTab	windows	Open focused folder in new tab			
+tab.openFolderInNewTargetTab	linux	Open focused folder in new target tab			
+tab.openFolderInNewTargetTab	macos	Open focused folder in new target tab			
+tab.openFolderInNewTargetTab	windows	Open focused folder in new target tab			
+tab.prev	linux	Previous tab			
+tab.prev	macos	Previous tab			
+tab.prev	windows	Previous tab			
+tab.rename	linux	Rename tab…			
+tab.rename	macos	Rename tab…			
+tab.rename	windows	Rename tab…			
+tab.reopen	linux	Reopen closed tab			
+tab.reopen	macos	Reopen closed tab			
+tab.reopen	windows	Reopen closed tab			
+terminal.open	linux	Open terminal here		Opens a terminal in this panel's folder.	shell;console;cmd;powershell;command prompt;bash
+terminal.open	macos	Open terminal here		Opens a terminal in this panel's folder.	shell;console;cmd;powershell;command prompt;bash
+terminal.open	windows	Open terminal here		Opens a terminal in this panel's folder.	shell;console;cmd;powershell;command prompt;bash
+tools.changeJournal	linux	Change journal of this drive		Lists what the drive's change journal records, newest first: each item made, changed, renamed, or deleted, when, and in which folder. Enter goes to an item, F3 shows the whole entry. Needs administrator rights (NTFS and ReFS).	USN;UsnJrnl;$J;journal;recent changes;what changed;forensics;timeline
+tools.changeJournal	macos	Change journal of this drive		Lists what the drive's change journal records, newest first: each item made, changed, renamed, or deleted, when, and in which folder. Enter goes to an item, F3 shows the whole entry. Needs administrator rights (NTFS and ReFS).	USN;UsnJrnl;$J;journal;recent changes;what changed;forensics;timeline
+tools.changeJournal	windows	Change journal of this drive		Lists what the drive's change journal records, newest first: each item made, changed, renamed, or deleted, when, and in which folder. Enter goes to an item, F3 shows the whole entry. Needs administrator rights (NTFS and ReFS).	USN;UsnJrnl;$J;journal;recent changes;what changed;forensics;timeline
+tools.diskSpace	linux	Disk usage…		Choose locations and inspect their disk usage by folder and file.	disk space;analyze disk space;storage usage;largest files;folder usage;disk map
+tools.diskSpace	macos	Disk usage…		Choose locations and inspect their disk usage by folder and file.	disk space;analyze disk space;storage usage;largest files;folder usage;disk map
+tools.diskSpace	windows	Disk usage…		Choose locations and inspect their disk usage by folder and file.	disk space;analyze disk space;storage usage;largest files;folder usage;disk map
+tools.findDeleted	linux	Recover deleted files…		Choose a drive or a disk image: its deleted files open in a new tab, to copy (F5) to another drive.	recover;recovery;undelete;unerase;restore deleted;lost files;deleted files;find deleted files;disk image;scan drive
+tools.findDeleted	macos	Recover deleted files…		Choose a drive or a disk image: its deleted files open in a new tab, to copy (F5) to another drive.	recover;recovery;undelete;unerase;restore deleted;lost files;deleted files;find deleted files;disk image;scan drive
+tools.findDeleted	windows	Recover deleted files…		Choose a drive or a disk image: its deleted files open in a new tab, to copy (F5) to another drive.	recover;recovery;undelete;unerase;restore deleted;lost files;deleted files;find deleted files;disk image;scan drive
+tools.openAdministratorWindow	linux	Open FileCat as administrator…		Opens a separate FileCat window with Windows administrator rights after you approve the Windows prompt.	admin;elevate;UAC;run as
+tools.openAdministratorWindow	macos	Open FileCat as administrator…		Opens a separate FileCat window with Windows administrator rights after you approve the Windows prompt.	admin;elevate;UAC;run as
+tools.openAdministratorWindow	windows	Open FileCat as administrator…		Opens a separate FileCat window with Windows administrator rights after you approve the Windows prompt.	admin;elevate;UAC;run as
+view.analyze	linux	Analyze folder…		Reads one column (versions, picture sizes, link targets, owners, where files came from) for items in the folder, then sorts by it.	metadata;versions;picture sizes;dimensions;link targets;origin;owner;ownership
+view.analyze	macos	Analyze folder…		Reads one column (versions, picture sizes, link targets, owners, where files came from) for items in the folder, then sorts by it.	metadata;versions;picture sizes;dimensions;link targets;origin;owner;ownership
+view.analyze	windows	Analyze folder…		Reads one column (versions, picture sizes, link targets, owners, where files came from) for items in the folder, then sorts by it.	metadata;versions;picture sizes;dimensions;link targets;origin;owner;ownership
+view.columns0	linux	Column profile 0			
+view.columns0	macos	Column profile 0			
+view.columns0	windows	Column profile 0			
+view.columns1	linux	Column profile 1			
+view.columns1	macos	Column profile 1			
+view.columns1	windows	Column profile 1			
+view.columns2	linux	Column profile 2			
+view.columns2	macos	Column profile 2			
+view.columns2	windows	Column profile 2			
+view.columns3	linux	Column profile 3			
+view.columns3	macos	Column profile 3			
+view.columns3	windows	Column profile 3			
+view.columns4	linux	Column profile 4			
+view.columns4	macos	Column profile 4			
+view.columns4	windows	Column profile 4			
+view.columns5	linux	Column profile 5			
+view.columns5	macos	Column profile 5			
+view.columns5	windows	Column profile 5			
+view.columns6	linux	Column profile 6			
+view.columns6	macos	Column profile 6			
+view.columns6	windows	Column profile 6			
+view.columns7	linux	Column profile 7			
+view.columns7	macos	Column profile 7			
+view.columns7	windows	Column profile 7			
+view.columns8	linux	Column profile 8			
+view.columns8	macos	Column profile 8			
+view.columns8	windows	Column profile 8			
+view.columns9	linux	Column profile 9			
+view.columns9	macos	Column profile 9			
+view.columns9	windows	Column profile 9			
+view.driveButtons	linux	Show the place buttons		Shows or hides the buttons above each panel that open a drive, This PC, a special folder, a bookmark, or a saved server with one click: everything Alt+F1 and Alt+F2 offer.	drive buttons;drive bar;places;bookmarks bar
+view.driveButtons	macos	Show the place buttons		Shows or hides the buttons above each panel that open a drive, This PC, a special folder, a bookmark, or a saved server with one click: everything Alt+F1 and Alt+F2 offer.	drive buttons;drive bar;places;bookmarks bar
+view.driveButtons	windows	Show the place buttons		Shows or hides the buttons above each panel that open a drive, This PC, a special folder, a bookmark, or a saved server with one click: everything Alt+F1 and Alt+F2 offer.	drive buttons;drive bar;places;bookmarks bar
+view.filter	linux	Quick filter…			filter;narrow
+view.filter	macos	Quick filter…			filter;narrow
+view.filter	windows	Quick filter…			filter;narrow
+view.flat	linux	Flat view (all files below this folder)			branch view;all files;recursive listing;flatten
+view.flat	macos	Flat view (all files below this folder)			branch view;all files;recursive listing;flatten
+view.flat	windows	Flat view (all files below this folder)			branch view;all files;recursive listing;flatten
+view.focusFilter	linux	Edit active panel filter			filter field;edit filter;address filter
+view.focusFilter	macos	Edit active panel filter			filter field;edit filter;address filter
+view.focusFilter	windows	Edit active panel filter			filter field;edit filter;address filter
+view.pictures	linux	Show or hide pictures		Toggle a thumbnail grid in this tab. Folders and every file remain available for selection and file operations.	photo;photos;images;thumbnails;gallery
+view.pictures	macos	Show or hide pictures		Toggle a thumbnail grid in this tab. Folders and every file remain available for selection and file operations.	photo;photos;images;thumbnails;gallery
+view.pictures	windows	Show or hide pictures		Toggle a thumbnail grid in this tab. Folders and every file remain available for selection and file operations.	photo;photos;images;thumbnails;gallery
+view.toolbar	linux	Show the toolbar		Shows or hides this toolbar; Settings → Appearance has it too.	
+view.toolbar	macos	Show the toolbar		Shows or hides this toolbar; Settings → Appearance has it too.	
+view.toolbar	windows	Show the toolbar		Shows or hides this toolbar; Settings → Appearance has it too.	

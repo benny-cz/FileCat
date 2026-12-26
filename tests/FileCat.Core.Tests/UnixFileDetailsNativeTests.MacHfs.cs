@@ -1,4 +1,5 @@
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -28,11 +29,11 @@ public sealed partial class UnixFileDetailsNativeTests
             var report = reader.ReadFull(path, FileDetailsPolicy.MetadataOnly, ct);
             Assert.Equal(ReportContentKind.MetadataOnly, report.ContentKind);
             var section = Assert.Single(report.Technical.Sections, section => section.Title == title);
-            Assert.Contains(("Case sensitive", caseSensitive ? "Yes" : "No"), section.Fields);
-            Assert.Contains(("Case preserving", "Yes"), section.Fields);
+            Assert.Contains(("Case sensitive", caseSensitive ? "Yes" : "No"), section.Fields.Shown());
+            Assert.Contains(("Case preserving", "Yes"), section.Fields.Shown());
             Assert.Contains(section.Fields, field => field.Name == "Unicode normalization" &&
-                field.Value.Contains("decomposed Unicode form", StringComparison.Ordinal));
-            Assert.DoesNotContain(report.Technical.Sections, section => section.Title.StartsWith("APFS", StringComparison.Ordinal) ||
+                field.Value.ToString().Contains("decomposed Unicode form", StringComparison.Ordinal));
+            Assert.DoesNotContain(report.Technical.Sections, section => section.Title.ToString().StartsWith("APFS", StringComparison.Ordinal) ||
                 section.Title == "Location · APFS volume protection");
         }
 

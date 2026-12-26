@@ -15,6 +15,7 @@ using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
 
+[Collection("Shared theme state")]
 public sealed class SelectedGlyphContrastTests
 {
     private static Color Token(string key) =>
@@ -39,11 +40,13 @@ public sealed class SelectedGlyphContrastTests
         Assert.True(condition());
     }
 
-    [AvaloniaFact]
-    public async Task Dos_text_selection_and_search_shape_glyphs_with_their_paired_foregrounds()
+    [AvaloniaTheory]
+    [InlineData("DosCommander")]
+    [InlineData("Terminal")]
+    public async Task Text_selection_and_search_shape_glyphs_with_their_paired_foregrounds(string theme)
     {
         string before = ThemeManager.RequestedName;
-        ThemeManager.Apply("DosCommander");
+        ThemeManager.Apply(theme);
         using var reader = new PagedReader(new MemoryContentSource("text", Encoding.UTF8.GetBytes("MMMMMMMM")));
         var view = new TextViewer { FontSize = 32, Wrap = false };
         var window = new Window { Content = view, Width = 480, Height = 160 };
@@ -54,8 +57,10 @@ public sealed class SelectedGlyphContrastTests
             await Until(() => view.SourceGlyphBounds(0) is not null);
             view.SetSelection(0, 1);
             view.SetHighlight("MMMM", matchCase: true);
-            Assert.Equal(new Color(255, 0, 0, 0), Token("FcFocusText"));
+            if (theme == "DosCommander") Assert.Equal(Colors.Black, Token("FcFocusText"));
             Assert.NotEqual(Token("FcText"), Token("FcFocusText"));
+            Assert.True(ThemeManager.Contrast(Token("FcFocusText"), Token("FcFocusBackground")) >= 4.5);
+            Assert.True(ThemeManager.Contrast(Token("FcOnSearchHit"), Token("FcSearchHit")) >= 4.5);
             foreach (var (layout, token) in new[]
             {
                 (DecoratedLayout(view, "SelectionLayout"), "FcFocusText"),
@@ -70,11 +75,13 @@ public sealed class SelectedGlyphContrastTests
         finally { view.SetReader(null, Encoding.UTF8, 0); window.Close(); ThemeManager.Apply(before); }
     }
 
-    [AvaloniaFact]
-    public async Task Dos_hex_views_resolve_selected_glyph_ink_independently_of_normal_text()
+    [AvaloniaTheory]
+    [InlineData("DosCommander")]
+    [InlineData("Terminal")]
+    public async Task Hex_views_resolve_selected_glyph_ink_independently_of_normal_text(string theme)
     {
         string before = ThemeManager.RequestedName;
-        ThemeManager.Apply("DosCommander");
+        ThemeManager.Apply(theme);
         var window = CompareWindow.Open("left.bin", new MemoryContentSource("left.bin", [0xFF, 0x01]),
             "right.bin", new MemoryContentSource("right.bin", [0xFF, 0x02]));
         var hex = new HexView();

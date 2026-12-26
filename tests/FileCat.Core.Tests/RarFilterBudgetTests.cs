@@ -4,6 +4,7 @@ using FileCat.Archives;
 using FileCat.Archives.Rar;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Xunit;
 
@@ -160,7 +161,7 @@ public sealed class RarFilterBudgetTests
         {
             foreach (var entry in entries) Entries.Add(entry);
         }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private static void WriteBlock(Stream archive, byte type, ushort flags, ReadOnlySpan<byte> body)

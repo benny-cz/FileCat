@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-913",
+  "run": "repeated-cancel-topup-913-3",
+  "target": "repeated-cancel",
+  "family": "shared",
+  "cpu_seconds": 730.336521,
+  "executions": 16889,
+  "accepted": 3856,
+  "refused": 13033,
+  "oracle_skipped": 0,
+  "methods": 465,
+  "seeds": 3,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "63e453bc14de9d2a6faca8c7a7dc391211068c78f1b250935fe6b50a4ba0e067"
+}

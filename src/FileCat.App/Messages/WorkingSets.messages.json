@@ -1,0 +1,203 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "WorkingSets",
+  "messages": {
+    "SavedByNewerFileCat": {
+      "text": "Working sets were saved by a newer FileCat, so changes last only until FileCat exits.",
+      "role": "label",
+      "note": "Follows a sentence that says what was changed in a working set.",
+      "deferred": true
+    },
+    "AddItemsToWorkingSet": {
+      "text": "Add to a working set: {summary}",
+      "args": { "summary": "msg" },
+      "role": "title",
+      "note": "{summary}: what would be added, such as “3 files and 2 folders (1.5 GB + folder contents)”."
+    },
+    "AddToWorkingSetQuestion": {
+      "text": {
+        "copy": "Add to the working set “{set}”: {summary}? Only references are added: nothing is copied, and removing them from the set later never deletes them.",
+        "move": "Add to the working set “{set}”: {summary}? Only references are added: nothing is moved, and removing them from the set later never deletes them."
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] }, "set": "name", "summary": "msg" },
+      "select": "kind",
+      "role": "dialogBody",
+      "note": "The person pressed the key that copies or moves toward a panel that shows a working set. {summary}: such as “3 files and 2 folders”.",
+      "safety": true
+    },
+    "AddedToWorkingSet": {
+      "text": {
+        "one": "Added {count} item to the working set “{set}”; nothing was copied.",
+        "other": "Added {count} items to the working set “{set}”; nothing was copied."
+      },
+      "args": { "count": "count", "set": "name" },
+      "plural": "count",
+      "role": "notification",
+      "deferred": true
+    },
+    "AlreadyInSet": {
+      "text": { "one": "{count} item was already in it.", "other": "{count} items were already in it." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Follows “Added 3 items to the working set “name”; nothing was copied.”",
+      "deferred": true
+    },
+    "SetIsFull": {
+      "text": {
+        "one": "The set is full: it holds at most {max} items, so {count} was left out.",
+        "other": "The set is full: it holds at most {max} items, so {count} were left out."
+      },
+      "args": { "max": "number", "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Follows “Added 3 items to the working set “name”; nothing was copied.”",
+      "deferred": true
+    },
+    "UnsavedConnectionItems": {
+      "text": "Items on a connection you have not saved open only while it is known this session.",
+      "role": "label",
+      "note": "Follows “Added 3 items to the working set “name”; nothing was copied.” Connection: to a server.",
+      "deferred": true
+    },
+    "ChangedAt": {
+      "text": "changed {time}",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "Beside the name of a working set: when it was changed last.",
+      "deferred": true
+    },
+    "ChooseHint": {
+      "text": "Type to filter · {enter} chooses · the items stay where they are",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint",
+      "note": "Below the list of working sets."
+    },
+    "WorkingSetCreated": {
+      "text": "Created the working set “{set}”. Add items with {copy} from another panel or {add}.",
+      "args": { "set": "name", "copy": { "type": "command", "id": "file.copy" }, "add": { "type": "command", "id": "file.addToWorkingSet" } },
+      "role": "notification",
+      "note": "{copy} and {add} are keys, or the names of the commands.",
+      "deferred": true
+    },
+    "NewNameFor": {
+      "text": "New name for “{set}”:",
+      "args": { "set": "name" },
+      "role": "label",
+      "note": "Label of the box for the new name of a working set."
+    },
+    "SetsAreNotItems": {
+      "text": "These are working sets, not items: {enter} opens a set, whose items can then be copied or moved.",
+      "args": { "enter": { "type": "command", "id": "file.open" } },
+      "role": "notification"
+    },
+    "ForgetWholeSets": {
+      "text": "Remove from set works inside a set; to forget whole sets, use {delete} here (their items are not touched).",
+      "args": { "delete": { "type": "command", "id": "file.delete" } },
+      "role": "notification",
+      "note": "Remove from set: the command of that name.",
+      "safety": true
+    },
+    "DeleteSetsTitle": {
+      "text": { "one": "Delete working set", "many": "Delete working sets" },
+      "args": { "sets": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] } },
+      "select": "sets",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the question whether to delete one or more working sets. The items that they refer to stay."
+    },
+    "DeleteSetQuestion": {
+      "text": {
+        "one": "Delete the working set “{set}”? Only the set is forgotten: the {count} item it refers to stays where it is.",
+        "other": "Delete the working set “{set}”? Only the set is forgotten: the {count} items it refers to stay where they are."
+      },
+      "args": { "count": "count", "set": "name" },
+      "plural": "count",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "DeleteSetsQuestion": {
+      "text": {
+        "one": "Delete {count} working set? Only the set is forgotten. What it refers to stays where it is: {items}.",
+        "other": "Delete {count} working sets? Only the sets are forgotten. What they refer to stays where it is: {items}."
+      },
+      "args": { "count": "count", "items": "msg" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "{items}: how many items the sets refer to, such as “12 items”.",
+      "safety": true
+    },
+    "DeleteSets": {
+      "text": { "one": "Delete set", "many": "Delete sets" },
+      "args": { "sets": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] } },
+      "select": "sets",
+      "role": "button",
+      "note": "Button of the question whether to delete working sets. The items that they refer to stay.",
+      "safety": true
+    },
+    "SetsDeleted": {
+      "text": { "one": "Deleted {count} working set. No files were touched.", "other": "Deleted {count} working sets. No files were touched." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "safety": true,
+      "deferred": true
+    },
+    "OpenFolderAndMark": {
+      "text": "These are working sets, not items: open a folder and mark what to add.",
+      "role": "notification"
+    },
+    "TargetSetDeleted": {
+      "text": "The working set in the target panel was deleted.",
+      "role": "notification",
+      "safety": true
+    },
+    "AddToWorkingSetTitle": {
+      "text": "Add to working set",
+      "role": "title",
+      "note": "Title of the question whether to add items to the working set that the other panel shows."
+    },
+    "AddToSet": {
+      "text": "Add to set",
+      "role": "button",
+      "note": "Button: the items are added to a working set. Nothing is copied."
+    },
+    "SetsHoldNoSets": {
+      "text": "A working set holds files, folders, and Registry items, not other sets.",
+      "role": "notification"
+    },
+    "NewWorkingSetChoice": {
+      "text": "New working set…",
+      "role": "choice",
+      "note": "Last entry of the list of working sets: it opens the dialog for a new one."
+    },
+    "NewWorkingSetDetail": {
+      "text": "Name a new set for these items",
+      "role": "choice",
+      "note": "Below the entry “New working set…” of a list."
+    },
+    "RenameWorkingSetTitle": {
+      "text": "Rename working set",
+      "role": "title",
+      "note": "Title of the dialog that gives a working set another name."
+    },
+    "NewWorkingSetTitle": {
+      "text": "New working set",
+      "role": "title",
+      "note": "Title of the dialog that makes a working set."
+    },
+    "NameOfTheSet": {
+      "text": "Name of the working set:",
+      "role": "dialogBody",
+      "note": "Label of the box for the name of a new working set."
+    },
+    "SetKeepsReferences": {
+      "text": "A working set keeps references to items anywhere; it never holds copies.",
+      "role": "hint",
+      "cells": 72,
+      "note": "Below the box for the name of a new working set.",
+      "safety": true
+    }
+  }
+}

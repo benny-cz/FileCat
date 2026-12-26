@@ -18,6 +18,7 @@ public static partial class ProcessIdentity
         if (!OperatingSystem.IsWindows() || processId <= 0) return null;
         try
         {
+            // l10n: technical (a query to the system's management service)
             using var search = new ManagementObjectSearcher(
                 $"SELECT CommandLine FROM Win32_Process WHERE ProcessId = {processId}");
             using var results = search.Get();
@@ -40,6 +41,7 @@ public static partial class ProcessIdentity
         if (!OperatingSystem.IsWindows() || processId <= 0) return (null, null);
         try
         {
+            // l10n: technical (a query to the system's management service)
             using var search = new ManagementObjectSearcher(
                 $"SELECT ParentProcessId, CommandLine FROM Win32_Process WHERE ProcessId = {processId}");
             using var results = search.Get();
@@ -72,9 +74,10 @@ public static partial class ProcessIdentity
     public static bool? IsFileCatManagedHostCommand(string? commandLine)
     {
         if (string.IsNullOrWhiteSpace(commandLine)) return null;
-        // The framework-dependent entry assembly is always named FileCat.dll. A broader
+        // The framework-dependent entry assemblies are FileCat.dll and filecat-tui.dll. A broader
         // match can only delay a scan; a narrow argv parser could miss valid host forms.
-        return commandLine.Contains("FileCat.dll", StringComparison.OrdinalIgnoreCase);
+        return commandLine.Contains("FileCat.dll", StringComparison.OrdinalIgnoreCase) ||
+               commandLine.Contains("filecat-tui.dll", StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool? CombineAppHostAndManagedCommand(bool? apphost, bool? managed) =>

@@ -1,3 +1,4 @@
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -11,7 +12,7 @@ public sealed class MetadataRefreshTests
     private const string FieldId = "refresh-test";
 
     private static MetadataField Field(Func<object?> produce, MetadataCost cost = MetadataCost.Cheap, bool refreshable = true) =>
-        new(FieldId, "Test", cost, _ => true, (_, _) => produce(), value => value?.ToString() ?? "",
+        new(FieldId, LocalizedText.Rendered("Test"), cost, _ => true, (_, _) => produce(), value => value?.ToString() ?? "",
             RefreshAfter: refreshable ? TimeSpan.FromSeconds(5) : null);
 
     [Theory]

@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using FileCat.App.Controls;
 using FileCat.App.Views;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Core.Threading;
 
@@ -54,17 +55,17 @@ public sealed class FileSystemRecordViewTests
             return new(path, DateTimeOffset.Parse("2026-11-25T09:00:00Z").AddMinutes(call), Guid.NewGuid())
             {
                 Kind = FileObjectKind.File,
-                Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", id), FactScope.Entry, "fixture"),
-                FileEncryption = Encrypted is { } known ? ObservedFact<bool>.Known(known, FactScope.Entry, "fixture")
-                    : ObservedFact<bool>.Unavailable(FactState.Failed, FactScope.Entry, "fixture", "fixture query failed"),
-                Notes = [$"#summary-{call}#"],
+                Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", id), FactScope.Entry, LocalizedText.Rendered("fixture")),
+                FileEncryption = Encrypted is { } known ? ObservedFact<bool>.Known(known, FactScope.Entry, LocalizedText.Rendered("fixture"))
+                    : ObservedFact<bool>.Unavailable(FactState.Failed, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("fixture query failed")),
+                Notes = [LocalizedText.Rendered($"#summary-{call}#")],
             };
         }
 
         public FileDetailsReport ReadFull(string path, FileDetailsPolicy policy, CancellationToken ct)
         {
             int call = Interlocked.Increment(ref _fulls);
-            return FileDetailsReport.Metadata(ReadSummary(path, ct), new InspectionSection("Full fixture", [("Full read", $"#full-{call}#")]));
+            return FileDetailsReport.Metadata(ReadSummary(path, ct), new InspectionSection(LocalizedText.Rendered("Full fixture"), [(LocalizedText.Rendered("Full read"), LocalizedText.Rendered($"#full-{call}#"))]));
         }
 
         public InspectionReport Read(string path, CancellationToken ct)
@@ -88,18 +89,21 @@ public sealed class FileSystemRecordViewTests
     }
 
     /// <summary>A record with every part the window must render: a warning, fields, a notice, a table with more rows, lines and a child.</summary>
-    internal static InspectionReport Sample(string marker) => new("File-system record · fixture",
+    internal static InspectionReport Sample(string marker) => new(T("File-system record · fixture"),
     [
-        new("Item", [("Path", "fixture"), ("Marker", marker)]),
-        new("Needs administrator rights", []) { Lines = ["Run FileCat as administrator to add the MFT record and its history in the change journal."] },
-        new("Times", [("Created", "2026-11-25 10:00:00.0000000"), ("Modified", "2026-11-25 10:00:01.0000000")]),
-        new("Layout", [("Clusters", "10")])
+        new(T("Item"), [Field("Path", "fixture"), Field("Marker", marker)]),
+        new(T("Needs administrator rights"), []) { Lines = [T("Run FileCat as administrator to add the MFT record and its history in the change journal.")] },
+        new(T("Times"), [Field("Created", "2026-11-25 10:00:00.0000000"), Field("Modified", "2026-11-25 10:00:01.0000000")]),
+        new(T("Layout"), [Field("Clusters", "10")])
         {
-            Table = new InspectionTable(["VCN", "LCN", "Clusters"], [["0", "4,096", "8"], ["8", "9,000", "2"]]) { More = "No more runs." },
-            Lines = ["Runs as the volume keeps them."],
-            Children = [new InspectionSection("Named stream", [("Runs", "resident")])],
+            Table = new InspectionTable([T("VCN"), T("LCN"), T("Clusters")], [[T("0"), T("4,096"), T("8")], [T("8"), T("9,000"), T("2")]]) { More = T("No more runs.") },
+            Lines = [T("Runs as the volume keeps them.")],
+            Children = [new InspectionSection(T("Named stream"), [Field("Runs", "resident")])],
         },
-    ], ["The MFT record's sequence number changed while being read."]);
+    ], [T("The MFT record's sequence number changed while being read.")]);
+
+    private static LocalizedText T(string text) => LocalizedText.Rendered(text);
+    private static InspectionField Field(string name, string value) => new(T(name), T(value));
 
     /// <summary>The one visible action with this label (a hidden details action may carry the same words).</summary>
     private static Button Action(Window window, string content) =>

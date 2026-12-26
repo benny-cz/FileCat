@@ -114,7 +114,7 @@ public sealed class UploadLocalLinkEvidenceTests(ITestOutputHelper output)
         if (link)
         {
             Assert.NotNull(localLink); Assert.True(sourcePresent); Assert.Equal(0, job.ItemsDone);
-            Assert.Contains(job.Issues, i => i.Message.Contains("Links are not followed", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => i.Message.ToString().Contains("Links are not followed", StringComparison.Ordinal));
             if (behavior == "swapped-file-link") { Assert.Equal(1, setup.Operations.SourceInfoSwaps); Assert.Equal(data, File.ReadAllBytes(saved)); }
         }
         else if (tree)

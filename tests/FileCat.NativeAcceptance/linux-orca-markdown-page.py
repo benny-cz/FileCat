@@ -196,8 +196,8 @@ def main():
         capture("typed")
         step("Enter counts the matches", ["enter"], "3 matches")
         capture("found")
-        step("F3 speaks the next match", ["f3"], 'Found "marker" in the page')
-        step("Shift+F3 speaks the previous match", ["shift+f3"], 'Found "marker" in the page')
+        step("F3 speaks the next match", ["f3"], "Found “marker” in the page")
+        step("Shift+F3 speaks the previous match", ["shift+f3"], "Found “marker” in the page")
         step("Escape gives the keyboard back to the page", ["escape"], "Tab moves into the page")
         step("F4 shows the file as text", ["f4"], "Text viewer")
         if (source / NAME).read_bytes() != CONTENT or any(target.iterdir()):

@@ -22,6 +22,7 @@ public static class ThisComputer
         if (host.StartsWith('[') && host.EndsWith(']')) host = host[1..^1];
         if (host.Length == 0) return false;
         // Windows writes an IPv6 address in a share's path as "fe80--1s4.ipv6-literal.net".
+        // l10n: technical (the ending that Windows gives an IPv6 address in a share's path)
         const string literal = ".ipv6-literal.net";
         if (host.EndsWith(literal, StringComparison.OrdinalIgnoreCase))
             host = host[..^literal.Length].Replace('-', ':').Replace('s', '%');

@@ -1,0 +1,67 @@
+# FileCat's website, https://www.filecat.eu: Apache settings for the whole site.
+# eng/website/build_site.py copies eng/website/content/htaccess here; change that file, not this one.
+
+# No directory listings: a folder's page is its index.html.
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+
+# /.well-known/ answers on every name and scheme, for the hosting's certificate checks.
+RewriteEngine On
+
+# Redirect only explicit requests for an existing index file, including requests on the noncanonical host.
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{THE_REQUEST} "\s/+[^?\s]*index\.html[?\s]"
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^(.*/)?index\.html$ https://www.filecat.eu/$1 [R=301,L]
+
+# Keep other paths intact when redirecting to HTTPS and www, including the FileCat update feed.
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} !^www\.filecat\.eu$ [NC]
+RewriteRule ^(.*)$ https://www.filecat.eu/$1 [R=301,L]
+
+# HSTS on HTTPS answers only: one year, this name only (no includeSubDomains, no preload).
+Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "no-referrer"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+# Keep these helper URLs out of search results while allowing crawlers to fetch them.
+Header always set X-Robots-Tag "noindex" "expr=%{REQUEST_URI} =~ m#^/(download/counter\.php|nix/filecat-launch-guard\.conf|releases/[^/]+/SHA256SUMS)$#"
+
+# Pages are checked again on every visit; the update files for an hour; a release's files never change.
+Header set Cache-Control "no-cache" "expr=%{REQUEST_URI} =~ m#(/|\.html)$#"
+Header set Cache-Control "max-age=3600" "expr=%{REQUEST_URI} =~ m#^/update/v1/[^/]+\.json$#"
+Header set Cache-Control "no-cache" "expr=%{REQUEST_URI} =~ m#^/(scoop/bucket\.git/(HEAD|info/refs|refs/heads/main)|mise/filecat-tui/versions\.json)$#"
+Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#^/releases/[^/]+/[^/]+$# && %{REQUEST_URI} !~ m#/index\.html$#"
+
+# The Flatpak repository: its summary files tell clients of a new release, and its objects and deltas never change.
+Header set Cache-Control "no-cache" "expr=%{REQUEST_URI} =~ m#^/flatpak/(filecat\.flatpakre(po|f)|repo/(config|summar.+|delta-indexes/.+))$#"
+Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#^/flatpak/repo/(objects|deltas)/#"
+
+# Media types of the release files and the update files.
+AddType text/css .css
+AddCharset utf-8 .css
+AddType video/mp4 .mp4
+AddType text/vtt .vtt
+AddType text/javascript .js
+AddCharset utf-8 .js
+AddType application/json .json
+AddType application/xml .xml
+AddType application/vnd.appimage .AppImage
+AddType application/vnd.debian.binary-package .deb
+AddType application/vnd.flatpak .flatpak
+AddType application/vnd.flatpak.ref .flatpakref
+AddType application/vnd.flatpak.repo .flatpakrepo
+AddType application/x-apple-diskimage .dmg
+AddType application/vnd.microsoft.portable-executable .exe
+AddType application/zip .zip
+AddType application/gzip .gz
+RemoveEncoding .gz
+<FilesMatch "\.spdx\.json$">
+ForceType application/spdx+json
+</FilesMatch>
+<Files "SHA256SUMS">
+ForceType text/plain
+</Files>

@@ -1,0 +1,36 @@
+{
+  "passes": [
+    "docs/validation/cab-archive/runs/WP-S1-structured-mac-second-20261129/structured-osx-arm64.tar.gz",
+    "docs/validation/cab-archive/runs/WP-S1-structured-mac-913-20261130/structured-osx-arm64.tar.gz"
+  ],
+  "targets": 1,
+  "skipped": [],
+  "cpu_hours": 4.428,
+  "calls": 31557719826,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64"
+    ],
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-S1-structured-mac-second-20261129/structured-osx-arm64.tar.gz",
+      "target": "cab-trust-answer",
+      "calls": 18320064792,
+      "cpu_seconds": 8974.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-S1-structured-mac-913-20261130/structured-osx-arm64.tar.gz",
+      "target": "cab-trust-answer",
+      "calls": 13237655034,
+      "cpu_seconds": 6968.2,
+      "oracle_skipped": 0
+    }
+  ]
+}

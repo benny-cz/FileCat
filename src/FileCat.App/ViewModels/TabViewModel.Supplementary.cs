@@ -1,5 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.ViewModels;
@@ -19,12 +21,9 @@ public sealed partial class TabViewModel
         {
             if (!IsSupplementaryData) return string.Empty;
             if (Listing.SupplementaryInventory is not { } inventory)
-                return Listing.State == ListingState.Loading ? "Inventory pending; values not read." : "Inventory unavailable; no empty-inventory claim.";
-            string text = inventory.Description;
-            if (inventory.Notice is { Length: > 0 } notice) text += "\n" + notice;
-            text += $" · Observed {inventory.ObservedAt.ToLocalTime():T}";
-            if (Listing.IsRefreshing || Listing.State == ListingState.Loading) text += " · Previous observation; refreshing…";
-            return text;
+                return Listing.State == ListingState.Loading ? TabMsg.InventoryPending : TabMsg.InventoryUnavailable;
+            return Fmt.Parts(Fmt.Lines(inventory.Description, inventory.Notice), TabMsg.InventoryObservedText(inventory.ObservedAt.ToLocalTime().DateTime),
+                Listing.IsRefreshing || Listing.State == ListingState.Loading ? TabMsg.InventoryRefreshingText : null);
         }
     }
 

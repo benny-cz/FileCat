@@ -10,6 +10,7 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using FileCat.App.Services;
 using FileCat.Core.Commands;
+using FileCat.App.Messages;
 
 namespace FileCat.App.Views;
 
@@ -71,12 +72,12 @@ internal sealed class CommandSearchBar
             MaxHeight = 420,
             ItemTemplate = new FuncDataTemplate<CommandSearch.Entry>((entry, _) => Row(entry)),
         };
-        AutomationProperties.SetName(_list, "Commands found");
+        AutomationProperties.SetName(_list, MainWindowMsg.CommandsFoundName);
         _list.ContainerPrepared += (_, e) => AutomationProperties.SetHelpText(e.Container,
             e.Container is ListBoxItem { Content: CommandSearch.Entry { Enabled: false } entry } ? entry.Reason : null);
         _hint = new TextBlock { Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 4, 8, 4) };
-        _helpButton = new Button { Content = "Keyboard reference", Margin = new Thickness(8, 0, 8, 4) };
-        AutomationProperties.SetName(_helpButton, "Open all commands and keyboard shortcuts");
+        _helpButton = new Button { Content = MainWindowMsg.KeyboardReference, Margin = new Thickness(8, 0, 8, 4) };
+        AutomationProperties.SetName(_helpButton, MainWindowMsg.KeyboardReferenceName);
         _helpButton.AddHandler(InputElement.PointerPressedEvent, (_, _) => _helpPointerPending = true, RoutingStrategies.Tunnel);
         _helpButton.Click += (_, _) => _ = OpenHelpAsync();
         var footer = new StackPanel { Children = { _hint, _helpButton } };
@@ -151,13 +152,13 @@ internal sealed class CommandSearchBar
         }
         _hint.Text = query.Length == 0
             ? _results.Count == 0
-                ? "Type what you want to do: \"recover\", \"new folder\", \"zip\", \"hidden files\"…"
-                : "Recently used · type to search all commands"
+                ? MainWindowMsg.SearchExamples
+                : MainWindowMsg.SearchRecent
             : _results.Count == 0
-                ? $"No command matches \"{query}\". Other words may find it; use Keyboard reference{(_helpGesture() is { Length: > 0 } gesture ? $" ({gesture})" : "")} for all shortcuts."
+                ? _helpGesture() is { Length: > 0 } ? MainWindowMsg.SearchNoMatchKey(query) : MainWindowMsg.SearchNoMatch(query)
                 : _list.SelectedItem is CommandSearch.Entry { Id: CommandIds.ChangeShortcut }
-                    ? "Enter opens shortcut editor · choose the command whose key you want to change"
-                    : "Enter runs · F2 changes the shortcut · Esc returns to the panel";
+                    ? MainWindowMsg.SearchChangeShortcutHint()
+                    : MainWindowMsg.SearchRunHint();
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

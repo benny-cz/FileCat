@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -27,8 +29,8 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
         internal ExportDestination(string folder, Func<AnalysisPrivateDirectory>? createPrivateScratch, IReadOnlySet<string>? protectedDirectories)
         {
             if (!_mac && !OperatingSystem.IsLinux()) throw new PlatformNotSupportedException();
-            if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
-            ValidateFolder(folder); if (folder.StartsWith("//", StringComparison.Ordinal)) throw new NotSupportedException("Choose a directly accessible local folder.");
+            if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
+            ValidateFolder(folder); if (folder.StartsWith("//", StringComparison.Ordinal)) throw Fault.New<NotSupportedException>(Analysis2Msg.ChooseDirectlyAccessibleLocalFolderText);
             _owner = GetEuid();
             try
             {
@@ -37,18 +39,18 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
                 _ = ReadSpace(Parent, _mac);
                 if (protectedDirectories is not null)
                 {
-                    if (protectedDirectories.Count > 64) throw new NotSupportedException("The protected output boundary exceeds its finite limit.");
+                    if (protectedDirectories.Count > 64) throw Fault.New<NotSupportedException>(Analysis2Msg.ProtectedOutputBoundaryExceedsItsFiniteText);
                     foreach (var parent in _parents)
                         if (protectedDirectories.Contains($"{(_mac ? "darwin" : "linux")}:{parent.Identity.Device:X}:{parent.Identity.Inode:X}"))
-                            throw new IOException("Exports into protected FileCat artifacts are unavailable. Choose another folder.");
+                            throw Fault.New<IOException>(Analysis2Msg.ExportsIntoProtectedFileCatArtifactsUnavailableText);
                 }
                 if (_mac)
                 {
-                    _private = createPrivateScratch?.Invoke() ?? throw new NotSupportedException("APFS export requires qualified private staging on the output volume.");
-                    if (_private is not UnixAnalysisPrivateDirectory) throw new NotSupportedException("APFS native private staging is required.");
+                    _private = createPrivateScratch?.Invoke() ?? throw Fault.New<NotSupportedException>(Analysis2Msg.ApfsExportRequiresQualifiedPrivateStagingText);
+                    if (_private is not UnixAnalysisPrivateDirectory) throw Fault.New<NotSupportedException>(Analysis2Msg.ApfsNativePrivateStagingRequiredText);
                     _private.Verify(); _staging = _private.CreateStaging(); _staging.Verify();
-                    _stream = _staging.Stream as FileStream ?? throw new NotSupportedException("Native APFS staging ownership is required.");
-                    if (Stat(File).Device != Stat(Parent).Device) throw new NotSupportedException("Choose an APFS output folder on the private staging volume; cross-volume publication is unavailable.");
+                    _stream = _staging.Stream as FileStream ?? throw Fault.New<NotSupportedException>(Analysis2Msg.NativeApfsStagingOwnershipRequiredText);
+                    if (Stat(File).Device != Stat(Parent).Device) throw Fault.New<NotSupportedException>(Analysis2Msg.ChooseApfsOutputFolderPrivateStagingText);
                 }
                 else
                 {
@@ -63,7 +65,7 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
         {
             try
             {
-                var stat = Stat(handle.Handle); if (!stat.IsDirectory || stat.IsLink) throw new IOException("Output ancestry is not an ordinary directory.");
+                var stat = Stat(handle.Handle); if (!stat.IsDirectory || stat.IsLink) throw Fault.New<IOException>(Analysis2Msg.OutputAncestryNotOrdinaryDirectoryText);
                 _parents.Add((name, handle, stat));
             }
             catch { handle.Dispose(); throw; }
@@ -75,27 +77,27 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
             for (int i = 0; i < _parents.Count; i++)
             {
                 var parent = _parents[i]; var current = Stat(parent.Handle.Handle);
-                if (!Same(parent.Identity, current) || !current.IsDirectory || current.IsLink) throw new IOException("The chosen output ancestry changed.");
+                if (!Same(parent.Identity, current) || !current.IsDirectory || current.IsLink) throw Fault.New<IOException>(Analysis2Msg.ChosenOutputAncestryChangedText);
                 if (i == 0) continue;
                 using var probe = OpenOwned(_parents[i - 1].Handle.Handle, parent.Name, DirFlags, 0);
-                if (!Same(current, Stat(probe.Handle))) throw new IOException("The chosen output folder moved or changed.");
+                if (!Same(current, Stat(probe.Handle))) throw Fault.New<IOException>(Analysis2Msg.ChosenOutputFolderMovedChangedText);
             }
             _private?.Verify(); _staging?.Verify(); var file = Stat(File);
             if (!Same(_initial, file) || !file.IsRegular || file.IsLink || file.Owner != _owner || file.Mode != 0x180 ||
                 file.LinkCount != (_published && !_mac ? 1u : 0u) || file.Size is < 0 or > AnalysisLimits.InventoryBytes)
-                throw new IOException("Unpublished export bytes no longer have qualified private native ownership.");
+                throw Fault.New<IOException>(Analysis2Msg.UnpublishedExportBytesNoLongerHaveText);
         }
         internal override (UInt128 Capacity, UInt128 Available) Space() { Verify(); return ReadSpace(Parent, _mac); }
         internal override void FlushDurable()
         {
             Verify(); _stream!.Flush(flushToDisk: true);
-            if (_mac && Fcntl(File, 51) != 0) throw Error("Export data durability could not be confirmed.");
+            if (_mac && Fcntl(File, 51) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.ExportDataDurabilityCouldNotConfirmedText);
             Verify();
         }
         internal override void PublishNew(string name)
         {
             ValidateName(name); Verify();
-            if (_attempted) throw new InvalidOperationException("Choose a fresh output owner after any publication attempt.");
+            if (_attempted) throw Fault.New<InvalidOperationException>(Analysis2Msg.ChooseFreshOutputOwnerAfterAnyText);
             _attempted = true;
             if (_mac)
             {
@@ -105,7 +107,7 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
             {
                 using var proc = OpenOwned(null, "/proc", DirFlags, 0);
                 byte* fs = stackalloc byte[512]; new Span<byte>(fs, 512).Clear();
-                if (FstatFs(proc.Handle, fs) != 0 || *(ulong*)fs != 0x9fa0) throw new IOException("The kernel descriptor publication route is unavailable.");
+                if (FstatFs(proc.Handle, fs) != 0 || *(ulong*)fs != 0x9fa0) throw Fault.New<IOException>(Analysis2Msg.KernelDescriptorPublicationRouteUnavailableText);
                 using var process = OpenOwned(proc.Handle, Environment.ProcessId.ToString(CultureInfo.InvariantCulture), DirFlags, 0);
                 using var descriptors = OpenOwned(process.Handle, "fd", DirFlags, 0);
                 bool held = false;
@@ -122,17 +124,17 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
             {
                 Verify(); using var committed = OpenOwned(Parent, name, ReadFlags, 0); var actual = Stat(committed.Handle);
                 if (!actual.IsRegular || actual.IsLink || actual.Owner != _owner || actual.Mode != 0x180 || actual.LinkCount != 1 ||
-                    actual.Size != Stat(File).Size || !_mac && !Same(actual, Stat(File))) throw new IOException("The new output binding changed.");
+                    actual.Size != Stat(File).Size || !_mac && !Same(actual, Stat(File))) throw Fault.New<IOException>(Analysis2Msg.NewOutputBindingChangedText);
                 if (Fsync(committed.Handle) != 0 || _mac && Fcntl(committed.Handle, 51) != 0 || Fsync(Parent) != 0)
-                    throw Error("Output publication durability could not be confirmed.");
+                    throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.OutputPublicationDurabilityCouldNotConfirmedText);
                 Verify(); using var final = OpenOwned(Parent, name, ReadFlags, 0);
-                if (!Same(actual, Stat(final.Handle))) throw new IOException("The new output name was replaced.");
+                if (!Same(actual, Stat(final.Handle))) throw Fault.New<IOException>(Analysis2Msg.NewOutputNameReplacedText);
             }
             catch (Exception error) { throw new AnalysisExportUncertainException(name, error); }
         }
         private static Exception PublicationError(string name)
         {
-            int code = Marshal.GetLastPInvokeError(); var error = new IOException("Create-new output publication failed. Existing files were kept.", new System.ComponentModel.Win32Exception(code));
+            int code = Marshal.GetLastPInvokeError(); var error = Fault.New<IOException>(Analysis2Msg.CreateNewOutputPublicationFailedExistingText, new System.ComponentModel.Win32Exception(code));
             return code == 17 ? new AnalysisExportTargetExistsException(name, error) : error;
         }
         public override void Dispose()

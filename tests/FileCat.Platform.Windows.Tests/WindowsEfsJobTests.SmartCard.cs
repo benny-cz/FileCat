@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -259,7 +260,7 @@ public sealed partial class WindowsEfsJobTests
         Assert.Equal(0u, QueryEfsUsers(path, out nint users));
         try
         {
-            var problems = new List<string>();
+            var problems = new List<LocalizedText>();
             var entries = WindowsFileRecords.ReadEfsList(users, problems);
             Assert.Empty(problems);
             return entries.Select(entry => entry.Thumbprint).ToArray();

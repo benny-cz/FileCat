@@ -47,7 +47,7 @@ public sealed class StorageEvidenceCursorTests
         using var discovery = JournalRecovery.OpenStorageHistory("history", backend, TestContext.Current.CancellationToken);
         var page = discovery.ReadPage(TestContext.Current.CancellationToken);
         var row = Assert.Single(page.Rows);
-        Assert.Equal(damaged, row.Status.Contains("damaged", StringComparison.Ordinal));
+        Assert.Equal(damaged, row.Status.ToString().Contains("damaged", StringComparison.Ordinal));
         Assert.True(history.Closed); Assert.False(page.More); Assert.Equal(1, page.Examined);
         discovery.Dispose(); Assert.True(cursor.Closed);
     }

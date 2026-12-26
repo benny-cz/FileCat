@@ -1,6 +1,8 @@
 using System.Text.Json;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using FileCat.Platform.Windows;
@@ -37,9 +39,9 @@ internal sealed record AdministratorTask(AdministratorTaskKind Kind)
         using var exchange = BrokerExchange.Open(path);
         byte[] bytes = exchange.ReadPlan();
         if (!string.Equals(hash, ElevationPlanCodec.Hash(bytes), StringComparison.Ordinal))
-            throw new InvalidDataException("The administrator request changed. Reopen it from the ordinary window.");
+            throw Fault.New<InvalidDataException>(ServicesMsg.AdministratorRequestChangedText);
         var task = JsonSerializer.Deserialize<AdministratorTask>(bytes)
-            ?? throw new InvalidDataException("The administrator request is empty.");
+            ?? throw Fault.New<InvalidDataException>(ServicesMsg.AdministratorRequestEmptyText);
         task.Validate();
         AdministratorWindow.VerifyVolumes(task.Paths, task.Volumes);
         return task;
@@ -48,7 +50,7 @@ internal sealed record AdministratorTask(AdministratorTaskKind Kind)
     private void Validate()
     {
         if (Paths is null || Paths.Length > 50_000 || Paths.Any(string.IsNullOrEmpty) || Names is null || Volumes is null)
-            throw new InvalidDataException("The administrator request has an invalid selection.");
+            throw Fault.New<InvalidDataException>(ServicesMsg.AdministratorRequestInvalidSelectionText);
         bool valid = Kind switch
         {
             AdministratorTaskKind.View => Paths.Length == 1,
@@ -70,7 +72,7 @@ internal sealed record AdministratorTask(AdministratorTaskKind Kind)
             AdministratorTaskKind.FileRetry => FileRetry is { Sources: not null } retry && Paths.SequenceEqual(retry.Paths),
             _ => false,
         };
-        if (!valid) throw new InvalidDataException("The administrator request has an invalid operation or scope.");
+        if (!valid) throw Fault.New<InvalidDataException>(ServicesMsg.AdministratorRequestInvalidOperationText);
         if (Kind == AdministratorTaskKind.FileRetry) FileRetry!.Validate();
     }
 
@@ -81,13 +83,14 @@ internal sealed record AdministratorTask(AdministratorTaskKind Kind)
 
 internal sealed record AdministratorRegistryExport(string Key, string? Value, bool CurrentUser)
 {
+    // l10n: technical (the short name of a Registry hive)
     internal RegistryInterchange.Selection ForView(string? view) =>
         new(new Location(Schemes.Registry, Key, session: view), Value, CurrentUser ? "HKCU" + RegistrySubpath(Key) : null);
 
     private static string RegistrySubpath(string key)
     {
         if (!key.StartsWith(@"HKU\S-1-", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("The requesting user's Registry hive could not be identified.");
+            throw Fault.New<InvalidDataException>(ServicesMsg.RequestingUserHiveUnknownText);
         int end = key.IndexOf('\\', 4);
         return end < 0 ? string.Empty : key[end..];
     }

@@ -7,6 +7,7 @@ using System.Text.Json;
 using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -160,6 +161,6 @@ public sealed class ArchiveDeepPathTests(ITestOutputHelper output)
         public List<EntryData> Entries { get; } = [];
         public List<string> Warnings { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) { foreach (var entry in entries) Entries.Add(entry); }
-        public void ReportIssue(string message) => Warnings.Add(message);
+        public void ReportIssue(LocalizedText message) => Warnings.Add(message);
     }
 }

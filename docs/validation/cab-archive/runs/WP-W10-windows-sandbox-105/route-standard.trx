@@ -1,0 +1,261 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="a62c37e7-5f05-44ec-bcee-fc1109669f77" name="filecatcab105@windows-test 2026-11-30 04:53:02" runUser="windows-test\filecatcab105" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-30T04:53:02.4342503+01:00" queuing="2026-11-30T04:53:02.4342509+01:00" start="2026-11-30T04:52:52.4464794+01:00" finish="2026-11-30T04:53:08.9764961+01:00" />
+  <TestSettings name="default" id="2db9de29-708f-49c8-badb-513078502f23">
+    <Deployment runDeploymentRoot="filecatcab105_windows-test_2026-11-30_04_53_02" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="e9c240f8-c5c4-46a3-9499-859ae6bc5a11" testId="7ce93302-0078-40c8-2493-ea05791cca8e" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0)" computerName="windows-test" duration="00:00:03.1161089" startTime="2026-11-30T04:52:59.1972215+01:00" endTime="2026-11-30T04:53:02.3676218+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e9c240f8-c5c4-46a3-9499-859ae6bc5a11">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="3d9fd171-ff20-4f93-8560-8f1967e026a5" testId="76e9714a-7a9c-cb8d-4f70-2d0b61244565" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0)" computerName="windows-test" duration="00:00:00.6557178" startTime="2026-11-30T04:53:03.3206084+01:00" endTime="2026-11-30T04:53:03.9773700+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d9fd171-ff20-4f93-8560-8f1967e026a5">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="872b9311-325d-46f5-bc94-3c63a39ca71a" testId="602fead1-a103-45ba-38c2-7704bcf5653f" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 2)" computerName="windows-test" duration="00:00:00.5120888" startTime="2026-11-30T04:53:07.1690032+01:00" endTime="2026-11-30T04:53:07.6819155+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="872b9311-325d-46f5-bc94-3c63a39ca71a">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="0a3ab639-4b98-4522-880a-0aedb452256a" testId="42aee3f6-ecd4-bbaf-ccdd-96302bdc36c4" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarGzip, mode: 0)" computerName="windows-test" duration="00:00:00.5511850" startTime="2026-11-30T04:53:07.6876859+01:00" endTime="2026-11-30T04:53:08.2400781+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0a3ab639-4b98-4522-880a-0aedb452256a">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="002ee0d2-ee80-4959-a2e2-d245d77b36fc" testId="17383bd7-3c6c-c487-fc6d-39da2ab02a64" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Cab, mode: 0)" computerName="windows-test" duration="00:00:00.9301123" startTime="2026-11-30T04:53:02.3847901+01:00" endTime="2026-11-30T04:53:03.3157073+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="002ee0d2-ee80-4959-a2e2-d245d77b36fc">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="f2d604b1-326b-4374-bdbd-865af26bbc2f" testId="e688cfab-c206-c4e9-e994-1b5f8269d45a" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0)" computerName="windows-test" duration="00:00:00.6163159" startTime="2026-11-30T04:53:05.4876865+01:00" endTime="2026-11-30T04:53:06.1046753+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f2d604b1-326b-4374-bdbd-865af26bbc2f">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="543ece8e-5216-4ecc-938c-8ebc49ac454d" testId="38f20127-e75a-36ae-564c-72bf5704368c" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 1)" computerName="windows-test" duration="00:00:00.8588657" startTime="2026-11-30T04:53:03.9819503+01:00" endTime="2026-11-30T04:53:04.8414662+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="543ece8e-5216-4ecc-938c-8ebc49ac454d">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="01904cf9-06b7-4e92-bbb2-7e50b40d305f" testId="41087fb3-cb6c-872f-f5dc-07cfe63b048e" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 2)" computerName="windows-test" duration="00:00:00.5562386" startTime="2026-11-30T04:53:08.2459265+01:00" endTime="2026-11-30T04:53:08.8028250+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="01904cf9-06b7-4e92-bbb2-7e50b40d305f">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="7cb29bd5-fe2f-476a-8be3-a16aa4089021" testId="e7c3f13b-c499-aabc-40a7-cf3bb06379e4" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 0)" computerName="windows-test" duration="00:00:00.5476352" startTime="2026-11-30T04:53:06.1100196+01:00" endTime="2026-11-30T04:53:06.6583857+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7cb29bd5-fe2f-476a-8be3-a16aa4089021">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="0b5a53fa-832e-4de0-83f7-e07155be679c" testId="0747cf7a-1eea-1808-5184-153660c862f0" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Tar, mode: 0)" computerName="windows-test" duration="00:00:00.4981359" startTime="2026-11-30T04:53:06.6642392+01:00" endTime="2026-11-30T04:53:07.1631779+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0b5a53fa-832e-4de0-83f7-e07155be679c">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="d00fddf1-04e2-4273-8ca7-a19dbedf090c" testId="0bc4730d-bcb8-637d-8175-10bd9efb7b34" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 1)" computerName="windows-test" duration="00:00:00.6337551" startTime="2026-11-30T04:53:04.8472300+01:00" endTime="2026-11-30T04:53:05.4819644+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d00fddf1-04e2-4273-8ca7-a19dbedf090c">
+      <Output>
+        <ErrorInfo>
+          <Message>Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 266&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Cab, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="17383bd7-3c6c-c487-fc6d-39da2ab02a64">
+      <Execution id="002ee0d2-ee80-4959-a2e2-d245d77b36fc" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 2)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="41087fb3-cb6c-872f-f5dc-07cfe63b048e">
+      <Execution id="01904cf9-06b7-4e92-bbb2-7e50b40d305f" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 1)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="38f20127-e75a-36ae-564c-72bf5704368c">
+      <Execution id="543ece8e-5216-4ecc-938c-8ebc49ac454d" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Tar, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="0747cf7a-1eea-1808-5184-153660c862f0">
+      <Execution id="0b5a53fa-832e-4de0-83f7-e07155be679c" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 1)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="0bc4730d-bcb8-637d-8175-10bd9efb7b34">
+      <Execution id="d00fddf1-04e2-4273-8ca7-a19dbedf090c" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 2)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="602fead1-a103-45ba-38c2-7704bcf5653f">
+      <Execution id="872b9311-325d-46f5-bc94-3c63a39ca71a" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="7ce93302-0078-40c8-2493-ea05791cca8e">
+      <Execution id="e9c240f8-c5c4-46a3-9499-859ae6bc5a11" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="76e9714a-7a9c-cb8d-4f70-2d0b61244565">
+      <Execution id="3d9fd171-ff20-4f93-8560-8f1967e026a5" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="e688cfab-c206-c4e9-e994-1b5f8269d45a">
+      <Execution id="f2d604b1-326b-4374-bdbd-865af26bbc2f" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarGzip, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="42aee3f6-ecd4-bbaf-ccdd-96302bdc36c4">
+      <Execution id="0a3ab639-4b98-4522-880a-0aedb452256a" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="e7c3f13b-c499-aabc-40a7-cf3bb06379e4">
+      <Execution id="7cb29bd5-fe2f-476a-8be3-a16aa4089021" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="7ce93302-0078-40c8-2493-ea05791cca8e" executionId="e9c240f8-c5c4-46a3-9499-859ae6bc5a11" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="76e9714a-7a9c-cb8d-4f70-2d0b61244565" executionId="3d9fd171-ff20-4f93-8560-8f1967e026a5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="602fead1-a103-45ba-38c2-7704bcf5653f" executionId="872b9311-325d-46f5-bc94-3c63a39ca71a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="42aee3f6-ecd4-bbaf-ccdd-96302bdc36c4" executionId="0a3ab639-4b98-4522-880a-0aedb452256a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="17383bd7-3c6c-c487-fc6d-39da2ab02a64" executionId="002ee0d2-ee80-4959-a2e2-d245d77b36fc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e688cfab-c206-c4e9-e994-1b5f8269d45a" executionId="f2d604b1-326b-4374-bdbd-865af26bbc2f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="38f20127-e75a-36ae-564c-72bf5704368c" executionId="543ece8e-5216-4ecc-938c-8ebc49ac454d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="41087fb3-cb6c-872f-f5dc-07cfe63b048e" executionId="01904cf9-06b7-4e92-bbb2-7e50b40d305f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e7c3f13b-c499-aabc-40a7-cf3bb06379e4" executionId="7cb29bd5-fe2f-476a-8be3-a16aa4089021" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0747cf7a-1eea-1808-5184-153660c862f0" executionId="0b5a53fa-832e-4de0-83f7-e07155be679c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0bc4730d-bcb8-637d-8175-10bd9efb7b34" executionId="d00fddf1-04e2-4273-8ca7-a19dbedf090c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="11" executed="11" passed="0" failed="11" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:01.47]   Discovering: FileCat.App.Tests&#xD;
+[xUnit.net 00:00:04.46]   Discovered:  FileCat.App.Tests&#xD;
+[xUnit.net 00:00:05.10]   Starting:    FileCat.App.Tests&#xD;
+[xUnit.net 00:00:08.62]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:08.62]       Stack Trace:&#xD;
+[xUnit.net 00:00:08.62]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:08.62]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:09.55]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:09.55]       Stack Trace:&#xD;
+[xUnit.net 00:00:09.55]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:09.55]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:10.22]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:10.22]       Stack Trace:&#xD;
+[xUnit.net 00:00:10.22]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:10.22]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:11.08]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:11.08]       Stack Trace:&#xD;
+[xUnit.net 00:00:11.08]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:11.08]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:11.72]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:11.72]       Stack Trace:&#xD;
+[xUnit.net 00:00:11.72]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:11.72]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:12.34]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:12.34]       Stack Trace:&#xD;
+[xUnit.net 00:00:12.34]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:12.34]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:12.90]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:12.90]       Stack Trace:&#xD;
+[xUnit.net 00:00:12.90]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:12.90]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:13.40]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:13.40]       Stack Trace:&#xD;
+[xUnit.net 00:00:13.40]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:13.40]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:13.92]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:13.92]       Stack Trace:&#xD;
+[xUnit.net 00:00:13.92]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:13.92]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:14.48]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:14.48]       Stack Trace:&#xD;
+[xUnit.net 00:00:14.48]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:14.48]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:15.04]       Failed: Failed FileCat could not hold the input's EFS state. Hold the copy source against EFS changes (6832): This object is not allowed to be opened in a transaction.&#xD;
+[xUnit.net 00:00:15.04]       Stack Trace:&#xD;
+[xUnit.net 00:00:15.04]         {repo}\.tmp\cab-source-105-win\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(266,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:15.04]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:15.06]   Finished:    FileCat.App.Tests (ID = '235b348289cd2bec98d63013f305a28f03500ca6fce893969b347ae254653d3e')&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:02.3795819+01:00">
+        <Text>[xUnit.net 00:00:08.62]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:03.3176877+01:00">
+        <Text>[xUnit.net 00:00:09.55]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Cab, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:03.9788480+01:00">
+        <Text>[xUnit.net 00:00:10.22]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:04.8428133+01:00">
+        <Text>[xUnit.net 00:00:11.08]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 1) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:05.4830753+01:00">
+        <Text>[xUnit.net 00:00:11.72]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 1) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:06.1059859+01:00">
+        <Text>[xUnit.net 00:00:12.34]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:06.6596001+01:00">
+        <Text>[xUnit.net 00:00:12.90]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:07.1642825+01:00">
+        <Text>[xUnit.net 00:00:13.40]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Tar, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:07.6831078+01:00">
+        <Text>[xUnit.net 00:00:13.92]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 2) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:08.2412536+01:00">
+        <Text>[xUnit.net 00:00:14.48]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarGzip, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-11-30T04:53:08.8039184+01:00">
+        <Text>[xUnit.net 00:00:15.04]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 2) [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

@@ -2,15 +2,20 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using FileCat.App.Messages;
 using FileCat.App.Services;
+using FileCat.Core.Localization;
+using FileCat.Edits;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.Jobs;
 using FileCat.Core.Resources;
+using FileCat.Core.State;
 using FileCat.Core.Threading;
 using FileCat.Remote.Sftp;
 using Location = FileCat.Core.Resources.Location;
 using ResourceProvider = FileCat.Core.Resources.ResourceProvider;
+using SessionCommit = FileCat.Edits.EditCommitCustody<FileCat.Core.Jobs.Job, FileCat.Core.Edit.EditCommitCopy, FileCat.Core.Archives.ArchiveJobPassword>.Pending;
 
 namespace FileCat.App.ViewModels;
 
@@ -44,29 +49,23 @@ public sealed partial class MainViewModel
         foreach (string id in _sessionWatchers.Keys.ToArray()) Unwatch(id);
     }
     private readonly HashSet<string> _announcedEdits = new(StringComparer.Ordinal);
-    private sealed class SessionCommit(EditSessionRecord session, EditCommitCopy copy, ArchiveJobPassword? readbackPassword = null)
-    {
-        public EditSessionRecord Session { get; } = session;
-        public EditCommitCopy Copy { get; } = copy;
-        public ArchiveJobPassword? ReadbackPassword { get; } = readbackPassword;
-        public bool Finishing { get; set; }
-    }
-    private readonly Dictionary<Job, SessionCommit> _sessionCommits = new();
+    private readonly EditCommitCustody<Job, EditCommitCopy, ArchiveJobPassword> _sessionCommits = new();
+    internal int PendingEditCommitCount => _sessionCommits.Count;
+    internal bool HasPendingEditCommit(Job job) => _sessionCommits.Contains(job);
     // Bounded checkpoints for diagnosing a completed upload whose session was not acknowledged.
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> _editCommitTrace = new();
-    internal string EditCommitTrace => string.Join("; ", _editCommitTrace.ToArray());
-    private void TraceEditCommit(string checkpoint)
+    [Technical] internal string EditCommitTrace => string.Join("; ", _editCommitTrace.ToArray());
+    private void TraceEditCommit([Technical] string checkpoint)
     {
         _editCommitTrace.Enqueue(checkpoint);
         while (_editCommitTrace.Count > 24) _editCommitTrace.TryDequeue(out _);
     }
     // What the list says above its rows, with the storage FileCat could not open named when there is one: the rows
     // themselves do not show those edits, so the hint is where the list says they exist.
-    private static string EditSessionsListHint(string? unopened) =>
-        "Enter shows edit actions or recovery details for a retained copy." + (unopened is null ? "" : " " + unopened);
+    private static LocalizedText EditSessionsListHint(LocalizedText? unopened) => Fmt.Sentences(EditSessionsMsg.ListHintText(), unopened);
 
     /// <summary>Reads <see cref="UnopenedNativeStorage"/> on the owned route this view model uses for its files.</summary>
-    private Task<string?> UnopenedNativeStorageAsync() =>
+    private Task<LocalizedText?> UnopenedNativeStorageAsync() =>
         MutationIoAsync(Services.EditSessions.Root, UnopenedNativeStorage, CheckSessionAction);
 
     /// <summary>
@@ -75,7 +74,7 @@ public sealed partial class MainViewModel
     /// copied from elsewhere, a data folder reached through a junction, one written by another account - and edits kept
     /// there are then not listed at all. Saying there are none would be untrue; nothing of them is touched either way.
     /// </summary>
-    private string? UnopenedNativeStorage()
+    private LocalizedText? UnopenedNativeStorage()
     {
         if (Services.EditSessions.SupportsRetainedCaptureRemoval) return null; // That storage is open: its edits are listed.
         string native = Services.Paths.NativeEditSessionsDirectory;
@@ -88,8 +87,7 @@ public sealed partial class MainViewModel
                 .Any(folder => Guid.TryParseExact(Path.GetFileName(folder), "N", out _))) return null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { }
-        return "FileCat could not open its own edit storage at " + Formatters.SafeName(native) +
-            ", so edits kept there are not listed. Their files are untouched.";
+        return EditSessionsMsg.StorageNotOpenedText(PathValue.Local(native));
     }
 
     private readonly HashSet<string> _sessionActions = new(StringComparer.Ordinal);
@@ -97,7 +95,7 @@ public sealed partial class MainViewModel
     private readonly HashSet<string> _preparingEdits = new(StringComparer.Ordinal);
 
     /// <summary>Starts watching the saved sessions; returns a startup message when some have uncommitted changes.</summary>
-    public async Task<string?> RestoreEditSessionsAsync()
+    public async Task<LocalizedText?> RestoreEditSessionsAsync()
     {
         try
         {
@@ -122,18 +120,19 @@ public sealed partial class MainViewModel
                 }
                 if (session.IsSupported) Watch(session);
             }
-            string? unopened = await UnopenedNativeStorageAsync();
+            var unopened = await UnopenedNativeStorageAsync();
             if (modified == 0 && unavailable == 0 && retained == 0 && retainedUnknown == 0 && adopted == 0 && interrupted == 0 && notChecked == 0 &&
                 incomplete == 0) return unopened;
-            return ((modified == 0 ? "" : $"{Formatters.Plural(modified, "edit has", "edits have")} changes that are not committed yet.") +
-                (unavailable == 0 ? "" : $" {(Formatters.Plural(unavailable, "working copy cannot", "working copies cannot"))} be read.") +
-                (interrupted == 0 ? "" : $" {Formatters.Plural(interrupted, "edit was", "edits were")} left incomplete (interrupted while being made or removed).") +
-                (notChecked == 0 ? "" : $" {Formatters.Plural(notChecked, "edit", "edits")} could not be checked just now.") +
-                (incomplete == 0 ? "" : $" {Formatters.Plural(incomplete, "edit folder holds files", "edit folders hold files")} without the record that speaks for them.") +
-                (retained == 0 ? "" : $" {Formatters.Plural(retained, "edit has", "edits have")} retained copy folders to review.") +
-                (retainedUnknown == 0 ? "" : $" {Formatters.Plural(retainedUnknown, "edit has", "edits have")} retained-copy state that could not be checked.") +
-                (adopted == 0 ? "" : $" {Formatters.Plural(adopted, "adopted copy needs", "adopted copies need")} review before use.")).TrimStart() +
-                " Review them in File → Edit sessions." + (unopened is null ? "" : " " + unopened);
+            return Fmt.Sentences(
+                modified == 0 ? null : EditSessionsMsg.UncommittedEditsText(modified),
+                unavailable == 0 ? null : EditSessionsMsg.UnreadableWorkingCopiesText(unavailable),
+                interrupted == 0 ? null : EditSessionsMsg.IncompleteEditsText(interrupted),
+                notChecked == 0 ? null : EditSessionsMsg.UncheckedEditsText(notChecked),
+                incomplete == 0 ? null : EditSessionsMsg.FoldersWithoutRecordText(incomplete),
+                retained == 0 ? null : EditSessionsMsg.EditsWithRetainedCopiesText(retained),
+                retainedUnknown == 0 ? null : EditSessionsMsg.EditsWithUnknownCopiesText(retainedUnknown),
+                adopted == 0 ? null : EditSessionsMsg.AdoptedCopiesText(adopted),
+                EditSessionsMsg.ReviewInEditSessionsText, unopened);
         }
         catch (OperationCanceledException) { return null; }
     }
@@ -165,14 +164,14 @@ public sealed partial class MainViewModel
         string member = MemberPath(item);
         if (Services.Zip.WhyReadOnly(folder) is { } reason)
         {
-            Notify(reason + " Use F3 to view the member, or F5 to extract a copy.", true);
+            Notify(Fmt.Sentences(reason, EditSessionsMsg.ViewOrExtractInsteadText()), true);
             return;
         }
         string archive = ArchiveFile(folder);
         await PrepareEditSessionAsync(item, "zip:" + archive + "/" + member,
             () => Services.EditSessions.Find(archive, member),
             (provider, ct) => Services.EditSessions.Create(provider, item, ct),
-            $"Extracting \"{item.Name}\" for editing…");
+            EditSessionsMsg.ExtractingForEditingText(item.Name));
     }
 
     /// <summary>F4 on a file on a server: a private copy, read once, edited in the configured editor.</summary>
@@ -186,17 +185,17 @@ public sealed partial class MainViewModel
             {
                 return Services.EditSessions.CreateRemoteFrom(profileId, profile.Display, remotePath, provider, item,
                     Services.SftpProvider.GetOriginMark(item.Parent), ct);
-            }, $"Copying \"{item.Name}\" from {profile.Display} for editing…");
+            }, EditSessionsMsg.CopyingFromServerForEditingText(item.Name, profile.Display));
     }
 
     private async Task PrepareEditSessionAsync(ItemRef item, string key, Func<EditSessionRecord?> find,
-        Func<ResourceProvider, CancellationToken, EditSessionRecord> create, string progress)
+        Func<ResourceProvider, CancellationToken, EditSessionRecord> create, LocalizedText progress, LocalizedText? openingNotice = null)
     {
         if (ActiveTab is not { } tab || !EditSessionsActive || !_preparingEdits.Add(key)) return;
         using var scope = new PreparationScope(tab, Services.Io);
         // What a stopped or failed creation had to keep. The scheduler completes a stopped call as cancelled with an
         // exception of its own, so the creation's text is taken from its exception inside the call.
-        string? kept = null; bool said = false;
+        LocalizedText? kept = null; bool said = false;
         try
         {
             Notify(progress);
@@ -205,29 +204,25 @@ public sealed partial class MainViewModel
             using var readLease = ProviderReadLease.Capture(Services.Providers, [item.Parent]);
             var prepared = await Services.Io.RunOwned(provider.GetDeviceKey(item.Parent), IoPriority.Normal, _ =>
             {
-                scope.Check(); var existing = find(); scope.Check();
-                if (existing is not null)
-                {
-                    return (Session: existing, State: EditState.Unchanged, Created: false);
-                }
                 try
                 {
-                    var session = create(new EditPreparationProvider(provider, scope.Check), scope.Stop.Token);
-                    return (Session: session, State: EditState.Unchanged, Created: true);
+                    return EditSessionPreparation.Prepare(provider, find, create,
+                        () => Services.Jobs.BeginDirectMutation(), scope.Check, scope.Stop.Token);
                 }
-                catch (Exception error) when (error.Data[EditSessionStore.RetainedCreationKey] is string retained) { kept = retained; throw; }
+                catch (Exception error) when (RetainedEditCreation.Of(error) is { } retained) { kept = retained.DesktopText; throw; }
             }, scope.Stop.Token);
             if (!scope.Current) return;
             var session = prepared.Session;
             if (session.LegacyAdoption is not null) { await ShowSessionAsync(session); return; }
             void Check() { scope.Check(); CheckSessionAction(); }
-            var state = prepared.Created ? prepared.State : await ReadEditStateAsync(session, Check);
+            var state = prepared.Created ? EditState.Unchanged : await ReadEditStateAsync(session, Check);
             Check();
             if (!prepared.Created && state == EditState.Modified) { await ShowSessionAsync(session); return; }
-            if (state == EditState.Missing) { Notify("The working copy is gone; discard this session and start a new edit.", true); return; }
-            if (state == EditState.Unavailable) { Notify("The working copy cannot be read; it is kept. Try again when the editor has finished saving.", true); return; }
+            if (state == EditState.Missing) { Notify(EditSessionsMsg.WorkingCopyGoneText, true); return; }
+            if (state == EditState.Unavailable) { Notify(EditSessionsMsg.WorkingCopyUnreadableText, true); return; }
             Watch(session); OpenSessionEditor(session);
-            if (prepared.Created) Notify($"Editing a copy of \"{item.Name}\" from {session.DisplayTarget}. Save in the editor, then commit with F4 on the file again (or File → Edit sessions). Nothing is written to the source until you commit.");
+            if (prepared.Created) Notify(Fmt.Sentences(EditSessionsMsg.EditingCopyText(item.Name, session.DisplayTarget), openingNotice));
+            else if (openingNotice is not null) Notify(openingNotice);
         }
         // A stopped or failed F4 removes the copy it was making; what it could not remove exactly is kept, logged, shown in
         // File → Edit sessions as an incomplete edit, and said here (unless FileCat is closing), whatever the failure was.
@@ -237,48 +232,13 @@ public sealed partial class MainViewModel
         {
             // The member's own name and anything a failure quotes of it are the archive's text: shown as such.
             if (scope.Current)
-            { Notify($"Cannot edit \"{Formatters.SafeName(item.Name)}\": {Formatters.SafeName(ex.Message)}" + (kept is null ? "" : " " + Formatters.SafeName(kept)), true); said = true; }
+            { Notify(Fmt.Sentences(EditSessionsMsg.CannotEditText(item.Name, ErrorText.ForPeople(ex)), kept), true); said = true; }
         }
         finally
         {
             _preparingEdits.Remove(key);
-            if (!said && kept is not null && EditSessionsActive) Notify(Formatters.SafeName(kept), true);
+            if (!said && kept is not null && EditSessionsActive) Notify(kept, true);
         }
-    }
-
-    private sealed class EditPreparationProvider(ResourceProvider inner, Action check) : ResourceProvider
-    {
-        public override string Scheme => inner.Scheme;
-        public override string GetDisplayPath(Location l) => inner.GetDisplayPath(l);
-        public override Location? GetParent(Location l) => inner.GetParent(l);
-        public override Location? GetChildLocation(Location l, in EntryData e) => inner.GetChildLocation(l, e);
-        public override LocationCapabilities GetCapabilities(Location l) => inner.GetCapabilities(l);
-        public override Task EnumerateAsync(Location l, IEnumerationSink sink, CancellationToken ct) => inner.EnumerateAsync(l, sink, ct);
-        public override IContentSource? OpenContent(ItemRef item)
-        {
-            check(); var source = inner.OpenContent(item);
-            if (source is null) { check(); return null; }
-            try { check(); return new EditPreparationContent(FileCat.Core.Content.ProgressiveContent.Sequential(source)!, check); }
-            catch
-            {
-                try { source.Dispose(); }
-                catch (Exception ex) { FileCat.Core.Diagnostics.AppLog.Warn("Could not close edit content after preparation failed", ex); }
-                throw;
-            }
-        }
-    }
-
-    private sealed class EditPreparationContent(IContentSource inner, Action check) : IContentSource, IPartialContent
-    {
-        public string DisplayName => inner.DisplayName;
-        public bool CanSeek => inner.CanSeek;
-        public string? LocalPath => inner.LocalPath;
-        public long Length { get { check(); long value = inner.Length; check(); return value; } }
-        public ContentRevision? GetRevision() { check(); var value = inner.GetRevision(); check(); return value; }
-        public IReadOnlyList<(long Offset, long Length)> MissingRanges => inner is IPartialContent p ? p.MissingRanges : [];
-        public string? Caveat => inner is IPartialContent p ? p.Caveat : null;
-        public int Read(long offset, Span<byte> buffer) { check(); int n = inner.Read(offset, buffer); check(); return n; }
-        public void Dispose() => inner.Dispose();
     }
 
     // The caller has just completed a worker-owned state read; do not probe the path again on the UI.
@@ -352,7 +312,7 @@ public sealed partial class MainViewModel
                 var state = await ReadEditStateAsync(current, () => CheckWatch(owner));
                 if (!Current(owner)) return;
                 if (state == EditState.Modified && _announcedEdits.Add(current.Id))
-                    Notify($"\"{current.DisplayName}\" changed in the editor. Commit it to {current.DisplayTarget} with F4 on the file, or File → Edit sessions.");
+                    Notify(EditSessionsMsg.ChangedInEditorText(current.DisplayName, current.DisplayTarget));
             }
         }
         catch (OperationCanceledException) { }
@@ -372,33 +332,32 @@ public sealed partial class MainViewModel
         try
         {
             var sessions = await LoadEditSessionsAsync();
-            string? unopened = await UnopenedNativeStorageAsync();
+            var unopened = await UnopenedNativeStorageAsync();
             if (sessions.Count == 0)
             {
-                Notify("No edits are open. F4 on a file inside an archive or on a server starts one." +
-                    (unopened is null ? "" : " " + unopened));
+                Notify(Fmt.Sentences(EditSessionsMsg.NoEditsOpenText(), unopened));
                 return;
             }
             var items = new List<ChoiceItem>();
             foreach (var session in sessions)
             {
-                string detail = Interrupted(session) ? "incomplete (interrupted while being made or removed) · kept for review"
-                    : InUse(session) ? "in use (another FileCat window may still be copying it)"
-                    : NotChecked(session) ? "could not be checked just now"
-                    : IncompleteStorage(session) ? "files without their record · kept for review"
+                var detail = Interrupted(session) ? Fmt.Parts(EditSessionsMsg.IncompleteStateText, EditSessionsMsg.KeptForReviewStateText)
+                    : InUse(session) ? EditSessionsMsg.InUseStateText
+                    : NotChecked(session) ? EditSessionsMsg.NotCheckedStateText
+                    : IncompleteStorage(session) ? Fmt.Parts(EditSessionsMsg.WithoutRecordStateText, EditSessionsMsg.KeptForReviewStateText)
                     : session.LegacyAdoption is not null
-                    ? "retained adopted copy · review before use · " + session.DisplayContainer
-                    : $"{Describe(await ReadEditStateAsync(session))} · {session.DisplayContainer}";
+                    ? Fmt.Parts(EditSessionsMsg.AdoptedStateText, EditSessionsMsg.ReviewBeforeUseStateText, session.DisplayContainer)
+                    : Fmt.Parts(EditSessionsMsg.StateText(await ReadEditStateAsync(session)), session.DisplayContainer);
                 if (session.IsSupported && session.StorageRootIdentity.Length != 0)
                 {
-                    try { if (await HasRetainedCaptureHintAsync(session)) detail += " · retained copy folders"; }
+                    try { if (await HasRetainedCaptureHintAsync(session)) detail = Fmt.Parts(detail, EditSessionsMsg.RetainedCopyFoldersStateText); }
                     catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
-                    { detail += " · retained-copy state unavailable"; }
+                    { detail = Fmt.Parts(detail, EditSessionsMsg.RetainedCopyUnknownStateText); }
                 }
                 items.Add(new ChoiceItem(session.DisplayName, detail));
             }
             CheckSessionAction();
-            var pick = await Dialogs.ChooseAsync(new ChoiceOptions("Edit sessions", items)
+            var pick = await Dialogs.ChooseAsync(new ChoiceOptions(EditSessionsMsg.ListTitle, items)
             {
                 Hint = EditSessionsListHint(unopened),
             });
@@ -406,33 +365,28 @@ public sealed partial class MainViewModel
             if (pick.Index >= 0) await ShowSessionAsync(sessions[pick.Index]);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { if (EditSessionsActive) Notify($"Cannot review the edit sessions: {ex.Message}", true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { if (EditSessionsActive) Notify(EditSessionsMsg.CannotReviewSessionsText(ErrorText.ForPeople(ex)), true); }
     }
+
+    /// <summary>True for a refusal to save a copy that itself says what to choose instead: it is shown as it stands.</summary>
+    internal static bool SaysHowToSave(Exception error) => Fault.Reason<EditSaveProblem>(error) != EditSaveProblem.None;
 
     // A native edit left incomplete (FileCat ended while it made or removed it, or kept what it could not remove exactly).
     private static bool Interrupted(EditSessionRecord session) =>
-        !session.IsSupported && session.UnsupportedReason == EditSessionStore.InterruptedCreationReason;
+        !session.IsSupported && session.UnsupportedKind == EditUnsupportedKind.InterruptedCreation;
 
     // A native edit whose folder is in use for now: another FileCat process (sharing this data folder) may still be copying it.
     private static bool InUse(EditSessionRecord session) =>
-        !session.IsSupported && session.UnsupportedReason == EditSessionStore.CopyingElsewhereReason;
+        !session.IsSupported && session.UnsupportedKind == EditUnsupportedKind.CopyingElsewhere;
 
     // A native edit without its record that could not be judged just now (the edit storage was busy, or its folder could not
     // be read).
     private static bool NotChecked(EditSessionRecord session) =>
-        !session.IsSupported && session.UnsupportedReason == EditSessionStore.UncheckedReason;
+        !session.IsSupported && session.UnsupportedKind == EditUnsupportedKind.Unchecked;
 
     // A folder that holds an edit's files without the record that speaks for them: kept whole, for the user to review.
     private static bool IncompleteStorage(EditSessionRecord session) =>
-        !session.IsSupported && session.UnsupportedReason == EditSessionStore.IncompleteEditReason;
-
-    private static string Describe(EditState state) => state switch
-    {
-        EditState.Modified => "changed, not committed",
-        EditState.Missing => "working copy missing",
-        EditState.Unavailable => "working copy cannot be read completely",
-        _ => "no changes",
-    };
+        !session.IsSupported && session.UnsupportedKind == EditUnsupportedKind.IncompleteEdit;
 
     private async Task ShowSessionAsync(EditSessionRecord session)
     {
@@ -442,15 +396,15 @@ public sealed partial class MainViewModel
             {
                 string directory = Services.EditSessions.SessionDirectory(session);
                 bool interrupted = Interrupted(session);
-                var unsupportedActions = new List<DialogButton> { new("Close", "close", IsCancel: true, IsDefault: true), new("Open working folder", "folder") };
+                var unsupportedActions = new List<DialogButton> { new(DialogContractsMsg.Close, "close", IsCancel: true, IsDefault: true), new(EditSessionsMsg.OpenWorkingFolder, "folder") };
                 if (interrupted && Services.EditSessions.SupportsInterruptedCopyRemoval)
-                    unsupportedActions.Add(new("Remove unfinished copy…", "remove", IsDanger: true));
-                var unsupportedAnswer = await Dialogs.ShowCustomAsync(interrupted ? "Incomplete edit"
-                    : InUse(session) ? "Edit in use" : NotChecked(session) ? "Edit not checked"
-                    : IncompleteStorage(session) ? "Edit without its record" : "Unsupported edit session", new TextBlock
+                    unsupportedActions.Add(new(EditSessionsMsg.RemoveUnfinishedCopy, "remove", IsDanger: true));
+                var unsupportedAnswer = await Dialogs.ShowCustomAsync(interrupted ? EditSessionsMsg.IncompleteEditTitle
+                    : InUse(session) ? EditSessionsMsg.EditInUseTitle : NotChecked(session) ? EditSessionsMsg.EditNotCheckedTitle
+                    : IncompleteStorage(session) ? EditSessionsMsg.EditWithoutRecordTitle : EditSessionsMsg.UnsupportedSessionTitle, new TextBlock
                 {
-                    Text = (session.UnsupportedReason ?? "This edit session requires a different FileCat version.") +
-                        "\nWorking copy: " + Formatters.SafeName(session.WorkingPath) + "\nWorking folder: " + Formatters.SafeName(directory),
+                    Text = Fmt.Lines(session.UnsupportedReason ?? EditSessionsMsg.OtherVersionNeededText,
+                        EditSessionsMsg.WorkingCopyLineText(PathValue.Local(session.WorkingPath)), EditSessionsMsg.WorkingFolderLineText(PathValue.Local(directory))),
                     TextWrapping = TextWrapping.Wrap, MaxWidth = 640,
                 }, unsupportedActions);
                 CheckSessionAction();
@@ -471,28 +425,25 @@ public sealed partial class MainViewModel
                 { /* An unavailable source is a retained recovery state, not permission to use the copy. */ }
                 CheckSessionAction();
                 bool linked = relation?.State == EditLegacyAdoptionCatalogState.LinkedRetainedCopy;
-                string relationText = session.LegacyRetiring
-                    ? "This copy is the edit. Its original folder is being retired; finish retiring it to use this edit again."
-                    : linked
-                    ? "The old edit is still the active commit route. This linked native copy is retained for review."
-                    : "The link to the old edit needs review. " +
-                      (relation?.Reason ?? "The original could not be reviewed. Both copies are kept.");
+                var relationText = session.LegacyRetiring ? EditSessionsMsg.CopyIsTheEditText
+                    : linked ? EditSessionsMsg.OldEditIsActiveText
+                    : EditSessionsMsg.LinkNeedsReviewText(relation?.Reason ?? EditSessionsMsg.OriginalNotReviewedText);
                 string directory = Services.EditSessions.SessionDirectory(session);
                 string? oldDirectory = relation?.ActiveLegacy is { } active
                     ? Services.EditSessions.SessionDirectory(active) : null;
                 var actions = new List<DialogButton>
                 {
-                    new("Close", "close", IsCancel: true, IsDefault: true),
-                    new("Open working folder", "folder")
+                    new(DialogContractsMsg.Close, "close", IsCancel: true, IsDefault: true),
+                    new(EditSessionsMsg.OpenWorkingFolder, "folder")
                 };
-                if (oldDirectory is not null) actions.Add(new("Open original folder", "original"));
-                if (session.LegacyRetiring) { actions.Add(new("Finish retiring original…", "retire")); actions.Add(new("Cancel retirement…", "unretire")); }
-                else if (linked) actions.Add(new("Retire original folder…", "retire"));
-                var retainedAnswer = await Dialogs.ShowCustomAsync("Retained adopted edit", new TextBlock
+                if (oldDirectory is not null) actions.Add(new(EditSessionsMsg.OpenOriginalFolder, "original"));
+                if (session.LegacyRetiring) { actions.Add(new(EditSessionsMsg.FinishRetiring, "retire")); actions.Add(new(EditSessionsMsg.CancelRetiring, "unretire")); }
+                else if (linked) actions.Add(new(EditSessionsMsg.RetireOriginal, "retire"));
+                var retainedAnswer = await Dialogs.ShowCustomAsync(EditSessionsMsg.RetainedAdoptedEditTitle, new TextBlock
                 {
-                    Text = relationText + "\nWorking copy: " + Formatters.SafeName(session.WorkingPath) +
-                           "\nWorking folder: " + Formatters.SafeName(directory) +
-                           (oldDirectory is null ? "" : "\nOriginal edit folder: " + Formatters.SafeName(oldDirectory)),
+                    Text = Fmt.Lines(relationText, EditSessionsMsg.WorkingCopyLineText(PathValue.Local(session.WorkingPath)),
+                        EditSessionsMsg.WorkingFolderLineText(PathValue.Local(directory)),
+                        oldDirectory is null ? null : EditSessionsMsg.OriginalFolderLineText(PathValue.Local(oldDirectory))),
                     TextWrapping = TextWrapping.Wrap, MaxWidth = 640,
                 }, actions);
                 CheckSessionAction();
@@ -509,14 +460,14 @@ public sealed partial class MainViewModel
             {
                 HorizontalAlignment = HorizontalAlignment.Left,
                 TextWrapping = TextWrapping.Wrap, MaxWidth = 640, Classes = { "muted" },
-                Text = $"{Describe(state)}. Working copy: {Formatters.SafeName(session.WorkingPath)}" +
-                       (session.LastCommitUtc is { } at ? $". Last committed {at.ToLocalTime():g}." : "."),
+                Text = Fmt.Sentences(EditSessionsMsg.WorkingCopyInStateText(EditSessionsMsg.StateText(state), PathValue.Local(session.WorkingPath)),
+                    session.LastCommitUtc is { } at ? EditSessionsMsg.LastCommittedText(at.ToLocalTime()) : null),
             });
-            var buttons = new List<DialogButton> { new("Close", "close", IsCancel: true), new("Discard…", "discard", IsDanger: true), new("Save copy…", "copy") };
-            if (session.StorageRootIdentity.Length != 0) buttons.Add(new DialogButton("Review retained copies…", "retained"));
-            if (state is EditState.Unchanged or EditState.Modified) buttons.Add(new DialogButton("Reopen editor", "reopen", IsDefault: state != EditState.Modified));
-            if (state == EditState.Modified) buttons.Add(new DialogButton("Commit", "commit", IsDefault: true));
-            var answer = await Dialogs.ShowCustomAsync(session.IsRemote ? "Server file edit" : "Archive edit", body, buttons);
+            var buttons = new List<DialogButton> { new(DialogContractsMsg.Close, "close", IsCancel: true), new(EditSessionsMsg.DiscardEdit, "discard", IsDanger: true), new(EditSessionsMsg.SaveCopy, "copy") };
+            if (session.StorageRootIdentity.Length != 0) buttons.Add(new DialogButton(EditSessionsMsg.ReviewRetainedCopies, "retained"));
+            if (state is EditState.Unchanged or EditState.Modified) buttons.Add(new DialogButton(EditSessionsMsg.ReopenEditor, "reopen", IsDefault: state != EditState.Modified));
+            if (state == EditState.Modified) buttons.Add(new DialogButton(EditSessionsMsg.Commit, "commit", IsDefault: true));
+            var answer = await Dialogs.ShowCustomAsync(session.IsRemote ? EditSessionsMsg.ServerFileEditTitle : EditSessionsMsg.ArchiveEditTitle, body, buttons);
             CheckSessionAction();
             switch (answer as string)
             {
@@ -524,7 +475,7 @@ public sealed partial class MainViewModel
                 case "reopen":
                     var now = await ReadEditStateAsync(session); CheckSessionAction();
                     if (now is EditState.Unchanged or EditState.Modified) OpenSessionEditor(session);
-                    else Notify(Describe(now) + ". Your edit is kept.", true);
+                    else Notify(EditSessionsMsg.StateAndEditKeptText(EditSessionsMsg.StateText(now)), true);
                     break;
                 case "copy": await SaveSessionCopyAsync(session); break;
                 case "retained": await ReviewSessionRetainedCopiesAsync(session); break;
@@ -532,7 +483,7 @@ public sealed partial class MainViewModel
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { if (EditSessionsActive) Notify($"Cannot review the edit: {ex.Message}", true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { if (EditSessionsActive) Notify(EditSessionsMsg.CannotReviewEditText(ErrorText.ForPeople(ex)), true); }
     }
 
     private static ILegacyEditSource OpenLegacyAdoptionSource(string root, EditSessionRecord old, CancellationToken ct) =>
@@ -548,41 +499,35 @@ public sealed partial class MainViewModel
             var reviews = await MutationIoAsync(Services.EditSessions.Root,
                 () => Services.EditSessions.ReviewRetainedCaptures(session), CheckSessionAction);
             CheckSessionAction();
-            if (reviews.Count == 0) { Notify("No retained copies were found for this edit."); return; }
+            if (reviews.Count == 0) { Notify(EditSessionsMsg.NoRetainedCopiesText); return; }
             var items = reviews.Select(copy => new ChoiceItem(Path.GetFileName(copy.Directory),
-                copy.State switch
-                {
-                    EditCaptureRecoveryState.Complete => "Verified retained copy",
-                    EditCaptureRecoveryState.Interrupted => "Interrupted copy",
-                    _ => "Needs review",
-                })).ToList();
-            var choice = await Dialogs.ChooseAsync(new ChoiceOptions("Retained edit copies", items)
+                EditSessionsMsg.CopyStateText(copy.State))).ToList();
+            var choice = await Dialogs.ChooseAsync(new ChoiceOptions(EditSessionsMsg.RetainedCopiesTitle, items)
             {
-                Hint = "Select a copy to review its state and retained folder. A verified copy can be saved separately.",
+                Hint = EditSessionsMsg.RetainedCopiesHint,
             });
             CheckSessionAction();
             if (choice.Index < 0 || choice.Index >= reviews.Count) return;
             var selected = reviews[choice.Index];
             // A reason may now name what that folder holds, so it is shown as a name from the store is shown
             // everywhere else here: a file name is the archive's or the desktop's text, not FileCat's.
-            string detail = Formatters.SafeName(selected.Reason) + "\nRetained folder: " + Formatters.SafeName(selected.Directory) +
-                (selected.Length is { } length ? "\nVerified bytes: " + length : "") +
-                (selected.Sha256 is { } digest ? "\nSHA-256: " + digest : "");
-            if (selected.SavedCopy is { } saved)
-                detail += "\nSaved copy: " + Formatters.SafeName(saved.Destination) +
-                          "\n" + saved.State + ". " + saved.Reason;
-            var actions = new List<DialogButton> { new("Close", "close", IsCancel: true, IsDefault: true),
-                new("Open retained folder", "folder") };
+            var detail = Fmt.Lines(selected.Reason, EditSessionsMsg.RetainedFolderLineText(PathValue.Local(selected.Directory)),
+                selected.Length is { } length ? EditSessionsMsg.VerifiedBytesLineText(length) : null,
+                selected.Sha256 is { } digest ? EditSessionsMsg.Sha256LineText(digest) : null,
+                selected.SavedCopy is { } saved ? EditSessionsMsg.SavedCopyLineText(PathValue.Local(saved.Destination)) : null,
+                selected.SavedCopy is { } copyOutside ? EditSessionsMsg.SavedCopyStateText(copyOutside.State, copyOutside.Reason) : null);
+            var actions = new List<DialogButton> { new(DialogContractsMsg.Close, "close", IsCancel: true, IsDefault: true),
+                new(EditSessionsMsg.OpenRetainedFolder, "folder") };
             // Saving a copy out needs the folder as FileCat finished it: a stage of its own, or a name an interrupted
             // removal set aside, is refused by that save itself, so it is not offered. Removing the copy still is.
             if (selected.State == EditCaptureRecoveryState.Complete && selected.SavedCopy is null && !selected.Unfinished &&
                 Services.EditSessions.SupportsRecoveredNativeCopy)
-                actions.Add(new("Save verified copy…", "save"));
+                actions.Add(new(EditSessionsMsg.SaveVerifiedCopy, "save"));
             // A copy that a saved copy refers to is that copy's recovery evidence; anything unverified stays for review.
             if (selected.State is EditCaptureRecoveryState.Complete or EditCaptureRecoveryState.Interrupted && selected.SavedCopy is null &&
                 Services.EditSessions.SupportsRetainedCaptureRemoval)
-                actions.Add(new("Remove retained copy…", "remove"));
-            var answer = await Dialogs.ShowCustomAsync("Retained edit copy", new TextBlock
+                actions.Add(new(EditSessionsMsg.RemoveRetainedCopy, "remove"));
+            var answer = await Dialogs.ShowCustomAsync(EditSessionsMsg.RetainedCopyTitle, new TextBlock
             {
                 Text = detail, TextWrapping = TextWrapping.Wrap, MaxWidth = 640,
             }, actions);
@@ -593,10 +538,10 @@ public sealed partial class MainViewModel
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
-        { if (EditSessionsActive) Notify("The retained copies could not be reviewed: " + Formatters.SafeName(error.Message), true); }
+        { if (EditSessionsActive) Notify(EditSessionsMsg.CopiesNotReviewedText(ErrorText.ForPeople(error)), true); }
     }
 
-    private static string? RemoveLegacyFolder(EditLegacyRemoval request, bool probe, CancellationToken ct) =>
+    private static LocalizedText? RemoveLegacyFolder(EditLegacyRemoval request, bool probe, CancellationToken ct) =>
         OperatingSystem.IsWindows()
             ? FileCat.Platform.Windows.Archives.WindowsLegacyEditRemoval.Remove(request, probe, ct)
             : UnixLegacyEditRemoval.Remove(request, probe, ct);
@@ -610,31 +555,28 @@ public sealed partial class MainViewModel
         // The original edit must not commit (rewriting its record) while its folder is retired: both ids are held.
         string? original = session.LegacyAdoption?.SourceId;
         if (!EditSessionsActive || original is null) return;
-        if (_sessionActions.Contains(original) || _sessionCommits.Values.Any(c => c.Session.Id == original))
+        if (_sessionActions.Contains(original) || _sessionCommits.AnyForSession(original))
         {
-            Notify("The original edit is being committed or changed. Retire its folder after that finishes.", true);
+            Notify(EditSessionsMsg.OriginalEditBusyText, true);
             return;
         }
         if (!_sessionActions.Add(session.Id)) return;
         _sessionActions.Add(original);
         try
         {
-            if (!session.LegacyRetiring && !await Dialogs.ConfirmAsync("Retire original folder",
-                $"Make this copy the edit of \"{Formatters.SafeName(session.DisplayName)}\" and remove its original folder? FileCat checks the original " +
-                "again and removes only what it copied. Close any editor that still shows the original working copy first.",
-                "Retire", danger: true))
+            if (!session.LegacyRetiring && !await Dialogs.ConfirmAsync(EditSessionsMsg.RetireTitle, EditSessionsMsg.RetireQuestion(session.DisplayName), EditSessionsMsg.Retire, danger: true))
                 return;
             CheckSessionAction();
-            var result = await MutationIoAsync(Services.EditSessions.Root,
+            var result = await OwnedMutationIoAsync(Services.EditSessions.Root,
                 () => Services.EditSessions.RetireLegacyFolder(session, OpenLegacyAdoptionSource, RemoveLegacyFolder, check: CheckSessionAction),
                 CheckSessionAction);
             if (!EditSessionsActive) return;
-            if (result.Complete) Notify("The original folder was removed. This copy is now the edit.");
-            else Notify(Formatters.SafeName(result.Issue ?? "The original folder was kept for review."), true);
+            if (result.Complete) Notify(EditSessionsMsg.OriginalFolderRemovedText);
+            else Notify(result.Issue ?? EditSessionsMsg.OriginalFolderKeptText, true);
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
-        { if (EditSessionsActive) Notify("The original folder was kept: " + Formatters.SafeName(error.Message), true); }
+        { if (EditSessionsActive) Notify(EditSessionsMsg.OriginalFolderKeptWhyText(ErrorText.ForPeople(error)), true); }
         finally { _sessionActions.Remove(session.Id); _sessionActions.Remove(original); }
     }
 
@@ -647,17 +589,15 @@ public sealed partial class MainViewModel
         if (!EditSessionsActive || !_sessionActions.Add(session.Id)) return;
         try
         {
-            if (!await Dialogs.ConfirmAsync("Cancel retirement",
-                $"Make the original edit of \"{Formatters.SafeName(session.DisplayName)}\" the edit again? This copy is kept for review; nothing is removed.",
-                "Use original"))
+            if (!await Dialogs.ConfirmAsync(EditSessionsMsg.CancelRetirementTitle, EditSessionsMsg.CancelRetirementQuestion(session.DisplayName), EditSessionsMsg.UseOriginal))
                 return;
             CheckSessionAction();
-            await MutationIoAsync(Services.EditSessions.Root, () => Services.EditSessions.CancelLegacyRetirement(session), CheckSessionAction);
-            if (EditSessionsActive) Notify("The original edit is the edit again. Its copy is kept for review.");
+            await OwnedMutationIoAsync(Services.EditSessions.Root, () => Services.EditSessions.CancelLegacyRetirement(session), CheckSessionAction);
+            if (EditSessionsActive) Notify(EditSessionsMsg.OriginalIsTheEditAgainText);
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
-        { if (EditSessionsActive) Notify("The retirement continues: " + Formatters.SafeName(error.Message), true); }
+        { if (EditSessionsActive) Notify(EditSessionsMsg.RetirementContinuesText(ErrorText.ForPeople(error)), true); }
         finally { _sessionActions.Remove(session.Id); }
     }
 
@@ -671,24 +611,21 @@ public sealed partial class MainViewModel
         try
         {
             // A copy that never got as far as its name is named by its folder's id: it is then "this unfinished copy".
-            string named = session.DisplayName == session.Id ? "this unfinished copy"
-                : $"the unfinished copy of \"{Formatters.SafeName(session.DisplayName)}\"";
-            if (!await Dialogs.ConfirmAsync("Remove unfinished copy",
-                $"Remove {named}? FileCat did not finish making it, and what it was copying from is unchanged, so nothing " +
-                "of yours goes with it. FileCat reviews its folder again first and keeps everything it cannot account for as its " +
-                "own unfinished work.", "Remove", danger: true))
+            if (!await Dialogs.ConfirmAsync(EditSessionsMsg.RemoveUnfinishedTitle, session.DisplayName == session.Id
+                    ? EditSessionsMsg.RemoveThisUnfinishedCopyQuestion : EditSessionsMsg.RemoveUnfinishedCopyQuestion(session.DisplayName),
+                DialogContractsMsg.Remove, danger: true))
                 return;
             CheckSessionAction();
-            var result = await MutationIoAsync(Services.EditSessions.Root,
+            var result = await OwnedMutationIoAsync(Services.EditSessions.Root,
                 () => Services.EditSessions.RemoveInterruptedCopy(session, check: CheckSessionAction), CheckSessionAction);
             if (!EditSessionsActive) return;
-            if (result.Complete) Notify(result.MayHaveRemovedFiles ? "The unfinished copy was removed." : "The unfinished copy was already gone.");
-            else Notify(Formatters.SafeName(result.Issue ?? "The unfinished copy was kept for review."), true);
+            if (result.Complete) Notify(result.MayHaveRemovedFiles ? EditSessionsMsg.UnfinishedCopyRemovedText : EditSessionsMsg.UnfinishedCopyAlreadyGoneText);
+            else Notify(result.Issue ?? EditSessionsMsg.UnfinishedCopyKeptText, true);
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or
             System.ComponentModel.Win32Exception)
-        { if (EditSessionsActive) Notify("The unfinished copy was kept: " + Formatters.SafeName(error.Message), true); }
+        { if (EditSessionsActive) Notify(EditSessionsMsg.UnfinishedCopyKeptWhyText(ErrorText.ForPeople(error)), true); }
         finally { _sessionActions.Remove(session.Id); }
     }
 
@@ -701,21 +638,20 @@ public sealed partial class MainViewModel
         if (!EditSessionsActive || !_sessionActions.Add(session.Id)) return;
         try
         {
-            string kind = selected.State == EditCaptureRecoveryState.Complete ? "verified retained copy" : "interrupted copy";
-            if (!await Dialogs.ConfirmAsync("Remove retained copy",
-                $"Remove this {kind} of \"{Formatters.SafeName(session.DisplayName)}\"? FileCat checks it again and removes only this copy. " +
-                "The edit and its working copy stay.", "Remove", danger: true))
+            if (!await Dialogs.ConfirmAsync(EditSessionsMsg.RemoveRetainedTitle, selected.State == EditCaptureRecoveryState.Complete
+                    ? EditSessionsMsg.RemoveVerifiedCopyQuestion(session.DisplayName) : EditSessionsMsg.RemoveInterruptedCopyQuestion(session.DisplayName),
+                DialogContractsMsg.Remove, danger: true))
                 return;
             CheckSessionAction();
-            var result = await MutationIoAsync(Services.EditSessions.Root,
+            var result = await OwnedMutationIoAsync(Services.EditSessions.Root,
                 () => Services.EditSessions.RemoveRetainedCapture(session, selected.Directory, check: CheckSessionAction), CheckSessionAction);
             if (!EditSessionsActive) return;
-            if (result.Complete) Notify("The retained copy was removed. The edit is kept.");
-            else Notify(Formatters.SafeName(result.Issue ?? "The retained copy was kept for review."), true);
+            if (result.Complete) Notify(EditSessionsMsg.RetainedCopyRemovedText);
+            else Notify(result.Issue ?? EditSessionsMsg.RetainedCopyKeptText, true);
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
-        { if (EditSessionsActive) Notify("The retained copy was kept: " + Formatters.SafeName(error.Message), true); }
+        { if (EditSessionsActive) Notify(EditSessionsMsg.RetainedCopyKeptWhyText(ErrorText.ForPeople(error)), true); }
         finally { _sessionActions.Remove(session.Id); }
     }
 
@@ -728,7 +664,7 @@ public sealed partial class MainViewModel
             CheckSessionAction();
             using var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Save verified retained edit copy",
+                Title = EditSessionsMsg.SaveVerifiedTitle,
                 SuggestedFileName = Path.GetFileName(session.WorkingPath),
             });
             CheckSessionAction();
@@ -742,32 +678,32 @@ public sealed partial class MainViewModel
                 _ =>
                 {
                     CheckSessionAction();
-                    return Services.EditSessions.SaveRecoveredNativeCopy(session, selected.Directory, destination,
+                    using var owner = Services.Jobs.BeginDirectMutation();
+                    var saved = Services.EditSessions.SaveRecoveredNativeCopy(session, selected.Directory, destination,
                         check: CheckSessionAction);
+                    var published = saved.Published;
+                    var issue = saved.Issue;
+                    bool recorded = saved.OutcomeRecorded;
+                    try { saved.Dispose(); }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                    { issue = issue is null ? error : new AggregateException(issue, error); }
+                    return (published, issue, recorded);
                 });
-            var published = result.Published;
-            var issue = result.Issue;
-            bool recorded = result.OutcomeRecorded;
-            try { result.Dispose(); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            { issue = issue is null ? error : new AggregateException(issue, error); }
+            var (published, issue, recorded) = result;
             if (!EditSessionsActive) return;
             if (published is not null)
             {
                 if (issue is null && recorded)
-                    Notify($"Saved the verified retained copy to {destination}. The edit session and captured copy are kept.");
-                else Notify($"A copy was published at {destination}, but its outcome needs review: " +
-                    Formatters.SafeName(issue?.Message ?? "The final receipt is missing.") +
-                    " The edit session and captured copy are kept.", true);
+                    Notify(EditSessionsMsg.VerifiedCopySavedText(PathValue.Local(destination)));
+                else Notify(EditSessionsMsg.PublishedCopyNeedsReviewText(PathValue.Local(destination),
+                    issue is null ? EditSessionsMsg.FinalReceiptMissingText : ErrorText.ForPeople(issue)), true);
             }
-            else Notify($"The save-copy outcome at {destination} needs review: " +
-                Formatters.SafeName(issue?.Message ?? "Publication was not confirmed.") +
-                " The edit session and captured copy are kept.", true);
+            else Notify(EditSessionsMsg.SavedCopyOutcomeNeedsReviewText(PathValue.Local(destination),
+                issue is null ? EditSessionsMsg.PublicationNotConfirmedText : ErrorText.ForPeople(issue)), true);
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
-        { if (EditSessionsActive) Notify("The retained copy could not be saved: " + Formatters.SafeName(error.Message) +
-            ". The edit session and captured copy are kept; review the destination before trying again.", true); }
+        { if (EditSessionsActive) Notify(EditSessionsMsg.RetainedCopyNotSavedText(ErrorText.ForPeople(error)), true); }
         finally { _sessionCopyActions.Remove(session.Id); }
     }
 
@@ -786,11 +722,11 @@ public sealed partial class MainViewModel
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
         {
-            if (EditSessionsActive) Notify($"Cannot commit the edit: {ErrorText.WithoutFinalPeriod(ex.Message)}. Your working copy is kept.", true);
+            if (EditSessionsActive) Notify(EditSessionsMsg.CannotCommitText(ErrorText.ForPeople(ex)), true);
         }
         finally
         {
-            if (!_sessionCommits.Values.Any(c => c.Session.Id == session.Id)) _sessionActions.Remove(session.Id);
+            if (!_sessionCommits.AnyForSession(session.Id)) _sessionActions.Remove(session.Id);
         }
     }
 
@@ -820,14 +756,14 @@ public sealed partial class MainViewModel
             var job = Services.Jobs.SubmitWithRegistration(request, admitted =>
             {
                 registered = admitted;
-                _sessionCommits[admitted] = new SessionCommit(session, copy);
+                _sessionCommits.Register(admitted, session, copy);
                 TraceEditCommit($"owner-registered:{admitted.ShortId}:{admitted.State}");
             });
             if (origin is not null) Track(job, origin);
         }
         catch
         {
-            if (registered is not null) _sessionCommits.Remove(registered);
+            if (registered is not null) _sessionCommits.AbandonRegistration(registered);
             TraceEditCommit("submit-error"); copy.Dispose(); throw;
         }
     }
@@ -841,40 +777,40 @@ public sealed partial class MainViewModel
                 Notify(ArchiveOuterEfs.UpdateUnavailable, true);
                 return;
             case CommitCheck.ArchiveMissing:
-                if (await Dialogs.ConfirmAsync("Archive not found",
-                        $"{session.ArchivePath} is gone, moved, or unreadable, so the edit cannot be committed. Save your working copy somewhere else?", "Save copy…"))
+                if (await Dialogs.ConfirmAsync(EditSessionsMsg.ArchiveNotFoundTitle, EditSessionsMsg.ArchiveNotFoundQuestion(PathValue.Local(session.ArchivePath)), EditSessionsMsg.SaveCopy))
                     await SaveSessionCopyAsync(session);
                 return;
             case CommitCheck.ArchiveChanged:
-                if (!await Dialogs.ConfirmAsync("The archive changed",
-                        $"{Path.GetFileName(session.ArchivePath)} changed after you started editing, but \"{session.MemberPath}\" itself did not. Commit your edit into the archive as it is now?",
-                        "Commit into current archive"))
+                if (!await Dialogs.ConfirmAsync(EditSessionsMsg.ArchiveChangedTitle,
+                        EditSessionsMsg.ArchiveChangedQuestion(Path.GetFileName(session.ArchivePath), new PathValue(session.MemberPath, PathSyntax.Slash)),
+                        EditSessionsMsg.CommitIntoCurrentArchive))
                     return;
                 CheckSessionAction();
                 break;
             case CommitCheck.MemberChanged:
-                var answer = await Dialogs.ShowCustomAsync("Edit conflict",
+                var answer = await Dialogs.ShowCustomAsync(EditSessionsMsg.EditConflictTitle,
                     new TextBlock
                     {
                         HorizontalAlignment = HorizontalAlignment.Left,
                         TextWrapping = TextWrapping.Wrap, MaxWidth = 640,
-                        Text = $"\"{session.MemberPath}\" was changed or removed in {Path.GetFileName(session.ArchivePath)} after you started editing. " +
-                               "Committing would overwrite that change. Your edit is kept either way.",
+                        Text = EditSessionsMsg.MemberChangedQuestion(new PathValue(session.MemberPath, PathSyntax.Slash), Path.GetFileName(session.ArchivePath)),
                     },
-                    [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Overwrite their change", "overwrite", IsDanger: true),
-                     new DialogButton("Save my copy…", "copy", IsDefault: true)]);
+                    [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(EditSessionsMsg.OverwriteTheirChange, "overwrite", IsDanger: true),
+                     new DialogButton(EditSessionsMsg.SaveMyCopy, "copy", IsDefault: true)]);
                 if (answer as string == "copy") await SaveSessionCopyAsync(session);
                 if (answer as string != "overwrite") return;
                 CheckSessionAction();
                 break;
         }
         CheckSessionAction();
+        using var owner = Services.Jobs.BeginDirectMutation();
         var copy = await PrepareEditCommitAsync(session);
         SubmitEditCommit(session, copy, new JobRequest
         {
             Kind = JobKind.ArchiveUpdate,
             Archive = Services.EditSessions.CommitPlan(session, review, copy),
-            Description = $"Commit \"{Path.GetFileName(session.MemberPath)}\" into \"{Path.GetFileName(session.ArchivePath)}\"",
+            Description = EditSessionsMsg.CommitMemberText(Path.GetFileName(session.MemberPath), Path.GetFileName(session.ArchivePath)),
+            IsEditSessionCommit = true,
         }, origin);
     }
 
@@ -886,8 +822,7 @@ public sealed partial class MainViewModel
     {
         if (Services.FindRemoteProfile(session.ProfileId) is not { } profile)
         {
-            if (await Dialogs.ConfirmAsync("Connection not found",
-                    $"The connection to {session.ServerDisplay} was removed, so the edit cannot be committed. Save your working copy somewhere else?", "Save copy…"))
+            if (await Dialogs.ConfirmAsync(EditSessionsMsg.ConnectionNotFoundTitle, EditSessionsMsg.ConnectionRemovedQuestion(session.ServerDisplay), EditSessionsMsg.SaveCopy))
                 await SaveSessionCopyAsync(session);
             return;
         }
@@ -902,92 +837,67 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
         {
-            if (EditSessionsActive) Notify($"Cannot reach {profile.Display}: {ex.Message} Your edit is kept.", true);
+            if (EditSessionsActive) Notify(EditSessionsMsg.CannotReachServerText(profile.Display, ErrorText.ForPeople(ex)), true);
             return;
         }
         ContentRevision? expected = session.RemoteBaseline;
         string? expectedSha256 = session.BaseSha256;
+        bool recreateMissing = false;
         var check = EditSessionStore.CheckRemote(session, now.Revision);
         if (check == CommitCheck.Ready && !string.Equals(now.Sha256, session.BaseSha256, StringComparison.OrdinalIgnoreCase))
             check = CommitCheck.MemberChanged;
         switch (check)
         {
             case CommitCheck.ArchiveMissing:
-                var gone = await Dialogs.ShowCustomAsync("File not on the server",
-                    new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, Text = $"\"{session.RemotePath}\" is no longer on {profile.Display}. Your edit is kept." },
-                    [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Save my copy…", "copy"), new DialogButton("Create it again", "create", IsDefault: true)]);
+                var gone = await Dialogs.ShowCustomAsync(EditSessionsMsg.FileNotOnServerTitle,
+                    new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, Text = EditSessionsMsg.FileGoneFromServer(new PathValue(session.RemotePath, PathSyntax.Slash), profile.Display) },
+                    [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(EditSessionsMsg.SaveMyCopy, "copy"), new DialogButton(EditSessionsMsg.CreateItAgain, "create", IsDefault: true)]);
                 if (gone as string == "copy") await SaveSessionCopyAsync(session);
                 if (gone as string != "create") return;
                 expected = null;
                 expectedSha256 = null;
+                recreateMissing = true;
                 break;
             case CommitCheck.MemberChanged:
-                var answer = await Dialogs.ShowCustomAsync("Edit conflict",
+                var answer = await Dialogs.ShowCustomAsync(EditSessionsMsg.EditConflictTitle,
                     new TextBlock
                     {
                         HorizontalAlignment = HorizontalAlignment.Left,
                         TextWrapping = TextWrapping.Wrap, MaxWidth = 640,
-                        Text = $"\"{session.RemotePath}\" changed on {profile.Display} after you started editing. Committing would overwrite that change. Your edit is kept either way.",
+                        Text = EditSessionsMsg.RemoteFileChanged(new PathValue(session.RemotePath, PathSyntax.Slash), profile.Display),
                     },
-                    [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Overwrite their change", "overwrite", IsDanger: true),
-                     new DialogButton("Save my copy…", "copy", IsDefault: true)]);
+                    [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(EditSessionsMsg.OverwriteTheirChange, "overwrite", IsDanger: true),
+                     new DialogButton(EditSessionsMsg.SaveMyCopy, "copy", IsDefault: true)]);
                 if (answer as string == "copy") await SaveSessionCopyAsync(session);
                 if (answer as string != "overwrite") return;
                 expected = now.Revision;
                 expectedSha256 = now.Sha256;
                 break;
         }
-        CheckSessionAction(); var copy = await PrepareEditCommitAsync(session);
-        SubmitEditCommit(session, copy, new JobRequest
-        {
-            Kind = JobKind.Copy,
-            Sources = [ItemRef.ForFileSystemPath(copy.Path, EntryKind.File)],
-            Destination = folder,
-            NewName = session.DisplayName,
-            ExpectedTarget = expected,
-            ExpectedTargetSha256 = expectedSha256,
-            EditUpload = Services.EditSessions.RemoteCommitInput(session, copy),
-            Options = new TransferOptions { Conflicts = ConflictPolicy.Skip },
-            Description = $"Commit \"{session.DisplayName}\" to {profile.Display}",
-        }, origin);
+        CheckSessionAction();
+        using var owner = Services.Jobs.BeginDirectMutation();
+        var copy = await PrepareEditCommitAsync(session);
+        SubmitEditCommit(session, copy,
+            Services.EditSessions.RemoteCommitRequest(session, copy, folder, expected, expectedSha256, profile.Display,
+                recreateMissing), origin);
     }
 
-    /// <summary>The server file's revision now (links followed), or null when it is gone.</summary>
-    private ContentRevision? RemoteRevision(Location folder, string path)
-    {
-        using var lease = Services.SftpProvider.Lease(folder, CancellationToken.None);
-        return lease.Channel.Stat(path) is { IsDirectory: false } st ? new ContentRevision(st.Size, st.ModifiedUtc.Ticks) : null;
-    }
-
-    /// <summary>Read the current remote bytes as well as metadata before asking about an edit conflict.</summary>
+    /// <summary>Read the current ordinary server file and its bytes before a conflict decision or commit acknowledgment.</summary>
     private (ContentRevision? Revision, string? Sha256) RemoteRevisionAndHash(Location folder, string path, CancellationToken ct)
     {
-        using var lease = Services.SftpProvider.Lease(folder, ct);
-        var channel = lease.Channel;
-        if (channel.Stat(path) is not { IsDirectory: false } before) return (null, null);
-        byte[] digest;
-        using (var stream = channel.OpenRead(path, before.Size))
-            digest = Core.FileSystem.PortableFileOperations.HashStream(stream,
-                System.Security.Cryptography.HashAlgorithmName.SHA256, ct,
-                progress: _ => CheckSessionAction(), expectedLength: before.Size);
-        var after = channel.Stat(path);
-        if (after is not { IsDirectory: false } latest || latest.Size != before.Size || latest.ModifiedUtc != before.ModifiedUtc)
-            throw new IOException("The server file changed while its edit baseline was checked; your edit is kept.");
-        return (new ContentRevision(before.Size, before.ModifiedUtc.Ticks), Convert.ToHexString(digest));
+        return RemoteEditRevision.Read(Services.SftpProvider, folder, path, ct, CheckSessionAction);
     }
 
     private void OnEditCommitFinished(Job job)
     {
-        if (!_sessionCommits.TryGetValue(job, out var commit))
+        if (!_sessionCommits.TryBeginFinish(job, job.State, out var commit))
         {
-            if (job.Request.Description?.StartsWith("Commit \"", StringComparison.Ordinal) == true)
+            if (!_sessionCommits.Contains(job) && job.Request.IsEditSessionCommit)
                 TraceEditCommit($"completion-without-owner:{job.ShortId}:{job.State}");
             return;
         }
-        if (commit.Finishing) return;
         TraceEditCommit($"completion-observed:{job.ShortId}:{job.State}");
-        commit.Finishing = true;
-        _ = FinishEditCommitAsync(job, commit);
+        _ = FinishEditCommitAsync(job, commit!);
     }
 
     private async Task FinishEditCommitAsync(Job job, SessionCommit commit)
@@ -996,11 +906,11 @@ public sealed partial class MainViewModel
         try
         {
             CheckSessionAction();
-            if (job.State != JobState.Completed && !(session.IsNativeArchive && job.State == JobState.CompletedWithIssues && job.ArchiveEditPublication is not null))
+            if (!EditCommitCustody<Job, EditCommitCopy, ArchiveJobPassword>.CanAcknowledge(
+                    session, job.State, job.ArchiveEditPublication is not null))
             {
                 Notify(job.ArchiveEditPublication is not null
-                    ? $"A publication was recorded for \"{session.DisplayName}\", but this session was not acknowledged. Your working copy and previous baseline are kept. Review the operations pane (Ctrl+J)."
-                    : $"The commit of \"{session.DisplayName}\" was not confirmed; your edit is kept. Details are in the operations pane (Ctrl+J).", true);
+                    ? EditSessionsMsg.PublicationNotAcknowledgedText(session.DisplayName) : EditSessionsMsg.CommitNotConfirmedText(session.DisplayName), true);
                 return;
             }
             if (session.IsNativeArchive) await AcknowledgeNativeArchiveEditAsync(job, commit);
@@ -1008,35 +918,36 @@ public sealed partial class MainViewModel
             {
                 var folder = job.Request.Destination!;
                 TraceEditCommit("remote-revision-start");
-                var revision = await Services.Io.Run(Services.Providers.For(folder).GetDeviceKey(folder), IoPriority.Normal, _ =>
-                { CheckSessionAction(); return RemoteRevision(folder, session.RemotePath); });
-                TraceEditCommit($"remote-revision-read:{revision?.Length}");
+                var saved = await Services.Io.Run(Services.Providers.For(folder).GetDeviceKey(folder), IoPriority.Normal, ct =>
+                { CheckSessionAction(); return RemoteRevisionAndHash(folder, session.RemotePath, ct); });
+                TraceEditCommit($"remote-revision-read:{saved.Revision?.Length}");
                 CheckSessionAction();
-                if (revision is not { } r || r.Length != commit.Copy.Length) throw new IOException("The committed server file is missing or changed; the previous edit baseline is kept.");
+                if (saved.Revision is not { } r || r.Length != commit.Copy.Length ||
+                    !string.Equals(saved.Sha256, commit.Copy.Sha256, StringComparison.OrdinalIgnoreCase))
+                    throw Fault.New<IOException>(EditSessionsMsg.CommittedFileDiffersText);
                 TraceEditCommit("baseline-save-start");
-                await MutationIoAsync(session.WorkingPath, () => Services.EditSessions.CommittedRemote(session, commit.Copy.Sha256, r), CheckSessionAction);
+                await OwnedMutationIoAsync(session.WorkingPath, () => Services.EditSessions.CommittedRemote(session, commit.Copy.Sha256, r), CheckSessionAction);
                 TraceEditCommit("baseline-saved");
             }
             else
-                await MutationIoAsync(session.ArchivePath, () => Services.EditSessions.Committed(session, commit.Copy), CheckSessionAction);
+                await OwnedMutationIoAsync(session.ArchivePath, () => Services.EditSessions.Committed(session, commit.Copy), CheckSessionAction);
             CheckSessionAction();
             _announcedEdits.Remove(session.Id);
-            Notify($"Committed \"{session.DisplayName}\" to {session.DisplayTarget}. The edit stays open for more changes; discard it when you are done.");
+            Notify(EditSessionsMsg.CommittedText(session.DisplayName, session.DisplayTarget));
         }
         catch (OperationCanceledException)
         {
             TraceEditCommit($"ack-canceled:active={EditSessionsActive}");
             // Plan §12.2: the commit itself happened; say so, and that its new state was not confirmed (never silent).
-            bool committed = job.State == JobState.Completed ||
-                session.IsNativeArchive && job.State == JobState.CompletedWithIssues && job.ArchiveEditPublication is not null;
+            bool committed = EditCommitCustody<Job, EditCommitCopy, ArchiveJobPassword>.CanAcknowledge(
+                session, job.State, job.ArchiveEditPublication is not null);
             if (EditSessionsActive && committed)
-                Notify($"\"{session.DisplayName}\" was committed to {session.DisplayTarget}, but checking the saved result was canceled. " +
-                    "The edit stays open with its previous state; review it in Edits before making more changes.", true);
+                Notify(EditSessionsMsg.CommittedCheckCanceledText(session.DisplayName, session.DisplayTarget), true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
         {
             TraceEditCommit($"ack-error:{ex.GetType().Name}");
-            if (EditSessionsActive) Notify($"The commit finished, but the session could not be updated: {ex.Message}", true);
+            if (EditSessionsActive) Notify(EditSessionsMsg.SessionNotUpdatedText(ErrorText.ForPeople(ex)), true);
         }
         finally
         {
@@ -1044,14 +955,23 @@ public sealed partial class MainViewModel
             // release their snapshots too. Shutdown can suppress acknowledgment, never snapshot ownership.
             try
             {
-                try { await Task.Run(commit.Copy.Dispose); }
+                try { await Task.Run(() =>
+                {
+                    using var owner = Services.Jobs.BeginDirectMutation();
+                    commit.Release(job.State);
+                }); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                { if (EditSessionsActive) Notify($"The temporary commit copy could not be removed: {ex.Message}", true); }
+                { if (EditSessionsActive) Notify(EditSessionsMsg.CommitCopyNotRemovedText(ErrorText.ForPeople(ex)), true); }
             }
             finally
             {
-                commit.ReadbackPassword?.Dispose();
-                _sessionCommits.Remove(job); _sessionActions.Remove(session.Id);
+                if (commit.IsReleased)
+                {
+                    _sessionCommits.CompleteFinish(job, job.State);
+                    _sessionActions.Remove(session.Id);
+                }
+                else if (EditSessionsActive)
+                    Notify(EditSessionsMsg.CommitSnapshotKeptText, true);
             }
         }
     }
@@ -1061,12 +981,13 @@ public sealed partial class MainViewModel
         // A conflict dialog can call this while its commit owner is held; copies have their own one-per-session owner.
         if (!EditSessionsActive || View.TopLevel is not { } top || !_sessionCopyActions.Add(session.Id)) return;
         EditCommitCopy? copy = null;
+        AccountMutationCoordinator.Lease? mutationOwner = null;
         try
         {
             CheckSessionAction();
             using var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Save a copy of the edited file",
+                Title = EditSessionsMsg.SaveCopyTitle,
                 SuggestedFileName = Path.GetFileName(session.WorkingPath),
             });
             CheckSessionAction();
@@ -1074,27 +995,41 @@ public sealed partial class MainViewModel
             if (path is null) return;
             path = Path.GetFullPath(path);
             if (Core.FileSystem.PathUtil.SafetyComparer.Equals(path, Path.GetFullPath(session.WorkingPath)))
-            { Notify("Choose a different destination from the working copy. Your edit is kept.", true); return; }
+            { Notify(EditSessionsMsg.ChooseAnotherDestinationText, true); return; }
 
+            mutationOwner = Services.Jobs.BeginDirectMutation();
             var local = Location.FileSystem(session.WorkingPath); var provider = Services.Providers.For(local);
             copy = await Services.Io.Run(provider.GetDeviceKey(local), IoPriority.Normal,
                 _ => Services.EditSessions.CaptureSaveCopy(session, Services.Paths.TempDirectory, provider, CheckSessionAction));
             // Do not pass scheduler cancellation: an active source/copy keeps its owner until the call returns.
             CheckSessionAction();
-            string? lost = await MutationIoAsync(path,
-                () => EditSessionStore.PublishSaveCopy(copy, path, Services.Platform.FileOperations, CheckSessionAction), CheckSessionAction);
+            mutationOwner?.Verify();
+            var lost = await MutationIoAsync(path,
+                () =>
+                {
+                    mutationOwner?.Verify();
+                    return EditSessionStore.PublishSaveCopy(copy, path, Services.Platform.FileOperations, CheckSessionAction,
+                        replaceExisting: session.ArchiveFormat != ArchiveWriteFormat.Cab);
+                }, CheckSessionAction);
             CheckSessionAction();
-            Notify($"Saved a copy to {path}. The edit session stays open." + (lost is null ? "" : " " + lost), lost is not null);
+            Notify(Fmt.Sentences(EditSessionsMsg.SavedCopyToText(PathValue.Local(path)), lost,
+                session.ArchiveFormat == ArchiveWriteFormat.Cab ? EditSessionsMsg.CabinetNotChangedText : null), lost is not null);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
-        { if (EditSessionsActive) Notify($"Cannot save the copy: {ErrorText.WithoutFinalPeriod(ex.Message)}. Your edit is kept.", true); }
+        {
+            if (EditSessionsActive) Notify(session.ArchiveFormat == ArchiveWriteFormat.Cab && SaysHowToSave(ex)
+                ? ErrorText.ForPeople(ex) : EditSessionsMsg.CannotSaveCopyText(ErrorText.ForPeople(ex)), true);
+        }
         finally
         {
-            try { if (copy is not null) await Task.Run(copy.Dispose); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { if (EditSessionsActive) Notify($"The temporary save copy could not be removed: {ex.Message}", true); }
-            _sessionCopyActions.Remove(session.Id);
+            try
+            {
+                try { if (copy is not null) await Task.Run(() => { mutationOwner?.Verify(); copy.Dispose(); }); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { if (EditSessionsActive) Notify(EditSessionsMsg.SaveCopyNotRemovedText(ErrorText.ForPeople(ex)), true); }
+            }
+            finally { mutationOwner?.Dispose(); _sessionCopyActions.Remove(session.Id); }
         }
     }
 
@@ -1105,37 +1040,33 @@ public sealed partial class MainViewModel
         {
             var reviewed = await ReadEditReviewAsync(session);
             state = reviewed.State;
-            if (state == EditState.Unavailable) { Notify("The working copy cannot be read completely. Your edit is kept; try again when it is available.", true); return; }
-            string retained = session.StorageRootIdentity.Length == 0 ? "" :
-                " Any temporary copies kept for recovery will also be deleted. Files you saved separately are kept.";
-            if (!await Dialogs.ConfirmAsync("Discard edit",
-                state == EditState.Modified
-                    ? $"Discard your uncommitted changes to \"{session.DisplayName}\"? The working copy is deleted; {session.DisplayTarget} keeps its current content." + retained
-                    : $"Close the edit of \"{session.DisplayName}\" and delete its working copy?" + retained,
-                "Discard", danger: state == EditState.Modified || session.StorageRootIdentity.Length != 0))
+            var draft = new EditDiscardReview(session, reviewed);
+            if (!draft.CanConfirm) { Notify(EditSessionsMsg.WorkingCopyNotReadableText, true); return; }
+            if (!await Dialogs.ConfirmAsync(EditSessionsMsg.DiscardTitle, Fmt.Sentences(
+                    state == EditState.Modified ? EditSessionsMsg.DiscardChangesQuestionText(session.DisplayName, session.DisplayTarget)
+                        : EditSessionsMsg.CloseEditQuestionText(session.DisplayName),
+                    session.StorageRootIdentity.Length == 0 ? null : EditSessionsMsg.TemporaryCopiesDeletedTooText),
+                DialogContractsMsg.Discard, danger: state == EditState.Modified || session.StorageRootIdentity.Length != 0))
                 return;
             CheckSessionAction();
-            EditDiscardResult? result = null;
-            bool discarded = await MutationIoAsync(session.WorkingPath, () =>
+            EditDiscardResult? result = await OwnedMutationIoAsync(session.WorkingPath, () =>
             {
                 // Recheck after device admission, without another queued gap between review and deletion.
                 var local = Location.FileSystem(session.WorkingPath);
-                var current = Services.EditSessions.ReviewWorking(session, Services.Providers.For(local), CheckSessionAction);
-                if (current != reviewed) return false;
-                CheckSessionAction(); result = Services.EditSessions.DiscardReviewed(session, current, check: CheckSessionAction); return true;
+                return draft.Execute(Services.EditSessions, Services.Providers.For(local), CheckSessionAction);
             }, CheckSessionAction);
-            if (!discarded)
+            if (result is null)
             {
-                Notify("The working copy changed or became unavailable while you reviewed the discard. Your edit is kept; review it again before discarding.", true);
+                Notify(EditSessionsMsg.ChangedDuringDiscardText, true);
                 return;
             }
             if (result is not { Complete: true })
             {
-                if (EditSessionsActive) Notify(Formatters.SafeName(result?.Issue ?? "Discard did not finish. Review the retained working folder."), true);
+                if (EditSessionsActive) Notify(result?.Issue ?? EditSessionsMsg.DiscardDidNotFinishText, true);
                 return;
             }
             Unwatch(session.Id);
-            Notify("The edit was discarded.");
+            Notify(EditSessionsMsg.EditDiscardedText);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
@@ -1143,8 +1074,7 @@ public sealed partial class MainViewModel
             // A refusal already says what FileCat will not do and what it keeps; only a failed deletion suggests the
             // editor. Both carry a path from FileCat's own folder, which holds the member's name, so both are sanitized.
             if (EditSessionsActive)
-                Notify(ex is NotSupportedException ? Formatters.SafeName(ex.Message)
-                    : "The working copy could not be deleted (is it still open in the editor?): " + Formatters.SafeName(ex.Message), true);
+                Notify(ex is NotSupportedException ? ErrorText.ForPeople(ex) : EditSessionsMsg.WorkingCopyNotDeletedText(ErrorText.ForPeople(ex)), true);
         }
         finally { _sessionActions.Remove(session.Id); }
     }

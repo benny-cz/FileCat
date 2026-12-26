@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.RegularExpressions;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -7,6 +8,7 @@ using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 using Microsoft.VisualBasic.FileIO;
 
@@ -24,7 +26,7 @@ public sealed partial class AnalysisRenderingTests
         var root = paths.Single(path => path.ParentId == 0);
         var selected = paths.Where(path => path.Name is "plain.bin" or "ordinary.txt").Select(path => path.Id).ToImmutableArray(); Assert.Equal(2, selected.Length);
         await using var report = await lease.CaptureReportAsync(AnalysisMetric.FileSize, AnalysisReportFormat.Csv, scope, new("name:plain"), root.Id,
-            selected, "Selected folder", AnalysisHierarchySort.Name, false, token);
+            selected, LocalizedText.Rendered("Selected folder"), AnalysisHierarchySort.Name, false, token);
         ulong expected = scope == AnalysisReportScope.EntireResult ? lease.Descriptor.Paths : 2UL;
         Assert.Equal(expected, report.Header.Rows); Assert.Equal(scope == AnalysisReportScope.SelectedRows, report.Header.SummaryDescribesSourceScope);
         Assert.Equal(scope == AnalysisReportScope.FilteredView ? 2UL : (ulong)source.Files.Count, report.Header.Logical.Files);
@@ -91,6 +93,10 @@ public sealed partial class AnalysisRenderingTests
         Assert.Equal(handles, AnalysisNativeHandles.Count); source.AssertPayloads();
     }
 
+    /// <summary>What a report says: an HTML page without the elements that keep a value's direction, which divide a path.</summary>
+    private static string CapturedText(AnalysisReportFormat format, string text) =>
+        format == AnalysisReportFormat.Html ? Regex.Replace(text, "</?bdi( dir=\"ltr\")?>", "") : text;
+
     private static List<string[]> CapturedCsv(string text)
     {
         using var parser = new TextFieldParser(new StringReader(text)) { TextFieldType = FieldType.Delimited, HasFieldsEnclosedInQuotes = true, TrimWhiteSpace = false };
@@ -112,7 +118,7 @@ public sealed partial class AnalysisRenderingTests
             var receipt = await prepared.ExportReportAsync(report, folder, name, redacted, token);
             Assert.Equal(new FileInfo(Path.Combine(folder, name)).Length, receipt.Bytes);
         }
-        string text = File.ReadAllText(Path.Combine(folder, name)); byte[] original = File.ReadAllBytes(Path.Combine(folder, name));
+        string text = CapturedText(format, File.ReadAllText(Path.Combine(folder, name))); byte[] original = File.ReadAllBytes(Path.Combine(folder, name));
         Assert.Equal(format != AnalysisReportFormat.Csv, report.Header.DetailLimited);
         if (redacted) { Assert.DoesNotContain(source.SourcePath, text); Assert.DoesNotContain("ordinary", text); Assert.DoesNotContain("plain", text); }
         else Assert.Contains(format == AnalysisReportFormat.Markdown ? AnalysisHumanReport.Markdown(source.SourcePath) : source.SourcePath, text);
@@ -214,7 +220,7 @@ public sealed partial class AnalysisRenderingTests
     {
         using var styles = new ProductStyles(); using var ui = new HistoryDialogFixture(480, 620, 20);
         var options = new DiskSpaceWindow.ReportOptions(AnalysisReportFormat.Csv, AnalysisReportScope.SelectedRows, true);
-        var pending = DiskSpaceWindow.ReviewExternalOutputAsync(ui.Dialogs, "captured/folder", "Partial observations remain partial.", "report.html", options, TestContext.Current.CancellationToken);
+        var pending = DiskSpaceWindow.ReviewExternalOutputAsync(ui.Dialogs, "captured/folder", LocalizedText.Rendered("Partial observations remain partial."), "report.html", options, TestContext.Current.CancellationToken);
         await Until(() => ui.Dialogs.IsOpen); Frame(ui.Window); Assert.True(ui.Find("Cancel").IsDefault); Assert.False(ui.Find("Export new report").IsEnabled);
         var name = ui.Window.GetVisualDescendants().OfType<TextBox>().Single(value => AutomationLabel(value) == "Report filename");
         name.Text = "report.csv"; await Until(() => ui.Find("Export new report").IsEnabled); Frame(ui.Window);

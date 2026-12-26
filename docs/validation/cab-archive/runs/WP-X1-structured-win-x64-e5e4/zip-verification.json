@@ -1,0 +1,25 @@
+{
+  "passes": [
+    "zip-evidence.tar.gz"
+  ],
+  "targets": 1,
+  "skipped": [],
+  "cpu_hours": 6.134,
+  "calls": 4590408,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "zip-evidence.tar.gz",
+      "target": "zip-archives",
+      "calls": 4590408,
+      "cpu_seconds": 22080.7,
+      "oracle_skipped": 0
+    }
+  ]
+}

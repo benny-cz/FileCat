@@ -1,0 +1,18 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "cab-mszip-decoder-long-e5e4-1",
+  "target": "cab-mszip-decoder",
+  "family": "cab-read",
+  "cpu_seconds": 12144.498695,
+  "executions": 11604565,
+  "accepted": 41927,
+  "refused": 11562638,
+  "oracle_skipped": 0,
+  "methods": 5,
+  "seeds": 3,
+  "slow_units": 0,
+  "reach": {
+    "mszip-history": 18423
+  },
+  "transport_sha256": "13bf6ffbd73e55692dca95bf99060efcfdc67dd7e6aa4fea6c33f4fb388de19f"
+}

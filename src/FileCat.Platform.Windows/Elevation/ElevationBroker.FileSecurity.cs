@@ -1,7 +1,9 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Platform.Windows.Analysis;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Permissions;
 
 namespace FileCat.Platform.Windows.Elevation;
@@ -16,11 +18,11 @@ public static partial class ElevationBroker
         nint owner, CancellationToken cancellation, Action? sendingClaim = null)
     {
         if (!IsNativeFileSecurityHost)
-            throw new NotSupportedException("This installed FileCat cannot request Windows security operations.");
+            throw Fault.New<NotSupportedException>(ElevationMsg.SecurityRequestsUnsupportedText);
         plan = ElevationPlanCodec.Parse(ElevationPlanCodec.Serialize(plan));
         if (!ElevationPlanCodec.IsFileSecurityPlan(plan) || ElevationPlanCodec.Validate(plan, DateTime.UtcNow).Count != 0)
-            throw new NotSupportedException("This installed FileCat cannot request that Windows security operation.");
-        string helperImage = Locate(portable, out string? reason) ?? throw new NotSupportedException(reason);
+            throw Fault.New<NotSupportedException>(ElevationMsg.SecurityOperationUnsupportedText);
+        string helperImage = Locate(portable, out var reason) ?? throw Fault.New<NotSupportedException>(reason!);
         string requesterImage = Path.Combine(Path.GetDirectoryName(helperImage)!, RequesterExecutableName);
         var scope = plan.Steps[0].FileSecurity!;
         using var requester = NtfsMetadataPeer.HoldSelf(elevated: false);
@@ -28,12 +30,12 @@ public static partial class ElevationBroker
         if (Environment.ProcessId != plan.RequesterProcessId || requester.Creation != scope.RequesterCreatedFileTime ||
             requester.LogonSid.Value != scope.RequesterLogonSid || requester.UserSid.Value != plan.UserSid ||
             !HasTrustedExecutable(requesterImage))
-            throw new UnauthorizedAccessException("This FileCat process does not own the security request.");
+            throw Fault.New<UnauthorizedAccessException>(ElevationMsg.SecurityRequestNotOwnedText);
 
         using var requesterFile = OpenNtfsMetadataImage(requesterImage);
         using var helperFile = OpenNtfsMetadataImage(helperImage);
         if (ImageId(requesterFile) != scope.RequesterImageId)
-            throw new UnauthorizedAccessException("The installed security requester has been replaced.");
+            throw Fault.New<UnauthorizedAccessException>(ElevationMsg.SecurityRequesterReplacedText);
 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(SecurityTimeRemaining(plan, DateTime.UtcNow));
@@ -59,12 +61,12 @@ public static partial class ElevationBroker
 
     internal static FileSecurityOutcome? ServeFileSecurity(ElevationPlan plan, string digest, string brokerDirectory,
         Func<string, DateTime, bool> claimNonce, Func<DateTime> utcNow,
-        Func<string, string, IReadOnlyList<string>, string, Func<bool>, bool> ask)
+        Func<ElevatedVerb, string, IReadOnlyList<string>, string, Func<bool>, bool> ask)
     {
         DateTime now = utcNow();
         if (!IsNativeFileSecurityHost ||
             !ElevationPlanCodec.IsFileSecurityPlan(plan) || ElevationPlanCodec.Validate(plan, now).Count != 0)
-            throw new NotSupportedException("This installed FileCat cannot serve that Windows security request.");
+            throw Fault.New<NotSupportedException>(ElevationMsg.SecurityRequestNotServedText);
 
         ElevatedStep step = plan.Steps[0];
         var scope = step.FileSecurity!;
@@ -76,12 +78,12 @@ public static partial class ElevationBroker
         requester.RequireIdentity(requesterImage, scope.RequesterSession, elevated: false);
         if (requester.Creation != scope.RequesterCreatedFileTime || requester.LogonSid.Value != scope.RequesterLogonSid ||
             requester.UserSid.Value != plan.UserSid || !HasTrustedExecutable(helperImage) || !HasTrustedExecutable(requesterImage))
-            throw new UnauthorizedAccessException("The installed security requester could not be verified.");
+            throw Fault.New<UnauthorizedAccessException>(ElevationMsg.SecurityRequesterNotVerifiedText);
 
         using var requesterFile = OpenNtfsMetadataImage(requesterImage);
         using var helperFile = OpenNtfsMetadataImage(helperImage);
         if (ImageId(requesterFile) != scope.RequesterImageId)
-            throw new UnauthorizedAccessException("The installed security requester has been replaced.");
+            throw Fault.New<UnauthorizedAccessException>(ElevationMsg.SecurityRequesterReplacedText);
 
         DateTime expires = plan.CreatedUtc + ElevationPlanCodec.FileSecurityMaxAge;
         using var deadline = new CancellationTokenSource(SecurityTimeRemaining(plan, utcNow()));
@@ -128,8 +130,8 @@ public static partial class ElevationBroker
                     return Current() && Verify() ? refused : null;
                 using var target = HoldTarget(step, cancellation);
                 if (!Current()) return null;
-                string who = $"Requester {ElevationPlanCodec.DisplayName(requester.UserSid.Value)} ({requester.UserSid.Value}).";
-                string item = ElevationConsent.DisplayText(step.Path!);
+                var who = ElevationMsg.SecurityRequesterText(ElevationPlanCodec.DisplayName(requester.UserSid.Value), requester.UserSid.Value);
+                var item = ElevationConsent.Whole(PathValue.Local(step.Path!));
                 if (inspection == 0)
                 {
                     var review = Task.Run(() => WindowsPermissionService.DescribeAuthorizedChange(step, requester, helper, cancellation),
@@ -140,23 +142,21 @@ public static partial class ElevationBroker
                         return new(FileSecurityOutcome.ChangeReported,
                             Apply: new(FileSecurityChangeStatus.FailedBeforeChange, WindowsFileSecurityPrivilege.PrivilegeNotHeld));
                     bool volumeRoot = scope.Kind == PermissionObjectKind.VolumeRoot;
-                    string scopeText = volumeRoot
-                        ? "This write targets the selected volume root. Existing child ACLs stay in place. New children can inherit these rules."
-                        : $"Hard-link count {scope.LinkCount}. Other names for this file are unknown.";
-                    string impact = review.Owner switch
+                    var scopeText = volumeRoot ? ElevationMsg.SecurityVolumeRootNoteText : ElevationMsg.SecurityLinkCountText(scope.LinkCount);
+                    var impact = review.Owner switch
                     {
-                        { CanUseWriteOwner: true } when noRestore => "The helper uses the administrator's right to write the owner. If Windows denies that access, the change fails: this administrator's token lacks restore privilege.",
-                        { CanUseWriteOwner: true } => "The helper uses the administrator's right to write the owner. If Windows denies that access, approval allows restore privilege for this same owner assignment.",
-                        not null => "The helper uses restore privilege to assign the reviewed owner from the requesting Windows token.",
-                        _ when scope.Sections == PermissionSections.Audit => "The helper uses the system security privilege for this change. Windows audit policy determines whether events are recorded.",
-                        _ when volumeRoot => "The helper overrides discretionary permissions for this single volume-root access change.",
-                        _ => "The helper overrides the file's discretionary permissions for this one reviewed change."
+                        { CanUseWriteOwner: true } when noRestore => ElevationMsg.SecurityOwnerWriteOnlyText,
+                        { CanUseWriteOwner: true } => ElevationMsg.SecurityOwnerWriteOrRestoreText,
+                        not null => ElevationMsg.SecurityOwnerRestoreText,
+                        _ when scope.Sections == PermissionSections.Audit => ElevationMsg.SecurityAuditPrivilegeText,
+                        _ when volumeRoot => ElevationMsg.SecurityOverridesVolumeRootText,
+                        _ => ElevationMsg.SecurityOverridesFileText
                     };
-                    string actor = review.Owner is not null && helper.UserSid != requester.UserSid
-                        ? $" Approving administrator {helper.UserSid.Value}." : "";
-                    bool approved = ask(ElevationPlanCodec.FileSecurityChangeTitle, who + actor,
-                        [$"Change {item}\n{review.Description}\n{scopeText}"],
-                        impact, Current);
+                    var actor = review.Owner is not null && helper.UserSid != requester.UserSid
+                        ? ElevationMsg.SecurityAdministratorText(helper.UserSid.Value) : null;
+                    bool approved = ask(step.Verb, Fmt.Sentences(who, actor).ToString(),
+                        [Fmt.Lines(ElevationMsg.SecurityChangeOfText(item), review.Description, scopeText).ToString()],
+                        impact.ToString(), Current);
                     if (!Current() || !Verify()) return null;
                     if (!approved) return new(FileSecurityOutcome.Declined);
                     mayHaveDispatched = true;
@@ -165,14 +165,15 @@ public static partial class ElevationBroker
                     return Current() && Verify() ? new(FileSecurityOutcome.ChangeReported, Apply: applied) : null;
                 }
 
-                string sections = string.Join(", ", Enum.GetValues<PermissionSections>()
-                    .Where(section => section != 0 && ((int)section & ((int)section - 1)) == 0 && (inspection & section) == section)
-                    .Select(section => section == PermissionSections.Access ? "discretionary ACL (DACL)" :
-                        section == PermissionSections.Audit ? "system audit ACL (SACL)" : section.ToString().ToLowerInvariant()));
-                string kind = scope.Kind == PermissionObjectKind.VolumeRoot ? "volume root" : scope.Kind.ToString().ToLowerInvariant();
-                bool accepted = ask(ElevationPlanCodec.FileSecurityInspectTitle, who,
-                    [$"Inspect {item}\nRead {sections} on this {kind}. Hard-link count {scope.LinkCount}."],
-                    "This approval covers the listed security metadata for one object.", Current);
+                var sections = Fmt.List(SectionNames(inspection), ListKind.Plain);
+                var read = scope.Kind switch
+                {
+                    PermissionObjectKind.VolumeRoot => ElevationMsg.SecurityReadsOfVolumeRootText(sections, scope.LinkCount),
+                    PermissionObjectKind.Directory => ElevationMsg.SecurityReadsOfFolderText(sections, scope.LinkCount),
+                    _ => ElevationMsg.SecurityReadsOfFileText(sections, scope.LinkCount),
+                };
+                bool accepted = ask(step.Verb, who.ToString(), [Fmt.Lines(ElevationMsg.SecurityInspectionOfText(item), read).ToString()],
+                    ElevationMsg.SecurityOneObject, Current);
                 if (!Current() || !Verify()) return null;
                 if (!accepted) return new(FileSecurityOutcome.Declined);
                 var result = Task.Run(() => WindowsPermissionService.ReadAuthorized(step, cancellation), CancellationToken.None)
@@ -187,6 +188,16 @@ public static partial class ElevationBroker
                     : new(FileSecurityOutcome.Unavailable);
             }
         }
+    }
+
+    /// <summary>The sections that a request may name, as the plan's own check admits them.</summary>
+    private static IEnumerable<LocalizedText> SectionNames(PermissionSections sections)
+    {
+        if (sections.HasFlag(PermissionSections.Owner)) yield return ElevationMsg.SectionOwnerText;
+        if (sections.HasFlag(PermissionSections.Group)) yield return ElevationMsg.SectionGroupText;
+        if (sections.HasFlag(PermissionSections.Access)) yield return ElevationMsg.SectionAccessText;
+        if (sections.HasFlag(PermissionSections.Inheritance)) yield return ElevationMsg.SectionInheritanceText;
+        if (sections.HasFlag(PermissionSections.Audit)) yield return ElevationMsg.SectionAuditText;
     }
 
     private static Microsoft.Win32.SafeHandles.SafeFileHandle HoldTarget(ElevatedStep step, CancellationToken cancellation)
@@ -211,7 +222,7 @@ public static partial class ElevationBroker
     {
         TimeSpan age = now - plan.CreatedUtc;
         if (age < TimeSpan.Zero || age >= ElevationPlanCodec.FileSecurityMaxAge)
-            throw new TimeoutException("The Windows security request has expired.");
+            throw Fault.New<TimeoutException>(ElevationMsg.SecurityRequestExpiredText);
         return ElevationPlanCodec.FileSecurityMaxAge - age;
     }
 }

@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Content;
@@ -40,7 +42,7 @@ public sealed class HexPatchOverlay : IContentSource
 
     public HexPatchOverlay(IContentSource baseline)
     {
-        if (!baseline.CanSeek || baseline.Length < 0) throw new ArgumentException("Hex editing requires known random-access length.");
+        if (!baseline.CanSeek || baseline.Length < 0) throw Fault.New<ArgumentException>(ContentMsg.HexEditingRequiresKnownRandomAccessText);
         _baseline = baseline;
         Length = baseline.Length;
         _baselineOrigin = baseline is IHexContentOrigin origin ? origin.CaptureHexOrigin() : HexContentContributor.Unknown;
@@ -62,15 +64,15 @@ public sealed class HexPatchOverlay : IContentSource
     {
         ArgumentNullException.ThrowIfNull(contributor);
         if (!Enum.IsDefined(contributor.Protection) || contributor.InputPath is null || contributor.InputPath.Length > 32768 || contributor.Identity is { Length: > 256 })
-            throw new ArgumentException("The hex contributor metadata is invalid or exceeds its bound.", nameof(contributor));
+            throw Fault.Attach(new ArgumentException(ContentMsg.HexContributorMetadataInvalidExceedsIts, nameof(contributor)), ContentMsg.HexContributorMetadataInvalidExceedsItsText);
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_saving) throw new InvalidOperationException("A hex save is in progress.");
+            if (_saving) throw Fault.New<InvalidOperationException>(ContentMsg.HexSaveProgressText);
             if (_contributors.Contains(contributor)) return;
             int bytes = checked(128 + 2 * (contributor.InputPath.Length + (contributor.Identity?.Length ?? 0)));
             if (_contributors.Count >= MaxContributors || bytes > MaxContributorBytes - _contributorBytes)
-                throw new IOException("The hex editor's input provenance limit was reached. Reload before importing another patch.");
+                throw Fault.New<IOException>(ContentMsg.HexEditorsInputProvenanceLimitReachedText);
             _contributors.Add(contributor); _contributorBytes += bytes;
             Interlocked.Increment(ref _revision);
         }
@@ -109,15 +111,15 @@ public sealed class HexPatchOverlay : IContentSource
     public void Write(long offset, ReadOnlySpan<byte> bytes)
     {
         if (offset < 0 || bytes.Length > 1024 * 1024 || offset > Length || bytes.Length > Length - offset)
-            throw new ArgumentOutOfRangeException(nameof(offset), "Hex edits must stay within the original length and one action is limited to 1 MiB.");
+            throw Fault.Attach(new ArgumentOutOfRangeException(nameof(offset), ContentMsg.HexEditsMustStayWithinOriginal(1L << 20)), ContentMsg.HexEditsMustStayWithinOriginalText(1L << 20));
         if (bytes.Length == 0) return;
         var baseBytes = new byte[bytes.Length];
-        if (_baseline.Read(offset, baseBytes) != bytes.Length) throw new IOException("The protected baseline could not be read completely.");
+        if (_baseline.Read(offset, baseBytes) != bytes.Length) throw Fault.New<IOException>(ContentMsg.ProtectedBaselineCouldNotReadCompletelyText);
         var after = bytes.ToArray();
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_saving) throw new InvalidOperationException("A hex save is in progress.");
+            if (_saving) throw Fault.New<InvalidOperationException>(ContentMsg.HexSaveProgressText);
             var before = new byte[bytes.Length];
             for (int i = 0; i < bytes.Length; i++)
             {
@@ -129,7 +131,7 @@ public sealed class HexPatchOverlay : IContentSource
             int newlyTouched = 0;
             for (int i = 0; i < bytes.Length; i++) if (!_original.ContainsKey(offset + i)) newlyTouched++;
             if (_original.Count + newlyTouched > MaxTouchedBytes)
-                throw new IOException($"This edit exceeds the {MaxTouchedBytes / (1024 * 1024)} MiB touched-byte limit. Save or export the patch first.");
+                throw Fault.New<IOException>(ContentMsg.TouchedByteLimitExceededText(MaxTouchedBytes));
             for (int i = 0; i < bytes.Length; i++)
             {
                 long at = offset + i;
@@ -158,7 +160,7 @@ public sealed class HexPatchOverlay : IContentSource
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_saving) throw new InvalidOperationException("A hex save is in progress.");
+            if (_saving) throw Fault.New<InvalidOperationException>(ContentMsg.HexSaveProgressText);
             if (_undo.Last is null) { change = default; return false; }
             var action = _undo.Last.Value;
             _undo.RemoveLast();
@@ -179,7 +181,7 @@ public sealed class HexPatchOverlay : IContentSource
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_saving) throw new InvalidOperationException("A hex save is in progress.");
+            if (_saving) throw Fault.New<InvalidOperationException>(ContentMsg.HexSaveProgressText);
             if (_redo.Count == 0) { change = default; return false; }
             var action = _redo.Pop();
             Apply(action.Offset, action.After);
@@ -233,7 +235,7 @@ public sealed class HexPatchOverlay : IContentSource
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_saving) throw new InvalidOperationException("A hex save is already in progress.");
+            if (_saving) throw Fault.New<InvalidOperationException>(ContentMsg.HexSaveAlreadyProgressText);
             _saving = true;
             return new(SnapshotRanges(), _contributors.ToImmutableArray());
         }
@@ -243,7 +245,7 @@ public sealed class HexPatchOverlay : IContentSource
     {
         lock (_gate)
         {
-            if (!_saving) throw new InvalidOperationException("No hex save is in progress.");
+            if (!_saving) throw Fault.New<InvalidOperationException>(ContentMsg.NoHexSaveProgressText);
             if (committed)
             {
                 _patch.Clear(); _original.Clear(); _undo.Clear(); _redo.Clear(); _undoBytes = 0;
@@ -261,7 +263,7 @@ public sealed class HexPatchOverlay : IContentSource
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_saving) throw new InvalidOperationException("A hex save is in progress.");
+            if (_saving) throw Fault.New<InvalidOperationException>(ContentMsg.HexSaveProgressText);
             _patch.Clear(); _original.Clear(); _undo.Clear(); _redo.Clear(); _undoBytes = 0;
             ResetContributors();
             Interlocked.Increment(ref _revision);

@@ -1,4 +1,6 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -10,18 +12,17 @@ internal sealed class AnalysisSessionAdmission
     private int _reserved;
     private bool _failedClose;
     internal event Action? Changed;
-    internal const string FailedCloseMessage = "An analysis could not close completely. Its place remains reserved until FileCat restarts.";
+    internal static LocalizedText FailedCloseMessage => DiskUsageServicesMsg.AnalysisCouldNotCloseCompletelyText;
     internal bool HasFailedClose { get { lock (_gate) return _failedClose; } }
     internal bool HasCapacity { get { lock (_gate) return _reserved < AnalysisLimits.Sessions; } }
-    internal string Refusal { get { lock (_gate) return "Eight analyses are open or still closing. " + (_failedClose
-        ? "Some could not close completely. Preserve your work and restart FileCat if no analysis finishes closing."
-        : "Wait for an analysis to finish closing before adding another."); } }
+    internal LocalizedText Refusal { get { lock (_gate) return Fmt.Sentences(DiskUsageServicesMsg.EightAnalysesOpenText,
+        _failedClose ? DiskUsageServicesMsg.SomeAnalysesNotClosedText : DiskUsageServicesMsg.WaitForAnalysisToCloseText); } }
     internal Slot Acquire()
     {
         lock (_gate)
         {
             if (_reserved >= AnalysisLimits.Sessions)
-                throw new InvalidOperationException(Refusal);
+                throw Fault.New<InvalidOperationException>(Refusal);
             _reserved++;
         }
         NotifyChanged(); return new(this);
@@ -40,7 +41,7 @@ internal sealed class AnalysisSessionAdmission
         private int _closing;
         internal async Task CloseAfterAsync(Task actualClose)
         {
-            if (Interlocked.Exchange(ref _closing, 1) != 0) throw new InvalidOperationException("Analysis admission already transferred to closure.");
+            if (Interlocked.Exchange(ref _closing, 1) != 0) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.AnalysisAdmissionAlreadyTransferredToClosureText);
             // An unverified failed close keeps its reservation until process exit. Another window
             // must not reclaim it merely because a tab or its error notification disappeared.
             try { await actualClose.ConfigureAwait(false); }

@@ -1,6 +1,8 @@
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -14,7 +16,7 @@ internal static class WindowsArchiveDiscard
     internal static IArchiveDiscardLease Live(JobJournal journal, ArchiveTransactionFacts preparation, WindowsArchiveDirectory directory)
     {
         if (directory.Identity.ToString() != preparation.ParentIdentity || ArchiveDiscardFacts.PrivateFolder(preparation) is not null)
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The transaction is not bound to this archive folder; keep its files.");
+            throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.TransactionNotBoundToThisArchive), ArchivesMsg.TransactionNotBoundToThisArchiveText);
         return new Lease(journal, null, preparation, directory);
     }
 
@@ -26,14 +28,14 @@ internal static class WindowsArchiveDiscard
             ArchiveTransactionFacts preparation;
             try { preparation = recoveryJournal.Journal.RetainedArchiveRecovery().Transactions.Single(facts => facts.Nonce == nonce); }
             catch (InvalidOperationException error)
-            { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The journal lacks one complete unpublished transaction; keep its files for review.", error); }
+            { throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.JournalLacksOneCompleteUnpublishedTransaction, error), ArchivesMsg.JournalLacksOneCompleteUnpublishedTransactionText); }
             if (!ArchiveDiscardFacts.IsDiscardable(preparation) || ArchiveDiscardFacts.PrivateFolder(preparation) is not null)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "These files are not an unpublished transaction beside the archive; keep them for review.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.TheseFilesNotUnpublishedTransactionBeside), ArchivesMsg.TheseFilesNotUnpublishedTransactionBesideText);
             var directory = WindowsArchiveDirectory.Open(Path.GetDirectoryName(preparation.ArchivePath)!);
             try
             {
                 if (directory.Identity.ToString() != preparation.ParentIdentity)
-                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive folder was replaced; keep the recorded files for review.");
+                    throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ArchiveFolderReplacedKeepRecordedFiles), ArchivesMsg.ArchiveFolderReplacedKeepRecordedFilesText);
                 return new Lease(recoveryJournal.Journal, recoveryJournal, preparation, directory);
             }
             catch { directory.Dispose(); throw; }
@@ -54,7 +56,7 @@ internal static class WindowsArchiveDiscard
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             if (!string.Equals(Path.GetDirectoryName(path), directory.DisplayPath, StringComparison.OrdinalIgnoreCase))
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "A recorded transaction file is outside its archive folder; keep it for review.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecordedTransactionFileOutsideItsArchive), ArchivesMsg.RecordedTransactionFileOutsideItsArchiveText);
             return Path.GetFileName(path);
         }
 
@@ -74,7 +76,7 @@ internal static class WindowsArchiveDiscard
 
         public void DestroyArtifact(ArchiveDiscardArtifact artifact, bool resumingIntent, CancellationToken ct)
         {
-            if (!HasArtifact(artifact)) throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "A recorded transaction file disappeared during discard.");
+            if (!HasArtifact(artifact)) throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecordedTransactionFileDisappearedDuringDiscard), ArchivesMsg.RecordedTransactionFileDisappearedDuringDiscardText);
             var file = opened[artifact.Path];
             file.DeleteDiscarded(artifact.Version, ct);
             opened.Remove(artifact.Path); file.Dispose();

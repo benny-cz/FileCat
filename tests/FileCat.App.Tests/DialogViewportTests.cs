@@ -14,12 +14,15 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 
@@ -83,15 +86,15 @@ public sealed class DialogViewportTests
         window.Show();
         try
         {
-            var points = new[]
-            {
+            OverlayLine[] points =
+            [
                 "Action: stop offering recovery reminders",
                 "File changes: none; existing files are not repaired or deleted",
                 "A bounded report remains in Operations",
                 "Path: " + new string('x', 300),
-            };
+            ];
             var pending = dialogs.ConfirmWithCancellationAsync("Stop recovery reminders?",
-                "The journal will close after approval.", "Mark reviewed", danger,
+                LocalizedText.Rendered("The journal will close after approval."), "Mark reviewed", danger,
                 CancellationToken.None, points);
             Layout(window);
             var card = Card(window);
@@ -100,10 +103,10 @@ public sealed class DialogViewportTests
             var initial = Assert.Single(actions, button => button.IsDefault);
             Assert.Equal(danger ? "Cancel" : "Mark reviewed", initial.Content);
             var help = AutomationProperties.GetHelpText(initial);
-            Assert.Contains(points[0], help);
-            Assert.Contains(points[1], help);
-            Assert.Contains(points[2], help);
-            Assert.DoesNotContain(points[3], help);
+            Assert.Contains(points[0].Text, help);
+            Assert.Contains(points[1].Text, help);
+            Assert.Contains(points[2].Text, help);
+            Assert.DoesNotContain(points[3].Text, help);
             dialogs.CancelAll();
             Assert.False(await pending);
         }
@@ -153,7 +156,7 @@ public sealed class DialogViewportTests
             string[] paths = [@"C:\review\folder\a.txt", "/home/review/folder/a.txt",
                 @"\\server\share\folder\a.txt"];
             var lines = paths.Select(path => OverlayDialogService.ReviewLine(
-                $"Move back: \"{path}\" → \"{path}\"")).ToArray();
+                JobsMsg.UndoMoveBackText(PathValue.Shown(path), PathValue.Shown(path)))).ToArray();
             var body = new StackPanel();
             foreach (var line in lines) body.Children.Add(line);
             var pending = ((OverlayDialogService)vm.Dialogs).ShowCustomAsync("Review Undo", body,
@@ -162,7 +165,7 @@ public sealed class DialogViewportTests
             foreach (var (line, path) in lines.Zip(paths))
             {
                 var runs = Assert.IsType<InlineCollection>(line.Inlines).OfType<Run>().ToArray();
-                Assert.Equal($"Move back: \"{path}\" → \"{path}\"", string.Concat(runs.Select(run => run.Text)));
+                Assert.Equal($"Move back: “{path}” → “{path}”", string.Concat(runs.Select(run => run.Text)));
                 int slash = path.LastIndexOfAny(['\\', '/']);
                 string directory = path[..(slash + 1)], name = path[(slash + 1)..];
                 Assert.Equal(2, runs.Count(run => run.Text == directory &&
@@ -189,7 +192,7 @@ public sealed class DialogViewportTests
             var detail = MainViewModel.RegistryImportPreview(change);
             var pending = dialogs.ShowCustomAsync("Review Registry import", new StackPanel
             {
-                Children = { OverlayDialogService.ReviewLine("File: C:\\review\\changes.reg"), detail },
+                Children = { OverlayDialogService.ReviewLine(RegistryMsg.FileText(PathValue.Local(@"C:\review\changes.reg"))), detail },
             }, [new("Cancel", false, IsCancel: true)], resizable: true);
             Layout(window);
             var card = Card(window);
@@ -219,12 +222,12 @@ public sealed class DialogViewportTests
         try
         {
             ProductStyles(window);
-            var job = new Job(new JobRequest { Kind = JobKind.Copy }, "Copy", "local", [], []);
-            var issue = new JobIssue(IssueSeverity.Warning, @"C:\review\source.txt", "The target changed",
+            var job = new Job(new JobRequest { Kind = JobKind.Copy }, LocalizedText.Rendered("Copy"), "local", [], []);
+            var issue = new JobIssue(IssueSeverity.Warning, @"C:\review\source.txt", LocalizedText.Rendered("The target changed"),
                 StepOutcome.Skipped)
             {
                 SourcePath = @"C:\review\source.txt", TargetPath = @"C:\review\target.txt",
-                SourceIsLocal = true, TargetIsLocal = true, RequestedAction = "Copy source to target"
+                SourceIsLocal = true, TargetIsLocal = true, RequestedAction = LocalizedText.Rendered("Copy source to target")
             };
             var pending = OperationIssueDialog.ShowAsync(vm, job, issue);
             Layout(window);
@@ -257,7 +260,8 @@ public sealed class DialogViewportTests
             ProductStyles(window);
             var dialogs = (OverlayDialogService)vm.Dialogs;
             string path = @"C:\review\selected\file.txt";
-            string message = "Destination: " + path + "\nSHA-256 fingerprint: ABCD\n\n" + new string('x', 700);
+            var message = DialogText.Paragraphs(Fmt.Lines(RegistryMsg.CopyKeyDestinationText(PathValue.Local(path)),
+                LocalizedText.Rendered("SHA-256 fingerprint: ABCD")), LocalizedText.Rendered(new string('x', 700)));
             var pending = dialogs.ConfirmAsync("Review destination", message, "Proceed", danger: true);
             Layout(window);
             var card = Card(window);
@@ -299,7 +303,7 @@ public sealed class DialogViewportTests
                 .Select(index => $"Review detail {index}: source and destination remain visible."));
             Task pending = alert
                 ? dialogs.AlertAsync("Review result", message)
-                : dialogs.ConfirmReviewAsync("Review transfer", message,
+                : dialogs.ConfirmReviewAsync("Review transfer", LocalizedText.Rendered(message),
                     ["Action: Copy the reviewed files", "Destination: reviewed folder"], "Copy", danger: true);
             Layout(window);
             var card = Card(window);
@@ -350,11 +354,11 @@ public sealed class DialogViewportTests
             var message = string.Join("\n\n", Enumerable.Range(1, 16)
                 .Select(index => $"Detail {index}: the selected disk may change while mounted; recover files elsewhere."));
             var dialogs = (OverlayDialogService)vm.Dialogs;
-            var keyPoints = new[] { "Source: sample disk", "FileCat only reads this source", "Recover files to another disk" };
+            OverlayLine[] keyPoints = ["Source: sample disk", "FileCat only reads this source", "Recover files to another disk"];
             var review = collapseDetails
-                ? dialogs.ConfirmWithCancellationAsync("Recover deleted files", message, "Scan", true,
+                ? dialogs.ConfirmWithCancellationAsync("Recover deleted files", LocalizedText.Rendered(message), "Scan", true,
                     CancellationToken.None, keyPoints, collapseDetails: true)
-                : dialogs.ConfirmReviewAsync("Recover deleted files", message, keyPoints, "Scan", danger: true);
+                : dialogs.ConfirmReviewAsync("Recover deleted files", LocalizedText.Rendered(message), keyPoints, "Scan", danger: true);
             Layout(window);
             var card = Card(window);
             AssertChrome(window, card);
@@ -390,11 +394,11 @@ public sealed class DialogViewportTests
             ProductStyles(window);
             var item = ItemRef.ForFileSystemPath(Path.Combine(root, "owned.txt"), EntryKind.File);
             var pending = OperationDialogs.ShowDeleteAsync(vm,
-                new DeleteDialogInput([item], "1 item", false, 0, [], false));
+                new DeleteDialogInput([item], LocalizedText.Foreign("1 item"), false, 0, [], false));
             Layout(window);
             var text = Card(window).GetVisualDescendants().OfType<TextBlock>()
                 .Select(block => block.Text).ToArray();
-            Assert.Contains($"Move \"owned.txt\" to {RecycleText.Destination}?", text);
+            Assert.Contains(OperatingSystem.IsWindows() ? "Move “owned.txt” to the Recycle Bin?" : "Move “owned.txt” to the Trash?", text);
             Assert.DoesNotContain(OperatingSystem.IsWindows() ? "Trash" : "Recycle Bin",
                 string.Join(" ", text));
             ((OverlayDialogService)vm.Dialogs).CancelAll();
@@ -424,14 +428,14 @@ public sealed class DialogViewportTests
             Task? pending = null;
             if (operation == "copy")
             {
-                pending = OperationDialogs.ShowTransferAsync(vm, new TransferDialogInput(JobKind.Copy, [item], "1 item",
-                    Path.Combine(root, "target", new string('d', 200)), "a long destination " + longName, 3, true)
-                    { RecoveryReviewNotice = "Review all options before starting this new copy." });
+                pending = OperationDialogs.ShowTransferAsync(vm, new TransferDialogInput(JobKind.Copy, [item], LocalizedText.Foreign("1 item"),
+                    Path.Combine(root, "target", new string('d', 200)), LocalizedText.Foreign("a long destination " + longName), 3, true)
+                    { RecoveryReviewNotice = LocalizedText.Foreign("Review all options before starting this new copy.") });
             }
             else if (operation == "delete")
             {
-                pending = OperationDialogs.ShowDeleteAsync(vm, new DeleteDialogInput([item], "1 item", false, 3,
-                    Enumerable.Range(0, 12).Select(i => (longName, "This location does not support recycling: " + i)).ToArray(), true));
+                pending = OperationDialogs.ShowDeleteAsync(vm, new DeleteDialogInput([item], LocalizedText.Foreign("1 item"), false, 3,
+                    Enumerable.Range(0, 12).Select(i => (longName, LocalizedText.Foreign("This location does not support recycling: " + i))).ToArray(), true));
             }
             else
             {
@@ -526,7 +530,7 @@ public sealed class DialogViewportTests
             string a = Path.Combine(root, "incoming.txt"), b = Path.Combine(root, "existing.txt");
             var info = new FileSystemItemInfo(a, false, false, 1000, DateTime.UtcNow, DateTime.UtcNow, FileAttributes.Normal);
             var job = (Job)Activator.CreateInstance(typeof(Job), BindingFlags.Instance | BindingFlags.NonPublic,
-                null, [new JobRequest { Kind = JobKind.Copy }, "Copy to " + new string('d', 200), "viewport",
+                null, [new JobRequest { Kind = JobKind.Copy }, LocalizedText.Rendered("Copy to " + new string('d', 200)), "viewport",
                     new[] { a }, new[] { b }], null)!;
             var pending = OperationDialogs.ShowDecisionAsync(vm, new PendingDecision(job,
                 new ConflictRequest("File conflict", new string('n', 200), info, info with { Path = b }, a, b,

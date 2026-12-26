@@ -1,7 +1,10 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -20,13 +23,13 @@ public partial class WindowsFileOperations : IDecryptedCopyReviewProvider
         {
             if (input.IsInvalid) throw new Win32Exception(Marshal.GetLastPInvokeError());
             RequireEfsCopySource(input);
-            string parentPath = Path.GetDirectoryName(Path.GetFullPath(destination)) ?? throw new IOException("The output has no destination folder.");
+            string parentPath = Path.GetDirectoryName(Path.GetFullPath(destination)) ?? throw Fault.New<IOException>(WindowsMsg.OutputHasNoDestinationFolderText);
             parent = CreateFileForIdentity(Long(parentPath), NtFile.ReadAttributes | NtFile.Synchronize, NtFile.ShareAll, 0, existing,
                 metadataDirectory | noFollow, 0);
             if (parent.IsInvalid) throw new Win32Exception(Marshal.GetLastPInvokeError());
             uint attributes = NtFile.GetBasic(parent).FileAttributes;
             if (!NtFile.IsDirectory(attributes) || NtFile.IsReparsePoint(attributes))
-                throw new IOException("The destination folder could not be bound to an ordinary directory.");
+                throw Fault.New<IOException>(WindowsMsg.DestinationFolderCouldNotBoundToText);
             var volume = GetVolumeInfo(destination);
             bool allowRemoteFileIndex = volume.IsRemote && volume.FileSystem is { } format &&
                 !format.Equals("ReFS", StringComparison.OrdinalIgnoreCase);
@@ -35,7 +38,7 @@ public partial class WindowsFileOperations : IDecryptedCopyReviewProvider
             transferred = true;
             return review;
         }
-        catch (Win32Exception ex) { throw new IOException("Windows could not hold the source and destination for review: " + ex.Message, ex); }
+        catch (Win32Exception ex) { throw Fault.New<IOException>(WindowsMsg.WindowsCouldNotHoldSourceDestinationText(ErrorText.ForPeople(ex)), ex); }
         finally { if (!transferred) { input.Dispose(); parent?.Dispose(); } }
     }
 
@@ -43,7 +46,7 @@ public partial class WindowsFileOperations : IDecryptedCopyReviewProvider
     {
         uint attributes = NtFile.GetBasic(source).FileAttributes;
         if ((attributes & (uint)FileAttributes.Encrypted) == 0 || NtFile.IsDirectory(attributes) || NtFile.IsReparsePoint(attributes))
-            throw new IOException("The source is no longer an ordinary EFS-encrypted file.");
+            throw Fault.New<IOException>(WindowsMsg.SourceNoLongerOrdinaryEfsEncryptedText);
     }
 
     private sealed class DecryptedCopyReview(WindowsFileOperations owner, string source, string destination,
@@ -54,7 +57,7 @@ public partial class WindowsFileOperations : IDecryptedCopyReviewProvider
         public void Copy(FileCopyOptions options, CopyProgressCallback? progress, CancellationToken ct)
         {
             if (_used || input.IsClosed || parent.IsClosed || !options.AllowDecryptedDestination)
-                throw new InvalidOperationException("Review the bound decrypted copy again before making another attempt.");
+                throw Fault.New<InvalidOperationException>(WindowsMsg.ReviewBoundDecryptedCopyAgainBeforeText);
             _used = true;
             owner.CopyFileCore(source, destination, options, progress, ct, this);
         }
@@ -67,22 +70,22 @@ public partial class WindowsFileOperations : IDecryptedCopyReviewProvider
             {
                 RequireEfsCopySource(actualSource);
                 if (ProtectedHexFile.Identity(actualSource) != inputIdentity)
-                    throw new IOException("Windows opened a different source from the reviewed EFS file.");
+                    throw Fault.New<IOException>(WindowsMsg.WindowsOpenedDifferentSourceFromReviewedText);
                 uint parentAttributes = NtFile.GetBasic(parent).FileAttributes;
                 if (!NtFile.IsDirectory(parentAttributes) || NtFile.IsReparsePoint(parentAttributes))
-                    throw new IOException("The reviewed output folder changed before the copy.");
+                    throw Fault.New<IOException>(WindowsMsg.ReviewedOutputFolderChangedBeforeCopyText);
                 int status = NtFile.TryOpen(parent, Path.GetFileName(destination),
                     NtFile.ReadAttributes | NtFile.Synchronize, NtFile.ShareAll, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint,
                     out var opened);
                 using var expectedDestination = opened;
                 if (status < 0)
-                    throw new IOException("The output could not be opened under the reviewed folder.",
-                        NtFile.Error(status, "Open the reviewed output"));
+                    throw Fault.New<IOException>(WindowsMsg.OutputCouldNotOpenedUnderReviewedText,
+                        NtFile.Error(status, WindowsMsg.OpenReviewedOutputText));
                 if (NtFile.IsReparsePoint(NtFile.GetBasic(expectedDestination).FileAttributes) ||
                     !SameDestination(expectedDestination, actualDestination))
-                    throw new IOException("Windows opened a different destination from the reviewed copy.");
+                    throw Fault.New<IOException>(WindowsMsg.WindowsOpenedDifferentDestinationFromReviewedText);
             }
-            catch (Win32Exception ex) { throw new IOException("Windows could not verify the reviewed copy handles: " + ex.Message, ex); }
+            catch (Win32Exception ex) { throw Fault.New<IOException>(WindowsMsg.WindowsCouldNotVerifyReviewedCopyText(ErrorText.ForPeople(ex)), ex); }
         }
 
         private bool SameDestination(SafeFileHandle expected, SafeFileHandle actual)
@@ -91,7 +94,7 @@ public partial class WindowsFileOperations : IDecryptedCopyReviewProvider
             {
                 var identity = ProtectedHexFile.Identity(expected);
                 if (identity.VolumeSerial == 0 || identity.FileId.All(digit => digit == '0'))
-                    throw new IOException("Windows did not provide a usable destination file identity.");
+                    throw Fault.New<IOException>(WindowsMsg.WindowsDidNotProvideUsableDestinationText);
                 return identity == ProtectedHexFile.Identity(actual);
             }
             catch (Win32Exception ex) when (allowRemoteFileIndex && ex.NativeErrorCode is 1 or 50 or 87)
@@ -116,7 +119,7 @@ public partial class WindowsFileOperations : IDecryptedCopyReviewProvider
             throw new Win32Exception(Marshal.GetLastPInvokeError());
         ulong index = ((ulong)native.IndexHigh << 32) | native.IndexLow;
         if (native.VolumeSerial == 0 || index == 0)
-            throw new IOException("The remote destination did not provide a usable file identity.");
+            throw Fault.New<IOException>(WindowsMsg.RemoteDestinationDidNotProvideUsableText);
         return (native.VolumeSerial, index);
     }
 

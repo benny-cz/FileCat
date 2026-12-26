@@ -1,60 +1,66 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
+/// <summary>Why a scan has no recorded result.</summary>
+internal enum RecordedResultFailureCause { ScratchBudget, FreeSpaceReserve, Other }
+
 public sealed partial class DiskSpaceViewModel
 {
-    private string? _capturedPreviewNotice;
+    private LocalizedText? _capturedPreviewNotice;
+    private WeakReference<AnalysisIndexedAcquisition>? _transferredPanelRuntime;
     internal bool IsIndexedRuntimePreview => !_disposed && _acquisition?.IndexedStorage == true && _session is { UsesMemoryFallback: false };
     private bool FinishedWithoutRecordedResult => _session is { Completion.IsCompletedSuccessfully: true, DatasetDescriptor: null };
-    private string RecordedResultFailure => (_session?.ScratchLimitReached switch
+    private LocalizedText RecordedResultFailure => Fmt.Sentences(DiskUsageMsg.RecordedResultFailureText(_session?.ScratchLimitReached switch
     {
-        AnalysisScratchLimit.Budget => "The private scratch budget was reached before the recorded result was ready.",
-        AnalysisScratchLimit.FreeSpaceReserve => "Private scratch reached its free-space reserve before the recorded result was ready.",
-        _ => "The recorded result could not be prepared."
-    }) + " The bounded preview remains available.";
-    internal string? RuntimePreviewNotice => _capturedPreviewNotice ?? (IsIndexedRuntimePreview
+        AnalysisScratchLimit.Budget => RecordedResultFailureCause.ScratchBudget,
+        AnalysisScratchLimit.FreeSpaceReserve => RecordedResultFailureCause.FreeSpaceReserve,
+        _ => RecordedResultFailureCause.Other
+    }), DiskUsageMsg.BoundedPreviewRemainsText);
+    internal LocalizedText? RuntimePreviewNotice => _capturedPreviewNotice ?? (IsIndexedRuntimePreview
         ? FinishedWithoutRecordedResult
-            ? RecordedResultFailure + " Try a narrower scan to record more of the selected scope."
-            : "Live preview of a bounded subset. Marks and selection apply to this displayed revision. Open the recorded result after scanning to explore every recorded entry."
+            ? Fmt.Sentences(RecordedResultFailure, DiskUsageMsg.TryNarrowerScanText)
+            : DiskUsageMsg.LivePreviewBoundedSubsetMarksSelectionText
         : null);
     internal bool CanOpenRecordedResult => RecordedResultUnavailableReason is null;
-    internal string? RecordedResultUnavailableReason => RecordedResultUnavailableReasonFor(null);
-    private string? RecordedResultUnavailableReasonFor(Guid? reviewedRequest) => _disposed ? "This analysis is closed."
-        : !IsIndexedRuntimePreview || _acquisition is null ? "This view has no pending full recorded result."
+    internal LocalizedText? RecordedResultUnavailableReason => RecordedResultUnavailableReasonFor(null);
+    private LocalizedText? RecordedResultUnavailableReasonFor(Guid? reviewedRequest) => _disposed ? DiskUsageMsg.ThisAnalysisClosedText
+        : !IsIndexedRuntimePreview || _acquisition is null ? DiskUsageMsg.ThisViewHasNoPendingFullText
         : reviewedRequest is not null && _deferredIndexedReady?.Request != reviewedRequest
-            ? "The deferred selection was canceled or replaced. No reviewed matches were opened."
+            ? DiskUsageMsg.DeferredSelectionCanceledReplacedNoReviewedText
         : HasDeferredSelection && (reviewedRequest is null || _deferredIndexedReady?.Request != reviewedRequest)
-            ? "Review or cancel the pending after-scan selection first. This keeps its captured matches with the recorded scan."
+            ? DiskUsageMsg.ReviewCancelPendingAfterScanSelectionText
         : _actualWork.HasUnconfirmedClose || _bindingCloseError is not null || _session!.SourceCloseFailures != 0
-            ? "Source cleanup could not be confirmed. Preserve this result before restarting FileCat."
+            ? DiskUsageMsg.SourceCleanupCouldNotConfirmedPreserveText
         : IsPreparing || IsRescanning || !_session!.Completion.IsCompletedSuccessfully
-            ? "Wait for the scan and its source handles to finish closing."
+            ? DiskUsageMsg.WaitScanItsSourceHandlesToText
         : _session.DatasetDescriptor is null ? RecordedResultFailure
         : _building || _interaction != 0 && !(reviewedRequest is not null && _interaction == 1)
-            ? "Finish the current view update or chart interaction first."
-        : Tree is null || _publishedView is null ? "Wait for the preview revision to be displayed."
+            ? DiskUsageMsg.FinishCurrentViewUpdateChartInteractionText
+        : Tree is null || _publishedView is null ? DiskUsageMsg.WaitPreviewRevisionToDisplayedText
         : null;
 
     internal async Task<AnalysisDatasetLease> AcquireRecordedDatasetAsync(CancellationToken cancellation)
     {
-        if (RecordedResultUnavailableReason is { } reason) throw new InvalidOperationException(reason);
-        return await _session!.AcquireDatasetAsync(cancellation) ?? throw new InvalidOperationException("The full recorded result is unavailable.");
+        if (RecordedResultUnavailableReason is { } reason) throw Fault.New<InvalidOperationException>(reason);
+        return await _session!.AcquireDatasetAsync(cancellation) ?? throw Fault.New<InvalidOperationException>(DiskUsageMsg.FullRecordedResultUnavailableText);
     }
 
     // Called only after the full view has finished its fallible native preparation. No source
     // factory is decoded from observations. The caller either publishes or rolls back this move.
     internal RecordedResultHandoff DetachRecordedResultOwner(Guid? reviewedRequest = null)
     {
-        if (RecordedResultUnavailableReasonFor(reviewedRequest) is { } reason) throw new InvalidOperationException(reason);
+        if (RecordedResultUnavailableReasonFor(reviewedRequest) is { } reason) throw Fault.New<InvalidOperationException>(reason);
         var preview = CaptureDisplayedRevision();
         try { return new(this, preview); }
         catch { preview.Dispose(); throw; }
     }
 
-    internal void RecordedResultPublished() => SetStatus("The recorded result opened in another tab. This captured preview, its marks and review basket were kept.");
+    internal void RecordedResultPublished() => SetStatus(DiskUsageMsg.RecordedResultOpenedAnotherTabThis);
 
     internal sealed class RecordedResultHandoff
     {
@@ -62,7 +68,7 @@ public sealed partial class DiskSpaceViewModel
         private readonly AnalysisSession _session;
         private readonly AnalysisSnapshot? _observation;
         private readonly AnalysisSnapshotLease? _capturedOwner;
-        private readonly string? _notice;
+        private readonly LocalizedText? _notice;
         private readonly AnalysisPhase _phase;
         private readonly ImmutableDictionary<string, AnalysisVolumeCapacity> _capacities;
         private bool _settled;
@@ -78,10 +84,11 @@ public sealed partial class DiskSpaceViewModel
             ObjectDisposedException.ThrowIf(model._disposed, model);
             model._capturedOwner = preview; model._observation = preview.Snapshot;
             model._capturedVolumeCapacities = _session.VolumeCapacities;
+            model._transferredPanelRuntime = new(Acquisition);
             model._acquisition = null; model._session = null; model.Dirty = false;
             model.Phase = preview.Snapshot.Phase is AnalysisPhase.Scanning or AnalysisPhase.Refreshing or AnalysisPhase.Paused or AnalysisPhase.Pausing or AnalysisPhase.Ready
                 ? AnalysisPhase.Stopped : preview.Snapshot.Phase;
-            model._capturedPreviewNotice = "Captured preview. Its displayed subset and review references remain unchanged; the full recorded result has its own tab.";
+            model._capturedPreviewNotice = DiskUsageMsg.CapturedPreviewItsDisplayedSubsetReviewText;
         }
 
         internal void Commit() { _settled = true; }
@@ -92,6 +99,7 @@ public sealed partial class DiskSpaceViewModel
             if (_model._disposed) return false; // The prepared view must close the moved owner.
             _model._capturedOwner?.Dispose(); _model._capturedOwner = _capturedOwner; _model._observation = _observation;
             _model._acquisition = Acquisition; _model._session = _session; _model.Phase = _phase;
+            _model._transferredPanelRuntime = null;
             _model._capturedPreviewNotice = _notice;
             _model._capturedVolumeCapacities = _capacities;
             return true;

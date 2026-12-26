@@ -1,0 +1,267 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Archives2",
+  "messages": {
+    "NameEmpty": {
+      "text": "The name is empty.",
+      "role": "error",
+      "note": "Why a name for a file or folder in an archive is refused; sometimes after “Not added: ” or after the name and a colon."
+    },
+    "PathTooLong": {
+      "text": "The path is too long.",
+      "role": "error",
+      "note": "Why a name for a file or folder in an archive is refused; sometimes after “Not added: ” or after the name and a colon."
+    },
+    "PathHasTooManyFolders": {
+      "text": "The path has too many folders.",
+      "role": "error",
+      "note": "Why a name for a file or folder in an archive is refused; sometimes after “Not added: ” or after the name and a colon."
+    },
+    "UseRelativePath": {
+      "text": "Use a relative path with '/' between folders.",
+      "role": "error",
+      "note": "Why a name for a file or folder in an archive is refused; sometimes after “Not added: ” or after the name and a colon."
+    },
+    "DotPathPartsNotAllowed": {
+      "text": "Empty, \".\", and \"..\" path parts are not allowed.",
+      "role": "error",
+      "note": "Why a name for a file or folder in an archive is refused; “.” and “..” are such parts of a path."
+    },
+    "PartHasInvalidCharacters": {
+      "text": "“{part}” contains characters that are not valid in file names.",
+      "args": { "part": "name" },
+      "role": "error",
+      "note": "{part}: one folder's or file's name out of a path in an archive."
+    },
+    "MemberNameProblem": {
+      "text": "“{member}”: {problem}",
+      "args": { "member": "path", "problem": "msg" },
+      "role": "error",
+      "note": "{member}: the name wanted for a file or folder in an archive. {problem}: why FileCat refuses it, a whole sentence such as “The path is too long.”."
+    },
+    "EncryptedMembersCannotBeRecreated": {
+      "text": "The archive has encrypted members (for example “{member}”), which FileCat cannot re-create, so it cannot be changed here.",
+      "args": { "member": "path" },
+      "role": "error",
+      "note": "Members are the files and folders in an archive. {member}: the path of one of them."
+    },
+    "RenamingWouldCreateDuplicate": {
+      "text": "Renaming would create two members named “{member}”; nothing was changed.",
+      "args": { "member": "path" },
+      "role": "error",
+      "note": "Members are the files and folders in an archive.",
+      "safety": true
+    },
+    "NotAdded": {
+      "text": "Not added: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: why a file was not added to the archive, a whole sentence such as “The path is too long.”."
+    },
+    "MemberDamagedNothingChanged": {
+      "text": "The member “{member}” is damaged (its checksum does not match), so the archive was not changed. Test the archive for details.",
+      "args": { "member": "path" },
+      "role": "error",
+      "note": "A member is a file in an archive. “Test” is the command that checks an archive.",
+      "safety": true
+    },
+    "MemberExpandsBeyondDeclaredSize": {
+      "text": "The member “{member}” expands beyond its declared size; the archive was not changed.",
+      "args": { "member": "path" },
+      "role": "error",
+      "note": "A member is a file in an archive.",
+      "safety": true
+    },
+    "MemberExceedsExpansionRatio": {
+      "text": "The member “{member}” exceeds the expansion-ratio limit (possible decompression bomb); the archive was not changed.",
+      "args": { "member": "path" },
+      "role": "error",
+      "note": "A member is a file in an archive. A decompression bomb is a small archive that unpacks into a huge amount of data.",
+      "safety": true
+    },
+    "MemberDidNotReadBack": {
+      "text": "“{member}” did not read back correctly; the original was kept.",
+      "args": { "member": "path" },
+      "role": "error",
+      "note": "{member}: a file in the rebuilt archive. The original: the archive as it was before the change.",
+      "safety": true
+    },
+    "AllMembersIntact": {
+      "text": { "one": "{count} member intact", "other": "all {count} members intact" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The first part of the result of a test of ZIP archives, with commas between the parts: “all 12 members intact, 3 encrypted (not tested)”. Members are the files and folders in an archive.",
+      "deferred": true
+    },
+    "MembersIntact": {
+      "text": { "one": "{count} member intact", "other": "{count} members intact" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The first part of the result of a test of ZIP archives, with commas between the parts: “12 members intact, 2 damaged”. Members are the files and folders in an archive.",
+      "deferred": true
+    },
+    "MembersDamaged": {
+      "text": { "one": "{count} damaged", "other": "{count} damaged" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of the result of a test of ZIP archives: how many files in the archive are damaged.",
+      "deferred": true
+    },
+    "MembersEncrypted": {
+      "text": { "one": "{count} encrypted (not tested)", "other": "{count} encrypted (not tested)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of the result of a test of ZIP archives: how many files in the archive are encrypted.",
+      "deferred": true
+    },
+    "ArchivesNotReadable": {
+      "text": { "one": "{count} archive not readable", "other": "{count} archives not readable" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The last part of the result of a test of ZIP archives, with commas between the parts.",
+      "deferred": true
+    },
+    "OneArchiveIntact": {
+      "text": { "one": "{count} member intact.", "other": "{count} members intact." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "The result of the test of one ZIP archive. Members are the files and folders in an archive."
+    },
+    "OneArchiveIntactBut": {
+      "text": { "one": "{count} member intact, {others}.", "other": "{count} members intact, {others}." },
+      "args": { "count": "count", "others": "msg" },
+      "plural": "count",
+      "role": "error",
+      "note": "The result of the test of one ZIP archive. {others}: “2 damaged”, “3 encrypted (not tested)”, or both with a comma between them. Members are the files and folders in an archive."
+    },
+    "DamagedExpandsBeyondDeclaredSize": {
+      "text": "Damaged: it expands beyond its declared size.",
+      "role": "error",
+      "note": "The result of the test of one file in a ZIP archive."
+    },
+    "DamagedChecksumOrSize": {
+      "text": "Damaged: its checksum or size does not match.",
+      "role": "error",
+      "note": "The result of the test of one file in a ZIP archive."
+    },
+    "Damaged": {
+      "text": "Damaged: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "The result of the test of one file in a ZIP archive. {reason}: what the library that unpacks it says, in a sentence."
+    },
+    "NotReadableZipArchive": {
+      "text": "Not a readable ZIP archive: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, a whole sentence of FileCat's or the message of the library that reads ZIP archives."
+    },
+    "MissingArchivePlan": {
+      "text": "Missing archive plan.",
+      "role": "error",
+      "note": "A technical message, shown as details: the job that changes an archive was started without the list of its changes (the plan)."
+    },
+    "TypedArchiveConflictReviewUnavailableThis": {
+      "text": "Typed archive conflict review is unavailable for this ZIP backend.",
+      "role": "error"
+    },
+    "ArchiveNeedsFolder": {
+      "text": "The archive needs a folder.",
+      "role": "error"
+    },
+    "ArchiveReadOnlyClearItsRead": {
+      "text": "The archive is read-only; clear its read-only attribute first.",
+      "role": "error"
+    },
+    "ItemWithThisNameAlreadyExists": {
+      "text": "An item with this name already exists; choose another name, or add to the existing archive.",
+      "role": "error"
+    },
+    "ThisZipEditNoLongerIdentifies": {
+      "text": "This ZIP edit no longer identifies one regular member. Save a copy of the edit and review the archive.",
+      "role": "error"
+    },
+    "ArchiveFileBlocksFolderNeededThis": {
+      "text": "An archive file blocks a folder needed for this move. Rename or remove that member first.",
+      "role": "error"
+    },
+    "NotAddedMemberWithThisName": {
+      "text": "Not added: a member with this name exists, and replacing was not chosen.",
+      "role": "error"
+    },
+    "ExistingZipMemberHasTooMany": {
+      "text": "An existing ZIP member has too many path components to update safely.",
+      "role": "error"
+    },
+    "RetainedEditHasNoModificationTime": {
+      "text": "The retained edit has no modification time.",
+      "role": "error"
+    },
+    "SourceFileRequired": {
+      "text": "A source file is required.",
+      "role": "error"
+    },
+    "FileToAddNoLongerExists": {
+      "text": "The file to add no longer exists.",
+      "role": "error"
+    },
+    "SourceLinkLinksNotAddedTo": {
+      "text": "The source is a link; links are not added to ZIP archives.",
+      "role": "error"
+    },
+    "SourceFolderRequired": {
+      "text": "A source folder is required.",
+      "role": "error"
+    },
+    "NotAddedLinksNotStoredZip": {
+      "text": "Not added: links are not stored in ZIP archives and are not followed.",
+      "role": "error"
+    },
+    "SourceGrewWhileItBeingMoved": {
+      "text": "The source grew while it was being moved into the archive.",
+      "role": "error"
+    },
+    "RetainedEditExceedsItsReviewedSize": {
+      "text": "The retained edit exceeds its reviewed size.",
+      "role": "error"
+    },
+    "SourceChangedLengthWhileItBeing": {
+      "text": "The source changed length while it was being moved into the archive.",
+      "role": "error"
+    },
+    "RetainedEditChangedWhileItsZip": {
+      "text": "The retained edit changed while its ZIP member was written.",
+      "role": "error"
+    },
+    "RebuiltArchiveDoesNotHavePlanned": {
+      "text": "The rebuilt archive does not have the planned members; the original was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "RebuiltArchivesMembersOutOrderOriginal": {
+      "text": "The rebuilt archive's members are out of order; the original was kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ArchivedContentDiffersFromMoveSource": {
+      "text": "The archived content differs from the move source; the originals were kept.",
+      "role": "error",
+      "safety": true
+    },
+    "RebuiltZipMemberDoesNotMatch": {
+      "text": "The rebuilt ZIP member does not match the complete retained edit.",
+      "role": "error"
+    },
+    "OnlyArchivesFoldersCanTested": {
+      "text": "Only archives in folders can be tested.",
+      "role": "error"
+    }
+  }
+}

@@ -32,7 +32,7 @@ public sealed class SelectedDiskInterfaceSourceTests
     public void Volume_selection_distinguishes_byte_clones_on_different_disk_interfaces()
     {
         const string clonedGuid = "a75c39bd-652d-4efb-871e-6a4a1e93e127";
-        var original = new PhysicalDisk(7, 64 * 1024 * 1024, "A", "virtual", false, [], clonedGuid, @"\\?\SCSI#FileCat#A");
+        var original = new PhysicalDisk(7, 64 * 1024 * 1024, "A", DiskBus.Virtual, false, [], clonedGuid, @"\\?\SCSI#FileCat#A");
         var replacement = original with { Number = 7, Model = "B", InterfacePath = @"\\?\SCSI#FileCat#B" };
 
         Assert.NotNull(SelectedDiskInterfaceSource.VolumeSelectionIdentity(original));
@@ -47,7 +47,7 @@ public sealed class SelectedDiskInterfaceSourceTests
     public void Volume_selection_distinguishes_same_interface_and_guid_with_changed_disk_length()
     {
         const string clonedGuid = "a75c39bd-652d-4efb-871e-6a4a1e93e127";
-        var selected = new PhysicalDisk(7, 64 * 1024 * 1024, "A", "virtual", false, [], clonedGuid, @"\\?\SCSI#FileCat#slot7");
+        var selected = new PhysicalDisk(7, 64 * 1024 * 1024, "A", DiskBus.Virtual, false, [], clonedGuid, @"\\?\SCSI#FileCat#slot7");
         var replacement = selected with { Length = 128 * 1024 * 1024, Model = "B" };
 
         Assert.NotEqual(SelectedDiskInterfaceSource.VolumeSelectionIdentity(selected),
@@ -58,7 +58,7 @@ public sealed class SelectedDiskInterfaceSourceTests
     public void Volume_selection_distinguishes_same_interface_guid_and_length_with_changed_disk_number()
     {
         const string clonedGuid = "a75c39bd-652d-4efb-871e-6a4a1e93e127";
-        var selected = new PhysicalDisk(7, 64 * 1024 * 1024, "A", "virtual", false, [], clonedGuid, @"\\?\SCSI#FileCat#slot7");
+        var selected = new PhysicalDisk(7, 64 * 1024 * 1024, "A", DiskBus.Virtual, false, [], clonedGuid, @"\\?\SCSI#FileCat#slot7");
         var replacement = selected with { Number = 8, Model = "B" };
 
         Assert.NotEqual(SelectedDiskInterfaceSource.VolumeSelectionIdentity(selected),
@@ -69,7 +69,7 @@ public sealed class SelectedDiskInterfaceSourceTests
     public void Whole_disk_selection_distinguishes_same_interface_guid_and_length_with_changed_disk_number()
     {
         const string clonedGuid = "a75c39bd-652d-4efb-871e-6a4a1e93e127";
-        var selected = new PhysicalDisk(7, 64 * 1024 * 1024, "A", "virtual", false, [], clonedGuid, @"\\?\SCSI#FileCat#slot7");
+        var selected = new PhysicalDisk(7, 64 * 1024 * 1024, "A", DiskBus.Virtual, false, [], clonedGuid, @"\\?\SCSI#FileCat#slot7");
         var replacement = selected with { Number = 8, Model = "B" };
 
         Assert.NotNull(SelectedDiskInterfaceSource.WholeDiskSelectionIdentity(selected));

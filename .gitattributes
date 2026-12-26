@@ -10,15 +10,42 @@
 *.zip binary
 *.pdf binary
 
+# The Flatpak host service's files are packaged from the checkout as they are.
+eng/flatpak-bridge/* text eol=lf
+# So are the Flatpak's desktop files, and the pacman recipe that eng/arch/build-package.sh fills in.
+eng/flatpak/* text eol=lf
+eng/arch/filecat-flatpak-bridge/* text eol=lf
+
+# The localization tool reads and writes these with LF line ends on every system.
+lang/** text eol=lf
+**/Messages/*.messages.json text eol=lf
+**/Messages/*.g.cs text eol=lf
+eng/localization/messages/** text eol=lf
+eng/localization/cldr/** text eol=lf
+eng/localization/*.json text eol=lf
+eng/localization/accepted/** text eol=lf
+tests/FileCat.Localization.Tests/Fixtures/** text eol=lf
+
+# What the code wrote before the localization changed it (docs/design/localization/TESTS.md, section 1): LF only.
+tests/*/Baseline/** text eol=lf
+tests/Shared/Catalogs/** -text
+
 # Preserve the exact upstream license bytes in installer source/evidence.
 eng/installer/licenses/InnoSetup-6.7.1.txt -text
 # Frozen notice/snapshot bytes retain original line endings and whitespace.
 licenses/dependencies/** -text -whitespace
+licenses/terminal-dependencies/** -text -whitespace
+licenses/terminal-windows-dependencies/** -text -whitespace
 licenses/appimage-runtime/** -text -whitespace
+licenses/appimage-runtime-aarch64/** -text -whitespace
+# The terminal's manual page is packaged from a Linux checkout byte for byte.
+eng/linux/filecat-tui.1 text eol=lf
 # XADMaster's LGPL text ships byte for byte (licenses/xadmaster/README.md pins its SHA-256).
 licenses/xadmaster/LICENSE -text
 # SharpCompress's license texts and notices ship byte for byte (licenses/sharpcompress/SHA256SUMS pins them).
 licenses/sharpcompress/** -text
+# The Unicode license of the CLDR data ships byte for byte (licenses/cldr/README.md pins its SHA-256).
+licenses/cldr/LICENSE -text
 # The vendored AppImage runtime, its upstream sources and the source-bundle files keep their exact bytes.
 eng/linux/appimage-runtime/** -text
 
@@ -37,3 +64,13 @@ docs/validation/filesystem-details/receipts/2026-11-20-windows-sparse-copy-disk-
 docs/validation/filesystem-details/receipts/2026-11-20-windows-sparse-copy-revision-x64.xml -text -whitespace
 # The macOS archive worker launcher's plists are read by codesign and the system as they are: LF only.
 src/FileCat.App/MacOS/** text eol=lf
+
+# CAB case receipts identify the exact checked-in inventory and evidence bytes.
+eng/validation/cab-archive/test-cases.json text eol=lf
+docs/validation/cab-archive/**/*.json text eol=lf
+# CAB machine receipts keep their producer bytes for the recorded SHA-256 values.
+docs/validation/cab-archive/runs/**/*.json -text -whitespace
+docs/validation/cab-archive/runs/**/*.trx -text -whitespace
+docs/validation/cab-archive/runs/**/*.log -text -whitespace
+tests/FileCat.Core.Tests/TestData/Archives/FileCat.Cab*.cab binary
+tests/FileCat.Core.Tests/TestData/Archives/FileCat.Cab.json text eol=lf

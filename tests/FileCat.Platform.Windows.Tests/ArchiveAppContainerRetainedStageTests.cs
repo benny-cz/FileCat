@@ -1,6 +1,7 @@
 using System.Formats.Tar;
 using System.Buffers.Binary;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
 using FileCat.Core.Jobs;
@@ -41,7 +42,7 @@ public sealed partial class ArchiveAppContainerTests
                 captured.Keys.Select(id => new ArchiveTransformAddition("file" + id, ArchiveMemberType.File, id)).ToArray(), ct);
             string target = Path.Combine(root, "result.tar");
             using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                Archive = new(target, null, [], Profile: profile) }, "marked creation", "owned", [], []));
+                Archive = new(target, null, [], Profile: profile) }, LocalizedText.Rendered("marked creation"), "owned", [], []));
             using var prepared = await ArchiveJournaledContainerPreparation.PrepareAsync(journal, target, plan, null, captured,
                 (nonce, kind, maximum) => directory.ReserveArtifact(nonce, (WindowsArchiveArtifactKind)kind, maximum), directory.CreateArtifact,
                 new((nonce, cpu) => application ? ArchiveAppContainer.StartTransform(executable, nonce, cpu) : ArchiveAppContainer.Start(executable, "archive-transform " + nonce, cpu)),
@@ -159,7 +160,7 @@ public sealed partial class ArchiveAppContainerTests
                 var plan = ArchiveTarTransformPlan.Create(profile, assessment, [state.Input(3)], source is null ? [] :
                     [new(ArchiveChangeKind.Replace, new(assessment!.CatalogRevision, "old", ArchiveMemberType.File, 0), inputId: 3)], [new("added", ArchiveMemberType.File, 3)], ct);
                 using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                    Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, "owned journaled TAR preparation", "owned", [], []));
+                    Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: profile) }, LocalizedText.Rendered("owned journaled TAR preparation"), "owned", [], []));
                 ArchiveAppContainer? transform = null, verifier = null;
                 using var prepared = await ArchiveJournaledContainerPreparation.PrepareAsync(journal, Path.Combine(root, update ? "original.tar" : "result.tar"), plan, source,
                     new Dictionary<int, ArchiveRetainedBinding> { [3] = new(input, state) },

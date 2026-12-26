@@ -57,7 +57,7 @@ public sealed class AttributeColorTests
             foreach (var theme in ThemeManager.Names)
             {
                 ThemeManager.Apply(theme);
-                Color Resource(string key) => ((ISolidColorBrush)Application.Current!.FindResource(key)!).Color;
+                Color Resource(string key) => ((ISolidColorBrush)Avalonia.Application.Current!.FindResource(key)!).Color;
                 Color Name(EntryKind kind, string name, EntryFlags flags, bool marked = false, bool cursor = false) =>
                     ((ISolidColorBrush)list.NameBrush(new EntryData(name, kind) { Flags = flags }, marked, cursor)).Color;
                 Color compressed = Resource("FcTextCompressed"), encrypted = Resource("FcTextEncrypted");
@@ -73,8 +73,19 @@ public sealed class AttributeColorTests
                 Assert.Equal(encrypted, Name(EntryKind.File, "keys.dat", EntryFlags.Encrypted | EntryFlags.System));
                 // Marks, the cursor, and unavailability keep their own meaning.
                 Assert.Equal(Resource("FcTextMarked"), Name(EntryKind.File, "notes.txt", EntryFlags.Compressed, marked: true));
-                Assert.Equal(Resource("FcFocusText"), Name(EntryKind.File, "secret.txt", EntryFlags.Encrypted, cursor: true));
+                bool reverseVideo = ThemeManager.Current == ThemePalette.Terminal;
+                Color cursorInk = Resource(reverseVideo ? "FcListFocusText" : "FcFocusText");
+                Assert.Equal(cursorInk, Name(EntryKind.File, "secret.txt", EntryFlags.Encrypted, cursor: true));
+                Assert.Equal(reverseVideo ? cursorInk : Resource("FcTextMarked"),
+                    Name(EntryKind.File, "secret.txt", EntryFlags.Encrypted, marked: true, cursor: true));
                 Assert.Equal(Resource("FcActionableDimText"), Name(EntryKind.File, "gone.txt", EntryFlags.Compressed | EntryFlags.Unavailable));
+                if (reverseVideo)
+                {
+                    var cursorFill = Resource("FcListFocusBackground");
+                    Assert.True(ThemeManager.Contrast(cursorInk, cursorFill) >= 4.5);
+                    Assert.True(ThemeManager.Contrast(Resource("FcListFocusSecondary"), cursorFill) >= 4.5);
+                    Assert.True(ThemeManager.Contrast(Resource("FcPanel"), cursorFill) >= 3);
+                }
                 // Items with neither keep their usual colors.
                 Assert.Equal(Resource("FcTextExecutable"), Name(EntryKind.File, "tool.exe", EntryFlags.None));
                 Assert.Equal(Resource("FcTextDirectory"), Name(EntryKind.Directory, "Plain", EntryFlags.None));

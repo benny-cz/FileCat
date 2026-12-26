@@ -18,6 +18,44 @@ public sealed class MtpCapabilityTests : IDisposable
 
     private readonly string _local = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "filecat-mtp-caps", Guid.NewGuid().ToString("N")[..8])).FullName;
 
+    [Fact]
+    public void Listed_device_object_identity_reaches_live_review_but_not_the_persisted_item()
+    {
+        var provider = new MtpProvider();
+        var parent = new Location(Schemes.Mtp, "Storage", session: "test-device");
+        var entry = new EntryData("photo.bin", EntryKind.File, 5, 638_000_000_000_000_000)
+        { Tag = new MtpObjectTag("object-A", IsStorage: false) };
+        ItemRef selected = provider.GetItemRef(parent, entry);
+        Assert.Equal("object-A", selected.ProviderSourceIdentity);
+        Assert.DoesNotContain("object-A", System.Text.Json.JsonSerializer.Serialize(selected), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Named_device_parent_chain_rejects_moved_or_replaced_folders()
+    {
+        var location = new Location(Schemes.Mtp, "Storage/Album/inner", session: "test-device");
+        var objects = new Dictionary<string, PortableObject>(StringComparer.Ordinal)
+        {
+            ["storage-id"] = Folder("storage-id", "Storage", "DEVICE"),
+            ["album-id"] = Folder("album-id", "Album", "storage-id"),
+            ["inner-id"] = Folder("inner-id", "inner", "album-id"),
+        };
+        PortableObject? Get(string id) => objects.GetValueOrDefault(id);
+        Assert.True(MtpProvider.NamedParentChainMatches(location, "inner-id", Get));
+
+        objects["album-id"] = Folder("album-id", "Album", "elsewhere");
+        Assert.False(MtpProvider.NamedParentChainMatches(location, "inner-id", Get));
+        objects["album-id"] = Folder("album-id", "Album", "storage-id");
+        objects.Remove("inner-id");
+        Assert.False(MtpProvider.NamedParentChainMatches(location, "inner-id", Get));
+        Assert.False(MtpProvider.NamedParentChainMatches(
+            location.WithPath("Storage//Album/inner"), "inner-id", Get));
+
+        static PortableObject Folder(string id, string name, string parent) =>
+            new(id, name, IsFolder: true, IsStorage: name == "Storage", Size: -1,
+                ModifiedUtc: DateTime.MinValue, CanDelete: true, IsHidden: false, ParentId: parent);
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_local, recursive: true); } catch (IOException) { }
@@ -74,9 +112,9 @@ public sealed class MtpCapabilityTests : IDisposable
         var folder = storage.WithPath("Internal Storage/DCIM/100APPLE");
         Assert.Equal(Read | LocationCapabilities.Delete, mtp.GetCapabilities(folder));
         Assert.Equal(Read | LocationCapabilities.Delete, mtp.GetCapabilities(storage));
-        Assert.StartsWith("The device does not let a computer create folders on it", mtp.ExplainUnavailable(folder, LocationCapabilities.CreateDirectory));
-        Assert.Equal("Devices do not report changes; press Ctrl+R to refresh.", mtp.ExplainUnavailable(folder, LocationCapabilities.Watch));
-        Assert.Equal(LocationCapabilities.Enumerate, mtp.GetCapabilities(storage.WithPath(string.Empty)));
+        Assert.StartsWith("The device does not let a computer create folders on it", mtp.ExplainUnavailable(folder, LocationCapabilities.CreateDirectory).ToString());
+        Assert.Equal("Devices do not report changes; press Ctrl+R to refresh.", mtp.ExplainUnavailable(folder, LocationCapabilities.Watch).ToString());
+        Assert.Equal(Read, mtp.GetCapabilities(storage.WithPath(string.Empty)));
         Assert.Equal(LocationCapabilities.Enumerate, mtp.GetCapabilities(MtpProvider.Devices));
         // A device FileCat has not opened yet: everything, and the device decides.
         Assert.Equal(Read | Writes | LocationCapabilities.Delete, mtp.GetCapabilities(new Location(Schemes.Mtp, "Internal shared storage/Download", session: "another")));

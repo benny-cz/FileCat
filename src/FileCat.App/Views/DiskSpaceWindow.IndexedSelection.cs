@@ -9,9 +9,12 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -25,60 +28,51 @@ public sealed partial class DiskSpaceWindow
         private CancellationTokenSource? _memberCaptureCancel;
         private bool _capturingMembers, _updatingMarks, _reviewingBasket;
         private ulong? _basketInspection;
-        private string _referenceInspectionLabel = "basket";
+        private bool _inspectsBasket = true;
         private readonly TextBlock _selectionSummary = new() { TextWrapping = TextWrapping.Wrap };
-        private readonly Button _markFocused = new() { Content = "Toggle focused mark" }, _markMembers = new() { Content = "Mark current members" },
-            _clearMarks = new() { Content = "Clear marks" }, _stageBasket = new() { Content = "Add to review basket" },
-            _reviewBasket = new() { Content = "Review captured basket" }, _clearBasket = new() { Content = "Clear review basket" },
-            _reviewMarked = new() { Content = "Review marked entries" }, _recountMarks = new() { Content = "Update mark counts", IsVisible = false },
-            _markMatches = new() { Content = "Mark matching files in this scope" };
+        private readonly Button _markFocused = new() { Content = DiskUsageWindowMsg.ToggleFocusedMark }, _markMembers = new() { Content = DiskUsageWindow2Msg.MarkCurrentMembers },
+            _clearMarks = new() { Content = DiskUsageWindowMsg.ClearMarks }, _stageBasket = new() { Content = DiskUsageWindow2Msg.AddToReviewBasket },
+            _reviewBasket = new() { Content = DiskUsageWindowMsg.ReviewCapturedBasket }, _clearBasket = new() { Content = DiskUsageWindowMsg.ClearReviewBasket },
+            _reviewMarked = new() { Content = DiskUsageWindowMsg.ReviewMarkedEntries }, _recountMarks = new() { Content = DiskUsageWindowMsg.UpdateMarkCounts, IsVisible = false },
+            _markMatches = new() { Content = DiskUsageWindowMsg.MarkMatchingFilesThisScope };
 
-        private Control MarkedRow(AnalysisTreeItem item, Control row)
-        {
-            var panel = new DockPanel { LastChildFill = true };
-            if (item.NodeId is { } id)
-            {
-                var check = new CheckBox { Tag = id, IsChecked = _selection.Marks.Contains(id), Margin = new Thickness(4, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
-                AutomationProperties.SetName(check, "Mark captured entry " + item.Name + " [" + id + "]");
-                check.IsCheckedChanged += (_, _) => { if (!_updatingMarks && !_disposed && check.IsChecked != _selection.Marks.Contains(id)) ToggleMark(id); };
-                panel.Children.Add(check);
-            }
-            else panel.Children.Add(new Border { Width = 30 });
-            // The list item takes its name from this panel, else from the row's record ("AnalysisHierarchyRow { Path = …", I653).
-            AutomationProperties.SetName(panel, AutomationProperties.GetName(row));
-            panel.Children.Add(row); return panel;
-        }
         private void AddSelectionControls()
         {
             AutomationProperties.SetAutomationId(_selectionSummary, "Indexed captured selection");
+            // L-23: the selection model, said once where its counts show, as in the memory view.
+            ToolTip.SetTip(_selectionSummary, new RichTip(DiskUsageWindowMsg.FocusMarksReviewBasket, detail: SelectionModelHelp));
+            AutomationProperties.SetHelpText(_selectionSummary, SelectionModelHelp);
             AutomationProperties.SetLiveSetting(_selectionSummary, AutomationLiveSetting.Polite);
+            // L-23: a command's explanation is its usual help, so its tooltip keeps it when M-16 offers it again; set as a
+            // bare tooltip, the first Offer replaced it with the title alone.
+            static void Explain(Button button, string help)
+            {
+                AutomationProperties.SetHelpText(button, help);
+                ToolTip.SetTip(button, new RichTip(button.Content as string ?? "", detail: help));
+            }
             var bar = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
             foreach (var button in new[] { _markFocused, _markMembers, _markMatches, _clearMarks, _reviewMarked, _reviewDuplicates, _reviewCleanup, _stageBasket, _reviewBasket, _reviewBasketActions, _clearBasket, _recountMarks }) bar.Children.Add(button);
             bar.Children.Add(_openPanelResults);
             _openPanelResults.Click += (_, _) => _ = OpenPanelResultsAsync();
             _main.Children.Add(_selectionSummary); _main.Children.Add(bar);
-            var deferred = new Button { Content = "Select all after scan completes", IsEnabled = false };
-            const string deferredReason = "This is a captured inventory. Use Mark matching files in this scope, or start a new live analysis to request selection after its scan.";
-            ToolTip.SetTip(deferred, new RichTip("Captured inventory", detail: deferredReason));
-            AutomationProperties.SetHelpText(deferred, deferredReason);
-            _main.Children.Add(deferred);
+            // M-16: a captured inventory never runs a scan, so it offers no selection after one.
             _showCapturedFolder.Click += (_, _) => _ = ShowCapturedFolderAsync();
-            ToolTip.SetTip(_showCapturedFolder, new RichTip("Show the captured folder", detail: "Find the selected entry in this inventory's recorded folder structure. No live location is opened. Display filters are cleared with an explanation if they hide the entry."));
-            ToolTip.SetTip(_markMembers, new RichTip("Capture current group members", detail: "Marks the captured real entries of the focused group or current group scope. Hidden aliases are excluded. Marks do not include entries observed later. At most 100,000 distinct paths can be marked."));
-            ToolTip.SetTip(_stageBasket, new RichTip("Add captured entries", detail: "Add the current marks, or the focused real entry when no paths are marked, to the review basket. Later filtering and navigation do not change this membership."));
+            Explain(_showCapturedFolder, DiskUsageWindowMsg.FindSelectedEntryThisInventorysRecorded);
+            Explain(_markMembers, DiskUsageWindowMsg.MarksCapturedRealEntriesFocusedGroup(100_000));
+            Explain(_stageBasket, AddToBasketHelp);
             _markFocused.Click += (_, _) => { if (_focus != 0) ToggleMark(_focus); };
             _markMembers.Click += (_, _) => _ = MarkMembersAsync();
-            ToolTip.SetTip(_markMatches, new RichTip("Capture matching files", detail: "Marks regular-file matches in the current captured scope and query. Focus does not narrow the scope. Context folders, hidden aliases and future observations are excluded. At most 100,000 distinct paths can be marked."));
+            Explain(_markMatches, DiskUsageWindowMsg.MarksRegularFileMatchesCurrentCaptured(100_000));
             _markMatches.Click += (_, _) => _ = MarkMatchingFilesAsync();
             _clearMarks.Click += (_, _) => { CancelTableRange(); _memberCaptureCancel?.Cancel(); _selection.ClearMarks(); RefreshSelection(); };
             _stageBasket.Click += (_, _) =>
             {
                 try { _selection.StageCaptured(_selection.Marks.Count != 0 ? _selection.Marks : _focus == 0 ? [] : [_focus]); RefreshSelection(); }
-                catch (InvalidOperationException error) { _status.Text = error.Message; }
+                catch (InvalidOperationException error) { _status.Text = ErrorText.ForPeople(error); }
             };
             _reviewBasket.Click += (_, _) => _ = ReviewCapturedAsync(basket: true);
             _reviewCleanup.Click += (_, _) => _ = ReviewCleanupAsync(AnalysisVerb.Recycle);
-            AutomationProperties.SetHelpText(_reviewCleanup, "Review marked entries, or the focused real entry when there are no marks.");
+            AutomationProperties.SetHelpText(_reviewCleanup, DiskUsageWindow2Msg.ReviewMarkedEntriesFocusedRealEntry);
             _reviewBasketActions.Click += (_, _) => _ = ReviewCleanupAsync(AnalysisVerb.Recycle, basket: true);
             _reviewMarked.Click += (_, _) => _ = ReviewCapturedAsync(basket: false);
             _reviewDuplicates.Click += (_, _) => _ = ReviewDuplicatesAsync();
@@ -86,7 +80,9 @@ public sealed partial class DiskSpaceWindow
             _clearBasket.Click += (_, _) => { _selection.ClearBasket(); RefreshSelection(); };
             _list.AddHandler(KeyDownEvent, (_, args) =>
             {
-                if (args.Key == Key.Space && _window.FocusManager?.GetFocusedElement() is not CheckBox) HandleKeys(args);
+                // M-23: as in memory tabs, the keymap's Disk usage commands reach the tab before the list's own navigation.
+                if (args.Key == Key.Space && _window.FocusManager?.GetFocusedElement() is CheckBox) return;
+                if (args.Key is Key.Space or Key.Enter || _window.ResolveAnalysisKey(args, FileCat.Core.Commands.CommandContext.DiskSpace) is not null) HandleKeys(args);
             }, RoutingStrategies.Tunnel);
             bool pressed = false, wired = false; IPointer? pointer = null;
             _list.AddHandler(PointerPressedEvent, (_, args) =>
@@ -116,7 +112,7 @@ public sealed partial class DiskSpaceWindow
             if (_disposed) return;
             CancelTableRange();
             try { _selection.ToggleMark(path); }
-            catch (InvalidOperationException error) { _status.Text = error.Message; }
+            catch (InvalidOperationException error) { _status.Text = ErrorText.ForPeople(error); }
             RefreshSelection();
         }
         private void RefreshSelection()
@@ -129,18 +125,23 @@ public sealed partial class DiskSpaceWindow
             RefreshClipboardButton();
             _bindIndexedSource.IsVisible = IndexedRecordedChoice() is not null;
             ScheduleMarkVisibility();
-            _markFocused.IsEnabled = _focus != 0;
-            _showCapturedFolder.IsEnabled = _focus != 0;
-            _markMembers.IsEnabled = _grouping is not null && !_capturingMembers;
-            _markMatches.IsEnabled = !_capturingMembers && !_actualWork.HasUnconfirmedClose;
-            _clearMarks.IsEnabled = _selection.Marks.Count != 0 || _capturingMembers;
-            _stageBasket.IsEnabled = _selection.Marks.Count != 0 || _focus != 0;
-            _reviewBasket.IsEnabled = _selection.Basket.Count != 0 && !_reviewingBasket;
-            _reviewCleanup.IsEnabled = _selection.Marks.Count != 0 || _focus != 0;
-            _reviewBasketActions.IsEnabled = _selection.Basket.Count != 0;
-            _reviewMarked.IsEnabled = _selection.Marks.Count != 0 && !_reviewingBasket;
-            _reviewDuplicates.IsEnabled = _reviewMarked.IsEnabled;
-            _clearBasket.IsEnabled = _selection.Basket.Count != 0;
+            // M-16: each disabled command says why.
+            var noFocus = _focus != 0 ? null : DiskUsageWindowMsg.SelectEntryChartListFirstText;
+            var noMarks = _selection.Marks.Count != 0 ? null : DiskUsageWindowMsg.MarkEntriesFirstText;
+            var emptyBasket = _selection.Basket.Count != 0 ? null : DiskUsageWindowMsg.ReviewBasketEmptyAddEntriesToText;
+            var reviewing = _reviewingBasket ? DiskUsageWindowMsg.ReviewOpenText : null;
+            Offer(_markFocused, noFocus);
+            Offer(_showCapturedFolder, noFocus);
+            Offer(_markMembers, _grouping is null ? DiskUsageWindowMsg.GroupEntriesFirstMembersMarkedByText : _capturingMembers ? DiskUsageWindowMsg.GroupMembersBeingMarkedText : null);
+            Offer(_markMatches, _capturingMembers ? DiskUsageWindowMsg.GroupMembersBeingMarkedText : _actualWork.HasUnconfirmedClose ? DiskUsageMsg.ClosingSourceCouldNotConfirmedKeepText : null);
+            Offer(_clearMarks, _selection.Marks.Count != 0 || _capturingMembers ? null : DiskUsageWindowMsg.NothingMarkedText);
+            Offer(_stageBasket, _selection.Marks.Count != 0 || _focus != 0 ? null : DiskUsageWindowMsg.MarkEntriesSelectOneFirstText);
+            Offer(_reviewBasket, emptyBasket ?? reviewing);
+            Offer(_reviewCleanup, _selection.Marks.Count != 0 || _focus != 0 ? null : DiskUsageWindowMsg.MarkEntriesSelectOneFirstText);
+            Offer(_reviewBasketActions, emptyBasket);
+            Offer(_reviewMarked, noMarks ?? reviewing);
+            Offer(_reviewDuplicates, noMarks ?? reviewing);
+            Offer(_clearBasket, emptyBasket is null ? null : DiskUsageWindowMsg.ReviewBasketAlreadyEmptyText);
             _updatingMarks = true;
             try { foreach (var check in _list.GetVisualDescendants().OfType<CheckBox>()) if (check.Tag is ulong path) check.IsChecked = _selection.Marks.Contains(path); }
             finally { _updatingMarks = false; }
@@ -150,21 +151,21 @@ public sealed partial class DiskSpaceWindow
         {
             if (_disposed || _capturingMembers || _actualWork.HasUnconfirmedClose || _grouping is not { } groups) return;
             CancelTableRange();
-            if (_focus != 0) { try { _selection.MarkCaptured([_focus]); } catch (InvalidOperationException error) { _status.Text = error.Message; } RefreshSelection(); return; }
+            if (_focus != 0) { try { _selection.MarkCaptured([_focus]); } catch (InvalidOperationException error) { _status.Text = ErrorText.ForPeople(error); } RefreshSelection(); return; }
             using var actualWork = _actualWork.Enter(); using var cancel = CancellationTokenSource.CreateLinkedTokenSource(_selectionLifetime.Token);
             _memberCaptureCancel = cancel; _capturingMembers = true;
-            string? key = _groupFocus ?? _groupKey; _status.Text = "Capturing this group's observed members…"; RefreshSelection();
+            string? key = _groupFocus ?? _groupKey; _status.Text = DiskUsageWindowMsg.CapturingThisGroupsObservedMembers; RefreshSelection();
             try
             {
                 var captured = await groups.CaptureMembersAsync(key, cancellation: cancel.Token);
                 cancel.Token.ThrowIfCancellationRequested(); if (_disposed) return;
                 var identity = _source.Descriptor.Identity;
                 if (captured.SessionId != identity.SessionId || captured.Epoch != identity.Epoch || captured.Revision != identity.Revision)
-                    throw new InvalidOperationException("The captured group belongs to another observation revision.");
-                _selection.MarkCaptured(captured.NodeIds); _status.Text = $"Captured {captured.NodeIds.Length:N0} real group members. Existing marks are retained.";
+                    throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.CapturedGroupBelongsToAnotherObservationText);
+                _selection.MarkCaptured(captured.NodeIds); _status.Text = DiskUsageWindowMsg.CapturedGroupMembers(captured.NodeIds.Length);
             }
-            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { if (!_disposed) _status.Text = "Member capture canceled. No captured members were added."; }
-            catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = "Member capture was not applied. " + AnalysisNames.Display(error.Message, 500); }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { if (!_disposed) _status.Text = DiskUsageWindowMsg.MemberCaptureCanceledNoCapturedMembers; }
+            catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = DiskUsageWindowMsg.MemberCaptureNotApplied(ErrorText.ForPeople(error)); }
             finally { _capturingMembers = false; if (ReferenceEquals(_memberCaptureCancel, cancel)) _memberCaptureCancel = null; RefreshSelection(); }
         }
 
@@ -175,7 +176,7 @@ public sealed partial class DiskSpaceWindow
             using var actual = _actualWork.Enter(); using var cancel = CancellationTokenSource.CreateLinkedTokenSource(_selectionLifetime.Token);
             _memberCaptureCancel = cancel; _capturingMembers = true;
             var groups = _grouping; var explorer = _explorer; string? key = _groupKey; ulong folder = _scope;
-            _status.Text = "Capturing matching files in this displayed scope and revision…"; RefreshSelection();
+            _status.Text = DiskUsageMsg.CapturingMatchingFilesThisDisplayedScope; RefreshSelection();
             try
             {
                 var captured = groups is not null ? await groups.CaptureMatchingFilesAsync(key, cancellation: cancel.Token) :
@@ -183,16 +184,16 @@ public sealed partial class DiskSpaceWindow
                 cancel.Token.ThrowIfCancellationRequested(); if (_disposed) return;
                 var identity = _source.Descriptor.Identity;
                 if (captured.SessionId != identity.SessionId || captured.Epoch != identity.Epoch || captured.Revision != identity.Revision)
-                    throw new InvalidOperationException("These captured matches belong to another observation revision.");
+                    throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.TheseCapturedMatchesBelongToAnotherText);
                 _selection.MarkCaptured(captured.NodeIds);
-                _status.Text = $"Marked {captured.NodeIds.Length:N0} matching file paths from this captured scope. Existing marks are retained; future entries are not selected.";
+                _status.Text = DiskUsageWindowMsg.MarkedMatchingFiles(captured.NodeIds.Length);
             }
-            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { if (!_disposed) _status.Text = "Matching-file capture canceled. No captured matches were added."; }
-            catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = "Matching-file capture was not applied. " + AnalysisNames.Display(error.Message, 500); }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { if (!_disposed) _status.Text = DiskUsageMsg.MatchingFileCaptureCanceledNoCaptured; }
+            catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = DiskUsageWindowMsg.MatchingCaptureNotApplied(ErrorText.ForPeople(error)); }
             finally { _capturingMembers = false; if (ReferenceEquals(_memberCaptureCancel, cancel)) _memberCaptureCancel = null; RefreshSelection(); }
         }
 
-        private sealed record BasketEntry(ulong Id, string Label) { public override string ToString() => Label; }
+        private sealed record BasketEntry(ulong Id, LocalizedText Label) { public override string ToString() => Label; }
         private async Task ReviewCapturedAsync(bool basket)
         {
             if (_disposed || _reviewingBasket || Current().Count == 0 || _actualWork.HasUnconfirmedClose) return;
@@ -201,14 +202,16 @@ public sealed partial class DiskSpaceWindow
             using var reviewCancel = CancellationTokenSource.CreateLinkedTokenSource(_selectionLifetime.Token); var reviewToken = reviewCancel.Token;
             ulong[] captured = Current().Order().ToArray(); int offset = 0; bool closed = false, loading = false;
             var closer = new DialogCloser(); var list = new ListBox { MinHeight = 120, MaxHeight = 320 };
-            AutomationProperties.SetName(list, basket ? "Captured basket entries" : "Captured marked entries");
+            AutomationProperties.SetName(list, basket ? DiskUsageWindowMsg.CapturedBasketEntries : DiskUsageWindowMsg.CapturedMarkedEntries);
             var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            var previous = new Button { Content = "Previous basket entries" }; var next = new Button { Content = "Next basket entries" };
-            var remove = new Button { Content = basket ? "Remove selected from basket" : "Unmark selected entry" }; var inspect = new Button { Content = basket ? "Inspect captured basket entry" : "Inspect captured marked entry" };
+            // L-11: the page buttons name what the dialog lists, as the memory view's do: the basket, or the marked entries.
+            var previous = new Button { Content = basket ? DiskUsageWindowMsg.PreviousBasketEntries : DiskUsageWindowMsg.PreviousMarkedEntries };
+            var next = new Button { Content = basket ? DiskUsageWindowMsg.NextBasketEntries : DiskUsageWindowMsg.NextMarkedEntries };
+            var remove = new Button { Content = basket ? DiskUsageWindowMsg.RemoveSelectedFromBasket : DiskUsageWindowMsg.UnmarkSelectedEntry }; var inspect = new Button { Content = basket ? DiskUsageWindowMsg.InspectCapturedBasketEntry : DiskUsageWindowMsg.InspectCapturedMarkedEntry };
             list.SelectionChanged += (_, _) => ReviewButtons();
             var bar = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { previous, next, remove, inspect } };
-            var body = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = "Captured entries for review, including entries hidden by the current scope or filters. No files are changed here. " +
-                (basket ? "Removing an entry changes only this basket." : "Unmarking an entry does not change the review basket."), TextWrapping = TextWrapping.Wrap }, label, list, bar } };
+            var body = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = Fmt.Sentences(DiskUsageWindowMsg.CapturedEntriesForReviewText, DiskUsageWindowMsg.NoFilesChangedHereText,
+                basket ? DiskUsageWindowMsg.RemovingChangesOnlyBasketText : DiskUsageWindowMsg.UnmarkingKeepsBasketText), TextWrapping = TextWrapping.Wrap }, label, list, bar } };
             using var registration = _selectionLifetime.Token.Register(() => Dispatcher.UIThread.Post(() => closer.Close(null)));
             try
             {
@@ -219,15 +222,15 @@ public sealed partial class DiskSpaceWindow
                 {
                     if (list.SelectedItem is not BasketEntry entry || !Current().Contains(entry.Id)) return;
                     if (basket) _selection.RemoveFromBasket(entry.Id); else { CancelTableRange(); _selection.ToggleMark(entry.Id); }
-                    var replacement = entry with { Label = entry.Label + RemovedLabel() };
+                    var replacement = entry with { Label = Fmt.Parts(entry.Label, RemovedLabel()) };
                     list.ItemsSource = list.Items.OfType<BasketEntry>().Select(row => row.Id == entry.Id ? replacement : row).ToArray(); list.SelectedItem = replacement;
                     RefreshSelection(); ReviewLabel(); ReviewButtons();
                 };
-                inspect.Click += (_, _) => { if (list.SelectedItem is BasketEntry entry) { closer.Close(null); _basketInspection = entry.Id; _referenceInspectionLabel = basket ? "basket" : "marked"; _selectedGroupedItem = null; _groupFocus = null; _ = InspectAsync(entry.Id); } };
-                await _window._dialogs.ShowCustomAsync(basket ? "Review captured basket" : "Review marked entries", body, [new DialogButton("Keep files / Close review", false, IsDefault: true, IsCancel: true)], closer: closer);
+                inspect.Click += (_, _) => { if (list.SelectedItem is BasketEntry entry) { closer.Close(null); _basketInspection = entry.Id; _inspectsBasket = basket; _selectedGroupedItem = null; _groupFocus = null; _ = InspectAsync(entry.Id); } };
+                await _window._dialogs.ShowCustomAsync(basket ? DiskUsageWindowMsg.ReviewCapturedBasketTitle : DiskUsageWindowMsg.ReviewMarkedEntriesTitle, body, [new DialogButton(DiskUsageWindowMsg.KeepFilesCloseReview, false, IsDefault: true, IsCancel: true)], closer: closer);
             }
             catch (OperationCanceledException) when (reviewToken.IsCancellationRequested) { }
-            catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = "Captured selection review is unavailable. " + AnalysisNames.Display(error.Message, 500); }
+            catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed) _status.Text = DiskUsageWindowMsg.SelectionReviewUnavailable(ErrorText.ForPeople(error)); }
             finally { closed = true; reviewCancel.Cancel(); closer.Close(null); _reviewingBasket = false; RefreshSelection(); }
             async Task LoadAsync(int requestedOffset)
             {
@@ -241,18 +244,18 @@ public sealed partial class DiskSpaceWindow
                     {
                         if (closed || _disposed) return;
                         var path = await _source.ReadPathAsync(captured[at], reviewToken);
-                        rows.Add(new(path.Id, AnalysisNames.DisplayName(path, 256) + " · captured location " + AnalysisNames.Display(path.RootId, 64) + " · entry " + path.Id +
-                            (Current().Contains(path.Id) ? "" : RemovedLabel())));
+                        rows.Add(new(path.Id, Fmt.Parts(DialogText.WholeName(AnalysisNames.DisplayName(path, 256)), DiskUsageMsg.QueryLocationText(path.RootId),
+                            DiskUsageWindowMsg.EntryNumberText((long)path.Id), Current().Contains(path.Id) ? null : RemovedLabel())));
                     }
                     if (closed || _disposed) return;
                     offset = requestedOffset; list.ItemsSource = rows; ReviewLabel();
                 }
-                catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!closed && !_disposed) label.Text = "This page is unavailable. " + AnalysisNames.Display(error.Message, 500); }
+                catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!closed && !_disposed) label.Text = DiskUsageWindowMsg.PageUnavailable(ErrorText.ForPeople(error)); }
                 finally { loading = false; if (!closed && !_disposed) ReviewButtons(); }
             }
             ImmutableHashSet<ulong> Current() => basket ? _selection.Basket : _selection.Marks;
-            string RemovedLabel() => basket ? " · removed from basket" : " · no longer marked";
-            void ReviewLabel() => label.Text = $"Captured entries {offset + 1:N0}–{offset + list.ItemCount:N0} of {captured.Length:N0}. " + (basket ? $"Current basket: {Current().Count:N0}." : $"Currently marked: {Current().Count:N0}.");
+            LocalizedText RemovedLabel() => basket ? DiskUsageWindowMsg.RemovedFromBasketText : DiskUsageWindowMsg.NoLongerMarkedText;
+            void ReviewLabel() => label.Text = CapturedEntriesPage(offset, list.ItemCount, captured.Length, basket, Current().Count);
             void ReviewButtons()
             {
                 previous.IsEnabled = !loading && offset != 0; next.IsEnabled = !loading && offset + list.ItemCount < captured.Length;

@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -20,7 +22,7 @@ public static partial class AnalysisComparisonFormat
     {
         ArgumentNullException.ThrowIfNull(io); ArgumentNullException.ThrowIfNull(storageDevices);
         ArgumentNullException.ThrowIfNull(createScratch); ArgumentNullException.ThrowIfNull(createProfileQuota); ArgumentNullException.ThrowIfNull(openInput);
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         var devices = storageDevices.Include(inputDevice);
         await ExternalLoads.WaitAsync(cancellation).ConfigureAwait(false);
         long reservation = 0;
@@ -36,11 +38,11 @@ public static partial class AnalysisComparisonFormat
                 AnalysisPrivateDirectory? scratch = createScratch(); AnalysisProfileQuota? quota = null;
                 try
                 {
-                    quota = createProfileQuota() ?? throw new InvalidOperationException("Private profile capacity is required for a comparison import.");
+                    quota = createProfileQuota() ?? throw Fault.New<InvalidOperationException>(AnalysisMsg.PrivateProfileCapacityRequiredComparisonImportText);
                     workspace = new(scratch, AnalysisLimits.ScratchBytes, AnalysisScratchBudget.Shared, quota); scratch = null;
                     input = new(openInput());
                     input.Verify();
-                    if (input.Length is < 1 or > AnalysisLimits.InventoryBytes) throw Invalid("The comparison exceeds the 8 GiB input limit.");
+                    if (input.Length is < 1 or > AnalysisLimits.InventoryBytes) throw Invalid(AnalysisMsg.ComparisonExceedsSizeInputLimitText(AnalysisLimits.InventoryBytes));
                 }
                 finally
                 {
@@ -58,38 +60,38 @@ public static partial class AnalysisComparisonFormat
             {
                 previous = await AnalysisInventoryFormat.LoadExternalIndexedAsync(workspace!, io, storageDevices, inputDevice,
                     () => new EmbeddedInput(input, before, "previous"), cancellation).ConfigureAwait(false);
-                if (before.Remaining != 0 || previous.SourceBytes != parsed.PreviousBytes) throw Invalid("Previous comparison input has trailing data.");
+                if (before.Remaining != 0 || previous.SourceBytes != parsed.PreviousBytes) throw Invalid(AnalysisMsg.PreviousComparisonInputHasTrailingDataText);
             }
             using (var now = new Slice(input!.Buffered, parsed.CurrentBytes, digest, cancellation))
             {
                 current = await AnalysisInventoryFormat.LoadExternalIndexedAsync(workspace!, io, storageDevices, inputDevice,
                     () => new EmbeddedInput(input, now, "current"), cancellation).ConfigureAwait(false);
-                if (now.Remaining != 0 || current.SourceBytes != parsed.CurrentBytes) throw Invalid("Current comparison input has trailing data.");
+                if (now.Remaining != 0 || current.SourceBytes != parsed.CurrentBytes) throw Invalid(AnalysisMsg.CurrentComparisonInputHasTrailingDataText);
             }
             if (previous.InventoryId != parsed.PreviousId || current.InventoryId != parsed.CurrentId)
-                throw Invalid("Saved comparison input identity mismatch.");
+                throw Invalid(AnalysisMsg.SavedComparisonInputIdentityMismatchText);
             byte[] trailer = await AnalysisIo.Run(io, devices, token =>
             {
                 input!.Verify(); var line = Line(input.Buffered, 256, token);
-                if (input.Buffered.ReadByte() != -1) throw Invalid("Saved comparison has trailing data.");
+                if (input.Buffered.ReadByte() != -1) throw Invalid(AnalysisMsg.SavedComparisonHasTrailingDataText);
                 input.Verify(); return line;
             }, cancellation).ConfigureAwait(false);
             await Task.Run(() =>
             {
                 cancellation.ThrowIfCancellationRequested(); using var end = Document(trailer); Fields(end.RootElement, "kind", "sha256");
                 if (Text(end.RootElement, "kind") != "comparison-trailer" || Text(end.RootElement, "sha256") != Convert.ToHexStringLower(digest.GetCurrentHash()))
-                    throw Invalid("Saved comparison checksum is invalid.");
+                    throw Invalid(AnalysisMsg.SavedComparisonChecksumInvalidText);
             }, cancellation).ConfigureAwait(false);
             long bytes = checked(header.Length + parsed.PreviousBytes + parsed.CurrentBytes + trailer.Length);
-            if (bytes != input!.Length) throw Invalid("Saved comparison size changed during import.");
+            if (bytes != input!.Length) throw Invalid(AnalysisMsg.SavedComparisonSizeChangedDuringImportText);
             var joined = AnalysisPrivacy.Join(previous.Descriptor.Taint, current.Descriptor.Taint);
-            if ((joined & parsed.Taint) != parsed.Taint) throw Invalid("Saved comparison privacy declarations disagree with their inputs.");
+            if ((joined & parsed.Taint) != parsed.Taint) throw Invalid(AnalysisMsg.SavedComparisonPrivacyDeclarationsDisagreeWithText);
             ValidateRoots(previous.Descriptor.Roots, current.Descriptor.Roots, parsed.Roots);
             if (parsed.View.FocusNode != 0)
             {
                 await using var focused = await (parsed.View.PreviousFocus ? previous : current).AcquireAsync(cancellation).ConfigureAwait(false);
                 try { await focused.ReadPathAsync(parsed.View.FocusNode, cancellation).ConfigureAwait(false); }
-                catch (ArgumentOutOfRangeException error) { throw new InvalidDataException("Saved comparison focus does not belong to its captured input.", error); }
+                catch (ArgumentOutOfRangeException error) { throw Fault.New<InvalidDataException>(AnalysisMsg.SavedComparisonFocusDoesNotBelongText, error); }
             }
             cancellation.ThrowIfCancellationRequested();
             result = new(parsed.Id, previous, current, parsed.View, parsed.Roots, parsed.Label, parsed.SavedUtc, parsed.Taint,
@@ -110,7 +112,7 @@ public static partial class AnalysisComparisonFormat
             catch { if (result is not null) await result.DisposeAsync().ConfigureAwait(false); throw; }
             finally { AnalysisInventoryFormat.Release(reservation); ExternalLoads.Release(); }
         }
-        return result ?? throw Invalid("The comparison did not finish validation.");
+        return result ?? throw Invalid(AnalysisMsg.ComparisonDidNotFinishValidationText);
     }
 
     private sealed class IndexedInput : IAnalysisScratchOwned
@@ -130,10 +132,11 @@ public static partial class AnalysisComparisonFormat
     }
     // This child owns no native source handle. Its outer owner stays alive until
     // both imports and outer framing validation have actually completed.
-    private sealed class EmbeddedInput(IndexedInput parent, Slice slice, string side) : AnalysisInventoryInput
+    private sealed class EmbeddedInput(IndexedInput parent, Slice slice, [Technical] string side) : AnalysisInventoryInput
     {
         private bool _disposed;
         internal override Stream Stream { get { Verify(); return slice; } }
+        [Technical]
         internal override string Identity => parent.Identity + "/embedded-" + side;
         internal override void Verify() { ObjectDisposedException.ThrowIf(_disposed, this); parent.Verify(); }
         public override void Dispose() => _disposed = true;

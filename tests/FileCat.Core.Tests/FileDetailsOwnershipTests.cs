@@ -5,6 +5,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Tests;
 
+[Collection("Details admission capacity")]
 public sealed class FileDetailsOwnershipTests
 {
     private sealed class BlockedRecords : IFileRecords, IDisposable

@@ -1,0 +1,259 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Units",
+  "messages": {
+    "UnknownSize": {
+      "text": "unknown size",
+      "role": "label",
+      "note": "Shown in a sentence where a size is not known.",
+      "deferred": true
+    },
+    "UnknownSizeShort": {
+      "text": "unknown",
+      "role": "label",
+      "note": "Shown in a cell where a size is not known.",
+      "deferred": true
+    },
+    "Bytes": {
+      "text": { "one": "{count} byte", "other": "{count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A size below 1,024 bytes, or an exact size, as a whole phrase.",
+      "deferred": true
+    },
+    "ByteSymbol": {
+      "text": "{value} B",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size in bytes with the unit's symbol. {value}: a number.",
+      "deferred": true
+    },
+    "SizeKB": {
+      "text": "{value} KB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its unit; 1 KB is 1,024 bytes. {value}: a number, with decimals in some cases. Write the unit's symbol, not a word.",
+      "deferred": true
+    },
+    "SizeMB": {
+      "text": "{value} MB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its unit; 1 KB is 1,024 bytes. {value}: a number, with decimals in some cases. Write the unit's symbol, not a word.",
+      "deferred": true
+    },
+    "SizeGB": {
+      "text": "{value} GB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its unit; 1 KB is 1,024 bytes. {value}: a number, with decimals in some cases. Write the unit's symbol, not a word.",
+      "deferred": true
+    },
+    "SizeTB": {
+      "text": "{value} TB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its unit; 1 KB is 1,024 bytes. {value}: a number, with decimals in some cases. Write the unit's symbol, not a word.",
+      "deferred": true
+    },
+    "SizePB": {
+      "text": "{value} PB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its unit; 1 KB is 1,024 bytes. {value}: a number, with decimals in some cases. Write the unit's symbol, not a word.",
+      "deferred": true
+    },
+    "SizeEB": {
+      "text": "{value} EB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its unit; 1 KB is 1,024 bytes. {value}: a number, with decimals in some cases. Write the unit's symbol, not a word.",
+      "deferred": true
+    },
+    "SizeKiB": {
+      "text": "{value} KiB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its IEC unit, shown in filecat-tui. {value}: a number.",
+      "deferred": true
+    },
+    "SizeMiB": {
+      "text": "{value} MiB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its IEC unit, shown in filecat-tui. {value}: a number.",
+      "deferred": true
+    },
+    "SizeGiB": {
+      "text": "{value} GiB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its IEC unit, shown in filecat-tui. {value}: a number.",
+      "deferred": true
+    },
+    "SizeTiB": {
+      "text": "{value} TiB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its IEC unit, shown in filecat-tui. {value}: a number.",
+      "deferred": true
+    },
+    "SizePiB": {
+      "text": "{value} PiB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its IEC unit, shown in filecat-tui. {value}: a number.",
+      "deferred": true
+    },
+    "SizeEiB": {
+      "text": "{value} EiB",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A size with its IEC unit, shown in filecat-tui. {value}: a number.",
+      "deferred": true
+    },
+    "RateZero": {
+      "text": "0 bytes/s",
+      "role": "label",
+      "note": "A data rate of zero.",
+      "deferred": true
+    },
+    "RateBelowOne": {
+      "text": "<1 byte/s",
+      "role": "label",
+      "note": "A data rate below one byte per second.",
+      "deferred": true
+    },
+    "RateBytes": {
+      "text": "{value} bytes/s",
+      "args": { "value": "number" },
+      "role": "label",
+      "note": "A data rate below 1,024 bytes per second. {value}: a number with one decimal; write the byte symbol, not the word.",
+      "deferred": true
+    },
+    "Rate": {
+      "text": "{size}/s",
+      "args": { "size": "msg" },
+      "role": "label",
+      "note": "A data rate. {size}: a size with its unit, for example \"1.5 MB\".",
+      "deferred": true
+    },
+    "DurationS": {
+      "text": "{s} s",
+      "args": { "s": "number" },
+      "role": "label",
+      "note": "A duration in seconds.",
+      "deferred": true
+    },
+    "DurationMin": {
+      "text": "{m} min",
+      "args": { "m": "number" },
+      "role": "label",
+      "note": "A duration in minutes.",
+      "deferred": true
+    },
+    "DurationMinS": {
+      "text": "{m} min {s} s",
+      "args": { "m": "number", "s": "number" },
+      "role": "label",
+      "note": "A duration in minutes and seconds.",
+      "deferred": true
+    },
+    "DurationH": {
+      "text": "{h} h",
+      "args": { "h": "number" },
+      "role": "label",
+      "note": "A duration in hours.",
+      "deferred": true
+    },
+    "DurationHMin": {
+      "text": "{h} h {m} min",
+      "args": { "h": "number", "m": "number" },
+      "role": "label",
+      "note": "A duration in hours and minutes.",
+      "deferred": true
+    },
+    "DurationDH": {
+      "text": "{d} d {h} h",
+      "args": { "d": "number", "h": "number" },
+      "role": "label",
+      "note": "A duration in days and hours.",
+      "deferred": true
+    },
+    "Seconds": {
+      "text": { "one": "{count} second", "other": "{count} seconds" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A duration that stands alone or after a colon, in whole words.",
+      "deferred": true
+    },
+    "Minutes": {
+      "text": { "one": "{count} minute", "other": "{count} minutes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A duration that stands alone or after a colon, in whole words.",
+      "deferred": true
+    },
+    "Hours": {
+      "text": { "one": "{count} hour", "other": "{count} hours" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A duration that stands alone or after a colon, in whole words.",
+      "deferred": true
+    },
+    "Days": {
+      "text": { "one": "{count} day", "other": "{count} days" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A duration that stands alone or after a colon, in whole words.",
+      "deferred": true
+    },
+    "TimeAFewSeconds": {
+      "text": "a few seconds",
+      "role": "label",
+      "note": "Time left: less than ten seconds. Stands alone or after a label.",
+      "deferred": true
+    },
+    "TimeAbout": {
+      "text": "about {duration}",
+      "args": { "duration": "msg" },
+      "role": "label",
+      "note": "Time left. {duration}: a duration, for example \"2 min\". Use a word for \"about\" that does not change the form of what follows.",
+      "deferred": true
+    },
+    "TimeUpTo": {
+      "text": "up to {duration}",
+      "args": { "duration": "msg" },
+      "role": "label",
+      "note": "Time left, an upper limit. {duration}: a duration, for example \"2 min\".",
+      "deferred": true
+    },
+    "TimeRangeS": {
+      "text": "{low}–{high} s",
+      "args": { "low": "number", "high": "number" },
+      "role": "label",
+      "note": "Time left, a range in seconds.",
+      "deferred": true
+    },
+    "TimeRangeMin": {
+      "text": "{low}–{high} min",
+      "args": { "low": "number", "high": "number" },
+      "role": "label",
+      "note": "Time left, a range in minutes.",
+      "deferred": true
+    },
+    "TimeRange": {
+      "text": "{low} – {high}",
+      "args": { "low": "msg", "high": "msg" },
+      "role": "label",
+      "note": "Time left, a range of two durations, for example \"50 min – 1 h 10 min\".",
+      "deferred": true
+    }
+  }
+}

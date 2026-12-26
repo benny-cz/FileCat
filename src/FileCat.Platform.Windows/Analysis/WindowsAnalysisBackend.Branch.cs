@@ -1,16 +1,28 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Analysis;
 
 public sealed unsafe partial class WindowsAnalysisBackend
 {
+    internal AnalysisEntry ReadPanelChild(string name)
+    {
+        Guard();
+        if (!AnalysisNames.IsOrdinaryChild(name, windows: true)) throw new AnalysisSourceChangedException();
+        using var child = OpenChild(_root.Value, name, directory: false);
+        if (Volume(child.Value) != _volume) throw new AnalysisSourceChangedException();
+        byte[] raw = Raw(name);
+        return Observe(child.Value, [.. raw], raw, _namespace, _nativeTimePrecisionTicks);
+    }
+
     internal WindowsAnalysisBackend OpenBranch(IReadOnlyList<AnalysisBranchComponent> components, CancellationToken cancellation)
     {
         Guard();
         AnalysisBranchComponent.Validate(components, windows: true);
         if (RootEntry.Kind != AnalysisKind.Directory || RootEntry.Cloud == true)
-            throw new NotSupportedException("This source cannot verify a branch refresh.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.ThisSourceCannotVerifyBranchRefreshText);
         ValidateReadScope(RootEntry);
 
         var held = new List<OwnedHandle>();

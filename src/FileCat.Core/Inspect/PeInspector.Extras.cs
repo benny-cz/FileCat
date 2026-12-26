@@ -1,7 +1,9 @@
-using System.Formats.Asn1;
 using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+using static FileCat.Core.Inspect.ReportValues;
 
 namespace FileCat.Core.Inspect;
 
@@ -20,21 +22,21 @@ public static partial class PeInspector
 
     private static InspectionSection DosHeader(ContentReader r, byte[] dos, uint lfanew)
     {
-        var fields = new List<(string, string)>
+        var fields = new List<InspectionField>
         {
-            ("Magic", "MZ"),
-            ("Bytes on the last page", $"{U16(dos, 2):N0}"),
-            ("Pages", $"{U16(dos, 4):N0}"),
-            ("Relocations", $"{U16(dos, 6):N0}"),
-            ("Header size", $"{U16(dos, 8):N0} paragraphs"),
-            ("Extra paragraphs", $"{U16(dos, 10):N0} minimum, {U16(dos, 12):N0} maximum"),
-            ("Initial SS:SP", $"{U16(dos, 14):X4}:{U16(dos, 16):X4}"),
-            ("Checksum", $"0x{U16(dos, 18):X4}"),
-            ("Initial CS:IP", $"{U16(dos, 22):X4}:{U16(dos, 20):X4}"),
-            ("Relocation table", $"0x{U16(dos, 24):X4}"),
-            ("Overlay number", $"{U16(dos, 26)}"),
-            ("OEM identifier and information", $"0x{U16(dos, 36):X4}, 0x{U16(dos, 38):X4}"),
-            ("PE header offset", $"0x{lfanew:X8}"),
+            (InspectMsg.MagicText, Code("MZ")),
+            (InspectMsg.BytesOnLastPageText, Count(U16(dos, 2))),
+            (InspectMsg.PagesText, Count(U16(dos, 4))),
+            (InspectMsg.RelocationsText, Count(U16(dos, 6))),
+            (InspectMsg.HeaderSizeText, InspectMsg.ParagraphsText(U16(dos, 8))),
+            (InspectMsg.ExtraParagraphsText, InspectMsg.MinimumAndMaximumText(U16(dos, 10), U16(dos, 12))),
+            (InspectMsg.InitialSsSpText, Code($"{U16(dos, 14):X4}:{U16(dos, 16):X4}")),
+            (InspectMsg.ChecksumText, Code($"0x{U16(dos, 18):X4}")),
+            (InspectMsg.InitialCsIpText, Code($"{U16(dos, 22):X4}:{U16(dos, 20):X4}")),
+            (InspectMsg.RelocationTableText, Code($"0x{U16(dos, 24):X4}")),
+            (InspectMsg.OverlayNumberText, Plain(U16(dos, 26))),
+            (InspectMsg.OemIdentifierAndInformationText, Fmt.List([Code($"0x{U16(dos, 36):X4}"), Code($"0x{U16(dos, 38):X4}")], ListKind.Plain)),
+            (InspectMsg.PeHeaderOffsetText, Code($"0x{lfanew:X8}")),
         };
         // The stub's message, the "$"-terminated text a DOS stub prints ("This program cannot be run in DOS mode.").
         var stub = r.Read(64, (int)Math.Min(lfanew - 64, 512));
@@ -44,11 +46,11 @@ public static partial class PeInspector
             while (i < stub.Length && stub[i] is >= 0x20 and < 0x7F && stub[i] != '$') i++;
             if (i < stub.Length && stub[i] == '$' && i - start >= 12)
             {
-                fields.Add(("Stub message", Encoding.ASCII.GetString(stub, start, i - start).Trim()));
+                fields.Add((InspectMsg.StubMessageText, Outside(Encoding.ASCII.GetString(stub, start, i - start).Trim())));
                 break;
             }
         }
-        return new InspectionSection("DOS header", fields);
+        return new InspectionSection(InspectMsg.DosHeaderText, fields);
     }
 
     // ---- Rich header ------------------------------------------------------------------------------------------------
@@ -58,7 +60,7 @@ public static partial class PeInspector
     /// entry a product (compiler, assembler, linker…) and build number with the count of objects. The entries are masked
     /// with a key that is also a checksum over the DOS header and the entries, so an edited header is noticed.
     /// </summary>
-    private static InspectionSection? RichHeader(ContentReader r, uint lfanew, List<string> warnings, out string? builtWith)
+    private static InspectionSection? RichHeader(ContentReader r, uint lfanew, List<LocalizedText> warnings, out LocalizedText? builtWith)
     {
         builtWith = null;
         var d = r.Read(0, (int)Math.Min(lfanew, 8192));
@@ -80,7 +82,7 @@ public static partial class PeInspector
             }
         if (dans < 0)
         {
-            warnings.Add("The Rich header's end is there but not its start: it was damaged or edited.");
+            warnings.Add(InspectMsg.RichHeaderStartMissingText);
             return null;
         }
         var entries = new List<(uint Id, uint Count)>();
@@ -92,92 +94,99 @@ public static partial class PeInspector
             if (i is < 0x3C or >= 0x40) sum += uint.RotateLeft(d[i], i);
         foreach (var (id, count) in entries) sum += uint.RotateLeft(id, (int)(count & 31));
         bool padding = (U32(d, dans + 4) ^ key) == 0 && (U32(d, dans + 8) ^ key) == 0 && (U32(d, dans + 12) ^ key) == 0;
-        var rows = new List<string[]>();
-        (int Rank, string Toolset)? best = null;
+        var rows = new List<LocalizedText[]>();
+        (int Rank, LocalizedText Toolset)? best = null;
         foreach (var (id, count) in entries)
         {
             ushort product = (ushort)(id >> 16), build = (ushort)id;
-            var (tool, toolset, rank) = RichProduct(product, build);
-            rows.Add([tool, toolset, $"{build}", $"{count:N0}", $"0x{product:X4}"]);
+            var (tool, toolset, rank, linker) = RichProduct(product, build);
+            rows.Add([tool, toolset ?? LocalizedText.Empty, Plain(build), Count(count), Code($"0x{product:X4}")]);
             // The linker's own entry says what built the file; without one, the newest tool.
-            int weight = tool.StartsWith("Linker", StringComparison.Ordinal) ? rank + 100_000 : rank;
-            if (toolset.Length > 0 && (best is null || weight > best.Value.Rank)) best = (weight, toolset);
+            int weight = linker ? rank + 100_000 : rank;
+            if (toolset is not null && (best is null || weight > best.Value.Rank)) best = (weight, toolset);
         }
         builtWith = best?.Toolset;
-        return new InspectionSection("Rich header (build tools)", [
-            ("Key", $"0x{key:X8}"),
-            ("Checksum", sum == key ? "matches: the header is as the linker wrote it" : $"does not match (0x{sum:X8}): the header was edited or forged"),
-            ("Padding", padding ? "zero, as written" : "not zero: unusual, possibly edited"),
-            ("Location", $"0x{dans:X} to 0x{rich + 8:X} ({entries.Count} entries)"),
-        ]) { Table = new InspectionTable(["Tool", "Toolset", "Build", "Objects", "Product"], rows) };
+        return new InspectionSection(InspectMsg.RichHeaderText, [
+            (InspectMsg.KeyText, Code($"0x{key:X8}")),
+            (InspectMsg.ChecksumText, sum == key ? InspectMsg.ChecksumAsLinkerWroteText : InspectMsg.ChecksumDoesNotMatchText($"0x{sum:X8}")),
+            (InspectMsg.PaddingText, padding ? InspectMsg.PaddingZeroText : InspectMsg.PaddingNotZeroText),
+            (InspectMsg.LocationText, InspectMsg.PlaceAndEntriesText($"0x{dans:X}", $"0x{rich + 8:X}", entries.Count)),
+        ])
+        {
+            Table = new([InspectMsg.ToolText, InspectMsg.ToolsetText, InspectMsg.BuildNumberText, InspectMsg.ObjectsText, InspectMsg.ProductText], rows),
+        };
     }
 
-    /// <summary>What a Rich header product and build are: the tool, the Visual Studio release it came with, and its rank in time.</summary>
-    private static (string Tool, string Toolset, int Rank) RichProduct(ushort product, ushort build)
+    /// <summary>
+    /// What a Rich header product and build are: the tool, the Visual Studio release it came with (null: not said), its
+    /// rank in time, and whether it is the linker.
+    /// </summary>
+    private static (LocalizedText Tool, LocalizedText? Toolset, int Rank, bool Linker) RichProduct(ushort product, ushort build)
     {
         string name = product < RichProducts.Length ? RichProducts[product] : "";
-        if (product == 0) return ("Objects without a tool record", "", 0);
-        if (name.Length == 0) return ($"product 0x{product:X4}", product > 0x010E ? "newer than FileCat knows" : "", product);
-        string tool = name switch
+        if (product == 0) return (InspectMsg.ObjectsWithoutToolRecordText, null, 0, false);
+        if (name.Length == 0) return (InspectMsg.UnknownProductText($"0x{product:X4}"), product > 0x010E ? InspectMsg.NewerThanFileCatKnowsText : null, product, false);
+        RichTool? tool = name switch
         {
-            "Import0" => "Imports (older import libraries)",
-            "Resource" => "Resources",
-            "VisualBasic60" => "Visual Basic 6",
-            "ILAsm100" => "IL assembler",
-            "PhoenixPrerelease" => "Phoenix compiler (prerelease)",
-            _ when name.StartsWith("Linker", StringComparison.Ordinal) => "Linker",
-            _ when name.StartsWith("Cvtres", StringComparison.Ordinal) => "Resource converter",
-            _ when name.StartsWith("Cvtomf", StringComparison.Ordinal) => "OMF converter",
-            _ when name.StartsWith("Cvtpgd", StringComparison.Ordinal) => "Profile database converter",
-            _ when name.StartsWith("Masm", StringComparison.Ordinal) => "Assembler (MASM)",
-            _ when name.StartsWith("Implib", StringComparison.Ordinal) => "Import library",
-            _ when name.StartsWith("Export", StringComparison.Ordinal) => "Exports",
-            _ when name.StartsWith("AliasObj", StringComparison.Ordinal) => "Alias object",
-            _ when name.StartsWith("Utc", StringComparison.Ordinal) || name.StartsWith("Phx", StringComparison.Ordinal) => Compiler(name),
-            _ => name,
+            "Import0" => RichTool.OlderImports,
+            "Resource" => RichTool.Resources,
+            "ILAsm100" => RichTool.IlAssembler,
+            "PhoenixPrerelease" => RichTool.PhoenixCompiler,
+            _ when name.StartsWith("Linker", StringComparison.Ordinal) => RichTool.Linker,
+            _ when name.StartsWith("Cvtres", StringComparison.Ordinal) => RichTool.ResourceConverter,
+            _ when name.StartsWith("Cvtomf", StringComparison.Ordinal) => RichTool.OmfConverter,
+            _ when name.StartsWith("Cvtpgd", StringComparison.Ordinal) => RichTool.ProfileConverter,
+            _ when name.StartsWith("Masm", StringComparison.Ordinal) => RichTool.Assembler,
+            _ when name.StartsWith("Implib", StringComparison.Ordinal) => RichTool.ImportLibrary,
+            _ when name.StartsWith("Export", StringComparison.Ordinal) => RichTool.Exports,
+            _ when name.StartsWith("AliasObj", StringComparison.Ordinal) => RichTool.AliasObject,
+            _ => null,
         };
-        string toolset = product switch
+        LocalizedText shown = tool is { } known ? InspectMsg.RichToolNameText(known)
+            : name.StartsWith("Utc", StringComparison.Ordinal) || name.StartsWith("Phx", StringComparison.Ordinal) ? Compiler(name)
+            : name == "VisualBasic60" ? Code("Visual Basic 6") : Code(name);
+        LocalizedText toolset = product switch
         {
-            < 0x0019 => "Visual C++ 6.0 or earlier",
-            < 0x0046 => "Visual Studio .NET 2002",
-            < 0x005A => "Visual Studio .NET 2003 (prerelease)",
-            < 0x006D => "Visual Studio .NET 2003",
-            < 0x0083 => "Visual Studio 2005",
-            < 0x0098 => "Visual Studio 2008",
-            < 0x00B5 => "Visual Studio 2010",
-            < 0x00C7 => "Visual Studio 2010 SP1",
-            < 0x00D9 => "Visual Studio 2012",
-            < 0x00EB => "Visual Studio 2013",
-            < 0x00FD => "Visual Studio 2015 (preview)",
+            < 0x0019 => InspectMsg.VisualCpp6OrEarlierText,
+            < 0x0046 => Code("Visual Studio .NET 2002"),
+            < 0x005A => InspectMsg.VisualStudioNet2003PrereleaseText,
+            < 0x006D => Code("Visual Studio .NET 2003"),
+            < 0x0083 => Code("Visual Studio 2005"),
+            < 0x0098 => Code("Visual Studio 2008"),
+            < 0x00B5 => Code("Visual Studio 2010"),
+            < 0x00C7 => Code("Visual Studio 2010 SP1"),
+            < 0x00D9 => Code("Visual Studio 2012"),
+            < 0x00EB => Code("Visual Studio 2013"),
+            < 0x00FD => InspectMsg.VisualStudio2015PreviewText,
             // From 2015 on, the tools keep their product numbers and only the build tells the releases apart.
             _ => build switch
             {
-                0 => "Visual Studio 2015 or later",
-                < 25000 => "Visual Studio 2015",
-                < 27500 => "Visual Studio 2017",
-                < 30400 => "Visual Studio 2019",
-                < 35500 => "Visual Studio 2022",
-                _ => "Visual Studio 2026",
+                0 => InspectMsg.VisualStudio2015OrLaterText,
+                < 25000 => Code("Visual Studio 2015"),
+                < 27500 => Code("Visual Studio 2017"),
+                < 30400 => Code("Visual Studio 2019"),
+                < 35500 => Code("Visual Studio 2022"),
+                _ => Code("Visual Studio 2026"),
             },
         };
         // Import entries and resources carry no build of their own.
-        if (name is "Import0" or "Resource") toolset = "";
-        return (tool, toolset, product * 65536 + build);
+        return (shown, tool is RichTool.OlderImports or RichTool.Resources ? null : toolset, product * 65536 + build, tool is RichTool.Linker);
     }
 
-    private static string Compiler(string name)
+    private static LocalizedText Compiler(string name)
     {
-        string language = name.EndsWith("_CPP", StringComparison.Ordinal) ? "C++" : name.EndsWith("_MSIL", StringComparison.Ordinal) ? "MSIL" : name.EndsWith("_Basic", StringComparison.Ordinal) ? "Basic" : "C";
-        string how = name.Contains("_LTCG_", StringComparison.Ordinal) ? " (whole-program optimization)"
-            : name.Contains("_POGO_I_", StringComparison.Ordinal) ? " (profile instrumented)"
-            : name.Contains("_POGO_O_", StringComparison.Ordinal) ? " (profile optimized)"
-            : name.Contains("_CVTCIL_", StringComparison.Ordinal) ? " (CIL)"
-            : name.Contains("_Std", StringComparison.Ordinal) ? " (standard edition)"
-            : name.Contains("_Book", StringComparison.Ordinal) ? " (learning edition)" : "";
-        return $"{language} compiler{how}";
+        var mode = name.Contains("_LTCG_", StringComparison.Ordinal) ? CompilerMode.WholeProgram
+            : name.Contains("_POGO_I_", StringComparison.Ordinal) ? CompilerMode.ProfileInstrumented
+            : name.Contains("_POGO_O_", StringComparison.Ordinal) ? CompilerMode.ProfileOptimized
+            : name.Contains("_CVTCIL_", StringComparison.Ordinal) ? CompilerMode.Cil
+            : name.Contains("_Std", StringComparison.Ordinal) ? CompilerMode.StandardEdition
+            : name.Contains("_Book", StringComparison.Ordinal) ? CompilerMode.LearningEdition : CompilerMode.Plain;
+        return InspectMsg.CompilerWithModeText(mode, name.EndsWith("_CPP", StringComparison.Ordinal) ? "C++"
+            : name.EndsWith("_MSIL", StringComparison.Ordinal) ? "MSIL" : name.EndsWith("_Basic", StringComparison.Ordinal) ? "Basic" : "C");
     }
 
     /// <summary>The products a Rich header names, by number, as Microsoft's tools number them (0x0000–0x010E).</summary>
+    [FormatIdentifiers]
     private static readonly string[] RichProducts =
     [
         "", "Import0", "Linker510", "Cvtomf510", "Linker600", "Cvtomf600", "Cvtres500", "Utc11_Basic", "Utc11_C", "Utc12_Basic", "Utc12_C", "Utc12_CPP",
@@ -291,23 +300,23 @@ public static partial class PeInspector
     }
 
     /// <summary>Packers and protectors that name their sections recognizably.</summary>
-    private static string? Packer(IEnumerable<string> names)
+    private static LocalizedText? Packer(IEnumerable<string> names)
     {
         foreach (var name in names)
         {
-            string? packer = name switch
+            LocalizedText? packer = name switch
             {
-                "UPX0" or "UPX1" or "UPX2" or "UPX!" => "UPX",
-                ".aspack" or ".adata" => "ASPack",
-                ".MPRESS1" or ".MPRESS2" => "MPRESS",
-                ".themida" or ".winlice" => "Themida or WinLicense",
-                ".vmp0" or ".vmp1" or ".vmp2" => "VMProtect",
-                ".enigma1" or ".enigma2" => "Enigma Protector",
-                ".nsp0" or ".nsp1" or ".nsp2" => "NsPack",
-                "PEC2" or "PECompact2" or "pec1" or "pec2" => "PECompact",
-                ".petite" => "Petite",
-                ".pelock" => "PELock",
-                ".ndata" => "an NSIS installer",
+                "UPX0" or "UPX1" or "UPX2" or "UPX!" => Code("UPX"),
+                ".aspack" or ".adata" => Code("ASPack"),
+                ".MPRESS1" or ".MPRESS2" => Code("MPRESS"),
+                ".themida" or ".winlice" => InspectMsg.ThemidaOrWinLicenseText,
+                ".vmp0" or ".vmp1" or ".vmp2" => Code("VMProtect"),
+                ".enigma1" or ".enigma2" => Code("Enigma Protector"),
+                ".nsp0" or ".nsp1" or ".nsp2" => Code("NsPack"),
+                "PEC2" or "PECompact2" or "pec1" or "pec2" => Code("PECompact"),
+                ".petite" => Code("Petite"),
+                ".pelock" => Code("PELock"),
+                ".ndata" => InspectMsg.NsisInstallerText,
                 _ => null,
             };
             if (packer is not null) return packer;
@@ -322,36 +331,42 @@ public static partial class PeInspector
         long at = img.Offset(dir.Rva);
         if (at < 0) return null;
         var d = img.R.Read(at, (int)Math.Min(dir.Size == 0 ? 4096 : dir.Size, 64 * 1024));
-        var rows = new List<string[]>();
+        var rows = new List<LocalizedText[]>();
         for (int i = 0; i + 8 <= d.Length && rows.Count < 1000;)
         {
             uint stamp = U32(d, i);
             ushort name = U16(d, i + 4), forwarders = U16(d, i + 6);
             if (stamp == 0 && name == 0) break;
-            rows.Add([name < d.Length ? Ascii(d.AsSpan(name)) : "(unreadable)", Stamp(stamp), $"{forwarders}"]);
+            rows.Add([name < d.Length ? Outside(Ascii(d.AsSpan(name))) : InspectMsg.UnreadableText, Stamp(stamp), Count(forwarders)]);
             i += 8 + forwarders * 8;
         }
-        return new InspectionSection($"Bound imports ({rows.Count})", []) { Table = new InspectionTable(["Library", "Time date stamp", "Forwarders"], rows) };
+        return new InspectionSection(InspectMsg.BoundImportsText(rows.Count), [])
+        {
+            Table = new([InspectMsg.LibraryText, InspectMsg.TimeDateStampText, InspectMsg.ForwardersText], rows),
+        };
     }
 
     // ---- Signature --------------------------------------------------------------------------------------------------
 
-    private sealed record Signature(List<(string, string)> Fields, List<string[]> Certificates, HashAlgorithmName? Algorithm, byte[]? SignedHash);
+    private sealed record Signature(List<InspectionField> Fields, List<LocalizedText[]> Certificates, HashAlgorithmName? Algorithm, byte[]? SignedHash);
+
+    /// <summary>
+    /// Certificate-table entries examined at most. A separate bound from the limit of 8 signatures (which ends the
+    /// loop as before): a table of many small entries, each able to add only a warning, stops here. Output for any
+    /// table of at most this many entries is the output before the reader moved (EMBEDDED_AND_SIGNATURES §3.1).
+    /// </summary>
+    internal const int MaxCertificateEntries = 64;
 
     /// <summary>
     /// The Authenticode signature: who signed (the certificate named by the signer), with which hash, the program name,
     /// the time stamp, the hash the signature covers, and every certificate included. Read, not verified.
     /// </summary>
-    private static Signature? ReadSignature(ContentReader r, (uint Offset, uint Size) dir, List<string> warnings)
+    private static Signature? ReadSignature(ContentReader r, (uint Offset, uint Size) dir, List<LocalizedText> warnings)
     {
         var table = r.Read(dir.Offset, (int)Math.Min(dir.Size, 4u << 20));
         if (table.Length < 8) return null;
-        var fields = new List<(string, string)>();
-        var certificates = new List<string[]>();
-        HashAlgorithmName? algorithm = null;
-        byte[]? signedHash = null;
-        int signatures = 0;
-        for (int at = 0; at + 8 <= table.Length && signatures < 8;)
+        var facts = new AuthenticodeSignatureFacts();
+        for (int at = 0, entries = 0; at + 8 <= table.Length && facts.Signatures < 8 && entries++ < MaxCertificateEntries;)
         {
             int length = (int)Math.Min(U32(table, at), (uint)(table.Length - at));
             if (length < 8) break;
@@ -359,202 +374,17 @@ public static partial class PeInspector
             {
                 try
                 {
-                    Pkcs7(table.AsMemory(at + 8, length - 8), fields, certificates, ref algorithm, ref signedHash, ref signatures, nested: 0);
+                    AuthenticodeSignature.Read(table.AsMemory(at + 8, length - 8), facts);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     // A damaged or hostile signature is said, never thrown.
-                    warnings.Add("The signature could not be read: " + ex.Message);
+                    warnings.Add(InspectMsg.SignatureCouldNotBeReadText(ErrorText.ForPeople(ex)));
                 }
             }
             at += (length + 7) & ~7;
         }
-        if (signatures > 1) fields.Add(("Signatures", $"{signatures} (the others nested in the first)"));
-        return new Signature(fields, certificates, algorithm, signedHash);
-    }
-
-    private const string SignedDataOid = "1.2.840.113549.1.7.2";
-    private const string NestedSignatureOid = "1.3.6.1.4.1.311.2.4.1";
-
-    private static void Pkcs7(ReadOnlyMemory<byte> blob, List<(string, string)> fields, List<string[]> certificates, ref HashAlgorithmName? algorithm,
-        ref byte[]? signedHash, ref int signatures, int nested)
-    {
-        var contentInfo = new AsnReader(blob, AsnEncodingRules.BER).ReadSequence();
-        if (contentInfo.ReadObjectIdentifier() != SignedDataOid) return;
-        var signedData = contentInfo.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 0)).ReadSequence();
-        signatures++;
-        signedData.ReadInteger();
-        signedData.ReadSetOf();
-        // SpcIndirectDataContent: the hash of the file that was signed.
-        var encapsulated = signedData.ReadSequence();
-        encapsulated.ReadObjectIdentifier();
-        byte[]? digest = null;
-        string? digestOid = null;
-        if (encapsulated.HasData)
-        {
-            var indirect = encapsulated.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 0)).ReadSequence();
-            indirect.ReadEncodedValue();
-            var digestInfo = indirect.ReadSequence();
-            digestOid = digestInfo.ReadSequence().ReadObjectIdentifier();
-            digest = digestInfo.ReadOctetString();
-        }
-        var loaded = new List<X509Certificate2>();
-        try
-        {
-            if (signedData.HasData && signedData.PeekTag().HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 0)))
-            {
-                var set = signedData.ReadSetOf(new Asn1Tag(TagClass.ContextSpecific, 0));
-                while (set.HasData && loaded.Count < 32)
-                {
-                    var der = set.ReadEncodedValue();
-                    if (Asn1Tag.Decode(der.Span, out _).HasSameClassAndValue(Asn1Tag.Sequence)) loaded.Add(X509CertificateLoader.LoadCertificate(der.Span));
-                }
-            }
-            if (signedData.HasData && signedData.PeekTag().HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 1))) signedData.ReadEncodedValue();
-            string prefix = nested == 0 ? "" : "Nested signature: ";
-            var signerInfos = signedData.ReadSetOf();
-            if (signerInfos.HasData)
-            {
-                var signer = signerInfos.ReadSequence();
-                signer.ReadInteger();
-                var sid = signer.ReadSequence();
-                byte[] issuer = sid.ReadEncodedValue().ToArray();
-                var serial = sid.ReadIntegerBytes().ToArray();
-                string digestAlgorithm = HashName(signer.ReadSequence().ReadObjectIdentifier());
-                var signingCertificate = loaded.FirstOrDefault(c => c.IssuerName.RawData.AsSpan().SequenceEqual(issuer) && TrimZeros(c.SerialNumberBytes.Span).SequenceEqual(TrimZeros(serial)));
-                if (signingCertificate is not null)
-                {
-                    fields.Add((prefix + "Signed by", signingCertificate.GetNameInfo(X509NameType.SimpleName, false)));
-                    fields.Add((prefix + "Issued by", signingCertificate.GetNameInfo(X509NameType.SimpleName, true)));
-                    fields.Add((prefix + "Certificate valid", $"{signingCertificate.NotBefore.ToUniversalTime():yyyy-MM-dd} to {signingCertificate.NotAfter.ToUniversalTime():yyyy-MM-dd}"));
-                }
-                fields.Add((prefix + "Hash", digestAlgorithm));
-                if (signer.HasData && signer.PeekTag().HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 0)))
-                {
-                    var attributes = signer.ReadSetOf(new Asn1Tag(TagClass.ContextSpecific, 0));
-                    while (attributes.HasData)
-                    {
-                        var attribute = attributes.ReadSequence();
-                        string oid = attribute.ReadObjectIdentifier();
-                        var values = attribute.ReadSetOf();
-                        if (oid == "1.3.6.1.4.1.311.2.1.12" && values.HasData && ProgramName(values.ReadSequence()) is { Length: > 0 } program)
-                            fields.Add((prefix + "Program name", Printable(program)));
-                    }
-                }
-                signer.ReadSequence();
-                signer.ReadOctetString();
-                if (signer.HasData && signer.PeekTag().HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 1)))
-                {
-                    var attributes = signer.ReadSetOf(new Asn1Tag(TagClass.ContextSpecific, 1));
-                    while (attributes.HasData)
-                    {
-                        var attribute = attributes.ReadSequence();
-                        string oid = attribute.ReadObjectIdentifier();
-                        var values = attribute.ReadSetOf();
-                        switch (oid)
-                        {
-                            case "1.2.840.113549.1.9.6" when values.HasData: // a counter-signature: its signing time
-                                if (CounterSignatureTime(values.ReadSequence()) is { } when) fields.Add((prefix + "Time stamp", $"{when:u}"));
-                                break;
-                            case "1.3.6.1.4.1.311.3.3.1" when values.HasData: // an RFC 3161 time stamp
-                                if (TimeStampTime(values.ReadEncodedValue()) is { } time) fields.Add((prefix + "Time stamp", $"{time:u} (RFC 3161)"));
-                                break;
-                            case NestedSignatureOid when nested == 0:
-                                while (values.HasData)
-                                {
-                                    var inner = values.ReadEncodedValue();
-                                    HashAlgorithmName? ignored = null;
-                                    byte[]? ignoredHash = null;
-                                    Pkcs7(inner, fields, certificates, ref ignored, ref ignoredHash, ref signatures, nested + 1);
-                                }
-                                break;
-                        }
-                    }
-                }
-                if (nested == 0 && digestOid is not null)
-                {
-                    algorithm = digestOid switch
-                    {
-                        "1.3.14.3.2.26" => HashAlgorithmName.SHA1,
-                        "2.16.840.1.101.3.4.2.1" => HashAlgorithmName.SHA256,
-                        "2.16.840.1.101.3.4.2.2" => HashAlgorithmName.SHA384,
-                        "2.16.840.1.101.3.4.2.3" => HashAlgorithmName.SHA512,
-                        _ => null,
-                    };
-                    signedHash = digest;
-                }
-            }
-            foreach (var certificate in loaded)
-                certificates.Add([certificate.GetNameInfo(X509NameType.SimpleName, false), certificate.GetNameInfo(X509NameType.SimpleName, true),
-                    $"{certificate.NotBefore.ToUniversalTime():yyyy-MM-dd}", $"{certificate.NotAfter.ToUniversalTime():yyyy-MM-dd}", certificate.Thumbprint]);
-        }
-        finally
-        {
-            foreach (var certificate in loaded) certificate.Dispose();
-        }
-    }
-
-    private static ReadOnlySpan<byte> TrimZeros(ReadOnlySpan<byte> serial)
-    {
-        int i = 0;
-        while (i < serial.Length - 1 && serial[i] == 0) i++;
-        return serial[i..];
-    }
-
-    private static string HashName(string oid) => oid switch
-    {
-        "1.3.14.3.2.26" => "SHA-1",
-        "2.16.840.1.101.3.4.2.1" => "SHA-256",
-        "2.16.840.1.101.3.4.2.2" => "SHA-384",
-        "2.16.840.1.101.3.4.2.3" => "SHA-512",
-        "1.2.840.113549.2.5" => "MD5",
-        _ => oid,
-    };
-
-    /// <summary>SpcSpOpusInfo's program name: a BMP or IA5 string under a [0] tag.</summary>
-    private static string? ProgramName(AsnReader opus)
-    {
-        if (!opus.HasData || !opus.PeekTag().HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 0))) return null;
-        var name = opus.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 0));
-        var tag = name.PeekTag();
-        if (tag.HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 0))) return name.ReadCharacterString(UniversalTagNumber.BMPString, new Asn1Tag(TagClass.ContextSpecific, 0));
-        if (tag.HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 1))) return name.ReadCharacterString(UniversalTagNumber.IA5String, new Asn1Tag(TagClass.ContextSpecific, 1));
-        return null;
-    }
-
-    /// <summary>A PKCS #9 counter-signature's signing time (a SignerInfo's authenticated attribute).</summary>
-    private static DateTimeOffset? CounterSignatureTime(AsnReader signerInfo)
-    {
-        signerInfo.ReadInteger();
-        signerInfo.ReadEncodedValue();
-        signerInfo.ReadSequence();
-        if (!signerInfo.HasData || !signerInfo.PeekTag().HasSameClassAndValue(new Asn1Tag(TagClass.ContextSpecific, 0))) return null;
-        var attributes = signerInfo.ReadSetOf(new Asn1Tag(TagClass.ContextSpecific, 0));
-        while (attributes.HasData)
-        {
-            var attribute = attributes.ReadSequence();
-            if (attribute.ReadObjectIdentifier() != "1.2.840.113549.1.9.5") continue;
-            var values = attribute.ReadSetOf();
-            return values.PeekTag().HasSameClassAndValue(new Asn1Tag(UniversalTagNumber.UtcTime)) ? values.ReadUtcTime() : values.ReadGeneralizedTime();
-        }
-        return null;
-    }
-
-    /// <summary>An RFC 3161 time-stamp token's time: SignedData → TSTInfo → genTime.</summary>
-    private static DateTimeOffset? TimeStampTime(ReadOnlyMemory<byte> token)
-    {
-        var contentInfo = new AsnReader(token, AsnEncodingRules.BER).ReadSequence();
-        if (contentInfo.ReadObjectIdentifier() != SignedDataOid) return null;
-        var signedData = contentInfo.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 0)).ReadSequence();
-        signedData.ReadInteger();
-        signedData.ReadSetOf();
-        var encapsulated = signedData.ReadSequence();
-        encapsulated.ReadObjectIdentifier();
-        var info = new AsnReader(encapsulated.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 0)).ReadOctetString(), AsnEncodingRules.DER).ReadSequence();
-        info.ReadInteger();
-        info.ReadObjectIdentifier();
-        info.ReadSequence();
-        info.ReadIntegerBytes();
-        return info.ReadGeneralizedTime();
+        if (facts.Signatures > 1) facts.Fields.Add((InspectMsg.SignaturesText, InspectMsg.OthersNestedInFirstText(facts.Signatures)));
+        return new Signature(facts.Fields, facts.Certificates, facts.Algorithm, facts.SignedHash);
     }
 }

@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -83,5 +85,5 @@ internal sealed class AnalysisIndexedImportedCoverage
     }
     private static bool Equal<T>(ImmutableDictionary<T, ulong> a, ImmutableDictionary<T, ulong> b) where T : notnull =>
         a.Count == b.Count && a.All(pair => b.TryGetValue(pair.Key, out var value) && value == pair.Value);
-    private static InvalidDataException Invalid() => new("Imported inventory coverage contradicts its graph.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.ImportedInventoryCoverageContradictsItsGraphText);
 }

@@ -1,0 +1,43 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.Setup",
+  "area": "Terminal",
+  "messages": {
+    "AddFilecatTuiToPathNew": {
+      "text": "Add filecat-tui to PATH for new terminals",
+      "role": "installer",
+      "note": "A check box of the installer. filecat-tui is the command that starts FileCat Terminal, and PATH is the environment variable that lists the folders of commands: both stay as they are."
+    },
+    "ShortcutAdministratorReadOnly": {
+      "text": "administrator, read-only",
+      "role": "installer",
+      "note": "Stands in the name of a shortcut: “FileCat Terminal (administrator, read-only)”. The shortcut starts FileCat Terminal as administrator, where it changes no file. The name is a file name, so it holds none of \\ / : * ? \" < > |.",
+      "safety": true
+    },
+    "ChooseLocalInstallationDirectoryWithoutLinks": {
+      "text": "Choose a local installation directory without links or junctions.",
+      "role": "installer",
+      "note": "Why the installer stops. Links and junctions are the two kinds of folder on Windows that lead to another place."
+    },
+    "ChooseEmptyDirectoryExistingFileCatTerminal": {
+      "text": "Choose an empty directory or the existing FileCat Terminal installation.",
+      "role": "installer",
+      "note": "Why the installer stops: the chosen folder holds files that are not those of FileCat Terminal."
+    },
+    "CloseInstalledFileCatTerminalItsArchive": {
+      "text": "Close the installed FileCat Terminal and its archive worker, then retry Setup.",
+      "role": "installer",
+      "note": "Why the installer stops. The archive worker is a helper process of FileCat Terminal that reads archives. Setup is this installer."
+    },
+    "RestoreOriginalFileCatTerminalInstallation": {
+      "text": "Restore the original FileCat Terminal installation directory before uninstalling.",
+      "role": "installer",
+      "note": "Why the uninstaller stops: the folder of the installation, or one above it, has been replaced by a link."
+    },
+    "CloseInstalledFileCatTerminalBeforeUninstall": {
+      "text": "Close the installed FileCat Terminal and its archive worker, then retry uninstall.",
+      "role": "installer",
+      "note": "Why the uninstaller stops. The archive worker is a helper process of FileCat Terminal that reads archives."
+    }
+  }
+}

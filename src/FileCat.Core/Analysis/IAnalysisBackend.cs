@@ -1,14 +1,17 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 public sealed record AnalysisEntry(ImmutableArray<byte> RelativeName, string Name, ImmutableArray<byte> RawName,
     AnalysisKind Kind, string? Identity, AnalysisMeasurement LogicalLength, AnalysisMeasurement Allocation,
     AnalysisMeasurement Links, DateTimeOffset? ModifiedUtc, string Version, bool? Cloud = null, bool? Compressed = null,
-    string NameEncoding = "utf8", DateTimeOffset? ObservedUtc = null, bool? Sparse = null, ulong ModifiedPrecisionTicks = 1)
+    [Technical] string NameEncoding = "utf8", DateTimeOffset? ObservedUtc = null, bool? Sparse = null, ulong ModifiedPrecisionTicks = 1)
 {
     public MeasurementState MetadataState { get; init; } = MeasurementState.Known;
     public bool IncludedByPolicy { get; init; } = true;
+    [Technical]
     public string? IssueCode { get; init; }
     public DateTimeOffset? CreatedUtc { get; init; }
     public ulong? CreatedPrecisionTicks { get; init; }
@@ -18,14 +21,14 @@ public sealed record AnalysisEntry(ImmutableArray<byte> RelativeName, string Nam
     {
         if (ModifiedPrecisionTicks == 0 || CreatedUtc.HasValue != CreatedPrecisionTicks.HasValue ||
             ChangedUtc.HasValue != ChangedPrecisionTicks.HasValue || CreatedPrecisionTicks == 0 || ChangedPrecisionTicks == 0)
-            throw new InvalidDataException("Native observation timestamps have inconsistent precision evidence.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.NativeObservationTimestampsHaveInconsistentText);
         return new(observed, ModifiedUtc, ModifiedPrecisionTicks, CreatedUtc, CreatedPrecisionTicks, ChangedUtc, ChangedPrecisionTicks);
     }
     // Process-owned read-scope evidence. It is deliberately absent from inventory records and never authorizes mutation.
     internal AnalysisAncestry? Ancestry { get; init; }
     internal AnalysisExtraAllocation? ExtraAllocation { get; init; }
 
-    public static AnalysisEntry Unavailable(ImmutableArray<byte> relative, ImmutableArray<byte> raw, string encoding,
+    public static AnalysisEntry Unavailable(ImmutableArray<byte> relative, ImmutableArray<byte> raw, [Technical] string encoding,
         AnalysisKind kind, MeasurementState state, string code)
     {
         if (state is not (MeasurementState.Failed or MeasurementState.Changed or MeasurementState.Excluded or MeasurementState.Unsupported))
@@ -88,5 +91,6 @@ internal sealed record AnalysisExtraAllocation(string Component, string Basis, s
 
 public sealed class AnalysisSourceChangedException : IOException
 {
-    public AnalysisSourceChangedException() : base("The selected source changed or crossed its captured boundary.") { }
+    public AnalysisSourceChangedException() : this(AnalysisMsg.SelectedSourceChangedText) { }
+    private AnalysisSourceChangedException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
 }

@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text.Json;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -32,7 +34,7 @@ public static partial class AnalysisInventoryFormat
         private void Guard()
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_failed || IsComplete) throw new InvalidOperationException("The inventory decoder is no longer accepting records.");
+            if (_failed || IsComplete) throw Fault.New<InvalidOperationException>(AnalysisMsg.InventoryDecoderNoLongerAcceptingRecordsText);
         }
         // line excludes exactly one LF supplied by the caller's strict bounded framing layer.
         // Returned models own their values and never retain the caller's reusable line buffer.
@@ -42,27 +44,27 @@ public static partial class AnalysisInventoryFormat
             try
             {
                 cancellation.ThrowIfCancellationRequested();
-                if (_trailer) throw Invalid("Data follows the inventory trailer.");
+                if (_trailer) throw Invalid(AnalysisMsg.DataFollowsInventoryTrailerText);
                 if (line.Length > AnalysisLimits.RecordBytes || ++_records > AnalysisLimits.InventoryRecords ||
-                    line.Length + 1L > AnalysisLimits.InventoryBytes - _bytes) throw Invalid("Inventory size limit reached.");
+                    line.Length + 1L > AnalysisLimits.InventoryBytes - _bytes) throw Invalid(AnalysisMsg.InventorySizeLimitReachedText);
                 _bytes += line.Length + 1L; ValidateJson(line.Span);
                 using var document = JsonDocument.Parse(line, new JsonDocumentOptions { MaxDepth = AnalysisLimits.JsonDepth });
                 var r = document.RootElement; string kind = String(r.GetProperty("kind"), 32);
                 if (kind == "trailer")
                 {
                     Fields(r, "kind", "counts", "sha256");
-                    if (!_manifest || !_coverage) throw Invalid("Incomplete inventory.");
+                    if (!_manifest || !_coverage) throw Invalid(AnalysisMsg.IncompleteInventoryText);
                     var declared = r.GetProperty("counts"); Fields(declared, Kinds);
-                    for (int i = 0; i < Kinds.Length; i++) if (Id(declared.GetProperty(Kinds[i])) != _counts[i]) throw Invalid("Inventory record counts do not match.");
-                    if (String(r.GetProperty("sha256"), 64) != Convert.ToHexStringLower(_hash.GetHashAndReset())) throw Invalid("Inventory checksum does not match.");
+                    for (int i = 0; i < Kinds.Length; i++) if (Id(declared.GetProperty(Kinds[i])) != _counts[i]) throw Invalid(AnalysisMsg.InventoryRecordCountsDoNotMatchText);
+                    if (String(r.GetProperty("sha256"), 64) != Convert.ToHexStringLower(_hash.GetHashAndReset())) throw Invalid(AnalysisMsg.InventoryChecksumDoesNotMatchText);
                     _trailer = true; return new(RecordKind.Trailer);
                 }
                 int index = System.Array.IndexOf(Kinds, kind);
                 if (index < 0 || index < _stage || !_manifest && index != 0 || index == 0 && _manifest || index == 5 && _coverage)
-                    throw Invalid("Unknown or out-of-order inventory record.");
+                    throw Invalid(AnalysisMsg.UnknownOutOrderInventoryRecordText);
                 _stage = index; _counts[index]++;
                 if (_counts[index] > (ulong)(index switch { 1 or 2 => AnalysisLimits.Observations, 4 => AnalysisLimits.Issues, _ => AnalysisLimits.InventoryRecords }))
-                    throw Invalid("Inventory kind limit reached.");
+                    throw Invalid(AnalysisMsg.InventoryKindLimitReachedText);
                 _admitPayload?.Invoke(line.Length);
                 _hash.AppendData(line.Span); _hash.AppendData(Lf);
                 switch ((RecordKind)index)
@@ -82,7 +84,7 @@ public static partial class AnalysisInventoryFormat
             {
                 _failed = true;
                 if (error is JsonException or FormatException or InvalidOperationException or KeyNotFoundException or OverflowException or ArgumentException)
-                    throw new InvalidDataException("Invalid analysis inventory encoding or schema.", error);
+                    throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidAnalysisInventoryEncodingSchemaText, error);
                 throw;
             }
         }
@@ -90,7 +92,7 @@ public static partial class AnalysisInventoryFormat
         {
             if (IsComplete && !_disposed) return;
             Guard();
-            if (!_trailer) { _failed = true; throw Invalid("Inventory ended without its mandatory trailer."); }
+            if (!_trailer) { _failed = true; throw Invalid(AnalysisMsg.InventoryEndedWithoutItsMandatoryTrailerText); }
             IsComplete = true;
         }
         public void Dispose() { if (_disposed) return; _disposed = true; _hash.Dispose(); }

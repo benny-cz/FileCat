@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FileCat.Core\FileCat.Core.csproj" />
+    <!-- Under an alias, because the tool compiles some of Core's sources itself: its types and Core's have the same names. -->
+    <ProjectReference Include="..\..\eng\localization\tool\FileCat.Localization.Tool.csproj" Aliases="tool" />
+    <!-- Started as a process of its own. -->
+    <ProjectReference Include="..\FileCat.Localization.Probe\FileCat.Localization.Probe.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\BaselineFile.cs" Link="Shared\BaselineFile.cs" />
+    <Compile Include="..\Shared\CatalogForTests.cs" Link="Shared\CatalogForTests.cs" />
+    <Compile Include="..\Shared\FixtureCatalogs.cs" Link="Shared\FixtureCatalogs.cs" />
+    <Compile Include="..\Shared\ShownTexts.cs" Link="Shared\ShownTexts.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Data\**;Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\FileCat.Core.Tests\Baseline\key-display-names.tsv" Link="Baseline\key-display-names.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\eng\localization\cldr\plurals.json" Link="Fixtures\repository\eng\localization\cldr\plurals.json"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- The verbs that read code are tested with the lists that they have for the product. -->
+    <None Include="..\..\eng\localization\positions.json" Link="Fixtures\product\eng\localization\positions.json"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

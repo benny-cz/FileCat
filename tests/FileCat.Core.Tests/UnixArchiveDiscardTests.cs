@@ -2,6 +2,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Tests;
 using Child = FileCat.Core.Tests.ArchiveAssessmentClientTests.Child;
@@ -56,7 +57,7 @@ public sealed partial class UnixArchiveStorageTests
         string issues = string.Join(" | ", job.Issues.Select(issue => issue.Message));
         Assert.True(job.State == JobState.Canceled, job.State + ": " + issues);
         Assert.Equal(1, launches);
-        Assert.DoesNotContain(job.Issues, issue => issue.Message.Contains("kept them for review", StringComparison.Ordinal));
+        Assert.DoesNotContain(job.Issues, issue => issue.Message.ToString().Contains("kept them for review", StringComparison.Ordinal));
         if (update) Assert.Equal(original, File.ReadAllBytes(target));
         Assert.Equal(update ? new[] { "kept.tar" } : [], Directory.GetFileSystemEntries(folder).Select(Path.GetFileName).ToArray());
         Assert.Empty(JournalRecovery.Scan(journals, keepFinished: 0, maxAge: TimeSpan.Zero));
@@ -95,7 +96,7 @@ public sealed partial class UnixArchiveStorageTests
         using (var discard = new ArchiveTransactionDiscard(UnixArchiveDiscard.OpenRecovery(job.JournalPath, facts.Nonce, ct)))
         {
             Assert.True(discard.Execute(ct).IsResolved);
-            discard.Finish("The interrupted discard of an unpublished creation was finished exactly.");
+            discard.Finish(LocalizedText.Rendered("The interrupted discard of an unpublished creation was finished exactly."));
         }
 
         Assert.False(JournalRecovery.ReadArchiveTransactions(job.JournalPath).RequiresReview);
@@ -151,7 +152,7 @@ public sealed partial class UnixArchiveStorageTests
         using (var discard = new ArchiveTransactionDiscard(UnixArchiveDiscard.OpenRecovery(job.JournalPath, facts.Nonce, ct)))
         {
             Assert.True(discard.Execute(ct).IsResolved);
-            discard.Finish("The interrupted discard of an unpublished update was finished exactly.");
+            discard.Finish(LocalizedText.Rendered("The interrupted discard of an unpublished update was finished exactly."));
         }
 
         Assert.False(JournalRecovery.ReadArchiveTransactions(job.JournalPath).RequiresReview);

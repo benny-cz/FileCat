@@ -1,0 +1,1 @@
+{"target":"standalone-streams","files":16,"bytes":468,"corpus_sha256":"CDFFAA31AB98B714F5F07D9CBAB2B7446A1AE2F75E9D5230F9CB9D86574A0B05","accepted":10,"refused":6,"failures":[],"live_bytes_after":967064,"committed_bytes_after":46276608,"reach":{},"generation_bytes_after":[0,560,439312,626688,8184],"os":"win-x64","elapsed_wall_seconds":0.2594368,"process_cpu_seconds":0.359375}

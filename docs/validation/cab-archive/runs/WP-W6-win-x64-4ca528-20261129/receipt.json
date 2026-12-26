@@ -1,0 +1,92 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W6",
+  "rid": "win-x64",
+  "testedCommit": "4ca5283d990725200a58f7ff37eba4e22a9dba81",
+  "testedTree": "a3befdf9c1f41c49b7dc3dca1cdd81064f1a1de5",
+  "sourcePacketSha256": "d1a4e3d56de6fc2612a1494243e017742d287e48027a1165563522bb4dd47fd8",
+  "inventorySha256": "dd6d09c9242e9eb9a802dd848528f555ca0d12f16e40ebd64e83fd8e503f647d",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w6-core",
+      "assemblySha256": "cab74c7beed37bb995ad6fbbce2383bca536fea946720f425ade9587dccf642f",
+      "trxSha256": "10b70a49933cf428e4c1d3eb5c5f40ae618928c3392f531601d307b0c92e4b5b",
+      "exitCode": 0,
+      "total": 17,
+      "passed": 17,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W6-REWRITE-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-17",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

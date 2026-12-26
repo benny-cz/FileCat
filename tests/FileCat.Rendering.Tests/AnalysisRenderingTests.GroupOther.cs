@@ -16,8 +16,9 @@ namespace FileCat.Rendering.Tests;
 
 public sealed partial class AnalysisRenderingTests
 {
-    private static bool GroupOtherReady(Window window) => OtherStatus(window).StartsWith("Grouped view ready.", StringComparison.Ordinal) && OtherStatus(window).Contains("Exact Other subset.", StringComparison.Ordinal);
-    private static bool GroupParentReady(Window window) => OtherStatus(window).StartsWith("Grouped view ready.", StringComparison.Ordinal) && !OtherStatus(window).Contains("Exact Other subset.", StringComparison.Ordinal);
+    // M-25: the status line says the grouped view is ready; the coverage chip says whether it is an exact Other subset.
+    private static bool GroupOtherReady(Window window) => OtherStatus(window).StartsWith("Grouped view ready.", StringComparison.Ordinal) && OtherCoverage(window).Contains("Exact Other subset.", StringComparison.Ordinal);
+    private static bool GroupParentReady(Window window) => OtherStatus(window).StartsWith("Grouped view ready.", StringComparison.Ordinal) && !OtherCoverage(window).Contains("Exact Other subset.", StringComparison.Ordinal);
     private static async Task<HashSet<ulong>> GroupOtherTablePaths(Window window)
     {
         var result = new HashSet<ulong>(); var list = IndexedList(window);
@@ -68,11 +69,11 @@ public sealed partial class AnalysisRenderingTests
             foreach (int sort in new[] { 0, 1, 2, 3, 4 }) foreach (bool direction in new[] { false, true })
             {
                 object? old = list.ItemsSource; order.SelectedIndex = sort; descending.IsChecked = direction;
-                string label = order.SelectedItem + (direction ? " · Descending" : " · Ascending") + " · exact geometry subset";
+                string label = " · " + (sort == 0 ? FileCat.App.ViewModels.DiskSpaceViewModel.MeasureHeading(AnalysisMetric.UniqueFileSize) : order.SelectedItem) + (direction ? " · Descending" : " · Ascending") + " · exact geometry subset";
                 await Until(() => GroupOtherReady(window) && !ReferenceEquals(old, list.ItemsSource) && window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.EndsWith(label, StringComparison.Ordinal) == true), () => OtherViewDiagnostic(window));
                 Assert.True(expected.SetEquals(await GroupOtherTablePaths(window))); Assert.True(IndexedSelectionCount(window, matching, matching));
             }
-            Click(window, "Parent"); await Until(() => GroupParentReady(window) && list.Items.OfType<AnalysisDatasetGroupRow>().Any(), () => OtherViewDiagnostic(window));
+            Click(window, "Up"); await Until(() => GroupParentReady(window) && list.Items.OfType<AnalysisDatasetGroupRow>().Any(), () => OtherViewDiagnostic(window));
             Click(window, "Back"); await Until(() => GroupOtherReady(window), () => OtherViewDiagnostic(window)); Assert.All(list.Items.OfType<AnalysisDatasetGroupRow>(), row => Assert.Contains(row.Member.Path.Id, expected));
             Assert.True(window.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Forward")).IsEnabled);
             Click(window, "Forward"); await Until(() => GroupParentReady(window), () => OtherViewDiagnostic(window)); Click(window, "Back"); await Until(() => GroupOtherReady(window), () => OtherViewDiagnostic(window));
@@ -80,7 +81,7 @@ public sealed partial class AnalysisRenderingTests
             await Until(() => GroupOtherReady(window) && window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.EndsWith(" · Name · Ascending · exact geometry subset", StringComparison.Ordinal) == true));
             IndexedPersistenceControl<TextBox>(window, "Filter indexed observations").Text = "name:future-only.bin";
             File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(source.PayloadPath)!, "future-only.bin"), [5]);
-            Click(window, "Save named analysis"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Inventory filename"));
+            Click(window, "Save…"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Inventory filename"));
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = "group-other.fcdsa"; Click(window, "Save new inventory");
             await Until(() => OtherStatus(window).StartsWith("Saved group-other.fcdsa", StringComparison.Ordinal), () => OtherViewDiagnostic(window));
             await using (var prepared = await AnalysisIndexedAcquisition.PrepareAsync(profile.Services, token, indexedStorage: false))
@@ -90,7 +91,7 @@ public sealed partial class AnalysisRenderingTests
             }
             using (var saved = await ReadOtherReference(profile, "group-other.fcdsa"))
             { Assert.Equal(snapshot.Nodes.Length, saved.Snapshot.Nodes.Length); Assert.DoesNotContain(saved.Snapshot.Nodes, row => row.Name == "future-only.bin"); }
-            Click(window, "Open saved analysis"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Saved inventory filename"));
+            Click(window, "Open saved…"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Saved inventory filename"));
             Click(window, "Browse saved analyses"); await Until(() => window.GetVisualDescendants().OfType<ComboBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Saved analyses" && control.ItemCount == 2));
             var choices = IndexedPersistenceControl<ComboBox>(window, "Saved analyses"); choices.SelectedItem = choices.Items.Cast<object>().Single(item => item.ToString()!.StartsWith("group-other.fcdsa ·", StringComparison.Ordinal)); Click(window, "Open inventory");
             await Until(() => window.SessionCount == 2 && GroupOtherReady(window), () => OtherViewDiagnostic(window), TimeSpan.FromSeconds(20)); Frame(window);
@@ -178,7 +179,7 @@ public sealed partial class AnalysisRenderingTests
             Click(window, "Explore selected group"); await Until(() => GroupParentReady(window) && list.Items.OfType<AnalysisDatasetGroupRow>().Any(), () => OtherViewDiagnostic(window));
             Assert.Equal(category.Members, (ulong)list.Items.OfType<AnalysisDatasetGroupRow>().Count());
             Click(window, "Back"); await Until(() => GroupOtherReady(window), () => OtherViewDiagnostic(window)); Assert.True(expected.SetEquals(list.Items.OfType<AnalysisDatasetGroup>().Select(group => group.Definition.Key)));
-            Click(window, "Save named analysis"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Inventory filename"));
+            Click(window, "Save…"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Inventory filename"));
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = "overview-other.fcdsa"; Click(window, "Save new inventory");
             await Until(() => OtherStatus(window).StartsWith("Saved overview-other.fcdsa", StringComparison.Ordinal));
             AnalysisSavedEntry saved;

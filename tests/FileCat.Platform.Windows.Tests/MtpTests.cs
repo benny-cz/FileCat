@@ -1,5 +1,6 @@
 using System.Text;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Mtp;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -358,6 +359,6 @@ public sealed class MtpTests
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

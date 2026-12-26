@@ -1,5 +1,7 @@
 using FileCat.Core.Jobs;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
 namespace FileCat.Platform.Windows;
@@ -32,7 +34,7 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
         try
         {
             Private(owned.Handle, directory: false);
-            if (!FlushMaintenance(Root)) throw new IOException("The permissions journal directory entry could not be flushed.");
+            if (!FlushMaintenance(Root)) throw Fault.New<IOException>(WindowsMsg.PermissionsJournalDirectoryEntryCouldNotText);
             var stream = owned.Handle.OpenStream(FileAccess.ReadWrite);
             return new(displayPath, stream, VerifyFile, new PermissionJournalOwner(this, owned));
         }
@@ -44,7 +46,7 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
             Private(owned.Handle, directory: false);
             using var current = OpenOwned(Root, leaf, ReadAttributes | ReadControl | Synchronize,
                 ShareRead | ShareWrite, Open, NonDirectoryFile | OpenReparsePoint);
-            if (FileIdentity(current.Handle) != FileIdentity(owned.Handle)) throw new IOException("The permissions journal name changed.");
+            if (FileIdentity(current.Handle) != FileIdentity(owned.Handle)) throw Fault.New<IOException>(WindowsMsg.PermissionsJournalNameChangedText);
         }
     }
 

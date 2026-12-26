@@ -19,13 +19,13 @@ internal static partial class SevenZipArchiveWriter
         if (!stage.CanWrite || !stage.CanSeek || stage.Length != 0 || stage.Position != 0 ||
             (plan.Source is null) != (source is null) || (encryption is null) != (profile.Encryption.Mode == ArchiveEncryptionMode.None) ||
             (encryption?.HideNames == true) != features.HiddenNames || encryption is not null && encryption.CountPower != profile.Encryption.CountPower)
-            throw Invalid("The 7z assembly stage, verified source or password session does not match its plan.");
+            throw Invalid(WritingMsg.N7zAssemblyStageVerifiedSourcePasswordText);
         if (features.HeaderGraph is { } hg)
         {
             ArchiveSevenZipEncoding.ValidateHeader(hg);
             foreach (var cipher in hg.Coders.Where(c => c.Method == 0x06f10701))
                 if (encryption is null || cipher.Properties[0] != encryption.HeaderCountPower || cipher.Properties[1] != encryption.HeaderSaltLength)
-                    throw Invalid("The header cipher does not match the preserved public parameters.");
+                    throw Invalid(WritingMsg.HeaderCipherDoesNotMatchPreservedText);
         }
         var budget = new ArchiveWriteBudget(); budget.AddMetadata(0, checked(plan.RetainedHeapBytes + plan.Members.Count * 384L + (128 << 10)));
         long totalPacks = 0;
@@ -55,7 +55,7 @@ internal static partial class SevenZipArchiveWriter
                         var folder = source.Physical.Streams.Folders[number];
                         for (int branch = 0; branch < retained.Packed.Count; branch++)
                         {
-                            using var lease = openPacked(original, branch); if (ReferenceEquals(lease, stage)) throw Invalid("A retained source cannot also be the 7z stage.");
+                            using var lease = openPacked(original, branch); if (ReferenceEquals(lease, stage)) throw Invalid(WritingMsg.RetainedSourceCannotAlso7zStageText);
                             var witness = retained.Packed[branch]; using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); long left = witness.Physical.Length;
                             while (left > 0)
                             {
@@ -78,13 +78,13 @@ internal static partial class SevenZipArchiveWriter
                     Stream Fresh()
                     {
                         ct.ThrowIfCancellationRequested(); var lease = openCaptured(id) ?? throw Changed();
-                        if (ReferenceEquals(lease, stage)) throw Invalid("The 7z stage cannot also be a captured source.");
+                        if (ReferenceEquals(lease, stage)) throw Invalid(WritingMsg.N7zStageCannotAlsoCapturedSourceText);
                         try { if (!lease.CanRead || !lease.CanSeek || lease.Position != 0 || lease.Length != input.Length) throw Changed(); return lease; }
                         catch { lease.Dispose(); throw; }
                     }
                 }
                 if ((content is null) != (metadata.Graph is null) || content is not null && (content.Length != expected.Length || content.Sha256 != expected.Sha256))
-                    throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "7z assembly disagrees with the independently planned member content.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.N7zAssemblyDisagreesWithIndependentlyPlannedText);
                 if (content is not null)
                 {
                     var graph = metadata.Graph!; var consumed = content.Bindings.Select(b => b.Output).ToHashSet();
@@ -94,7 +94,7 @@ internal static partial class SevenZipArchiveWriter
                         graph.PackedCrcPresent, final, graph.FolderCrcPresent, graph.MemberCrcPresent);
                     if (!new ArchiveSevenZipMetadata(metadata.Type, metadata.Attributes, metadata.CreatedFileTime, metadata.AccessedFileTime,
                         metadata.ModifiedFileTime, actual).Encode().AsSpan().SequenceEqual(expected.Metadata))
-                        throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "7z encoding disagrees with the parent-predicted public coder graph.");
+                        throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.N7zEncodingDisagreesWithParentPredictedText);
                 }
                 contents[index] = content;
             }

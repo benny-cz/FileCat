@@ -2,7 +2,10 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using FileCat.Remote.Messages;
 
 namespace FileCat.Remote.Sftp;
 
@@ -24,9 +27,9 @@ public enum HostKeyStatus
 /// <param name="KnownFingerprint">For <see cref="HostKeyStatus.Changed"/>: the fingerprint that was expected.</param>
 /// <param name="Source">Where the matching or conflicting entry came from.</param>
 /// <param name="OtherTypesKnown">For <see cref="HostKeyStatus.Unknown"/>: keys of other types are known for the server.</param>
-/// <param name="Problem">For <see cref="HostKeyStatus.Unavailable"/>: why, as a sentence for the user.</param>
+/// <param name="Problem">For <see cref="HostKeyStatus.Unavailable"/>: why, as sentences for the user.</param>
 public sealed record HostKeyCheck(HostKeyStatus Status, string Host, int Port, string KeyType, string Fingerprint, string? KnownFingerprint,
-    string? Source, bool OtherTypesKnown = false, string? Problem = null);
+    string? Source, bool OtherTypesKnown = false, LocalizedText? Problem = null);
 
 /// <summary>
 /// Host-key trust (plan §14.1): FileCat's own known_hosts file (read and written), seeded read-only by the user's
@@ -46,12 +49,15 @@ public sealed class HostKeyTrust
     private const int MaxLineChars = 64 << 10, MaxEntriesPerServer = 1024;
     private readonly string _ownFile;
     private readonly IReadOnlyList<string> _seedFiles;
+    private readonly AccountMutationCoordinator? _mutationCoordinator;
     private readonly object _lock = new();
 
-    public HostKeyTrust(string ownFile, IReadOnlyList<string>? seedFiles = null)
+    public HostKeyTrust(string ownFile, IReadOnlyList<string>? seedFiles = null,
+        AccountMutationCoordinator? mutationCoordinator = null)
     {
         _ownFile = ownFile;
         _seedFiles = seedFiles ?? DefaultSeedFiles();
+        _mutationCoordinator = mutationCoordinator;
     }
 
     public static IReadOnlyList<string> DefaultSeedFiles()
@@ -61,6 +67,7 @@ public sealed class HostKeyTrust
     }
 
     /// <summary>The key type from the key blob ("ssh-ed25519", "ssh-rsa"…), the name known_hosts uses.</summary>
+    [return: Technical]
     public static string KeyTypeOf(byte[] keyBlob)
     {
         if (keyBlob.Length < 4) return "unknown";
@@ -68,6 +75,7 @@ public sealed class HostKeyTrust
         return length > 0 && length <= keyBlob.Length - 4 ? Encoding.ASCII.GetString(keyBlob, 4, length) : "unknown";
     }
 
+    [return: Technical]
     public static string Fingerprint(byte[] keyBlob) => "SHA256:" + Convert.ToBase64String(SHA256.HashData(keyBlob)).TrimEnd('=');
 
     public HostKeyCheck Check(string host, int port, byte[] keyBlob)
@@ -78,14 +86,13 @@ public sealed class HostKeyTrust
         // (I655), trusts none of them.
         if (ProcessAuthority.IsElevatedOrRoot)
             return new HostKeyCheck(HostKeyStatus.Unavailable, host, port, type, fingerprint, null, _ownFile,
-                Problem: $"FileCat does not read user-profile host-key trust while running {ProcessAuthority.RunningAs}. {ProcessAuthority.UsualProcessAdvice}.");
+                Problem: SftpMsg.HostKeyTrustNotReadWhileElevatedText(ProcessAuthority.Account));
         var sources = new List<(string File, List<KnownHostEntry> Matching)>();
         foreach (var file in new[] { _ownFile }.Concat(_seedFiles))
         {
             // A file that cannot be read whole might hold this key's revocation: no key is trusted past it.
-            if (!TryReadEntries(file, host, port, out var matching, out string? problem))
-                return new HostKeyCheck(HostKeyStatus.Unavailable, host, port, type, fingerprint, null, file,
-                    Problem: $"{file} {problem}, so no key is trusted without it.");
+            if (!TryReadEntries(file, host, port, out var matching, out LocalizedText? problem))
+                return new HostKeyCheck(HostKeyStatus.Unavailable, host, port, type, fingerprint, null, file, Problem: problem);
             sources.Add((file, matching));
         }
         // An exact revocation in any configured file vetoes earlier positive pins.
@@ -108,58 +115,102 @@ public sealed class HostKeyTrust
 
     /// <summary>Remembers the key in FileCat's own file, replacing any earlier key of the same type for the server.</summary>
     public void Remember(string host, int port, byte[] keyBlob)
+        => RememberCore(host, port, keyBlob, approved: null);
+
+    /// <summary>Persist only the exact trust question the person approved; a changed question needs new consent.</summary>
+    public void Remember(HostKeyCheck approved, byte[] keyBlob)
+    {
+        ArgumentNullException.ThrowIfNull(approved);
+        if (approved.Status is not (HostKeyStatus.Unknown or HostKeyStatus.Changed) ||
+            approved.KeyType != KeyTypeOf(keyBlob) || approved.Fingerprint != Fingerprint(keyBlob))
+            throw Fault.New<IOException>(SftpMsg.HostKeyQuestionDiffersText);
+        RememberCore(approved.Host, approved.Port, keyBlob, approved);
+    }
+
+    private void RememberCore(string host, int port, byte[] keyBlob, HostKeyCheck? approved)
     {
         if (ProcessAuthority.IsElevatedOrRoot)
-            throw new IOException($"FileCat does not read or save user-profile host-key trust while running {ProcessAuthority.RunningAs}. " +
-                $"{ProcessAuthority.UsualProcessAdvice}.");
+            throw Fault.New<IOException>(SftpMsg.HostKeyTrustNotUsedWhileElevatedText(ProcessAuthority.Account));
         string type = KeyTypeOf(keyBlob);
         string pattern = port == 22 ? host : $"[{host}]:{port}";
         lock (_lock)
         {
-            var keep = new List<string>();
-            if (File.Exists(_ownFile))
+            using var owner = _mutationCoordinator?.TryAcquire();
+            if (_mutationCoordinator is not null && owner is null)
+                throw Fault.New<IOException>(SftpMsg.HostKeyTrustOwnedByAnotherSessionText);
+            owner?.Verify();
+            SharedTrustWriter.WithClaim(_ownFile, verify =>
             {
-                var lines = BoundedTrustText.ReadLines(_ownFile, MaxKnownHostsBytes);
-                if (lines is null)
+                if (approved is not null)
                 {
-                    AppLog.Warn("FileCat's known-hosts file exceeds its input budget; existing trust entries were left untouched.");
-                    return;
+                    HostKeyCheck current = Check(host, port, keyBlob);
+                    if (current.Status == HostKeyStatus.Trusted) return;
+                    if (current != approved)
+                        throw Fault.New<IOException>(SftpMsg.HostKeyTrustChangedInAnotherSessionText);
                 }
-                foreach (var line in lines)
+                var keep = new List<string>();
+                if (File.Exists(_ownFile))
                 {
-                    var entry = KnownHostEntry.Parse(line);
-                    if (entry is not null && !entry.Revoked && entry.KeyType == type && entry.Matches(host, port)) continue;
-                    keep.Add(line);
+                    var lines = BoundedTrustText.ReadLines(_ownFile, MaxKnownHostsBytes);
+                    if (lines is null)
+                    {
+                        if (approved is not null)
+                            throw Fault.New<IOException>(SftpMsg.KnownHostsExceedsInputBudgetText);
+                        AppLog.Warn("FileCat's known-hosts file exceeds its input budget; existing trust entries were left untouched.");
+                        return;
+                    }
+                    foreach (var line in lines)
+                    {
+                        var entry = KnownHostEntry.Parse(line);
+                        if (entry is not null && !entry.Revoked && entry.KeyType == type && entry.Matches(host, port)) continue;
+                        keep.Add(line);
+                    }
                 }
-            }
-            keep.Add($"{pattern} {type} {Convert.ToBase64String(keyBlob)}");
-            Directory.CreateDirectory(Path.GetDirectoryName(_ownFile)!);
-            string temp = _ownFile + ".tmp";
-            File.WriteAllText(temp, string.Join('\n', keep) + "\n", new UTF8Encoding(false));
-            File.Move(temp, _ownFile, overwrite: true);
+                keep.Add($"{pattern} {type} {Convert.ToBase64String(keyBlob)}");
+                SharedTrustWriter.ReplaceLines(_ownFile, keep, MaxKnownHostsBytes, () =>
+                {
+                    owner?.Verify();
+                    verify();
+                });
+            });
+            owner?.Verify();
         }
     }
 
-    /// <summary>The server's entries in one trust file; false, with why, when the file cannot be read to its end.</summary>
-    private static bool TryReadEntries(string file, string host, int port, out List<KnownHostEntry> matching, out string? problem)
+    /// <summary>The server's entries in one trust file; false, with why as a sentence, when the file cannot be read to its end.</summary>
+    private static bool TryReadEntries(string file, string host, int port, out List<KnownHostEntry> matching, out LocalizedText? problem)
     {
         var found = new List<KnownHostEntry>();
         matching = found;
+        problem = null;
         try
         {
-            problem = BoundedTrustText.ForEachLine(file, MaxCheckedBytes, MaxLineChars, line =>
+            var past = BoundedTrustText.ForEachLine(file, MaxCheckedBytes, MaxLineChars, line =>
             {
                 if (KnownHostEntry.Parse(line) is not { } entry || !entry.Matches(host, port)) return;
                 if (found.Count == MaxEntriesPerServer)
-                    throw new InvalidDataException($"has more than {MaxEntriesPerServer:N0} entries for this server");
+                    throw Fault.New<InvalidDataException>(SftpMsg.KnownHostsTooManyEntriesText(PathValue.Local(file), MaxEntriesPerServer));
                 found.Add(entry);
             });
+            if (past is null) return true;
+            problem = past == TrustFileBound.Size
+                ? SftpMsg.KnownHostsFileTooLargeText(PathValue.Local(file), MaxCheckedBytes)
+                : SftpMsg.KnownHostsLineTooLongText(PathValue.Local(file), MaxLineChars);
+            AppLog.Warn($"Trust file {AppLog.P(file)} {(past == TrustFileBound.Size
+                ? $"is larger than {MaxCheckedBytes >> 20} MiB"
+                : $"has a line longer than {MaxLineChars >> 10} KiB")}; host-key trust was not granted.");
         }
-        catch (InvalidDataException ex) { problem = ex.Message; }
-        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { problem = null; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problem = "could not be read (" + ex.Message.TrimEnd('.') + ")"; }
-        if (problem is null) return true;
-        AppLog.Warn($"Trust file {AppLog.P(file)} {problem}; host-key trust was not granted.");
+        catch (InvalidDataException ex)
+        {
+            problem = ErrorText.ForPeople(ex);
+            AppLog.Warn($"Trust file {AppLog.P(file)} has more than {MaxEntriesPerServer} entries for this server; host-key trust was not granted.");
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            problem = SftpMsg.KnownHostsNotReadText(PathValue.Local(file), ErrorText.ForPeople(ex));
+            AppLog.Warn($"Trust file {AppLog.P(file)} could not be read ({Fault.English(ex).TrimEnd('.')}); host-key trust was not granted.");
+        }
         return false;
     }
 }

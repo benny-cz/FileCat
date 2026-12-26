@@ -151,7 +151,7 @@ public sealed partial class AnalysisRenderingTests
             Choice("Comparison chart").SelectedIndex = 2;
             Choice("Comparison chart side").SelectedIndex = 1;
             await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.StartsWith("Previous recorded amounts", StringComparison.Ordinal) == true));
-            foreach (string theme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander" })
+            foreach (string theme in FileCat.App.Services.ThemePalette.All.Select(palette => palette.Name))
             {
                 FileCat.App.Services.ThemeManager.Apply(theme);
                 foreach (int mode in new[] { 1, 2 })

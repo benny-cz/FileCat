@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -8,7 +11,7 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
     {
         byte* basic = stackalloc byte[40];
         if (!GetFileInformationByHandleEx(file, 0, basic, 40) || (*(uint*)(basic + 32) & 1) != 0)
-            throw new IOException("Private replacement requires a writable regular file. Existing data was preserved.");
+            throw Fault.New<IOException>(WindowsMsg.PrivateReplacementRequiresWritableRegularFileText);
     }
     // Unlike the general rename helper, there is no classic-rename or read-only override fallback.
     // This method is reachable only from generated-payload, contained private replacement leases.
@@ -26,8 +29,8 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
                 ReplacementIoStatus status;
                 int result = SetReplacementInformation(source, &status, buffer, (uint)data.Length, 65);
                 if (result is unchecked((int)0xC000000D) or unchecked((int)0xC0000003) or unchecked((int)0xC00000BB))
-                    throw new NotSupportedException("This private filesystem does not provide the required atomic replacement operation. Keep the existing analysis and choose a new name.");
-                if (result < 0) throw new IOException("Atomic private replacement failed (NTSTATUS 0x" + unchecked((uint)result).ToString("X8") + ").");
+                    throw Fault.New<NotSupportedException>(WindowsMsg.ThisPrivateFilesystemDoesNotProvideText);
+                if (result < 0) throw Fault.New<IOException>(WindowsMsg.AtomicPrivateReplacementFailedText("0x" + (unchecked((uint)result)).ToString("X8", CultureInfo.InvariantCulture)));
             }
         }
         finally { if (held) directory.DangerousRelease(); }

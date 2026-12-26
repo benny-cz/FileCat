@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -61,13 +63,13 @@ internal static class AnalysisExternalSort
                         else
                         {
                             if (!source.MoveNext()) { finished = true; return false; }
-                            if (++inputs > maximumRecords) throw new IOException("The analysis index input-row limit was reached.");
+                            if (++inputs > maximumRecords) throw Fault.New<IOException>(AnalysisMsg.AnalysisIndexInputRowLimitReachedText);
                             var input = source.Current;
                             if (input.Bytes is < 1 or > AnalysisScratchVector.MaximumRecordBytes) throw Invalid();
                             batchBytes += input.Bytes;
                             if (input.Entry is not { } item) { batch++; continue; }
                             if (item.Key is null || item.Key.Length is < 1 or > MaximumKeyBytes || item.Value == 0) throw Invalid();
-                            if (++total > maximumRecords) throw new IOException("The analysis index record limit was reached.");
+                            if (++total > maximumRecords) throw Fault.New<IOException>(AnalysisMsg.AnalysisIndexRecordLimitReachedText);
                             entry = new(item.Key.ToArray(), item.Value);
                         }
                         long cost = 128L + entry.Key.Length;
@@ -78,7 +80,7 @@ internal static class AnalysisExternalSort
                 }, cancellation).ConfigureAwait(false);
                 if (!full && !finished) continue;
                 if (entries.Count == 0) continue;
-                if (runs.Count >= MaximumRuns) throw new IOException("The bounded analysis sort-run limit was reached. Keep the partial result or narrow its scope.");
+                if (runs.Count >= MaximumRuns) throw Fault.New<IOException>(AnalysisMsg.BoundedAnalysisSortRunLimitReachedText);
                 await Task.Run(() => entries.Sort(Order), cancellation).ConfigureAwait(false);
                 var run = new AnalysisScratchVector(cleanup.Spool!, ownsArena: false); runs.Add(run);
                 int position = 0;
@@ -143,7 +145,7 @@ internal static class AnalysisExternalSort
             result = await AnalysisIo.Run(io, device, token =>
             {
                 cleanup.OutputRows!.Flush(token); var publication = cleanup.OutputRows.CapturePublication();
-                if (publication.Count != written || written + omitted != (ulong)total) throw new InvalidDataException("The analysis sort did not account for every input record.");
+                if (publication.Count != written || written + omitted != (ulong)total) throw Fault.New<InvalidDataException>(AnalysisMsg.AnalysisSortDidNotAccountEveryText);
                 return new AnalysisSortedIndex(cleanup.Output!, publication, cleanup.Output!.CommittedEnd);
             }, cancellation).ConfigureAwait(false);
             cleanup.Output = null; return result;
@@ -173,7 +175,7 @@ internal static class AnalysisExternalSort
         ulong value = BinaryPrimitives.ReadUInt64LittleEndian(bytes[(4 + length)..]); if (value == 0) throw Invalid();
         return new(bytes.Slice(4, length).ToArray(), value);
     }
-    private static InvalidDataException Invalid() => new("Invalid binary analysis index entry.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidBinaryAnalysisIndexEntryText);
     private sealed class Cursor(AnalysisScratchVectorCheckpoint rows)
     {
         private ulong _next = 1;

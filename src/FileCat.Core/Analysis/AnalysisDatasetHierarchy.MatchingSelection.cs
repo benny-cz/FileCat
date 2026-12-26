@@ -1,4 +1,7 @@
 using System.Collections.Immutable;
+using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -25,10 +28,9 @@ public sealed partial class AnalysisDatasetHierarchy
             return new AnalysisSelection(identity.SessionId, identity.Epoch, identity.Revision, cursor.Ids.ToImmutable())
             {
                 Kind = AnalysisSelectionKind.VisibleMatches,
-                ScopeSummary = scope == 0 ? "Matching files in the captured analysis" : "Matching files in captured folder " + scope,
-                FilterSummary = Filter is not { } filter ? "" : filter.Request.Summary +
-                    (filter.Request.RootId is { } root ? " · captured root " + root : "") +
-                    (filter.Request.CaseSensitive ? " · case sensitive" : "") + (filter.Request.UnknownOnly ? " · uncertain results" : "")
+                ScopeSummary = scope == 0 ? AnalysisMsg.MatchingFilesInCapturedAnalysisText
+                    : AnalysisMsg.MatchingFilesInCapturedFolderText(scope.ToString("D", CultureInfo.InvariantCulture)),
+                FilterSummary = Filter?.Request.Description ?? LocalizedText.Empty
             };
         }).ConfigureAwait(false);
     }
@@ -49,7 +51,7 @@ public sealed partial class AnalysisDatasetHierarchy
             {
                 _folder = state.Graph.ReadPathRecord(scope, token);
                 if (_folder.Node.Kind != AnalysisKind.Directory || state.SelectionFrame(scope, token)?.Visible != true)
-                    throw new InvalidOperationException("Only a captured visible folder can define this selection scope.");
+                    throw Fault.New<InvalidOperationException>(AnalysisMsg.OnlyCapturedVisibleFolderCanDefineText);
             }
             else if (state.Indexes[4].Count > (ulong)maximum) throw Limit();
         }
@@ -72,6 +74,6 @@ public sealed partial class AnalysisDatasetHierarchy
             return AnalysisIndexedFilter.Cost(path.Node);
         }
         private void Add(ulong id) { if (Ids.Count == _maximum) throw Limit(); Ids.Add(id); }
-        private InvalidOperationException Limit() => new($"Refine this captured scope to at most {_maximum:N0} matching file paths. No matches were added.");
+        private InvalidOperationException Limit() => Fault.New<InvalidOperationException>(AnalysisMsg.RefineCapturedScopeMatchesText(_maximum));
     }
 }

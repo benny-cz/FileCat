@@ -87,6 +87,51 @@ public sealed class LineIndex
         }
     }
 
+    /// <summary>
+    /// The 1-based number of the line that holds <paramref name="offset"/>, counted from the nearest checkpoint before it.
+    /// The scan leaves checkpoints as <see cref="FindLineStart"/> does; cancellation stops at the next chunk.
+    /// </summary>
+    public long LineAt(long offset, IProgress<long>? scanned, CancellationToken ct)
+    {
+        if (offset <= _start) return 1;
+        long pos, breaks;
+        lock (_lock)
+        {
+            int k = _checkpoints.BinarySearch(offset);
+            if (k < 0) k = ~k - 1;
+            pos = _checkpoints[k];
+            breaks = k * (long)Stride;
+        }
+        var buffer = new byte[ChunkBytes];
+        long scannedBytes = 0;
+        while (pos < offset)
+        {
+            ct.ThrowIfCancellationRequested();
+            int n = _source.Read(pos, buffer.AsSpan(0, (int)Math.Min(buffer.Length, offset - pos)));
+            n -= n % _unit;
+            if (n <= 0) break;
+            var span = buffer.AsSpan(0, n);
+            for (int i = 0; i < n;)
+            {
+                int hit = NextBreak(span, i);
+                if (hit < 0) break;
+                breaks++;
+                if (breaks % Stride == 0)
+                {
+                    lock (_lock)
+                    {
+                        if (breaks / Stride == _checkpoints.Count) _checkpoints.Add(pos + hit + _unit);
+                    }
+                }
+                i = hit + _unit;
+            }
+            pos += n;
+            scannedBytes += n;
+            scanned?.Report(scannedBytes);
+        }
+        return breaks + 1;
+    }
+
     /// <summary>Position of the next line feed code unit at or after <paramref name="from"/> (unit aligned), or -1.</summary>
     private int NextBreak(ReadOnlySpan<byte> span, int from)
     {

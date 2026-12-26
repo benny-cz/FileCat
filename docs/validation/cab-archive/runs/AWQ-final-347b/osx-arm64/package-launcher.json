@@ -1,0 +1,46 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-launcher",
+  "rid": "osx-arm64",
+  "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+  "result": "passed",
+  "routeOutcome": "passed",
+  "packageKind": "app",
+  "packageSha256": "dee27a5d2367a077a6a723f97e6fb2ed5525271a7b9c550f020d6e717b748393",
+  "workerSha256": "3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83",
+  "appAssemblySha256": "f4505525c07e8de8c968e3fe4c18441fb7dc115d92d79c8d1d15d87eb590c597",
+  "extractionInventory": {
+    "packageSha256": "dee27a5d2367a077a6a723f97e6fb2ed5525271a7b9c550f020d6e717b748393",
+    "workerSha256": "3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83",
+    "verification": "passed",
+    "workerPath": "FileCat.app/Contents/MacOS/FileCatArchiveWorker",
+    "workerFile": "FileCatArchiveWorker",
+    "appAssemblySha256": "f4505525c07e8de8c968e3fe4c18441fb7dc115d92d79c8d1d15d87eb590c597",
+    "appAssemblyPath": "FileCat.app/Contents/MacOS/FileCat.dll",
+    "appAssemblyFile": "FileCat.dll"
+  },
+  "caseCount": 20,
+  "cabCasePresent": false,
+  "sources": [
+    {
+      "file": "FileCat-1.0.0-dev-osx-arm64.zip",
+      "sha256": "dee27a5d2367a077a6a723f97e6fb2ed5525271a7b9c550f020d6e717b748393"
+    },
+    {
+      "file": "FileCatArchiveWorker",
+      "sha256": "3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83"
+    },
+    {
+      "file": "FileCat.dll",
+      "sha256": "f4505525c07e8de8c968e3fe4c18441fb7dc115d92d79c8d1d15d87eb590c597"
+    },
+    {
+      "file": "sbom-1.0.0-dev-osx-arm64-macos-app.spdx.json",
+      "sha256": "626f1fb6e32dc60bfaeef154dbc09e7f5be5b9fb882aa37e72c633a83a7b2a63"
+    },
+    {
+      "file": "mac-package-launcher-347b.trx",
+      "sha256": "b97413b1b9e0a3701295bc7ee641e93aa7f0ebe6d048f26ed70b9a97b6ed255e"
+    }
+  ]
+}

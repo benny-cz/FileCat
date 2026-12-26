@@ -16,6 +16,7 @@ using FileCat.Core.Tools;
 
 namespace FileCat.App.Tests;
 
+[Collection("Shared theme state")]
 public sealed class SettingsPreservationTests
 {
     [AvaloniaTheory]
@@ -23,6 +24,7 @@ public sealed class SettingsPreservationTests
     [InlineData(true)]
     public async Task No_edit_and_theme_only_saves_preserve_all_tool_values_and_real_launch_arguments(bool changeTheme)
     {
+        string previous = ThemeManager.RequestedName;
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
         try
         {
@@ -31,12 +33,14 @@ public sealed class SettingsPreservationTests
             var before = ToolLauncher.Plan(services.Settings.Editor!, new ToolContext([Path.Combine(root, "files", "a.txt")], root), root, out _);
             for (int i = 0; i < 2; i++)
             {
+                string selectedTheme = changeTheme ? (i == 0 ? "Terminal" : "Classic") : services.Settings.Theme;
                 var showing = SettingsDialog.ShowAsync(vm);
                 Dispatcher.UIThread.RunJobs();
                 if (changeTheme)
                 {
-                    var theme = Field<ComboBox>(window, "Theme");
-                    theme.SelectedIndex = ThemeManager.Names.ToList().IndexOf(i == 0 ? "ClassicDark" : "Classic");
+                    var theme = Field<ComboBox>(window, "Desktop theme");
+                    theme.SelectedIndex = ThemeManager.Names.ToList().IndexOf(selectedTheme);
+                    Assert.Equal(selectedTheme, ThemeManager.RequestedName);
                 }
                 Click(window, "OK");
                 await showing.WaitAsync(TimeSpan.FromSeconds(5));
@@ -45,10 +49,11 @@ public sealed class SettingsPreservationTests
                 Assert.Equal(before.Single().Executable, after.Single().Executable);
                 Assert.Equal(before.Single().Arguments, after.Single().Arguments);
                 var saved = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(services.Paths.SettingsFile))!;
+                Assert.Equal(selectedTheme, saved.Theme);
                 Assert.Equal(expected, ToolsSnapshot(saved));
             }
         }
-        finally { AccessibilityTests.Close(services, window, root); }
+        finally { AccessibilityTests.Close(services, window, root); ThemeManager.Apply(previous); }
     }
 
     [AvaloniaFact]
@@ -570,12 +575,15 @@ public sealed class SettingsPreservationTests
     [InlineData("Associations advanced text", "*.txt | view | tool | \"unterminated", "Line 1:")]
     public async Task Invalid_fields_keep_the_same_draft_session_and_focus_without_a_partial_commit(string fieldName, string draft, string message)
     {
+        string previous = ThemeManager.RequestedName;
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
         try
         {
             ConfigureTools(services.Settings, root);
             string before = JsonSerializer.Serialize(services.Settings);
             var showing = SettingsDialog.ShowAsync(vm);
+            Dispatcher.UIThread.RunJobs();
+            Field<ComboBox>(window, "Desktop theme").SelectedIndex = ThemeManager.Names.ToList().IndexOf("Terminal");
             SelectPage(window, "Tools");
             if (fieldName == "Associations advanced text")
                 window.GetVisualDescendants().OfType<CheckBox>().Single(c => Equals(c.Content, "Edit associations as text")).IsChecked = true;
@@ -592,12 +600,14 @@ public sealed class SettingsPreservationTests
             Assert.Equal(draft, field.Text);
             Assert.True(field.IsFocused);
             Assert.Contains(message, AutomationProperties.GetHelpText(field));
+            Assert.Equal("Terminal", ThemeManager.RequestedName);
             Assert.Equal(before, JsonSerializer.Serialize(services.Settings));
             Click(window, "Cancel");
             await showing.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(services.Settings.Theme, ThemeManager.RequestedName);
             Assert.Equal(before, JsonSerializer.Serialize(services.Settings));
         }
-        finally { AccessibilityTests.Close(services, window, root); }
+        finally { AccessibilityTests.Close(services, window, root); ThemeManager.Apply(previous); }
     }
 
     [AvaloniaFact]
@@ -633,6 +643,7 @@ public sealed class SettingsPreservationTests
     [AvaloniaFact]
     public async Task Cancel_restores_the_saved_theme_after_preview_and_preserves_the_tools()
     {
+        string previous = ThemeManager.RequestedName;
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
         try
         {
@@ -640,14 +651,14 @@ public sealed class SettingsPreservationTests
             string before = ToolsSnapshot(services.Settings), originalTheme = services.Settings.Theme;
             var showing = SettingsDialog.ShowAsync(vm);
             Dispatcher.UIThread.RunJobs();
-            Field<ComboBox>(window, "Theme").SelectedIndex = ThemeManager.Names.ToList().IndexOf("ClassicDark");
-            Assert.Equal("ClassicDark", ThemeManager.RequestedName);
+            Field<ComboBox>(window, "Desktop theme").SelectedIndex = ThemeManager.Names.ToList().IndexOf("Terminal");
+            Assert.Equal("Terminal", ThemeManager.RequestedName);
             Click(window, "Cancel");
             await showing.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(originalTheme, ThemeManager.RequestedName);
             Assert.Equal(before, ToolsSnapshot(services.Settings));
         }
-        finally { AccessibilityTests.Close(services, window, root); }
+        finally { AccessibilityTests.Close(services, window, root); ThemeManager.Apply(previous); }
     }
 
     [AvaloniaTheory]
@@ -681,7 +692,7 @@ public sealed class SettingsPreservationTests
             var showing = SettingsDialog.ShowAsync(vm);
             Dispatcher.UIThread.RunJobs();
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains(reason, StringComparison.Ordinal) == true);
-            Assert.False(Field<ComboBox>(window, "Theme").IsEnabled);
+            Assert.False(Field<ComboBox>(window, "Desktop theme").IsEnabled);
             SelectPage(window, "Tools");
             Assert.True(Field<TextBox>(window, "Editor arguments").IsReadOnly);
             Assert.True(Field<TextBox>(window, "Editor arguments").IsEffectivelyEnabled);

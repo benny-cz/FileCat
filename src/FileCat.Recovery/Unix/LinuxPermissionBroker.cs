@@ -2,7 +2,9 @@ using System.Collections.Immutable;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
+using FileCat.Recovery.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Recovery.Unix;
@@ -30,14 +32,17 @@ internal sealed record LinuxBrokerSnapshot(string Path, LinuxBrokerIdentity Iden
     LinuxBrokerFlags Flags);
 
 internal sealed record LinuxBrokerOutcome(LinuxBrokerWriteState State, int SetterError, int VerificationError,
-    LinuxBrokerSnapshot? Observed, string? Detail = null);
+    LinuxBrokerSnapshot? Observed, LocalizedText? Detail = null);
 
 /// <summary>One operation on one authenticated system-bus connection. Run away from the UI thread.</summary>
-internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system_bus_socket")
+internal sealed class LinuxPermissionBroker([Technical] string busSocket = "/run/dbus/system_bus_socket")
 {
+    [Technical]
     private const string Name = "org.filecat.Permissions", Object = "/org/filecat/Permissions",
         Interface = "org.filecat.Permissions1", BusDaemon = "org.freedesktop.DBus";
+    [Technical]
     private const string InspectSignature = "uayayh(ttuuq)u", SnapshotSignature = "(u(ttuuq)(uuuuttttxuxu)ay(uiay)(uiay)(uiay)(uiuu))";
+    [Technical]
     private const string UnknownOutcome = "org.filecat.Permissions1.OutcomeUnavailable";
     private const int MaxAclBytes = 4 + 8 * 4096, MaxReplyBytes = 3 * MaxAclBytes;
     private static readonly UTF8Encoding ExactUtf8 = new(false, true);
@@ -80,7 +85,7 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
     {
         cancellation.ThrowIfCancellationRequested();
         if (reviewed.Path != target.Path || reviewed.Identity != target.Identity || reviewed.Revision.Length != 32)
-            throw new PermissionBindingConflictException("The broker review belongs to a different item.");
+            throw new PermissionBindingConflictException(UnixMsg.ReviewBelongsToDifferentItemText);
         RequireSections(reviewed.Sections);
         try
         {
@@ -106,7 +111,7 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
                 catch (Exception error) when (IsTransportFailure(error))
                 {
                     return new(LinuxBrokerWriteState.Uncertain, 0, 0, null,
-                        "The broker connection ended before FileCat could verify the outcome. Inspect the item again.");
+                        UnixMsg.BrokerConnectionEndedBeforeOutcomeText);
                 }
             }
         }
@@ -128,11 +133,11 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
             var reader = RequireReply(reply, "ayh", 1);
             var token = reader.ByteArray(32).ToArray();
             if (token.Length != 32 || reader.UInt32() != 0 || !reply.Sender.StartsWith(':'))
-                throw new IOException("The permissions broker sent an invalid challenge.");
+                throw Fault.New<IOException>(UnixMsg.BrokerSentInvalidChallengeText);
             RequireEnd(reader);
             string owner = ReadBusOwner(bus, Name);
             if (reply.Sender != owner || ReadBusUid(bus, owner) != 0)
-                throw new IOException("The permissions broker's system-bus owner could not be authenticated.");
+                throw Fault.New<IOException>(UnixMsg.BrokersOwnerNotAuthenticatedText);
             var challenge = new SafeFileHandle((nint)reply.Fds[0], ownsHandle: true);
             reply.Fds.Clear();
             try
@@ -149,7 +154,7 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
         finally { CloseDescriptors(reply); }
     }
 
-    private static DBusReader ReadBusIdentity(DBusConnection bus, string method, string name, string signature)
+    private static DBusReader ReadBusIdentity(DBusConnection bus, [Technical] string method, string name, [Technical] string signature)
     {
         var body = new DBusWriter();
         body.String(name);
@@ -177,7 +182,7 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
     {
         byte[] path = ExactUtf8.GetBytes(target.Path);
         if (path.Length is 0 or >= 4096 || path[0] != (byte)'/' || path.Contains((byte)0))
-            throw new ArgumentException("The original path cannot be sent to the Linux permissions broker.", nameof(target));
+            throw Fault.Attach(new ArgumentException(UnixMsg.OriginalPathCannotBeSentToBroker, nameof(target)), UnixMsg.OriginalPathCannotBeSentToBrokerText);
         var body = new DBusWriter();
         body.UInt32(1);
         body.ByteArray(token);
@@ -210,7 +215,7 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
                 body.UInt32(ownership.Gid ?? uint.MaxValue);
                 break;
             case LinuxBrokerChange.Acl acl:
-                if (acl.Bytes.Length > MaxAclBytes) throw new ArgumentException("The ACL exceeds the broker's size limit.");
+                if (acl.Bytes.Length > MaxAclBytes) throw Fault.New<ArgumentException>(UnixMsg.AclExceedsBrokersLimitText);
                 body.UInt32(acl.Default ? 4u : 3u);
                 body.Signature("ay");
                 body.ByteArray(acl.Bytes.AsSpan());
@@ -222,7 +227,7 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
                 body.UInt32(protection.Set);
                 body.UInt32(protection.Clear);
                 break;
-            default: throw new ArgumentException("This change has no Linux broker operation.", nameof(change));
+            default: throw Fault.Attach(new ArgumentException(UnixMsg.ChangeHasNoBrokerOperation, nameof(change)), UnixMsg.ChangeHasNoBrokerOperationText);
         }
     }
 
@@ -232,16 +237,16 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
         int setter = unchecked((int)reader.UInt32());
         int verification = unchecked((int)reader.UInt32());
         if (code > (uint)LinuxBrokerWriteState.Uncertain || setter > 0 || verification > 0)
-            throw new IOException("The permissions broker returned an invalid write result.");
+            throw Fault.New<IOException>(UnixMsg.BrokerReturnedInvalidWriteResultText);
         var state = (LinuxBrokerWriteState)code;
         uint size = reader.UInt32();
         reader.Pad(8);
         if (reader.Remaining < 0 || (uint)reader.Remaining != size)
-            throw new IOException("The permissions broker returned an invalid observation array.");
+            throw Fault.New<IOException>(UnixMsg.BrokerReturnedInvalidObservationArrayText);
         var observed = size == 0 ? null : ReadSnapshot(reader, target, sections);
         if (state is LinuxBrokerWriteState.Verified or LinuxBrokerWriteState.Rejected && observed is null ||
             state == LinuxBrokerWriteState.NotSent && observed is not null)
-            throw new IOException("The permissions broker returned inconsistent read-back evidence.");
+            throw Fault.New<IOException>(UnixMsg.BrokerReturnedInconsistentEvidenceText);
         RequireEnd(reader);
         return new(state, setter, verification, observed);
     }
@@ -253,7 +258,7 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
         reader.Pad(8);
         var identity = new LinuxBrokerIdentity(reader.UInt64(), reader.UInt64(), reader.UInt32(), reader.UInt32(), reader.UInt16());
         if (identity != target.Identity || selected != (uint)sections)
-            throw new IOException("The permissions broker returned an observation for a different item or section.");
+            throw Fault.New<IOException>(UnixMsg.BrokerReturnedOtherItemsObservationText);
         reader.Pad(8);
         uint mode = reader.UInt32(), uid = reader.UInt32(), gid = reader.UInt32(), links = reader.UInt32();
         ulong size = reader.UInt64(), attributes = reader.UInt64(), attributeMask = reader.UInt64(), mountAttributes = reader.UInt64();
@@ -264,7 +269,7 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
         var revision = ImmutableArray.Create(reader.ByteArray(32));
         if (revision.Length != 32 || (mode & 0xf000) != identity.Kind || mode > ushort.MaxValue ||
             uid == uint.MaxValue || gid == uint.MaxValue || changeNanos >= 1_000_000_000 || modificationNanos >= 1_000_000_000)
-            throw new IOException("The permissions broker returned invalid native file facts.");
+            throw Fault.New<IOException>(UnixMsg.BrokerReturnedInvalidFileFactsText);
         var access = ReadAttribute(reader, MaxAclBytes);
         var defaults = ReadAttribute(reader, MaxAclBytes);
         var capabilities = ReadAttribute(reader, 24);
@@ -284,13 +289,13 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
     {
         uint status = reader.UInt32();
         return status <= (uint)LinuxBrokerReadStatus.Failed ? (LinuxBrokerReadStatus)status :
-            throw new IOException("The permissions broker returned an unknown observation status.");
+            throw Fault.New<IOException>(UnixMsg.BrokerReturnedUnknownStatusText);
     }
 
     private static int ReadError(DBusReader reader)
     {
         uint error = reader.UInt32();
-        return error <= int.MaxValue ? (int)error : throw new IOException("The permissions broker returned an invalid observation error.");
+        return error <= int.MaxValue ? (int)error : throw Fault.New<IOException>(UnixMsg.BrokerReturnedInvalidObservationErrorText);
     }
 
     private static void RequireSections(LinuxBrokerSections sections)
@@ -299,11 +304,11 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
             throw new ArgumentOutOfRangeException(nameof(sections));
     }
 
-    private static DBusReader RequireReply(DBusReply reply, string signature, int descriptors = 0)
+    private static DBusReader RequireReply(DBusReply reply, [Technical] string signature, int descriptors = 0)
     {
         if (reply.Signature == signature && reply.Fds.Count == descriptors) return reply.Body();
         CloseDescriptors(reply);
-        throw new IOException("The permissions broker sent a reply with the wrong types or descriptors.");
+        throw Fault.New<IOException>(UnixMsg.BrokerSentWrongTypesText);
     }
 
     private static void CloseDescriptors(DBusReply reply)
@@ -314,6 +319,6 @@ internal sealed class LinuxPermissionBroker(string busSocket = "/run/dbus/system
 
     private static void RequireEnd(DBusReader body)
     {
-        if (body.Remaining != 0) throw new IOException("The permissions broker returned unexpected data.");
+        if (body.Remaining != 0) throw Fault.New<IOException>(UnixMsg.BrokerReturnedUnexpectedDataText);
     }
 }

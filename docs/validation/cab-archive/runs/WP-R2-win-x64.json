@@ -1,0 +1,352 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-R2",
+  "rid": "win-x64",
+  "testedCommit": "18e2e634110d328d626aaa87a40cdd46b2cc394a",
+  "testedTree": "532698f79b05028e4a5bb60f25b34f8f95d6de77",
+  "sourcePacketSha256": null,
+  "inventorySha256": "0c31ddde3ea2651368b93c5c1f7d053af9928de5a94df4d7a0e9130a60ae4d89",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-r2-core",
+      "assemblySha256": "ea48e3f86f2c2bc5aa5113692514290e06f03908134e7a73e2dd31c5bd8b0d3a",
+      "trxSha256": "03ba5c01e9d6e8ca4c86cd2af51816b45f54e5a2a9b21f731b1639981b3b69e7",
+      "exitCode": 0,
+      "total": 82,
+      "passed": 82,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABBITREADER-A-WORD-COUNTS-ONLY-WHEN-BOTH-OF-ITS-BYTES-ARE-IN-THE-PAYLOAD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-BYTES-MODE-READS-EACH-BYTE-MOST-SIGNIFICANT-BIT-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-PEEK-DOES-NOT-CONSUME-AND-BITS-BEYOND-THE-PAYLOAD-READ-AS-ZERO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-POSITION-COUNTS-WHOLE-WORDS-FROM-THE-START-AND-ALIGNWORD-SKIPS-TO-THE-BOUNDARY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-READ-TAKES-0-TO-32-BITS-IN-STEPS-OF-AT-MOST-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-WORDS-MODE-READS-16-BIT-LITTLE-ENDIAN-WORDS-MOST-SIGNIFICANT-BIT-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSTANTS-CONSTANTS-HAVE-THE-PLANNED-VALUES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-A-BLOCK-OF-ZERO-OR-MORE-THAN-32768-BYTES-IS-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-A-CHECKSUM-MISMATCH-STOPS-AT-ITS-BLOCK-AND-BLOCKS-WITHOUT-A-CHECKSUM-ARE-COUNTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-A-METHOD-IT-CANNOT-DECODE-IS-REFUSED-AT-CONSTRUCTION-WITHOUT-A-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-A-PAYLOAD-OF-65535-BYTES-IS-ACCEPTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-PADPENDING-PASSES-THE-LZX-DECODER-S-PROPERTY-THROUGH",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-PRODUCED-CONSUMED-LASTCONSUMED-LASTPAYLOADLENGTH-AND-BLOCKS-COUNT-WHAT-THE-BLOCKS-SAY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-RESERVED-TYPECOMPRESS-BITS-ARE-IGNORED-WHEN-READING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-STORED-BLOCKS-NEED-CBDATA-EQUAL-TO-CBUNCOMP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-THE-EXPANSION-RULE-STOPS-A-CAB-FOLDER-AFTER-64-MIB-ABOVE-1000-TO-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-THE-EXPANSION-TEXT-IS-THE-EXISTING-SENTENCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-CLEAR-HEADER-BIT-TURNS-TRANSLATION-OFF",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-CODE-SET-MUST-BE-COMPLETE-OR-EMPTY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-COMPLETE-FRAME-DOES-NOT-FINISH-AN-UNFINISHED-LZX-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-MATCH-MAY-NOT-CROSS-THE-END-OF-ITS-FRAME-OR-OF-ITS-LZX-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-MATCH-OFFSET-IS-AT-LEAST-1-AT-MOST-W-MINUS-3-AND-WITHIN-THE-BYTES-PRODUCED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-SIZE-FIELD-OF-0-IS-REFUSED-AND-0XFFFFFF-IS-ACCEPTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-WINDOW-EXPONENT-OUTSIDE-15-TO-21-IS-AN-ARGUMENT-ERROR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-ALIGNED-BLOCKS-SEND-THE-ALIGNED-TREE-FIRST-AND-USE-IT-FROM-THREE-FOOTER-BITS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-AN-UNCOMPRESSED-BLOCK-CONTINUES-ACROSS-FRAMES-WITHOUT-PADDING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-BYTES-AFTER-A-FRAME-ARE-IGNORED-AND-COUNTED-OUT-BY-LASTCONSUMED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-DECODING-ALLOCATES-NOTHING-AFTER-CONSTRUCTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-FRAMES-SHORTER-THAN-32768-BYTES-BEFORE-THE-LAST-ARE-DECODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-NEEDING-A-BIT-BEYOND-THE-PAYLOAD-IS-REFUSED-AND-LOOKING-AHEAD-IS-NOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-PADPENDING-IS-TRUE-ONLY-WHILE-AN-ODD-UNCOMPRESSED-BLOCK-S-BYTE-IS-UNCONSUMED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-SIXTY-FOUR-BLOCK-HEADERS-IN-ONE-FRAME-DECODE-AND-SIXTY-FIVE-DO-NOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-THE-DECODER-S-ARRAYS-TOTAL-AT-MOST-2-4-MIB-AT-WINDOW-21",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-THE-PADDING-BYTE-OF-AN-ODD-BLOCK-THAT-ENDS-A-FRAME-IS-THE-FIRST-BYTE-OF-THE-NEXT-PAYLOAD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-TRANSLATION-CHANGES-THE-OUTPUT-AND-NEVER-THE-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-TREE-LENGTHS-ARE-OLD-MINUS-CODE-AND-PERSIST-BETWEEN-BLOCKS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-TREE-RUNS-PAST-THE-RANGE-AND-CODE-19-BEFORE-A-CODE-ABOVE-16-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-UNCOMPRESSED-BLOCKS-PAD-1-TO-16-BITS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-UNTRANSLATE-FOLLOWS-THE-BLOCK-COUNT-THE-LAST-TEN-BYTES-AND-AN-UNSIGNED-SIZE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-1-THE-MAKECAB-UNCOMPRESSED-BLOCK-DECODES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-2-ABC-DECODES-AT-EVERY-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-3-THE-MAKECAB-VERBATIM-BLOCK-DECODES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-6-AN-UNCOMPRESSED-BYTE-THEN-A-VERBATIM-BLOCK-DECODES-TO-AAAA",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-7-THE-REFUSALS-HAVE-THEIR-KEYS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-8-EVERY-MAKECAB-WINDOW-DECODES-TO-ITS-INPUTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTORS-4-AND-5-DECODE-THE-SAME-47-BYTES-FROM-A-VERBATIM-AND-AN-ALIGNED-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-BLOCK-WITHOUT-CK-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-CUT-BLOCK-AND-A-WRONG-LENGTH-ARE-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-MATCH-AT-DISTANCE-32768-REACHES-THE-FIRST-BYTE-OF-THE-PREVIOUS-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-PAYLOAD-OF-65535-BYTES-WITH-A-FULL-HISTORY-DECODES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-STREAM-THE-INFLATER-REJECTS-IS-THE-SAME-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-BLOCKS-THAT-REFER-BACK-NEED-THE-CARRIED-HISTORY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-BYTES-AFTER-THE-DEFLATE-STREAM-ARE-TOLERATED-AND-LASTCONSUMED-STOPS-BEFORE-THEM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-THE-DECODER-DRIVES-THE-VENDORED-INFLATER-AND-CHANGES-NO-VENDORED-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-THE-FIRST-BLOCK-OF-A-CAB-FOLDER-HAS-NO-HISTORY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-THE-MAKECAB-VECTOR-DECODES-TO-ITS-45-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-A-LATER-RECORD-THAT-CROSSES-THE-NEXT-PHYSICAL-RUN-KEEPS-EARLIER-FACTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-A-MAKECAB-CABINET-WITHOUT-SET-FLAGS-HAS-NO-FINDING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-A-RUN-THAT-REACHES-INTO-THE-NEXT-RUN-OR-PAST-THE-FILE-IS-DAMAGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-BLOCK-FACTS-COUNT-SIZES-DATA-BYTES-AND-OVERSIZED-BLOCKS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-BLOCKS-AT-THE-FDI-LIMIT-PASS-AND-ONE-BYTE-MORE-IS-OVERSIZEDBLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-CAB-FOLDERS-THAT-SHARE-A-START-ARE-ALL-DAMAGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-CANCELLATION-IS-SEEN-WITHIN-4096-RECORDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-EACH-BLOCK-LEVEL-FIXTURE-NAMES-EXACTLY-ITS-RULE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-EACH-HEADER-LEVEL-FIXTURE-NAMES-EXACTLY-ITS-RULE-AND-PLACE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-ONLY-BLOCK-HEADERS-ARE-WALKED-THROUGH-THE-READ-BUFFER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-RUNS-THAT-CAN-LIE-ONE-AFTER-ANOTHER-ARE-SOUND",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-RUNS-THAT-DAMAGEDRUNS-REFUSES-ARE-NOT-WALKED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-TEXT-GIVES-THE-CAB-RO-TEXT-OF-EACH-RULE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-THE-FIRST-MATCHING-ROW-IN-TABLE-ORDER-WINS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-THE-FIRST-MATCHING-ROW-OF-LEVEL-B-WINS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-THE-PLACE-IS-THE-FIRST-ENTRY-OR-CAB-FOLDER-THAT-BREAKS-THE-RULE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-WIREREASON-IS-INVALIDARCHIVE-FOR-TWO-RULES-AND-UNSUPPORTEDFEATURE-FOR-THE-REST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-EVERY-TEXT-OF-CABTEXTS-EQUALS-UI-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-NO-SOURCE-LINE-CITES-A-TEXT-ID-THAT-UI-TEXT-DOES-NOT-ASSIGN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-SHORTNAME-KEEPS-39-AND-40-UNITS-AND-NEVER-SPLITS-A-SURROGATE-PAIR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-SIZES-USE-THE-APPLICATION-S-WORDING-IN-THE-INVARIANT-CULTURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-TEXTS-FIT-THEIR-MAXIMUM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-THE-METHOD-FORM-COVERS-EVERY-VALUE-OF-TYPECOMPRESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABWORKERPLACEMENT-THE-WORKER-PROJECT-COMPILES-NO-FILE-OF-THE-BROWSING-FOLDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABWORKERPLACEMENT-VALIDATION-CONSOLE-AND-HARNESS-ACCESS-IS-EXPLICIT-AND-BUILDABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABWORKERPLACEMENT-WORKER-SIDE-CAB-FILES-USE-NO-PATH-PROBING-AND-NO-HOST-OR-SIGNATURE-CODE",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

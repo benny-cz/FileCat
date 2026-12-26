@@ -2,8 +2,11 @@ using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
@@ -20,50 +23,50 @@ internal sealed unsafe partial class WindowsPermissionService
     {
         ct.ThrowIfCancellationRequested();
         var subject = selected.Subject;
-        if (WindowsPermissionHost.Refusal("propagation") is not null ||
+        if (WindowsPermissionHost.Refusal(WindowsPermissionRoute.Propagation) is not null ||
             selected.Model != PermissionModel.WindowsDescriptor ||
             selected.Binding is not { FileSystem: "NTFS", ReadOnly: false } binding ||
             binding.Identity.Kind is not (PermissionObjectKind.Directory or PermissionObjectKind.VolumeRoot) ||
             subject.LinkPolicy != PermissionLinkPolicy.NoFollow || !PermissionSnapshots.IsLocal(subject) ||
             !StoragePaths.IsOrdinaryLocalPath(subject.RawLocator))
-            throw new NotSupportedException("Propagation needs a bound folder on a writable fixed local NTFS volume.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.PropagationNeedsBoundFolderWritableFixedText);
 
         var (root, names) = SplitLocalPath(subject.RawLocator);
         if (names.Length > PermissionSnapshots.MaxPathDepth || subject.RawLocator.Length > ReviewedPermissionOperation.LocatorLimit)
-            throw new NotSupportedException("The selected folder exceeds the propagation review path limit.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.SelectedFolderExceedsPropagationReviewPathText);
         try
         {
             using var held = Walk(root, names, subject.Authority, ct, out var parent, out var chain, out var actual);
             parent?.Dispose();
             if (actual != binding || !PermissionSnapshots.Matches(subject, actual.Identity))
-                throw new PermissionBindingConflictException("The selected folder or volume changed before the boundary could be captured.");
+                throw new PermissionBindingConflictException(PermissionsMsg.SelectedFolderVolumeChangedBeforeBoundaryText);
 
             var capture = new PropagationBoundaryCapture(binding, subject.RawLocator.Length, names.Length, ct);
             capture.VisitDirectory(held, chain[^1], "", 0);
             using var current = Walk(root, names, subject.Authority, ct, out var currentParent, out var currentChain, out var currentBinding);
             using (currentParent)
                 if (currentBinding != binding || !SameChain(chain, currentChain) || chain[^1] != currentChain[^1])
-                    throw new PermissionBindingConflictException("The selected folder or its ancestry changed during boundary inspection.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.SelectedFolderItsAncestryChangedDuringText);
             return new(subject.RawLocator, binding, chain.Select(stamp => stamp.Identity).ToImmutableArray(), capture.Members());
         }
-        catch (ReadFailure error) when (error.Status == PermissionReadStatus.Unsupported) { throw new NotSupportedException(error.Message, error); }
+        catch (ReadFailure error) when (error.Status == PermissionReadStatus.Unsupported) { throw Fault.New<NotSupportedException>(ErrorText.ForPeople(error), error); }
         catch (ReadFailure error) { throw ReadError(error); }
-        catch (Win32Exception error) { throw new IOException("The Windows propagation boundary could not be corroborated.", error); }
+        catch (Win32Exception error) { throw Fault.New<IOException>(PermissionsMsg.WindowsPropagationBoundaryCouldNotCorroboratedText, error); }
     }
 
     internal static void RequireUnchangedPropagationBoundary(PermissionSnapshot selected, PropagationBoundary reviewed, CancellationToken ct)
     {
         if (selected.Subject.RawLocator != reviewed.Locator || selected.Binding != reviewed.Root)
-            throw new PermissionBindingConflictException("The selected folder differs from the reviewed boundary.");
+            throw new PermissionBindingConflictException(PermissionsMsg.SelectedFolderDiffersFromReviewedBoundaryText);
         PropagationBoundary current;
         try { current = CapturePropagationBoundary(selected, ct); }
         catch (NotSupportedException error)
         {
-            throw new PermissionBindingConflictException("The reviewed propagation boundary can no longer be established. " + error.Message);
+            throw new PermissionBindingConflictException(Fmt.Sentences(PermissionsMsg.PropagationBoundaryLostText, ErrorText.ForPeople(error)));
         }
         if (!current.Ancestors.AsSpan().SequenceEqual(reviewed.Ancestors.AsSpan()) ||
             !current.Members.AsSpan().SequenceEqual(reviewed.Members.AsSpan()))
-            throw new PermissionBindingConflictException("The propagation boundary changed. Review the current tree.");
+            throw new PermissionBindingConflictException(PermissionsMsg.PropagationBoundaryChangedReviewCurrentTreeText);
     }
 
     private sealed class PropagationBoundaryCapture(PermissionBinding root, int locatorLength, int ancestorDepth, CancellationToken ct)
@@ -80,12 +83,12 @@ internal sealed unsafe partial class WindowsPermissionService
         {
             ct.ThrowIfCancellationRequested();
             if (depth >= ActiveDirectoryLimit || ancestorDepth + depth > PermissionSnapshots.MaxPathDepth)
-                throw new NotSupportedException("The tree exceeds the depth that can be inspected with retained directory handles.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.TreeExceedsDepthThatCanInspectedText);
             AddMember(relative, before);
             int status = NtFile.TryReopenDirectoryForListing(held, out var listing);
             using (listing)
             {
-                if (status < 0) throw NativeFailure("List the held folder", StatusToDosError(status));
+                if (status < 0) throw NativeFailure(PermissionsMsg.ListHeldFolderText, StatusToDosError(status));
                 CheckDirectory(listing, before);
                 using var cursor = new WindowsStorageDirectoryCursor(listing);
                 while (!cursor.IsComplete)
@@ -99,24 +102,24 @@ internal sealed unsafe partial class WindowsPermissionService
         {
             ct.ThrowIfCancellationRequested();
             if ((entry.Attributes & UnsafeAttributes) != 0 || entry.ReparseTag != 0)
-                throw new NotSupportedException("The tree contains a reparse point, mounted folder, offline entry or an entry that requires recall.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.TreeContainsReparsePointMountedFolderText);
             if (entry.ObjectId is null)
-                throw new NotSupportedException("A discovered entry has no stable native identity.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.DiscoveredEntryHasNoStableNativeText);
             string relative = parentRelative.Length == 0 ? entry.Name : parentRelative + "\\" + entry.Name;
             if (locatorLength + relative.Length + 1 > ReviewedPermissionOperation.LocatorLimit ||
                 ancestorDepth + depth > PermissionSnapshots.MaxPathDepth)
-                throw new NotSupportedException("A discovered path exceeds the propagation review path or depth limit.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.DiscoveredPathExceedsPropagationReviewPathText);
             using var held = Open(parent, entry.Name, security: false, ct);
             var stamp = Screen(held, root.Identity.MountInstance, root: false, root.Identity.Authority, ct);
             if (!string.Equals(stamp.Identity.Object.FileId, entry.ObjectId, StringComparison.Ordinal) ||
                 (stamp.Identity.Kind == PermissionObjectKind.Directory) != entry.IsDirectory ||
                 stamp.Identity.Object.VolumeSerial != root.Identity.Object.VolumeSerial)
-                throw new PermissionBindingConflictException("A discovered entry changed identity, kind or volume during boundary inspection.");
+                throw new PermissionBindingConflictException(PermissionsMsg.DiscoveredEntryChangedIdentityKindVolumeText);
             if (entry.IsDirectory) VisitDirectory(held, stamp, relative, depth);
             else
             {
                 if (stamp.Links != 1)
-                    throw new NotSupportedException("The tree contains a file with another hard-link name.");
+                    throw Fault.New<NotSupportedException>(PermissionsMsg.TreeContainsFileWithAnotherHardText);
                 AddMember(relative, stamp);
             }
         }
@@ -124,16 +127,16 @@ internal sealed unsafe partial class WindowsPermissionService
         private void CheckDirectory(SafeFileHandle listing, FileStamp before)
         {
             if (Screen(listing, root.Identity.MountInstance, before.Identity.Kind == PermissionObjectKind.VolumeRoot, root.Identity.Authority, ct) != before)
-                throw new PermissionBindingConflictException("A directory changed while its membership was being inspected.");
+                throw new PermissionBindingConflictException(PermissionsMsg.DirectoryChangedWhileItsMembershipBeingText);
         }
 
         private void AddMember(string relative, FileStamp stamp)
         {
             _memberBytes += 256L + 2L * relative.Length;
             if (_members.Count == PermissionTreeManifest.EntryLimit || _memberBytes > MemberByteLimit)
-                throw new NotSupportedException("The tree exceeds the propagation review entry or memory limit.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.TreeExceedsPropagationReviewEntryMemoryText);
             if (!_identities.Add(stamp.Identity.Object))
-                throw new NotSupportedException("The tree contains more than one name for an object.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.TreeContainsMoreThanOneNameText);
             _members.Add(new(relative, stamp.Identity, stamp.Identity.Kind == PermissionObjectKind.File ? null : stamp.ChangeTime));
         }
 

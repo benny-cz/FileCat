@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using FileCat.Archives.Rar;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -57,7 +58,7 @@ internal static class StrictRar5Framing
     {
         ArgumentNullException.ThrowIfNull(input);
         if (!input.CanRead || !input.CanSeek || input.Position != 0 || input.Length < 8)
-            throw Invalid("The RAR framing source grant is invalid.");
+            throw Invalid(WritingMsg.RarFramingSourceGrantInvalidText);
         if (input.Length > ArchiveWritePolicy.MaxPhysicalBytes) throw Limit();
         ct.ThrowIfCancellationRequested();
         using var source = new Forward(input, ct);
@@ -72,7 +73,7 @@ internal static class StrictRar5Framing
         {
             Span<byte> signature = stackalloc byte[8]; source.ReadExactly(signature);
             if (!signature.SequenceEqual((ReadOnlySpan<byte>)[0x52, 0x61, 0x72, 0x21, 0x1a, 7, 1, 0]))
-                throw Unsupported("This source is not an unprefixed RAR5 container.");
+                throw Unsupported(WritingMsg.ThisSourceNotUnprefixedRar5ContainerText);
             while (source.Position < source.Length)
             {
                 ct.ThrowIfCancellationRequested();
@@ -86,21 +87,21 @@ internal static class StrictRar5Framing
                     {
                         raw = password!.ReadHeader(source, position, headers, out sizeBytes, out size, out long end, ct,
                             ArchiveWritePolicy.MaxEntryMetadataBytes, bytes => budget.AddMetadata(bytes, 0));
-                        if (end != source.Position) throw Invalid("The encrypted RAR header changed its physical extent.");
+                        if (end != source.Position) throw Invalid(WritingMsg.EncryptedRarHeaderChangedItsPhysicalText);
                     }
                     var fields = new RarHeaderReader(raw.AsSpan(4 + sizeBytes, size));
                     int kind = fields.Int(int.MaxValue); ulong flags = fields.VarInt();
-                    if ((flags & ~7UL) != 0) throw Unsupported("RAR volume, dependent or unknown header flags cannot be preserved.");
+                    if ((flags & ~7UL) != 0) throw Unsupported(WritingMsg.RarVolumeDependentUnknownHeaderFlagsText);
                     long extraLength = (flags & 1) == 0 ? 0 : fields.Size();
                     long packed = (flags & 2) == 0 ? 0 : fields.Size();
                     if (extraLength > fields.Remaining || packed > source.Length - source.Position)
-                        throw Invalid("The RAR header or payload extends beyond its source grant.");
+                        throw Invalid(WritingMsg.RarHeaderPayloadExtendsBeyondItsText);
                     var body = new RarHeaderReader(fields.Bytes(fields.Remaining - extraLength));
                     var extras = fields.Rest();
                     if (kind == 4)
                     {
                         if (main || headers is not null || records != 1 || packed != 0 || extraLength != 0 || (flags & 3) != 0)
-                            throw Invalid("The RAR encryption header is misplaced or has unsupported extents.");
+                            throw Invalid(WritingMsg.RarEncryptionHeaderMisplacedHasUnsupportedText);
                         headers = Rar5CryptoParameters.Parse(body.Rest(), header: true);
                         encryptionFlags = flags;
                         if (password is null) throw ArchiveWriteException.PasswordRequired();
@@ -109,13 +110,13 @@ internal static class StrictRar5Framing
                     else if (kind == 1)
                     {
                         if (main || members.Count != 0 || packed != 0 || extraLength != 0 || (flags & 3) != 0)
-                            throw Unsupported("Repeated RAR main headers or archive metadata cannot be preserved by this profile.");
-                        if (body.VarInt() != 0) throw Unsupported("RAR volume, solid, recovery or locked archive features cannot be preserved.");
+                            throw Unsupported(WritingMsg.RepeatedRarMainHeadersArchiveMetadataText);
+                        if (body.VarInt() != 0) throw Unsupported(WritingMsg.RarVolumeSolidRecoveryLockedArchiveText);
                         End(body); main = true; mainFlags = flags;
                     }
                     else if (kind == 2)
                     {
-                        if (!main) throw Invalid("A RAR member precedes the main header.");
+                        if (!main) throw Invalid(WritingMsg.RarMemberPrecedesMainHeaderText);
                         budget.AddMember();
                         var member = Member(ref body, extras, position, source.Position, packed, budget, occurrences) with { HeaderFlags = flags };
                         members.Add(member); source.Drain(packed);
@@ -123,24 +124,24 @@ internal static class StrictRar5Framing
                     else if (kind == 5)
                     {
                         if (!main || packed != 0 || extraLength != 0 || (flags & 3) != 0)
-                            throw Invalid("The RAR end header is misplaced or has unexpected data.");
-                        if (body.VarInt() != 0) throw Unsupported("A continuing RAR volume cannot be rewritten by this profile.");
+                            throw Invalid(WritingMsg.RarEndHeaderMisplacedHasUnexpectedText);
+                        if (body.VarInt() != 0) throw Unsupported(WritingMsg.ContinuingRarVolumeCannotRewrittenByText);
                         End(body); source.End();
                         return new(members.AsReadOnly(), source.Digest(), source.Length, headers is not null, headers?.CountPower)
                             { RetainedHeapBytes = budget.RetainedHeapBytes, MainHeaderFlags = mainFlags, EndHeaderFlags = flags,
                                 EncryptionHeaderFlags = encryptionFlags, HeaderPasswordCheckPresent = headers is null ? null : headers.Check.Length != 0 };
                     }
-                    else throw Unsupported("RAR service, recovery or unknown records require a preservation implementation.");
+                    else throw Unsupported(WritingMsg.RarServiceRecoveryUnknownRecordsRequireText);
                 }
                 finally { if (raw is not null) CryptographicOperations.ZeroMemory(raw); }
             }
-            throw Invalid("The RAR container is missing its end header.");
+            throw Invalid(WritingMsg.RarContainerMissingItsEndHeaderText);
         }
         catch (ArchiveWriteException) { throw; }
         catch (InvalidDataException ex) when (ex.InnerException is ArchiveWriteException) { throw (ArchiveWriteException)ex.InnerException; }
-        catch (InvalidDataException ex) when (RarData.IsUnsupported(ex)) { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The RAR framing uses an unsupported feature.", ex); }
-        catch (InvalidDataException ex) { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, "The RAR framing or password check is invalid.", ex); }
-        catch (EndOfStreamException ex) { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, "The RAR framing ends unexpectedly.", ex); }
+        catch (InvalidDataException ex) when (RarData.IsUnsupported(ex)) { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.RarFramingUsesUnsupportedFeatureText, ex); }
+        catch (InvalidDataException ex) { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.RarFramingPasswordCheckInvalidText, ex); }
+        catch (EndOfStreamException ex) { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.RarFramingEndsUnexpectedlyText, ex); }
     }
 
     private static byte[] PlainHeader(Forward source, ArchiveWriteBudget budget, out int sizeBytes, out int size)
@@ -148,21 +149,21 @@ internal static class StrictRar5Framing
         Span<byte> prefix = stackalloc byte[7]; source.ReadExactly(prefix[..4]); size = 0; sizeBytes = 0;
         while (true)
         {
-            if (sizeBytes == 3) throw Invalid("The RAR header size exceeds its encoded field bound.");
-            int value = source.ReadByte(); if (value < 0) throw Invalid("The RAR header ends inside its size field.");
+            if (sizeBytes == 3) throw Invalid(WritingMsg.RarHeaderSizeExceedsItsEncodedText);
+            int value = source.ReadByte(); if (value < 0) throw Invalid(WritingMsg.RarHeaderEndsInsideItsSizeText);
             prefix[4 + sizeBytes] = (byte)value; size |= (value & 127) << (7 * sizeBytes++);
             if ((value & 128) == 0) break;
         }
-        if (size < 2) throw Invalid("The RAR header size is invalid.");
+        if (size < 2) throw Invalid(WritingMsg.RarHeaderSizeInvalidText);
         if (size > ArchiveWritePolicy.MaxEntryMetadataBytes) throw Limit();
         int length = checked(4 + sizeBytes + size);
-        if (size > source.Length - source.Position) throw Invalid("The RAR header extends beyond its source grant.");
+        if (size > source.Length - source.Position) throw Invalid(WritingMsg.RarHeaderExtendsBeyondItsSourceText);
         budget.AddMetadata(length, 0); byte[] raw = new byte[length];
         try
         {
             prefix[..(4 + sizeBytes)].CopyTo(raw); source.ReadExactly(raw.AsSpan(4 + sizeBytes));
             if (ArchiveCrc32.Compute(raw.AsSpan(4)) != BinaryPrimitives.ReadUInt32LittleEndian(raw))
-                throw Invalid("The RAR header checksum does not match.");
+                throw Invalid(WritingMsg.RarHeaderChecksumDoesNotMatchText);
             return raw;
         }
         catch { CryptographicOperations.ZeroMemory(raw); throw; }
@@ -172,13 +173,13 @@ internal static class StrictRar5Framing
         long dataOffset, long packed, ArchiveWriteBudget budget, Dictionary<(string, ArchiveMemberType), int> occurrences)
     {
         ulong flags = body.VarInt();
-        if ((flags & ~15UL) != 0 || (flags & 8) != 0) throw Unsupported("Unknown RAR member flags or unknown unpacked sizes are not admitted.");
+        if ((flags & ~15UL) != 0 || (flags & 8) != 0) throw Unsupported(WritingMsg.UnknownRarMemberFlagsUnknownUnpackedText);
         long length = body.Size();
         if (length > ArchiveWritePolicy.MaxPayloadBytes) throw Limit();
         var type = (flags & 1) != 0 ? ArchiveMemberType.Directory : ArchiveMemberType.File;
-        if (type == ArchiveMemberType.Directory && (length != 0 || packed != 0)) throw Invalid("A RAR directory carries unexpected payload bytes.");
+        if (type == ArchiveMemberType.Directory && (length != 0 || packed != 0)) throw Invalid(WritingMsg.RarDirectoryCarriesUnexpectedPayloadBytesText);
         budget.AddLogicalBytes(length);
-        ulong attr = body.VarInt(); if (attr > uint.MaxValue) throw Unsupported("The RAR attributes exceed the understood field width.");
+        ulong attr = body.VarInt(); if (attr > uint.MaxValue) throw Unsupported(WritingMsg.RarAttributesExceedUnderstoodFieldWidthText);
         ArchiveTimestamp? basic = (flags & 2) == 0 ? null : new(body.UInt32(), 0);
         uint? crc = (flags & 4) == 0 ? null : body.UInt32();
         ulong compression = body.VarInt(); int algorithm = (int)(compression & 63), method = (int)((compression >> 7) & 7);
@@ -186,49 +187,49 @@ internal static class StrictRar5Framing
         if (algorithm > 1 || method > 5 || (compression & 64) != 0 ||
             algorithm == 0 && ((compression & ~0x7fffUL) != 0 || dictionary > 15) ||
             algorithm == 1 && ((compression & ~0x1fffffUL) != 0 || dictionary > 23))
-            throw Unsupported("The RAR algorithm, solid state or compression properties are not understood by this profile.");
+            throw Unsupported(WritingMsg.RarAlgorithmSolidStateCompressionPropertiesText);
         int host = body.Int(int.MaxValue);
-        if (host is not (0 or 1)) throw Unsupported("The RAR host attribute layout is unknown.");
-        if (host == 1 && ((attr >> 12) & 15) is not (0 or 4 or 8)) throw Unsupported("RAR special-file attributes are not admitted.");
+        if (host is not (0 or 1)) throw Unsupported(WritingMsg.RarHostAttributeLayoutUnknownText);
+        if (host == 1 && ((attr >> 12) & 15) is not (0 or 4 or 8)) throw Unsupported(WritingMsg.RarSpecialFileAttributesNotAdmittedText);
         if (host == 1 && (attr & 0xf000) != 0 && (attr & 0xf000) != (type == ArchiveMemberType.Directory ? 0x4000UL : 0x8000UL))
-            throw Invalid("The RAR member kind and Unix attributes disagree.");
+            throw Invalid(WritingMsg.RarMemberKindUnixAttributesDisagreeText);
         int nameBytes = body.Int(Math.Min(RarLimits.MaxNameBytes, ArchiveWritePolicy.MaxNameBytes));
         var encodedName = body.Bytes(nameBytes); int characters;
         try { characters = Utf8.GetCharCount(encodedName); }
-        catch (DecoderFallbackException) { throw Invalid("The RAR member name is not exact UTF-8."); }
+        catch (DecoderFallbackException) { throw Invalid(WritingMsg.RarMemberNameNotExactUtfText); }
         budget.AddNameChars(characters); budget.AddMetadata(0, checked(2L * nameBytes + 768));
         if (characters > ArchiveWritePolicy.MaxNameChars) throw Limit();
         string name = Utf8.GetString(encodedName);
         try { ArchiveWritePolicy.ValidateName(name, type); }
         catch (ArchiveWriteException ex) when (ex.Reason == ArchiveWriteReason.InvalidRequest)
-        { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The RAR member name cannot be preserved by the portable write profile.", ex); }
-        if (name.Contains('\ufffe')) throw Unsupported("Mapped native RAR names are not portable across the supported write platforms.");
+        { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.RarMemberNameCannotPreservedByText, ex); }
+        if (name.Contains('\ufffe')) throw Unsupported(WritingMsg.MappedNativeRarNamesNotPortableText);
         End(body);
         Rar5CryptoParameters? crypto = null; Rar5RawTimes? times = null; Rar5RawOwner? owner = null; byte[]? blake = null;
         var extras = new RarHeaderReader(extra); int seen = 0;
         while (extras.Remaining != 0)
         {
-            long count = extras.Size(); if (count is < 1 or > ArchiveWritePolicy.MaxEntryMetadataBytes) throw Invalid("The RAR extra-record extent is invalid.");
+            long count = extras.Size(); if (count is < 1 or > ArchiveWritePolicy.MaxEntryMetadataBytes) throw Invalid(WritingMsg.RarExtraRecordExtentInvalidText);
             var record = new RarHeaderReader(extras.Bytes(count)); int kind = record.Int(int.MaxValue);
-            if (kind is not (1 or 2 or 3 or 6)) throw Unsupported("A RAR extra record needs additional preservation support.");
-            if ((seen & (1 << kind)) != 0) throw Invalid("A RAR extra record is repeated ambiguously.");
+            if (kind is not (1 or 2 or 3 or 6)) throw Unsupported(WritingMsg.RarExtraRecordNeedsAdditionalPreservationText);
+            if ((seen & (1 << kind)) != 0) throw Invalid(WritingMsg.RarExtraRecordRepeatedAmbiguouslyText);
             seen |= 1 << kind;
             if (kind == 1)
             {
-                if (type != ArchiveMemberType.File) throw Unsupported("Encrypted RAR directory records are not admitted.");
+                if (type != ArchiveMemberType.File) throw Unsupported(WritingMsg.EncryptedRarDirectoryRecordsNotAdmittedText);
                 budget.AddMetadata(0, 256); crypto = Rar5CryptoParameters.Parse(record.Rest(), header: false);
-                if ((packed & 15) != 0) throw Invalid("Encrypted RAR member data is not block aligned.");
+                if ((packed & 15) != 0) throw Invalid(WritingMsg.EncryptedRarMemberDataNotBlockText);
             }
             else if (kind == 2)
             {
-                if (record.VarInt() != 0) throw Unsupported("The RAR extra hash type is unknown.");
+                if (record.VarInt() != 0) throw Unsupported(WritingMsg.RarExtraHashTypeUnknownText);
                 budget.AddMetadata(0, 64); blake = record.Bytes(32).ToArray(); End(record);
             }
             else if (kind == 3) times = Times(ref record);
             else owner = Owner(ref record, budget);
         }
         if (method == 0 && (crypto is null ? packed != length : packed < length || packed - length > 15))
-            throw Invalid("Stored RAR member extents disagree.");
+            throw Invalid(WritingMsg.StoredRarMemberExtentsDisagreeText);
         int occurrence = occurrences.GetValueOrDefault((name, type)); occurrences[(name, type)] = occurrence + 1;
         return new(name, type, occurrence, headerOffset, dataOffset, packed, length, (uint)attr, host, compression, basic,
             crc, times, blake, owner, crypto);
@@ -237,7 +238,7 @@ internal static class StrictRar5Framing
     private static Rar5RawTimes Times(ref RarHeaderReader record)
     {
         ulong flags = record.VarInt();
-        if ((flags & ~31UL) != 0 || (flags & 16) != 0 && (flags & 1) == 0) throw Unsupported("The RAR time flags are not understood.");
+        if ((flags & ~31UL) != 0 || (flags & 16) != 0 && (flags & 1) == 0) throw Unsupported(WritingMsg.RarTimeFlagsNotUnderstoodText);
         bool unix = (flags & 1) != 0;
         ArchiveTimestamp? modified = (flags & 2) == 0 ? null : Time(ref record, unix);
         ArchiveTimestamp? created = (flags & 4) == 0 ? null : Time(ref record, unix);
@@ -258,11 +259,11 @@ internal static class StrictRar5Framing
         ulong ticks = reader.UInt64(); return new(checked((long)(ticks / 10_000_000) + FileTimeEpochSeconds), (int)(ticks % 10_000_000) * 100);
     }
     private static int Nanos(ref RarHeaderReader reader)
-    { uint value = reader.UInt32(); if (value >= 1_000_000_000) throw Invalid("The RAR nanosecond field is invalid."); return (int)value; }
+    { uint value = reader.UInt32(); if (value >= 1_000_000_000) throw Invalid(WritingMsg.RarNanosecondFieldInvalidText); return (int)value; }
 
     private static Rar5RawOwner Owner(ref RarHeaderReader record, ArchiveWriteBudget budget)
     {
-        ulong flags = record.VarInt(); if ((flags & ~15UL) != 0) throw Unsupported("The RAR owner flags are unknown.");
+        ulong flags = record.VarInt(); if ((flags & ~15UL) != 0) throw Unsupported(WritingMsg.RarOwnerFlagsUnknownText);
         byte[]? user = (flags & 1) == 0 ? null : NativeName(ref record, budget);
         byte[]? group = (flags & 2) == 0 ? null : NativeName(ref record, budget);
         ulong? uid = (flags & 4) == 0 ? null : record.VarInt(), gid = (flags & 8) == 0 ? null : record.VarInt();
@@ -274,7 +275,7 @@ internal static class StrictRar5Framing
         return record.Bytes(length).ToArray(); // Native encoding is unspecified: preserve exact bytes and presence.
     }
     private static void End(RarHeaderReader reader)
-    { if (reader.Remaining != 0) throw Unsupported("The RAR record has trailing fields without a preservation contract."); }
+    { if (reader.Remaining != 0) throw Unsupported(WritingMsg.RarRecordHasTrailingFieldsWithoutText); }
 
     internal sealed class Forward : Stream
     {
@@ -290,23 +291,23 @@ internal static class StrictRar5Framing
         {
             ct.ThrowIfCancellationRequested(); int wanted = (int)Math.Min(Math.Min(bytes.Length, ArchiveIoAuthority.MaximumReadBytes), length - position);
             if (wanted == 0) return 0;
-            int count = input.Read(bytes[..wanted]); if (count < 0 || count > wanted) throw Invalid("The RAR source violated its read grant.");
+            int count = input.Read(bytes[..wanted]); if (count < 0 || count > wanted) throw Invalid(WritingMsg.RarSourceViolatedItsReadGrantText);
             hash.AppendData(bytes[..count]); position += count; return count;
         }
         public override int Read(byte[] bytes, int offset, int count) => Read(bytes.AsSpan(offset, count));
         public override int ReadByte() { Span<byte> value = stackalloc byte[1]; return Read(value) == 0 ? -1 : value[0]; }
         internal void Drain(long count)
         {
-            while (count != 0) { int read = Read(buffer.AsSpan(0, (int)Math.Min(count, buffer.Length))); if (read == 0) throw Invalid("The RAR payload ends early."); count -= read; }
+            while (count != 0) { int read = Read(buffer.AsSpan(0, (int)Math.Min(count, buffer.Length))); if (read == 0) throw Invalid(WritingMsg.RarPayloadEndsEarlyText); count -= read; }
         }
         internal void End()
         {
-            ct.ThrowIfCancellationRequested(); if (position != length) throw Unsupported("Trailing RAR data cannot be preserved by this profile.");
+            ct.ThrowIfCancellationRequested(); if (position != length) throw Unsupported(WritingMsg.TrailingRarDataCannotPreservedByText);
             Span<byte> extra = stackalloc byte[1];
             try
             {
                 if (input.Read(extra) != 0 || input.Length != length)
-                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The RAR source changed during its framing pass.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.RarSourceChangedDuringItsFramingText);
             }
             finally { CryptographicOperations.ZeroMemory(extra); }
         }
@@ -314,7 +315,7 @@ internal static class StrictRar5Framing
         protected override void Dispose(bool disposing)
         { if (disposing) { hash.Dispose(); CryptographicOperations.ZeroMemory(buffer); } base.Dispose(disposing); }
         public override long Length => length;
-        public override long Position { get => position; set { if (value != position) throw Invalid("The RAR framing reader cannot seek outside its forward grant."); } }
+        public override long Position { get => position; set { if (value != position) throw Invalid(WritingMsg.RarFramingReaderCannotSeekOutsideText); } }
         public override bool CanRead => true; public override bool CanSeek => true; public override bool CanWrite => false;
         public override void Flush() { }
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
@@ -322,7 +323,7 @@ internal static class StrictRar5Framing
         public override void Write(byte[] bytes, int offset, int count) => throw new NotSupportedException();
     }
 
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidArchive, message);
-    private static ArchiveWriteException Unsupported(string message) => new(ArchiveWriteReason.UnsupportedFeature, message);
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The RAR framing metadata exceeds the write profile budget.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidArchive, message);
+    private static ArchiveWriteException Unsupported(LocalizedText message) => new(ArchiveWriteReason.UnsupportedFeature, message);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.RarFramingMetadataExceedsWriteProfileText);
 }

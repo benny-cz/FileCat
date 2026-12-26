@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -20,7 +22,7 @@ public sealed partial class AnalysisDatasetGrouping
                 { if (last >= Count) throw new ArgumentOutOfRangeException(nameof(last)); return (Index: state.Order!, Records: state.Summaries!, Prefix: new byte[] { (byte)sort }, Reference: false); }
                 var group = state.Group(groupKey, token); bool reference = group.Kind != AnalysisGroupKind.Entries;
                 if (last >= group.Members) throw new ArgumentOutOfRangeException(nameof(last));
-                if (last - first >= AnalysisLimits.ReviewPaths) throw new InvalidOperationException("Refine the captured table range to at most 100,000 real paths.");
+                if (last - first >= AnalysisLimits.ReviewPaths) throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineTableRangeText(AnalysisLimits.ReviewPaths));
                 return (Index: reference ? state.ReferenceOrder! : state.MemberOrder!, Records: reference ? state.ReferencePlacements! : state.MemberPlacements!,
                     Prefix: Join(Hash(groupKey), [(byte)sort]), Reference: reference);
             }, cancellation).ConfigureAwait(false);
@@ -41,7 +43,7 @@ public sealed partial class AnalysisDatasetGrouping
                     }, cancellation).ConfigureAwait(false);
             cancellation.ThrowIfCancellationRequested(); var identity = Descriptor.Identity;
             return new AnalysisCapturedTableRange(new(identity.SessionId, identity.Epoch, identity.Revision, ids.ToImmutable())
-                { ScopeSummary = groupKey is null ? "Captured accounting group rows; members not expanded" : "Captured group member rows" }, first, last, groupKey is null ? last - first + 1 : 0);
+                { ScopeSummary = groupKey is null ? AnalysisMsg.CapturedAccountingGroupRowsText : AnalysisMsg.CapturedGroupMemberRowsText }, first, last, groupKey is null ? last - first + 1 : 0);
         }).ConfigureAwait(false);
     }
 }

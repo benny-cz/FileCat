@@ -132,7 +132,7 @@ public sealed class ComparisonWindowRetirementTests
         var first = new SyncWindow(result, Context()); var second = new SyncWindow(result, Context()); first.Show(); second.Show();
         return (first, second, new[] { new WeakReference(result), new WeakReference(result.Entries), new WeakReference(result.Entries[0]) });
     }
-    private static SyncContext Context() => new("owned-left", "owned-right", true, true, true, true, false, static (_, _, _) => false);
+    private static SyncContext Context() => new("owned-left", "owned-right", true, true, true, true, static (_, _, _) => false);
     private static TreeCompareResult Result(int count) => new(Enumerable.Range(0, count).Select(i => new TreeDiffEntry($"owned-{i:D6}", TreeDiffKind.LeftOnly,
         new EntryData { Name = $"owned-{i:D6}", Kind = EntryKind.File, Size = i + 1, Modified = 638000000000000000 }, null)).ToArray(), true, 1);
     private static T Get<T>(object target, string field) => (T)target.GetType().GetField(field, Fields)!.GetValue(target)!;

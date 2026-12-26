@@ -1,0 +1,17 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.System",
+  "area": "DesktopEntry",
+  "messages": {
+    "GenericName": {
+      "text": "File Manager",
+      "role": "system",
+      "note": "What kind of program FileCat is. Application menus on Linux show it beside FileCat's name or in its place."
+    },
+    "Comment": {
+      "text": "Multi-panel file manager with built-in viewers and recovery",
+      "role": "system",
+      "note": "The tooltip of FileCat in the application menus of Linux. Recovery is the recovery of deleted files."
+    }
+  }
+}

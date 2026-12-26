@@ -1,0 +1,11 @@
+2026-12-03T07:58:49Z cab-read PASS 4.787 CPU-hours, 9 targets
+2026-12-03T09:32:47Z cab-embedded PASS 4.578 CPU-hours, 3 targets
+2026-12-03T11:02:46Z cab-trust PASS 4.564 CPU-hours, 1 targets
+2026-12-03T11:02:47Z zip PASS 10.055 CPU-hours, 1 targets
+2026-12-03T11:25:26Z cab-write PASS 5.976 CPU-hours, 5 targets
+2026-12-03T12:43:23Z shared PASS 5.871 CPU-hours, 11 targets
+2026-12-03T14:36:28Z tar PASS 10.336 CPU-hours, 5 targets
+2026-12-03T15:47:49Z compressed PASS 6.327 CPU-hours, 4 targets
+2026-12-03T17:22:11Z sevenzip PASS 4.805 CPU-hours, 3 targets
+2026-12-03T18:56:34Z rar5 PASS 4.658 CPU-hours, 3 targets
+2026-12-03T18:56:34Z done

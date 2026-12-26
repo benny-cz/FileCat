@@ -1,12 +1,13 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
 
 /// <summary>
 /// How a volume's storage is attached, read from its volume device with no data access (STORAGE_DEVICE_DESCRIPTOR).
-/// Hot-plug transports can disappear like removable media, which storage changes have not qualified.
+/// Storage changes take hot-plug drives as they take fixed ones; only an attachment that cannot be established is refused.
 /// </summary>
 internal static unsafe partial class WindowsStorageDevice
 {
@@ -43,7 +44,7 @@ internal static unsafe partial class WindowsStorageDevice
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-    private static partial SafeFileHandle CreateFile(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
+    private static partial SafeFileHandle CreateFile([Technical] string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

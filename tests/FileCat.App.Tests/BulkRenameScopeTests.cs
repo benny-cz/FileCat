@@ -15,6 +15,58 @@ namespace FileCat.App.Tests;
 public sealed class BulkRenameScopeTests
 {
     [AvaloniaFact]
+    public async Task Parent_row_renames_visible_panel_items_unless_marks_choose_a_smaller_scope()
+    {
+        string hiddenName = OperatingSystem.IsWindows() ? "secret.txt" : ".secret.txt";
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(prepareFiles: folder =>
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "sub"));
+            string hidden = Path.Combine(folder, hiddenName);
+            File.WriteAllText(hidden, "secret");
+            if (OperatingSystem.IsWindows()) File.SetAttributes(hidden, FileAttributes.Hidden);
+        });
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var tab = vm.ActiveTab!;
+            var listing = tab.Listing;
+            async Task Until(Func<bool> condition)
+            {
+                for (int i = 0; i < 250 && !condition(); i++) await Task.Delay(20, ct);
+                Assert.True(condition());
+            }
+            services.Settings.ShowHidden = false;
+            vm.ApplySettings();
+            await Until(() => listing.State == ListingState.Complete && listing.VisibleCount == 4);
+            listing.SetFocus(0);
+            Assert.Equal(EntryKind.Parent, listing.GetVisible(0).Kind);
+            Assert.False(listing.HasMarks);
+
+            vm.Execute(CommandIds.BulkRename);
+            var dialogs = (OverlayDialogService)vm.Dialogs;
+            await Until(() => dialogs.IsOpen);
+            window.UpdateLayout();
+            var preview = window.GetVisualDescendants().OfType<BulkRenameReview>().Single();
+            await Until(() => preview.AllRows.Count == 3);
+            Assert.Equal(["a.txt", "b.txt", "sub"], preview.AllRows.Select(row => row.Plan.OldName).Order().ToArray());
+            Assert.False(listing.HasMarks);
+            dialogs.CancelAll();
+            await Until(() => !dialogs.IsOpen);
+
+            listing.MarkNames(["b.txt"], true);
+            listing.SetFocus(0);
+            vm.Execute(CommandIds.BulkRename);
+            await Until(() => dialogs.IsOpen);
+            window.UpdateLayout();
+            preview = window.GetVisualDescendants().OfType<BulkRenameReview>().Single();
+            await Until(() => preview.AllRows.Count == 1);
+            Assert.Equal("b.txt", preview.AllRows[0].Plan.OldName);
+            dialogs.CancelAll();
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
     public async Task A_completed_preview_publishes_the_full_mapping_after_its_count_summary()
     {
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();

@@ -9,10 +9,14 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
+using FileCat.Core.Commands;
 using FileCat.Core.Compare;
 using FileCat.Core.Content;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Views;
@@ -21,7 +25,11 @@ namespace FileCat.App.Views;
 public sealed record CompareRow(DiffKind Kind, int? LeftLine, string LeftText, int? RightLine, string RightText, bool EndingDiffers = false, string? Note = null)
 {
     // A list-item name must not stringify megabytes of source text. Full source text has its own selectable fields.
-    public override string ToString() => $"{Kind}: left {(LeftLine is { } left ? $"line {left:N0}" : "gap")}, right {(RightLine is { } right ? $"line {right:N0}" : "gap")}";
+    public override string ToString() => Fmt.LabelValue(CompareMsg.RowKindText(Kind), Fmt.List(
+    [
+        LeftLine is { } left ? CompareMsg.LineOnSideText(ComparedSide.Left, left) : CompareMsg.GapOnSideText(ComparedSide.Left),
+        RightLine is { } right ? CompareMsg.LineOnSideText(ComparedSide.Right, right) : CompareMsg.GapOnSideText(ComparedSide.Right),
+    ], ListKind.Plain)).ToString();
 }
 
 /// <summary>
@@ -40,7 +48,9 @@ public sealed class CompareWindow : Window
     private static readonly IBrush UnalignedBrush = new SolidColorBrush(Color.FromArgb(0x30, 0x90, 0x90, 0xA0));
     /// <summary>At most this many differences are listed to choose from; the arrows go through all of them.</summary>
     public const int MaxListed = 20_000;
-    private const string BytesHint = "Select byte range (Alt+B) chooses a side, offset and count; Ctrl+C copies selected bytes as hex. Pointer selection also works.";
+    private static string[] Sides(Func<ComparedSide, string> name) => [name(ComparedSide.Left), name(ComparedSide.Right)];
+
+    private static LocalizedText BytesHint => CompareMsg.SelectBytesHintText();
 
     private IContentSource _left, _right;
     private ViewSource _leftView, _rightView;
@@ -52,25 +62,25 @@ public sealed class CompareWindow : Window
     private readonly CompareLineDetails _lineDetails;
     private readonly CompareTextView _textView;
     private readonly Grid _textBody = new() { RowDefinitions = RowDefinitions.Parse("*,1,*") };
-    private readonly Button _fullLine = new() { Content = "Full-line details", VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _smallerText = new() { Content = "Text −" };
-    private readonly Button _largerText = new() { Content = "Text +" };
+    private readonly Button _fullLine = new() { Content = CompareMsg.FullLineDetails, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _smallerText = new() { Content = CompareMsg.SmallerText };
+    private readonly Button _largerText = new() { Content = CompareMsg.LargerText };
     private readonly TextBlock _contentSize = new() { Classes = { "small" }, VerticalAlignment = VerticalAlignment.Center };
     private readonly WrapPanel _textTools = new() { Orientation = Orientation.Horizontal, IsVisible = false, Margin = new Thickness(8, 0, 8, 2) };
     private readonly WrapPanel _findBar = new() { Orientation = Orientation.Horizontal, IsVisible = false, Margin = new Thickness(8, 0, 8, 2) };
-    private readonly ComboBox _copySide = new() { ItemsSource = new[] { "Left source", "Right source" }, SelectedIndex = 0, MinWidth = 120 };
-    private readonly Button _copySelection = new() { Content = "Copy selection" };
-    private readonly Button _copyLine = new() { Content = "Copy line" };
-    private readonly Button _copyDifference = new() { Content = "Copy difference" };
+    private readonly ComboBox _copySide = new() { ItemsSource = Sides(CompareMsg.SourceOfSide), SelectedIndex = 0, MinWidth = 120 };
+    private readonly Button _copySelection = new() { Content = CompareMsg.CopySelection };
+    private readonly Button _copyLine = new() { Content = CompareMsg.CopyLine };
+    private readonly Button _copyDifference = new() { Content = CompareMsg.CopyDifference };
     private readonly TextBlock _textActionStatus = new() { Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _findToggle = new() { Content = "Find…" };
-    private readonly Button _closeFind = new() { Content = "Close Find" };
-    private readonly TextBox _findText = new() { Width = 210, PlaceholderText = "Find in comparison",
+    private readonly Button _findToggle = new() { Content = CompareMsg.FindToggle };
+    private readonly Button _closeFind = new() { Content = CompareMsg.CloseFind };
+    private readonly TextBox _findText = new() { Width = 210, PlaceholderText = CompareMsg.FindPlaceholder,
         Classes = { "searchPending" } };
-    private readonly ComboBox _findSide = new() { ItemsSource = new[] { "Both shown sides", "Left shown side", "Right shown side" }, SelectedIndex = 0, MinWidth = 150 };
-    private readonly CheckBox _findChanged = new() { Content = "Changed rows only", VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _findPrevious = new() { Content = "Previous match" };
-    private readonly Button _findNext = new() { Content = "Next match" };
+    private readonly ComboBox _findSide = new() { ItemsSource = new[] { CompareMsg.BothShownSides, CompareMsg.ShownSide(ComparedSide.Left), CompareMsg.ShownSide(ComparedSide.Right) }, SelectedIndex = 0, MinWidth = 150 };
+    private readonly CheckBox _findChanged = new() { Content = CompareMsg.ChangedRowsOnly, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _findPrevious = new() { Content = CompareMsg.PreviousMatch };
+    private readonly Button _findNext = new() { Content = CompareMsg.NextMatch };
     private readonly TextBlock _findStatus = new() { Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly HexCompareView _hex = new() { IsVisible = false };
     private readonly ComboBox _differenceBox = new() { MinWidth = 320, MaxWidth = 560, VerticalAlignment = VerticalAlignment.Center };
@@ -78,15 +88,15 @@ public sealed class CompareWindow : Window
     private readonly TextBlock _changed = new() { TextWrapping = TextWrapping.Wrap, Classes = { "warning" } };
     private readonly TextBlock _status = new() { TextTrimming = TextTrimming.CharacterEllipsis, Classes = { "muted" } };
     private readonly Border _changedBanner, _statusBar;
-    private readonly CheckBox _ignoreWhitespace = new() { Content = "Ignore whitespace", VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _ignoreCase = new() { Content = "Ignore case", VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _binary = new() { Content = "Binary", VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _collapse = new() { Content = "Hide equal lines", VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _wrapLines = new() { Content = "Wrap long lines", VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _align = new() { Content = "Align shifted bytes", VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+    private readonly CheckBox _ignoreWhitespace = new() { Content = CompareMsg.IgnoreWhitespace, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _ignoreCase = new() { Content = CompareMsg.IgnoreCase, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _binary = new() { Content = CompareMsg.Binary, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _collapse = new() { Content = CompareMsg.HideEqualLines, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _wrapLines = new() { Content = CompareMsg.WrapLongLines, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _align = new() { Content = CompareMsg.AlignShiftedBytes, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
     private readonly Button _first, _previous, _next, _last;
-    private readonly Button _again = new() { Content = "Compare again", VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _selectBytes = new() { Content = "Select byte range…", VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+    private readonly Button _again = new() { Content = CompareMsg.CompareAgain, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _selectBytes = new() { Content = CompareMsg.SelectByteRange, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
     private readonly TextBox _selectedBytes = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 56, IsVisible = false };
     private readonly Panel _overlayHost = new() { IsVisible = false };
     private readonly OverlayDialogService _dialogs;
@@ -107,7 +117,7 @@ public sealed class CompareWindow : Window
     /// <summary>Every comparison, aligning and search for differences started, stopped ones too: the contents are released only after they stopped reading.</summary>
     private Task _runs = Task.CompletedTask;
     private TextSide? _leftText, _rightText;
-    private string? _textProblem;
+    private LocalizedText? _textProblem;
     private (ContentRevision? Left, ContentRevision? Right) _revisions;
     private bool _checkingInputs;
     private bool _closed, _reopening, _binaryForced, _settingOptions, _settingDifference, _searching, _contentFocused, _findOpen;
@@ -130,7 +140,8 @@ public sealed class CompareWindow : Window
     // list). Aligned: every stretch that is not equal.
     private List<int> _differenceRows = [];
     private List<AlignedRange> _differences = [];
-    private List<string> _descriptions = [];
+    /// <summary>What each difference is, without its number.</summary>
+    private List<LocalizedText> _descriptions = [];
     private bool _moreDifferences;
     /// <summary>The current difference: its index among those listed, or -1 (none, or one found past them: <see cref="_pastListed"/>).</summary>
     private int _current = -1;
@@ -175,49 +186,49 @@ public sealed class CompareWindow : Window
         _lineDetails = new CompareLineDetails(leftName, rightName);
         _reopen = reopen;
         _reopenAsync = reopenAsync;
-        Title = $"Compare: {Path.GetFileName(leftName.TrimEnd('/', '\\'))} ↔ {Path.GetFileName(rightName.TrimEnd('/', '\\'))}";
+        Title = CompareMsg.WindowTitle(Path.GetFileName(leftName.TrimEnd('/', '\\')), Path.GetFileName(rightName.TrimEnd('/', '\\')));
         Width = 1200; Height = 760; MinWidth = 640; MinHeight = 320;
         WindowFit.Attach(this);
         try { Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://FileCat/Assets/filecat.ico"))); } catch (Exception) { }
-        _first = NavigationButton("compare.first", "First difference", "Alt+Home", GoFirst);
-        _previous = NavigationButton("compare.previous", "Previous difference", "Alt+Up or Shift+F8", () => Go(-1));
-        _next = NavigationButton("compare.next", "Next difference", "Alt+Down or F8", () => Go(+1));
-        _last = NavigationButton("compare.last", "Last difference", "Alt+End", GoLast);
-        Avalonia.Automation.AutomationProperties.SetName(_rows, "Differences");
-        Avalonia.Automation.AutomationProperties.SetName(_hex, "Bytes of both files");
-        Avalonia.Automation.AutomationProperties.SetName(_differenceBox, "Difference");
-        ToolTip.SetTip(_differenceBox, "Go to a difference (Alt+D)");
-        ToolTip.SetTip(_again, "Read both files again and compare them (F5)");
-        ToolTip.SetTip(_fullLine, "Inspect and copy both full source lines (Alt+L or double-click a row)");
-        Avalonia.Automation.AutomationProperties.SetName(_fullLine, "Focus full-line comparison details");
-        Avalonia.Automation.AutomationProperties.SetName(_selectBytes, "Select byte range in left or right file");
-        Avalonia.Automation.AutomationProperties.SetName(_selectedBytes, "Selected source bytes and comparison view");
-        ToolTip.SetTip(_selectBytes, "Select an exact source byte interval on either side (Alt+B). Alignment gaps contain no bytes.");
-        Avalonia.Automation.AutomationProperties.SetHelpText(_rows, $"Aligned source lines scroll horizontally together; Alt+Left and Alt+Right move both panes. Wrap long lines preserves aligned source numbers and gaps. Lines over {CompareTextView.MaximumLineCharacters:N0} UTF-16 characters have an explicit complete-line action. Alt+L or a double-click focuses selectable full-line details.");
-        Avalonia.Automation.AutomationProperties.SetName(_wrapLines, "Wrap long source lines in the aligned comparison");
-        ToolTip.SetTip(_wrapLines, "Wrap both source panes, keeping each left/right line pair and gap aligned. Difference navigation reveals the changed text on both axes.");
+        _first = NavigationButton("compare.first", CompareMsg.FirstDifference, CompareMsg.FirstDifferenceHelp(), GoFirst);
+        _previous = NavigationButton("compare.previous", CompareMsg.PreviousDifference, CompareMsg.PreviousDifferenceHelp(), () => Go(-1));
+        _next = NavigationButton("compare.next", CompareMsg.NextDifference, CompareMsg.NextDifferenceHelp(), () => Go(+1));
+        _last = NavigationButton("compare.last", CompareMsg.LastDifference, CompareMsg.LastDifferenceHelp(), GoLast);
+        Avalonia.Automation.AutomationProperties.SetName(_rows, CompareMsg.Differences);
+        Avalonia.Automation.AutomationProperties.SetName(_hex, CompareMsg.BytesOfBothFiles);
+        Avalonia.Automation.AutomationProperties.SetName(_differenceBox, CompareMsg.Difference);
+        ToolTip.SetTip(_differenceBox, CompareMsg.GoToDifferenceHelp());
+        ToolTip.SetTip(_again, CompareMsg.CompareAgainHelp());
+        ToolTip.SetTip(_fullLine, CompareMsg.FullLineDetailsHelp());
+        Avalonia.Automation.AutomationProperties.SetName(_fullLine, CompareMsg.FocusFullLineDetails);
+        Avalonia.Automation.AutomationProperties.SetName(_selectBytes, CompareMsg.SelectByteRangeName);
+        Avalonia.Automation.AutomationProperties.SetName(_selectedBytes, CompareMsg.SelectedBytesName);
+        ToolTip.SetTip(_selectBytes, CompareMsg.SelectByteRangeHelp());
+        Avalonia.Automation.AutomationProperties.SetHelpText(_rows, CompareMsg.RowsHelp(CompareTextView.MaximumLineCharacters));
+        Avalonia.Automation.AutomationProperties.SetName(_wrapLines, CompareMsg.WrapLongLinesName);
+        ToolTip.SetTip(_wrapLines, CompareMsg.WrapLongLinesHelp);
         _again.IsVisible = CanReopen;
         foreach (var control in new Control[] { _copySide, _copySelection, _copyLine, _copyDifference, _findToggle, _textActionStatus })
         {
             control.Margin = new Thickness(0, 0, 8, 4);
             _textTools.Children.Add(control);
         }
-        Avalonia.Automation.AutomationProperties.SetName(_copySide, "Source side for copying a line");
-        Avalonia.Automation.AutomationProperties.SetName(_findText, "Find text in comparison (Ctrl+F)");
-        Avalonia.Automation.AutomationProperties.SetName(_findToggle, "Show or hide comparison Find bar");
-        Avalonia.Automation.AutomationProperties.SetName(_closeFind, "Close comparison Find bar");
-        ToolTip.SetTip(_closeFind, "Close Find (Esc); the query stays for next time");
+        Avalonia.Automation.AutomationProperties.SetName(_copySide, CompareMsg.CopySourceSide);
+        Avalonia.Automation.AutomationProperties.SetName(_findText, CompareMsg.FindTextName());
+        Avalonia.Automation.AutomationProperties.SetName(_findToggle, CompareMsg.FindToggleName);
+        Avalonia.Automation.AutomationProperties.SetName(_closeFind, CompareMsg.CloseFindName);
+        ToolTip.SetTip(_closeFind, CompareMsg.CloseFindHelp());
         _closeFind.Click += (_, _) => CloseFind();
-        Avalonia.Automation.AutomationProperties.SetName(_findSide, "Comparison search source scope");
+        Avalonia.Automation.AutomationProperties.SetName(_findSide, CompareMsg.FindScopeName);
         Avalonia.Automation.AutomationProperties.SetAutomationId(_findStatus, "Comparison match status");
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_findStatus, Avalonia.Automation.AutomationLiveSetting.Polite);
-        _findStatus.Text = "Find searches the shown comparison rows.";
+        _findStatus.Text = CompareMsg.FindSearchesShownRows;
         _findPrevious.IsEnabled = _findNext.IsEnabled = false;
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_textActionStatus, Avalonia.Automation.AutomationLiveSetting.Polite);
         Avalonia.Automation.AutomationProperties.SetAutomationId(_textActionStatus, "Comparison navigation and action status");
-        ToolTip.SetTip(_copySelection, "Copy selected source characters without line numbers. Lines are joined with LF; no final newline is added.");
-        ToolTip.SetTip(_copyLine, "Copy the complete current source line from the chosen side, without its line number or terminator.");
-        ToolTip.SetTip(_copyDifference, "Copy the current aligned row with Left and Right labels and explicit gaps.");
+        ToolTip.SetTip(_copySelection, CompareMsg.CopySelectionHelp);
+        ToolTip.SetTip(_copyLine, CompareMsg.CopyLineHelp);
+        ToolTip.SetTip(_copyDifference, CompareMsg.CopyDifferenceHelp);
         // Long paths lose their middle, not the file name at their end.
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Margin = new Thickness(8, 4) };
         var leftHeader = new TextBlock { Text = leftName, TextTrimming = TextTrimming.PrefixCharacterEllipsis, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 8, 0) };
@@ -233,11 +244,11 @@ public sealed class CompareWindow : Window
             Margin = new Thickness(8, 6, 8, 2),
             Children = { _first, _previous, _next, _last, _differenceBox, _fullLine, _smallerText, _contentSize, _largerText, _wrapLines, _again, _binary, _align, _selectBytes, _ignoreWhitespace, _ignoreCase, _collapse },
         };
-        Avalonia.Automation.AutomationProperties.SetName(_smallerText, "Decrease comparison content size");
-        Avalonia.Automation.AutomationProperties.SetName(_largerText, "Increase comparison content size");
-        Avalonia.Automation.AutomationProperties.SetName(_contentSize, "Comparison content size");
-        ToolTip.SetTip(_smallerText, "Decrease comparison content size (Ctrl+minus)");
-        ToolTip.SetTip(_largerText, "Increase comparison content size (Ctrl+plus)");
+        Avalonia.Automation.AutomationProperties.SetName(_smallerText, CompareMsg.SmallerTextName);
+        Avalonia.Automation.AutomationProperties.SetName(_largerText, CompareMsg.LargerTextName);
+        Avalonia.Automation.AutomationProperties.SetName(_contentSize, CompareMsg.ContentSizeName);
+        ToolTip.SetTip(_smallerText, CompareMsg.SmallerTextHelp(new KeyChord("Ctrl", KeyMods.None)));
+        ToolTip.SetTip(_largerText, CompareMsg.LargerTextHelp(new KeyChord("Ctrl", KeyMods.None)));
         _smallerText.Click += (_, _) => SetContentSize(_hex.FontSize - 1);
         _largerText.Click += (_, _) => SetContentSize(_hex.FontSize + 1);
         foreach (var child in bar.Children.OfType<Control>()) child.Margin = new Thickness(0, 0, child is Button { Content: Image } ? 2 : 10, 4);
@@ -290,7 +301,7 @@ public sealed class CompareWindow : Window
         {
             if (action == CompareTextCopyAction.Selection && _textView.SelectedSide != side)
             {
-                _textActionStatus.Text = "The selection is on the other source side. Right-click that side or select text here.";
+                _textActionStatus.Text = CompareMsg.SelectionOnOtherSide;
                 return;
             }
             if (action != CompareTextCopyAction.Selection) _copySide.SelectedIndex = side;
@@ -317,7 +328,7 @@ public sealed class CompareWindow : Window
             else _lineDetails.RevealCurrentDifference();
         };
         foreach (var box in new[] { _ignoreWhitespace, _ignoreCase, _binary, _collapse, _align }) box.IsCheckedChanged += (_, _) => Recompute();
-        ToolTip.SetTip(_align, "Finds content that moved because bytes were inserted or removed, instead of comparing at the same offsets. A heuristic view: whether the files are identical is the exact comparison's answer.");
+        ToolTip.SetTip(_align, CompareMsg.AlignShiftedBytesHelp);
         _differenceBox.SelectionChanged += (_, _) =>
         {
             if (!_settingDifference && _differenceBox.SelectedIndex >= 0) GoTo(_differenceBox.SelectedIndex);
@@ -327,7 +338,7 @@ public sealed class CompareWindow : Window
         _hex.DifferenceClicked += index => ShowDifference(index);
         _hex.StatusChanged += () =>
         {
-            _status.Text = _hex.Status.Length > 0 ? _hex.Status : BytesHint;
+            _status.Text = _hex.Status.IsEmpty ? BytesHint : _hex.Status;
             _ = UpdateSelectedBytesAsync();
         };
         _status.Text = BytesHint;
@@ -349,7 +360,7 @@ public sealed class CompareWindow : Window
                     else _contentFocused = true;
                 }, DispatcherPriority.Loaded);
         };
-        ThemeManager.ThemeChanged += RefreshIcons;
+        ThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
             if (_closed) return;
@@ -359,7 +370,7 @@ public sealed class CompareWindow : Window
             _closed = true;
             RetireRangeReview();
             _previewStop?.Cancel();
-            ThemeManager.ThemeChanged -= RefreshIcons;
+            ThemeManager.ThemeChanged -= OnThemeChanged;
             _work?.Cancel();
             ReleaseWhenIdle(_left, _right, _leftView, _rightView);
             DisposePages(_pages);
@@ -393,11 +404,11 @@ public sealed class CompareWindow : Window
             _left = _right = empty;
             _leftView = _rightView = new ViewSource(empty);
         };
-        _summary.Text = "Comparing…";
+        ShowSummary(CompareMsg.Comparing, SummaryPhase.ReadingBytes);
         Opened += (_, _) => _loading = LoadAsync();
     }
 
-    private static Button NavigationButton(string icon, string title, string keys, Action run)
+    private static Button NavigationButton([Technical] string icon, string title, string help, Action run)
     {
         var button = new Button
         {
@@ -406,7 +417,7 @@ public sealed class CompareWindow : Window
             Padding = new Thickness(6, 4),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTip.SetTip(button, $"{title} ({keys})");
+        ToolTip.SetTip(button, help);
         Avalonia.Automation.AutomationProperties.SetName(button, title);
         button.Click += (_, _) => run();
         return button;
@@ -416,6 +427,13 @@ public sealed class CompareWindow : Window
     {
         foreach (var button in new[] { _first, _previous, _next, _last })
             if (button is { Tag: string icon, Content: Image image }) image.Source = CommandIcons.Get(icon);
+    }
+
+    private void OnThemeChanged()
+    {
+        RefreshIcons();
+        _textView.ContentFontChanged();
+        _lineDetails.ContentFontChanged();
     }
 
     public string Summary => _summary.Text ?? "";
@@ -436,14 +454,14 @@ public sealed class CompareWindow : Window
     public int CurrentRow => _rows.SelectedIndex;
 
     /// <summary>The differences listed to choose from, as the difference box says them.</summary>
-    public IReadOnlyList<string> DifferenceTexts => _descriptions;
+    public IReadOnlyList<string> DifferenceTexts => Listed(_descriptions, _descriptions.Count);
 
     /// <summary>The current difference's index among those listed; -1 when there is none or it was found past them.</summary>
     public int CurrentDifference => _current;
 
     /// <summary>What the difference box says about the current difference.</summary>
     public string CurrentDifferenceText =>
-        _current >= 0 && _current < _descriptions.Count ? _descriptions[_current] : _differenceBox.PlaceholderText ?? "";
+        _current >= 0 && _current < _descriptions.Count ? Numbered(_current).ToString() : _differenceBox.PlaceholderText ?? "";
 
     private void OnKey(object? sender, KeyEventArgs e)
     {
@@ -465,7 +483,7 @@ public sealed class CompareWindow : Window
         double size = ReadabilityPolicy.ContentSize(requested);
         _rows.FontSize = size;
         _hex.FontSize = size;
-        _contentSize.Text = $"{size:0} size";
+        _contentSize.Text = CompareMsg.ContentSize((long)Math.Round(size, MidpointRounding.AwayFromZero));
         _smallerText.IsEnabled = size > ReadabilityPolicy.MinimumContentSize;
         _largerText.IsEnabled = size < ReadabilityPolicy.MaximumContentSize;
         // A newly shaped long line has different glyph positions; keep the chosen change visible.
@@ -545,34 +563,21 @@ public sealed class CompareWindow : Window
         closer?.Close(null);
     }
 
-    private async Task SelectByteRangeAsync()
+    /// <summary>What is wrong with a typed byte range and the box to correct it in; null when it lies inside the file.</summary>
+    internal static (string Text, CompareInputField Field)? ByteRangeProblem(string? offset, string? count, long fileLength,
+        out long start, out long length)
     {
-        if (_closed || _dialogs.IsOpen || IsComparing || _shown is not (Shown.Bytes or Shown.Aligned) || _pages is null) return;
-        int view = _view;
-        var pages = _pages;
-        var previous = _hex.Selection;
-        var side = new ComboBox { ItemsSource = new[] { "Left file", "Right file" }, SelectedIndex = previous?.Side ?? 0 };
-        var sourcePath = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 64 };
-        var offset = new TextBox { Text = previous is { } p ? $"0x{p.Start:X}" : "0x0", MinWidth = 170 };
-        var count = new TextBox { Text = (previous?.Length ?? 4).ToString(CultureInfo.InvariantCulture), MinWidth = 120 };
-        Avalonia.Automation.AutomationProperties.SetName(side, "Source side for byte selection");
-        Avalonia.Automation.AutomationProperties.SetName(sourcePath, "Full path of selected source file");
-        Avalonia.Automation.AutomationProperties.SetName(offset, "Start offset in decimal or 0x hexadecimal");
-        Avalonia.Automation.AutomationProperties.SetName(count, "Number of source bytes in decimal");
-        var error = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
-        var body = new StackPanel { Spacing = 8, Children =
+        length = 0;
+        if (!ParseStart((offset ?? "").Trim(), out start))
+            return (CompareMsg.EnterStartOffset, CompareInputField.Offset);
+        if (!long.TryParse((count ?? "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out length) || length <= 0)
+            return (CompareMsg.EnterByteCount, CompareInputField.Count);
+        if (start >= fileLength || length > fileLength - start)
+            return (CompareMsg.RangeBeyondFile, CompareInputField.Offset);
+        return null;
+
+        static bool ParseStart(string text, out long value)
         {
-            new TextBlock { Text = "Choose an exact range in one source file. Alignment gaps contain no source bytes.", TextWrapping = TextWrapping.Wrap },
-            new DialogForm(("Source side:", side), ("Source file:", sourcePath), ("Start offset:", offset), ("Byte count:", count)),
-            error,
-            new TextBlock { Text = "Ctrl+C copies the selection as spaced hex pairs. Copy is limited to the first 4 MiB and reports unread bytes.", TextWrapping = TextWrapping.Wrap },
-        } };
-        bool Current() => !_closed && !IsComparing && view == _view &&
-            ReferenceEquals(pages.Value.Left, _pages?.Left) && ReferenceEquals(pages.Value.Right, _pages?.Right) &&
-            _shown is Shown.Bytes or Shown.Aligned;
-        bool ParseStart(string text, out long value)
-        {
-            text = text.Trim();
             if (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
             {
                 if (ulong.TryParse(text.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong hex) && hex <= long.MaxValue)
@@ -582,22 +587,50 @@ public sealed class CompareWindow : Window
             value = 0;
             return false;
         }
+    }
+
+    private async Task SelectByteRangeAsync()
+    {
+        if (_closed || _dialogs.IsOpen || IsComparing || _shown is not (Shown.Bytes or Shown.Aligned) || _pages is null) return;
+        int view = _view;
+        var pages = _pages;
+        var previous = _hex.Selection;
+        var side = new ComboBox { ItemsSource = Sides(CompareMsg.FileOfSide), SelectedIndex = previous?.Side ?? 0 };
+        var sourcePath = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 64 };
+        // l10n: technical (a byte offset that the person edits and ByteRangeProblem parses)
+        string typedOffset = previous is { } p ? $"0x{p.Start:X}" : "0x0";
+        var offset = new TextBox { Text = typedOffset, MinWidth = 170 };
+        // l10n: technical (a byte count that the person edits and ByteRangeProblem parses)
+        var count = new TextBox { Text = (previous?.Length ?? 4).ToString(CultureInfo.InvariantCulture), MinWidth = 120 };
+        Avalonia.Automation.AutomationProperties.SetName(side, CompareMsg.ByteSelectionSide);
+        Avalonia.Automation.AutomationProperties.SetName(sourcePath, CompareMsg.ByteSelectionFile);
+        Avalonia.Automation.AutomationProperties.SetName(offset, CompareMsg.StartOffsetName);
+        Avalonia.Automation.AutomationProperties.SetName(count, CompareMsg.ByteCountName);
+        var error = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+        var body = new StackPanel { Spacing = 8, Children =
+        {
+            new TextBlock { Text = CompareMsg.ChooseByteRange, TextWrapping = TextWrapping.Wrap },
+            new DialogForm((CompareMsg.SourceSideLabel, side), (CompareMsg.SourceFileLabel, sourcePath), (CompareMsg.StartOffsetLabel, offset), (CompareMsg.ByteCountLabel, count)),
+            error,
+            new TextBlock { Text = CompareMsg.CopyBytesHint(HexCompareView.MaxCopy), TextWrapping = TextWrapping.Wrap },
+        } };
+        bool Current() => !_closed && !IsComparing && view == _view &&
+            ReferenceEquals(pages.Value.Left, _pages?.Left) && ReferenceEquals(pages.Value.Right, _pages?.Right) &&
+            _shown is Shown.Bytes or Shown.Aligned;
         bool Validate()
         {
             string? message = null;
-            if (!Current()) message = "The comparison changed. Close this review and select a range in the current view.";
-            else if (side.SelectedIndex is not (0 or 1)) message = "Choose the left or right source file.";
-            else if (!ParseStart(offset.Text ?? "", out long start)) message = "Enter a nonnegative start offset in decimal or 0x hexadecimal without overflow.";
-            else if (!long.TryParse((count.Text ?? "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out long length) || length <= 0)
-                message = "Enter a positive decimal byte count without overflow.";
-            else if (start >= _hex.SideLength(side.SelectedIndex) || length > _hex.SideLength(side.SelectedIndex) - start)
-                message = "The requested range extends beyond that source file. No bytes were selected.";
+            var field = CompareInputField.Offset;
+            if (!Current()) message = CompareMsg.ComparisonChangedSelectAgain;
+            else if (side.SelectedIndex is not (0 or 1)) message = CompareMsg.ChooseLeftOrRight;
+            else if (ByteRangeProblem(offset.Text, count.Text, _hex.SideLength(side.SelectedIndex), out long start, out long length) is { } problem)
+                (message, field) = problem;
             else if (!_hex.TrySelectRange(side.SelectedIndex, start, length))
-                message = "That offset has no source byte in the current aligned view. Choose an offset within the selected side.";
+                message = CompareMsg.OffsetNotInView;
             if (message is null) return true;
             error.Text = message;
             error.IsVisible = true;
-            (message.StartsWith("Enter a positive", StringComparison.Ordinal) ? count : offset).Focus();
+            (field == CompareInputField.Count ? count : offset).Focus();
             return false;
         }
         void ShowSource()
@@ -614,8 +647,8 @@ public sealed class CompareWindow : Window
         object? result = null;
         try
         {
-            result = await _dialogs.ShowCustomAsync("Select byte range", body,
-                [new DialogButton("Cancel", false, IsCancel: true), new DialogButton("Select", true, IsDefault: true) { Validate = Validate }],
+            result = await _dialogs.ShowCustomAsync(CompareMsg.SelectByteRangeTitle, body,
+                [new DialogButton(DialogContractsMsg.Cancel, false, IsCancel: true), new DialogButton(CompareMsg.Select, true, IsDefault: true) { Validate = Validate }],
                 side, closer: closer);
         }
         finally
@@ -649,10 +682,10 @@ public sealed class CompareWindow : Window
         int view = _view;
         var reader = chosen.Side == 0 ? pages.Left : pages.Right;
         int length = (int)Math.Min(64, chosen.Length);
-        string side = chosen.Side == 0 ? "Left" : "Right";
-        string source = chosen.Side == 0 ? _leftName : _rightName;
-        string relation = _shown == Shown.Aligned ? "Aligned view; an empty counterpart is a gap, not a zero byte." : "Same-offset view.";
-        _selectedBytes.Text = $"{side}: {source}; reading the first {length:N0} selected bytes at 0x{chosen.Start:X}… {relation}";
+        var side = chosen.Side == 0 ? ComparedSide.Left : ComparedSide.Right;
+        var source = PathValue.Shown(chosen.Side == 0 ? _leftName : _rightName);
+        var relation = _shown == Shown.Aligned ? CompareMsg.AlignedViewNoteText : CompareMsg.SameOffsetViewNoteText;
+        _selectedBytes.Text = Fmt.Sentences(CompareMsg.ReadingSelectedBytesText(side, source, length, chosen.Start), relation);
         _selectedBytes.IsVisible = true;
         bool Current() => !stop.IsCancellationRequested && !_closed && view == _view &&
             ReferenceEquals(pages.Left, _pages?.Left) && ReferenceEquals(pages.Right, _pages?.Right) && _hex.Selection == chosen;
@@ -665,25 +698,28 @@ public sealed class CompareWindow : Window
                 long beforeLength = 0, afterLength = 0;
                 reader.WithSource(content => { before = content.GetRevision(); beforeLength = content.Length; });
                 if (beforeLength != reader.Length || reader.Revision is { } expected && before != expected)
-                    throw new InvalidDataException("The source changed. Compare the files again before inspecting this selection.");
+                    throw Fault.New<InvalidDataException>(CompareMsg.SourceChangedText);
                 var buffer = new byte[length];
                 int read = reader.Read(chosen.Start, buffer, stop.Token);
                 stop.Token.ThrowIfCancellationRequested();
                 reader.WithSource(content => { after = content.GetRevision(); afterLength = content.Length; });
                 if (before != after || beforeLength != afterLength)
-                    throw new InvalidDataException("The source changed during inspection. Compare the files again.");
+                    throw Fault.New<InvalidDataException>(CompareMsg.SourceChangedMeanwhileText);
                 return buffer[..read];
             });
             if (!Current()) return;
-            _selectedBytes.Text = $"{side}: {source}; offset 0x{chosen.Start:X}, {chosen.Length:N0} selected bytes. " +
-                $"{(chosen.Length > length ? $"First {length:N0} bytes" : "Selected bytes")}: {HexCompareView.HexText(bytes)}" +
-                (bytes.Length < length ? $" (only {bytes.Length:N0} of {length:N0} preview bytes could be read)" : "") +
-                $". {relation}" + (reader.Revision is null ? " The source has no revision evidence; compare again if it may have changed." : "");
+            string hex = HexCompareView.HexText(bytes);
+            bool whole = bytes.Length >= length;
+            var shown = chosen.Length > length
+                ? whole ? CompareMsg.FirstSelectedBytesText(length, hex) : CompareMsg.FirstSelectedBytesPartlyReadText(length, hex, bytes.Length, length)
+                : whole ? CompareMsg.SelectedBytesText(hex) : CompareMsg.SelectedBytesPartlyReadText(hex, bytes.Length, length);
+            _selectedBytes.Text = Fmt.Sentences(CompareMsg.SelectedBytesAtText(side, source, chosen.Start, chosen.Length), shown, relation,
+                reader.Revision is null ? ControlsMsg.SourceHasNoRevisionText : null);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException or InvalidDataException)
         {
-            if (Current()) _selectedBytes.Text = $"{side}: {source}; selected bytes could not be inspected: {ex.Message}";
+            if (Current()) _selectedBytes.Text = CompareMsg.SelectedBytesNotInspected(side, source, ErrorText.ForPeople(ex));
         }
         finally
         {
@@ -732,10 +768,7 @@ public sealed class CompareWindow : Window
             // The current row may already be selected. Navigation still re-reveals its decisive text.
             _textView.RevealSelected();
             _lineDetails.RevealCurrentDifference();
-            var description = _descriptions[index];
-            int separator = description.IndexOf(": ", StringComparison.Ordinal);
-            _textActionStatus.Text = $"Difference {index + 1:N0} of {_differenceRows.Count:N0}: " +
-                (separator < 0 ? description : description[(separator + 2)..]) + ".";
+            _textActionStatus.Text = CompareMsg.DifferenceOf(index + 1, _differenceRows.Count, _descriptions[index]);
         }
         else ShowDifference(index);
     }
@@ -798,7 +831,7 @@ public sealed class CompareWindow : Window
     }
 
     /// <summary>The difference box shows the current difference: a listed one, or one found past them.</summary>
-    private void SetCurrent(int index, string? pastListed)
+    private void SetCurrent(int index, LocalizedText? pastListed)
     {
         _current = index;
         _settingDifference = true;
@@ -806,7 +839,8 @@ public sealed class CompareWindow : Window
         {
             bool listed = index >= 0 && index < _differenceBox.ItemCount;
             _differenceBox.SelectedIndex = listed ? index : -1;
-            _differenceBox.PlaceholderText = listed ? null : index >= 0 ? _descriptions[index] : pastListed;
+            var current = listed ? null : index >= 0 ? Numbered(index) : pastListed;
+            _differenceBox.PlaceholderText = current;
         }
         finally
         {
@@ -854,7 +888,7 @@ public sealed class CompareWindow : Window
         string term = _findText.Text ?? "";
         if (term.Length == 0)
         {
-            _findStatus.Text = "Find searches the shown comparison rows.";
+            _findStatus.Text = CompareMsg.FindSearchesShownRows;
             return;
         }
         int scope = _findSide.SelectedIndex;
@@ -862,7 +896,7 @@ public sealed class CompareWindow : Window
         int view = _view;
         var stop = new CancellationTokenSource();
         _findStop = stop;
-        _findStatus.Text = $"Searching {FindScope(scope, changedOnly)}…";
+        _findStatus.Text = CompareMsg.SearchingRows(RowsOf(scope, changedOnly));
         _ = RunFindAsync(rows, term, scope, changedOnly, view, request, stop.Token);
     }
 
@@ -870,7 +904,7 @@ public sealed class CompareWindow : Window
     {
         _findOpen = open;
         _findBar.IsVisible = open && _shown == Shown.Text;
-        _findToggle.Content = open ? "Hide Find" : "Find…";
+        _findToggle.Content = open ? CompareMsg.HideFind : CompareMsg.FindToggle;
         if (open) _findText.Focus();
     }
 
@@ -904,9 +938,11 @@ public sealed class CompareWindow : Window
             _matchesTruncated = result.Truncated;
             _findPrevious.IsEnabled = _findNext.IsEnabled = _matches.Count > 0;
             ViewerSearchFeedback.Set(_findText, _matches.Count > 0);
+            var searched = RowsOf(scope, changedOnly);
             _findStatus.Text = _matches.Count == 0
-                ? $"No matches in {FindScope(scope, changedOnly)}."
-                : $"{_matches.Count:N0}{(_matchesTruncated ? "+" : "")} matches in {FindScope(scope, changedOnly)}. F3/Shift+F3 moves between matches.";
+                ? CompareMsg.NoMatchesInRows(searched)
+                : Fmt.Sentences(_matchesTruncated ? CompareMsg.MatchesInRowsOrMoreText(searched, _matches.Count) : CompareMsg.MatchesInRowsText(searched, _matches.Count),
+                    CompareMsg.MatchKeysText()).ToString();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -914,14 +950,17 @@ public sealed class CompareWindow : Window
             if (!_closed && request == _findRequest)
             {
                 ViewerSearchFeedback.Set(_findText, null);
-                _findStatus.Text = "Search failed: " + ex.Message;
+                _findStatus.Text = CompareMsg.SearchFailed(ErrorText.ForPeople(ex));
             }
         }
     }
 
-    private static string FindScope(int side, bool changedOnly) =>
-        (side switch { 1 => "the left shown source", 2 => "the right shown source", _ => "both shown sources" }) +
-        (changedOnly ? ", changed rows only" : ", all rows");
+    private static SearchedRows RowsOf(int side, bool changedOnly) => side switch
+    {
+        1 => changedOnly ? SearchedRows.ChangedInLeft : SearchedRows.Left,
+        2 => changedOnly ? SearchedRows.ChangedInRight : SearchedRows.Right,
+        _ => changedOnly ? SearchedRows.ChangedInBoth : SearchedRows.Both,
+    };
 
     private void MoveMatch(int direction)
     {
@@ -938,9 +977,9 @@ public sealed class CompareWindow : Window
         if (_rows.SelectedIndex != match.Row) _rows.SelectedIndex = match.Row;
         else _textView.RevealSelected();
         _rows.ScrollIntoView(match.Row);
-        _findStatus.Text = (wrapped ? $"Wrapped to {(direction > 0 ? "the beginning" : "the end")}. " : "") +
-            $"Match {_matchIndex + 1:N0} of {_matches.Count:N0}{(_matchesTruncated ? "+" : "")} in " +
-            FindScope(_findSide.SelectedIndex, _findChanged.IsChecked == true) + ".";
+        var total = _matchesTruncated ? CompareMsg.CountOrMoreText(_matches.Count) : LocalizedText.Of(MessageArg.Number(_matches.Count));
+        _findStatus.Text = Fmt.Sentences(wrapped ? CompareMsg.WrappedToText(ViewerWindow.Way(direction > 0)) : null,
+            CompareMsg.MatchOfText(RowsOf(_findSide.SelectedIndex, _findChanged.IsChecked == true), _matchIndex + 1, total));
     }
 
     private async Task CopyTextAsync(TextCopyKind kind)
@@ -952,15 +991,15 @@ public sealed class CompareWindow : Window
             var selected = _textView.SelectedSourceText(MaximumTextCopyCharacters);
             if (selected.TooLarge)
             {
-                _textActionStatus.Text = "The selection exceeds the 4,194,304-character copy limit. Select a smaller source range.";
+                _textActionStatus.Text = CompareMsg.SelectionTooLong(MaximumTextCopyCharacters);
                 return;
             }
             value = selected.Text;
-            if (value is null) { _textActionStatus.Text = "Select source characters first, or use Copy line."; return; }
+            if (value is null) { _textActionStatus.Text = CompareMsg.SelectCharactersFirst; return; }
         }
         else if (_rows.SelectedItem is not CompareRow row)
         {
-            _textActionStatus.Text = "Choose a source row first.";
+            _textActionStatus.Text = CompareMsg.ChooseRowFirst;
             return;
         }
         else if (kind == TextCopyKind.Line)
@@ -968,13 +1007,13 @@ public sealed class CompareWindow : Window
             int side = _copySide.SelectedIndex == 1 ? 1 : 0;
             if ((side == 0 ? row.LeftLine : row.RightLine) is null)
             {
-                _textActionStatus.Text = "This aligned row has a gap on the chosen side; there is no source line to copy.";
+                _textActionStatus.Text = CompareMsg.GapOnChosenSide;
                 return;
             }
             value = side == 0 ? row.LeftText : row.RightText;
             if (value.Length > MaximumTextCopyCharacters)
             {
-                _textActionStatus.Text = "This source line exceeds the 4,194,304-character copy limit. Use full-line details to select a smaller part.";
+                _textActionStatus.Text = CompareMsg.LineTooLong(MaximumTextCopyCharacters);
                 return;
             }
         }
@@ -982,39 +1021,42 @@ public sealed class CompareWindow : Window
         {
             if (row.Kind == DiffKind.Equal && !row.EndingDiffers)
             {
-                _textActionStatus.Text = "This row has no difference; choose a differing row.";
+                _textActionStatus.Text = CompareMsg.RowWithoutDifference;
                 return;
             }
             long size = (long)row.LeftText.Length + row.RightText.Length + 100;
             if (size > MaximumTextCopyCharacters)
             {
-                _textActionStatus.Text = "This difference exceeds the 4,194,304-character copy limit. Copy one source line or part instead.";
+                _textActionStatus.Text = CompareMsg.DifferenceTooLong(MaximumTextCopyCharacters);
                 return;
             }
-            value = "Left: " + (row.LeftLine is null ? "[gap]" : row.LeftText) + "\nRight: " +
-                (row.RightLine is null ? "[gap]" : row.RightText) +
-                (row.EndingDiffers ? "\n[line endings differ; use Binary view for exact bytes]" : "");
+            // A file's own line goes into the copy as it is, with the marks that it holds itself.
+            [DisplayText] static string Line(string text) => text;
+            value = Fmt.Lines(
+                Fmt.LabelValue(CompareMsg.CopiedSideText(ComparedSide.Left), row.LeftLine is null ? CompareMsg.GapText : LocalizedText.Rendered(Line(row.LeftText))),
+                Fmt.LabelValue(CompareMsg.CopiedSideText(ComparedSide.Right), row.RightLine is null ? CompareMsg.GapText : LocalizedText.Rendered(Line(row.RightText))),
+                row.EndingDiffers ? CompareMsg.EndingsDifferNoteText : null).ToSegments().ToString(); // No direction marks but those of the two files.
         }
         if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
         {
-            _textActionStatus.Text = "The system clipboard is unavailable.";
+            _textActionStatus.Text = CompareMsg.ClipboardUnavailable;
             return;
         }
         int view = _view;
         try
         {
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, value);
+            await TextClipboard.SetExactAsync(clipboard, value);
             if (!_closed && _shown == Shown.Text && _view == view)
                 _textActionStatus.Text = kind switch
                 {
-                    TextCopyKind.Selection => "Copied selected source text. Aligned lines use LF; no line numbers or final newline were added.",
-                    TextCopyKind.Line => "Copied the complete source line without its number or terminator.",
-                    _ => "Copied the aligned difference with Left and Right labels; gaps are explicit.",
+                    TextCopyKind.Selection => CompareMsg.CopiedSelection,
+                    TextCopyKind.Line => CompareMsg.CopiedLine,
+                    _ => CompareMsg.CopiedDifference,
                 };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            if (!_closed && _view == view) _textActionStatus.Text = "Copy failed: " + ex.Message;
+            if (!_closed && _view == view) _textActionStatus.Text = CompareMsg.CopyFailed(ErrorText.ForPeople(ex));
         }
     }
 
@@ -1048,7 +1090,7 @@ public sealed class CompareWindow : Window
         var (left, right) = (_left, _right);
         var ct = _work?.Token ?? CancellationToken.None;
         bool afterListed = forward && (_current == _differences.Count - 1 && _current >= 0);
-        _status.Text = forward ? "Looking for the next difference…" : "Looking for the previous difference…";
+        _status.Text = CompareMsg.LookingForDifference(ViewerWindow.Way(forward));
         var run = Task.Run(() => forward
             ? BinaryDiff.NextDifference(left, right, bytes.LeftLength, bytes.RightLength, from, ct)
             : BinaryDiff.PreviousDifference(left, right, bytes.LeftLength, bytes.RightLength, from, ct), ct);
@@ -1060,7 +1102,7 @@ public sealed class CompareWindow : Window
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
-            if (!_closed && view == _view) _status.Text = ex is OperationCanceledException ? BytesHint : "The files could not be read: " + ex.Message;
+            if (!_closed && view == _view) _status.Text = ex is OperationCanceledException ? BytesHint : CompareMsg.FilesNotReadText(ErrorText.ForPeople(ex));
             return;
         }
         finally
@@ -1068,7 +1110,7 @@ public sealed class CompareWindow : Window
             _searching = false;
         }
         if (_closed || view != _view) return;
-        _status.Text = _hex.Status.Length > 0 ? _hex.Status : BytesHint;
+        _status.Text = _hex.Status.IsEmpty ? BytesHint : _hex.Status;
         if (found is not { } f)
         {
             // Nothing further that way: the listed ones were all when nothing follows the last of them.
@@ -1087,7 +1129,7 @@ public sealed class CompareWindow : Window
         {
             // Right after the last listed one: it is the next in order, so it is listed (and numbered) too.
             _differences.Add(difference);
-            _descriptions.Add(Describe(difference, _differences.Count - 1));
+            _descriptions.Add(Describe(difference));
             SetDifferences(keepCurrent: true);
             index = _differences.Count - 1;
         }
@@ -1096,7 +1138,7 @@ public sealed class CompareWindow : Window
             ShowDifference(index);
             return;
         }
-        SetCurrent(-1, Describe(difference, -1));
+        SetCurrent(-1, Fmt.LabelValue(CompareMsg.PastListedText, Describe(difference)));
         _pastListed = difference;
         _hex.ShowDifference(difference);
     }
@@ -1112,34 +1154,39 @@ public sealed class CompareWindow : Window
         return new AlignedRange(DiffKind.Changed, run.Offset, run.Length, run.Offset, run.Length);
     }
 
-    /// <summary>How the difference box says a binary difference ("2: 1 byte changed at offset 0x2AAC4").</summary>
-    private string Describe(AlignedRange d, int index)
+    /// <summary>What a binary difference is ("1 byte changed at offset 0x2AAC4"); the difference box puts its number before it.</summary>
+    private LocalizedText Describe(AlignedRange d) => d.Kind switch
     {
-        string number = index >= 0 ? $"{index + 1:N0}: " : "Past the listed ones: ";
-        string text = d.Kind switch
-        {
-            DiffKind.Changed when d.LeftOffset == d.RightOffset && d.LeftLength == d.RightLength => $"{Bytes(d.LeftLength)} changed at offset 0x{d.LeftOffset:X}",
-            DiffKind.Changed => $"{Bytes(d.LeftLength, d.RightLength)} changed at 0x{d.LeftOffset:X} ↔ 0x{d.RightOffset:X}",
-            DiffKind.LeftOnly when _shown == Shown.Bytes => $"{Bytes(d.LeftLength)} only in the left file, from offset 0x{d.LeftOffset:X}",
-            DiffKind.RightOnly when _shown == Shown.Bytes => $"{Bytes(d.RightLength)} only in the right file, from offset 0x{d.RightOffset:X}",
-            DiffKind.LeftOnly => $"{Bytes(d.LeftLength)} removed (only left) at 0x{d.LeftOffset:X}",
-            DiffKind.RightOnly => $"{Bytes(d.RightLength)} inserted (only right) at 0x{d.RightOffset:X}",
-            _ => $"{d.LeftLength:N0} ↔ {d.RightLength:N0} bytes not aligned at 0x{d.LeftOffset:X} ↔ 0x{d.RightOffset:X}",
-        };
-        return number + text;
-    }
+        DiffKind.Changed when d.LeftLength != d.RightLength => CompareMsg.BytesChangedText(d.LeftLength, d.RightLength, d.LeftOffset, d.RightOffset),
+        DiffKind.Changed when d.LeftOffset == d.RightOffset => CompareMsg.BytesChangedAtText(d.LeftLength, d.LeftOffset),
+        DiffKind.Changed => CompareMsg.SameCountChangedText(d.LeftLength, d.LeftOffset, d.RightOffset),
+        DiffKind.LeftOnly when _shown == Shown.Bytes => CompareMsg.BytesOnlyInText(ComparedSide.Left, d.LeftLength, d.LeftOffset),
+        DiffKind.RightOnly when _shown == Shown.Bytes => CompareMsg.BytesOnlyInText(ComparedSide.Right, d.RightLength, d.RightOffset),
+        DiffKind.LeftOnly => CompareMsg.BytesRemovedOrInsertedText(ComparedSide.Left, d.LeftLength, d.LeftOffset),
+        DiffKind.RightOnly => CompareMsg.BytesRemovedOrInsertedText(ComparedSide.Right, d.RightLength, d.RightOffset),
+        _ => CompareMsg.BytesNotAlignedText(d.LeftLength, d.RightLength, d.LeftOffset, d.RightOffset),
+    };
+
+    /// <summary>A listed difference as the difference box says it: its number, then what it is.</summary>
+    private LocalizedText Numbered(int index) => Numbered(_descriptions[index], index);
+
+    private static LocalizedText Numbered(LocalizedText description, int index) =>
+        Fmt.LabelValue(LocalizedText.Of(MessageArg.Ordinal(index + 1)), description);
+
+    private static List<string> Listed(IReadOnlyList<LocalizedText> descriptions, int most) =>
+        [.. descriptions.Take(most).Select((text, i) => Numbered(text, i).ToString())];
 
     /// <summary>The difference box lists the view's differences (the first <see cref="MaxListed"/>).</summary>
-    private void SetDifferences(bool keepCurrent = false)
+    private void SetDifferences(bool keepCurrent = false, List<string>? listed = null)
     {
         int current = _current;
         _settingDifference = true;
         try
         {
             ControlRetirement.ClearItems(_differenceBox);
-            _differenceBox.ItemsSource = _descriptions.Count > MaxListed ? _descriptions.GetRange(0, MaxListed) : _descriptions.ToList();
+            _differenceBox.ItemsSource = listed ?? Listed(_descriptions, MaxListed);
             _differenceBox.IsEnabled = _descriptions.Count > 0 || _moreDifferences;
-            _differenceBox.PlaceholderText = _descriptions.Count == 0 ? "No differences" : null;
+            _differenceBox.PlaceholderText = _descriptions.Count == 0 ? CompareMsg.NoDifferences : null;
         }
         finally
         {
@@ -1163,7 +1210,7 @@ public sealed class CompareWindow : Window
         var ct = work.Token;
         var (left, right, leftView, rightView) = (_left, _right, _leftView, _rightView);
         IsComparing = true;
-        _summary.Text = "Comparing…";
+        ShowSummary(CompareMsg.Comparing, SummaryPhase.ReadingBytes);
         var clock = System.Diagnostics.Stopwatch.StartNew();
         long shown = 0;
         void Progress(long done, long total)
@@ -1172,8 +1219,8 @@ public sealed class CompareWindow : Window
             if (clock.ElapsedMilliseconds - shown < 250) return;
             shown = clock.ElapsedMilliseconds;
             string text = total > 0
-                ? $"Comparing… {Formatters.SizeWithUnit(done)} of {Formatters.SizeWithUnit(total)} ({Math.Min(100, done * 100 / total)}%)"
-                : $"Comparing… {Formatters.SizeWithUnit(done)}";
+                ? CompareMsg.ComparingOf(done, total, WholePercent(done, total))
+                : CompareMsg.ComparingSoFar(done);
             Dispatcher.UIThread.Post(() => ShowCompareProgress(work, text));
         }
         try
@@ -1188,20 +1235,20 @@ public sealed class CompareWindow : Window
                 // The byte view reads through pages of its own, a page at a time as it is scrolled.
                 var pages = (new PagedReader(leftView, 64), new PagedReader(rightView, 64));
                 TextSide? l = null, r = null;
-                string? problem = null;
+                LocalizedText? problem = null;
                 try
                 {
                     l = TextSide.Load(left, ct);
                     r = TextSide.Load(right, ct);
                     if (l.Encoding.LooksBinary || r.Encoding.LooksBinary)
                     {
-                        problem = "At least one file looks binary, so it is compared byte by byte.";
+                        problem = CompareMsg.LooksBinaryText;
                         l = r = null;
                     }
                 }
                 catch (InvalidDataException ex)
                 {
-                    problem = ex.Message;
+                    problem = ErrorText.ForPeople(ex);
                     l = r = null;
                 }
                 return (bytes, pages, l, r, problem, revisions);
@@ -1225,7 +1272,7 @@ public sealed class CompareWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
             if (_closed || ct.IsCancellationRequested) return;
-            _summary.Text = "The files could not be read: " + ex.Message;
+            ShowSummary(CompareMsg.FilesNotReadText(ErrorText.ForPeople(ex)));
             IsComparing = false;
             return;
         }
@@ -1289,7 +1336,7 @@ public sealed class CompareWindow : Window
         _reopening = true;
         _again.IsEnabled = false;
         _work?.Cancel();
-        _summary.Text = "Reading the files again…";
+        ShowSummary(CompareMsg.ReadingAgain);
         try
         {
             var (left, right) = await (_reopenAsync is not null ? _reopenAsync() : Task.Run(_reopen!));
@@ -1308,7 +1355,7 @@ public sealed class CompareWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or OperationCanceledException)
         {
-            if (!_closed) _summary.Text = "The files could not be read again: " + (ex is OperationCanceledException ? "canceled." : ex.Message);
+            if (!_closed) ShowSummary(ex is OperationCanceledException ? CompareMsg.ReadingAgainCanceled : CompareMsg.FilesNotReadAgain(ErrorText.ForPeople(ex)));
         }
         finally
         {
@@ -1333,8 +1380,8 @@ public sealed class CompareWindow : Window
             if (_closed || !ReferenceEquals(left, _leftView) || !ReferenceEquals(right, _rightView)) return;
             if (before.Left is not null && now.Item1 is null || before.Right is not null && now.Item2 is null)
             {
-                _changed.Text = "The files' current state could not be checked: what is shown is the earlier comparison. " +
-                                (!CanReopen ? "Close this window and compare the files again." : "F5 compares them again.");
+                _changed.Text = Fmt.Sentences(CompareMsg.StateNotCheckedText,
+                    CanReopen ? CompareMsg.PressToCompareAgainText() : CompareMsg.CloseAndCompareAgainText);
                 _changedBanner.IsVisible = true;
                 return;
             }
@@ -1342,8 +1389,8 @@ public sealed class CompareWindow : Window
             if (before.Left is { } l && now.Item1 != l) changed.Add(Path.GetFileName(_leftName.TrimEnd('/', '\\')));
             if (before.Right is { } r && now.Item2 != r) changed.Add(Path.GetFileName(_rightName.TrimEnd('/', '\\')));
             if (changed.Count == 0) return;
-            _changed.Text = (changed.Count == 2 ? "Both files changed" : $"\"{changed[0]}\" changed") + " after they were compared: what is shown is the earlier content. " +
-                            (!CanReopen ? "Close this window and compare the files again." : "F5 compares them again.");
+            _changed.Text = Fmt.Sentences(changed.Count == 2 ? CompareMsg.BothFilesChangedText : CompareMsg.FileChangedText(changed[0]),
+                CanReopen ? CompareMsg.PressToCompareAgainText() : CompareMsg.CloseAndCompareAgainText);
             _changedBanner.IsVisible = true;
         }
         finally
@@ -1382,7 +1429,7 @@ public sealed class CompareWindow : Window
         var options = new TextDiffOptions(_ignoreWhitespace.IsChecked == true, _ignoreCase.IsChecked == true);
         bool collapse = _collapse.IsChecked == true;
         IsComparing = true;
-        if (_summary.Text?.StartsWith("Comparing", StringComparison.Ordinal) == true) _summary.Text = "Comparing lines…";
+        if (_summaryPhase != SummaryPhase.Other) ShowSummary(CompareMsg.ComparingLines, SummaryPhase.ComparingLines);
         var shown = await Task.Run(() => BuildText(left, right, bytes, options, collapse));
         // Options changed meanwhile, or the files were compared again: a newer view is on its way.
         if (view != _view || _closed) return;
@@ -1393,9 +1440,9 @@ public sealed class CompareWindow : Window
         _differenceRows = shown.Differences;
         _descriptions = shown.Descriptions;
         _moreDifferences = false;
-        SetDifferences();
+        SetDifferences(listed: shown.Listed);
         ShowFirstDifference();
-        _summary.Text = shown.Summary;
+        ShowSummary(shown.Summary);
         IsComparing = false;
         ScheduleFind();
     }
@@ -1445,19 +1492,37 @@ public sealed class CompareWindow : Window
     internal void ShowCompareProgress(CancellationTokenSource work, string text)
     {
         if (work.IsCancellationRequested || !IsComparing || !ReferenceEquals(_work, work) ||
-            _summary.Text?.StartsWith("Comparing…", StringComparison.Ordinal) != true) return;
+            _summaryPhase != SummaryPhase.ReadingBytes) return;
+        ShowSummary(text, SummaryPhase.ReadingBytes);
+    }
+
+    /// <summary>What the summary shows: how far a comparison has come, or anything else (a result, a problem, the aligning).</summary>
+    private enum SummaryPhase { Other, ReadingBytes, ComparingLines }
+
+    private SummaryPhase _summaryPhase;
+
+    private void ShowSummary(string text, SummaryPhase phase = SummaryPhase.Other)
+    {
+        _summaryPhase = phase;
         _summary.Text = text;
     }
 
+    private static double WholePercent(long done, long total) => Math.Min(100, done * 100 / total) / 100d;
+
     private void SetSummary(BinaryDiffResult bytes)
     {
-        string note = _textProblem is { } p && _leftText is null ? " " + p : "";
-        _summary.Text = bytes.Equal
-            ? $"Identical: every byte was compared ({bytes.LeftLength:N0} bytes).{note}"
-            : $"{_differences.Count:N0}{(_moreDifferences ? "+" : "")} differing byte ranges at the same offsets" +
-              (bytes.LeftLength != bytes.RightLength ? $"; lengths {bytes.LeftLength:N0} and {bytes.RightLength:N0} bytes" : "") +
-              (_moreDifferences ? $"; the first {_differences.Count:N0} are listed, and Next difference finds the rest" : "") +
-              ". Shifted content shows as differences from the shift on (Align shifted bytes finds it again)." + note;
+        var problem = _leftText is null ? _textProblem : null;
+        if (bytes.Equal)
+        {
+            ShowSummary(Fmt.Sentences(CompareMsg.IdenticalFilesText(bytes.LeftLength), problem));
+            return;
+        }
+        int count = _differences.Count;
+        var ranges = bytes.LeftLength == bytes.RightLength
+            ? _moreDifferences ? CompareMsg.MoreDifferingRangesText(count) : CompareMsg.DifferingRangesText(count)
+            : _moreDifferences ? CompareMsg.MoreDifferingRangesLengthsText(count, bytes.LeftLength, bytes.RightLength)
+                : CompareMsg.DifferingRangesLengthsText(count, bytes.LeftLength, bytes.RightLength);
+        ShowSummary(Fmt.Sentences(ranges, CompareMsg.ShiftedContentNoteText, problem));
     }
 
     /// <summary>
@@ -1469,7 +1534,7 @@ public sealed class CompareWindow : Window
     {
         IsComparing = true;
         var task = _aligning ??= StartAligning();
-        if (!task.IsCompleted) _summary.Text = "Aligning shifted bytes…";
+        if (!task.IsCompleted) ShowSummary(CompareMsg.AligningShiftedBytes);
         (AlignedBinaryResult Result, List<AlignedRange> Differences) shown;
         try
         {
@@ -1484,7 +1549,7 @@ public sealed class CompareWindow : Window
             // Asking again tries again.
             if (ReferenceEquals(task, _aligning)) _aligning = null;
             if (view != _view || _closed) return;
-            _summary.Text = "The files could not be read for aligning: " + ex.Message;
+            ShowSummary(CompareMsg.FilesNotReadForAligning(ErrorText.ForPeople(ex)));
             IsComparing = false;
             return;
         }
@@ -1497,7 +1562,7 @@ public sealed class CompareWindow : Window
         SetDifferences();
         _hex.SetContent(_pages?.Left, _pages?.Right, aligned.Ranges, differences);
         ShowFirstDifference();
-        _summary.Text = AlignedSummary(aligned, differences.Count);
+        ShowSummary(AlignedSummary(aligned, differences.Count));
         IsComparing = false;
     }
 
@@ -1517,10 +1582,10 @@ public sealed class CompareWindow : Window
                 // Reported every megabyte; shown a few times a second.
                 if (clock.ElapsedMilliseconds - shown < 250) return;
                 shown = clock.ElapsedMilliseconds;
-                string text = $"Aligning shifted bytes… {Math.Min(100, done * 100 / total)}%";
+                string text = CompareMsg.AligningProgress(WholePercent(done, total));
                 Dispatcher.UIThread.Post(() =>
                 {
-                    if (!ct.IsCancellationRequested && !_closed) _summary.Text = text;
+                    if (!ct.IsCancellationRequested && !_closed) ShowSummary(text);
                 });
             });
             return (result, result.Ranges.Where(r => r.Kind != DiffKind.Equal).ToList());
@@ -1529,63 +1594,47 @@ public sealed class CompareWindow : Window
         return run;
     }
 
-    /// <summary>"1 byte", "40,000 bytes"; two different counts as "3 → 5 bytes".</summary>
-    private static string Bytes(long left, long? right = null) =>
-        right is { } r && r != left ? $"{left:N0} → {r:N0} bytes" : left == 1 ? "1 byte" : $"{left:N0} bytes";
-
-    private static string AlignedSummary(AlignedBinaryResult aligned, int differences)
+    private static LocalizedText AlignedSummary(AlignedBinaryResult aligned, int differences)
     {
-        static string Stretches(IReadOnlyList<AlignedRange> ranges, DiffKind kind, string what)
+        static LocalizedText Stretches(IReadOnlyList<AlignedRange> ranges, DiffKind kind)
         {
             var these = ranges.Where(r => r.Kind == kind).ToList();
-            if (these.Count == 0) return "none " + what;
+            if (these.Count == 0) return CompareMsg.NoStretchesOfKindText(kind);
             long left = these.Sum(r => r.LeftLength), right = these.Sum(r => r.RightLength);
-            string bytes = kind switch
-            {
-                DiffKind.LeftOnly => Bytes(left),
-                DiffKind.RightOnly => Bytes(right),
-                _ => Bytes(left, right),
-            };
-            return $"{these.Count:N0} {(these.Count == 1 ? "stretch" : "stretches")} {what} ({bytes})";
+            return kind == DiffKind.Changed && left != right ? CompareMsg.StretchesChangedLengthsText(these.Count, left, right)
+                : CompareMsg.StretchesOfKindText(kind, these.Count, kind == DiffKind.RightOnly ? right : left);
         }
-        var summary = new StringBuilder("Aligned: ")
-            .Append(Stretches(aligned.Ranges, DiffKind.RightOnly, "inserted")).Append(", ")
-            .Append(Stretches(aligned.Ranges, DiffKind.LeftOnly, "removed")).Append(", ")
-            .Append(Stretches(aligned.Ranges, DiffKind.Changed, "changed"));
-        if (aligned.LeftLength > 0)
-        {
-            // Never rounded up to "all" when a byte is missing.
-            double found = aligned.EqualBytes == aligned.LeftLength ? 100 : Math.Min(99.99, Math.Floor(aligned.EqualBytes * 10_000.0 / aligned.LeftLength) / 100);
-            summary.Append($"; {found:0.##}% of the left file was found again in order");
-        }
-        summary.Append('.');
-        if (!aligned.Complete) summary.Append(" The work limit was reached: the rest is not aligned.");
-        if (differences > MaxListed) summary.Append($" The first {MaxListed:N0} differences are listed; the arrows go through all of them.");
-        summary.Append($" Heuristic: matched in blocks of {aligned.BlockSize:N0} bytes, so shorter equal stretches and moved or repeated content can be paired differently.");
-        return summary.ToString();
+        var stretches = Fmt.List([Stretches(aligned.Ranges, DiffKind.RightOnly), Stretches(aligned.Ranges, DiffKind.LeftOnly),
+            Stretches(aligned.Ranges, DiffKind.Changed)], ListKind.Plain);
+        // Never rounded up to "all" when a byte is missing.
+        double found = aligned.EqualBytes == aligned.LeftLength ? 100 : Math.Min(99.99, Math.Floor(aligned.EqualBytes * 10_000.0 / aligned.LeftLength) / 100);
+        return Fmt.Sentences(
+            aligned.LeftLength > 0 ? CompareMsg.AlignedStretchesFoundText(stretches, found) : CompareMsg.AlignedStretchesText(stretches),
+            aligned.Complete ? null : CompareMsg.WorkLimitReachedText,
+            differences > MaxListed ? CompareMsg.FirstDifferencesListedText(MaxListed) : null,
+            CompareMsg.HeuristicBlocksText(aligned.BlockSize));
     }
 
-    private static (List<object> Rows, List<int> Differences, List<string> Descriptions, string Summary) BuildText(TextSide left, TextSide right, BinaryDiffResult bytes,
+    private static (List<object> Rows, List<int> Differences, List<LocalizedText> Descriptions, List<string> Listed, LocalizedText Summary) BuildText(TextSide left, TextSide right, BinaryDiffResult bytes,
         TextDiffOptions options, bool collapse)
     {
         var result = TextDiff.Compare(left.Lines, right.Lines, options);
         var rows = new List<object>();
         var diff = new List<int>();
-        var descriptions = new List<string>();
+        var descriptions = new List<LocalizedText>();
         int endings = 0, changed = 0, leftOnly = 0, rightOnly = 0;
-        static string Lines(int n) => n == 1 ? "1 line" : $"{n:N0} lines";
         foreach (var block in result.Blocks)
         {
             if (block.Kind != DiffKind.Equal)
             {
                 diff.Add(rows.Count);
                 int l = block.LeftStart + 1, r = block.RightStart + 1;
-                descriptions.Add($"{diff.Count:N0}: " + block.Kind switch
+                descriptions.Add(block.Kind switch
                 {
-                    DiffKind.Changed => $"{Lines(block.LeftCount)} changed at line {l:N0}" + (r != l ? $" (right {r:N0})" : ""),
-                    DiffKind.LeftOnly => $"{Lines(block.LeftCount)} only left, at line {l:N0}",
-                    DiffKind.RightOnly => $"{Lines(block.RightCount)} only right, at line {r:N0}",
-                    _ => $"{block.LeftCount:N0} left and {block.RightCount:N0} right lines not aligned, at line {l:N0}",
+                    DiffKind.Changed => r != l ? CompareMsg.LinesChangedAtRightText(block.LeftCount, l, r) : CompareMsg.LinesChangedAtText(block.LeftCount, l),
+                    DiffKind.LeftOnly => CompareMsg.LinesOnlyOnText(ComparedSide.Left, block.LeftCount, l),
+                    DiffKind.RightOnly => CompareMsg.LinesOnlyOnText(ComparedSide.Right, block.RightCount, r),
+                    _ => CompareMsg.LinesNotAlignedAtText(block.LeftCount, block.RightCount, l),
                 });
             }
             switch (block.Kind)
@@ -1597,7 +1646,7 @@ public sealed class CompareWindow : Window
                         if (ending) endings++;
                         if (collapse && !ending && block.LeftCount > 7 && i >= 3 && i < block.LeftCount - 3)
                         {
-                            if (i == 3) rows.Add($"   ⋯ {block.LeftCount - 6:N0} equal lines");
+                            if (i == 3) rows.Add("   " + CompareMsg.EqualLinesHidden(block.LeftCount - 6));
                             continue;
                         }
                         rows.Add(new CompareRow(DiffKind.Equal, block.LeftStart + i + 1, left.Lines[block.LeftStart + i], block.RightStart + i + 1,
@@ -1618,34 +1667,36 @@ public sealed class CompareWindow : Window
                     for (int i = 0; i < block.RightCount; i++) rows.Add(new CompareRow(DiffKind.RightOnly, null, "", block.RightStart + i + 1, right.Lines[block.RightStart + i]));
                     break;
                 case DiffKind.Unaligned:
-                    rows.Add($"   Not aligned line by line (too large to align within limits): {block.LeftCount:N0} left lines, then {block.RightCount:N0} right lines");
+                    rows.Add("   " + CompareMsg.LinesNotAligned(CompareMsg.LinesOfSideText(ComparedSide.Left, block.LeftCount), CompareMsg.LinesOfSideText(ComparedSide.Right, block.RightCount)));
                     for (int i = 0; i < block.LeftCount; i++) rows.Add(new CompareRow(DiffKind.Unaligned, block.LeftStart + i + 1, left.Lines[block.LeftStart + i], null, ""));
                     for (int i = 0; i < block.RightCount; i++) rows.Add(new CompareRow(DiffKind.Unaligned, null, "", block.RightStart + i + 1, right.Lines[block.RightStart + i]));
                     break;
             }
         }
-        var summary = new StringBuilder();
-        if (bytes.Equal) summary.Append($"Identical: every byte was compared ({bytes.LeftLength:N0} bytes).");
-        else if (result.Identical)
+        return (rows, diff, descriptions, Listed(descriptions, MaxListed), Summary());
+
+        LocalizedText Summary()
         {
-            // Same text, different bytes: say what differs rather than calling the files identical.
-            summary.Append("The text is the same, but the files differ in bytes");
-            var reasons = new List<string>();
-            if (endings > 0) reasons.Add($"line endings on {endings:N0} lines");
-            if (left.Encoding.Encoding.WebName != right.Encoding.Encoding.WebName) reasons.Add($"encoding ({left.Encoding.Encoding.WebName} and {right.Encoding.Encoding.WebName})");
-            if (left.Encoding.PreambleLength != right.Encoding.PreambleLength) reasons.Add("a byte-order mark");
-            if (options.IgnoreWhitespace || options.IgnoreCase) reasons.Add("ignored whitespace or case");
-            summary.Append(reasons.Count > 0 ? ": " + string.Join(", ", reasons) + "." : ". Switch to Binary to see where.");
+            if (bytes.Equal) return CompareMsg.IdenticalFilesText(bytes.LeftLength);
+            if (result.Identical)
+            {
+                // Same text, different bytes: say what differs rather than calling the files identical.
+                var reasons = new List<LocalizedText>();
+                if (endings > 0) reasons.Add(CompareMsg.EndingsOnLinesText(endings));
+                var (ofLeft, ofRight) = (left.Encoding.Encoding.WebName, right.Encoding.Encoding.WebName);
+                if (ofLeft != ofRight) reasons.Add(CompareMsg.EncodingsDifferText(ofLeft, ofRight));
+                if (left.Encoding.PreambleLength != right.Encoding.PreambleLength) reasons.Add(CompareMsg.ByteOrderMarkText);
+                if (options.IgnoreWhitespace || options.IgnoreCase) reasons.Add(CompareMsg.IgnoredWhitespaceOrCaseText);
+                return reasons.Count > 0 ? CompareMsg.SameTextBecauseText(Fmt.List(reasons, ListKind.Plain)) : CompareMsg.SameTextSwitchToBinaryText;
+            }
+            var details = Fmt.List([CompareMsg.CountChangedText(changed), CompareMsg.CountOnlyOnText(ComparedSide.Left, leftOnly),
+                CompareMsg.CountOnlyOnText(ComparedSide.Right, rightOnly)], ListKind.Plain);
+            return Fmt.Sentences(
+                endings > 0 ? CompareMsg.DifferencesAndEndingsText(result.Differences, details, CompareMsg.EndingsOnOtherLinesText(endings))
+                    : CompareMsg.DifferencesFoundText(result.Differences, details),
+                result.Approximate ? CompareMsg.SomeRegionsUnalignedText : null,
+                result.Heuristic ? CompareMsg.MatchedOnUniqueLinesText : null);
         }
-        else
-        {
-            summary.Append($"{result.Differences:N0} {(result.Differences == 1 ? "difference" : "differences")}: {changed:N0} changed, {leftOnly:N0} only left, {rightOnly:N0} only right");
-            if (endings > 0) summary.Append($"; line endings differ on {endings:N0} other lines");
-            summary.Append('.');
-            if (result.Approximate) summary.Append(" Some regions were too large to align line by line; they are shown unaligned, not paired.");
-            if (result.Heuristic) summary.Append(" Large stretches were matched on lines that occur once on each side, which can show more differences than the fewest possible.");
-        }
-        return (rows, diff, descriptions, summary.ToString());
     }
 
     /// <summary>

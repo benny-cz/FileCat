@@ -9,6 +9,7 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../tests/PinUiLanguage.cs" Link="PinUiLanguage.cs" />
     <ProjectReference Include="../../src/FileCat.App/FileCat.App.csproj" />
     <PackageReference Include="Avalonia.Headless" />
   </ItemGroup>

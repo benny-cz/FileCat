@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.FileSystem;
@@ -15,7 +17,7 @@ internal static partial class UnixSparseCopy
         Action<long> advance, CancellationToken ct)
     {
         if ((!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS()) || length < MinimumLength) return false;
-        if (source.Length != length) throw new IOException("The source file changed size before its copy began.");
+        if (source.Length != length) throw Fault.New<IOException>(FileSystemMsg.SourceFileChangedSizeBeforeItsText);
         int dataWhence = OperatingSystem.IsMacOS() ? 4 : 3;
         int holeWhence = OperatingSystem.IsMacOS() ? 3 : 4;
         bool held = false, destinationHeld = false;
@@ -55,7 +57,7 @@ internal static partial class UnixSparseCopy
             {
                 ct.ThrowIfCancellationRequested();
                 if (data < done || data >= length || hole <= data || hole > length)
-                    throw new IOException("The source file's reported data extents changed during its copy.");
+                    throw Fault.New<IOException>(FileSystemMsg.SourceFilesReportedDataExtentsChangedText);
                 if (data > done) { done = data; advance(done); }
                 source.Position = data;
                 destination.Position = data;
@@ -64,7 +66,7 @@ internal static partial class UnixSparseCopy
                     ct.ThrowIfCancellationRequested();
                     int count = (int)Math.Min(buffer.Length, hole - done);
                     int read = source.Read(buffer, 0, count);
-                    if (read <= 0) throw new IOException("The source file ended during its copy.");
+                    if (read <= 0) throw Fault.New<IOException>(FileSystemMsg.SourceFileEndedDuringItsCopyText);
                     destination.Write(buffer, 0, read);
                     done += read;
                     // The gap before this extent exists in the destination once the extent's first bytes do.
@@ -85,7 +87,7 @@ internal static partial class UnixSparseCopy
                 hole = LSeek(fd, data, holeWhence);
                 if (hole < 0) throw Failure(Marshal.GetLastPInvokeError());
             }
-            if (source.Length != length) throw new IOException("The source file changed size during its copy.");
+            if (source.Length != length) throw Fault.New<IOException>(FileSystemMsg.SourceFileChangedSizeDuringItsText);
             // The final extent may be a hole. This also handles DisablePreallocation without
             // exposing a full-size, zero-filled partial file during an interrupted copy.
             destination.SetLength(length);
@@ -99,7 +101,7 @@ internal static partial class UnixSparseCopy
         }
     }
 
-    private static IOException Failure(int error) => new($"The source file's allocated ranges could not be read (errno {error}).");
+    private static IOException Failure(int error) => Fault.New<IOException>(FileSystemMsg.SourceFilesAllocatedRangesCouldNotText(error));
 
     /// <summary>
     /// APFS gives a file written with gaps real zero blocks for its smaller gaps once the file's data is flushed, at close

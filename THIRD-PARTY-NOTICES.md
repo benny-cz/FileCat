@@ -3,7 +3,7 @@
 FileCat is MIT-licensed (see `LICENSE`). The table records its dependency license declarations.
 Full license and notice texts retained from pinned packages and their declared source revisions
 are in `licenses/dependencies`, with exact source identities and hashes in `index.json`.
-The snapshot includes the pinned .NET 10.0.14 runtime pack texts (the apphost packs' texts too), build-only
+The snapshot includes the pinned .NET 10.0.16 runtime pack texts (the apphost packs' texts too), build-only
 packages and RID alternatives; it does not establish which components ship in each artifact or complete native
 license eligibility. AppImage/native obligations remain under review before stable release.
 FileCat builds SharpCompress from source without its UnRAR-derived RAR and PPMd code and ships it as
@@ -14,18 +14,18 @@ SPDX inventory whenever dependencies or the SDK change: `eng/publish.ps1` writes
 `deb`, and `appimage` manifests; and `eng/package-macos.sh` writes the macOS `macos-app` manifest.
 Their filenames are `artifacts/sbom-<version>-<rid>-<artifact-kind>.spdx.json`. Review every
 manifest together with the retained notice snapshot.
-The Linux AppImage also includes the wrapper texts in `licenses/appimage-runtime`.
-Its index pins the runtime input, which FileCat keeps in `eng/linux/appimage-runtime`,
-and the source archives of these texts. That runtime statically links libfuse
-(LGPL-2.1), so every AppImage release also publishes
-`FileCat-<version>-linux-x64-appimage-runtime-source.tar.gz`: the exact libfuse,
-squashfuse and type2-runtime sources, a README and `rebuild.sh`, which rebuilds
-the runtime and relinks the AppImage with a modified libfuse.
+The Linux AppImages also include the wrapper texts: `licenses/appimage-runtime` in the
+x86_64 AppImage and `licenses/appimage-runtime-aarch64` in the aarch64 AppImage. Each
+index pins its runtime input, which FileCat keeps in `eng/linux/appimage-runtime`, and the
+source archives of these texts. The runtime statically links libfuse (LGPL-2.1), so every
+AppImage release also publishes `FileCat-<version>-<rid>-appimage-runtime-source.tar.gz`:
+the exact libfuse, squashfuse and type2-runtime sources, a README and `rebuild.sh`, which
+rebuilds the runtimes and relinks an AppImage with a modified libfuse.
 
 | Component | Version | License | Notes |
 |---|---|---|---|
-| .NET runtime and libraries | 10.0.14 | MIT | Self-contained builds include the pinned runtime; framework-dependent builds use the separately serviced runtime |
-| .NET application host (`Microsoft.NETCore.App.Host.<rid>`) | 10.0.14 | MIT | The launcher in every package, framework-dependent ones included: `FileCat.exe` and `FileCat.ShellHost.exe` on Windows, `FileCat` on Linux and macOS. Each is the pack's `apphost` template with the app's DLL name written in; on Windows it also carries that DLL's own Win32 resources and, once signed, FileCat's Authenticode signature, and on macOS an ad-hoc signature replaces Microsoft's. Its license and notice texts are the runtime pack's, byte for byte. Each package's SBOM lists it as a component |
+| .NET runtime and libraries | 10.0.16 | MIT | Self-contained builds include the pinned runtime; framework-dependent builds use the separately serviced runtime |
+| .NET application host (`Microsoft.NETCore.App.Host.<rid>`) | 10.0.16 | MIT | The launcher in every package, framework-dependent ones included: `FileCat.exe` and `FileCat.ShellHost.exe` on Windows, `FileCat` on Linux and macOS. Each is the pack's `apphost` template with the app's DLL name written in; on Windows it also carries that DLL's own Win32 resources and, once signed, FileCat's Authenticode signature, and on macOS an ad-hoc signature replaces Microsoft's. Its license and notice texts are the runtime pack's, byte for byte. Each package's SBOM lists it as a component |
 | Avalonia (Avalonia, Desktop, Skia, HarfBuzz, Win32, X11, Native, FreeDesktop, AtSpi, Remote.Protocol, Themes.Fluent) | 12.1.4 | MIT | UI framework |
 | Avalonia.Angle.Windows.Natives | 2.1.27548.20260419 | BSD-3-Clause (ANGLE) | Native OpenGL ES over Direct3D on Windows |
 | SkiaSharp (+ native assets) | 3.119.4 | MIT; native Skia BSD-3-Clause | 2D graphics |
@@ -33,6 +33,7 @@ the runtime and relinks the AppImage with a modified libfuse.
 | PDFtoImage | 5.2.1 | MIT | PDF page rasterization inside FileCat's restricted viewer worker; no PDF actions, links or forms run |
 | bblanchon.PDFium (Win32, Linux, macOS) | 147.0.7690 | NuGet declares Apache-2.0; PDFium includes BSD-3-Clause and other notices | Native PDF renderer. The NuGet packages omit license/notice files, so FileCat retains the exact `chromium/7690` vendor release archives' MIT root LICENSE and 15 third-party license members per platform. Native binary hashes match the NuGet/publish inputs on Windows x64/ARM64, Linux x64 and macOS ARM64. Final artifact-specific notice/SBOM review remains open |
 | HarfBuzzSharp (+ native assets) | 8.3.1.3 | MIT; native HarfBuzz "Old MIT" | Text shaping |
+| Avalonia Fluent menu item theme (changed copy) | 12.1.4 | MIT | `src/FileCat.App/Themes/MenuItemTheme.axaml` is copied from `src/Avalonia.Themes.Fluent/Controls/MenuItem.xaml` at the tag 12.1.4 of https://github.com/AvaloniaUI/Avalonia, with three changes: the key text, its direction and the shortening of long titles. Copyright (c) AvaloniaUI OÜ; the license text is Avalonia's, in `licenses/dependencies` |
 | MicroCom.Runtime | 0.11.6 | MIT | COM interop helper used by Avalonia |
 | Tmds.DBus.Protocol | 0.94.1 | MIT | Linux desktop integration (D-Bus) |
 | CommunityToolkit.Mvvm | 8.4.0 | MIT | MVVM source generators |
@@ -47,8 +48,9 @@ the runtime and relinks the AppImage with a modified libfuse.
 | XADMaster (ported source in FileCat's RAR 1.5 decoder) | commit 7cb9ee0a | LGPL-2.1-or-later | `src/FileCat.Archives.Rar15` ports its RAR 1.5 decoding (XADRAR15Handle) into the separate, replaceable `FileCat.Archives.Rar15.dll`; Copyright (c) 2017-present MacPaw Way Ltd., originally by Dag Ågren. Notice below; full text in `licenses/xadmaster/LICENSE`, shipped with FileCat; no UnRAR source |
 | LTRData.DiscUtils (Core, Streams, Iso9660, Udf) | 1.0.89 | MIT | Read-only ISO 9660 and UDF images (ADR-07, P8); DiscUtils by Kenneth Bell and contributors, maintained by LTR Data |
 | LTRData.Extensions | 1.0.23 | MIT | Helpers used by DiscUtils; Copyright (c) 2011 - 2026, Olof Lagerkvist, LTR Data (the signed package's own declaration). Its MIT notice is in full below; the package ships no license file, so the canonical MIT text is retained as well |
-| AppImage type2-runtime (Linux AppImage only) | commit fedfad51; upstream GitHub asset 657374641, kept in `eng/linux/appimage-runtime` and pinned by checksum | MIT root; libfuse LGPL-2.1; other linked components have their own licenses | The official producer log binds Alpine 3.21 digest `ce6475…3507`, libfuse 3.15.0, squashfuse 0.5.2, musl 1.2.5-r11, zstd 1.5.6-r2, zlib 1.3.2-r1 and mimalloc 2.1.7-r0. Original source license texts are retained in `licenses/appimage-runtime`. The runtime's corresponding source, with a rebuild and relink script, is published with every AppImage release as `FileCat-<version>-linux-x64-appimage-runtime-source.tar.gz`. The tarball and Debian package omit this wrapper |
+| AppImage type2-runtime (Linux AppImages only) | commit fedfad51; x86_64: upstream GitHub asset 657374641; aarch64: FileCat's own build of the same sources (2026-12-18); both kept in `eng/linux/appimage-runtime` and pinned by checksum | MIT root; libfuse LGPL-2.1; other linked components have their own licenses | x86_64: the official producer log binds Alpine 3.21 digest `ce6475…3507`, libfuse 3.15.0, squashfuse 0.5.2, musl 1.2.5-r11, zstd 1.5.6-r2, zlib 1.3.2-r1 and mimalloc 2.1.7-r0. aarch64: FileCat's build log binds the arm64 image of the same Alpine index, libfuse 3.15.0, squashfuse 0.5.2, musl 1.2.5-r12, zstd 1.6.0-r1, zlib 1.4-r0 and mimalloc 2.1.7-r0. Original source license texts are retained in `licenses/appimage-runtime` and `licenses/appimage-runtime-aarch64`. The runtime's corresponding source, with a rebuild and relink script, is published with every AppImage release as `FileCat-<version>-<rid>-appimage-runtime-source.tar.gz`. The tarball and Debian package omit this wrapper |
 | Inno Setup installer engine, loader and uninstaller (Windows setup package only) | 6.7.1 | Inno Setup license (modified BSD) | Generated installer bytes; Copyright (C) 1997-2026 Jordan Russell, portions Copyright (C) 2000-2026 Martijn Laan. Full license installed as `licenses/InnoSetup-6.7.1.txt`; compiler inputs pinned in `eng/toolchains/inno-setup.json` |
+| Unicode CLDR plural rules (cldr-core, supplemental/plurals.json) | 49.0.0 | Unicode-3.0 | Build input `eng/localization/cldr/plurals.json`: its plural rules are compiled into the language registry in `FileCat.Core.dll`. Copyright © 2001–2026 Unicode, Inc. Full text in `licenses/cldr/LICENSE`, shipped with FileCat |
 
 Selected LZMA SDK BCJ2 encoding source is also used by the development archive-writing engine:
 `src/FileCat.Archives/Writing/SevenZipBcj2Encoder.cs` adapts `Bcj2Enc.c` and `Bcj2.h` from SDK 26.05,
@@ -66,7 +68,7 @@ made by FileCat's own `eng/make-recovery-fixtures.sh` (generated text only; `Tes
 
 Build-time only (not shipped): Avalonia.BuildServices (MIT) — its usage-statistics task is disabled in
 `Directory.Build.targets`; appimagetool 1.9.1 (MIT, pinned by
-checksum in `eng/package-linux.sh`) builds the AppImage.
+checksum in `eng/package-linux.sh`) builds the AppImages.
 
 No code from Open Salamander, and no code or assets from Total Commander or FAR Manager,
 are included; they served as behavioral references only.

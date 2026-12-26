@@ -1,0 +1,15 @@
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C05
+{
+    static string Plural(int count, string one, string many) => $"{count:N0} {(count == 1 ? one : many)}";
+
+    static void Show(TextBlock block, int count)
+    {
+        block.Text = $"Counted {Plural(count, "item", "items")} inside so far.";
+        block.Text = $"{count} file{(count == 1 ? "" : "s")} will be deleted.";
+        block.Text = count == 1 ? "1 file was skipped." : $"{count} files were skipped.";
+    }
+}

@@ -27,7 +27,7 @@ public sealed partial class ArchiveCapturedInputsTests
     }
     private static async Task<Job> RunNativeMove(Tree tree, List<string> removed, List<bool> reviews,
         Action<ArchiveSelectionNode, Job>? deleting = null, Action<Job>? published = null, int changedAtReview = -1,
-        IReadOnlySet<string>? committedMembers = null)
+        IReadOnlySet<string>? committedMembers = null, IReadOnlySet<string>? omittedMembers = null)
     {
         using var temp = new TempDir(); Job? active = null;
         var plan = new ArchivePlan(Path.Combine(temp.Path, "output.tar"), null,
@@ -40,7 +40,8 @@ public sealed partial class ArchiveCapturedInputsTests
             active = execution.Job; active.AddTotals(1, 0); active.ItemDone(); published?.Invoke(active);
             ArchiveNativeMoveSources.Remove(active, execution.Journal, execution.Plan, selection, (full, ct) =>
             { ct.ThrowIfCancellationRequested(); reviews.Add(full); if (reviews.Count == changedAtReview) throw new IOException("Published archive changed."); },
-                committedMembers is null ? null : selection.Members.Where(member => committedMembers.Contains(member.Name)).Select(member => member.Id).ToHashSet());
+                committedMembers is null ? null : selection.Members.Where(member => committedMembers.Contains(member.Name)).Select(member => member.Id).ToHashSet(),
+                omittedMembers is null ? null : selection.Members.Where(member => omittedMembers.Contains(member.Name)).Select(member => member.Id).ToHashSet());
         });
         var manager = new JobManager(new PortableFileOperations(), new ProviderRegistry(), Path.Combine(temp.Path, "journals"), new([backend]));
         var job = manager.SubmitArchive(plan);
@@ -72,6 +73,28 @@ public sealed partial class ArchiveCapturedInputsTests
     }
 
     [Fact]
+    public async Task Deliberately_omitted_empty_directory_stays_without_failing_the_move()
+    {
+        var removed = new List<string>(); var reviews = new List<bool>();
+        var tree = new Tree { Children = (node, visit) =>
+        {
+            if (node.Depth == 1)
+            {
+                visit(new("good", ArchiveSelectionKind.File, "good"));
+                visit(new("empty", ArchiveSelectionKind.Directory, "empty"));
+            }
+        } };
+        var job = await RunNativeMove(tree, removed, reviews,
+            committedMembers: new HashSet<string> { "tree", "tree/good" },
+            omittedMembers: new HashSet<string> { "tree/empty" });
+        Assert.Equal(["tree/good"], removed);
+        Assert.Equal(1, job.CompletedRootCount);
+        Assert.Equal(0, job.FailedRootCount);
+        Assert.Contains("1 folder that holds no file was left where it is", job.Summary);
+        Assert.Contains(job.Issues, issue => issue.Severity == IssueSeverity.Info && issue.Message.ToString().Contains("cabinet does not store it"));
+    }
+
+    [Fact]
     public async Task Move_keeps_failed_children_and_all_their_captured_ancestors()
     {
         var removed = new List<string>(); var reviews = new List<bool>();
@@ -79,7 +102,7 @@ public sealed partial class ArchiveCapturedInputsTests
         var job = await RunNativeMove(tree, removed, reviews, (node, _) => { if (node.Entry.Leaf == "bad") throw new IOException("Source changed."); });
         Assert.Equal(new[] { "tree/good" }, removed); Assert.Equal(JobState.CompletedWithIssues, job.State);
         Assert.Equal(0, job.CompletedRootCount); Assert.Equal(1, job.FailedRootCount);
-        Assert.Contains(job.Issues, issue => issue.Message.Contains("Source changed", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("Source changed", StringComparison.Ordinal));
     }
 
     [Fact]

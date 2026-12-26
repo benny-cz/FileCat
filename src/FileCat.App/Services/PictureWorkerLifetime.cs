@@ -1,3 +1,4 @@
+// l10n-file: technical (refusals of the picture worker's own process, in English behind its reply's code; the window that asked words the reply)
 using System.Globalization;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;

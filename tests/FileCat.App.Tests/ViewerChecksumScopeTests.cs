@@ -36,11 +36,11 @@ public sealed class ViewerChecksumScopeTests
         f.Hex.GoTo(2, select: true, length: 1);
         f.Show();
         Assert.Equal(1, f.Scope.SelectedIndex);
-        Assert.Contains("1 bytes at 0x2", Assert.IsType<string>(f.Scope.SelectedItem));
+        Assert.Contains("1 byte at 0x2", Assert.IsType<string>(f.Scope.SelectedItem));
         Assert.DoesNotContain("SHA-256:", f.Result);
         Assert.Equal(ClipboardSentinel, await f.ClipboardText());
         await f.Compute();
-        Assert.Contains("selected range 0x2–0x2, 1 of 1 bytes read", f.Result);
+        Assert.Contains("selected range 0x2–0x2, 1 of 1 byte read", f.Result);
         Assert.Contains("SHA-256: " + Hash([bytes[2]]), f.Result);
         Assert.Contains($"CRC-32: {Crc32.Append(0, [bytes[2]]):x8}", f.Result);
         Assert.Equal(ClipboardSentinel, await f.ClipboardText());
@@ -219,7 +219,7 @@ public sealed class ViewerChecksumScopeTests
             }
             else if (action == "read_error")
             {
-                Assert.Contains("READ ERROR: deterministic source failure", f.Result);
+                Assert.Contains("READ ERROR: The operation failed. System message: “deterministic source failure” (IOException).", f.Result);
                 Assert.Contains("INCOMPLETE", f.Result);
                 Assert.Contains($"{TestSource.HeldOffset:N0} of {bytes.Length:N0} bytes read", f.Result);
             }
@@ -235,6 +235,145 @@ public sealed class ViewerChecksumScopeTests
             source.Release.Set();
             await work;
         }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("computing", "same")]
+    [InlineData("computing", "changed")]
+    [InlineData("computed", "same")]
+    [InlineData("computed", "changed")]
+    [InlineData("computed", "of the same length")]
+    [InlineData("computed", "of the same length, as far as known")]
+    [InlineData("computed", "of another length, as far as known")]
+    [InlineData("reviewed", "changed")]
+    public async Task A_refresh_stops_a_checksum_and_keeps_only_one_of_the_same_content(string checksum, string content)
+    {
+        // The panel said "Computing…" for good after a refresh, or showed the old content's checksum beside the new content.
+        const string reopen = " Open Checksum again to review the current scope before computing.";
+        byte[] bytes = Enumerable.Range(0, 4 * PagedReader.PageSize).Select(i => (byte)(i % 251)).ToArray(), other = [.. bytes];
+        if (content != "same") other[7]++;
+        if (content.StartsWith("of another length", StringComparison.Ordinal)) other = other[..^1];
+        // Some ZIPs say no more than the length of what they hold, and a CAB does not promise even that.
+        bool known = !content.EndsWith("as far as known", StringComparison.Ordinal);
+        var source = new TestSource(bytes) { Revision = content == "of the same length" ? 0 : 1, RevisionKnown = known };
+        using var f = await Fixture.Create(bytes, source);
+        var stop = Field<Button>(f.Viewer, "_stopChecksum");
+        var copy = Field<Button>(f.Viewer, "_copyChecksum");
+        f.Show();
+        Task work = Task.CompletedTask;
+        if (checksum == "computing")
+        {
+            source.Arm();
+            work = f.Compute();
+            await source.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.True(stop.IsVisible);
+        }
+        else if (checksum == "computed") await f.Compute();
+        string before = f.Result;
+        Assert.Equal(checksum == "computed", copy.IsEnabled);
+
+        await f.Refresh(new TestSource(other) { Revision = content == "changed" ? 2 : source.Revision, RevisionKnown = known });
+        string expected = (checksum, content) switch
+        {
+            ("computed", "same") => before,
+            (_, "same") => "The refresh stopped the checksum. Choose Compute to start it again.",
+            (_, "changed" or "of another length, as far as known") => "The file changed." + reopen,
+            _ => "The file may have changed." + reopen,
+        };
+        Assert.Equal((expected, false, expected == before), (f.Result, stop.IsVisible, copy.IsEnabled));
+        source.Release.Set();
+        await work;
+        Assert.Equal((expected, false), (f.Result, stop.IsVisible));
+
+        await f.Compute();
+        if (content != "same")
+        {
+            Assert.Equal(expected, f.Result);
+            f.Show();
+            await f.Compute();
+        }
+        Assert.Contains("SHA-256: " + Hash(other), f.Result);
+        Assert.True(copy.IsEnabled);
+    }
+
+    [AvaloniaFact]
+    public async Task The_checksums_name_the_picture_that_the_viewer_has_gone_on_to()
+    {
+        using var f = await Fixture.Create([1, 2, 3]);
+        f.Show();
+        await f.Compute();
+        // Two files can have the same length and time.
+        string next = Path.Join(f.Root, "next.bin");
+        await f.Refresh(new TestSource([4, 5, 6]) { Revision = File.GetLastWriteTimeUtc(Path.Join(f.Root, "content.bin")).Ticks }, next);
+        for (int asked = 0; asked < 2; asked++)
+        {
+            Assert.StartsWith("Another file is shown now. Open Checksum again", f.Result);
+            Assert.False(Field<Button>(f.Viewer, "_copyChecksum").IsEnabled);
+            await f.Compute();
+        }
+        f.Show();
+        var name = Field<TextBlock>(f.Viewer, "_checksumSourceName");
+        Assert.Equal((next, next, "Source: " + next), (name.Text, ToolTip.GetTip(name), AutomationProperties.GetHelpText(f.Scope)));
+        await f.Compute();
+        Assert.StartsWith("Source: " + next, f.Result);
+        Assert.Contains("SHA-256: " + Hash([4, 5, 6]), f.Result);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("the panel is closed")]
+    [InlineData("another scope is chosen")]
+    [InlineData("the checksums are opened again")]
+    [InlineData("the file changes")]
+    public async Task The_status_line_does_not_go_on_computing_once(string end)
+    {
+        var bytes = new byte[4 * PagedReader.PageSize];
+        var source = new TestSource(bytes);
+        using var f = await Fixture.Create(bytes, source);
+        f.Hex.GoTo(1, select: true, length: 1);
+        f.Show();
+        f.Scope.SelectedIndex = 0;
+        source.Arm();
+        var work = f.Compute();
+        await source.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        var status = Field<TextBlock>(f.Viewer, "_status");
+        Assert.Equal("Computing checksums…", status.Text);
+        if (end == "the panel is closed")
+            Assert.IsType<WrapPanel>(f.Scope.Parent).Children.OfType<Button>().Single(button => button.Content is "Close checksums")
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        else if (end == "another scope is chosen") f.Scope.SelectedIndex = 1;
+        else if (end == "the checksums are opened again") f.Show();
+        else
+        {
+            source.Revision++;
+            await ((Task)Invoke(f.Viewer, "CheckForChanges")!).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        }
+        string expected = (end == "the file changes" ? "The file changed on disk; showing its current content. " : "") + "Checksum canceled.";
+        Assert.Equal(expected, status.Text);
+        source.Release.Set();
+        await work;
+        Assert.Equal(expected, status.Text);
+        f.Show();
+        Assert.StartsWith("Choose the scope, then Compute.", f.Result);
+    }
+
+    [AvaloniaFact]
+    public async Task A_checksum_stopped_as_it_ends_says_so()
+    {
+        // Stop came after the last byte was read, but before its result was shown: "Computing…" stayed for good.
+        byte[] bytes = [1, 2, 3];
+        var source = new TestSource(bytes);
+        using var f = await Fixture.Create(bytes, source);
+        f.Show();
+        int looks = source.RevisionLooks;
+        var work = f.Compute();
+        // This is the thread that shows the result, so it cannot do that meanwhile.
+        Assert.True(SpinWait.SpinUntil(() => source.RevisionLooks == looks + 2, TimeSpan.FromSeconds(10)));
+        Thread.Sleep(50);
+        Field<Button>(f.Viewer, "_stopChecksum").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await work;
+        Assert.Contains("Checksum canceled", f.Result);
+        Assert.Equal("Checksum canceled.", Field<TextBlock>(f.Viewer, "_status").Text);
+        Assert.False(Field<Button>(f.Viewer, "_copyChecksum").IsEnabled);
     }
 
     [AvaloniaFact]
@@ -273,7 +412,8 @@ public sealed class ViewerChecksumScopeTests
         var clipboard = DispatchProxy.Create<IClipboard, FailedClipboard>();
         await f.Viewer.CopyChecksumToAsync(clipboard);
         Assert.Equal(result, f.Result);
-        Assert.Contains("Checksum results could not be copied: clipboard busy", Field<TextBlock>(f.Viewer, "_status").Text);
+        Assert.Contains("Checksum results could not be copied: The operation failed. System message: “clipboard busy” (IOException).",
+            Field<TextBlock>(f.Viewer, "_status").Text);
         Assert.Equal(ClipboardSentinel, await f.ClipboardText());
     }
 
@@ -333,6 +473,13 @@ public sealed class ViewerChecksumScopeTests
         }
         public void Show() => Invoke(Viewer, "ShowChecksum");
         public Task Compute() => ((Task)Invoke(Viewer, "ChecksumAsync")!).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        public async Task Refresh(IContentSource next, string? name = null)
+        {
+            await Until(() => Viewer.ReadyForRefresh);
+            await Viewer.RefreshAsync(_ => Task.FromResult<IContentSource?>(next), name)
+                .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.Same(next, Field<PagedReader>(Viewer, "_reader").Source); // It did not fail.
+        }
         public Task<string?> ClipboardText() => ClipboardExtensions.TryGetTextAsync(Viewer.Clipboard!);
         public void Dispose()
         {
@@ -347,14 +494,19 @@ public sealed class ViewerChecksumScopeTests
         public const long HeldOffset = 2 * PagedReader.PageSize;
         public readonly TaskCompletionSource Entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public readonly ManualResetEventSlim Release = new();
-        private int _armed;
+        private int _armed, _revisionLooks;
+        public int RevisionLooks => Volatile.Read(ref _revisionLooks);
         public long Revision = 1;
         public bool RevisionKnown = true, FailRead;
         public string DisplayName => "controlled checksum source";
         public long Length => reportedLength ?? bytes.LongLength;
         public bool CanSeek => true;
         public string? LocalPath => null;
-        public ContentRevision? GetRevision() => RevisionKnown ? new(Length, Interlocked.Read(ref Revision)) : null;
+        public ContentRevision? GetRevision()
+        {
+            Interlocked.Increment(ref _revisionLooks);
+            return RevisionKnown ? new(Length, Interlocked.Read(ref Revision)) : null;
+        }
         public void Arm() => Interlocked.Exchange(ref _armed, 1);
         public int Read(long offset, Span<byte> buffer)
         {

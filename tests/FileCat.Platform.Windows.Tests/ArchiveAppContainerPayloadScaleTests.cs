@@ -47,7 +47,7 @@ public sealed partial class ArchiveAppContainerTests
 
             string refusedPath = Path.Combine(root, "zeros.bin.zst");
             var refused = await Run("zeros refused", manager.SubmitArchive(new(refusedPath, null, [new(ArchiveChangeKind.AddFile, ArchiveStandalone.MemberName, zeros)], Profile: zst), null), JobState.Failed);
-            Assert.Contains(refused.Issues, issue => issue.Message.Contains("expanded data", StringComparison.Ordinal));
+            Assert.Contains(refused.Issues, issue => issue.Message.ToString().Contains("expanded data", StringComparison.Ordinal));
             Assert.False(File.Exists(refusedPath));
             Assert.Equal(new[] { "journals", "noise.bin", "noise.bin.zst", "noise.tar.gz", "other.bin", "zeros.bin" },
                 Directory.GetFileSystemEntries(root).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase));

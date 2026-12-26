@@ -3,7 +3,9 @@ using System.Security.Cryptography;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Archives;
@@ -86,7 +88,7 @@ internal static unsafe partial class WindowsArchiveNative
         }
         return Convert.ToHexString(hash.GetHashAndReset());
     }
-    private static ArchiveWriteException NamespaceInvalid() => new(ArchiveWriteReason.SourceChanged, "The source folder's complete immediate namespace could not be reviewed.");
+    private static ArchiveWriteException NamespaceInvalid() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.SourceFoldersCompleteImmediateNamespaceCould), ArchivesMsg.SourceFoldersCompleteImmediateNamespaceCouldText);
     private static readonly UnicodeEncoding StrictNamespaceUnicode = new(false, false, true);
     [LibraryImport("ntdll.dll", EntryPoint = "NtQueryDirectoryFile")]
     private static partial int QueryDirectory(SafeFileHandle directory, nint @event, nint apc, nint context,

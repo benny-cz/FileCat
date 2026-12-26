@@ -1,0 +1,1502 @@
+﻿{
+    "Runtime":  "win-arm64",
+    "Version":  "1.2.1",
+    "SourceRevisionId":  "",
+    "Component":  "TerminalAdministratorLauncher",
+    "Output":  "filecat-tui-admin.exe",
+    "Files":  [
+                  {
+                      "SHA256":  "e575383cfd93a8e15991694f04756d70d9773d5437b655d9b9f078cf26269a86",
+                      "Name":  "TerminalAdministratorLauncher.cpp",
+                      "Bytes":  6827
+                  },
+                  {
+                      "SHA256":  "595fbc4f91286b332fdfbe32305a53e0860a7d0d5c1c8b14e9e349fbaeff3ee3",
+                      "Name":  "TerminalAdministratorLauncher.manifest",
+                      "Bytes":  906
+                  },
+                  {
+                      "SHA256":  "d9fec3978fca309fb3334b2306a94a95604bfcc3889208ac2bbc93238a6d512b",
+                      "Name":  "filecat.ico",
+                      "Bytes":  113905
+                  },
+                  {
+                      "SHA256":  "5e364bfd59d924feed4a027cd7fecdab7e52ce018a91ac9dc5182cefcc28eeb4",
+                      "Name":  "TerminalAdministratorLauncher.rc",
+                      "Bytes":  1370
+                  },
+                  {
+                      "SHA256":  "858ab9e30e67ef7596ba4d49bf407dfa8df6fe27970db65cfb2ede534022bfa8",
+                      "Name":  "TerminalAdministratorLauncher.res",
+                      "Bytes":  114952
+                  },
+                  {
+                      "SHA256":  "feffb814882fa15694647e4b6e815ba985b61fc3cc40ec6f4be435620e6c6b41",
+                      "Name":  "cl.exe",
+                      "Bytes":  810384
+                  },
+                  {
+                      "SHA256":  "9e2ee68da28b3318f50a9f1008d64567a9b402bda384a007a9b71a3f16bd011b",
+                      "Name":  "rc.exe",
+                      "Bytes":  55736
+                  },
+                  {
+                      "SHA256":  "907cbdee9bdfed59b72598fee9fc69d0b927e7112e699367761a923505134d72",
+                      "Name":  "filecat-tui-admin.exe",
+                      "Bytes":  279552
+                  }
+              ],
+    "NativeInputInventory":  {
+                                 "CXXReportedHeaders":  [
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\__msvc_bit_utils.hpp",
+                                                                "SHA256":  "d5cbd7e728d1acdd9119ced3f6ecad31e600734a46c43c9dcc8563ba860367e9",
+                                                                "Name":  "__msvc_bit_utils.hpp",
+                                                                "Bytes":  15250
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\__msvc_doom_core.hpp",
+                                                                "SHA256":  "d144205011572ab8ea9ed17bc764a3c813efe114baf4abf1a9c73bb16d5453ec",
+                                                                "Name":  "__msvc_doom_core.hpp",
+                                                                "Bytes":  2634
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\__msvc_iter_core.hpp",
+                                                                "SHA256":  "c66d45b8a0889103c3f6b4d623641f9322a5840c1d0554cfc47d7a086de5bd1e",
+                                                                "Name":  "__msvc_iter_core.hpp",
+                                                                "Bytes":  19917
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\__msvc_sanitizer_annotate_container.hpp",
+                                                                "SHA256":  "061c14cd379f9b8fc6e764c0c32b83d019c06136794a9f7e7e53a38a599b18e6",
+                                                                "Name":  "__msvc_sanitizer_annotate_container.hpp",
+                                                                "Bytes":  11024
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\__msvc_string_view.hpp",
+                                                                "SHA256":  "0f17b9360bd7f327e1a3910b2131c59a7c31b19b5e795780588e550d73e28851",
+                                                                "Name":  "__msvc_string_view.hpp",
+                                                                "Bytes":  90494
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\arm64_neon.h",
+                                                                "SHA256":  "7f212794dfc0400f3b98b532bfcf6d9c0275a010d0adc759b6b177f7106e1086",
+                                                                "Name":  "arm64_neon.h",
+                                                                "Bytes":  707131
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\arm64intr.h",
+                                                                "SHA256":  "b3858b7cbfd36008ae4d15083a3469bc1b4ce637027ee29c3db2b8ac08b3f495",
+                                                                "Name":  "arm64intr.h",
+                                                                "Bytes":  9700
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\cctype",
+                                                                "SHA256":  "d764f74333f84776e778d936af9c78d9a9a21a0668dc1833fdd4a98e26a00f18",
+                                                                "Name":  "cctype",
+                                                                "Bytes":  1113
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\cfloat",
+                                                                "SHA256":  "615e244a422277b8362e591881df1bd701d7e0ad0467d1787cb04a89565b333c",
+                                                                "Name":  "cfloat",
+                                                                "Bytes":  242
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\climits",
+                                                                "SHA256":  "dd0a6215a16748afdb3c6ad3f877e32ffab31326645b14dda13fdc76c2683da4",
+                                                                "Name":  "climits",
+                                                                "Bytes":  319
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\concurrencysal.h",
+                                                                "SHA256":  "1ea9a2e32a6ff298ad7904610cc71028caa9b172399a579ca90a120d1b1aec12",
+                                                                "Name":  "concurrencysal.h",
+                                                                "Bytes":  17273
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\crtdefs.h",
+                                                                "SHA256":  "82bdcc78bdab153e2a41a72a3860201b33aab6e46d207194caf09326f47b298f",
+                                                                "Name":  "crtdefs.h",
+                                                                "Bytes":  2581
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\cstddef",
+                                                                "SHA256":  "8388948efa6dc3b3b20866fa1c3057ea53b8dfd028f22abe1d7dce23ef1d9ecc",
+                                                                "Name":  "cstddef",
+                                                                "Bytes":  4015
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\cstdint",
+                                                                "SHA256":  "ce03526f2948c653a2ca8f68b9a8a8f0e13648243ab24068cdd473a52d4774c5",
+                                                                "Name":  "cstdint",
+                                                                "Bytes":  1697
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\cstdio",
+                                                                "SHA256":  "d13434f976c70f1ea3f930ad63121bfd8cfb5c736cfc48a91f06a7608b1fbaa0",
+                                                                "Name":  "cstdio",
+                                                                "Bytes":  2511
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\cstdlib",
+                                                                "SHA256":  "a06a21a7ee4818110c0839168a8805613c340e89b4efeb7e60ea0b41e5066298",
+                                                                "Name":  "cstdlib",
+                                                                "Bytes":  2568
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\cstring",
+                                                                "SHA256":  "6f16cc44e5505c1d46e0869b8a7cbabf0be1646203261ab6e885165faceb98a6",
+                                                                "Name":  "cstring",
+                                                                "Bytes":  1532
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\cwchar",
+                                                                "SHA256":  "6395a6c56a62c4b02e58f4f5bf6904f7baabd7b90d0de281148ee3c115e7291a",
+                                                                "Name":  "cwchar",
+                                                                "Bytes":  3044
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\eh.h",
+                                                                "SHA256":  "f9809ac3f6929a584a971f14823be5a737e763a8d8f93bd50af2c3575c286c52",
+                                                                "Name":  "eh.h",
+                                                                "Bytes":  2206
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\exception",
+                                                                "SHA256":  "25b9ca8823ff53a2bc7d19bb09a4b76989da52e80759ff1baa189e7b7b1704ff",
+                                                                "Name":  "exception",
+                                                                "Bytes":  13765
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\excpt.h",
+                                                                "SHA256":  "9532b07eff7b34c062401b7155fe77494068e82bb7c2bef34cec5937e948cefc",
+                                                                "Name":  "excpt.h",
+                                                                "Bytes":  2493
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\initializer_list",
+                                                                "SHA256":  "7d15e533e1453ef99e71156c470f7d3b7ece6b7c55527b8b15fe24dabedeb196",
+                                                                "Name":  "initializer_list",
+                                                                "Bytes":  2113
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\intrin.h",
+                                                                "SHA256":  "fa9132cb86d47d07f6eadfd21eac8c56c60244cb04034d3e308dc0e24b1da91e",
+                                                                "Name":  "intrin.h",
+                                                                "Bytes":  65288
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\intrin0.h",
+                                                                "SHA256":  "bdbbcc2c993b2b90ea601cb033701c9ed6b66f65a39e031d65207464d7095e2c",
+                                                                "Name":  "intrin0.h",
+                                                                "Bytes":  543
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\intrin0.inl.h",
+                                                                "SHA256":  "6f044368f38ba290c9f40260d4d55bf7bc23e8edd0cbba9291d5a222a74f80f8",
+                                                                "Name":  "intrin0.inl.h",
+                                                                "Bytes":  20586
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\iosfwd",
+                                                                "SHA256":  "5bb1f37c08ab118972567c468f8f9e024046b7bd1f884571828a19006b3b4076",
+                                                                "Name":  "iosfwd",
+                                                                "Bytes":  11546
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\limits",
+                                                                "SHA256":  "dde4a73958faee94656e0fdc37d73a686aee75f8a5dc6dbc478bed56178f2f2a",
+                                                                "Name":  "limits",
+                                                                "Bytes":  27812
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\limits.h",
+                                                                "SHA256":  "2ed583abdb8a052b919d4652b10839e28a6fadbe63674108dcc65f719c9ff51c",
+                                                                "Name":  "limits.h",
+                                                                "Bytes":  1919
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\new",
+                                                                "SHA256":  "a88db84beaf4d5d201a7a8393d0a41d647072da207a0c7e2ffe0e9997aef0e2a",
+                                                                "Name":  "new",
+                                                                "Bytes":  1991
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\sal.h",
+                                                                "SHA256":  "cda06459ca38681800ce5e98703c66534c74a803aa652bd4bc2b3407dd45ed46",
+                                                                "Name":  "sal.h",
+                                                                "Bytes":  213957
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\setjmp.h",
+                                                                "SHA256":  "7e4243ef92eee5f552fe66256e4b7d6f20b9050fbc034fcc9458cae39dcecf5e",
+                                                                "Name":  "setjmp.h",
+                                                                "Bytes":  3810
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\stdarg.h",
+                                                                "SHA256":  "5d61d0b6734ef0832c30064800e8d01b3f12d29d24c8b1bd07b3ece3b72a9330",
+                                                                "Name":  "stdarg.h",
+                                                                "Bytes":  554
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\stdint.h",
+                                                                "SHA256":  "29fb6d4ba5e311e06877609c20a1bc49c6cdfb730f56dd0f9c53a6241c40ab5c",
+                                                                "Name":  "stdint.h",
+                                                                "Bytes":  4114
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\string",
+                                                                "SHA256":  "e7d4b2afbe2b9fd0be0d038e8c0a727fd6ce9015fbb95b60879a14074302af2d",
+                                                                "Name":  "string",
+                                                                "Bytes":  16481
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\tuple",
+                                                                "SHA256":  "3c0003852442732c0304b2af08abb310d839419b2900fdbff5363c31bb6ff1cf",
+                                                                "Name":  "tuple",
+                                                                "Bytes":  68575
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\type_traits",
+                                                                "SHA256":  "231347611693200d917c2b6ca6df57c896cd1b5dddec932f3a905d8862779685",
+                                                                "Name":  "type_traits",
+                                                                "Bytes":  115501
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\use_ansi.h",
+                                                                "SHA256":  "f3133ce73105aa38ea2fa0ee1495c8620b2d7dc0ab00dd980d9325ac38c7d443",
+                                                                "Name":  "use_ansi.h",
+                                                                "Bytes":  1330
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\utility",
+                                                                "SHA256":  "2b74d59520a2d6714f6b4c2660454fb10013f75f412a245c4c280cb1e8dd390a",
+                                                                "Name":  "utility",
+                                                                "Bytes":  46508
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\vadefs.h",
+                                                                "SHA256":  "282dcb4af7cdbbf34095235b069474621fdd82e28eec698b467f553df4759f01",
+                                                                "Name":  "vadefs.h",
+                                                                "Bytes":  7668
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\vcruntime.h",
+                                                                "SHA256":  "8023e67ff61a073832dcce1c477b5b14837e52714e62c758f690c7e7a3be98de",
+                                                                "Name":  "vcruntime.h",
+                                                                "Bytes":  11625
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\vcruntime_exception.h",
+                                                                "SHA256":  "0dd3dcc67b655fbfc96708f131c9e7f86416d2db95fd33b1e7acc8489f2c32d4",
+                                                                "Name":  "vcruntime_exception.h",
+                                                                "Bytes":  3143
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\vcruntime_new.h",
+                                                                "SHA256":  "5ee35f7b2db5dffa801c5fd2f6053ff03d9b09f06d5452b15e4b3d7d22e0b87d",
+                                                                "Name":  "vcruntime_new.h",
+                                                                "Bytes":  5547
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\vcruntime_new_debug.h",
+                                                                "SHA256":  "c3f552f0f27600ad991ad4b8b39d2204b65b4afcf0123504f03e781546f0f010",
+                                                                "Name":  "vcruntime_new_debug.h",
+                                                                "Bytes":  1578
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\vcruntime_string.h",
+                                                                "SHA256":  "a9493e4429a1e80c90d32d0565dd4208e2b7ca9cb7db1e90309c295fc4f79947",
+                                                                "Name":  "vcruntime_string.h",
+                                                                "Bytes":  3027
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\vector",
+                                                                "SHA256":  "429fc180f95877f1fbfeffd4f0d1142544e0bd47a110e6828697205ba773606e",
+                                                                "Name":  "vector",
+                                                                "Bytes":  168967
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\xatomic.h",
+                                                                "SHA256":  "7e1abd2855dbb3a253581696f8e3f096309d84ef1f576908a8959ea473de7e12",
+                                                                "Name":  "xatomic.h",
+                                                                "Bytes":  4862
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\xkeycheck.h",
+                                                                "SHA256":  "fdb1dc9ca22f9309bfb7e87b3f9e2b340ced7945344af2450be4beac589a3df9",
+                                                                "Name":  "xkeycheck.h",
+                                                                "Bytes":  20754
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\xmemory",
+                                                                "SHA256":  "e35ef7c550113f2c529a9df7fca9cb6e1d90d9f9c1cb9c2967d15aa54fc509c7",
+                                                                "Name":  "xmemory",
+                                                                "Bytes":  115040
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\xpolymorphic_allocator.h",
+                                                                "SHA256":  "5d2cce0665bd140efba9be3ac1fbf5cd2cdbadc68a0dce66b8de0bf88acab0e3",
+                                                                "Name":  "xpolymorphic_allocator.h",
+                                                                "Bytes":  17150
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\xstring",
+                                                                "SHA256":  "c32b1d3ccdeebfa0bba6f71fad167655d15ef3500f6f29b7fe1a44df29a2debb",
+                                                                "Name":  "xstring",
+                                                                "Bytes":  171574
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\xtr1common",
+                                                                "SHA256":  "cdffecba4f44c22fe4f809c6e4f6eeee628a7331a1b2e4ffd5dba32afcda2dcd",
+                                                                "Name":  "xtr1common",
+                                                                "Bytes":  8613
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\xutility",
+                                                                "SHA256":  "430b1e45d37f7ac6f097f95dfe1e1106a981d0380450c96d8ef98711b1029445",
+                                                                "Name":  "xutility",
+                                                                "Bytes":  352998
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\yvals.h",
+                                                                "SHA256":  "9a5c69cc397b3eb33601b0c165276e92d28def742876b8124622830dc3c3e1c6",
+                                                                "Name":  "yvals.h",
+                                                                "Bytes":  16953
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\microsoft visual studio\\18\\buildtools\\vc\\tools\\msvc\\14.52.37025\\include\\yvals_core.h",
+                                                                "SHA256":  "3bdd66ab7a6fc558bb9ecb9a5d15bdeaced9dd4a75488fe51852593cbb97ed70",
+                                                                "Name":  "yvals_core.h",
+                                                                "Bytes":  102282
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\apiset.h",
+                                                                "SHA256":  "e984e20681fd3de73ce14ab09d759d5b4faf03f7d66a78602da2ac9234b24df4",
+                                                                "Name":  "apiset.h",
+                                                                "Bytes":  6423
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\apisetcconv.h",
+                                                                "SHA256":  "1093683104f97c8c9725bb2e7539dca22722dc8c5618cd846287e9458698abfe",
+                                                                "Name":  "apisetcconv.h",
+                                                                "Bytes":  2162
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\basetsd.h",
+                                                                "SHA256":  "d35b73f885d7ef7dfd27fce3762c190c1c952a21e10a3945bcb3d1860c673b12",
+                                                                "Name":  "basetsd.h",
+                                                                "Bytes":  11448
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\driverspecs.h",
+                                                                "SHA256":  "9cf7e9e1c9b55c7c351e87ff5a98e362b6ffdb511c3309ab9cf46b62b0dace42",
+                                                                "Name":  "driverspecs.h",
+                                                                "Bytes":  41698
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\guiddef.h",
+                                                                "SHA256":  "0c08463fbc5a23a8862e57699e2f30dd14cd3db4a40903e4fca9392a57942dae",
+                                                                "Name":  "guiddef.h",
+                                                                "Bytes":  5083
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\kernelspecs.h",
+                                                                "SHA256":  "e844c7726c42736df74445b36351dc01e29bccee7d57ea208f77f61aa4c2b191",
+                                                                "Name":  "kernelspecs.h",
+                                                                "Bytes":  11879
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\ktmtypes.h",
+                                                                "SHA256":  "68d2848d00ae33282fb265880f8166f2b5dc60cd7a26db652450a5b44d44ee11",
+                                                                "Name":  "ktmtypes.h",
+                                                                "Bytes":  7849
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\minwindef.h",
+                                                                "SHA256":  "a9cf08be8407a196104124d5ade2308e204e47d3252bcd2ad20d0f2137843d62",
+                                                                "Name":  "minwindef.h",
+                                                                "Bytes":  6876
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\poppack.h",
+                                                                "SHA256":  "a50d0ef5cfe96d634a41ee9a97749c147165f8656cdfed5df53bc24c8adb1210",
+                                                                "Name":  "poppack.h",
+                                                                "Bytes":  1021
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\pshpack1.h",
+                                                                "SHA256":  "dee27f2712b9e72ca78a404834735303d16bdb21c8aa3addaca7dbca22664529",
+                                                                "Name":  "pshpack1.h",
+                                                                "Bytes":  918
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\pshpack2.h",
+                                                                "SHA256":  "971d19074639cb36134bb40776cb2f817c53cbd05d748b52468f571932bbcc49",
+                                                                "Name":  "pshpack2.h",
+                                                                "Bytes":  918
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\pshpack4.h",
+                                                                "SHA256":  "1cb4d07a218ec43c7935b431b16146fc0f3d29d43bd192f12959051d62c48d57",
+                                                                "Name":  "pshpack4.h",
+                                                                "Bytes":  918
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\pshpack8.h",
+                                                                "SHA256":  "47f3972a1211e3a5ac32b18fae1a824db087dc7dc562d152e9ccab9b297faef0",
+                                                                "Name":  "pshpack8.h",
+                                                                "Bytes":  918
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\rpc.h",
+                                                                "SHA256":  "063bd35df91c85b029064abe19d635d985e414c9733c60ee8ca8ce937c98d6d5",
+                                                                "Name":  "rpc.h",
+                                                                "Bytes":  5189
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\rpcasync.h",
+                                                                "SHA256":  "5e91801cee17b175a397cc56ff08790783d4fcdbc8d52fe7bb7461ccfa369a85",
+                                                                "Name":  "rpcasync.h",
+                                                                "Bytes":  19693
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\rpcdce.h",
+                                                                "SHA256":  "991883893134c8ecbe6af8335df0781bfb779c11684b3367def514136241b866",
+                                                                "Name":  "rpcdce.h",
+                                                                "Bytes":  89430
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\rpcdcep.h",
+                                                                "SHA256":  "df032ed7952b84113857284d86e7365b158cc57f955a5c0580e57e96c6df5ba2",
+                                                                "Name":  "rpcdcep.h",
+                                                                "Bytes":  32196
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\rpcndr.h",
+                                                                "SHA256":  "2e77ad831f8300436d86d7d1a90ccba470f9fe7f09f59b4bde8c60eece41339a",
+                                                                "Name":  "rpcndr.h",
+                                                                "Bytes":  82121
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\rpcnterr.h",
+                                                                "SHA256":  "9d94281cbd9272e02a39b51e19367df2a87f3756b85b5c848bee38828e0cdc23",
+                                                                "Name":  "rpcnterr.h",
+                                                                "Bytes":  17723
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\rpcsal.h",
+                                                                "SHA256":  "c15959eb632ab0f27d2bcb3b6873cd2873bdd5669069409d936ef993dcb1c108",
+                                                                "Name":  "rpcsal.h",
+                                                                "Bytes":  30696
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\sdkddkver.h",
+                                                                "SHA256":  "2472140e0a4d56595743bb74002a51aee9b58667bd178fc43742e19debfeb774",
+                                                                "Name":  "sdkddkver.h",
+                                                                "Bytes":  11565
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\sdv_driverspecs.h",
+                                                                "SHA256":  "99fd81f9464150f56963c3bbafaa95f93b837c221c4237e6e399a85e00ea9f39",
+                                                                "Name":  "sdv_driverspecs.h",
+                                                                "Bytes":  554
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\specstrings.h",
+                                                                "SHA256":  "3b83b1cd3b4f9bf46009bfdccf01d5c3a6fa6eed3f823d1ef497ed6d1b9bce0e",
+                                                                "Name":  "specstrings.h",
+                                                                "Bytes":  48804
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\specstrings_strict.h",
+                                                                "SHA256":  "49b12898b42bcf53e5f8fb75e6db1a5d3ffb7a9f394e50df3351e0824d4a8b42",
+                                                                "Name":  "specstrings_strict.h",
+                                                                "Bytes":  67448
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\specstrings_undef.h",
+                                                                "SHA256":  "6aba76eabbec627edadba5ab29304d9e2ff4eb9da165fd81a9095c851f405a01",
+                                                                "Name":  "specstrings_undef.h",
+                                                                "Bytes":  13106
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\stralign.h",
+                                                                "SHA256":  "f7d2f48b6a9154937ad907e91b70faf6c68044fbe9d4042c392ac3c0eb1a82ef",
+                                                                "Name":  "stralign.h",
+                                                                "Bytes":  16784
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\tvout.h",
+                                                                "SHA256":  "8c359d2dff894d546f3eced2fe9463dfa4824bffc6c8c71ecd8feef02e7eae21",
+                                                                "Name":  "tvout.h",
+                                                                "Bytes":  4128
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\winapifamily.h",
+                                                                "SHA256":  "bda507d14f2e40023d344cb943cbd98af26de8a47f3b0f5fac694d2025711af1",
+                                                                "Name":  "winapifamily.h",
+                                                                "Bytes":  11292
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\windef.h",
+                                                                "SHA256":  "040535b19a60264e5fe6971f7cb13cbf24be17abeeaa8acd21e44f5d7dfe8d22",
+                                                                "Name":  "windef.h",
+                                                                "Bytes":  7362
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\winerror.h",
+                                                                "SHA256":  "4c965127e2ec9019d19edcbfe771a7daf91fe469931d8a7e84a96f51f19a581a",
+                                                                "Name":  "winerror.h",
+                                                                "Bytes":  1627224
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\winpackagefamily.h",
+                                                                "SHA256":  "8f74e254896094a3884e6975fd24b3493846514065f47d2666df53cdea45b8ea",
+                                                                "Name":  "winpackagefamily.h",
+                                                                "Bytes":  3699
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\wnnc.h",
+                                                                "SHA256":  "fb3aaeef324b5d00ce0a6ae11702dcc3c1de65fa0a10caaab4336b97d3adf493",
+                                                                "Name":  "wnnc.h",
+                                                                "Bytes":  4001
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\wtypes.h",
+                                                                "SHA256":  "71417094369493700ce385e32c63002ed651dd70b5d7f7d8a6f64c9e9a0939db",
+                                                                "Name":  "wtypes.h",
+                                                                "Bytes":  23996
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\wtypesbase.h",
+                                                                "SHA256":  "e5277f89186f786ae0923c9d7689a16d91dbeff7fad36a86b08671416e4b679d",
+                                                                "Name":  "wtypesbase.h",
+                                                                "Bytes":  14187
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt.h",
+                                                                "SHA256":  "822e503b81dd7b3d7df93ca22fced3672a5154484fd42054d5941e619bcf6cbc",
+                                                                "Name":  "corecrt.h",
+                                                                "Bytes":  127273
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_malloc.h",
+                                                                "SHA256":  "44bd1bb518e730ba0be045f44a4735869e08f7d54ab85c298270770812fcff80",
+                                                                "Name":  "corecrt_malloc.h",
+                                                                "Bytes":  7405
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_math.h",
+                                                                "SHA256":  "ca2f0f25b2e07b3613984efd1135dd9f1d0786fabaa56da2ba3c83b1a23eb918",
+                                                                "Name":  "corecrt_math.h",
+                                                                "Bytes":  39299
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_memcpy_s.h",
+                                                                "SHA256":  "359f3ce9e84bc00c983f01d9c3375d0ca9e0ef6a42e797d16e119c62b2ef333b",
+                                                                "Name":  "corecrt_memcpy_s.h",
+                                                                "Bytes":  3692
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_memory.h",
+                                                                "SHA256":  "18ca520416579183bc369c0a8e555914db5c7577075b9359173fc6bc45595560",
+                                                                "Name":  "corecrt_memory.h",
+                                                                "Bytes":  3527
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_search.h",
+                                                                "SHA256":  "fe06c4dd27c3df5ca6bed52a433b8848f32e14ed0f3712d00f7e602416471c1b",
+                                                                "Name":  "corecrt_search.h",
+                                                                "Bytes":  10959
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_share.h",
+                                                                "SHA256":  "08e7a7eb0b0c7ebdd7e5fa9f9a65f626f5a725b688502ac178ca67334328b898",
+                                                                "Name":  "corecrt_share.h",
+                                                                "Bytes":  1005
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_stdio_config.h",
+                                                                "SHA256":  "a7e100624320a8e0123890c5008bcb2281c1273ca7ce5bb1d297f987fdbe79a0",
+                                                                "Name":  "corecrt_stdio_config.h",
+                                                                "Bytes":  5009
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_terminate.h",
+                                                                "SHA256":  "c8dc9a2497bcae0a9084eb1120f25660a575c7957997301c4f017fc44c908f54",
+                                                                "Name":  "corecrt_terminate.h",
+                                                                "Bytes":  1223
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_wconio.h",
+                                                                "SHA256":  "6cfdcfd9e1ec60014c4e7e87913275ce3cacda008dbc397a17306976266aa5b6",
+                                                                "Name":  "corecrt_wconio.h",
+                                                                "Bytes":  13310
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_wctype.h",
+                                                                "SHA256":  "b622b24cbda842a1736987f38c9deb5076e51af018630842a127bebd9104076e",
+                                                                "Name":  "corecrt_wctype.h",
+                                                                "Bytes":  10605
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_wdirect.h",
+                                                                "SHA256":  "b8477593983d23ed4ef93c3efcabb8239375b518ba589a65338db29bb0dc2237",
+                                                                "Name":  "corecrt_wdirect.h",
+                                                                "Bytes":  1495
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_wio.h",
+                                                                "SHA256":  "e6a08ad4c75ef96fd5fafcff334048c4cc610f990f39c15e07c03af14d607197",
+                                                                "Name":  "corecrt_wio.h",
+                                                                "Bytes":  7427
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_wprocess.h",
+                                                                "SHA256":  "e75c5cdf244070ddcebac8920dd4cc96c33d0e21fdfbc82446c0374950e98487",
+                                                                "Name":  "corecrt_wprocess.h",
+                                                                "Bytes":  3980
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_wstdio.h",
+                                                                "SHA256":  "a10bbf4667b3aada380a6b80df853f9fbddc3cc691ca57389b3b6759f119e515",
+                                                                "Name":  "corecrt_wstdio.h",
+                                                                "Bytes":  75265
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_wstdlib.h",
+                                                                "SHA256":  "98b62ac5fb4291961c19ecf5c1b2e641b437f9042054f1a56ebdfd0deb71eca1",
+                                                                "Name":  "corecrt_wstdlib.h",
+                                                                "Bytes":  16790
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_wstring.h",
+                                                                "SHA256":  "c485f918d43f0f846d77a36eaee9e111f57bf2eec32db7d9719ff924771744c6",
+                                                                "Name":  "corecrt_wstring.h",
+                                                                "Bytes":  20015
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\corecrt_wtime.h",
+                                                                "SHA256":  "4e487fddafbc724cf4e6df45feb920bc46dae80f54ffe5d983bf742a1fd9a12f",
+                                                                "Name":  "corecrt_wtime.h",
+                                                                "Bytes":  7205
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\crtdbg.h",
+                                                                "SHA256":  "d9ebd063f0243dd122ec33901661d1ae175359adbb019f0d815fb902e6f617e4",
+                                                                "Name":  "crtdbg.h",
+                                                                "Bytes":  32615
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\ctype.h",
+                                                                "SHA256":  "6a10e9f0505b896d356d986d671c939b7fb0602012e463314ff7bfd0182a861f",
+                                                                "Name":  "ctype.h",
+                                                                "Bytes":  12981
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\errno.h",
+                                                                "SHA256":  "c64e8df96f057fdebc0474bd765cee3ae17de34a2b1fc9d197597321f2d1e447",
+                                                                "Name":  "errno.h",
+                                                                "Bytes":  3835
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\float.h",
+                                                                "SHA256":  "0fbf87532c053b666940a65360f2488f5b6bb2e601632e32a0f1a8a078d8fdcd",
+                                                                "Name":  "float.h",
+                                                                "Bytes":  15397
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\malloc.h",
+                                                                "SHA256":  "8acfe0c7a33a4d5ae2253f7167f92b0e728dea86f83289cee9d583c45b175b6e",
+                                                                "Name":  "malloc.h",
+                                                                "Bytes":  5079
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\math.h",
+                                                                "SHA256":  "fb747990091c8c6e4ed8b4cfb40ed14eadd37547153607459e9ddef71c64edff",
+                                                                "Name":  "math.h",
+                                                                "Bytes":  505
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\stddef.h",
+                                                                "SHA256":  "3f1f7eeefad270928749c89a2a2094ccc3f38829b1d8c197f6ce7483ead2284c",
+                                                                "Name":  "stddef.h",
+                                                                "Bytes":  1413
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\stdio.h",
+                                                                "SHA256":  "06cbab3a501306fdd9176a00a83e5bb92ea4d7863cfd666355743527cf99edc6",
+                                                                "Name":  "stdio.h",
+                                                                "Bytes":  81489
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\stdlib.h",
+                                                                "SHA256":  "1576fdb40eb225dff53489db2fd52e41c7bb24f1e621e4a95c2c7f4a7216949c",
+                                                                "Name":  "stdlib.h",
+                                                                "Bytes":  43968
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\string.h",
+                                                                "SHA256":  "39767b2e1963b8ef679b62d5e27cb2d0ca1de6a6173b75389b79c9d575da92fc",
+                                                                "Name":  "string.h",
+                                                                "Bytes":  17395
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\sys\\stat.h",
+                                                                "SHA256":  "2b720dd0426cf0a74eefdb684ac559c8b4f84b1d7d345e3582ce0dfeb01b9aa7",
+                                                                "Name":  "stat.h",
+                                                                "Bytes":  6856
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\sys\\types.h",
+                                                                "SHA256":  "dfb9ebc7d527c30d71f1056ddd85e33fb931df573b41424bb1db9a48457bebd7",
+                                                                "Name":  "types.h",
+                                                                "Bytes":  1280
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\wchar.h",
+                                                                "SHA256":  "802dc6f33d128ac94cb0e8a978c65382c7c18e85dc2eb7d340b038d79ad10ea5",
+                                                                "Name":  "wchar.h",
+                                                                "Bytes":  18447
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\apiquery2.h",
+                                                                "SHA256":  "56c61c2ee306428d38037a578b66a49ef347a14a3760936416035b0d45da2b11",
+                                                                "Name":  "apiquery2.h",
+                                                                "Bytes":  1549
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\cguid.h",
+                                                                "SHA256":  "36eaed76fe65e7dc5382761439bc9f22a66701d0259001943bfbe35f257aa6e2",
+                                                                "Name":  "cguid.h",
+                                                                "Bytes":  6063
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\combaseapi.h",
+                                                                "SHA256":  "b931154feff3381da530e6b067d3df97e59bfaad6b0c8882136547ee8822fe21",
+                                                                "Name":  "combaseapi.h",
+                                                                "Bytes":  42192
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\comcat.h",
+                                                                "SHA256":  "d98cfdd6689005d58a1e22d1ae64a9a04c422f7ed8ba2308107296613a6c34f8",
+                                                                "Name":  "comcat.h",
+                                                                "Bytes":  31311
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\coml2api.h",
+                                                                "SHA256":  "73b81b7fefef903c28a3c2eab09cc52139ede97c38d8fe0e3f46faddb106a65e",
+                                                                "Name":  "coml2api.h",
+                                                                "Bytes":  6867
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\commctrl.h",
+                                                                "SHA256":  "6b8fa0799817fd438a9a3539c3e743b40acf6c77763c8f5acdbc91988e4736b0",
+                                                                "Name":  "commctrl.h",
+                                                                "Bytes":  269240
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\consoleapi.h",
+                                                                "SHA256":  "a0e727e696f3599ef0b570942f28646dbd94374e62c812659eba5ebe2a42a99f",
+                                                                "Name":  "consoleapi.h",
+                                                                "Bytes":  8161
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\consoleapi2.h",
+                                                                "SHA256":  "f2134e1d2c01611e60ff939ccd45561884aa0ccbce590136ffd1d95161892d17",
+                                                                "Name":  "consoleapi2.h",
+                                                                "Bytes":  11697
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\consoleapi3.h",
+                                                                "SHA256":  "0a00bf6ca901d0d980fe8c2b9bb91a39fb84c3a99e9c87498149a04cf7cf5925",
+                                                                "Name":  "consoleapi3.h",
+                                                                "Bytes":  8574
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\datetimeapi.h",
+                                                                "SHA256":  "a4325c76b9bc900c22ef3d766c739ccd3a71894e81833ad637d50f9e45417117",
+                                                                "Name":  "datetimeapi.h",
+                                                                "Bytes":  3964
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\debugapi.h",
+                                                                "SHA256":  "d63f6c4aad9787bb8ff2e54966c8db156b0ef1570be58201d74dff12cd6f1e22",
+                                                                "Name":  "debugapi.h",
+                                                                "Bytes":  3591
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\docobj.h",
+                                                                "SHA256":  "94737278a9b0e81a567f8b5927ad25c9b7d88db88ea63ea169ced3b8860c9baf",
+                                                                "Name":  "docobj.h",
+                                                                "Bytes":  64697
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\dpa_dsa.h",
+                                                                "SHA256":  "e0d5490bf2c73c0dc5e94746b2704c2a6efdf0543de1e00447b8f781fc6a186f",
+                                                                "Name":  "dpa_dsa.h",
+                                                                "Bytes":  13094
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\enclaveapi.h",
+                                                                "SHA256":  "9467c4bc6400057c3d3205d53667000be525cad64a381552291e869430af6a76",
+                                                                "Name":  "enclaveapi.h",
+                                                                "Bytes":  3502
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\errhandlingapi.h",
+                                                                "SHA256":  "b73cccce6dac8ce02c6a399862ec2a6e22fe27a4d09874d86ec2be3bd5d17fbf",
+                                                                "Name":  "errhandlingapi.h",
+                                                                "Bytes":  6566
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\exdisp.h",
+                                                                "SHA256":  "0bbb6112511f2cbe31af849cc2280f25558cf1cabf12e7227bc2c03b8e88730f",
+                                                                "Name":  "exdisp.h",
+                                                                "Bytes":  443839
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\fibersapi.h",
+                                                                "SHA256":  "f8eeadc28f8e3e4c7bfd1217d55315eb31d63f3d86c66a3948d74ceb8e7a00d0",
+                                                                "Name":  "fibersapi.h",
+                                                                "Bytes":  2582
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\fileapi.h",
+                                                                "SHA256":  "f8927178c75de487c0e57f044a215e455522bf6eaa0b660421be09cd06ae05a1",
+                                                                "Name":  "fileapi.h",
+                                                                "Bytes":  40460
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\fileapifromapp.h",
+                                                                "SHA256":  "d07110e7f7989aeef7eed77d5f584f3ee60ff2ce58bc1a374d70151a18b4a664",
+                                                                "Name":  "fileapifromapp.h",
+                                                                "Bytes":  4111
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\handleapi.h",
+                                                                "SHA256":  "c967fdf1a98e4ce8d501dae26b905f6452173b2be1c25e6aa2e5eeae415369cc",
+                                                                "Name":  "handleapi.h",
+                                                                "Bytes":  2578
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\heapapi.h",
+                                                                "SHA256":  "22b606b0a4096295272bcae6fc353c4f159f0cdfc90b5f1a9a712b2fff50b53f",
+                                                                "Name":  "heapapi.h",
+                                                                "Bytes":  5317
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\ime_cmodes.h",
+                                                                "SHA256":  "27904e900938749c12a4d1e741afd564198a57a24724c1ddd36cd3302224df26",
+                                                                "Name":  "ime_cmodes.h",
+                                                                "Bytes":  833
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\imm.h",
+                                                                "SHA256":  "942d0b80eb7d186ee935fce8064ccdcdea3a49b39bcc03f55208b7c37e289779",
+                                                                "Name":  "imm.h",
+                                                                "Bytes":  28873
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\interlockedapi.h",
+                                                                "SHA256":  "4b0d3bc138eaab8dc9dd40bfb109f5fea4cbd2caaf92d63a4cf60a8edcfb0e3a",
+                                                                "Name":  "interlockedapi.h",
+                                                                "Bytes":  2604
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\ioapiset.h",
+                                                                "SHA256":  "7c3f659f98b3f1748a314bd64106583d01649333e0419b66232b4f64b3f85b0c",
+                                                                "Name":  "ioapiset.h",
+                                                                "Bytes":  4791
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\isguids.h",
+                                                                "SHA256":  "8ef314088ec2219a9fa51a439291b3a896cf55748e9e7f649702bb00679ed3dc",
+                                                                "Name":  "isguids.h",
+                                                                "Bytes":  967
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\jobapi.h",
+                                                                "SHA256":  "08ddff85ec80f12b156837bbce4f969480fea0e32a08dade7cc16acecb0892d1",
+                                                                "Name":  "jobapi.h",
+                                                                "Bytes":  1307
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\jobapi2.h",
+                                                                "SHA256":  "a8f9591dc2b0bd249d03150b70abd47c0068c6eda2a1d74d24bc8964bcd68549",
+                                                                "Name":  "jobapi2.h",
+                                                                "Bytes":  2976
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\knownfolders.h",
+                                                                "SHA256":  "c0b5033fa5d65c2d27213ea6cbd2ad13a0cdb2091406dae366d2a4fafa8afcd4",
+                                                                "Name":  "knownfolders.h",
+                                                                "Bytes":  26657
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\libloaderapi.h",
+                                                                "SHA256":  "8ad0ba5600d6c2e9aed318ca9d2f48f2bdf9f47ed3cd5d9f243e6f779c8e04c4",
+                                                                "Name":  "libloaderapi.h",
+                                                                "Bytes":  15518
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\mcx.h",
+                                                                "SHA256":  "4ee416b2d24e45cfc5d35ce5b34833b64b34fd9a39957c66d75509f6d3b8f972",
+                                                                "Name":  "mcx.h",
+                                                                "Bytes":  24640
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\memoryapi.h",
+                                                                "SHA256":  "58edcc2090c411a1821e04a6a2954c258fd59ded44440bdd671984027e0a852f",
+                                                                "Name":  "memoryapi.h",
+                                                                "Bytes":  33539
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\minwinbase.h",
+                                                                "SHA256":  "7d1408f4b8eeba96ae45892209132258cde80cab6dab192b4cceea591972c78b",
+                                                                "Name":  "minwinbase.h",
+                                                                "Bytes":  13973
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\msxml.h",
+                                                                "SHA256":  "001de8d9f111a4449dffbd9c2640f92eb329ff43fff9e6b46c1a10a6bcddc16b",
+                                                                "Name":  "msxml.h",
+                                                                "Bytes":  447870
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\namedpipeapi.h",
+                                                                "SHA256":  "37062eba19e35b391cf050519c9403e19c6782663ea644ff38b2b5eb71dfce6b",
+                                                                "Name":  "namedpipeapi.h",
+                                                                "Bytes":  5539
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\namespaceapi.h",
+                                                                "SHA256":  "3257ad8af53c5809be4d5d17ed0ffd8b49451d3f27c1fd747ffde3e0a7a81583",
+                                                                "Name":  "namespaceapi.h",
+                                                                "Bytes":  1974
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\oaidl.h",
+                                                                "SHA256":  "6432dc84174c12d5d3764b83fb4a21c5aed38b6a839c968133eca2920ee702fb",
+                                                                "Name":  "oaidl.h",
+                                                                "Bytes":  215603
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\objbase.h",
+                                                                "SHA256":  "14d465a8f602f2394c5455f67f129756fc525b26ad9c3099d3f6d943cafb5007",
+                                                                "Name":  "objbase.h",
+                                                                "Bytes":  10226
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\objectarray.h",
+                                                                "SHA256":  "738b2fc7a6c60530a408beee09f11ca2638539d6f62c4ed4a79078fac517b8b0",
+                                                                "Name":  "objectarray.h",
+                                                                "Bytes":  9377
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\objidl.h",
+                                                                "SHA256":  "6728b27fad8860be3a481ee33ae5bb8bda6acd5d692f79646fb7ef0c4cb03f0b",
+                                                                "Name":  "objidl.h",
+                                                                "Bytes":  524407
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\objidlbase.h",
+                                                                "SHA256":  "677379339246e36e9dfa9325ae41fe790579ea474f4d05f688cde2e8ac521bd6",
+                                                                "Name":  "objidlbase.h",
+                                                                "Bytes":  277656
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\ocidl.h",
+                                                                "SHA256":  "442c0879df95ec8dc0e8762902d338191a25df7d31ec2a0338da5694088b4bf5",
+                                                                "Name":  "ocidl.h",
+                                                                "Bytes":  241935
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\ole2.h",
+                                                                "SHA256":  "ff6645d2ba037df3835689ca7efa3fa4990c229bc98e195e500145a6b1344ce6",
+                                                                "Name":  "ole2.h",
+                                                                "Bytes":  15440
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\oleauto.h",
+                                                                "SHA256":  "76a024c41b0778979c84466199d9c868fc767f1eaca8b2660d298798382137b4",
+                                                                "Name":  "oleauto.h",
+                                                                "Bytes":  60118
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\oleidl.h",
+                                                                "SHA256":  "defd060e17cf570b327f61f31e47d556e75fd2934d87bea201a42195593b287f",
+                                                                "Name":  "oleidl.h",
+                                                                "Bytes":  150287
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\processenv.h",
+                                                                "SHA256":  "c10dd3bd48a2416e0aece2259ea57cc47d6c8b9fdbae085a4c7a5b29c71a85dd",
+                                                                "Name":  "processenv.h",
+                                                                "Bytes":  7427
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\processthreadsapi.h",
+                                                                "SHA256":  "436ae4cbb017d1cdb381aaf2119a3f89b04bae257fd4c881ef251daa02533540",
+                                                                "Name":  "processthreadsapi.h",
+                                                                "Bytes":  37180
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\processtopologyapi.h",
+                                                                "SHA256":  "4507a5e0c4f41d19a80d1543833f1a9d90277bc376441b277884bb043be24ba5",
+                                                                "Name":  "processtopologyapi.h",
+                                                                "Bytes":  2081
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\profileapi.h",
+                                                                "SHA256":  "cfa8e3626dba11689997d8fcd65b5dfbf4bcef8de09dd7e4e881769d48d165a2",
+                                                                "Name":  "profileapi.h",
+                                                                "Bytes":  1413
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\propidl.h",
+                                                                "SHA256":  "07200a21ea1247b97a91f2e28991c2de475b03cf890155a4de3d0990a2b70066",
+                                                                "Name":  "propidl.h",
+                                                                "Bytes":  45197
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\propidlbase.h",
+                                                                "SHA256":  "637483de9f1d2d3d40c966e8daa9ed238a4469cb07fe168bac7c685e0cf1e1fd",
+                                                                "Name":  "propidlbase.h",
+                                                                "Bytes":  39269
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\propkeydef.h",
+                                                                "SHA256":  "cc4fa9a98ec03a9ef29f625255889b4fad984991d01d9bee4df496f506017a98",
+                                                                "Name":  "propkeydef.h",
+                                                                "Bytes":  1357
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\propsys.h",
+                                                                "SHA256":  "01e7c04dc26439c581ec36cd3d8477373d7883575e3a126138117a6a3647f767",
+                                                                "Name":  "propsys.h",
+                                                                "Bytes":  177929
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\prsht.h",
+                                                                "SHA256":  "c894f54ac5e0584457f176f668b20b14577b06aa2ba5ce321e243c46248ea242",
+                                                                "Name":  "prsht.h",
+                                                                "Bytes":  30335
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\realtimeapiset.h",
+                                                                "SHA256":  "00c874b981a1242ee4ebc21e6ae96a69d7aa70662d820ceffbabcfea859b03e4",
+                                                                "Name":  "realtimeapiset.h",
+                                                                "Bytes":  3149
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\reason.h",
+                                                                "SHA256":  "30540eb35daa79c7a5cb98059430df480e86b549b7980247288da8a2801add1d",
+                                                                "Name":  "reason.h",
+                                                                "Bytes":  5042
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\rpcnsi.h",
+                                                                "SHA256":  "f49466a31875d34a6e5c02f301d81b7a78f25cb947f3d6e6ea712ab356b42c8e",
+                                                                "Name":  "rpcnsi.h",
+                                                                "Bytes":  15272
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\rpcnsip.h",
+                                                                "SHA256":  "7c8138b43e028724e0fd143be29c40de5b5650a3e0f87356662a77dbad186712",
+                                                                "Name":  "rpcnsip.h",
+                                                                "Bytes":  1563
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\securityappcontainer.h",
+                                                                "SHA256":  "85cc13ed7028960bd7f97c91f98b96825b46f4b8bc386aed2f2a6a9bccbe4083",
+                                                                "Name":  "securityappcontainer.h",
+                                                                "Bytes":  1470
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\securitybaseapi.h",
+                                                                "SHA256":  "a443b4183d3ec5b8e1ae40db5824f002a34eb0415f38227fa1dddbbf02a448d4",
+                                                                "Name":  "securitybaseapi.h",
+                                                                "Bytes":  36514
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\servprov.h",
+                                                                "SHA256":  "5f25310cfbfb07bfb737b37c04bb74cd6c713505fdb9c8c4954f76bccd86dea4",
+                                                                "Name":  "servprov.h",
+                                                                "Bytes":  7998
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\sherrors.h",
+                                                                "SHA256":  "f0f2536dce1243d0e43e716fd5bc30973435234f9044dd63e0a5dbf8f85478d5",
+                                                                "Name":  "sherrors.h",
+                                                                "Bytes":  17826
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\shldisp.h",
+                                                                "SHA256":  "b59d37ba8afb7c4166107d6840f3454e9e6b25568779e489196a93c19496ea5c",
+                                                                "Name":  "shldisp.h",
+                                                                "Bytes":  327356
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\shlguid.h",
+                                                                "SHA256":  "845fe610549bb07f9be9d56105f076582adf400ed10933ddd003f53863018344",
+                                                                "Name":  "shlguid.h",
+                                                                "Bytes":  50396
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\shlobj.h",
+                                                                "SHA256":  "4c8cc5aaf1c4dc8778f16a67d883bd42efbe47f8a9f4ecf99e2da3a420c874fb",
+                                                                "Name":  "shlobj.h",
+                                                                "Bytes":  40298
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\shlobj_core.h",
+                                                                "SHA256":  "9eb3a933681921c03766dd57ca8b7ab54fcb9f28f1d432eb0e546039f61d943d",
+                                                                "Name":  "shlobj_core.h",
+                                                                "Bytes":  171939
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\shobjidl.h",
+                                                                "SHA256":  "fb0c66d7e4e95eae7a704647e15e9b7ad2a1132ae17a9e92137a7fd1ee9f8b6e",
+                                                                "Name":  "shobjidl.h",
+                                                                "Bytes":  272032
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\shobjidl_core.h",
+                                                                "SHA256":  "df249a6bb9b793585c5630b629e493657e0a4e8541e79b78b8b01c9311d5a560",
+                                                                "Name":  "shobjidl_core.h",
+                                                                "Bytes":  1165664
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\shtypes.h",
+                                                                "SHA256":  "7cc9a372c57d6e986905db5c09cc7d595e2d12ee90f89663de98fafca6682f80",
+                                                                "Name":  "shtypes.h",
+                                                                "Bytes":  15587
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\stringapiset.h",
+                                                                "SHA256":  "624c82fb73517a3829f3766a50a0235e2f9a51cb4bda95a0c39981e39fa4d42d",
+                                                                "Name":  "stringapiset.h",
+                                                                "Bytes":  3941
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\structuredquerycondition.h",
+                                                                "SHA256":  "05fd13cd34c3ed083b98a3bf38fff42c80a9a0cf8b741ebb9bc902fca2cfce7c",
+                                                                "Name":  "structuredquerycondition.h",
+                                                                "Bytes":  29007
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\synchapi.h",
+                                                                "SHA256":  "d962588974e5e100205f683160b351dee70ea100aa736e14d878b7a74577a9c5",
+                                                                "Name":  "synchapi.h",
+                                                                "Bytes":  15696
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\sysinfoapi.h",
+                                                                "SHA256":  "077088cb53ec69d454916aac5f00e45dda79e09da64054acc141120eb67a5700",
+                                                                "Name":  "sysinfoapi.h",
+                                                                "Bytes":  19345
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\systemtopologyapi.h",
+                                                                "SHA256":  "8bfd1a78cc30b6d33c88e3f61ae2ac6468cee0607352ee8d096ba5375b4d401c",
+                                                                "Name":  "systemtopologyapi.h",
+                                                                "Bytes":  2319
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\threadpoolapiset.h",
+                                                                "SHA256":  "e91d7dee4d22ca848e3110a4c55f32e1918dc865479343896aec9ab653ee5110",
+                                                                "Name":  "threadpoolapiset.h",
+                                                                "Bytes":  7148
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\threadpoollegacyapiset.h",
+                                                                "SHA256":  "87c1630abf7dc4ed7978f2c4dbacf418f6bcf94cb946e277cb7250770bd44200",
+                                                                "Name":  "threadpoollegacyapiset.h",
+                                                                "Bytes":  2824
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\timezoneapi.h",
+                                                                "SHA256":  "621c0252a8a831813592c4a95e183a2e7ae55efbbd7b8ad886af7d8871fc4d50",
+                                                                "Name":  "timezoneapi.h",
+                                                                "Bytes":  5462
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\unknwn.h",
+                                                                "SHA256":  "d0bbc6a30fa025fa3e5c198c68c638dec855b27b3ec34c9d404a95f890dd6a53",
+                                                                "Name":  "unknwn.h",
+                                                                "Bytes":  17672
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\unknwnbase.h",
+                                                                "SHA256":  "7fc28ae112c678a18567387fdbb43c615af6253429c9c1a8037cd0861f7568b6",
+                                                                "Name":  "unknwnbase.h",
+                                                                "Bytes":  17732
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\urlmon.h",
+                                                                "SHA256":  "a69ff621172bda7dcbd26b92f209e0bd7a7b00bad74e2ef375c2b6a8ec8b6f2f",
+                                                                "Name":  "urlmon.h",
+                                                                "Bytes":  410523
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\utilapiset.h",
+                                                                "SHA256":  "a8e0f6001c784b3ad9feb44c61d96b58c57366c473832ca8b2ea5de05877b470",
+                                                                "Name":  "utilapiset.h",
+                                                                "Bytes":  2482
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\verrsrc.h",
+                                                                "SHA256":  "ff9bee8ee5b7aa81eaf79a1eab0e93bd307601e87d3b80a73f24984e9c951c61",
+                                                                "Name":  "verrsrc.h",
+                                                                "Bytes":  6705
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\winbase.h",
+                                                                "SHA256":  "1e27239cda673a4b6c8f4295a3a0a8c3b87892eb7a593922eb11e0f22e602318",
+                                                                "Name":  "winbase.h",
+                                                                "Bytes":  272738
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\wincon.h",
+                                                                "SHA256":  "98e33720f9ec8fded808ab94f111b8335d0ba2fd2246a5adab3aab2ce05503d9",
+                                                                "Name":  "wincon.h",
+                                                                "Bytes":  1129
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\wincontypes.h",
+                                                                "SHA256":  "209e79fdbbb30971740e59b2da2d6c86e27c0e9dd02bee9cbc21736fbd2426ad",
+                                                                "Name":  "wincontypes.h",
+                                                                "Bytes":  4610
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\windows.h",
+                                                                "SHA256":  "b337d661d03a4abefb7b86a2742ce1ad5d19b57cd8b858bd13e7bbcc1dbeeaaa",
+                                                                "Name":  "windows.h",
+                                                                "Bytes":  7511
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\wingdi.h",
+                                                                "SHA256":  "96f3528cabc7e5fe30e2f2c51daa01c018dd6cedb3768121202434758629b8a2",
+                                                                "Name":  "wingdi.h",
+                                                                "Bytes":  244023
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\winnetwk.h",
+                                                                "SHA256":  "7c7412df502fb6ea390c96d7c9f805a2a211609b95b8fdb4740540f789d9c4ce",
+                                                                "Name":  "winnetwk.h",
+                                                                "Bytes":  27073
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\winnls.h",
+                                                                "SHA256":  "e47861762a4b51a2689c8a99798a1a7e68335573e03c857e545172b095c5c829",
+                                                                "Name":  "winnls.h",
+                                                                "Bytes":  129219
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\winnt.h",
+                                                                "SHA256":  "797b974b2c95697bcb28a4c1d7ca33d9b0be602b4e0b28118fb1edf770d82d21",
+                                                                "Name":  "winnt.h",
+                                                                "Bytes":  904340
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\winreg.h",
+                                                                "SHA256":  "bff833e8d092a0cb657837e3162b8bb0cf35b43105203f4ce880972a501d61d6",
+                                                                "Name":  "winreg.h",
+                                                                "Bytes":  42295
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\winsvc.h",
+                                                                "SHA256":  "8108fe3f099960014f36d1b2da425a8382e9d839de3477eb06f181289a0685c8",
+                                                                "Name":  "winsvc.h",
+                                                                "Bytes":  59863
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\winuser.h",
+                                                                "SHA256":  "b0d43a49f32a6a4f0a8172cfb491c54136df88d3164102e39415ec5cf3dad5be",
+                                                                "Name":  "winuser.h",
+                                                                "Bytes":  431790
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\winver.h",
+                                                                "SHA256":  "c60e137e7ff88582f72e50fe74904f5773502d229f78234ea83abb2688f6e8ae",
+                                                                "Name":  "winver.h",
+                                                                "Bytes":  8809
+                                                            },
+                                                            {
+                                                                "Path":  "C:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\wow64apiset.h",
+                                                                "SHA256":  "6b14e2b59ae5b9f22bfd9a1e989a5589adf5790832ff24cb9d8828d4e8d45cda",
+                                                                "Name":  "wow64apiset.h",
+                                                                "Bytes":  5421
+                                                            }
+                                                        ],
+                                 "LinkerSearchedLibraries":  [
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\lib\\ARM64\\LIBCMT.lib",
+                                                                     "SHA256":  "cd42e962e7ea4481386b21d239f4363132f5d532a40d5fb4fca7a474a10c0210",
+                                                                     "Name":  "LIBCMT.lib",
+                                                                     "Bytes":  18768966
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\lib\\ARM64\\libcpmt.lib",
+                                                                     "SHA256":  "1c9e3b5731d14b4df2ce30f3d8caed0a36da586805ea429bed9a449fbc55c57d",
+                                                                     "Name":  "libcpmt.lib",
+                                                                     "Bytes":  49712332
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\lib\\ARM64\\libvcruntime.lib",
+                                                                     "SHA256":  "a0183073a48c99cb4204e8f85fd67755eeb008a27f67c203d98ee600c1eb21cc",
+                                                                     "Name":  "libvcruntime.lib",
+                                                                     "Bytes":  5299864
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\lib\\ARM64\\OLDNAMES.lib",
+                                                                     "SHA256":  "fa9b8aa686e1d7c3e680d1d14eb62835afde57aa4fcd7e0ed3feaf8dcc66cb8c",
+                                                                     "Name":  "OLDNAMES.lib",
+                                                                     "Bytes":  305772
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Windows Kits\\10\\lib\\10.0.26100.0\\ucrt\\arm64\\libucrt.lib",
+                                                                     "SHA256":  "bcff00cf6e36a244e6d368c05d70ae8f8c9b90414d60742813a9662f45fac722",
+                                                                     "Name":  "libucrt.lib",
+                                                                     "Bytes":  87140968
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Windows Kits\\10\\lib\\10.0.26100.0\\um\\arm64\\advapi32.lib",
+                                                                     "SHA256":  "e791ca5b5757b2da9de50f1eb5d795e5b3f455302932bb92894d9a15aa6bb689",
+                                                                     "Name":  "advapi32.lib",
+                                                                     "Bytes":  372828
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Windows Kits\\10\\lib\\10.0.26100.0\\um\\arm64\\kernel32.lib",
+                                                                     "SHA256":  "1110e8f9bf593d2bc051a4be0660cf1d9af123975a0508f9cb2a9e83ad58adcf",
+                                                                     "Name":  "kernel32.lib",
+                                                                     "Bytes":  652320
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Windows Kits\\10\\lib\\10.0.26100.0\\um\\arm64\\ole32.lib",
+                                                                     "SHA256":  "375b0bfaafbec4928f8b3b25631eecc2e69b44989e6febf099e4f0a04cee878e",
+                                                                     "Name":  "ole32.lib",
+                                                                     "Bytes":  248352
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Windows Kits\\10\\lib\\10.0.26100.0\\um\\arm64\\runtimeobject.lib",
+                                                                     "SHA256":  "ec26ef82ff54b47896a2c09b4a7148c3ed3adb6cb349b95004839d53008067b3",
+                                                                     "Name":  "runtimeobject.lib",
+                                                                     "Bytes":  52150
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Windows Kits\\10\\lib\\10.0.26100.0\\um\\arm64\\shell32.lib",
+                                                                     "SHA256":  "408e72c16a9b26d7102d201097be75ea6a4269581c3bec262d9b5f7b11aa44b2",
+                                                                     "Name":  "shell32.lib",
+                                                                     "Bytes":  626742
+                                                                 },
+                                                                 {
+                                                                     "Path":  "C:\\Program Files (x86)\\Windows Kits\\10\\lib\\10.0.26100.0\\um\\arm64\\uuid.lib",
+                                                                     "SHA256":  "1b7f84d5538fa0e78e7cfa0f6ca671254d790f78a2c68a698d8833aec0c39084",
+                                                                     "Name":  "uuid.lib",
+                                                                     "Bytes":  16278788
+                                                                 }
+                                                             ],
+                                 "ReportedCompilerComponents":  [
+                                                                    {
+                                                                        "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\bin\\HostX64\\ARM64\\1033\\clui.dll",
+                                                                        "SHA256":  "b92284a703cd0b79f18a1fbfdc7da4633e18cc83674bf1e79e56f716f5343609",
+                                                                        "Name":  "clui.dll",
+                                                                        "Bytes":  623928,
+                                                                        "ReportedVersion":  "19.52.37029.0"
+                                                                    },
+                                                                    {
+                                                                        "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\bin\\HostX64\\ARM64\\c1.dll",
+                                                                        "SHA256":  "3d932397eba11ef9ba29d139e5886e00c117f7fc4cbca685ba6ea18a6c6787fe",
+                                                                        "Name":  "c1.dll",
+                                                                        "Bytes":  3511608,
+                                                                        "ReportedVersion":  "19.52.37029.0"
+                                                                    },
+                                                                    {
+                                                                        "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\bin\\HostX64\\ARM64\\c1xx.dll",
+                                                                        "SHA256":  "b718018f742b8656044ae0a9c054be4324c934c5aa2bd70da8d64009429be0cc",
+                                                                        "Name":  "c1xx.dll",
+                                                                        "Bytes":  11984736,
+                                                                        "ReportedVersion":  "19.52.37029.0"
+                                                                    },
+                                                                    {
+                                                                        "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\bin\\HostX64\\ARM64\\c2.dll",
+                                                                        "SHA256":  "5e0dfbdaf6107287dfdcdd1cd2767937783461b520753f39f5f67e888b15b5cf",
+                                                                        "Name":  "c2.dll",
+                                                                        "Bytes":  11883320,
+                                                                        "ReportedVersion":  "19.52.37029.0"
+                                                                    },
+                                                                    {
+                                                                        "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\bin\\HostX64\\ARM64\\cl.exe",
+                                                                        "SHA256":  "feffb814882fa15694647e4b6e815ba985b61fc3cc40ec6f4be435620e6c6b41",
+                                                                        "Name":  "cl.exe",
+                                                                        "Bytes":  810384,
+                                                                        "ReportedVersion":  "19.52.37029.0"
+                                                                    },
+                                                                    {
+                                                                        "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\bin\\HostX64\\ARM64\\link.exe",
+                                                                        "SHA256":  "c55113aff9e7380490a89ad82fcd6943c49dc86ab562348741eda35a63584d3c",
+                                                                        "Name":  "link.exe",
+                                                                        "Bytes":  3592544,
+                                                                        "ReportedVersion":  "14.52.37029.0"
+                                                                    },
+                                                                    {
+                                                                        "Path":  "C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Tools\\MSVC\\14.52.37025\\bin\\HostX64\\ARM64\\mspdb140.dll",
+                                                                        "SHA256":  "e5fe7887cd3e29b6e566456d54ae8f80e8681eb618be06809199f07b2125e899",
+                                                                        "Name":  "mspdb140.dll",
+                                                                        "Bytes":  394552,
+                                                                        "ReportedVersion":  "14.52.37029.0"
+                                                                    }
+                                                                ],
+                                 "SourceDependencyReport":  {
+                                                                "Path":  "C:\\Users\\fcqa\\AppData\\Local\\Temp\\FileCatBootstrap-67400159cef44c1a9b843751595cfceb\\TerminalAdministratorLauncher-dependencies.json",
+                                                                "SHA256":  "a0d3baf351901247e1723976f4f65d98d457706f80e77dd9911e8f878dcecf43",
+                                                                "Name":  "TerminalAdministratorLauncher-dependencies.json",
+                                                                "Bytes":  34557
+                                                            },
+                                 "LinkedSymbolMap":  {
+                                                         "Path":  "C:\\Users\\fcqa\\AppData\\Local\\Temp\\FileCatBootstrap-67400159cef44c1a9b843751595cfceb\\TerminalAdministratorLauncher.map",
+                                                         "SHA256":  "4bcecc70c2f9ca88915fecef6bda2435a5f94810a04f87b4c092cb04c4c0a798",
+                                                         "Name":  "TerminalAdministratorLauncher.map",
+                                                         "Bytes":  272386
+                                                     },
+                                 "ResourceCompilerFileInputs":  [
+                                                                    {
+                                                                        "Path":  "C:\\Users\\fcqa\\AppData\\Local\\Temp\\FileCatBootstrap-67400159cef44c1a9b843751595cfceb\\TerminalAdministratorLauncher.rc",
+                                                                        "SHA256":  "5e364bfd59d924feed4a027cd7fecdab7e52ce018a91ac9dc5182cefcc28eeb4",
+                                                                        "Name":  "TerminalAdministratorLauncher.rc",
+                                                                        "Bytes":  1370
+                                                                    },
+                                                                    {
+                                                                        "Path":  "C:\\Users\\fcqa\\AppData\\Local\\Temp\\FileCatBootstrap-67400159cef44c1a9b843751595cfceb\\filecat.ico",
+                                                                        "SHA256":  "d9fec3978fca309fb3334b2306a94a95604bfcc3889208ac2bbc93238a6d512b",
+                                                                        "Name":  "filecat.ico",
+                                                                        "Bytes":  113905
+                                                                    }
+                                                                ],
+                                 "ResourceCompilerHeaderIncludes":  [
+
+                                                                    ],
+                                 "CompiledResource":  {
+                                                          "Path":  "C:\\Users\\fcqa\\AppData\\Local\\Temp\\FileCatBootstrap-67400159cef44c1a9b843751595cfceb\\TerminalAdministratorLauncher.res",
+                                                          "SHA256":  "858ab9e30e67ef7596ba4d49bf407dfa8df6fe27970db65cfb2ede534022bfa8",
+                                                          "Name":  "TerminalAdministratorLauncher.res",
+                                                          "Bytes":  114952
+                                                      },
+                                 "RetainedEvidenceFiles":  [
+                                                               "source-dependencies.json",
+                                                               "TerminalAdministratorLauncher.map",
+                                                               "TerminalAdministratorLauncher.rc",
+                                                               "TerminalAdministratorLauncher.res",
+                                                               "compiler-stdout.log",
+                                                               "compiler-stderr.log"
+                                                           ],
+                                 "InputPinTiming":  "After successful compilation; these pins are not a trace of individual bytes read.",
+                                 "ResourceCompilerHeaderDependenciesVerified":  true,
+                                 "LicenseAndSystemLibraryClassificationComplete":  false
+                             }
+}

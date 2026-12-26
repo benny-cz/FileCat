@@ -54,7 +54,7 @@ public sealed partial class UnixRenameTests : IDisposable
 
         var taken = Assert.ThrowsAny<IOException>(() => new UnixFileOperations().Move(a, b, replaceExisting: false));
 
-        Assert.Equal("exists", Jobs.ErrorText.Classify(taken));
+        Assert.Equal(Jobs.ErrorClass.Exists, Jobs.ErrorText.Classify(taken));
         Assert.Equal(["a.txt", "b.txt"], Names(_dir.Path));
     }
 

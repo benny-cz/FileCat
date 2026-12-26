@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Core.Tools;
@@ -13,7 +14,7 @@ namespace FileCat.App.Tests;
 /// <summary>
 /// I654 and its pattern: a sentence of FileCat's own that continues an exception's or a library's message, which already
 /// ends with a period, showed two ("corrupted.. Text and Hex", "Nothing was copied" after "…denied..").
-/// <see cref="ErrorText.WithoutFinalPeriod"/> drops the message's own period before FileCat's sentence goes on.
+/// A message is a placeholder of FileCat's own text now: after a colon, or in a sentence of its own.
 /// </summary>
 public sealed class SentenceContinuationTests
 {
@@ -53,8 +54,8 @@ public sealed class SentenceContinuationTests
                 foreach (Match match in InterpolatedMessage.Matches(lines[i]).Concat(ConcatenatedMessage.Matches(lines[i])))
                 {
                     string expression = match.Groups["expression"].Value;
-                    // The message's own period is dropped (or every final period trimmed) before the sentence goes on.
-                    if (expression.Contains("WithoutFinalPeriod", StringComparison.Ordinal) || expression.Contains("TrimEnd", StringComparison.Ordinal)) continue;
+                    // The message's own period is trimmed before the sentence goes on.
+                    if (expression.Contains("TrimEnd", StringComparison.Ordinal)) continue;
                     found.Add($"{relative}:{i + 1}: {match.Value}");
                 }
             }
@@ -63,20 +64,11 @@ public sealed class SentenceContinuationTests
             Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
-    [Theory]
-    [InlineData("File not in PDF format or corrupted.", "File not in PDF format or corrupted")]
-    [InlineData("it has no PDF header", "it has no PDF header")]
-    [InlineData("Wait...", "Wait..")]
-    [InlineData("v1.2 .", "v1.2 ")]
-    [InlineData("Access is denied.\r\n", "Access is denied")]
-    [InlineData("", "")]
-    public void Only_one_final_period_gives_way_to_FileCats_own_sentence(string message, string shown) =>
-        Assert.Equal(shown, ErrorText.WithoutFinalPeriod(message));
 
     [Fact]
     public void An_old_edit_folder_kept_for_a_system_reason_is_explained_with_one_period() =>
         Assert.Equal(@"The old edit folder was kept at C:\Edits\old: Access is denied.",
-            FileCat.Platform.Windows.Archives.WindowsLegacyEditRemoval.Kept(@"C:\Edits\old", "Access is denied."));
+            FileCat.Platform.Windows.Archives.WindowsLegacyEditRemoval.Kept(@"C:\Edits\old", LocalizedText.Rendered("Access is denied.")));
 
     [Fact]
     public void An_association_whose_mask_names_an_unknown_saved_filter_is_reported_with_one_period()
@@ -84,7 +76,7 @@ public sealed class SentenceContinuationTests
         var parsed = Associations.Parse("@nothing | view | notepad", _ => null, out var error);
         Assert.Empty(parsed);
         // The mask parser's own sentence, then FileCat's: one period between them.
-        Assert.Equal("Line 1: \"@nothing\" is not a valid mask: There is no saved filter named \"nothing\".", error);
+        Assert.Equal("Line 1: “@nothing” is not a valid mask: There is no saved filter named “nothing”.", error);
     }
 
     [AvaloniaFact]
@@ -94,7 +86,7 @@ public sealed class SentenceContinuationTests
             [new ToolDefinition { Name = "Notes", Mask = "@nothing", Intent = Associations.View, Executable = "notepad" }],
             () => [], Path.GetTempPath());
         Assert.False(editor.TryGet(out _, out var error, out _));
-        Assert.Equal("Association 1, mask: There is no saved filter named \"nothing\".", error);
+        Assert.Equal("Association 1, mask: There is no saved filter named “nothing”.", error);
     }
 
     [Fact]
@@ -121,12 +113,12 @@ public sealed class SentenceContinuationTests
             var test = jobs.Submit(new JobRequest { Kind = JobKind.ArchiveTest, Sources = [ItemRef.ForFileSystemPath(zip, EntryKind.File)] });
             for (int i = 0; i < 1000 && !test.State.IsFinished(); i++) await Task.Delay(10, TestContext.Current.CancellationToken);
             Assert.True(test.State.IsFinished());
-            var damaged = Assert.Single(test.Issues, issue => issue.Message.StartsWith("Damaged: ", StringComparison.Ordinal));
-            // .NET's sentence ("The archive entry was compressed using LZMA …") ends with its own period; FileCat's report of
-            // it has exactly one.
-            Assert.StartsWith("Damaged: The archive entry was compressed using ", damaged.Message, StringComparison.Ordinal);
+            var damaged = Assert.Single(test.Issues, issue => issue.Message.ToString().StartsWith("Damaged: ", StringComparison.Ordinal));
+            // .NET's sentence ("The archive entry was compressed using LZMA …") ends with its own period, inside its quotation
+            // marks; FileCat's report of it has exactly one.
+            Assert.StartsWith("Damaged: The operation failed. System message: “The archive entry was compressed using ", damaged.Message, StringComparison.Ordinal);
             Assert.EndsWith(".", damaged.Message, StringComparison.Ordinal);
-            Assert.False(damaged.Message.Contains("..", StringComparison.Ordinal), damaged.Message);
+            Assert.False(damaged.Message.ToString().Contains("..", StringComparison.Ordinal), damaged.Message);
         }
         finally
         {

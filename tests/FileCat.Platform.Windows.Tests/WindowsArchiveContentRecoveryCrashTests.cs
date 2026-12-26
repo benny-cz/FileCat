@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -78,7 +79,7 @@ public sealed partial class WindowsArchiveStorageTests
         {
             var outcome = recovered.ResumeCleanup(TestContext.Current.CancellationToken);
             Assert.True(outcome.IsResolved); Assert.Equal(absent, outcome.AbsentMask); Assert.Equal(deleted, outcome.DeletedMask);
-            recovered.Finish("fresh native scope reconciled an interrupted recovery process");
+            recovered.Finish(LocalizedText.Rendered("fresh native scope reconciled an interrupted recovery process"));
         }
         Assert.False(JournalRecovery.ReadArchiveTransactions(job.JournalPath).RequiresReview);
         Assert.All(catalog.Artifacts, artifact => Assert.False(File.Exists(artifact.Path)));

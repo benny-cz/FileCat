@@ -1,10 +1,12 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
 public sealed partial class DiskSpaceWindow
 {
-    private static readonly string[] MacPackageExtensions = [".app", ".bundle", ".framework", ".plugin", ".kext"];
+    [Technical] private static readonly string[] MacPackageExtensions = [".app", ".bundle", ".framework", ".plugin", ".kext"];
 
     // A display hint from captured names and the macOS basis. This does not inspect
     // package content, query application associations, or change traversal or actions.
@@ -17,7 +19,7 @@ public sealed partial class DiskSpaceWindow
         return MacPackageExtensions.Any(extension => name.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string MacPackageContents(ScanPolicy policy) => policy.PackagePolicy == "contents-included"
-        ? "The name has a standard macOS package extension. The recorded scan policy includes package contents where accessible."
-        : "The name has a standard macOS package extension. Check the captured scope for what was included.";
+    private static LocalizedText MacPackageContents(ScanPolicy policy) => policy.PackagePolicy == "contents-included"
+        ? DiskUsageWindowMsg.PackageContentsIncludedText
+        : DiskUsageWindowMsg.PackageContentsUnknownText;
 }

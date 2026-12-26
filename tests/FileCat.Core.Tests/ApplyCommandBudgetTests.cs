@@ -138,10 +138,12 @@ public sealed class ApplyCommandBudgetTests(ITestOutputHelper output)
             var row = ApplyCommandPlanner.Plan(new ApplyCommandSpec("echo " + new string('X', count), true, "cmd"), [item], null, ToolLauncher.ResolveExecutable).Single();
             NativeResult? native = row.Problem is null ? Run(row) : null;
             Record("explicit-" + mode, root, row, 8192, native, native is null ? null : Encoding.ASCII.GetBytes(native.Stdout), count);
-            Assert.Equal(["/d", "/v:off", "/s", "/c", "echo " + new string('X', count)], row.Arguments);
+            // cmd.exe gets its line raw (H-19); the command line it gets is as long as before.
+            Assert.Empty(row.Arguments);
+            Assert.Equal("/d /v:off /s /c \"echo " + new string('X', count) + "\"", row.RawArguments);
             if (mode == "oversized") { Assert.NotNull(row.Problem); Assert.Null(native); return; }
             Assert.Null(row.Problem); Assert.Equal(0, native!.Exit); Assert.Equal(new string('X', count) + "\r\n", native.Stdout);
-            if (mode == "boundary") Assert.Equal(8192, ToolLauncher.CommandLineLength(row.Executable, row.Arguments));
+            if (mode == "boundary") Assert.Equal(8192, row.CommandLineLength);
         }
         finally { Directory.Delete(root, true); }
     }
@@ -152,7 +154,7 @@ public sealed class ApplyCommandBudgetTests(ITestOutputHelper output)
         output.WriteLine(JsonSerializer.Serialize(new
         {
             Case = mode, Extension = extension, ActualWindows = OperatingSystem.IsWindows(), ActualPlanProblem = row.Problem,
-            ActualExecutable = row.Executable, ActualArgumentLengths = row.Arguments.Select(v => v.Length).ToArray(), ActualCommandLineLength = ToolLauncher.CommandLineLength(row.Executable, row.Arguments), ActualExpectedLimit = limit,
+            ActualExecutable = row.Executable, ActualArgumentLengths = row.RawArguments is { } raw ? [raw.Length] : row.Arguments.Select(v => v.Length).ToArray(), ActualCommandLineLength = row.CommandLineLength, ActualExpectedLimit = limit,
             ActualNative = native, ActualReceiptBytes = receipt?.Length, ActualReceiptSHA256 = receipt is null ? null : Hash(receipt), ActualExpectedReceiptBytes = expected.Length, ActualExpectedReceiptSHA256 = Hash(expected), ActualFullBytesExact = receipt is not null && receipt.SequenceEqual(expected),
             ActualInputCharacters = count, ActualInputOriginalSHA256 = Hash([1, 2, 3]), ActualInputFinalSHA256 = Hash(File.ReadAllBytes(Path.Combine(root, "owned.bin"))), ActualOwnedFixtureRoot = root, ActualConfiguredComSpec = CommandProcessor(), Extra = extra,
             ActualPreviewProblemAndNativeExecutionAreDistinct = true, NativeOnlyOnWindowsForAcceptedOwnedCommands = true, NoJobChildPIDOrOrdinaryUIOrSecurityIncidenceClaim = true
@@ -166,8 +168,8 @@ public sealed class ApplyCommandBudgetTests(ITestOutputHelper output)
     private sealed record NativeResult(int PID, string CreationUTC, int Exit, bool Exited, string Stdout, string Stderr);
     private static NativeResult Run(ApplyInvocation row)
     {
-        var psi = new ProcessStartInfo(row.Executable) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = row.WorkingDirectory };
-        foreach (string a in row.Arguments) psi.ArgumentList.Add(a);
+        var psi = row.StartInfo();
+        psi.RedirectStandardInput = psi.RedirectStandardOutput = psi.RedirectStandardError = psi.CreateNoWindow = true;
         using var child = Process.Start(psi) ?? throw new InvalidOperationException("No owned command processor returned");
         int pid = child.Id; string creation = child.StartTime.ToUniversalTime().ToString("O"); var stdout = child.StandardOutput.ReadToEndAsync(); var stderr = child.StandardError.ReadToEndAsync(); child.StandardInput.Close();
         if (!child.WaitForExit(10000)) { child.Kill(); child.WaitForExit(); throw new TimeoutException("Owned preview child exceeded ten seconds"); }

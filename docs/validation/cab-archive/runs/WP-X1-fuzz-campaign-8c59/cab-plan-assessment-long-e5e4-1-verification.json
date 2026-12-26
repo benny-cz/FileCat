@@ -1,0 +1,21 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "cab-plan-assessment-long-e5e4-1",
+  "target": "cab-plan-assessment",
+  "family": "cab-write",
+  "cpu_seconds": 8495.928785,
+  "executions": 121006646,
+  "accepted": 7207861,
+  "refused": 113798785,
+  "oracle_skipped": 0,
+  "methods": 221,
+  "seeds": 56,
+  "slow_units": 0,
+  "reach": {
+    "class-touched": 1363319,
+    "class-unchanged": 5724144,
+    "rule-7": 804325,
+    "class-emptied": 769951
+  },
+  "transport_sha256": "c2979f348161978d581b6d97a6a164ccc6b660237ab8d2c955e396eecc197a80"
+}

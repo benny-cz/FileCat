@@ -11,6 +11,7 @@ using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using SkiaSharp;
@@ -69,7 +70,7 @@ public sealed class ViewerRefreshTests
         var viewer = new ViewerWindow(services,
             new MemoryContentSource("member.txt", "last good"u8.ToArray()), "member.txt",
             hex: false, deviceKey: "refresh-message", preparedReader: null,
-            reopen: _ => Task.FromException<IContentSource?>(new IOException("The archive no longer exists.")));
+            reopen: _ => Task.FromException<IContentSource?>(Fault.New<IOException>(LocalizedText.Rendered("The archive no longer exists."))));
         try
         {
             viewer.Show();
@@ -427,12 +428,12 @@ public sealed class ViewerRefreshTests
         public string? Title => "Test page";
         public int BlockedCount => 0;
         public event Action? Changed { add { } remove { } }
-        public event Action<bool, string?>? Loaded;
+        public event Action<bool, LocalizedText?>? Loaded;
         public Func<Key, KeyModifiers, bool>? KeyRequested { get; set; }
         public (double X, double Y) Position { get; set; }
         public double MaxY { get; set; } = 2000;
         public void Show(HtmlPage page) { Pages.Add(page); Position = (0, 0); }
-        public void Complete(bool ok, string? why = null) => Loaded?.Invoke(ok, why);
+        public void Complete(bool ok, string? why = null) => Loaded?.Invoke(ok, why is null ? null : LocalizedText.Rendered(why));
         public Task<(double X, double Y)?> CaptureScrollPositionAsync(CancellationToken ct) =>
             Task.FromResult<(double X, double Y)?>(Position);
         public Task<bool> RestoreScrollPositionAsync((double X, double Y) position, CancellationToken ct)

@@ -1,19 +1,27 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
 
 internal enum AnalysisRollingCaptureState { Saved, Disabled, TooLarge, Deferred, RecoveryRequired, Uncertain, Maintained }
 internal sealed record AnalysisRollingCaptureOutcome(AnalysisRollingCaptureState State, string? IncomingName,
-    AnalysisInventoryReceipt? Receipt, bool Cataloged, ImmutableArray<Guid> Pruned, string Detail);
-internal sealed class AnalysisRollingCaptureException(AnalysisRollingCaptureOutcome outcome, Exception inner) : IOException(outcome.Detail, inner)
+    AnalysisInventoryReceipt? Receipt, bool Cataloged, ImmutableArray<Guid> Pruned, LocalizedText Detail);
+internal sealed class AnalysisRollingCaptureException : IOException
 {
-    internal AnalysisRollingCaptureOutcome Outcome { get; } = outcome;
+    internal AnalysisRollingCaptureException(AnalysisRollingCaptureOutcome outcome, Exception inner) : base(outcome.Detail.ToString(), inner)
+    {
+        Outcome = outcome;
+        Fault.Attach(this, outcome.Detail);
+    }
+    internal AnalysisRollingCaptureOutcome Outcome { get; }
 }
 
 public sealed partial class OwnedAnalysisStore
 {
-    internal static string RollingName(Guid inventory) => inventory != Guid.Empty ? $"history-{inventory:N}.fcdsa" : throw new ArgumentException("A generated history identity is required.");
+    [return: Technical]
+    internal static string RollingName(Guid inventory) => inventory != Guid.Empty ? $"history-{inventory:N}.fcdsa" : throw Fault.New<ArgumentException>(Analysis2Msg.GeneratedHistoryIdentityRequiredText);
     internal static bool TryRollingName(string name, out Guid inventory)
     {
         inventory = Guid.Empty;
@@ -53,8 +61,8 @@ public sealed partial class OwnedAnalysisStore
         ArgumentNullException.ThrowIfNull(policy); policy.Validate();
         return FinishRollingAsync(() => _owned.UseAsync<AnalysisRollingCaptureOutcome>(async data =>
         {
-            if (!data.Rolling) throw new InvalidOperationException("Automatic retention requires an application-prepared isolated history store.");
-            if (!policy.Enabled) return new(AnalysisRollingCaptureState.Disabled, null, null, false, [], "Rolling history is off. Existing history was kept.");
+            if (!data.Rolling) throw Fault.New<InvalidOperationException>(Analysis2Msg.AutomaticRetentionRequiresApplicationPreparedText);
+            if (!policy.Enabled) return new(AnalysisRollingCaptureState.Disabled, null, null, false, [], Analysis2Msg.RollingHistoryOffText);
             Guid incoming = Guid.NewGuid(); string name = RollingName(incoming);
             var work = new RollingWork(); var pruned = ImmutableArray.CreateBuilder<Guid>();
             AnalysisInventoryReceipt? receipt = null; bool cataloged = false, pruningStarted = false;
@@ -73,12 +81,12 @@ public sealed partial class OwnedAnalysisStore
                 work.Output = await prepare(() => data.Store!.BorrowDirectory(), name, incoming, policy.MaximumBytes, cancellation).ConfigureAwait(false);
                 var prepared = await AnalysisInventoryFormat.InspectContainerAsync(work.Output.PreparedStream, work.Output.Verify, _io, devices, cancellation).ConfigureAwait(false);
                 if (prepared.Id != incoming || prepared.Bytes != work.Output.Bytes || prepared.Coverage != coverage || prepared.Taint != taint)
-                    throw new InvalidDataException("The complete prepared history inventory does not match its captured revision.");
+                    throw Fault.New<InvalidDataException>(Analysis2Msg.CompletePreparedHistoryInventoryDoesNotText);
                 var now = DateTimeOffset.UtcNow;
                 plan = AnalysisRollingHistoryPlanner.Plan(policy, entries.Select(e => new AnalysisRollingHistoryEntry(e.InventoryId, e.Bytes, e.SavedUtc)).ToArray(),
                     now, new(incoming, prepared.Bytes, now), protectedInventories, cancellation);
                 if (!plan.AdmitIncoming)
-                    deferred = new(AnalysisRollingCaptureState.Deferred, null, null, false, [], "History capture was deferred because the current retention limits, clock or protected entries could not be confirmed. Existing history was kept.");
+                    deferred = new(AnalysisRollingCaptureState.Deferred, null, null, false, [], Analysis2Msg.HistoryCaptureDeferredText);
                 else
                 {
 
@@ -91,7 +99,7 @@ public sealed partial class OwnedAnalysisStore
                 {
                     RequireProfile(data, token); work.Writer!.Verify();
                     var current = RollingEntries(data, null, token, checkDirectory: false);
-                    if (!current.SequenceEqual(entries)) throw new InvalidDataException("History changed while the incoming inventory was prepared.");
+                    if (!current.SequenceEqual(entries)) throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryChangedWhileIncomingInventoryPreparedText);
                     var saved = work.Output.PublishPrepared(incoming, token); publishedIdentity = work.Output.PublishedIdentity; return saved;
                 }, cancellation).ConfigureAwait(false);
                 var output = work.Output; work.Output = null;
@@ -99,13 +107,13 @@ public sealed partial class OwnedAnalysisStore
                 await AnalysisIo.Run(_io, devices, token =>
                 {
                     work.Incoming = AnalysisPrivateInventoryStore.BeginDatasetRead(data.Store!.BorrowDirectory(), name, token);
-                    if (work.Incoming.Identity != publishedIdentity) throw new InvalidDataException("The newly published history object changed before retention.");
+                    if (work.Incoming.Identity != publishedIdentity) throw Fault.New<InvalidDataException>(Analysis2Msg.NewlyPublishedHistoryObjectChangedBeforeText);
                     return true;
                 }, cancellation).ConfigureAwait(false);
                 var confirmed = await AnalysisInventoryFormat.InspectContainerAsync(work.Incoming!, _io, devices, cancellation).ConfigureAwait(false);
                 if (confirmed.Id != incoming || confirmed.Sha256 != prepared.Sha256 || confirmed.Bytes != prepared.Bytes)
-                    throw new InvalidDataException("The newly published complete history bytes could not be confirmed.");
-                var confirmedReceipt = receipt ?? throw new InvalidOperationException("The complete history publication has no receipt.");
+                    throw Fault.New<InvalidDataException>(Analysis2Msg.NewlyPublishedCompleteHistoryBytesCouldText);
+                var confirmedReceipt = receipt ?? throw Fault.New<InvalidOperationException>(Analysis2Msg.CompleteHistoryPublicationHasNoReceiptText);
 
                 foreach (var review in reviews)
                 {
@@ -115,7 +123,7 @@ public sealed partial class OwnedAnalysisStore
                     try
                     {
                         var removed = await DeleteUnderHistoryLockAsync(review, work.Writer!, cancellation).ConfigureAwait(false);
-                        if (removed.State != OwnedAnalysisDeletionState.Deleted) throw new IOException("A history retention removal was not confirmed.");
+                        if (removed.State != OwnedAnalysisDeletionState.Deleted) throw Fault.New<IOException>(Analysis2Msg.HistoryRetentionRemovalNotConfirmedText);
                         pruned.Add(review.Entry.InventoryId);
                     }
                     catch (OwnedAnalysisDeletionException error)
@@ -131,7 +139,7 @@ public sealed partial class OwnedAnalysisStore
                     var final = RollingEntries(data, null, token);
                     if (final.Length != plan.RetainedInventories.Length || final.Aggregate((UInt128)0, (total, row) => total + (UInt128)row.Bytes) != plan.RetainedBytes ||
                         !final.Select(row => row.InventoryId).Order().SequenceEqual(plan.RetainedInventories.Order()))
-                        throw new InvalidDataException("The final history catalog does not match the complete retention proposal.");
+                        throw Fault.New<InvalidDataException>(Analysis2Msg.FinalHistoryCatalogDoesNotMatchText);
                     return true;
                 }, cancellation).ConfigureAwait(false);
                 }
@@ -142,17 +150,17 @@ public sealed partial class OwnedAnalysisStore
                 try { await AnalysisIo.ReleaseScratchAsync(_io, devices, work).ConfigureAwait(false); }
                 catch (Exception close) { failure = failure is null ? close : new AggregateException(failure, close); }
             }
-            if (failure is null) return deferred ?? new(AnalysisRollingCaptureState.Saved, name, receipt, true, pruned.ToImmutable(), "The complete analysis was saved in rolling history. Retention affects only this private history store.");
+            if (failure is null) return deferred ?? new(AnalysisRollingCaptureState.Saved, name, receipt, true, pruned.ToImmutable(), Analysis2Msg.AnalysisSavedInHistoryText);
             if (receipt is null && IsOnlyWriteLimit(failure))
-                return new(AnalysisRollingCaptureState.TooLarge, null, null, false, [], "The complete analysis exceeds the history byte cap. No partial inventory was saved; existing history was kept.");
+                return new(AnalysisRollingCaptureState.TooLarge, null, null, false, [], Analysis2Msg.AnalysisExceedsHistoryLimitText);
             // Preserve the complete new file after publication, including failed metadata
             // registration. A pending/unindexed entry blocks further automatic capture.
             bool uncertain = AnalysisCloseUnconfirmedException.IsPresent(failure) || PublicationUncertain(failure) || ContainsUncertainDeletion(failure);
             var state = uncertain ? AnalysisRollingCaptureState.Uncertain : receipt is not null || pruningStarted
                 ? AnalysisRollingCaptureState.RecoveryRequired : AnalysisRollingCaptureState.Deferred;
             var outcome = new AnalysisRollingCaptureOutcome(state, receipt is not null || uncertain ? name : null, receipt, cataloged, pruned.ToImmutable(),
-                receipt is not null ? "The complete history payload was published, but retention or private cleanup was not confirmed. Keep remaining files and review history before another capture."
-                : "History capture was not confirmed. Existing history and any remaining private files were kept; review them before retrying.");
+                receipt is not null ? Analysis2Msg.HistoryPublishedRetentionUnconfirmedText
+                : Analysis2Msg.HistoryCaptureUnconfirmedFilesKeptText);
             throw new AnalysisRollingCaptureException(outcome, failure);
         }));
     }
@@ -172,13 +180,13 @@ public sealed partial class OwnedAnalysisStore
         if (cleanup is not null)
         {
             var known = result ?? (failure as AnalysisRollingCaptureException)?.Outcome ??
-                new(AnalysisRollingCaptureState.Uncertain, null, null, false, [], "History capture was not confirmed.");
+                new(AnalysisRollingCaptureState.Uncertain, null, null, false, [], Analysis2Msg.HistoryCaptureUnconfirmedText);
             throw new AnalysisRollingCaptureException(known with
             {
                 State = AnalysisRollingCaptureState.Uncertain,
                 Detail = known.Receipt is not null
-                    ? "The complete history payload was published, but private cleanup could not be confirmed. Keep remaining files and review history before another capture."
-                    : "Private history cleanup could not be confirmed. Keep remaining files and review history before another capture."
+                    ? Analysis2Msg.HistoryPublishedCleanupUnconfirmedText
+                    : Analysis2Msg.HistoryCleanupUnconfirmedText
             }, failure is null ? cleanup : new AggregateException(failure, cleanup));
         }
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
@@ -187,14 +195,14 @@ public sealed partial class OwnedAnalysisStore
 
     private static AnalysisSavedEntry[] RollingEntries(Contents data, string? incoming, CancellationToken cancellation, bool checkDirectory = true)
     {
-        if (!data.Rolling) throw new InvalidOperationException("This owner is not an isolated history store.");
+        if (!data.Rolling) throw Fault.New<InvalidOperationException>(Analysis2Msg.ThisOwnerNotIsolatedHistoryStoreText);
         RequireProfile(data, cancellation);
         using var catalog = new AnalysisSavedCatalog(data.Store!).Read(cancellation);
         if (catalog.PendingDeletions.Length != 0 || catalog.PendingReplacements.Length != 0)
-            throw new InvalidDataException("History has pending private maintenance. Fresh explicit recovery is required before automatic capture.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryHasPendingPrivateMaintenanceFreshText);
         ValidateRollingShape(data.Store!, catalog, incoming, cancellation, checkDirectory);
         if (catalog.Entries.Aggregate((UInt128)0, (total, row) => total + (UInt128)row.Bytes) > (UInt128)AnalysisRollingHistoryPolicy.ByteHardLimit)
-            throw new InvalidDataException("Existing history exceeds its absolute byte bound. Review it before automatic capture.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.ExistingHistoryExceedsItsAbsoluteByteText);
         return catalog.Entries.ToArray();
     }
 
@@ -204,14 +212,14 @@ public sealed partial class OwnedAnalysisStore
         if (catalog.Entries.Concat(catalog.PendingDeletions.Select(p => p.Entry)).Any(e => e.Name != RollingName(e.InventoryId)) ||
             catalog.PendingReplacements.Length != 0 || catalog.UnindexedNames.Length > AnalysisSavedCatalog.EntryLimit ||
             catalog.UnindexedNames.Any(n => n != allowedIncoming && !(reviewUnindexed && TryRollingName(n, out _))))
-            throw new InvalidDataException("The history store contains non-history or unresolved inventory data. Existing files were preserved.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryStoreContainsNonHistoryUnresolvedText);
         if (!checkDirectory) return;
         var allowed = new HashSet<string>(catalog.Entries.Select(e => e.Name).Concat(catalog.PendingDeletions.Select(p => p.Entry.Name)), StringComparer.Ordinal);
         if (allowedIncoming is not null) allowed.Add(allowedIncoming);
         if (reviewUnindexed) allowed.UnionWith(catalog.UnindexedNames);
         using var directory = store.BorrowDirectory();
         if (directory.Entries(cancellation).Any(name => !AnalysisPrivateNames.IsMetadata(name) && !allowed.Contains(name)))
-            throw new InvalidDataException("The history directory contains unrelated private files. Automatic capture was stopped without removing them.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryDirectoryContainsUnrelatedPrivateFilesText);
     }
 
     private static bool IsOnlyWriteLimit(Exception failure) => failure is AnalysisInventoryWriteLimitException ||

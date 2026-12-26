@@ -3,6 +3,7 @@ using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -111,7 +112,7 @@ public sealed class ArchiveJobBackendTests
         using var temp = new TempDir();
         string covered = temp.Dir("covered"), elsewhere = temp.Dir("elsewhere");
         var backends = ArchiveWriteRoutes.Compose([new(ArchiveWriteFormat.Zip, "test-rid", "qualified", "evidence")], "test-rid",
-            format => new Backend(format) { Status = new(false, "The worker cannot run from here.") },
+            format => new Backend(format) { Status = new(false, LocalizedText.Rendered("The worker cannot run from here.")) },
             // The route judges a folder as the job resolves it (macOS reaches the temporary folder through /var, a link).
             folder => folder == ArchiveLocalPath.ResolveDirectory(covered) ? "qualified" : "other")!;
         var manager = new JobManager(new PortableFileOperations(), new ProviderRegistry(), temp.Dir("journals"), backends);
@@ -136,7 +137,7 @@ public sealed class ArchiveJobBackendTests
         string refusedZip = Zip(covered, "refused.zip"); byte[] original = File.ReadAllBytes(refusedZip);
         var refused = await Replace(refusedZip, legacyEdit: false);
         Assert.Equal(JobState.Failed, refused.State); Assert.Equal(original, File.ReadAllBytes(refusedZip));
-        Assert.Contains(refused.Issues, issue => issue.Message.Contains("prepared for the old ZIP route", StringComparison.Ordinal));
+        Assert.Contains(refused.Issues, issue => issue.Message.ToString().Contains("prepared for the old ZIP route", StringComparison.Ordinal));
         Assert.Equal(JobState.Completed, (await Replace(Zip(covered, "edit.zip"), legacyEdit: true)).State);
         Assert.Equal(JobState.Completed, (await Replace(Zip(elsewhere, "plain.zip"), legacyEdit: false)).State);
         // Only the edit store's commit plans carry the marker; a retried commit is planned by it again.
@@ -162,12 +163,12 @@ public sealed class ArchiveJobBackendTests
             execution.Job.AddTotals(1, 0); execution.Job.ItemDone();
         });
         var manager = Manager(temp, backend); var profile = new ArchiveWriteProfile(ArchiveWriteFormat.Tar);
-        var first = manager.SubmitArchive(new(Path.Combine(temp.Dir("one"), "first.tar"), null, [], Profile: profile), description: "Pack first");
+        var first = manager.SubmitArchive(new(Path.Combine(temp.Dir("one"), "first.tar"), null, [], Profile: profile), description: LocalizedText.Rendered("Pack first"));
         Assert.True(entered.Wait(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken));
         // Different folders: nothing but the one-at-a-time rule holds the second job back.
-        var second = manager.SubmitArchive(new(Path.Combine(temp.Dir("two"), "second.tar"), null, [], Profile: profile), description: "Pack second");
+        var second = manager.SubmitArchive(new(Path.Combine(temp.Dir("two"), "second.tar"), null, [], Profile: profile), description: LocalizedText.Rendered("Pack second"));
         Assert.Equal(JobState.Queued, second.State); Assert.Same(first, second.WaitingFor);
-        Assert.Equal("Waits for \"Pack first\": archive changes are made one at a time", second.WaitReason);
+        Assert.Equal("Waits for “Pack first”: archive changes are made one at a time", second.WaitReason);
         var folder = manager.Submit(new JobRequest { Kind = JobKind.CreateDirectory, Destination = Location.FileSystem(temp.Dir("three")), NewName = "made" });
         await Finished(folder);
         Assert.Equal(JobState.Completed, folder.State); Assert.True(Directory.Exists(Path.Combine(temp.Path, "three", "made")));
@@ -263,7 +264,7 @@ public sealed class ArchiveJobBackendTests
         var job = manager.SubmitArchive(Plan(temp, profile, changes), password); changes[0] = new(ArchiveChangeKind.Delete, "retargeted");
         Assert.Equal("original", Assert.Single(job.Request.Archive!.Changes).MemberPath);
         Assert.Throws<NotSupportedException>(() => ((IList<ArchiveChange>)job.Request.Archive.Changes).Add(changes[0]));
-        backend.Status = new(false, "Native recipe is unavailable now."); manager.MaxConcurrent = 1; manager.Schedule();
+        backend.Status = new(false, LocalizedText.Rendered("Native recipe is unavailable now.")); manager.MaxConcurrent = 1; manager.Schedule();
         await Finished(job); Assert.Equal(JobState.Failed, job.State); Assert.Equal(0, backend.Calls); Erased(password, buffer);
         Assert.Contains(job.Issues, issue => issue.Message == backend.Status.Reason);
     }

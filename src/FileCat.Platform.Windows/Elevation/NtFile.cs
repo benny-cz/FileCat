@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Elevation;
@@ -56,10 +59,10 @@ internal static unsafe partial class NtFile
     /// Opens <paramref name="name"/> below <paramref name="root"/> (or an absolute NT path when root is null) and returns
     /// the NTSTATUS; <paramref name="handle"/> is invalid unless the status is a success.
     /// </summary>
-    public static int TryOpen(SafeHandle? root, string name, uint access, uint share, uint disposition, uint options,
+    public static int TryOpen(SafeHandle? root, [Technical] string name, uint access, uint share, uint disposition, uint options,
         out SafeFileHandle handle, uint fileAttributes = 0, ReadOnlySpan<byte> securityDescriptor = default, bool caseSensitive = false)
     {
-        if (name.Length == 0 || name.Length > 32766) throw new ArgumentException("Invalid name.", nameof(name));
+        if (name.Length == 0 || name.Length > 32766) throw Fault.Attach(new ArgumentException(ElevationMsg.InvalidName, nameof(name)), ElevationMsg.InvalidNameText);
         return TryOpenCore(root, name, access, share, disposition, options, out handle, fileAttributes, securityDescriptor, caseSensitive);
     }
 
@@ -73,16 +76,16 @@ internal static unsafe partial class NtFile
     /// parent-granted FILE_READ_ATTRIBUTES nor an owner's implicit READ_CONTROL and WRITE_DAC include. The handle
     /// serves information and security calls that complete synchronously; it never reads or writes file data.
     /// </summary>
-    internal static int TryOpenWithoutSynchronize(SafeHandle? root, string name, uint access, uint options, out SafeFileHandle handle,
+    internal static int TryOpenWithoutSynchronize(SafeHandle? root, [Technical] string name, uint access, uint options, out SafeFileHandle handle,
         bool caseSensitive)
     {
-        if (name.Length == 0 || name.Length > 32766) throw new ArgumentException("Invalid name.", nameof(name));
+        if (name.Length == 0 || name.Length > 32766) throw Fault.Attach(new ArgumentException(ElevationMsg.InvalidName, nameof(name)), ElevationMsg.InvalidNameText);
         if ((access & (Synchronize | ReadData | WriteData | AddSubdirectory | GenericRead | GenericWrite)) != 0)
-            throw new ArgumentException("A handle without SYNCHRONIZE serves metadata and security calls only.", nameof(access));
+            throw Fault.Attach(new ArgumentException(ElevationMsg.HandleNeedsSynchronize, nameof(access)), ElevationMsg.HandleNeedsSynchronizeText);
         return TryOpenCore(root, name, access, ShareAll, Open, options, out handle, 0, default, caseSensitive, synchronous: false);
     }
 
-    private static int TryOpenCore(SafeHandle? root, string name, uint access, uint share, uint disposition, uint options,
+    private static int TryOpenCore(SafeHandle? root, [Technical] string name, uint access, uint share, uint disposition, uint options,
         out SafeFileHandle handle, uint fileAttributes, ReadOnlySpan<byte> securityDescriptor, bool caseSensitive, bool synchronous = true)
     {
         bool added = false;
@@ -114,24 +117,25 @@ internal static unsafe partial class NtFile
         }
     }
 
-    public static SafeFileHandle OpenOrThrow(SafeFileHandle? root, string name, uint access, uint share, uint disposition, uint options,
-        string what, uint fileAttributes = 0, ReadOnlySpan<byte> securityDescriptor = default)
+    public static SafeFileHandle OpenOrThrow(SafeFileHandle? root, [Technical] string name, uint access, uint share, uint disposition, uint options,
+        LocalizedText what, uint fileAttributes = 0, ReadOnlySpan<byte> securityDescriptor = default)
     {
         int status = TryOpen(root, name, access, share, disposition, options, out var handle, fileAttributes, securityDescriptor);
         if (status < 0) throw Error(status, what);
         return handle;
     }
 
-    public static Exception Error(int status, string what)
+    /// <summary>The system's answer to a call, after what FileCat was doing ("Open the item: Access is denied.").</summary>
+    public static Exception Error(int status, LocalizedText what)
     {
         int code = RtlNtStatusToDosError(status);
         var inner = new Win32Exception(code);
-        return code switch
-        {
-            5 => new UnauthorizedAccessException($"{what}: {inner.Message}", inner),
-            2 or 3 => new FileNotFoundException($"{what}: {inner.Message}", inner),
-            _ => new IOException($"{what}: {inner.Message}", inner) { HResult = unchecked((int)0x80070000) | code },
-        };
+        var text = Fmt.LabelValue(what, ErrorText.ForPeople(inner));
+        if (code == 5) return Fault.New<UnauthorizedAccessException>(text, inner);
+        if (code is 2 or 3) return Fault.New<FileNotFoundException>(text, inner);
+        var error = Fault.New<IOException>(text, inner);
+        error.HResult = unchecked((int)0x80070000) | code;
+        return error;
     }
 
     public static BasicInfo GetBasic(SafeHandle handle)
@@ -200,23 +204,23 @@ internal static unsafe partial class NtFile
                 for (int offset = 0; ;)
                 {
                     ct.ThrowIfCancellationRequested();
-                    if(offset<0||offset>buffer.Length-68)throw new IOException("Invalid native directory entry.");
+                    if(offset<0||offset>buffer.Length-68)throw Fault.New<IOException>(ElevationMsg.DirectoryEntryInvalidText);
                     // FILE_FULL_DIR_INFO: attributes at 56, name length (bytes) at 60, then the EA size, which holds a
                     // reparse point's tag, at 64, and the name at 68.
                     byte* entry = start + offset;
                     uint attributes = *(uint*)(entry + 56);
                     int length = (int)*(uint*)(entry + 60);
-                    if(length<0||(length&1)!=0||length>buffer.Length-offset-68)throw new IOException("Invalid native directory name length.");
+                    if(length<0||(length&1)!=0||length>buffer.Length-offset-68)throw Fault.New<IOException>(ElevationMsg.DirectoryNameLengthInvalidText);
                     uint tag = IsReparsePoint(attributes) ? *(uint*)(entry + 64) : 0;
                     var name = new string((char*)(entry + 68), 0, length / 2);
                     if (name is not ("." or ".."))
                     {
-                        if(result.Count>=maximum)throw new IOException("The native directory exceeds its entry budget.");
+                        if(result.Count>=maximum)throw Fault.New<IOException>(ElevationMsg.DirectoryEntryBudgetExceededText);
                         result.Add((name, attributes, tag));
                     }
                     int next = (int)*(uint*)entry;
                     if (next == 0) break;
-                    if(next<68+length||(next&7)!=0||next>buffer.Length-offset-68)throw new IOException("Invalid native directory entry offset.");
+                    if(next<68+length||(next&7)!=0||next>buffer.Length-offset-68)throw Fault.New<IOException>(ElevationMsg.DirectoryEntryOffsetInvalidText);
                     offset += next;
                 }
             }
@@ -282,7 +286,36 @@ internal static unsafe partial class NtFile
     /// destination is the folder already verified, not a path that could be swapped.
     /// Pass a null directory and a simple leaf name to rename within the open object's own directory.
     /// </summary>
-    public static void Rename(SafeHandle handle, SafeHandle? directory, string name, bool replace)
+    public static void Rename(SafeHandle handle, SafeHandle? directory, [Technical] string name, bool replace)
+    {
+        const int SharingViolation = unchecked((int)0xC0000043);
+        int status = TryRename(handle, directory, name, replace);
+        // Windows 10 (build 19045) refuses with STATUS_SHARING_VIOLATION a rename that names its target folder while any
+        // handle to that folder has DELETE access, as FileCat's handles to private folders it may remove do: it opens the
+        // folder for the rename without sharing delete (Windows 11 allows it). A rename within the object's own folder
+        // needs no target folder, so where the object's only name is in that folder, it is renamed there without one.
+        if (status == SharingViolation && directory is not null && IsOnlyNamedIn(handle, directory))
+            status = TryRename(handle, null, name, replace);
+        if (status >= 0) return;
+        int error = RtlNtStatusToDosError(status);
+        LocalizedText? reason = error switch
+        {
+            80 or 183 => ElevationMsg.DestinationNameTakenText,
+            17 => ElevationMsg.DestinationOnAnotherDriveText,
+            _ => null,
+        };
+        if (reason is not null)
+        {
+            var refused = Fault.New<IOException>(reason);
+            refused.HResult = unchecked((int)0x80070000) | error;
+            throw refused;
+        }
+        // l10n: technical (the system's own message)
+        if (error == 5) throw new UnauthorizedAccessException(new Win32Exception(error).Message);
+        throw new Win32Exception(error);
+    }
+
+    private static int TryRename(SafeHandle handle, SafeHandle? directory, string name, bool replace)
     {
         const int RenameInformation = 10, RenameInformationEx = 65;
         const uint ReplaceIfExists = 0x1, Posix = 0x2, IgnoreReadOnly = 0x40;
@@ -308,20 +341,47 @@ internal static unsafe partial class NtFile
                     *(uint*)start = replace ? 1u : 0u;
                     status = NtSetInformationFile(handle, &io, start, (uint)size, RenameInformation);
                 }
-                if (status >= 0) return;
-                int error = RtlNtStatusToDosError(status);
-                throw error switch
-                {
-                    80 or 183 => new IOException("An item with this name already exists at the destination.") { HResult = unchecked((int)0x80070000) | error },
-                    17 => new IOException("The destination is on another drive; moving between drives is not supported here.") { HResult = unchecked((int)0x80070000) | error },
-                    5 => new UnauthorizedAccessException(new Win32Exception(error).Message),
-                    _ => new Win32Exception(error),
-                };
+                return status;
             }
         }
         finally
         {
             if (added) directory!.DangerousRelease();
+        }
+    }
+
+    /// <summary>
+    /// True when the object behind the handle has a single name and the folder holds that name for this same object (the
+    /// same volume and 128-bit file ID), so that a rename without a target folder stays in that folder.
+    /// </summary>
+    internal static bool IsOnlyNamedIn(SafeHandle handle, SafeHandle directory)
+    {
+        const int FileStandardInfo = 1, FileNameInfo = 2;
+        // FILE_STANDARD_INFO: allocation size (0), end of file (8), number of links (16), delete pending (20), directory (21).
+        byte* standard = stackalloc byte[24];
+        if (!GetFileInformationByHandleEx(handle, FileStandardInfo, standard, 24) || *(uint*)(standard + 16) != 1) return false;
+        // FILE_NAME_INFO: the name's length in bytes (0), then the name from the volume's root (4).
+        var nameInfo = new byte[4 + 2 * 32768];
+        string leaf;
+        fixed (byte* info = nameInfo)
+        {
+            if (!GetFileInformationByHandleEx(handle, FileNameInfo, info, (uint)nameInfo.Length)) return false;
+            var path = new string((char*)(info + 4), 0, (int)Math.Min(*(uint*)info / 2, 32768u));
+            leaf = path[(path.LastIndexOf('\\') + 1)..];
+        }
+        if (leaf.Length == 0) return false;
+        if (TryOpen(directory, leaf, ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, out var named) < 0)
+        {
+            named.Dispose();
+            return false;
+        }
+        using (named)
+        {
+            // FILE_ID_INFO: volume serial number (0, 8 bytes), file ID (8, 16 bytes).
+            const int FileIdInfo = 18;
+            byte* own = stackalloc byte[24], found = stackalloc byte[24];
+            return GetFileInformationByHandleEx(handle, FileIdInfo, own, 24) && GetFileInformationByHandleEx(named, FileIdInfo, found, 24) &&
+                new ReadOnlySpan<byte>(own, 24).SequenceEqual(new ReadOnlySpan<byte>(found, 24));
         }
     }
 

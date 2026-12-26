@@ -11,6 +11,7 @@ using FileCat.Core.Commands;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
@@ -98,8 +99,8 @@ public sealed class HiddenDataUiTests
             if (OperatingSystem.IsMacOS())
             {
                 // A file's values are refused on macOS (47f7b0630); its rows and commands say so (I651).
-                Assert.Equal(UnixHiddenData.MacValueRefusalSummary, tab.GetDetailsText(markRow));
-                Assert.Equal(UnixHiddenData.MacValueRefusalSummary, tab.GetDetailsText(payloadRow));
+                Assert.Equal(UnixHiddenData.MacValueRefusalSummary.ToString(), tab.GetDetailsText(markRow));
+                Assert.Equal(UnixHiddenData.MacValueRefusalSummary.ToString(), tab.GetDetailsText(payloadRow));
                 Assert.Contains("Compression backing: not inventoried", tab.SupplementaryInventoryText);
                 Assert.Contains(UnixHiddenData.MacValueRefusal, tab.SupplementaryInventoryText);
                 Assert.True(payloadRow.Has(EntryFlags.Unavailable));
@@ -107,7 +108,7 @@ public sealed class HiddenDataUiTests
                 Assert.False(vm.GetAvailability(CommandIds.Delete).Enabled);
                 Assert.False(vm.GetAvailability(CommandIds.DeletePermanent).Enabled);
                 foreach (string id in new[] { CommandIds.View, CommandIds.ViewAlternate, CommandIds.Copy })
-                    Assert.Equal((false, UnixHiddenData.MacValueRefusal), (vm.GetAvailability(id).Enabled, vm.GetAvailability(id).Reason));
+                    Assert.Equal((false, UnixHiddenData.MacValueRefusal.ToString()), (vm.GetAvailability(id).Enabled, vm.GetAvailability(id).Reason));
                 var refusal = Assert.Throws<NotSupportedException>(() => services.Providers.For(tab.Location!).OpenContent(
                     services.Providers.For(tab.Location!).GetItemRef(tab.Location!, payloadRow)));
                 Assert.DoesNotContain("adapter", refusal.Message, StringComparison.Ordinal);
@@ -206,7 +207,7 @@ public sealed class HiddenDataUiTests
             vm.Execute(CommandIds.Copy);
             await Until(() => vm.Notification == UnreadableValues.Refusal, () => $"F5 says why ({vm.Notification ?? "nothing"})");
             vm.Execute(CommandIds.Open); // Enter
-            await Until(() => vm.Notification == $"\"{UnreadableValues.Name}\" cannot be viewed or extracted here. {UnreadableValues.Refusal}",
+            await Until(() => vm.Notification == $"“{UnreadableValues.Name}” cannot be viewed or extracted here. {UnreadableValues.Refusal}",
                 () => $"Enter says why ({vm.Notification ?? "nothing"})");
             Assert.Empty(window.OwnedWindows);
             Assert.Empty(services.Jobs.Jobs);
@@ -229,8 +230,8 @@ public sealed class HiddenDataUiTests
         public IReadOnlyList<HiddenItem> List(string path) => [Item];
 
         public HiddenInventory ReadInventory(string path, HiddenInventoryRequest request, CancellationToken ct) =>
-            new(path, DateTimeOffset.UtcNow, [Item], [new(HiddenKind.Attribute, HiddenInventoryState.Partial, 1, "test path view")], "test")
-            { Notice = "Observed 1 attribute. No values read.", ValueRefusal = Refusal, ValueRefusalSummary = Summary };
+            new(path, DateTimeOffset.UtcNow, [Item], [new(HiddenKind.Attribute, HiddenInventoryState.Partial, 1, LocalizedText.Rendered("test path view"))], LocalizedText.Rendered("test"))
+            { Notice = LocalizedText.Rendered("Observed 1 attribute. No values read."), ValueRefusal = LocalizedText.Rendered(Refusal), ValueRefusalSummary = LocalizedText.Rendered(Summary) };
 
         public byte[] Read(string path, HiddenItem item, int max) => throw Refused();
         public Stream Open(string path, HiddenItem item) => throw Refused();
@@ -385,7 +386,7 @@ public sealed class HiddenDataUiTests
 
             var job = Assert.Single(services.Jobs.Jobs);
             Assert.Equal(JobState.Failed, job.State);
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("Windows EFS", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("Windows EFS", StringComparison.Ordinal));
             Assert.Empty(Directory.EnumerateFileSystemEntries(destination));
             Assert.True(File.GetAttributes(file).HasFlag(FileAttributes.Encrypted));
             Assert.Equal("protected supplementary data", File.ReadAllText(file + ":payload"));

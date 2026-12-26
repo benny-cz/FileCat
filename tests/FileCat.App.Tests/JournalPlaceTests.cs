@@ -113,7 +113,7 @@ public sealed class JournalPlaceTests
             // Newest first, whatever the tab's own order.
             var names = Enumerable.Range(0, tab.Listing.VisibleCount).Select(tab.Listing.GetVisible).Where(e => e.Kind != EntryKind.Parent).Select(e => e.Name).ToList();
             Assert.Equal(["report.txt", "gone.tmp", "older.txt"], names);
-            Assert.Equal(["Name", "Time", "What happened", "Folder"], ColumnProfiles.Journal.Select(c => c.Header));
+            Assert.Equal(["Name", "Time", "What happened", "Folder"], ColumnProfiles.Journal.Select(c => c.Header.ToString()));
             Assert.True(ColumnProfiles.Journal[1].Seconds);
             Assert.Equal("renamed from", tab.GetKindText(tab.Listing.GetVisible(tab.Listing.HasParentRow ? 1 : 0)));
             Assert.Equal("3 changes", tab.StatusLeft.Split(" · ")[0]);

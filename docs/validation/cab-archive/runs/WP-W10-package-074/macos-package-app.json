@@ -1,0 +1,38 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-app",
+  "rid": "osx-arm64",
+  "testedCommit": "074977cb97318c2879c212808c5a885a37be3ecd",
+  "result": "passed",
+  "routeOutcome": "passed",
+  "packageKind": "app",
+  "packageSha256": "abfc6c7ba852d83cee8dc81605e9f91cbb8ee3731ce07615378565700cca0e5b",
+  "workerSha256": "3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83",
+  "extractionInventory": {
+    "packageSha256": "abfc6c7ba852d83cee8dc81605e9f91cbb8ee3731ce07615378565700cca0e5b",
+    "workerSha256": "3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83",
+    "verification": "passed",
+    "workerPath": "FileCat.app/Contents/MacOS/FileCatArchiveWorker",
+    "workerFile": "FileCatArchiveWorker"
+  },
+  "caseCount": 13,
+  "cabCasePresent": true,
+  "sources": [
+    {
+      "file": "FileCat-1.0.0-dev-osx-arm64.zip",
+      "sha256": "abfc6c7ba852d83cee8dc81605e9f91cbb8ee3731ce07615378565700cca0e5b"
+    },
+    {
+      "file": "FileCatArchiveWorker",
+      "sha256": "3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83"
+    },
+    {
+      "file": "sbom-1.0.0-dev-osx-arm64-macos-app.spdx.json",
+      "sha256": "429cbbeb740678096a68c0990ee8c0a6674074991f6ee84b86209564481fb97e"
+    },
+    {
+      "file": "mac-package-route-074.trx",
+      "sha256": "508f9a600847b6cb1cff3f8beb562edd13a1a25ecb16218c1fdcccad998f41ee"
+    }
+  ]
+}

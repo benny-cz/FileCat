@@ -1,0 +1,26 @@
+{
+  "schema": "filecat-fuzz-corpus-archive/1",
+  "archive": "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/corpus.tar.gz",
+  "archiveSha256": "3cec0985a298e34c515ea9cb4dfdf42adedd70cb1e3cabe4b3dc0d4a9146f76f",
+  "image": "cab-fuzz-17e",
+  "targets": {
+    "sevenzip-password": {
+      "files": 196,
+      "bytes": 789928,
+      "listing_sha256": "a3ce1d86544dbe57c7c245979e4bf84d1b3694f4738afdc0eab1f1c925922d73"
+    },
+    "sevenzip-strict": {
+      "files": 178,
+      "bytes": 589839,
+      "listing_sha256": "f60dba8776c2eee049e0ccc0604c6fb67e1eebb6cadff7c9146e1d67fa834664"
+    },
+    "sevenzip-writer": {
+      "files": 42467,
+      "bytes": 4992897,
+      "listing_sha256": "8444791a3cb5f6a351aa905c36f2383d35c780a7e1cddbadeb9aa32cc1abe224"
+    }
+  },
+  "files": 42841,
+  "bytes": 6372664,
+  "verified": true
+}

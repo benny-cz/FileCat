@@ -1,0 +1,7 @@
+edit-r35-win-evidence.zip: edit-storage evidence, 1369 passed, 429 skipped, no failure, FILECAT_EDIT_NATIVE_REQUIRED=1 in force, windows, sha256 363e3c1a3bd24ca6fc644351d1f67e4a3f6dfc3d732b2a1520915bb16958807e
+    FileCat.App.Tests-Edit: 724 of 730 passed, 6 skipped
+    FileCat.Core.Tests-Edit-NativeEditStorage: 241 of 661 passed, 420 skipped
+    FileCat.Platform.Windows.Tests-Edit: 404 of 407 passed, 3 skipped
+    pin Legacy_and_native_roots_keep_their_own_sessions_and_revisions: FileCat.Core.Tests.UnixEditStorageTests.Legacy_and_native_roots_keep_their_own_sessions_and_revisions NotExecuted, FileCat.Platform.Windows.Tests.WindowsEditStorageTests.Legacy_and_native_roots_keep_their_own_sessions_and_revisions Passed
+    pin Ordinary_startup_composes_native_storage_where_listed_and_the_legacy_store_elsewhere: FileCat.App.Tests.EditStoreCompositionTests.Ordinary_startup_composes_native_storage_where_listed_and_the_legacy_store_elsewhere Passed
+    pin This_build_lists_native_edit_storage_on_the_owner_s_routes_only: FileCat.Core.Tests.NativeEditStorageTests.This_build_lists_native_edit_storage_on_the_owner_s_routes_only Passed

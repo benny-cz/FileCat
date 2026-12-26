@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -11,6 +13,7 @@ internal readonly record struct AnalysisNtfsObservation(UInt128 ObjectId, UInt12
 
     internal AnalysisEntry ToEntry(DateTimeOffset observed)
     {
+        // l10n: technical (the name of a raw name encoding)
         const string encoding = "utf16le";
         bool reparse = (Attributes & (uint)FileAttributes.ReparsePoint) != 0;
         if (reparse)
@@ -65,7 +68,7 @@ internal sealed class AnalysisNtfsDiscovery : IAsyncDisposable
     internal Task AppendAsync(ImmutableArray<AnalysisNtfsObservation> observations, CancellationToken cancellation) =>
         _owned.RunAsync((data, token) =>
         {
-            if (data.State != DiscoveryState.Receiving) throw new InvalidOperationException("The NTFS discovery input is closed.");
+            if (data.State != DiscoveryState.Receiving) throw Fault.New<InvalidOperationException>(AnalysisMsg.NtfsDiscoveryInputClosedText);
             try
             {
                 if (observations.IsDefaultOrEmpty || observations.Length > PageRecords) throw Invalid();
@@ -85,7 +88,7 @@ internal sealed class AnalysisNtfsDiscovery : IAsyncDisposable
     {
         var rows = await AnalysisIo.Run(_io, _device, token =>
         {
-            if (data.State != DiscoveryState.Receiving) throw new InvalidOperationException("The NTFS discovery input is closed.");
+            if (data.State != DiscoveryState.Receiving) throw Fault.New<InvalidOperationException>(AnalysisMsg.NtfsDiscoveryInputClosedText);
             data.State = DiscoveryState.Failed;
             if (data.Writer.AcceptedCount != expectedRecords) throw Invalid();
             data.Writer.Flush(token);
@@ -189,8 +192,8 @@ internal sealed class AnalysisNtfsDiscovery : IAsyncDisposable
         BinaryPrimitives.ReadUInt128BigEndian(row.AsSpan(IdBytes)), BinaryPrimitives.ReadUInt32LittleEndian(row.AsSpan(IdBytes * 2)),
         ImmutableCollectionsMarshal.AsImmutableArray(row[HeaderBytes..]));
 
-    private static InvalidDataException Invalid() => new("The NTFS discovery records were inconsistent.");
-    private static InvalidOperationException NotReady() => new("The NTFS discovery index is unavailable.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.NtfsDiscoveryRecordsInconsistentText);
+    private static InvalidOperationException NotReady() => Fault.New<InvalidOperationException>(AnalysisMsg.NtfsDiscoveryIndexUnavailableText);
 
     public ValueTask DisposeAsync() => _owned.DisposeAsync();
 

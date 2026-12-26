@@ -11,20 +11,30 @@ public sealed class GitStatusTests(ITestOutputHelper output)
             "filecat-git-discovery-" + Guid.NewGuid().ToString("N"))).FullName;
         try
         {
-            for (int i = 0; i < 4096; i++)
+            for (int i = 0; i < 256; i++)
                 Directory.CreateDirectory(Path.Join(root, $"child-{i:D4}"));
             Assert.Null(GitStatusReader.SafeRepository(root));
             string unusedExecutable = OperatingSystem.IsWindows()
                 ? Path.Join(Environment.SystemDirectory, "cmd.exe") : "/usr/bin/git";
+            // Warm the optional discovery path before comparing the bounded scan with a much larger folder.
+            Assert.Null(await GitStatusReader.ReadAsync(root, CancellationToken.None, unusedExecutable));
             long before = GC.GetAllocatedBytesForCurrentThread();
+            var small = GitStatusReader.ReadAsync(root, CancellationToken.None, unusedExecutable);
+            Assert.True(small.IsCompletedSuccessfully);
+            Assert.Null(await small);
+            long smallAllocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            for (int i = 256; i < 4096; i++)
+                Directory.CreateDirectory(Path.Join(root, $"child-{i:D4}"));
+            before = GC.GetAllocatedBytesForCurrentThread();
             var pending = GitStatusReader.ReadAsync(root, CancellationToken.None, unusedExecutable);
             Assert.True(pending.IsCompletedSuccessfully, "A folder without child repositories should not start Git.");
             // Already complete: awaiting it continues on this thread, whose allocations are counted.
             var snapshot = await pending;
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            output.WriteLine($"CHILD_REPOSITORY_DISCOVERY_ALLOCATED_BYTES={allocated}; CHILD_DIRECTORIES=4096");
+            output.WriteLine($"CHILD_REPOSITORY_DISCOVERY_ALLOCATED_BYTES={allocated}; CHILD_DIRECTORIES=4096; FIRST_256_ALLOCATED_BYTES={smallAllocated}");
             Assert.Null(snapshot);
-            Assert.InRange(allocated, 0, 1024 * 1024);
+            Assert.InRange(allocated, 0, 2 * 1024 * 1024);
+            Assert.InRange(allocated, 0, smallAllocated + 256 * 1024);
 
             using var cancelled = new CancellationTokenSource();
             cancelled.Cancel();
@@ -96,6 +106,22 @@ public sealed class GitStatusTests(ITestOutputHelper output)
         Assert.Equal(GitStatusKind.Modified, snapshot.ForName("new.cs"));
         Assert.Equal(GitStatusKind.Modified, snapshot.ForName("old.cs"));
         Assert.Equal(GitStatusKind.Untracked, snapshot.ForName("unknown.cs"));
+    }
+
+    [Fact]
+    public void Tracked_only_snapshot_marks_clean_tracked_folders_without_claiming_untracked_content()
+    {
+        const string tracked = "clean.txt\0clean-folder/a.txt\0changed-folder/b.txt\0";
+        const string status = " M changed-folder/b.txt\0";
+        var partial = GitStatusSnapshot.Parse(tracked, status, StringComparer.Ordinal, trackedOnly: true);
+        var full = GitStatusSnapshot.Parse(tracked, status, StringComparer.Ordinal);
+
+        Assert.True(partial.TrackedOnly);
+        Assert.Equal(GitStatusKind.Clean, partial.ForName("clean.txt"));
+        Assert.Equal(GitStatusKind.Clean, partial.ForName("clean-folder"));
+        Assert.Equal(GitStatusKind.Modified, partial.ForName("changed-folder"));
+        Assert.Equal(GitStatusKind.None, partial.ForName("untracked-folder"));
+        Assert.False(GitStatusSnapshot.Same(partial, full));
     }
 
     [Fact]

@@ -7,14 +7,18 @@ using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
 
 internal static partial class WindowsEfsCapiWorker
 {
+    [Technical]
     internal const string Argument = "--efs-capi-key-access";
     // A mismatched helper must reject the pipe before it can admit an export.
+    [Technical]
     private const string PipePrefix = "FileCat.EfsCapi.V2.";
     private const int HashLength = 40, SidLimit = byte.MaxValue, HashOffset = sizeof(long) + 1 + SidLimit;
     private const int ExportOffset = HashOffset + HashLength, ReplyLength = 5 * sizeof(int);
@@ -46,7 +50,7 @@ internal static partial class WindowsEfsCapiWorker
             ct.ThrowIfCancellationRequested();
             using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
                 PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-            worker = Process.Start(start) ?? throw new IOException("Windows did not start the CryptoAPI child.");
+            worker = Process.Start(start) ?? throw Fault.New<IOException>(WindowsMsg.WindowsDidNotStartCryptoAPIChildText);
             pipe.WaitForConnectionAsync(ct).WaitAsync(ConnectTimeout, ct).GetAwaiter().GetResult();
             if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out uint peer) || peer != (uint)worker.Id || worker.HasExited)
                 return null;
@@ -85,7 +89,7 @@ internal static partial class WindowsEfsCapiWorker
                     {
                         worker.Kill();
                         if (!worker.WaitForExit((int)ConnectTimeout.TotalMilliseconds))
-                            throw new IOException("Windows did not retire the CryptoAPI child.");
+                            throw Fault.New<IOException>(WindowsMsg.WindowsDidNotRetireCryptoAPIChildText);
                     }
                 }
                 finally { worker.Dispose(); }

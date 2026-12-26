@@ -1,0 +1,219 @@
+[
+  {
+    "image": "cab-fuzz-candidate-e5e4",
+    "run": "zip-archives-long-e5e4-6",
+    "target": "zip-archives",
+    "reason": "e5e4 zip-archives oracle counts the intended fresh-verification refusal of a content-formed second ZIP end record as a crash (finding 2026-12-04); the zip family runs on the next candidate",
+    "withdrawnAt": "2026-12-04T17:21:29Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "tar-strict-long-2c65-1",
+    "target": "tar-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:43Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "tar-strict-long-2c65-2",
+    "target": "tar-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:43Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "member-keys-long-2c65-1",
+    "target": "member-keys",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "member-keys-long-2c65-2",
+    "target": "member-keys",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "create-inputs-long-2c65-1",
+    "target": "create-inputs",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "create-inputs-long-2c65-2",
+    "target": "create-inputs",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "update-changes-long-2c65-1",
+    "target": "update-changes",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "update-changes-long-2c65-2",
+    "target": "update-changes",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "verify-output-long-2c65-1",
+    "target": "verify-output",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "verify-output-long-2c65-2",
+    "target": "verify-output",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "gzip-strict-long-2c65-1",
+    "target": "gzip-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "gzip-strict-long-2c65-2",
+    "target": "gzip-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "bzip2-strict-long-2c65-1",
+    "target": "bzip2-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "bzip2-strict-long-2c65-2",
+    "target": "bzip2-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "zstd-strict-long-2c65-1",
+    "target": "zstd-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "zstd-strict-long-2c65-2",
+    "target": "zstd-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "standalone-streams-long-2c65-1",
+    "target": "standalone-streams",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "standalone-streams-long-2c65-2",
+    "target": "standalone-streams",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "sevenzip-strict-long-2c65-1",
+    "target": "sevenzip-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "sevenzip-strict-long-2c65-2",
+    "target": "sevenzip-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "sevenzip-password-long-2c65-1",
+    "target": "sevenzip-password",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "sevenzip-password-long-2c65-2",
+    "target": "sevenzip-password",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "sevenzip-writer-long-2c65-1",
+    "target": "sevenzip-writer",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "sevenzip-writer-long-2c65-2",
+    "target": "sevenzip-writer",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "rar5-strict-long-2c65-1",
+    "target": "rar5-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "rar5-strict-long-2c65-2",
+    "target": "rar5-strict",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "rar5-password-long-2c65-1",
+    "target": "rar5-password",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "rar5-password-long-2c65-2",
+    "target": "rar5-password",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "rar5-writer-long-2c65-1",
+    "target": "rar5-writer",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  },
+  {
+    "image": "cab-fuzz-candidate-2c65",
+    "run": "rar5-writer-long-2c65-2",
+    "target": "rar5-writer",
+    "reason": "carried over from candidate e5e4 by campaign-mixed input equivalence: of the fuzz build inputs only zip-archives' oracle changed (ZipTargets.cs)",
+    "withdrawnAt": "2026-12-04T18:38:44Z"
+  }
+]

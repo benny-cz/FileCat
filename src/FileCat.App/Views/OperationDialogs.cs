@@ -6,11 +6,15 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.Transfers;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 using FileCat.Core.Operations;
@@ -18,27 +22,29 @@ using Location = FileCat.Core.Resources.Location;
 
 namespace FileCat.App.Views;
 
-/// <param name="Panels">The folders of the panels F5 and F6 can go to, offered as one-click destinations when there are several.</param>
-public sealed record TransferDialogInput(JobKind Kind, IReadOnlyList<ItemRef> Items, string Summary, string Destination, string? TargetLabel, int HiddenMarked, bool FromResultSet,
+/// <param name="Panels">Panel locations captured when opening the transfer, with their roles and availability.</param>
+public sealed record TransferDialogInput(JobKind Kind, IReadOnlyList<ItemRef> Items, LocalizedText Summary, string Destination, LocalizedText? TargetLabel, int HiddenMarked, bool FromResultSet,
     IReadOnlyList<PanelDestination>? Panels = null)
 {
     /// <summary>A legacy recovery is an explicitly new transfer; show its missing intent beside the editable options.</summary>
-    public string? RecoveryReviewNotice { get; init; }
+    public LocalizedText? RecoveryReviewNotice { get; init; }
     public Location? BaseLocation { get; init; }
     public Location? InitialLocation { get; init; }
+    internal LocalCopyDraft? LocalDraft { get; init; }
 }
 
 /// <summary>A panel's folder as a destination: its number, a short name, and the text that goes in the destination box.</summary>
-public sealed record PanelDestination(int Number, string Name, string Destination);
+public sealed record PanelDestination(int Number, string Name, string Destination, LocalizedText? Role = null, LocalizedText? Refusal = null);
 
 public sealed record TransferDialogResult(string Destination, TransferOptions Options, bool Queue, bool IncludeHidden)
 {
     public Location? ResolvedDestination { get; init; }
     public string? NewName { get; init; }
+    internal LocalCopyReview? LocalReview { get; init; }
 }
 
 /// <param name="Unrecyclable">Examples (bounded); <paramref name="UnrecyclableCount"/> is the full count.</param>
-public sealed record DeleteDialogInput(IReadOnlyList<ItemRef> Items, string Summary, bool Permanent, int HiddenMarked, IReadOnlyList<(string Name, string Why)> Unrecyclable, bool FromResultSet, int UnrecyclableCount = 0)
+public sealed record DeleteDialogInput(IReadOnlyList<ItemRef> Items, LocalizedText Summary, bool Permanent, int HiddenMarked, IReadOnlyList<(string Name, LocalizedText Why)> Unrecyclable, bool FromResultSet, int UnrecyclableCount = 0)
 {
     public bool SkipDialog { get; init; }
 }
@@ -48,87 +54,100 @@ public sealed record DeleteDialogResult(bool IncludeHidden, bool DeleteUnrecycla
 /// <summary>Operation dialogs: concise, keyboard-first, and explicit about scope and destination (PI-05).</summary>
 public static class OperationDialogs
 {
-    internal const string RemoteReplacementWarning =
-        "Another app can change this remote file after FileCat's final check. If you choose Replace, that newer change could be lost. Choose Keep both: rename the copy to keep this destination.";
-    private static TextBlock Muted(string text) => new() { Text = text, Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap };
+    [DisplayText]
+    internal static string RemoteReplacementWarning => OperationDialogsMsg.RemoteReplacement;
 
-    private static TextBlock Text(string text, bool bold = false) =>
+    private static TextBlock Muted([DisplayText] string text) => new() { Text = text, Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap };
+
+    private static TextBlock Text([DisplayText] string text, bool bold = false) =>
         new() { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Left };
 
     /// <summary>The first names only: a captured selection may hold a million items.</summary>
-    private static string NameList(IReadOnlyList<ItemRef> items, int max = 6)
-    {
-        var shown = string.Join(", ", Enumerable.Range(0, Math.Min(max, items.Count)).Select(i => "\"" + Formatters.SafeName(items[i].Name) + "\""));
-        return items.Count > max ? $"{shown} and {items.Count - max:N0} more" : shown;
-    }
+    private static LocalizedText NameList(IReadOnlyList<ItemRef> items, int max = 6) =>
+        Fmt.List(Enumerable.Range(0, Math.Min(max, items.Count)).Select(i => OperationDialogsMsg.QuotedNameText(items[i].Name)),
+            items.Count > max ? ListKind.And : ListKind.Plain, max, items.Count - max);
 
     // ---- Copy / move ------------------------------------------------------------------------------------
 
     public static async Task<TransferDialogResult?> ShowTransferAsync(MainViewModel vm, TransferDialogInput input, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        string verb = input.Kind == JobKind.Move ? "Move" : "Copy";
+        var kind = input.Kind == JobKind.Move ? JobKind.Move : JobKind.Copy;
+        var local = input.LocalDraft;
         var body = new StackPanel { Spacing = 6 };
         if (input.RecoveryReviewNotice is { } recoveryNotice) body.Children.Add(Text(recoveryNotice));
         // The title is the verb; the body says what (one item by name, several counted and then named).
         var single = input.Items.Count == 1 ? input.Items[0] : null;
-        string what = single is null || single.Name.Length == 0 ? input.Summary
-            : (single.IsContainer ? "the folder " : string.Empty) + $"\"{Formatters.SafeName(single.Name)}\"" +
-              (single is { IsContainer: false, Size: >= 0 } ? $" ({Formatters.SizeWithUnit(single.Size)})" : string.Empty);
-        body.Children.Add(Text($"{verb} {what}", bold: true));
-        if (single is null) body.Children.Add(Muted(NameList(input.Items)));
-        var toLabel = new TextBlock { Text = input.TargetLabel is null ? "To:" : $"To ({input.TargetLabel}):", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        var summary = Text(single is null || single.Name.Length == 0 ? OperationDialogsMsg.TransferItems(kind, input.Summary)
+            : single.IsContainer ? OperationDialogsMsg.TransferFolder(kind, single.Name)
+            : single.Size >= 0 ? OperationDialogsMsg.TransferFileWithSize(kind, single.Name, single.Size)
+            : OperationDialogsMsg.TransferFile(kind, single.Name), bold: true);
+        body.Children.Add(summary);
+        if (single is null && local is null) body.Children.Add(Muted(NameList(input.Items)));
+        var toLabel = new TextBlock { Text = input.TargetLabel is null ? OperationDialogsMsg.To : OperationDialogsMsg.ToTarget(input.TargetLabel), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         // With no target panel (one panel, or none chosen) nothing fills the box in: say why, not only that it is empty.
-        string emptyDestination = input.TargetLabel is null
-            ? $"There is no target panel. Type the folder to {verb.ToLowerInvariant()} to."
-            : "Enter a destination folder.";
+        string emptyDestination = input.TargetLabel is null ? OperationDialogsMsg.NoTargetPanel(kind) : OperationsMsg.EnterDestination;
         body.Children.Add(toLabel);
         var dest = new TextBox { Text = input.Destination };
-        AutomationProperties.SetName(dest, "Destination");
+        AutomationProperties.SetName(dest, OperationDialogsMsg.DestinationName);
         // Typing a destination suggests the folders that complete it; choosing one fills it in (Enter then starts).
         // The box's own panel holds the suggestions' popup (the stack would space it like a row).
         var destHost = new Panel { Children = { dest } };
         body.Children.Add(destHost);
-        // Several panels: each one's folder is a click (or Alt and its number) away, whichever panel is the target.
-        if (input.Panels is { Count: > 1 } panels)
-        {
-            var row = new WrapPanel { ItemSpacing = 6, LineSpacing = 4 };
-            row.Children.Add(new TextBlock { Text = "Panels:", Classes = { "muted", "small" }, VerticalAlignment = VerticalAlignment.Center });
-            var buttons = new List<(Button Button, PanelDestination Panel)>();
-            foreach (var panel in panels)
-            {
-                var choice = panel;
-                var button = new Button { Content = $"_{panel.Number} {panel.Name.Replace("_", "__", StringComparison.Ordinal)}", Padding = new Thickness(8, 2), MinHeight = 22 };
-                ToolTip.SetTip(button, $"To panel {panel.Number}: {panel.Destination} (Alt+{panel.Number})");
-                AutomationProperties.SetName(button, $"To panel {panel.Number}: {panel.Destination}");
-                button.Click += (_, _) =>
-                {
-                    dest.Text = choice.Destination;
-                    dest.CaretIndex = choice.Destination.Length;
-                    toLabel.Text = $"To (panel {choice.Number}):";
-                    dest.Focus();
-                };
-                buttons.Add((button, choice));
-                row.Children.Add(button);
-            }
-            // The panel whose folder the box names stands out, typed or chosen.
-            void Highlight()
-            {
-                foreach (var (button, panel) in buttons)
-                    button.Classes.Set("accent", string.Equals((dest.Text ?? "").Trim(), panel.Destination, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
-            }
-            dest.TextChanged += (_, _) => Highlight();
-            Highlight();
-            body.Children.Add(row);
-        }
-        var completion = new PathCompletion(dest, destHost, () => vm.Services.Settings.ShowHidden, () => input.Destination);
+        var completion = new PathCompletion(dest, destHost, () => vm.Services.Settings.ShowHidden, () => input.Destination,
+            tabKeepsFolder: true);
         completion.Chosen += path =>
         {
             dest.Text = path;
             dest.CaretIndex = path.Length;
         };
-        var interpretation = Muted(string.Empty);
+        if (input.Panels is { Count: > 0 } panels && (DesktopReleaseFeatures.DestinationPanelReview || panels.Count > 1))
+            body.Children.Add(PanelDestinationChoices.Create(dest, panels, panel =>
+            {
+                // A chosen panel folder is not typed text: no folder suggestions open over the choices.
+                completion.Place(panel.Destination);
+                if (panel.Role is null) toLabel.Text = OperationDialogsMsg.ToTarget(OperationsMsg.PanelAsDestinationText(panel.Number));
+            }, value => value, role =>
+            {
+                if (DesktopReleaseFeatures.DestinationPanelReview) toLabel.Text = OperationDialogsMsg.ToTarget(role);
+            }));
+        // Paths in these lines wrap after separators only (the text itself stays plain).
+        var interpretation = new PathTextBlock { Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetAutomationId(interpretation, "Effective transfer destination");
+        AutomationProperties.SetLiveSetting(interpretation, AutomationLiveSetting.Polite);
         body.Children.Add(interpretation);
+        var mappingMode = new ComboBox
+        {
+            ItemsSource = new[] { OperationDialogsMsg.ChooseWhenAmbiguous, OperationDialogsMsg.IntoFolder, OperationDialogsMsg.UseExactName },
+            SelectedIndex = 0,
+        };
+        var pathSyntax = new ComboBox
+        {
+            ItemsSource = new[] { OperationDialogsMsg.LiteralPath, OperationDialogsMsg.ExpandPath, OperationDialogsMsg.ProviderPath },
+            SelectedIndex = 0,
+        };
+        var mappings = new PathTextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Left };
+        var previousMappings = new Button { Content = OperationDialogsMsg.PreviousPaths };
+        var nextMappings = new Button { Content = OperationDialogsMsg.NextPaths };
+        var mappingPages = new StackPanel
+        {
+            IsVisible = false, Orientation = Orientation.Horizontal, Spacing = 6,
+            Children = { previousMappings, nextMappings },
+        };
+        if (local is not null)
+        {
+            body.Children.Add(new DialogForm((OperationDialogsMsg.InterpretationLabel, mappingMode), (OperationDialogsMsg.SyntaxLabel, pathSyntax)));
+            body.Children.Add(mappings);
+            body.Children.Add(mappingPages);
+        }
+        var signedCabinetWarning = new TextBlock
+        {
+            Text = ArchiveMemberCommandsMsg.SignedCabinetChange,
+            TextWrapping = TextWrapping.Wrap, Classes = { "warning" }, IsVisible = false,
+        };
+        AutomationProperties.SetAutomationId(signedCabinetWarning, "Signed CAB change warning");
+        AutomationProperties.SetLiveSetting(signedCabinetWarning, AutomationLiveSetting.Assertive);
+        body.Children.Add(signedCabinetWarning);
         var baseLocation = input.BaseLocation ?? vm.ActiveTab?.Location;
         var destinationError = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
         AutomationProperties.SetAutomationId(destinationError, "Destination validation error");
@@ -137,16 +156,24 @@ public static class OperationDialogs
 
         var conflicts = new ComboBox
         {
-            ItemsSource = new[] { "Ask each time", "Skip existing", "Replace", "Replace if newer", "Keep both: rename the copy", "Keep both: rename the existing item" },
+            ItemsSource = new[] { OperationDialogsMsg.AskEachTime, OperationDialogsMsg.SkipExisting, OperationDialogsMsg.Replace, OperationDialogsMsg.ReplaceIfNewer,
+                OperationDialogsMsg.KeepBothRenameCopy, OperationDialogsMsg.KeepBothRenameExisting },
             SelectedIndex = input.RecoveryReviewNotice is null ? 0 : 1,
             MinWidth = 260,
         };
-        var verify = new ComboBox { ItemsSource = new[] { "Size and metadata (fast)", "Read back and compare content" }, SelectedIndex = vm.Services.Settings.DefaultVerify == "ReadBack" ? 1 : 0, MinWidth = 260 };
-        var filter = new TextBox { PlaceholderText = "all files (mask, e.g. *.cs;*.axaml|*Test*)", MinWidth = 260 };
-        var limit = new TextBox { PlaceholderText = "unlimited", MinWidth = 120 };
-        var flatten = new CheckBox { Content = "Flatten: put all items directly into the destination (instead of keeping their folders)", IsVisible = input.FromResultSet };
-        var grid = new DialogForm(("If an item already exists:", conflicts), ("Verification:", verify),
-            ("Only files matching:", filter), ("Speed limit (MB/s):", limit)) { Margin = new Thickness(0, 4, 0, 0) };
+        var verify = new ComboBox { ItemsSource = new[] { OperationDialogsMsg.VerifyFast, OperationDialogsMsg.VerifyContent }, SelectedIndex = vm.Services.Settings.DefaultVerify == "ReadBack" ? 1 : 0, MinWidth = 260 };
+        var filter = new TextBox { PlaceholderText = OperationDialogsMsg.FilterPlaceholder, MinWidth = 260 };
+        var limit = new TextBox { PlaceholderText = OperationDialogsMsg.UnlimitedPlaceholder, MinWidth = 120 };
+        bool reviewedResultMove = local is not null && input.FromResultSet && input.Kind == JobKind.Move;
+        var flatten = new CheckBox
+        {
+            Content = reviewedResultMove ? OperationDialogsMsg.FlatNamesRequired : OperationDialogsMsg.Flatten,
+            IsVisible = input.FromResultSet,
+            IsChecked = reviewedResultMove,
+            IsEnabled = !reviewedResultMove,
+        };
+        var grid = new DialogForm((OperationDialogsMsg.IfExistsLabel, conflicts), (OperationDialogsMsg.VerificationLabel, verify),
+            (OperationDialogsMsg.OnlyMatchingLabel, filter), (OperationDialogsMsg.SpeedLimitLabel, limit)) { Margin = new Thickness(0, 4, 0, 0) };
         var remoteReplacementWarning = new TextBlock
         {
             Text = RemoteReplacementWarning, TextWrapping = TextWrapping.Wrap,
@@ -160,12 +187,12 @@ public static class OperationDialogs
         optionsPanel.Children.Add(remoteReplacementWarning);
         optionsPanel.Children.Add(grid);
         optionsPanel.Children.Add(flatten);
-        var expander = new Expander { Header = "Options", Content = optionsPanel, HorizontalAlignment = HorizontalAlignment.Stretch, IsExpanded = input.RecoveryReviewNotice is not null };
+        var expander = new Expander { Header = OperationDialogsMsg.Options, Content = optionsPanel, HorizontalAlignment = HorizontalAlignment.Stretch, IsExpanded = input.RecoveryReviewNotice is not null };
         body.Children.Add(expander);
         CheckBox? includeHidden = null;
         if (input.HiddenMarked > 0)
         {
-            includeHidden = new CheckBox { Content = $"Include {Formatters.Plural(input.HiddenMarked, "marked item", "marked items")} hidden by the filter", IsChecked = true };
+            includeHidden = new CheckBox { Content = BulkRenameMsg.IncludeHidden(input.HiddenMarked), IsChecked = true };
             body.Children.Add(includeHidden);
         }
         var error = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
@@ -178,21 +205,27 @@ public static class OperationDialogs
             AutomationProperties.SetHelpText(filter, string.Empty);
             AutomationProperties.SetHelpText(limit, string.Empty);
         }
-        void ShowOptionError(TextBox field, string message)
+        void ShowOptionError(TextBox field, [DisplayText] string message, bool focusField = true)
         {
             error.Text = message;
             error.IsVisible = true;
             AutomationProperties.SetHelpText(field, message);
-            field.Focus();
+            if (focusField) field.Focus();
         }
         filter.TextChanged += (_, _) => ClearOptionError();
         limit.TextChanged += (_, _) => ClearOptionError();
-        body.Children.Add(Muted("Enter starts now · Queue waits for other operations on the same drive · the destination is fixed once started"));
+        body.Children.Add(Muted(OperationDialogsMsg.StartHint()));
 
         int destinationRevision = 0;
         bool destinationOpen = true;
         string? validatedText = null;
         TransferDestinationResolution? resolved = null;
+        LocalCopyReview? localReview = null;
+        (string Text, int Mapping, int Syntax, bool Hidden, int Conflict, int Verify, string? Mask, string? Rate,
+            bool Flatten)? localInput = null;
+        bool usingSuggestion = input.InitialLocation is { IsFileSystem: true };
+        int mappingOffset = 0;
+        const int mappingPageSize = 4;
         CancellationTokenSource? destinationCancellation = null;
         int announcedRemoteChoice = -1;
         var macRemoteWarningTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
@@ -227,30 +260,105 @@ public static class OperationDialogs
         }
         conflicts.SelectionChanged += (_, _) => UpdateRemoteReplacementWarning();
         var destinationDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-        bool CanSubmit() => resolved is { Valid: true } && validatedText == (dest.Text ?? string.Empty).Trim();
+        bool IsLocalPath() => local is not null && pathSyntax.SelectedIndex != 2;
+        (string Text, int Mapping, int Syntax, bool Hidden, int Conflict, int Verify, string? Mask, string? Rate,
+            bool Flatten) LocalInput() =>
+            (dest.Text ?? "", mappingMode.SelectedIndex, pathSyntax.SelectedIndex, includeHidden?.IsChecked != false,
+                conflicts.SelectedIndex, verify.SelectedIndex, filter.Text, limit.Text, flatten.IsChecked == true);
+        bool CanSubmit() => IsLocalPath()
+            ? localReview is { IsPrepared: true } reviewed && local!.IsCurrent(reviewed) && localInput == LocalInput()
+            : resolved is { Valid: true } && validatedText == (dest.Text ?? string.Empty).Trim() &&
+                (local is null || local.IsSelectionCurrent && localInput == LocalInput());
+        void ShowLocalPreparation()
+        {
+            if (!destinationOpen || local is null || !IsLocalPath() || localReview is { IsPrepared: true }) return;
+            int total = local.EffectiveCount(includeHidden?.IsChecked != false);
+            interpretation.Text = OperationDialogsMsg.PreparingIdentities(local.PreparedRootCount, total);
+            AutomationProperties.SetHelpText(dest, interpretation.Text);
+        }
+        if (local is not null) local.PreparationChanged += ShowLocalPreparation;
+        void ShowMappings()
+        {
+            mappings.Text = "";
+            mappingPages.IsVisible = false;
+            if (localReview is not { IsPrepared: true } reviewed || local?.IsCurrent(reviewed) != true) return;
+            int count = Math.Min(mappingPageSize, reviewed.RootCount - mappingOffset);
+            mappings.Text = Fmt.Lines(Enumerable.Range(mappingOffset, count).Select(i =>
+            {
+                var mapping = local.MappingAt(reviewed, i);
+                PathValue from = PathValue.Local(mapping.Source), to = PathValue.Local(mapping.Destination);
+                return mapping.MergesDirectory ? OperationDialogsMsg.MappingMergesText(from, to)
+                    : mapping.DestinationExists ? OperationDialogsMsg.MappingExistsText(from, to)
+                    : Fmt.Route(DialogText.WholePath(mapping.Source), DialogText.WholePath(mapping.Destination));
+            }).ToArray());
+            mappingPages.IsVisible = reviewed.RootCount > mappingPageSize;
+            previousMappings.IsEnabled = mappingOffset > 0;
+            nextMappings.IsEnabled = mappingOffset + count < reviewed.RootCount;
+        }
+        previousMappings.Click += (_, _) => { mappingOffset -= mappingPageSize; ShowMappings(); };
+        nextMappings.Click += (_, _) => { mappingOffset += mappingPageSize; ShowMappings(); };
         async Task ValidateDestinationAsync(int mine, string text)
         {
             using var cancellation = new CancellationTokenSource();
             destinationCancellation = cancellation;
             TransferDestinationResolution result;
+            LocalCopyReview? prepared = null;
+            var attempt = LocalInput();
+            SelectionSnapshot? borrowed = null;
             try
             {
-                result = await vm.ResolveTransferDestinationAsync(text, input.Items,
-                    baseLocation, input.InitialLocation, input.Destination, cancellation.Token);
+                if (IsLocalPath())
+                {
+                    if (!TryReadOptions(out var options, focusField: false))
+                    {
+                        interpretation.Text = OperationDialogsMsg.ReviewOptions(kind);
+                        return;
+                    }
+                    prepared = await local!.PrepareAsync(new(text, (LocalCopyDestinationMode)attempt.Mapping, attempt.Hidden,
+                        new(options.Conflicts, options.Verify, options.Filter, options.RateLimit, options.Flatten),
+                        usingSuggestion && text == input.Destination && attempt.Syntax == 0, attempt.Syntax == 1,
+                        Kind: input.Kind, ReviewSameItem: DesktopReleaseFeatures.DestinationPanelReview));
+                    var description = prepared.Destination is not { } target ? null :
+                        prepared.NewName is { } name ? OperationDialogsMsg.ExactNameInText(name, PathValue.Local(target.Path))
+                        : prepared.CreatesFolder ? OperationDialogsMsg.CreateFolderUnderText(PathValue.Local(target.Path), PathValue.Local(prepared.ExistingAncestor!))
+                        : OperationDialogsMsg.IntoFolderAtText(PathValue.Local(target.Path));
+                    if (prepared.IsPrepared)
+                        description = Fmt.Parts(description,
+                            prepared.SameItemSkipped > 0 ? OperationDialogsMsg.LeavingInPlaceText(prepared.SameItemSkipped) : null,
+                            prepared.ExistingRelativeFolderCount > 0 ? OperationDialogsMsg.UseExistingFoldersText(prepared.ExistingRelativeFolderCount) : null,
+                            prepared.NewRelativeFolderCount > 0 ? OperationDialogsMsg.CreateNewFoldersText(prepared.NewRelativeFolderCount) : null);
+                    result = new(prepared.Destination, prepared.NewName, prepared.Problem, description ?? LocalizedText.Empty);
+                }
+                else
+                {
+                    borrowed = local?.RetainRoots(attempt.Hidden);
+                    result = borrowed is { Count: 0 } ? new(null, null, OperationDialogsMsg.NoMarkedItemsVisibleText, LocalizedText.Empty) :
+                        await vm.ResolveTransferDestinationAsync(text, borrowed ?? input.Items,
+                            baseLocation, input.InitialLocation, input.Destination, cancellation.Token);
+                }
             }
             catch (OperationCanceledException) { return; }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                result = new(null, null, "Cannot check the destination: " + Formatters.SafeName(ex.Message), string.Empty);
+                result = new(null, null, OperationDialogsMsg.CannotCheckDestinationText(ErrorText.ForPeople(ex)), LocalizedText.Empty);
             }
-            finally { if (ReferenceEquals(destinationCancellation, cancellation)) destinationCancellation = null; }
+            finally
+            {
+                borrowed?.Release();
+                if (ReferenceEquals(destinationCancellation, cancellation)) destinationCancellation = null;
+            }
             if (!destinationOpen || mine != destinationRevision) return;
+            localInput = attempt;
+            localReview = prepared;
             resolved = result;
             validatedText = text.Trim();
+            ShowMappings();
             UpdateRemoteReplacementWarning();
+            signedCabinetWarning.IsVisible = result.Valid && result.Destination is { Scheme: Schemes.Archive } cabinet &&
+                vm.Services.Archives.CarriesSignature(cabinet);
             interpretation.Text = result.Description;
             destinationError.Text = result.Error is null ? null
-                : string.IsNullOrWhiteSpace(text) ? emptyDestination : "Destination: " + result.Error;
+                : string.IsNullOrWhiteSpace(text) ? emptyDestination : OperationDialogsMsg.DestinationProblem(result.Error);
             destinationError.IsVisible = result.Error is not null;
             AutomationProperties.SetHelpText(dest, destinationError.Text ?? result.Description);
         }
@@ -266,16 +374,43 @@ public static class OperationDialogs
             if (!destinationOpen) return;
             destinationRevision++;
             destinationCancellation?.Cancel();
+            local?.Invalidate();
             destinationDebounce.Stop();
             resolved = null;
+            localReview = null;
+            localInput = null;
+            mappingOffset = 0;
+            ShowMappings();
+            if (local is not null)
+            {
+                int count = local.EffectiveCount(includeHidden?.IsChecked != false);
+                summary.Text = OperationDialogsMsg.TransferCount(kind, count);
+                mappingMode.IsEnabled = pathSyntax.SelectedIndex != 2;
+            }
             validatedText = null;
             UpdateRemoteReplacementWarning();
+            signedCabinetWarning.IsVisible = false;
             destinationError.IsVisible = false;
-            interpretation.Text = string.IsNullOrWhiteSpace(dest.Text) ? emptyDestination : "Checking destination…";
+            interpretation.Text = string.IsNullOrWhiteSpace(dest.Text) ? emptyDestination : OperationDialogsMsg.CheckingDestination;
             AutomationProperties.SetHelpText(dest, interpretation.Text);
             destinationDebounce.Start();
         }
-        dest.TextChanged += (_, _) => DestinationChanged();
+        dest.TextChanged += (_, _) =>
+        {
+            if (dest.Text != input.Destination) usingSuggestion = false;
+            DestinationChanged();
+        };
+        if (local is not null)
+        {
+            mappingMode.SelectionChanged += (_, _) => DestinationChanged();
+            pathSyntax.SelectionChanged += (_, _) => DestinationChanged();
+            conflicts.SelectionChanged += (_, _) => DestinationChanged();
+            verify.SelectionChanged += (_, _) => DestinationChanged();
+            filter.TextChanged += (_, _) => DestinationChanged();
+            limit.TextChanged += (_, _) => DestinationChanged();
+            flatten.IsCheckedChanged += (_, _) => DestinationChanged();
+            if (includeHidden is not null) includeHidden.IsCheckedChanged += (_, _) => DestinationChanged();
+        }
         int historyIndex = -1;
         dest.KeyDown += (_, e) =>
         {
@@ -284,28 +419,22 @@ public static class OperationDialogs
             if (e.Key == Key.Up && historyIndex < h.Count - 1) historyIndex++;
             else if (e.Key == Key.Down && historyIndex > 0) historyIndex--;
             else return;
-            dest.Text = h[historyIndex];
-            dest.CaretIndex = dest.Text.Length;
+            completion.Place(h[historyIndex]);
             e.Handled = true;
         };
         DestinationChanged();
         Dispatcher.UIThread.Post(() => dest.SelectAll(), DispatcherPriority.Input);
 
         TransferDialogResult? accepted = null;
-        bool TryAccept(bool queue)
+        bool TryReadOptions(out TransferOptions options, bool focusField)
         {
-            accepted = null;
-            if (!CanSubmit() || resolved is not { Valid: true } destinationResult)
-            {
-                dest.Focus();
-                return false;
-            }
+            options = new();
             Mask? mask = null;
             if (!string.IsNullOrWhiteSpace(filter.Text))
             {
                 if (!Mask.TryParse(filter.Text, out var m, out var maskError))
                 {
-                    ShowOptionError(filter, "Filter: " + maskError);
+                    ShowOptionError(filter, OperationDialogsMsg.FilterProblem(maskError!), focusField);
                     return false;
                 }
                 mask = m;
@@ -315,11 +444,11 @@ public static class OperationDialogs
             {
                 if (!RateLimitInput.TryParse(limit.Text, out rate, out var speedError))
                 {
-                    ShowOptionError(limit, speedError!);
+                    ShowOptionError(limit, speedError!, focusField);
                     return false;
                 }
             }
-            var options = new TransferOptions
+            options = new TransferOptions
             {
                 Conflicts = conflicts.SelectedIndex switch
                 {
@@ -335,22 +464,35 @@ public static class OperationDialogs
                 RateLimit = rate,
                 Flatten = flatten.IsChecked == true,
             };
+            return true;
+        }
+        bool TryAccept(bool queue)
+        {
+            accepted = null;
+            if (!TryReadOptions(out var options, focusField: true)) return false;
+            if (!CanSubmit() || resolved is not { Valid: true } destinationResult)
+            {
+                dest.Focus();
+                return false;
+            }
             ClearOptionError();
-            accepted = new TransferDialogResult(dest.Text!.Trim(), options, queue, includeHidden?.IsChecked != false)
+            accepted = new TransferDialogResult(IsLocalPath() ? dest.Text! : dest.Text!.Trim(), options, queue, includeHidden?.IsChecked != false)
             {
                 ResolvedDestination = destinationResult.Destination,
                 NewName = destinationResult.NewName,
+                LocalReview = localReview,
             };
             return true;
         }
         var closer = new DialogCloser();
         using var stopRegistration = cancellationToken.Register(() => Dispatcher.UIThread.Post(() => closer.Close(null), DispatcherPriority.Input));
-        var result = await vm.Dialogs.ShowCustomAsync(input.RecoveryReviewNotice is null ? verb : "Review a new " + verb.ToLowerInvariant(), body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true),
-             new DialogButton("Queue", "queue") { IsAvailable = CanSubmit, Validate = () => TryAccept(queue: true) },
-             new DialogButton(verb, "start", IsDefault: true) { IsAvailable = CanSubmit, Validate = () => TryAccept(queue: false) }],
+        var result = await vm.Dialogs.ShowCustomAsync(input.RecoveryReviewNotice is null ? OperationDialogsMsg.TransferTitle(kind) : OperationDialogsMsg.NewTransferTitle(kind), body,
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true),
+             new DialogButton(OperationDialogsMsg.Queue, "queue") { IsAvailable = CanSubmit, Validate = () => TryAccept(queue: true) },
+             new DialogButton(OperationDialogsMsg.StartTransfer(kind), "start", IsDefault: true) { IsAvailable = CanSubmit, Validate = () => TryAccept(queue: false) }],
             dest, closer: closer);
         destinationOpen = false;
+        if (local is not null) local.PreparationChanged -= ShowLocalPreparation;
         destinationRevision++;
         destinationCancellation?.Cancel();
         destinationDebounce.Stop();
@@ -378,16 +520,16 @@ public static class OperationDialogs
     public static async Task<DeleteDialogResult?> ShowDeleteAsync(MainViewModel vm, DeleteDialogInput input)
     {
         var body = new StackPanel { Spacing = 6 };
-        string what = input.Items.Count == 1 ? $"\"{Formatters.SafeName(input.Items[0].Name)}\"" : input.Summary;
+        string? single = input.Items.Count == 1 ? input.Items[0].Name : null;
         body.Children.Add(Text(input.Permanent
-            ? $"Delete {what} permanently? This cannot be undone."
-            : $"Move {what} to {RecycleText.Destination}?", bold: true));
+            ? single is null ? OperationDialogsMsg.DeletePermanentlyItems(input.Summary) : OperationDialogsMsg.DeletePermanentlyItem(single)
+            : single is null ? OperationDialogsMsg.MoveItemsToBin(RecycleText.Kind, input.Summary) : OperationDialogsMsg.MoveItemToBin(RecycleText.Kind, single), bold: true));
         if (input.Items.Count > 1) body.Children.Add(Muted(NameList(input.Items, 8)));
-        if (input.FromResultSet) body.Children.Add(Text("These are the original items at their locations, not just entries of the result set. To only drop them from the set, use \"Remove from result set\"."));
+        if (input.FromResultSet) body.Children.Add(Text(OperationDialogsMsg.OriginalItemsNotSetEntries));
         CheckBox? includeHidden = null;
         if (input.HiddenMarked > 0)
         {
-            includeHidden = new CheckBox { Content = $"Also delete {Formatters.Plural(input.HiddenMarked, "marked item", "marked items")} currently hidden by the filter", IsChecked = false };
+            includeHidden = new CheckBox { Content = OperationDialogsMsg.AlsoDeleteHidden(input.HiddenMarked), IsChecked = false };
             body.Children.Add(includeHidden);
         }
         RadioButton? deletePermanently = null;
@@ -395,16 +537,17 @@ public static class OperationDialogs
         if (unrecyclableCount > 0)
         {
             var warn = new StackPanel { Spacing = 4, Margin = new Thickness(0, 6, 0, 0) };
-            warn.Children.Add(new TextBlock { Text = $"{Formatters.Plural(unrecyclableCount, "item", "items")} cannot go to {RecycleText.Destination}:", Classes = { "warning" }, FontWeight = FontWeight.SemiBold });
-            foreach (var (name, why) in input.Unrecyclable.Take(6)) warn.Children.Add(Muted($"• {Formatters.SafeName(name)} — {why}"));
-            var skip = new RadioButton { Content = "Leave those items untouched", IsChecked = true, GroupName = "unrecyclable" };
-            deletePermanently = new RadioButton { Content = "Delete those items permanently", GroupName = "unrecyclable" };
+            warn.Children.Add(new TextBlock { Text = OperationDialogsMsg.CannotGoToBin(RecycleText.Kind, unrecyclableCount), Classes = { "warning" }, FontWeight = FontWeight.SemiBold });
+            foreach (var (name, why) in input.Unrecyclable.Take(6)) warn.Children.Add(Muted(Fmt.Bullets([OperationDialogsMsg.UnrecyclableItemText(name, why)])));
+            var skip = new RadioButton { Content = OperationDialogsMsg.LeaveUntouched, IsChecked = true, GroupName = "unrecyclable" };
+            deletePermanently = new RadioButton { Content = OperationDialogsMsg.DeleteThosePermanently, GroupName = "unrecyclable" };
             warn.Children.Add(skip);
             warn.Children.Add(deletePermanently);
             body.Children.Add(warn);
         }
-        var result = await vm.Dialogs.ShowCustomAsync(input.Permanent ? "Delete permanently" : "Delete", body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton(input.Permanent ? "Delete permanently" : "Delete", "ok", IsDefault: true, IsDanger: input.Permanent)]);
+        var result = await vm.Dialogs.ShowCustomAsync(input.Permanent ? OperationDialogsMsg.DeletePermanentlyTitle : OperationDialogsMsg.DeleteTitle, body,
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true),
+             new DialogButton(input.Permanent ? DialogContractsMsg.DeletePermanently : DialogContractsMsg.Delete, "ok", IsDefault: true, IsDanger: input.Permanent)]);
         if (result as string != "ok") return null;
         return new DeleteDialogResult(includeHidden?.IsChecked == true, deletePermanently?.IsChecked == true);
     }
@@ -444,21 +587,21 @@ public static class OperationDialogs
     {
         if (request.Keys.IsDefaultOrEmpty) return new(DecisionAction.CancelJob);
         var body = new StackPanel { Spacing = 8, MinWidth = 460, MaxWidth = 620 };
-        body.Children.Add(Text("Windows account " + Formatters.SafeName(request.Invoker) + " (" + request.InvokerSid + ")"));
+        body.Children.Add(Text(OperationDialogsMsg.WindowsAccount(request.Invoker, request.InvokerSid)));
         int selectedIndex = 0;
         for (int i = 0; i < request.Keys.Length; i++)
             if (request.Keys[i].CertificateSha1 == request.SelectedCertificateSha1) { selectedIndex = i; break; }
         var candidates = new ComboBox
         {
-            ItemsSource = request.Keys.Select(key => key.Subject is { Length: > 0 } subject
-                ? Formatters.SafeName(subject) + " · " + key.CertificateSha1 : key.CertificateSha1).ToArray(),
+            ItemsSource = request.Keys.Select(key => Fmt.Parts(key.Subject is { Length: > 0 } subject ? DialogText.WholeName(subject) : null,
+                LocalizedText.Of(MessageArg.Code(key.CertificateSha1))).ToString()).ToArray(),
             SelectedIndex = selectedIndex,
         };
-        AutomationProperties.SetName(candidates, "Reviewed EFS certificate");
+        AutomationProperties.SetName(candidates, OperationDialogsMsg.EfsCertificateName);
         body.Children.Add(candidates);
-        body.Children.Add(Text("Keep the backup somewhere you can access without this Windows account or EFS key, and keep its password separately."));
-        body.Children.Add(Text("Use an existing recovery arrangement if you have a backup or an organization or hardware recovery arrangement for this key."));
-        body.Children.Add(Text("Windows chooses the key for each file. A key change can require another recovery review after the current file is encrypted."));
+        body.Children.Add(Text(OperationDialogsMsg.EfsKeepBackupReachable));
+        body.Children.Add(Text(OperationDialogsMsg.EfsUseExistingArrangement));
+        body.Children.Add(Text(OperationDialogsMsg.EfsWindowsChoosesKey));
         if (request.PreviousResult is { } previous) body.Children.Add(Text(previous));
         if (request.CleanupProblem is { } cleanup)
         {
@@ -474,9 +617,9 @@ public static class OperationDialogs
         bool CanBackUp() => owner != 0 && Selected() is { RequiresProviderAccess: false, BackupProblem: null };
 
         var buttons = new List<DialogButton>();
-        var access = new DialogButtonPresentation(new("Access EFS key…"));
-        var backup = new DialogButtonPresentation(new("Back up EFS key…"));
-        var declare = new DialogButtonPresentation(new("Use existing recovery"));
+        var access = new DialogButtonPresentation(new(OperationDialogsMsg.AccessEfsKey));
+        var backup = new DialogButtonPresentation(new(OperationDialogsMsg.BackUpEfsKey));
+        var declare = new DialogButtonPresentation(new(OperationDialogsMsg.UseExistingRecovery));
         bool offersAccess = request.Keys.Any(key => key.RequiresProviderAccess);
         if (offersAccess || request.Keys.Any(key => key.BackupProblem is not null))
         {
@@ -487,9 +630,8 @@ public static class OperationDialogs
             {
                 var selected = Selected();
                 accessHint.Text = selected is { RequiresProviderAccess: true }
-                    ? owner != 0 ? "Windows may ask for credentials to access this key. Verify access before choosing how to recover it."
-                        : "Open this review from a visible FileCat window to request access to this key."
-                    : selected?.BackupProblem?.Message ?? "";
+                    ? owner != 0 ? OperationDialogsMsg.WindowsMayAskForKey : OperationDialogsMsg.OpenFromVisibleWindow
+                    : selected?.BackupProblem?.Text ?? "";
                 accessHint.IsVisible = accessHint.Text.Length != 0;
                 AutomationProperties.SetHelpText(candidates, accessHint.Text);
                 access.Update(access.Snapshot);
@@ -499,14 +641,14 @@ public static class OperationDialogs
             candidates.SelectionChanged += (_, _) => UpdateAccessHint();
             UpdateAccessHint();
             body.Children.Insert(2, accessHint);
-            if (owner != 0 && offersAccess) buttons.Add(new("Access EFS key…", DecisionAction.AccessEfsKey)
+            if (owner != 0 && offersAccess) buttons.Add(new(OperationDialogsMsg.AccessEfsKey, DecisionAction.AccessEfsKey)
                 { IsAvailable = CanAccess, Validate = CanAccess, Presentation = access });
         }
-        if (owner != 0) buttons.Add(new("Back up EFS key…", DecisionAction.BackUpEfsKey)
+        if (owner != 0) buttons.Add(new(OperationDialogsMsg.BackUpEfsKey, DecisionAction.BackUpEfsKey)
             { IsAvailable = CanBackUp, Validate = CanBackUp, Presentation = backup });
-        buttons.Add(new("Use existing recovery", DecisionAction.DeclareEfsRecovery)
+        buttons.Add(new(OperationDialogsMsg.UseExistingRecovery, DecisionAction.DeclareEfsRecovery)
             { IsAvailable = CanDeclare, Validate = CanDeclare, Presentation = declare });
-        buttons.Add(new("Cancel operation", DecisionAction.CancelJob, IsDefault: true, IsCancel: true));
+        buttons.Add(new(OperationDialogsMsg.CancelOperation, DecisionAction.CancelJob, IsDefault: true, IsCancel: true));
         var answer = await vm.Dialogs.ShowCustomAsync(request.Title, body, buttons, closer: closer);
         bool approved = answer switch
         {
@@ -527,30 +669,34 @@ public static class OperationDialogs
         body.Children.Add(Muted(job.Title));
         // The title above usually names the destination already: the folder is repeated only when it says more.
         string folder = Path.GetDirectoryName(c.DestinationPath) ?? string.Empty;
-        string where = folder.Length > 0 && job.Title.Contains(folder, StringComparison.OrdinalIgnoreCase) ? "there" : "in " + folder;
-        body.Children.Add(Text($"\"{Formatters.SafeName(c.Message)}\" already exists {where}.", bold: true));
+        var exists = Names(job.TitleText, folder) ? OperationDialogsMsg.ExistsThereText(c.Message) : OperationDialogsMsg.ExistsInText(c.Message, PathValue.Local(folder));
+        body.Children.Add(Text(exists, bold: true));
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto") };
-        void Cell(int r, int col, string text, bool bold = false)
+        void Cell(int r, int col, [DisplayText] string text, bool bold = false)
         {
             var t = new TextBlock { Text = text, Margin = new Thickness(0, 2, 16, 2), FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextWrapping = TextWrapping.Wrap };
             Grid.SetRow(t, r);
             Grid.SetColumn(t, col);
             grid.Children.Add(t);
         }
-        Cell(0, 1, "Incoming", true);
-        Cell(0, 2, "Existing", true);
-        Cell(1, 0, "Size");
-        Cell(1, 1, c.Incoming.IsDirectory ? "folder" : Formatters.ExactSize(c.Incoming.Size));
-        Cell(1, 2, c.Existing.IsDirectory ? "folder" : Formatters.ExactSize(c.Existing.Size));
-        Cell(2, 0, "Modified");
-        Cell(2, 1, FormatTime(c.Incoming.ModifiedUtc) + (c.IncomingIsNewer ? "  (newer)" : ""));
-        Cell(2, 2, FormatTime(c.Existing.ModifiedUtc) + (!c.IncomingIsNewer && c.Existing.ModifiedUtc > c.Incoming.ModifiedUtc ? "  (newer)" : ""));
-        string incomingAttributes = Attr(c.Incoming.Attributes), existingAttributes = Attr(c.Existing.Attributes);
-        if (incomingAttributes != Attr(0) || existingAttributes != Attr(0))
+        bool existingNewer = !c.IncomingIsNewer && c.Existing.ModifiedUtc > c.Incoming.ModifiedUtc;
+        static string SizeOf(FileSystemItemInfo item) => item.IsDirectory ? OperationDialogsMsg.FolderInPlaceOfSize : Fmt.Size(item.Size, SizeStyle.Exact);
+        static LocalizedText TimeOf(FileSystemItemInfo item, bool newer) =>
+            newer ? OperationDialogsMsg.NewerTimeText(FormatTime(item.ModifiedUtc)) : FormatTime(item.ModifiedUtc);
+        Cell(0, 1, OperationDialogsMsg.IncomingColumn, true);
+        Cell(0, 2, OperationDialogsMsg.ExistingColumn, true);
+        Cell(1, 0, OperationDialogsMsg.SizeRow);
+        Cell(1, 1, SizeOf(c.Incoming));
+        Cell(1, 2, SizeOf(c.Existing));
+        Cell(2, 0, OperationDialogsMsg.ModifiedRow);
+        Cell(2, 1, TimeOf(c.Incoming, c.IncomingIsNewer));
+        Cell(2, 2, TimeOf(c.Existing, existingNewer));
+        LocalizedText incomingAttributes = Attr(c.Incoming.Attributes), existingAttributes = Attr(c.Existing.Attributes);
+        if (!incomingAttributes.IsEmpty || !existingAttributes.IsEmpty)
         {
-            Cell(3, 0, "Attributes");
-            Cell(3, 1, incomingAttributes);
-            Cell(3, 2, existingAttributes);
+            Cell(3, 0, OperationDialogsMsg.AttributesRow);
+            Cell(3, 1, incomingAttributes.IsEmpty ? "—" : incomingAttributes);
+            Cell(3, 2, existingAttributes.IsEmpty ? "—" : existingAttributes);
         }
         body.Children.Add(grid);
         TextBlock? remoteReplacementWarning = null;
@@ -561,11 +707,12 @@ public static class OperationDialogs
             AutomationProperties.SetLiveSetting(remoteReplacementWarning, AutomationLiveSetting.Assertive);
             body.Children.Add(remoteReplacementWarning);
         }
-        if (c.TypeMismatch) body.Children.Add(new TextBlock { Text = "A file and a folder cannot replace each other.", TextWrapping = TextWrapping.Wrap, Classes = { "warning" } });
-        if (c.SameItem) body.Children.Add(new TextBlock { Text = rename ? "Both names refer to the same item." : "Source and destination are the same item: only a renamed copy is possible.", TextWrapping = TextWrapping.Wrap, Classes = { "warning" } });
-        if (c.RenameBackupName is { } backup)
-            body.Children.Add(Text($"The existing item will be kept in this folder as “{Formatters.SafeName(backup)}”."));
-        void SuggestedName(string label, string? name)
+        var mismatch = c.TypeMismatch ? OperationDialogsMsg.FileAndFolderText : null;
+        var sameItem = !c.SameItem ? null : rename ? OperationDialogsMsg.NamesOfSameItemText : OperationDialogsMsg.SameItemOnlyRenamedText;
+        if (mismatch is not null) body.Children.Add(new TextBlock { Text = mismatch, TextWrapping = TextWrapping.Wrap, Classes = { "warning" } });
+        if (sameItem is not null) body.Children.Add(new TextBlock { Text = sameItem, TextWrapping = TextWrapping.Wrap, Classes = { "warning" } });
+        if (c.RenameBackupName is { } backup) body.Children.Add(Text(OperationDialogsMsg.ExistingKeptAs(backup)));
+        void SuggestedName([DisplayText] string label, string? name)
         {
             if (name is null) return;
             body.Children.Add(Muted(label));
@@ -573,13 +720,13 @@ public static class OperationDialogs
             var value = new SelectableTextBlock { Text = display, TextWrapping = TextWrapping.Wrap };
             AutomationProperties.SetName(value, label);
             if (!string.Equals(display, name, StringComparison.Ordinal))
-                AutomationProperties.SetHelpText(value, "Invisible control and bidirectional characters are shown as escape sequences. The proposed filename is unchanged.");
+                AutomationProperties.SetHelpText(value, OperationDialogsMsg.EscapedNameHelp);
             body.Children.Add(value);
             if (!string.Equals(display, name, StringComparison.Ordinal))
-                body.Children.Add(Muted("Invisible characters are shown as escape sequences in this proposed name."));
+                body.Children.Add(Muted(OperationDialogsMsg.EscapedNameNote));
         }
-        SuggestedName("Keep both: incoming copy name", c.SuggestedIncomingName);
-        if (!c.TypeMismatch) SuggestedName("Rename existing: existing item name", c.SuggestedExistingName);
+        SuggestedName(OperationDialogsMsg.IncomingCopyName, c.SuggestedIncomingName);
+        if (!c.TypeMismatch) SuggestedName(OperationDialogsMsg.ExistingItemName, c.SuggestedExistingName);
 
         var tools = DialogLayout.Actions();
         var compareResult = Muted(string.Empty);
@@ -587,27 +734,27 @@ public static class OperationDialogs
         CancellationTokenSource? comparison = null;
         if (!c.Incoming.IsDirectory && !c.Existing.IsDirectory)
         {
-            var viewIn = new Button { Content = "View incoming" };
+            var viewIn = new Button { Content = OperationDialogsMsg.ViewIncoming };
             viewIn.Click += async (_, _) => await ViewerLauncher.OpenPath(vm.Services, c.SourcePath);
-            var viewEx = new Button { Content = "View existing" };
+            var viewEx = new Button { Content = OperationDialogsMsg.ViewExisting };
             viewEx.Click += async (_, _) => await ViewerLauncher.OpenPath(vm.Services, c.DestinationPath);
-            var compare = new Button { Content = "Compare content" };
+            var compare = new Button { Content = OperationDialogsMsg.CompareContent };
             compare.Click += async (_, _) =>
             {
                 if (!dialogOpen || comparison is not null) return;
                 var request = CancellationTokenSource.CreateLinkedTokenSource(job.Token);
                 comparison = request;
                 compare.IsEnabled = false;
-                compareResult.Text = "Comparing…";
+                compareResult.Text = CompareMsg.Comparing;
                 try
                 {
-                    string result = await Task.Run(() => CompareFiles(c.SourcePath, c.DestinationPath, request.Token), request.Token);
+                    var result = await Task.Run(() => CompareFiles(c.SourcePath, c.DestinationPath, request.Token), request.Token);
                     if (dialogOpen && !request.IsCancellationRequested)
                         compareResult.Text = result;
                 }
                 catch (OperationCanceledException) when (request.IsCancellationRequested)
                 {
-                    if (dialogOpen) compareResult.Text = "Comparison stopped.";
+                    if (dialogOpen) compareResult.Text = OperationDialogsMsg.ComparisonStopped;
                 }
                 finally
                 {
@@ -622,20 +769,27 @@ public static class OperationDialogs
         }
         body.Children.Add(tools);
         body.Children.Add(compareResult);
-        var applyAll = new CheckBox { Content = "Do the same for other conflicts in this operation" };
+        var applyAll = new CheckBox { Content = OperationDialogsMsg.SameForOtherConflicts };
         if (!rename) body.Children.Add(applyAll);
 
         var buttons = new List<DialogButton>();
         if (c.CanReplace)
         {
-            buttons.Add(new DialogButton("Replace", DecisionAction.Replace, IsDanger: true));
-            if (!rename) buttons.Add(new DialogButton("Replace if newer", DecisionAction.ReplaceIfNewer, IsDanger: true));
+            buttons.Add(new DialogButton(OperationDialogsMsg.ReplaceItem, DecisionAction.Replace, IsDanger: true));
+            if (!rename) buttons.Add(new DialogButton(OperationDialogsMsg.ReplaceItemIfNewer, DecisionAction.ReplaceIfNewer, IsDanger: true));
         }
-        buttons.Add(new DialogButton("Skip", DecisionAction.Skip, IsDefault: true));
-        if (!rename) buttons.Add(new DialogButton("Keep both", DecisionAction.KeepBothRenameIncoming));
+        // Plan §11.8, as for confirmations: the choice focused first also speaks what conflicts, which a screen reader
+        // otherwise reads only when the user explores the dialog (Orca heard "Skip button" alone; RC rehearsal,
+        // 18 December 2026).
+        static LocalizedText Side(FileSystemItemInfo item, ConflictSide side) => item.IsDirectory
+            ? OperationDialogsMsg.SpokenFolderText(side, FormatTime(item.ModifiedUtc)) : OperationDialogsMsg.SpokenFileText(side, item.Size, FormatTime(item.ModifiedUtc));
+        var spoken = Fmt.Sentences(exists, Side(c.Incoming, c.IncomingIsNewer ? ConflictSide.IncomingNewer : ConflictSide.Incoming),
+            Side(c.Existing, existingNewer ? ConflictSide.ExistingNewer : ConflictSide.Existing), mismatch, sameItem);
+        buttons.Add(new DialogButton(OperationDialogsMsg.Skip, DecisionAction.Skip, IsDefault: true) { HelpText = spoken });
+        if (!rename) buttons.Add(new DialogButton(OperationDialogsMsg.KeepBoth, DecisionAction.KeepBothRenameIncoming));
         if (c.SuggestedExistingName is not null && !c.TypeMismatch)
-            buttons.Add(new DialogButton("Rename existing", DecisionAction.KeepBothRenameExisting));
-        buttons.Add(new DialogButton("Cancel operation", DecisionAction.CancelJob, IsCancel: true));
+            buttons.Add(new DialogButton(OperationDialogsMsg.RenameExisting, DecisionAction.KeepBothRenameExisting));
+        buttons.Add(new DialogButton(OperationDialogsMsg.CancelOperation, DecisionAction.CancelJob, IsCancel: true));
         DispatcherTimer? macConflictWarningTimer = null;
         try
         {
@@ -676,24 +830,24 @@ public static class OperationDialogs
         body.Children.Add(Muted(job.Title));
         body.Children.Add(Text(e.Message));
         if (e.Path.Length > 0) body.Children.Add(Muted(e.Path));
-        var applyAll = new CheckBox { Content = "Skip similar problems in this operation automatically" };
+        var applyAll = new CheckBox { Content = OperationDialogsMsg.SkipSimilar };
         body.Children.Add(applyAll);
-        bool isAuth = e.ErrorClass == "access" && PathUtil.IsUncPath(e.Path);
+        bool isAuth = e.ErrorClass == ErrorClass.Access.Token() && PathUtil.IsUncPath(e.Path);
         bool canDeferAdministrator = vm.CanDeferAdministratorFileRetry(job, e);
         if (canDeferAdministrator)
-            body.Children.Add(Muted("FileCat will continue the ordinary operation and offer one review of the access-denied items when it finishes."));
-        else if (e.ErrorClass == "access" && !isAuth && vm.CanRequestAdministratorTask && job.Kind != JobKind.Recycle &&
+            body.Children.Add(Muted(OperationDialogsMsg.OneReviewAtEnd));
+        else if (e.ErrorClass == ErrorClass.Access.Token() && !isAuth && vm.CanRequestAdministratorTask && job.Kind != JobKind.Recycle &&
             !AdministratorFileRetry.IsSupportedKind(job.Kind) &&
             Platform.Windows.Elevation.ElevationBroker.Locate(vm.Services.Paths.IsPortable, out _) is not null)
-            body.Children.Add(Muted("To retry as administrator, choose Skip (with the checkbox for similar problems); when the operation ends, use Retry as administrator in the operations pane (Ctrl+J). One approval then covers every skipped item."));
+            body.Children.Add(Muted(OperationDialogsMsg.RetryAsAdministratorLater()));
         var buttons = new List<DialogButton>
         {
-            new("Retry", DecisionAction.Retry, IsDefault: true),
-            new("Skip", DecisionAction.Skip),
-            new("Cancel operation", DecisionAction.CancelJob, IsCancel: true),
+            new(OperationDialogsMsg.Retry, DecisionAction.Retry, IsDefault: true),
+            new(OperationDialogsMsg.Skip, DecisionAction.Skip),
+            new(OperationDialogsMsg.CancelOperation, DecisionAction.CancelJob, IsCancel: true),
         };
-        if (canDeferAdministrator) buttons.Insert(1, new DialogButton("Review denied items as administrator…", "administrator"));
-        if (isAuth) buttons.Insert(0, new DialogButton("Sign in…", "signin"));
+        if (canDeferAdministrator) buttons.Insert(1, new DialogButton(OperationDialogsMsg.ReviewDeniedItems, "administrator"));
+        if (isAuth) buttons.Insert(0, new DialogButton(OperationDialogsMsg.SignIn, "signin"));
         while (true)
         {
             if (job.Token.IsCancellationRequested) return new Decision(DecisionAction.CancelJob);
@@ -718,80 +872,72 @@ public static class OperationDialogs
         var body = new StackPanel { Spacing = 6, MinWidth = 480 };
         body.Children.Add(Muted(job.Title));
         body.Children.Add(Text(c.Message));
-        var applyAll = new CheckBox { Content = "Do the same for similar items in this operation" };
+        var applyAll = new CheckBox { Content = OperationDialogsMsg.SameForSimilarItems };
         if (c.OffersApplyToAll) body.Children.Add(applyAll);
         var initial = c.Actions.Contains(c.InitialAction) ? c.InitialAction : DecisionAction.CancelJob;
         // Plan §11.8: the choice focused first also speaks the counts and the first example, which a screen reader
         // otherwise reads only when the user explores the dialog (it reads the focused button, not the message).
-        string spoken = SpokenSummary(c.Message);
+        string spoken = OverlayDialogService.SpokenMessage(c.Spoken ?? c.Message);
         var buttons = c.Actions.Select(a => new DialogButton(a switch
         {
-            DecisionAction.Proceed => c.ProceedLabel ?? "Delete anyway",
-            DecisionAction.KeepSource => "Copy instead (keep the original)",
-            DecisionAction.Skip => "Skip",
-            DecisionAction.FollowLink => "Copy the target's content",
-            DecisionAction.CreateJunction => "Create a junction",
-            DecisionAction.CancelJob => "Cancel operation",
-            _ => a.ToString(),
+            DecisionAction.Proceed => c.ProceedLabel ?? OperationDialogsMsg.DeleteAnyway,
+            DecisionAction.KeepSource => OperationDialogsMsg.CopyKeepOriginal,
+            DecisionAction.Skip => OperationDialogsMsg.Skip,
+            DecisionAction.FollowLink => OperationDialogsMsg.CopyTargetContent,
+            DecisionAction.CreateJunction => OperationDialogsMsg.CreateJunction,
+            DecisionAction.Replace => OperationDialogsMsg.ReplaceItem,
+            DecisionAction.ReplaceIfNewer => OperationDialogsMsg.ReplaceItemIfNewer,
+            DecisionAction.KeepBothRenameIncoming => OperationDialogsMsg.KeepBoth,
+            DecisionAction.KeepBothRenameExisting => OperationDialogsMsg.RenameExisting,
+            DecisionAction.Retry => OperationDialogsMsg.Retry,
+            DecisionAction.BackUpEfsKey => OperationDialogsMsg.BackUpEfsKey,
+            DecisionAction.DeclareEfsRecovery => OperationDialogsMsg.UseExistingRecovery,
+            DecisionAction.AccessEfsKey => OperationDialogsMsg.AccessEfsKey,
+            _ => OperationDialogsMsg.CancelOperation,
         }, a, IsDefault: a == initial, IsCancel: a == DecisionAction.CancelJob, IsDanger: a == DecisionAction.Proceed)
         { HelpText = a == initial && spoken.Length > 0 ? spoken : null }).ToList();
         var r = await vm.Dialogs.ShowCustomAsync(c.Title, body, buttons, closer: closer);
         return r is DecisionAction act ? new Decision(act, applyAll.IsChecked == true) : new Decision(DecisionAction.CancelJob);
     }
 
-    /// <summary>
-    /// A question's message as one spoken line: its sentences without list bullets, then the first quoted example name
-    /// (archive reviews list their examples one per line after the counts). Bounded, as screen readers read it whole.
-    /// </summary>
-    internal static string SpokenSummary(string message)
+
+    /// <summary>Whether an operation's title names this folder whole, so that “there” says which folder is meant.</summary>
+    private static bool Names(LocalizedText title, string folder)
     {
-        const int Limit = 600;
-        var sentences = new List<string>(); string? example = null;
-        foreach (string raw in message.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
-        {
-            string line = raw.Trim().TrimStart('•').Trim();
-            if (line.Length == 0) continue;
-            if (line.StartsWith('"')) { example ??= line; continue; }
-            if (line.StartsWith('…')) continue;
-            sentences.Add(line);
-        }
-        string summary = string.Join(" ", sentences);
-        if (example is not null) summary += (summary.Length == 0 ? "" : " ") + "Example: " + example;
-        if (summary.Length <= Limit) return summary;
-        int cut = Limit - 1;
-        if (char.IsHighSurrogate(summary[cut - 1])) cut--;
-        return summary[..cut].TrimEnd() + "…";
+        string wanted = Path.TrimEndingDirectorySeparator(folder);
+        return wanted.Length > 0 && title.ToSegments().Any(part => part.Kind == SegmentKind.Path &&
+            string.Equals(Path.TrimEndingDirectorySeparator(part.Text), wanted, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string FormatTime(DateTime utc) => utc <= DateTime.MinValue.AddDays(1) ? "unknown" : Formatters.DateWithSeconds(utc.Ticks);
+    private static LocalizedText FormatTime(DateTime utc) => utc <= DateTime.MinValue.AddDays(1) ? OperationDialogsMsg.UnknownTimeText
+        : LocalizedText.Of(MessageArg.DateAndTime(DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime(), DateStyle.ColumnSeconds));
 
-    private static string Attr(FileAttributes a)
+    /// <summary>The attributes that matter for a replacement, as a list; empty when there is none.</summary>
+    private static LocalizedText Attr(FileAttributes a) => Fmt.List(new[]
     {
-        var s = new List<string>();
-        if ((a & FileAttributes.ReadOnly) != 0) s.Add("read-only");
-        if ((a & FileAttributes.Hidden) != 0) s.Add("hidden");
-        if ((a & FileAttributes.System) != 0) s.Add("system");
-        if ((a & FileAttributes.ReparsePoint) != 0) s.Add("link");
-        return s.Count == 0 ? "—" : string.Join(", ", s);
-    }
+        (a & FileAttributes.ReadOnly) != 0 ? OperationDialogsMsg.ReadOnlyAttributeText : null,
+        (a & FileAttributes.Hidden) != 0 ? OperationDialogsMsg.HiddenAttributeText : null,
+        (a & FileAttributes.System) != 0 ? OperationDialogsMsg.SystemAttributeText : null,
+        (a & FileAttributes.ReparsePoint) != 0 ? OperationDialogsMsg.LinkAttributeText : null,
+    }.OfType<LocalizedText>(), ListKind.Plain);
 
-    private static string CompareFiles(string a, string b, CancellationToken ct)
+    private static LocalizedText CompareFiles(string a, string b, CancellationToken ct)
     {
         try
         {
             ct.ThrowIfCancellationRequested();
             var fa = new FileInfo(a);
             var fb = new FileInfo(b);
-            if (fa.Length != fb.Length) return $"Different: sizes differ ({Formatters.ExactSize(fa.Length)} vs {Formatters.ExactSize(fb.Length)}).";
+            if (fa.Length != fb.Length) return OperationDialogsMsg.DifferentSizesText(fa.Length, fb.Length);
             var ha = PortableFileOperations.HashFile(a, HashAlgorithmName.SHA256, ct);
             ct.ThrowIfCancellationRequested();
             var hb = PortableFileOperations.HashFile(b, HashAlgorithmName.SHA256, ct);
             ct.ThrowIfCancellationRequested();
-            return ha.AsSpan().SequenceEqual(hb) ? "Identical content (SHA-256 of both files matches)." : "Different content (same size, different SHA-256).";
+            return ha.AsSpan().SequenceEqual(hb) ? OperationDialogsMsg.IdenticalContentText : OperationDialogsMsg.DifferentContentText;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return "Could not compare: " + ErrorText.Describe(ex);
+            return OperationDialogsMsg.CouldNotCompareText(ErrorText.Describe(ex));
         }
     }
 
@@ -801,26 +947,31 @@ public static class OperationDialogs
     {
         ChecksumKind[] kinds = [ChecksumKind.Sha256, ChecksumKind.Sha512, ChecksumKind.Sha384, ChecksumKind.Sha1, ChecksumKind.Md5, ChecksumKind.Crc32];
         int initialIndex = Enum.TryParse<ChecksumKind>(initialKind, out var requested) ? Array.IndexOf(kinds, requested) : 0;
-        var algorithm = new ComboBox { ItemsSource = new[] { "SHA-256", "SHA-512", "SHA-384", "SHA-1 (compatibility)", "MD5 (compatibility)", "CRC-32 (compatibility)" }, SelectedIndex = Math.Max(0, initialIndex) };
-        Avalonia.Automation.AutomationProperties.SetName(algorithm, "Checksum algorithm");
+        var algorithm = new ComboBox
+        {
+            ItemsSource = kinds.Select(kind => Checksums.IsCompatibilityOnly(kind) ? OperationDialogsMsg.CompatibilityAlgorithm(Checksums.Name(kind)) : Checksums.Name(kind)).ToArray(),
+            SelectedIndex = Math.Max(0, initialIndex),
+        };
+        Avalonia.Automation.AutomationProperties.SetName(algorithm, OperationDialogsMsg.AlgorithmName);
         // One line for one file (and room for a scroll bar under a long SHA-512 line); more for more.
+        // l10n: technical (names of font families)
         var output = new TextBox { IsReadOnly = true, AcceptsReturn = true, FontFamily = new FontFamily("Cascadia Mono,Consolas,Menlo,monospace"), MinHeight = files.Count == 1 ? 56 : 160, MaxHeight = 360, TextWrapping = TextWrapping.NoWrap };
-        Avalonia.Automation.AutomationProperties.SetName(output, "Checksums");
+        Avalonia.Automation.AutomationProperties.SetName(output, OperationDialogsMsg.ChecksumsName);
         var progress = new ProgressBar { Minimum = 0, Maximum = 100, IsVisible = false };
-        var save = new Button { Content = "Save as manifest…", IsEnabled = false };
+        var save = new Button { Content = OperationDialogsMsg.SaveManifest, IsEnabled = false };
         // The value a download page gives, pasted: compared with what the file has (the algorithm follows from its length).
-        var expected = new TextBox { PlaceholderText = "Paste a checksum to compare with, such as the one on the download page", Text = initialExpected };
-        Avalonia.Automation.AutomationProperties.SetName(expected, "Compare with");
+        var expected = new TextBox { PlaceholderText = OperationDialogsMsg.PasteChecksum, Text = initialExpected };
+        Avalonia.Automation.AutomationProperties.SetName(expected, OperationDialogsMsg.CompareWithName);
         var verdict = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
         var body = new StackPanel { Spacing = 6 };
-        body.Children.Add(Muted("Checksums verify integrity; MD5, SHA-1, and CRC-32 are compatibility checks, not proof of origin."));
+        body.Children.Add(Muted(OperationDialogsMsg.ChecksumsPurpose));
         body.Children.Add(algorithm);
         body.Children.Add(progress);
         body.Children.Add(output);
         body.Children.Add(expected);
         body.Children.Add(verdict);
         body.Children.Add(save);
-        var retry = new Button { Content = "Checksum access-denied files as administrator…", IsVisible = false };
+        var retry = new Button { Content = OperationDialogsMsg.ChecksumDenied, IsVisible = false };
         body.Children.Add(retry);
         var denied = new List<string>();
         var closer = new DialogCloser();
@@ -838,26 +989,27 @@ public static class OperationDialogs
             verdict.Classes.Set("error", false);
             if (Checksums.ParseExpected(text) is not { } wanted)
             {
-                verdict.Text = "Not a checksum FileCat computes: it takes 8 (CRC-32), 32 (MD5), 40 (SHA-1), 64 (SHA-256), 96 (SHA-384), or 128 (SHA-512) hexadecimal digits. SHA-3 and BLAKE values have the same lengths but are other algorithms.";
+                verdict.Text = OperationDialogsMsg.NotAChecksum;
                 return;
             }
             string name = Checksums.Name(wanted.Kind);
             if (computing || computedKind != wanted.Kind || results.Count < files.Count)
             {
-                verdict.Text = $"A {name} value: compared when the file's {name} is ready…";
+                verdict.Text = OperationDialogsMsg.PastedValueWaits(name);
                 return;
             }
             var same = results.Where(r => string.Equals(r.Hash, wanted.Hex, StringComparison.OrdinalIgnoreCase)).ToList();
-            string weak = Checksums.IsCompatibilityOnly(wanted.Kind) ? $" ({name} shows the file is intact, not that it is authentic: it can be forged.)" : "";
             if (same.Count > 0)
             {
                 verdict.Classes.Set("success", true);
-                verdict.Text = (files.Count == 1 ? $"✓ Matches: the file's {name} is the one pasted." : $"✓ Matches {string.Join(", ", same.Select(s => Path.GetFileName(s.Path)))}.") + weak;
+                verdict.Text = Fmt.Sentences(files.Count == 1 ? OperationDialogsMsg.PastedValueMatchesText(name)
+                        : OperationDialogsMsg.PastedValueMatchesFilesText(Fmt.ListOfNames(same.Select(s => Path.GetFileName(s.Path)), ListKind.Plain)),
+                    Checksums.IsCompatibilityOnly(wanted.Kind) ? OperationDialogsMsg.IntactNotAuthenticText(name) : null);
             }
             else
             {
                 verdict.Classes.Set("error", true);
-                verdict.Text = files.Count == 1 ? $"✗ Does not match: the file's {name} is another value." : $"✗ Matches none of the {files.Count:N0} files.";
+                verdict.Text = files.Count == 1 ? OperationDialogsMsg.PastedValueDiffers(name) : OperationDialogsMsg.PastedValueMatchesNone(files.Count);
             }
         }
         async Task Compute()
@@ -910,8 +1062,8 @@ public static class OperationDialogs
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
                         if (!Current()) return;
-                        lines.Add($"{Path.GetFileName(f)}  {ErrorText.Describe(ex)}");
-                        if (vm.CanRequestAdministratorTask && ErrorText.Classify(ex) == "access" &&
+                        lines.Add(Fmt.LabelValue(DialogText.WholeName(Path.GetFileName(f)), ErrorText.Describe(ex)));
+                        if (vm.CanRequestAdministratorTask && ErrorText.Classify(ex) == ErrorClass.Access &&
                             AdministratorWindow.LocalVolume(f) is not null) denied.Add(f);
                     }
                     output.Text = string.Join(Environment.NewLine, lines);
@@ -923,7 +1075,11 @@ public static class OperationDialogs
             catch (OperationCanceledException) { }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                if (Current()) output.Text += Environment.NewLine + "Error: " + ErrorText.Describe(ex);
+                if (Current())
+                {
+                    lines.Add(OperationDialogsMsg.ChecksumsStopped(ErrorText.Describe(ex)));
+                    output.Text = string.Join(Environment.NewLine, lines);
+                }
             }
             finally
             {
@@ -960,8 +1116,8 @@ public static class OperationDialogs
         object? r;
         try
         {
-            r = await vm.Dialogs.ShowCustomAsync($"Checksums of {Formatters.Plural(files.Count, "file", "files")}", body,
-                [new DialogButton("Copy", "copy"), new DialogButton("Close", "close", IsDefault: true, IsCancel: true)], closer: closer);
+            r = await vm.Dialogs.ShowCustomAsync(OperationDialogsMsg.ChecksumsTitle(files.Count), body,
+                [new DialogButton(DialogContractsMsg.Copy, "copy"), new DialogButton(DialogContractsMsg.Close, "close", IsDefault: true, IsCancel: true)], closer: closer);
         }
         finally
         {
@@ -973,12 +1129,12 @@ public static class OperationDialogs
             await vm.RequestAdministratorTaskAsync(new(AdministratorTaskKind.Checksums)
             {
                 Paths = denied.ToArray(), Detail = computedKind.ToString(), Context = expected.Text,
-            }, "Calculate checksums as administrator", "Read the selected access-denied files using the same checksum algorithm.");
+            }, OperationDialogsMsg.ChecksumsAsAdministrator, OperationDialogsMsg.ChecksumsAsAdministratorPurposeText);
     }
 
     /// <summary>
     /// Writes a manifest that other tools read too (GNU "hash  name", SFV for CRC-32), next to the files or in their
-    /// common folder with relative names. An existing file is replaced only after asking.
+    /// common folder with relative names. Linux requires a free name; other hosts ask before replacement.
     /// </summary>
     private static async Task SaveManifestAsync(MainViewModel vm, ChecksumKind kind, IReadOnlyList<(string Path, string Hash)> results)
     {
@@ -988,8 +1144,8 @@ public static class OperationDialogs
             while (!PathUtil.IsSameOrUnder(path, root)) root = Path.GetDirectoryName(root) ?? root;
         }
         string suggested = results.Count == 1 ? Path.GetFileName(results[0].Path) + Checksums.Extension(kind)
-            : (Path.GetFileName(root.TrimEnd('\\', '/')) is { Length: > 0 } folder ? folder : "checksums") + Checksums.Extension(kind);
-        var answer = await vm.Dialogs.PromptAsync(new PromptOptions("Save as manifest", $"File name in {root}:")
+            : (Path.GetFileName(root.TrimEnd('\\', '/')) is { Length: > 0 } folder ? folder : OperationDialogsMsg.ManifestName) + Checksums.Extension(kind);
+        var answer = await vm.Dialogs.PromptAsync(new PromptOptions(OperationDialogsMsg.SaveManifestTitle, OperationDialogsMsg.ManifestNameIn(PathValue.Local(root)))
         {
             Text = suggested,
             Validate = t => PathUtil.ValidateNewName(t.Trim()),
@@ -997,26 +1153,47 @@ public static class OperationDialogs
         if (answer is null) return;
         string target = Path.Combine(root, answer.Text.Trim());
         var lines = results.Select(r => Checksums.ManifestLine(kind, r.Hash, Path.GetRelativePath(root, r.Path)));
+        // l10n: technical (a comment line inside the SFV file)
         if (kind == ChecksumKind.Crc32) lines = lines.Prepend("; Generated by FileCat");
         string content = string.Join("\n", lines) + "\n";
         try
         {
-            if (File.Exists(target))
-            {
-                if (!await vm.Dialogs.ConfirmAsync("Replace manifest", $"\"{Path.GetFileName(target)}\" already exists. Replace it?", "Replace", danger: true)) return;
-                await File.WriteAllTextAsync(target, content, new System.Text.UTF8Encoding(false));
-            }
-            else
-            {
-                await using var stream = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                await using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
-                await writer.WriteAsync(content);
-            }
-            vm.Notify($"Saved {Formatters.Plural(results.Count, "checksum", "checksums")} to {Path.GetFileName(target)}.");
+            bool replace = File.Exists(target);
+            if (replace && !OperatingSystem.IsLinux() && !await vm.Dialogs.ConfirmAsync(OperationDialogsMsg.ReplaceManifestTitle,
+                OperationDialogsMsg.ReplaceManifestQuestion(Path.GetFileName(target)), ArchivesMsg.Replace, danger: true)) return;
+            await SaveManifestContentAsync(target, content, vm.Services.Jobs, replace);
+            vm.Notify(OperationDialogsMsg.ManifestSavedText(results.Count, Path.GetFileName(target)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            vm.Notify("The manifest was not saved: " + ErrorText.Describe(ex), true);
+            vm.Notify(OperationDialogsMsg.ManifestNotSavedText(ErrorText.Describe(ex)), true);
         }
+    }
+
+    internal static async Task SaveManifestContentAsync(string target, string content, JobManager jobs, bool replaceApproved,
+        CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(jobs);
+        using var owner = jobs.BeginDirectMutation();
+        owner?.Verify();
+        if (OperatingSystem.IsLinux())
+        {
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(content);
+            await Task.Run(() => LinuxReviewedTextOutput.SaveNewBytes(Path.GetFullPath(target), bytes,
+                () => owner?.Verify(), () => { }, cancellation), cancellation);
+        }
+        else if (OperatingSystem.IsWindows())
+            await Task.Run(() => FileCat.Platform.Windows.WindowsMetadataReportOutput.Save(target, content,
+                () => owner?.Verify(), cancellation, beforeCommit: () => owner?.Verify(),
+                includeBom: false, atomicOutput: true, allowReplace: replaceApproved), cancellation);
+        else if (replaceApproved)
+            await File.WriteAllTextAsync(target, content, new System.Text.UTF8Encoding(false), cancellation);
+        else
+        {
+            await using var stream = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
+            await writer.WriteAsync(content.AsMemory(), cancellation);
+        }
+        owner?.Verify();
     }
 }

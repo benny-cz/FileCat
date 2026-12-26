@@ -2,7 +2,9 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -16,6 +18,8 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
     // The qualification target is the Windows 11 client, not a Server product with the same build number.
     private static bool IsWindows11Client => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) && !IsOS(29 /* OS_ANYSERVER */);
     // An x64 process emulated on Arm64 Windows runs a different native stack from the qualified x64 target.
+    private static bool IsEmulatedOnArm => RuntimeInformation.OSArchitecture == Architecture.Arm64 &&
+        RuntimeInformation.ProcessArchitecture != Architecture.Arm64;
     internal static bool IsQualifiedHost => RuntimeInformation.ProcessArchitecture == Architecture.X64 &&
         RuntimeInformation.OSArchitecture == Architecture.X64 && IsWindows11Client;
     internal static bool IsNativeArm64QualificationHost => RuntimeInformation.ProcessArchitecture == Architecture.Arm64 &&
@@ -30,7 +34,8 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
     /// unavailable until its own release gates close; every other host gets its specific reason and no adapter.
     /// </summary>
     internal static IStorageTransforms CreateRelease() => WindowsStorageReviewEvidence.IsSupportedHost
-        ? new WindowsStorageTransforms(qualifyNativeArm64: IsNativeArm64QualificationHost) : new NoStorageTransforms(ReleaseUnavailable());
+        ? new WindowsStorageTransforms(qualifyNativeArm64: IsNativeArm64QualificationHost)
+        : new NoStorageTransforms(ReleaseUnavailable(), EfsReleaseUnavailable());
 
     /// <summary>
     /// The released App composition: NTFS compression, plus EFS protection and key backup where the EFS edition gate
@@ -43,16 +48,38 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
         WindowsStorageReviewEvidence.IsSupportedHost
             ? new WindowsStorageTransforms(efsSetupBaseDirectory: efsSetupBaseDirectory, qualifyNativeArm64: IsNativeArm64QualificationHost)
                 .CreateEfsJobCandidate(invokeWizard, invokeProviderOwner)
-            : new NoStorageTransforms(ReleaseUnavailable());
+            : new NoStorageTransforms(ReleaseUnavailable(), EfsReleaseUnavailable());
 
     internal static StorageProblem ReleaseUnavailable() =>
-        Core.State.WindowsTokenAuthority.IsHighIntegrity
-            ? Problem(StorageReasonKind.FileCatBoundary, "elevated-process", "Open FileCat as your usual Windows user to change NTFS compression; an administrator window does not change it.")
-            : RuntimeInformation.OSArchitecture == Architecture.Arm64 && RuntimeInformation.ProcessArchitecture != Architecture.Arm64
-                ? Problem(StorageReasonKind.FileCatBoundary, "arm64-emulated", "On Windows on Arm, NTFS compression changes need the Arm64 build of FileCat; this copy runs emulated.")
-                : !IsWindows11Client
-                    ? Problem(StorageReasonKind.FileCatBoundary, "windows-version", "NTFS compression changes in FileCat require Windows 11 (not Windows Server or Windows 10).")
-                    : Problem(StorageReasonKind.FileCatBoundary, "target-unqualified", "NTFS compression changes are not qualified on this system.");
+        ReleaseUnavailable(IsEmulatedOnArm, IsWindows11Client, Core.State.WindowsTokenAuthority.IsHighIntegrity);
+
+    /// <summary>What lasts comes first: where Windows itself is a reason, neither another build of FileCat nor another window would help.</summary>
+    internal static StorageProblem ReleaseUnavailable(bool emulatedOnArm, bool windows11Client, bool elevated) =>
+        !windows11Client
+            ? Problem(StorageReasonKind.FileCatBoundary, "windows-version", Windows2Msg.NtfsCompressionChangesFileCatRequireWindowsText)
+            : emulatedOnArm
+                ? Problem(StorageReasonKind.FileCatBoundary, "arm64-emulated", Windows2Msg.WindowsArmNtfsCompressionChangesNeedText)
+                : elevated
+                    ? Problem(StorageReasonKind.FileCatBoundary, "elevated-process", Windows2Msg.OpenFileCatAsYourUsualWindowsText)
+                    : Problem(StorageReasonKind.FileCatBoundary, "target-unqualified", Windows2Msg.NtfsCompressionChangesNotQualifiedThisText);
+
+    /// <summary>The same for EFS, which these systems have too: its commands say this instead of missing without a word (O22).</summary>
+    internal static StorageProblem EfsReleaseUnavailable() =>
+        EfsReleaseUnavailable(IsEmulatedOnArm, IsWindows11Client, IsEfsEdition, Core.State.WindowsTokenAuthority.IsHighIntegrity);
+
+    internal static StorageProblem EfsReleaseUnavailable(bool emulatedOnArm, bool windows11Client, bool efsEdition, bool elevated)
+    {
+        if (windows11Client && !efsEdition) return Problem(StorageReasonKind.FileCatBoundary, "efs-build", EfsEditionReason);
+        var problem = ReleaseUnavailable(emulatedOnArm, windows11Client, elevated);
+        return problem.Code switch
+        {
+            "arm64-emulated" => Problem(problem.Kind, problem.Code, Windows2Msg.WindowsArmEfsChangesNeedArm64Text),
+            "windows-version" => Problem(problem.Kind, problem.Code, Windows2Msg.EfsChangesFileCatRequireWindows11Text),
+            "elevated-process" => Problem(problem.Kind, problem.Code, Windows2Msg.OpenFileCatAsYourUsualWindowsUserText),
+            _ => Problem(problem.Kind, problem.Code, Windows2Msg.EfsChangesNotQualifiedThisSystemText),
+        };
+    }
+
     [LibraryImport("shlwapi.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -79,18 +106,18 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
 
     public StorageProblem? Unavailable(StorageAction action)
     {
-        if (!Enum.IsDefined(action)) return Problem(StorageReasonKind.FileCatBoundary, "action", "Choose an explicit storage action.");
+        if (!Enum.IsDefined(action)) return Problem(StorageReasonKind.FileCatBoundary, "action", Windows2Msg.ChooseExplicitStorageActionText);
         if (action is StorageAction.EncryptEfs or StorageAction.DecryptEfs)
-            return Problem(StorageReasonKind.FileCatBoundary, "efs-unqualified", "EFS requires its qualified identity, key and output protocol.");
+            return Problem(StorageReasonKind.FileCatBoundary, "efs-unqualified", Windows2Msg.EfsRequiresItsQualifiedIdentityKeyText);
         return !SupportsHost(_qualifyNativeArm64)
-            ? Problem(StorageReasonKind.WindowsLimitation, "target-unqualified", "This storage adapter requires a qualified Windows 11 x64 target.") : null;
+            ? Problem(StorageReasonKind.WindowsLimitation, "target-unqualified", Windows2Msg.ThisStorageAdapterRequiresQualifiedWindowsText) : null;
     }
 
     public IStorageReviewLease InspectRoot(StorageTarget target, StorageAction? action, CancellationToken ct)
     {
         if (Unavailable(action ?? StorageAction.Compress) is { } unavailable) throw new StorageInspectionException(unavailable);
         var captured = StoragePaths.Capture([target.Source]);
-        if (captured[0] != target) throw Refuse("target-spelling", "The storage target does not match its captured original path.");
+        if (captured[0] != target) throw Refuse("target-spelling", Windows2Msg.StorageTargetDoesNotMatchItsText);
         StorageReviewResources.RequireRootInspection(target);
         ct.ThrowIfCancellationRequested();
         using var path = Walk(target.Path, reviewLeaf: true, ct);
@@ -98,7 +125,7 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
         var inspection = Inspect(path, windows.LeafFacts.Identity, ct);
         var observation = inspection.For(action);
         if (observation.IsDirectory != (target.Source.Kind == Core.Resources.EntryKind.Directory))
-            throw Changed("kind-changed", "The selected item's kind changed; inspect the selection again.");
+            throw Changed("kind-changed", Windows2Msg.SelectedItemsKindChangedInspectSelectionText);
         return new Pin(this, target, inspection, action, path.TakeLeaf());
     }
 
@@ -114,28 +141,28 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
         var pin = RequirePin(root); StorageReviewResources.RequireRootInspection(pin.Target);
         using var path = Walk(pin.Target.Path, reviewLeaf: false, ct);
         if (path.LeafFacts.Identity != pin.Observation.Identity || Facts(pin.Handle.File, path.Volume.Binding, ct).Identity != pin.Observation.Identity)
-            throw Changed("review-stale", "The captured path no longer names the live reviewed object. Close this review and select it again.");
+            throw Changed("review-stale", Windows2Msg.CapturedPathNoLongerNamesLiveText);
         using var windows = ProtectedWindowsPath(ct);
         var inspection = Inspect(path, windows.LeafFacts.Identity, ct);
         ct.ThrowIfCancellationRequested(); return pin.Update(inspection, action);
     }
 
     private Pin RequirePin(IStorageReviewLease root) => root is Pin pin && ReferenceEquals(pin.Adapter, this) && pin.IsAlive
-        ? pin : throw Changed("review-pin", "This review no longer owns its original live pin. Close it and select the item again.");
+        ? pin : throw Changed("review-pin", Windows2Msg.ThisReviewNoLongerOwnsItsText);
 
     public IStorageTraversal OpenReviewedRoot(IStorageReviewLease root, StorageAction action, CancellationToken ct)
     {
         if (Unavailable(action) is { } unavailable) throw new StorageInspectionException(unavailable);
         var allowance = StorageNativeAllowance.RequireCurrent();
         if (root is not Pin pin || !ReferenceEquals(pin.Adapter, this) || !pin.IsAlive || pin.Action != action || pin.Observation.Ineligible is not null)
-            throw Changed("review-pin", "This storage review no longer owns a live pin from this adapter.");
-        if (StoragePaths.Capture([pin.Target.Source])[0] != pin.Target) throw Refuse("target-spelling", "The reviewed target spelling is invalid.");
+            throw Changed("review-pin", Windows2Msg.ThisStorageReviewNoLongerOwnsText);
+        if (StoragePaths.Capture([pin.Target.Source])[0] != pin.Target) throw Refuse("target-spelling", Windows2Msg.ReviewedTargetSpellingInvalidText);
         NativePath? path = null, windows = null;
         try
         {
             path = Walk(pin.Target.Path, reviewLeaf: false, ct);
             if (path.LeafFacts.Identity != pin.Observation.Identity || Facts(pin.Handle.File, path.Volume.Binding, ct).Identity != pin.Observation.Identity)
-                throw Changed("review-stale", "The captured path no longer names the live reviewed object; inspect it again.");
+                throw Changed("review-stale", Windows2Msg.CapturedPathNoLongerNamesLiveReviewedText);
             windows = ProtectedWindowsPath(ct);
             var traversal = new Traversal(this, allowance, pin, pin.Target.Path, path, windows, action);
             path = null; windows = null;
@@ -152,11 +179,11 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
             if (path.LeafFacts.IsDirectory && !path.LeafFacts.DeletePending &&
                 (path.LeafFacts.Attributes & (uint)FileAttributes.ReparsePoint) == 0 && !ManagedAttributes(path.LeafFacts.Attributes)) return path;
             path.Dispose();
-            throw Refuse("protected-anchor", "The active Windows directory is not an ordinary bound directory.");
+            throw Refuse("protected-anchor", Windows2Msg.ActiveWindowsDirectoryNotOrdinaryBoundText);
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception error)
-        { throw new StorageInspectionException(Problem(StorageReasonKind.Unknown, "protected-tree-unknown", "The active Windows directory could not be bound; storage changes are unavailable for this inspection."), error); }
+        { throw new StorageInspectionException(Problem(StorageReasonKind.Unknown, "protected-tree-unknown", Windows2Msg.ActiveWindowsDirectoryCouldNotBoundText), error); }
     }
 
     private static StorageObservation Observe(NativePath path, StorageObjectIdentity protectedWindows, StorageAction? action, CancellationToken ct)
@@ -182,8 +209,8 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
             ct.ThrowIfCancellationRequested();
             var backing = WindowsStorageBacking.QueryLocalNtfs(file, ct);
             if (backing.External != false) problem = Problem(backing.External == true ? StorageReasonKind.FileCatBoundary : StorageReasonKind.Unknown, "external-backing", backing.External == true
-                ? "This file uses external storage backing, which this workflow does not change."
-                : "External storage backing could not be ruled out; storage changes are unavailable.");
+                ? Windows2Msg.ThisFileUsesExternalStorageBackingText
+                : Windows2Msg.ExternalStorageBackingCouldNotRuledText);
         }
         if (problem is null) problem = SyncRootProblemAfterHeldWalk(file, volume.Binding, ct);
         if (problem is null)
@@ -206,15 +233,15 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
             if (Basic.Ineligible is not null || action is null) return Basic;
             StorageProblem? problem = null;
             if (action == StorageAction.Compress && Basic.Efs == StorageObservationState.Enabled)
-                problem = Problem(StorageReasonKind.FileCatBoundary, "efs-conflict", "This item is encrypted with EFS. Compression cannot remove that protection.");
+                problem = Problem(StorageReasonKind.FileCatBoundary, "efs-conflict", Windows2Msg.ThisItemEncryptedWithEfsCompressionText);
             else if (NeedsChange(action is StorageAction.EncryptEfs or StorageAction.DecryptEfs ? Basic.Efs : Basic.Compression, action.Value) && !Basic.IsDirectory)
             {
-                if (ReadOnly) problem = Problem(StorageReasonKind.PermissionOrPolicy, "read-only-file", "The file is read-only; its attributes will not be cleared.");
+                if (ReadOnly) problem = Problem(StorageReasonKind.PermissionOrPolicy, "read-only-file", Windows2Msg.FileReadOnlyItsAttributesWillText);
                 else if (action == StorageAction.Compress && Size > 30_000_000_000L)
-                    problem = Problem(StorageReasonKind.FileCatBoundary, "enable-size-limit", "This file exceeds FileCat's qualified 30,000,000,000-byte compression-enable limit.");
+                    problem = Problem(StorageReasonKind.FileCatBoundary, "enable-size-limit", Windows2Msg.ThisFileExceedsFileCatsQualifiedLimitText(30_000_000_000));
                 else if (action == StorageAction.RemoveCompression && SparseFile && Size >= FirstUnqualifiedSparseRemovalLength)
                     problem = Problem(StorageReasonKind.FileCatBoundary, "large-sparse-removal",
-                        "Windows can allocate space in sparse holes when removing compression. FileCat does not remove compression from sparse files larger than 30,000,000,000 bytes.");
+                        Windows2Msg.WindowsCanAllocateSpaceSparseHolesText(30_000_000_000));
             }
             return Basic with { Ineligible = problem };
         }
@@ -223,9 +250,9 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
     /// <summary>An unreadable main-data format, or compression and EFS observed together, refuses any change.</summary>
     internal static StorageProblem? StateProblem(StorageObservationState compression, StorageObservationState efs) =>
         compression == StorageObservationState.Unknown
-            ? Problem(StorageReasonKind.Unknown, "compression-unknown", "The main-data compression format could not be established.")
+            ? Problem(StorageReasonKind.Unknown, "compression-unknown", Windows2Msg.MainDataCompressionFormatCouldNotText)
             : compression == StorageObservationState.Enabled && efs == StorageObservationState.Enabled
-                ? Problem(StorageReasonKind.Unknown, "inconsistent-storage", "Both compression and EFS were observed; automatic conversion is refused.")
+                ? Problem(StorageReasonKind.Unknown, "inconsistent-storage", Windows2Msg.BothCompressionEfsObservedAutomaticConversionText)
                 : null;
 
     private static bool NeedsChange(StorageObservationState current, StorageAction action) =>
@@ -234,32 +261,32 @@ internal sealed unsafe partial class WindowsStorageTransforms : IStorageTransfor
     internal static StorageProblem? PhysicalProblem(StorageObjectIdentity expected, IEnumerable<StorageObjectIdentity> ancestry,
         StorageObjectIdentity volumeRoot, VolumeFacts volume, NodeFacts facts, StorageObjectIdentity protectedWindows, bool compressionPolicy = true)
     {
-        if (facts.Identity != expected || facts.DeletePending) return Problem(StorageReasonKind.IdentityChanged, "entry-changed", "The held entry changed or is being deleted.");
-        if (facts.Identity == volumeRoot) return Problem(StorageReasonKind.FileCatBoundary, "volume-root", "The volume root cannot be a storage-change target.");
-        if (ancestry.Contains(protectedWindows)) return Problem(StorageReasonKind.FileCatBoundary, "windows-tree", "Storage changes are unavailable within the active Windows directory tree.");
-        if ((facts.Attributes & (uint)FileAttributes.System) != 0) return Problem(StorageReasonKind.FileCatBoundary, "system-entry", "Storage changes are unavailable for an entry with the System attribute.");
-        if ((facts.Attributes & (uint)FileAttributes.ReparsePoint) != 0) return Problem(StorageReasonKind.FileCatBoundary, "reparse-entry", "This reparse storage format is not supported by this change.");
-        if (ManagedAttributes(facts.Attributes)) return Problem(StorageReasonKind.FileCatBoundary, "cloud-entry", "This item is cloud-managed or may need downloading; its storage protection is not changed here.");
-        if (!facts.IsDirectory && facts.Links != 1) return Problem(StorageReasonKind.FileCatBoundary, "multiple-names", "This file has other names that would also be affected, or its link count is unknown.");
+        if (facts.Identity != expected || facts.DeletePending) return Problem(StorageReasonKind.IdentityChanged, "entry-changed", Windows2Msg.HeldEntryChangedBeingDeletedText);
+        if (facts.Identity == volumeRoot) return Problem(StorageReasonKind.FileCatBoundary, "volume-root", Windows2Msg.VolumeRootCannotStorageChangeTargetText);
+        if (ancestry.Contains(protectedWindows)) return Problem(StorageReasonKind.FileCatBoundary, "windows-tree", Windows2Msg.StorageChangesUnavailableWithinActiveWindowsText);
+        if ((facts.Attributes & (uint)FileAttributes.System) != 0) return Problem(StorageReasonKind.FileCatBoundary, "system-entry", Windows2Msg.StorageChangesUnavailableEntryWithSystemText);
+        if ((facts.Attributes & (uint)FileAttributes.ReparsePoint) != 0) return Problem(StorageReasonKind.FileCatBoundary, "reparse-entry", Windows2Msg.ThisReparseStorageFormatNotSupportedText);
+        if (ManagedAttributes(facts.Attributes)) return Problem(StorageReasonKind.FileCatBoundary, "cloud-entry", Windows2Msg.ThisItemCloudManagedMayNeedText);
+        if (!facts.IsDirectory && facts.Links != 1) return Problem(StorageReasonKind.FileCatBoundary, "multiple-names", Windows2Msg.ThisFileHasOtherNamesThatText);
         if ((facts.Attributes & (uint)FileAttributes.SparseFile) != 0 && facts.IsDirectory)
-            return Problem(StorageReasonKind.FileCatBoundary, "sparse-entry", "This action has not been qualified for the observed sparse state.");
-        if ((volume.Flags & 0x80000) != 0) return Problem(StorageReasonKind.PermissionOrPolicy, "read-only-volume", "This drive is read-only.");
-        if (volume.AllocationUnit == 0) return Problem(StorageReasonKind.Unknown, "allocation-unit-unknown", "The volume's allocation unit could not be established.");
-        if (compressionPolicy && volume.AllocationUnit > 4096) return Problem(StorageReasonKind.FileCatBoundary, "allocation-unit", "Compression changes require an allocation unit no larger than 4096 bytes.");
-        if (compressionPolicy && (volume.Flags & 0x10) == 0) return Problem(StorageReasonKind.WindowsLimitation, "volume-compression", "This volume does not advertise per-file compression support.");
-        if (!compressionPolicy && (volume.Flags & 0x20000) == 0) return Problem(StorageReasonKind.WindowsLimitation, "volume-efs", "This volume does not advertise EFS support.");
+            return Problem(StorageReasonKind.FileCatBoundary, "sparse-entry", Windows2Msg.ThisActionHasNotQualifiedObservedText);
+        if ((volume.Flags & 0x80000) != 0) return Problem(StorageReasonKind.PermissionOrPolicy, "read-only-volume", Windows2Msg.ThisDriveReadOnlyText);
+        if (volume.AllocationUnit == 0) return Problem(StorageReasonKind.Unknown, "allocation-unit-unknown", Windows2Msg.VolumesAllocationUnitCouldNotEstablishedText);
+        if (compressionPolicy && volume.AllocationUnit > 4096) return Problem(StorageReasonKind.FileCatBoundary, "allocation-unit", Windows2Msg.CompressionChangesRequireAllocationUnitNoText);
+        if (compressionPolicy && (volume.Flags & 0x10) == 0) return Problem(StorageReasonKind.WindowsLimitation, "volume-compression", Windows2Msg.ThisVolumeDoesNotAdvertisePerText);
+        if (!compressionPolicy && (volume.Flags & 0x20000) == 0) return Problem(StorageReasonKind.WindowsLimitation, "volume-efs", Windows2Msg.ThisVolumeDoesNotAdvertiseEfsText);
         return null;
     }
 
     // 0x40000 from a queried FILE_BASIC_INFO is the EA indication, not enumeration's RECALL_ON_OPEN bit.
     private static bool ManagedAttributes(uint attributes) => (attributes & (0x1000u | 0x580000u)) != 0;
-    private static StorageProblem Problem(StorageReasonKind kind, string code, string text) =>
-        new(kind, code, text.Length <= 2000 ? text : text[..2000], kind is not (StorageReasonKind.FileCatBoundary or StorageReasonKind.WindowsLimitation));
-    private static StorageInspectionException Refuse(string code, string text) => new(Problem(StorageReasonKind.FileCatBoundary, code, text));
-    private static StorageInspectionException Changed(string code, string text) => new(Problem(StorageReasonKind.IdentityChanged, code, text));
-    private static StorageInspectionException NativeFailure(int error, string operation) => new(Problem(
+    private static StorageProblem Problem(StorageReasonKind kind, [Technical] string code, LocalizedText text) =>
+        new(kind, code, text, kind is not (StorageReasonKind.FileCatBoundary or StorageReasonKind.WindowsLimitation));
+    private static StorageInspectionException Refuse([Technical] string code, LocalizedText text) => new(Problem(StorageReasonKind.FileCatBoundary, code, text));
+    private static StorageInspectionException Changed([Technical] string code, LocalizedText text) => new(Problem(StorageReasonKind.IdentityChanged, code, text));
+    private static StorageInspectionException NativeFailure(int error, LocalizedText operation) => new(Problem(
         error is 5 or 1314 ? StorageReasonKind.PermissionOrPolicy : error is 32 or 33 ? StorageReasonKind.TransientFailure : StorageReasonKind.Unknown,
-        "native-" + error, operation + ": " + new Win32Exception(error).Message));
+        "native-" + error, Fmt.LabelValue(operation, ErrorText.ForPeople(new Win32Exception(error)))));
 
     private sealed class Pin(WindowsStorageTransforms adapter, StorageTarget target, Inspection inspection, StorageAction? action, Held handle, string? invokerSid = null) : IStorageReviewLease
     {

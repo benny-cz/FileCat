@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 1,
-  "Scope": "AppImage runtime input that eng/package-linux.sh embeds, and the corresponding-source bundle it attaches to each AppImage release (EXT-04)",
+  "Scope": "AppImage runtime inputs that eng/package-linux.sh embeds (x86_64 and aarch64), and the corresponding-source bundle it attaches to each AppImage release (EXT-04)",
   "Runtime": {
     "Path": "runtime-x86_64",
     "Architecture": "x86_64",
@@ -11,25 +11,71 @@
     "RetrievedUTC": "2026-10-28T23:39:34Z",
     "GitHubAssetDigest": "sha256:617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46",
     "AssetCreatedUTC": "2026-10-19T20:37:12Z",
-    "DigestSection": { "Name": ".digest_md5", "Offset": 932096, "Bytes": 16 },
+    "DigestSection": {
+      "Name": ".digest_md5",
+      "Offset": 932096,
+      "Bytes": 16
+    },
     "NoticeSnapshot": "licenses/appimage-runtime/index.json"
   },
+  "RuntimeAarch64": {
+    "Path": "runtime-aarch64",
+    "Architecture": "aarch64",
+    "Bytes": 870920,
+    "SHA256": "4d2792fd802176804998cb54ad789ab96e3a367713bb292577b3fee976d64c48",
+    "SourceCommit": "fedfad51acc2860b2916a1eef32ba4a500ff31ef",
+    "BuiltBy": "FileCat: source-bundle/rebuild.sh --arch aarch64 --expect-shipped, Podman 5.7.0 on Ubuntu 26.04.1 aarch64",
+    "BuiltOn": "2026-12-18",
+    "BuildLog": "source-bundle/build-aarch64.log",
+    "PackageList": "source-bundle/producer-packages-aarch64.txt",
+    "Reproduced": "three builds from freshly pulled base images, identical",
+    "DigestSection": {
+      "Name": ".digest_md5",
+      "Offset": 858384,
+      "Bytes": 16
+    },
+    "NoticeSnapshot": "licenses/appimage-runtime-aarch64/index.json"
+  },
   "SourceBundle": {
-    "AssetName": "FileCat-<version>-linux-x64-appimage-runtime-source.tar.gz",
+    "AssetName": "FileCat-<version>-<rid>-appimage-runtime-source.tar.gz (linux-x64 and linux-arm64: the same bytes)",
     "Directory": "appimage-runtime-source",
-    "Bytes": 4704832,
-    "SHA256": "be7816ce0e129b0417758f942378bed89350e04fb1700c7bd5caa1005d72e587",
+    "Bytes": 4716704,
+    "SHA256": "0846b4a5f1615e30afdda0f604b48e4a3a0eb0936ee7d7abb48055a395abf2f9",
     "Archive": "GNU tar format, entries sorted by name, mtime 2026-10-19T20:35:22Z (type2-runtime commit time), uid/gid 0 without names, modes 644/755, gzip -9n",
     "Files": [
-      { "Path": "README", "Bytes": 8733, "SHA256": "6c8d770db8222559b1d643e3180cdf9850bc30d7d7b247016be11c10f20a4bcf" },
-      { "Path": "SHA256SUMS", "Bytes": 565, "SHA256": "6b483a2a3fa2e603dec0a0a2790c86b22fbcf4981f51d52cd17b618888742f4e" },
+      {
+        "Path": "README",
+        "Bytes": 11601,
+        "SHA256": "66be69087c94c5f76704347885f871e6e4169174545cc1f558b410935bf715ae"
+      },
+      {
+        "Path": "SHA256SUMS",
+        "Bytes": 745,
+        "SHA256": "6fc6e385f50d3c6332de223ced86604e41cd0ea0cfe6d2a625d1918e03c67d26"
+      },
+      {
+        "Path": "build-aarch64.log",
+        "Bytes": 59329,
+        "SHA256": "8db212ea31befacc7e4925e08ff511ca66b8563c11d8d4c7ad4e260e89b51cd1",
+        "Origin": "output of FileCat's aarch64 runtime build of 2026-12-18 (rebuild.sh --arch aarch64 --expect-shipped)"
+      },
+      {
+        "Path": "producer-packages-aarch64.txt",
+        "Bytes": 2873,
+        "SHA256": "3a33e78921ecc31c881670afcaca4cbcc3769a65a9762839d3189f77e9615d40",
+        "Origin": "apk info -v in the container of that build"
+      },
       {
         "Path": "producer-packages.txt",
         "Bytes": 2601,
         "SHA256": "63c38652083060da6a8f4d6b7350dba24e45f8fceab619be4c16e337365b82b6",
         "Origin": "apk install lines of https://github.com/AppImage/type2-runtime/actions/runs/39320578745/job/118293253809"
       },
-      { "Path": "rebuild.sh", "Bytes": 8655, "SHA256": "a56f71e2fa231c18ef2b1734fe891bfcba4b307323b38aa06fe4e2b6a00ed85c" },
+      {
+        "Path": "rebuild.sh",
+        "Bytes": 10062,
+        "SHA256": "2ddde5b45320ff3bb558960063f7eb6e53cee1f0c0bbfd71d5826d8dff277013"
+      },
       {
         "Path": "sources/fuse-3.15.0.tar.xz",
         "Bytes": 4589124,
@@ -55,8 +101,8 @@
   },
   "SourcesRetrievedUTC": "2026-10-28T23:39:46Z",
   "UpdateTogether": [
-    "runtime-x86_64 and RUNTIME_SUM/RUNTIME_DIGEST_OFFSET in eng/package-linux.sh",
-    "licenses/appimage-runtime (index.json RuntimeInput and notice texts)",
+    "runtime-x86_64 and runtime-aarch64 with RUNTIME_SUM/RUNTIME_DIGEST_OFFSET in eng/package-linux.sh and the shipped SHA-256 values in source-bundle/rebuild.sh",
+    "licenses/appimage-runtime and licenses/appimage-runtime-aarch64 (index.json RuntimeInput and notice texts)",
     "source-bundle/* with its SHA256SUMS and SOURCE_BUNDLE_SUM in eng/package-linux.sh"
   ]
 }

@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Analysis;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
 namespace FileCat.Platform.Windows;
@@ -26,15 +28,16 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
             Private(owned.Handle, false);
             byte* overlapped = stackalloc byte[32]; new Span<byte>(overlapped, 32).Clear();
             *(uint*)(overlapped + 2 * IntPtr.Size) = 64 * 1024 * 1024;
-            if (!LockFileEx(owned.Handle, 3, 0, 1, 0, overlapped)) throw new IOException("The saved analysis is in use. Close its active readers and try again.");
+            if (!LockFileEx(owned.Handle, 3, 0, 1, 0, overlapped)) throw Fault.New<IOException>(WindowsMsg.SavedAnalysisUseCloseItsActiveText);
             return new MaintenanceFile(this, owned, name, replacement);
         }
         catch { owned.Dispose(); throw; }
     }
+    [return: Technical]
     private static string FileIdentity(SafeHandle handle)
     {
         byte* data = stackalloc byte[24];
-        if (!GetFileInformationByHandleEx(handle, 18, data, 24)) throw new IOException("Private file identity is unavailable.");
+        if (!GetFileInformationByHandleEx(handle, 18, data, 24)) throw Fault.New<IOException>(WindowsMsg.PrivateFileIdentityUnavailableText);
         return "ntfs:" + (*(ulong*)data).ToString("X16", System.Globalization.CultureInfo.InvariantCulture) + ":" + Convert.ToHexStringLower(new ReadOnlySpan<byte>(data + 8, 16));
     }
     private sealed class MaintenanceFile : AnalysisPrivateFile
@@ -57,20 +60,20 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
             if (!_removed) _directory.Private(_owned.Handle, false);
         }
         public override void Flush()
-        { Verify(); if (!FlushMaintenance(_owned.Handle)) throw new IOException("Private maintenance durability could not be confirmed."); }
+        { Verify(); if (!FlushMaintenance(_owned.Handle)) throw Fault.New<IOException>(WindowsMsg.PrivateMaintenanceDurabilityCouldNotConfirmedText); }
         public override void PublishNew(string name) => throw new NotSupportedException();
         private void VerifyName()
         {
-            Verify(); if (_removed) throw new InvalidOperationException("The private entry was already removed.");
+            Verify(); if (_removed) throw Fault.New<InvalidOperationException>(WindowsMsg.PrivateEntryAlreadyRemovedText);
             using var probe = OpenOwned(_directory.Root, _name, GenericRead | ReadControl | Synchronize,
                 ShareRead | ShareWrite | ShareDelete, Open, NonDirectoryFile | OpenReparsePoint);
             _directory.Private(probe.Handle, false);
-            if (FileIdentity(probe.Handle) != FileIdentity(_owned.Handle)) throw new IOException("The private replacement name no longer denotes the held object.");
+            if (FileIdentity(probe.Handle) != FileIdentity(_owned.Handle)) throw Fault.New<IOException>(WindowsMsg.PrivateReplacementNameNoLongerDenotesText);
         }
         internal override void ReplaceOwned(AnalysisPrivateFile destination)
         {
             if (!_replacement || destination is not MaintenanceFile target || !target._replacement || !ReferenceEquals(_directory, target._directory))
-                throw new ArgumentException("Both replacement leases must belong to this exact private directory capability.");
+                throw Fault.New<ArgumentException>(WindowsMsg.BothReplacementLeasesMustBelongToText);
             AnalysisPrivateNames.ReplacementTarget(_name, target._name); VerifyName(); target.VerifyName();
             RequireReplacementWritable(_owned.Handle); RequireReplacementWritable(target._owned.Handle);
             string name = target._name;
@@ -81,14 +84,14 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
         }
         internal override void MoveOwnedNew(string name)
         {
-            Verify(); if (_removed) throw new InvalidOperationException("The private entry was already removed.");
+            Verify(); if (_removed) throw Fault.New<InvalidOperationException>(WindowsMsg.PrivateEntryAlreadyRemovedText);
             AnalysisPrivateNames.MaintenanceMove(_name, name);
             Rename(_owned.Handle, _directory.Root, name, replace: false); _name = name;
             Flush(); Verify();
         }
         internal override void RemoveOwned()
         {
-            Verify(); if (_removed) throw new InvalidOperationException("The private entry was already removed.");
+            Verify(); if (_removed) throw Fault.New<InvalidOperationException>(WindowsMsg.PrivateEntryAlreadyRemovedText);
             DeleteOpen(_owned.Handle); _removed = true; _directory.Verify();
         }
         public override void Dispose()

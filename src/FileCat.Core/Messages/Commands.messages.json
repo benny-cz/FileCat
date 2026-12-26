@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Commands",
+  "messages": {
+    "DuplicateCommandId": {
+      "text": "Duplicate command id {id}.",
+      "args": { "id": { "type": "code", "example": "file.copy" } },
+      "role": "error",
+      "note": "A fault of the program: two commands have one ID. {id}: the command's technical name."
+    },
+    "InvalidBinding": {
+      "text": "Invalid binding “{binding}” for {command}.",
+      "args": { "binding": "text", "command": { "type": "code", "example": "file.copy" } },
+      "role": "error",
+      "note": "A shortcut in the settings that FileCat cannot read. {binding}: what the settings say. {command}: the command's technical name, as the settings file has it."
+    },
+    "BindingIsTaken": {
+      "text": "{key} is bound to both {existing} and {command}; {existing} wins.",
+      "args": { "key": "key", "existing": { "type": "code", "example": "file.copy" }, "command": { "type": "code", "example": "file.move" } },
+      "role": "error",
+      "note": "One shortcut is set for two commands. {key}: the shortcut. {existing}, {command}: the commands' technical names, as the settings file has them."
+    }
+  }
+}

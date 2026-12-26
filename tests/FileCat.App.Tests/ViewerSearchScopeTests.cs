@@ -251,7 +251,7 @@ public sealed class ViewerSearchScopeTests
         };
         f.Search.Text = "absent";
         await f.Find(true);
-        Assert.Equal(["\"absent\" was not found in this file."], spoken);
+        Assert.Equal(["“absent” was not found in this file."], spoken);
         Assert.Equal(spoken[0], peer.GetName());
         Invoke(f.Window, "UpdateStatus");
         Assert.Equal(Avalonia.Automation.AutomationLiveSetting.Off, peer.GetLiveSetting());

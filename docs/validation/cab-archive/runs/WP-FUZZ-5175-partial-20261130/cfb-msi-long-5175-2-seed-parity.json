@@ -1,0 +1,14 @@
+{
+  "schema": "filecat-fuzz-seed-parity/1",
+  "target": "cfb-msi",
+  "candidate": "5175ee12762a1aebce0d70a70c4d953827612a05",
+  "image": "cab-fuzz-5175",
+  "transportSha256": "82327a5dc5f3053d1ac2589748da860eaa717bb04271af6d0a087066c60abb0b",
+  "seedArchiveSha256": "7bc3524cf1434e99ecc0b5f276ea68f71b458c4230762a43b5eff829940d92e7",
+  "recordedCount": 5,
+  "generatedCount": 5,
+  "missingFromImage": [],
+  "extraInImage": [],
+  "changed": [],
+  "match": true
+}

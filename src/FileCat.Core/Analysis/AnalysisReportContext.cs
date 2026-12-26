@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -18,8 +20,7 @@ public sealed record AnalysisReportOrder(AnalysisTableSort Sort, bool Descending
         AnalysisHierarchySort.FileSize => AnalysisTableSort.FileSize, AnalysisHierarchySort.Name => AnalysisTableSort.Name,
         AnalysisHierarchySort.MetadataState => AnalysisTableSort.MeasurementState, _ => throw new ArgumentOutOfRangeException(nameof(sort))
     }, descending);
-    internal string Describe() => (Sort switch { AnalysisTableSort.ActiveMetric => "Active metric", AnalysisTableSort.Name => "Name", AnalysisTableSort.FileSize => "File size",
-        AnalysisTableSort.FilePaths => "File paths", _ => "Measurement state" }) + (Descending ? ", descending" : ", ascending");
+    internal LocalizedText Describe() => Descending ? AnalysisMsg.OrderDescendingText(Sort) : AnalysisMsg.OrderAscendingText(Sort);
 }
 public sealed record AnalysisReportBases(ImmutableArray<string> Labels, bool DetailLimited)
 {

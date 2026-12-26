@@ -1,0 +1,11 @@
+# CAB reader mutation fixtures and full suites, current source
+
+The integrated CAB candidate at commit `105280f58fc93d79ec5e4a48d7849a4ce9be22e5`, tree `5312b554aa85212b194d0d9103064c0713800165`, was tested from the source packet SHA-256 `b93953445d487118d996207ad3fe311b8b4e5445e8f6ffd3e862112c11e9b8ed`. The [fixture receipt](runs/G-READ-105/cab-fuzz-fixtures-105.json), SHA-256 `ae22e5c3f03b7fa755ecac3de5a57f75a31545ebc52bc4ff50357c85ccec2d34`, binds the raw Core TRX hashes to the three full-suite receipts. It checks the seven `ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on` CAB rows of `TESTS.md` §3.3 by exact fixture name and passing result on each platform: Stored, MSZIP, LZX windows 15 and 21, Names, Reserve and the first MSZIP set member. The Quantum row is gated separately by CABQ-source and was not asserted here.
+
+| Platform | CAB mutation rows | Full-suite receipt | Full-suite result |
+|---|---:|---|---|
+| Windows x64 | 7/7 passed | [source-bound receipt](runs/WP-W10-suites-win-x64-105.json), SHA-256 `348f02a7bbf2f20d87115f71615ee393bc30cb0dd919da4659a79bb1985392c7` | Core, App, Platform.Windows, Remote and Rendering: zero failures |
+| Linux x64 | 7/7 passed | [source-bound receipt](runs/WP-W10-suites-linux-x64-105.json), SHA-256 `a2a5f004ac5e129b155c3e83d942654575754e960ef8ccaae6204891da9ca3fc` | Core, App, Remote and Rendering: zero failures |
+| macOS arm64 | 7/7 passed | [source-bound receipt](runs/WP-W10-suites-osx-arm64-105.json), SHA-256 `839c0de9a72f5367e19d88e95e941f68e90ba93a12203f4e233010ab89216004` | Core, App, Remote and Rendering: zero failures |
+
+The complete suite counts, package environment and local raw packets are recorded in the [full-suite report](CABW10_FULL_SUITES_20261130.md). The three `ArchiveFuzzTests` selections ran as part of those full Core suites, so this evidence passes G-READ (b) and (d) for the current product source. The later `c41578ddc` change affects only the CAB interoperability extractor selector, and subsequent changes through this documentation commit are validation prose and evidence; no CAB reader or test input changed. The long native fuzz floor and independent stage-1 review remain open.

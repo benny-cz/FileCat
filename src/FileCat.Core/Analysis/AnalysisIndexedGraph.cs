@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -129,25 +131,25 @@ internal sealed class AnalysisIndexedGraph : IAnalysisScratchOwned
                 var start = _header.Identity; var identity = header.Identity;
                 if (identity is null || identity.SessionId != start.SessionId || identity.Epoch != start.Epoch || identity.StartedUtc != start.StartedUtc ||
                     identity.HostProfile != start.HostProfile || identity.TimeZoneId != start.TimeZoneId || identity.Revision < start.Revision || identity.ObservedUtc < _observed)
-                    throw new InvalidOperationException("An indexed graph cannot change acquisition identity or predate its observations.");
+                    throw Fault.New<InvalidOperationException>(AnalysisMsg.IndexedGraphCannotChangeAcquisitionIdentityText);
                 if (header.Roots != _header.Roots || header.Policy != _header.Policy || header.Origin != _header.Origin ||
-                    AnalysisPrivacy.Join(header.Taint) != _header.Taint) throw new InvalidOperationException("An indexed graph cannot replace its roots, policy or privacy classification.");
+                    AnalysisPrivacy.Join(header.Taint) != _header.Taint) throw Fault.New<InvalidOperationException>(AnalysisMsg.IndexedGraphCannotReplaceItsRootsText);
                 var final = header with { DensePathIds = _densePathIds }; final.Validate();
                 if (_sealedHeader is { } prior && prior != final)
-                    throw new InvalidOperationException("A frozen indexed graph cannot be reinterpreted with another header.");
+                    throw Fault.New<InvalidOperationException>(AnalysisMsg.FrozenIndexedGraphCannotReinterpretedWithText);
                 _sealedHeader = final;
                 _sealed = true;
                 if (!_tables.Failed) _tables.Publish(token);
-                else throw new IOException("The typed graph tables could not publish together. The prior raw publication remains owned.");
+                else throw Fault.New<IOException>(AnalysisMsg.TypedGraphTablesCouldNotPublishText);
                 return (Header: final, Data: _tables.AcquireCommitted());
             }
         }, cancellation).ConfigureAwait(false);
         return await AnalysisIndexedGraphRevision.BuildAsync(data.Header, data.Data, workspace, io, device, cancellation).ConfigureAwait(false);
     }
     private void GuardWriter()
-    { ObjectDisposedException.ThrowIf(_disposed, this); if (_sealed) throw new InvalidOperationException("The indexed graph input is frozen."); }
+    { ObjectDisposedException.ThrowIf(_disposed, this); if (_sealed) throw Fault.New<InvalidOperationException>(AnalysisMsg.IndexedGraphInputFrozenText); }
     public void Dispose() { lock (_gate) { if (_disposed) return; _disposed = true; _tables.Dispose(); } }
-    internal static InvalidDataException Invalid() => new("Invalid indexed analysis graph relationship.");
+    internal static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidIndexedAnalysisGraphRelationshipText);
 }
 
 /// <summary>Owns one validated immutable prefix and its exact indexes; it has no live filesystem capability.</summary>
@@ -359,7 +361,7 @@ internal sealed class AnalysisGraphConsumers
     {
         lock (_gate)
         {
-            if (_readers >= AnalysisLimits.SnapshotConsumers) throw new IOException("The indexed graph reader limit was reached.");
+            if (_readers >= AnalysisLimits.SnapshotConsumers) throw Fault.New<IOException>(AnalysisMsg.IndexedGraphReaderLimitReachedText);
             var result = new Ticket(this); _readers++; return result;
         }
     }

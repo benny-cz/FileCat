@@ -60,6 +60,19 @@ public sealed partial class UnixArchiveStorageTests
     public void Missing_readonly_duplicate_or_malformed_mount_evidence_cannot_admit_a_route(string text) =>
         Assert.Equal(ArchiveWriteReason.PublicationUnavailable, Assert.Throws<ArchiveWriteException>(() => UnixArchiveVolume.LinuxFileSystem(text, 42)).Reason);
 
+    // NixOS keeps FileCat's bundle in its store, a read-only bind mount of the root filesystem (Linux stable rehearsal,
+    // 18 December 2026): the bundle's route accepts it, an archive folder's never does.
+    [Fact]
+    public void A_read_only_mount_is_a_route_for_the_bundle_but_not_for_an_archive_folder()
+    {
+        const string store = "44 37 8:1 /nix/store /nix/store ro,nosuid,nodev,relatime shared:15 - ext4 /dev/sda1 rw\n";
+        Assert.Equal("ext4", UnixArchiveVolume.LinuxFileSystem(store, 44, writable: false));
+        Assert.Equal("ext4", UnixArchiveVolume.LinuxFileSystem("44 37 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n", 44, writable: false));
+        Assert.Throws<ArchiveWriteException>(() => UnixArchiveVolume.LinuxFileSystem(store, 44));
+        foreach (string options in new[] { "relatime", "ro,rw" })
+            Assert.Throws<ArchiveWriteException>(() => UnixArchiveVolume.LinuxFileSystem($"44 37 8:1 / / {options} - ext4 /dev/sda1 rw\n", 44, writable: false));
+    }
+
     [Fact]
     public void Held_volume_and_private_at_creation_artifact_survive_disposal_and_reopen_by_identity()
     {

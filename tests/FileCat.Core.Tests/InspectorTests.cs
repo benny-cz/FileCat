@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using FileCat.Core.Inspect;
 using FileCat.Core.Resources;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -10,7 +11,7 @@ public sealed class InspectorTests
     private static InspectionReport? Inspect(byte[] bytes) => Inspectors.Inspect(new MemoryContentSource("x", bytes), TestContext.Current.CancellationToken);
 
     private static Dictionary<string, string> Fields(InspectionReport report, string section) =>
-        report.Sections.First(s => s.Title.StartsWith(section, StringComparison.Ordinal)).Fields.GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First().Value);
+        report.Sections.First(s => s.Title.ToString().StartsWith(section, StringComparison.Ordinal)).Fields.Shown().GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First().Value);
 
     [Fact]
     public void A_dotnet_assembly_reads_as_a_managed_PE_with_version_information()
@@ -33,7 +34,7 @@ public sealed class InspectorTests
         var report = Inspect(File.ReadAllBytes(Path.Combine(Environment.SystemDirectory, "kernel32.dll")))!;
         // The system's own architecture: ARM64 Windows keeps ARM64 libraries in System32.
         Assert.Contains(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "ARM64" : "x64", report.Format);
-        Assert.Contains(report.Sections, s => s.Title.StartsWith("Imports", StringComparison.Ordinal) && s.Fields.Count > 0);
+        Assert.Contains(report.Sections, s => s.Title.ToString().StartsWith("Imports", StringComparison.Ordinal) && s.Fields.Count > 0);
         Assert.Equal("KERNEL32.dll", Fields(report, "Exports")["Library name"], StringComparer.OrdinalIgnoreCase);
         Assert.Equal("Microsoft Corporation", Fields(report, "Version information")["CompanyName"]);
         Assert.Equal("yes", Fields(report, "Security features")["Address space randomization (ASLR)"]);
@@ -173,10 +174,10 @@ public sealed class InspectorTests
 
         var report = Inspect(combined)!;
         Assert.Equal("rotated 90° clockwise", Fields(report, "EXIF")["Orientation"]);
-        Assert.DoesNotContain(report.Warnings, w => w.Contains("EXIF block could not be read", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Warnings, w => w.ToString().Contains("EXIF block could not be read", StringComparison.Ordinal));
 
         byte[] malformed = (byte[])combined.Clone();
         malformed[afterFirstApp1 + 13] = 0; // second block's TIFF magic is no longer 42
-        Assert.Contains(Inspect(malformed)!.Warnings, w => w.Contains("EXIF block could not be read", StringComparison.Ordinal));
+        Assert.Contains(Inspect(malformed)!.Warnings, w => w.ToString().Contains("EXIF block could not be read", StringComparison.Ordinal));
     }
 }

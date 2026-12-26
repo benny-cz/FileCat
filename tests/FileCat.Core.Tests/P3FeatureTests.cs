@@ -4,6 +4,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Compare;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using FileCat.Core.Selection;
@@ -69,13 +70,15 @@ public sealed class P3FeatureTests : IDisposable
         EntryData F(string n, long size, long ticks) => new(n, EntryKind.File, size, ticks);
         var left = new List<EntryData> { F("same.txt", 10, t), F("diff.txt", 10, t), F("left.txt", 1, t), F("fat.txt", 5, t), new("dir", EntryKind.Directory) };
         var right = new List<EntryData> { F("SAME.txt", 10, t), F("diff.txt", 11, t), F("right.txt", 1, t), F("fat.txt", 5, t + TimeSpan.FromSeconds(1.5).Ticks), new("dir", EntryKind.Directory) };
-        var r = DirectoryCompare.Compare(left, right, CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2), null, CancellationToken.None);
+        // Both folders on NTFS: "same.txt" and "SAME.txt" are one file there (C-02: its lookups confirm it).
+        var ntfs = DirectoryCompareTests.NtfsPair(left, right);
+        var r = DirectoryCompare.Compare(left, right, CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2), null, CancellationToken.None, ntfs);
         Assert.Equal(["diff.txt", "left.txt"], r.LeftMarks.OrderBy(x => x));
         Assert.Equal(["diff.txt", "right.txt"], r.RightMarks.OrderBy(x => x));
         Assert.Equal(3, r.Same);
-        var strict = DirectoryCompare.Compare(left, right, CompareCriteria.Time, TimeSpan.Zero, null, CancellationToken.None);
+        var strict = DirectoryCompare.Compare(left, right, CompareCriteria.Time, TimeSpan.Zero, null, CancellationToken.None, ntfs);
         Assert.Contains("fat.txt", strict.LeftMarks);
-        var content = DirectoryCompare.Compare(left, right, CompareCriteria.Content, TimeSpan.Zero, (a, b) => a == "same.txt", CancellationToken.None);
+        var content = DirectoryCompare.Compare(left, right, CompareCriteria.Content, TimeSpan.Zero, (a, b) => a == "same.txt", CancellationToken.None, ntfs);
         Assert.Contains("fat.txt", content.LeftMarks);
         Assert.DoesNotContain("same.txt", content.LeftMarks);
     }
@@ -160,6 +163,63 @@ public sealed class P3FeatureTests : IDisposable
         zip.Release(zipPath);
     }
 
+    [Fact]
+    public async Task Archive_batch_keeps_source_specific_origin_on_each_output()
+    {
+        if (!OperatingSystem.IsLinux()) { Assert.Skip("Linux origin xattrs require a Linux fixture."); return; }
+        string first = Path.Combine(_dir.Path, "first.zip");
+        string unmarked = Path.Combine(_dir.Path, "unmarked.zip");
+        string last = Path.Combine(_dir.Path, "last.zip");
+        static void WriteZip(string path, string name, string content)
+        {
+            using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
+            using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+            writer.Write(content);
+        }
+        WriteZip(first, "first.txt", "FIRST");
+        WriteZip(unmarked, "middle.txt", "MIDDLE");
+        WriteZip(last, "last.txt", "LAST");
+
+        var files = new UnixFileOperations();
+        const string firstMark = "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://first.example/test\r\n";
+        const string lastMark = "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://last.example/test\r\n";
+        Assert.True(files.WriteOriginMark(first, firstMark));
+        Assert.True(files.WriteOriginMark(last, lastMark));
+        string reviewedFirstMark = Assert.IsType<string>(files.ReadOriginMark(first));
+        string reviewedLastMark = Assert.IsType<string>(files.ReadOriginMark(last));
+        Assert.NotEqual(reviewedFirstMark, reviewedLastMark);
+
+        var providers = new ProviderRegistry();
+        providers.Register(new LocalFileSystemProvider());
+        var zip = new ZipProvider(_dir.Dir("tmp"));
+        providers.Register(zip);
+        var selected = new List<ItemRef>();
+        foreach (var (archivePath, member) in new[]
+            { (first, "first.txt"), (unmarked, "middle.txt"), (last, "last.txt") })
+        {
+            var location = zip.GetContainerLocation(archivePath)!;
+            selected.Add(zip.GetItemRef(location, Assert.Single(await Enumerate(zip, location), e => e.Name == member)));
+        }
+        string output = _dir.Dir("out");
+        var manager = new JobManager(files, providers, _dir.Dir("journal"));
+        var job = manager.Submit(new JobRequest
+        {
+            Kind = JobKind.Extract,
+            Sources = selected,
+            Destination = Location.FileSystem(output),
+        });
+        while (!job.State.IsFinished()) await Task.Delay(10, TestContext.Current.CancellationToken);
+
+        Assert.Equal(JobState.Completed, job.State);
+        Assert.Equal("FIRST", File.ReadAllText(Path.Combine(output, "first.txt")));
+        Assert.Equal("MIDDLE", File.ReadAllText(Path.Combine(output, "middle.txt")));
+        Assert.Equal("LAST", File.ReadAllText(Path.Combine(output, "last.txt")));
+        Assert.Equal(reviewedFirstMark, files.ReadOriginMark(Path.Combine(output, "first.txt")));
+        Assert.Null(files.ReadOriginMark(Path.Combine(output, "middle.txt")));
+        Assert.Equal(reviewedLastMark, files.ReadOriginMark(Path.Combine(output, "last.txt")));
+        foreach (string archivePath in new[] { first, unmarked, last }) zip.Release(archivePath);
+    }
+
     private sealed class MarkingOps : IdentityAwareTestFiles
     {
         public readonly Dictionary<string, string> Marks = new(StringComparer.OrdinalIgnoreCase);
@@ -203,6 +263,6 @@ public sealed class P3FeatureTests : IDisposable
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }
