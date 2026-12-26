@@ -111,7 +111,7 @@ public sealed class TerminalContentTextTests
         WriteSample(fixture.Source, "same.txt");
         File.WriteAllText(Path.Join(fixture.Destination, "same.txt"), "col\tnext\tEND\n" + @"C:\y" + "\n" + Esc + "x\n");
         var session = fixture.Start();
-        Assert.True(fixture.WaitListed("same.txt"), fixture.Frame());
+        Assert.True(fixture.WaitListedInBoth("same.txt"), fixture.Frame());
         fixture.Key("End");
         fixture.Key("I");
         Assert.True(fixture.WaitFor(frame => frame.Contains("next", StringComparison.Ordinal)), fixture.Frame());
