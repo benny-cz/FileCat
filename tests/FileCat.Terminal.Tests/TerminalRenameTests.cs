@@ -74,7 +74,7 @@ public sealed class TerminalRenameTests
     public void F2_existing_name_waits_for_a_bound_skip_decision_and_preserves_both_files()
     {
         if (!OperatingSystem.IsLinux()) { Assert.Skip("The private terminal fixture requires Linux."); return; }
-        string root = Path.Join("/tmp", "filecat-rename-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Join("/tmp", "filecat-terminal-r-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         try
         {
